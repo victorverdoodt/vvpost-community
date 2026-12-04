@@ -1272,7 +1272,9 @@ que a vizinha já existisse, e ignorar import, comentário, frase entre aspas, a
 
 1. **O custo do VVPost é fixo por sessão**, não por erro evitado. Em 2 das 3 medições de código ele custa mais
    (+25% na série longa, +11% no backend); só fica abaixo no setup e em mudanças de contrato com muitas
-   operações.
+   operações. Refeito em 4/12 com os extratores do backend, os dois lados no mesmo dia, o backend ficou em 30/30
+   nos dois lados e +32% de custo com o VVPost (US$ 0,170 contra 0,129, 20,0 passos contra 17,2):
+   [`2026-12-04-refeito-backend`](../bench/agentes/resultados/2026-12-04-refeito-backend/resumo.md).
 2. **O ganho de acerto em spec vem de verificar**, e um validador de US$ 0 por rodada entrega o mesmo.
 3. **O ganho que não some com modelo melhor nem com validador é o das chaves e da produção.** Ele não
    depende do catálogo.

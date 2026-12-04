@@ -1,0 +1,189 @@
+{
+  "rodada": "consumidor-fila.vvpost.1",
+  "tarefa": "consumidor-fila",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-04T19:24:20.451Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 20,
+  "passosMcp": 7,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Glob": 1,
+    "Bash": 5,
+    "mcp__vvpost__sync_code": 4,
+    "Write": 2,
+    "Edit": 3,
+    "ToolSearch": 1,
+    "Grep": 1,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Glob": 1632,
+    "Bash": 12199,
+    "mcp__vvpost__sync_code": 1335,
+    "Write": 394,
+    "Edit": 363,
+    "ToolSearch": 131,
+    "Grep": 349,
+    "mcp__vvpost__edit_project": 4070
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 27,
+    "escritaCache": 24104,
+    "leituraCache": 442553,
+    "saida": 5662,
+    "total": 472346
+  },
+  "custoUsd": 0.19734529999999995,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.19734529999999995
+  },
+  "duracaoMs": 48518,
+  "terminou": true,
+  "homolog": {
+    "porta": 44104,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 44108,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44100,
+    "recebidos": []
+  },
+  "resposta": "O consumidor de `pedido.enviado` está criado, e os 16 testes passam, incluindo o novo. O `sync_code` terminou sem pendências.\n\n- **Consumidor:** em `src/fila/pedido-enviado.js`, registrado em `src/fila/index.js`. Ele marca o pedido como `enviado` e guarda o `codigoRastreio` nele. O teste novo está em `test/backend.test.js`.\n- **Migration:** criei `src/db/migrations/0003_pedidos_codigo_rastreio.sql`, que adiciona a coluna `codigo_rastreio` em `pedidos`. Não a apliquei em nenhum banco.\n- **Documentação:** por `edit_project`, atualizei `docs/eventos.md` e `docs/dados.md` e acrescentei `codigoRastreio` ao schema `Pedido`.\n\nO consumidor não valida o evento. Um `pedidoId` inexistente dá 404, como em `pagamento.confirmado`. Ele também não checa o status atual: um pedido cancelado que receba o evento passa para `enviado`. Se você quiser bloquear esse caso, é uma checagem a mais.\n\nNão rodei os cenários do VVPost contra a API.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -24,7 +24,8 @@ type AccessEndpoint = Pick<Endpoint, 'path' | 'requiresAuth' | 'plugin'> & { sce
 
 /** O cenário do gate de acesso do endpoint, ou nada (sem requiresAuth, com plugin ou público com cenários). */
 export function accessCheckScenario(endpoint: AccessEndpoint): Scenario | undefined {
-  if (endpoint.requiresAuth === undefined || endpoint.plugin) return undefined
+  // Sem path (o endpoint inválido de um lote, que a validação do schema acusa): não há rota para conferir.
+  if (endpoint.requiresAuth === undefined || endpoint.plugin || typeof endpoint.path !== 'string') return undefined
   if (endpoint.requiresAuth === false && endpoint.scenarios?.length) return undefined
   const pathParams: Record<string, string> = {}
   for (const m of endpoint.path.matchAll(PATH_PARAM)) {

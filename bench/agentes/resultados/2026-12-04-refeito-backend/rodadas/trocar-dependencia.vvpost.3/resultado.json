@@ -1,0 +1,194 @@
+{
+  "rodada": "trocar-dependencia.vvpost.3",
+  "tarefa": "trocar-dependencia",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-04T19:31:49.033Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 28,
+  "passos": 26,
+  "passosMcp": 8,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__edit_project",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 3,
+    "Glob": 1,
+    "Read": 3,
+    "Bash": 7,
+    "Skill": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 7,
+    "Write": 1,
+    "Edit": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3066,
+    "Glob": 377,
+    "Read": 2739,
+    "Bash": 6558,
+    "Skill": 43,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 11494,
+    "Write": 199,
+    "Edit": 331,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 32,
+    "escritaCache": 27087,
+    "leituraCache": 565713,
+    "saida": 6466,
+    "total": 599298
+  },
+  "custoUsd": 0.22964330000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.22964330000000002
+  },
+  "duracaoMs": 60988,
+  "terminou": true,
+  "homolog": {
+    "porta": 44726,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 44727,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44725,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora saem por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do projeto. Os 15 testes passam e o `sync_code` voltou sem `pending`. Não chamei a API real do ZapNotifica nem rodei os cenários do VVPost contra a API local. Não commitei nada.\n\n**Código**\n- `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`.\n- O arquivo `avisaja.js` foi removido.\n- Em `src/config.js`, as variáveis agora são `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`. Os campos de config viraram `zapNotificaUrl` e `zapNotificaToken`.\n- O teste do cliente agora confere a URL, o header `x-zap-token` e o corpo enviado. Ajustei também o nome do teste e o comentário de `pagamento-confirmado.js`.\n\n**VVPost**\n- O conector `avisaja` virou `zapnotifica` com o `rename`, e as variáveis foram renomeadas junto.\n- Troquei o host base para `https://api.zapnotifica.example`, a auth para o header `X-Zap-Token: {{ZAPNOTIFICA_TOKEN}}`, a rota para `/v2/envios` e o corpo para `{ destino, mensagem }`.\n- O exemplo de resposta agora é `201 { envioId }`.\n- Atualizei as páginas de arquitetura, eventos e configuração.\n\nOs ambientes `homolog` e `producao` não tinham variável do AvisaJá, então não removi nada deles. A chave `ZAPNOTIFICA_TOKEN` precisa ser cadastrada no cofre dos dois ambientes. Como o host base mudou, ele pede revisão de quem cuida do VVPost.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
