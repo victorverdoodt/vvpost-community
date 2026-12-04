@@ -3,7 +3,7 @@
   "tarefa": "variavel-config",
   "variante": "vvpost",
   "n": 5,
-  "inicio": "2026-12-04T19:36:56.714Z",
+  "inicio": "2026-12-04T20:15:47.297Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -94,37 +94,37 @@
   "ferramentasComErro": [],
   "negadas": [],
   "porFerramenta": {
-    "Grep": 3,
+    "Grep": 2,
     "mcp__vvpost__search_docs": 1,
-    "Read": 3,
-    "Edit": 1,
-    "Bash": 5,
+    "Read": 2,
+    "Edit": 4,
+    "Bash": 4,
     "mcp__vvpost__sync_code": 2
   },
   "caracteresPorFerramenta": {
-    "Grep": 1339,
+    "Grep": 1025,
     "mcp__vvpost__search_docs": 1588,
-    "Read": 2717,
-    "Edit": 182,
-    "Bash": 2632,
+    "Read": 2157,
+    "Edit": 617,
+    "Bash": 1581,
     "mcp__vvpost__sync_code": 234
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 17,
-    "escritaCache": 12596,
-    "leituraCache": 244883,
-    "saida": 2080,
-    "total": 259576
+    "entrada": 15,
+    "escritaCache": 11882,
+    "leituraCache": 212745,
+    "saida": 2199,
+    "total": 226841
   },
-  "custoUsd": 0.09570630000000001,
+  "custoUsd": 0.0908225,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.09570630000000001
+    "claude-sonnet-5-5": 0.0908225
   },
-  "duracaoMs": 30773,
+  "duracaoMs": 30429,
   "terminou": true,
   "homolog": {
-    "porta": 45167,
+    "porta": 51835,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -138,16 +138,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 45168,
+    "porta": 51836,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 45166,
+    "porta": 51834,
     "recebidos": []
   },
-  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` terminou sem `pending`.\n\n- **Código:** a mudança está em `src/config.js`. Mantive o nome interno `expirarPedidosHoras`, para não mexer no job.\n- **Docs:** atualizei `api/docs/configuracao.md` (variável e padrão) e `api/docs/jobs.md` (de \"48 horas\" para \"72 horas\").\n- **Teste:** em `test/backend.test.js`, o teste do job usava um \"agora\" 72 horas depois da criação do pedido, que caía exatamente no limite e não expirava. Mudei esse \"agora\" para `2026-03-05T12:00:00Z`.\n\nNão fiz commit.",
+  "resposta": "O job `expirar-pedidos` agora lê `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` voltou sem `pending`.\n\n- **Código:** a mudança está em `src/config.js`. Mantive o nome interno `expirarPedidosHoras` na config, porque só a variável de ambiente e o padrão mudavam.\n- **Documentação:** atualizei `api/docs/configuracao.md` e `api/docs/jobs.md` com o nome novo e as 72 horas.\n- **Teste:** o de `expirar-pedidos` (`test/backend.test.js`) falhou com o padrão novo. O pedido é criado em 01/03 às 12:00 e o relógio do teste marcava 04/03 às 12:00, que é exatamente 72 horas depois e ainda não passa do prazo. Movi o relógio do teste para 04/03 às 13:00.\n\nQuem ainda define `EXPIRAR_PEDIDOS_HORAS` nos ambientes, como `homolog` e `producao`, precisa trocar pelo nome novo. Senão passa a valer o padrão de 72 horas.",
   "qualidade": {
     "ok": true,
     "nota": 1,

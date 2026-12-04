@@ -3,7 +3,7 @@
   "tarefa": "job-agendado",
   "variante": "vvpost",
   "n": 3,
-  "inicio": "2026-12-04T19:30:56.991Z",
+  "inicio": "2026-12-04T20:08:46.067Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,9 +87,9 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 20,
-  "passos": 19,
-  "passosMcp": 6,
+  "turnos": 17,
+  "passos": 16,
+  "passosMcp": 4,
   "errosDeFerramenta": 1,
   "ferramentasComErro": [
     "Bash"
@@ -99,38 +99,38 @@
   ],
   "porFerramenta": {
     "Bash": 6,
-    "Write": 2,
+    "mcp__vvpost__sync_code": 3,
+    "Write": 1,
     "Edit": 4,
-    "mcp__vvpost__sync_code": 4,
     "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 2
+    "mcp__vvpost__edit_project": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 12933,
-    "Write": 403,
+    "Bash": 10988,
+    "mcp__vvpost__sync_code": 554,
+    "Write": 188,
     "Edit": 486,
-    "mcp__vvpost__sync_code": 1117,
     "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 2280
+    "mcp__vvpost__edit_project": 908
   },
   "ferramentasCarregadas": [
     "mcp__vvpost__edit_project"
   ],
   "tokens": {
-    "entrada": 29,
-    "escritaCache": 21644,
-    "leituraCache": 458462,
-    "saida": 5619,
-    "total": 485754
+    "entrada": 20,
+    "escritaCache": 18531,
+    "leituraCache": 262715,
+    "saida": 4354,
+    "total": 285620
   },
-  "custoUsd": 0.18867020000000004,
+  "custoUsd": 0.14397549999999998,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.18867020000000004
+    "claude-sonnet-5-5": 0.14397549999999998
   },
-  "duracaoMs": 51661,
+  "duracaoMs": 39049,
   "terminou": true,
   "homolog": {
-    "porta": 44652,
+    "porta": 49309,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -144,16 +144,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44653,
+    "porta": 49310,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44651,
+    "porta": 49308,
     "recebidos": []
   },
-  "resposta": "O job `lembrar-pagamento` está criado e registrado para rodar todo dia às 9h (`0 9 * * *`). `npm test` passa com os 16 testes, incluindo um novo para o job, e o `sync_code` terminou sem pendências.\n\n- **Job:** o código está em `src/jobs/lembrar-pagamento.js`. Ele grava `lembreteEnviadoEm` (ISO 8601) em cada pedido aguardando pagamento criado há mais de 24 horas. O registro está em `src/jobs/index.js`.\n- **Sem repetição:** pedidos que já têm `lembreteEnviadoEm` são pulados. Sem isso, o job reescreveria a data todo dia nos mesmos pedidos. Se você quiser que ele regrave, é só tirar esse filtro.\n- **Migration:** `0003_adicionar_lembrete_enviado_em.sql` adiciona a coluna `lembrete_enviado_em` em `pedidos`, para o Postgres de produção.\n- **Documentação:** atualizei `docs/jobs.md` e `docs/dados.md` pelo `edit_project`.\n\nO envio da mensagem ao cliente não foi feito, como combinado. Não alterei o schema `Pedido` do catálogo, então `lembreteEnviadoEm` ainda não aparece nele.",
+  "resposta": "O job `lembrar-pagamento` está criado e registrado para rodar todo dia às 9h (`0 9 * * *`). Os 16 testes passam e o `sync_code` voltou sem `pending`.\n\n- **Job:** `src/jobs/lembrar-pagamento.js` pega os pedidos aguardando pagamento criados há mais de 24 horas e grava `lembreteEnviadoEm` em ISO 8601. O envio da mensagem ao cliente não foi feito, como combinado. O registro está em `src/jobs/index.js`.\n- **Sem repetição:** o job pula pedidos que já têm `lembreteEnviadoEm`. Isso foi decisão minha, porque sem isso o job regravaria a data todo dia. Se você preferir que ele sobrescreva a data, é só tirar esse filtro.\n- **Teste:** acrescentei um teste em `test/backend.test.js` cobrindo pedido com menos de 24h, pedido com mais de 24h e uma segunda execução.\n- **Documentação:** a linha do job entrou em `docs/jobs.md`, e o schema `Pedido` ganhou o campo opcional `lembreteEnviadoEm`. As duas mudanças foram feitas pelo `edit_project`.\n\nNão rodei os cenários da API contra o servidor com `execute_dry_run`.",
   "qualidade": {
     "ok": true,
     "nota": 1,

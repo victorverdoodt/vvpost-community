@@ -1,5 +1,12 @@
+diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
+new file mode 100644
+index 0000000..a5cd296
+--- /dev/null
++++ b/api/.vvpost/docs-base
+@@ -0,0 +1 @@
++a99469ac5d957961b4f7e850d15d61fa27d2e7a8
 diff --git a/api/docs/permissoes.md b/api/docs/permissoes.md
-index 575f233..32d8b9d 100644
+index 575f233..fe43f80 100644
 --- a/api/docs/permissoes.md
 +++ b/api/docs/permissoes.md
 @@ -1,9 +1,10 @@
@@ -12,7 +19,7 @@ index 575f233..32d8b9d 100644
  | --- | --- |
  | `cliente` | Criar pedidos e ver os próprios pedidos |
 -| `atendente` | Ver pedidos e cancelar pedidos |
-+| `atendente` | Ver pedidos |
++| `atendente` | Ver pedidos (não cancela) |
 +| `supervisor` | Ver pedidos e cancelar pedidos |
  | `admin` | Tudo: criar, ver e cancelar pedidos e editar produtos |
 diff --git a/src/permissoes.js b/src/permissoes.js

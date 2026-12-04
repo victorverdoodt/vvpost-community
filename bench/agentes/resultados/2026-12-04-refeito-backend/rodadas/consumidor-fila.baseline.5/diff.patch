@@ -1,12 +1,12 @@
 diff --git a/docs/dados.md b/docs/dados.md
-index f47b2fd..82c93a6 100644
+index f47b2fd..fa97066 100644
 --- a/docs/dados.md
 +++ b/docs/dados.md
 @@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
  | `transportadora` | text | Quem cotou o frete |
  | `criado_em` | timestamptz | Quando o pedido foi criado |
  | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
-+| `codigo_rastreio` | text, opcional | Código de rastreio, informado pela logística quando o pedido é enviado |
++| `codigo_rastreio` | text, opcional | Código de rastreio, guardado quando a logística publica `pedido.enviado` |
  
  ## itens_pedido
  
@@ -25,7 +25,7 @@ index 44811d4..f25aa6d 100644
  | `pagamento.confirmado` | Gateway de pagamento | `{ pedidoId, telefone }` | Marca o pedido como `pago` e avisa o cliente por SMS (AvisaJá) |
 +| `pedido.enviado` | Logística | `{ pedidoId, codigoRastreio }` | Marca o pedido como `enviado` e guarda o `codigoRastreio` no pedido |
 diff --git a/openapi/loja.yaml b/openapi/loja.yaml
-index f3eb775..8bc24f4 100644
+index f3eb775..d857a0c 100644
 --- a/openapi/loja.yaml
 +++ b/openapi/loja.yaml
 @@ -210,6 +210,9 @@ components:
@@ -34,17 +34,16 @@ index f3eb775..8bc24f4 100644
          motivoCancelamento: { type: [string, 'null'] }
 +        codigoRastreio:
 +          type: [string, 'null']
-+          description: Código de rastreio, preenchido quando o pedido é enviado
++          description: Código de rastreio, preenchido quando a logística publica pedido.enviado
      Erro:
        type: object
        required: [erro]
 diff --git a/src/db/migrations/0003_adicionar_codigo_rastreio.sql b/src/db/migrations/0003_adicionar_codigo_rastreio.sql
 new file mode 100644
-index 0000000..b6b67c1
+index 0000000..a757ccd
 --- /dev/null
 +++ b/src/db/migrations/0003_adicionar_codigo_rastreio.sql
-@@ -0,0 +1,2 @@
-+-- Código de rastreio informado pela logística no evento pedido.enviado.
+@@ -0,0 +1 @@
 +ALTER TABLE pedidos ADD COLUMN codigo_rastreio text;
 diff --git a/src/fila/index.js b/src/fila/index.js
 index 8126847..16c093a 100644
@@ -78,7 +77,7 @@ index 0000000..445e00b
 +  return p
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..5ee8bf4 100644
+index 519558c..c42b153 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -19,6 +19,14 @@ test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () =
@@ -88,9 +87,9 @@ index 519558c..5ee8bf4 100644
 +test('pedido.enviado marca o pedido como enviado e guarda o código de rastreio', async () => {
 +  const pedidos = novo()
 +  const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
-+  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123' }, { pedidos })
++  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123456789' }, { pedidos })
 +  assert.equal(pedidos.obter(p.id).status, 'enviado')
-+  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123')
++  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123456789')
 +})
 +
  test('expirar-pedidos cancela o que passou do prazo', async () => {

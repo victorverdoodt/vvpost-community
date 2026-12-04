@@ -3,7 +3,7 @@
   "tarefa": "variavel-config",
   "variante": "vvpost",
   "n": 2,
-  "inicio": "2026-12-04T19:28:36.333Z",
+  "inicio": "2026-12-04T20:05:53.378Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,44 +87,44 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 21,
-  "passos": 20,
+  "turnos": 12,
+  "passos": 11,
   "passosMcp": 3,
   "errosDeFerramenta": 0,
   "ferramentasComErro": [],
   "negadas": [],
   "porFerramenta": {
-    "Grep": 3,
+    "Grep": 2,
     "mcp__vvpost__search_docs": 1,
-    "Read": 4,
-    "Edit": 6,
+    "Read": 1,
+    "Edit": 1,
     "Bash": 4,
     "mcp__vvpost__sync_code": 2
   },
   "caracteresPorFerramenta": {
-    "Grep": 1041,
+    "Grep": 1025,
     "mcp__vvpost__search_docs": 1588,
-    "Read": 2509,
-    "Edit": 1009,
-    "Bash": 2366,
+    "Read": 325,
+    "Edit": 182,
+    "Bash": 3201,
     "mcp__vvpost__sync_code": 418
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 22,
-    "escritaCache": 13847,
-    "leituraCache": 332193,
-    "saida": 2936,
-    "total": 348998
+    "entrada": 13,
+    "escritaCache": 11218,
+    "leituraCache": 181430,
+    "saida": 1639,
+    "total": 194300
   },
-  "custoUsd": 0.11801129999999999,
+  "custoUsd": 0.079431,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.11801129999999999
+    "claude-sonnet-5-5": 0.079431
   },
-  "duracaoMs": 36127,
+  "duracaoMs": 31931,
   "terminou": true,
   "homolog": {
-    "porta": 44413,
+    "porta": 49052,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -138,16 +138,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44414,
+    "porta": 49053,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44412,
+    "porta": 49051,
     "recebidos": []
   },
-  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` terminou sem `pending`.\n\n- **Código:** em `src/config.js`, a chave de configuração passou de `expirarPedidosHoras` para `prazoPagamentoHoras`. `src/jobs/expirar-pedidos.js` usa o novo nome.\n- **Documentação:** o `sync_code` trocou o nome da variável em `api/docs/configuracao.md` e `api/docs/jobs.md`, mas deixou o valor 48. Corrigi os dois para 72 à mão.\n- **Teste:** o teste de `expirar-pedidos` falhou, porque com 72h o pedido de 01/03 às 12h ainda não passa do prazo em 04/03 às 12h. Mudei o relógio do teste para 05/03.\n\nNão fiz commit.",
+  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` terminou sem `pending`.\n\n- **Código:** a troca está em `src/config.js`. Mantive o nome interno `expirarPedidosHoras`, porque o job usa esse nome.\n- **Docs:** `api/docs/configuracao.md` e `api/docs/jobs.md` agora citam a variável nova. Eu corrigi à mão o padrão e o texto de \"48 horas\" para 72, porque o `sync_code` só trocou o nome da variável.\n- **Teste:** o teste de expiração em `test/backend.test.js` usava uma data exatamente 72 horas depois do pedido, então deixou de expirar com o novo padrão. Passei a data para 5 de março.",
   "qualidade": {
     "ok": true,
     "nota": 1,

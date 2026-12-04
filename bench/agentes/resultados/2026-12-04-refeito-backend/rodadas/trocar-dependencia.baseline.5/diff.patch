@@ -223,7 +223,7 @@ index 0000000..5ea55da
 +  }
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..64ac73f 100644
+index 519558c..dbe1715 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
@@ -241,7 +241,7 @@ index 519558c..64ac73f 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
    const enviados = []
-@@ -31,8 +31,11 @@ test('permissões por papel', () => {
+@@ -31,8 +31,8 @@ test('permissões por papel', () => {
    assert.equal(pode('cliente', 'pedido:cancelar'), false)
  })
  
@@ -249,11 +249,8 @@ index 519558c..64ac73f 100644
 -  const fetch = fetchFalso({ id: 'm-1' })
 -  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 -  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
-+test('ZapNotifica envia a mensagem por WhatsApp', async () => {
-+  const fetch = fetchFalso({ envioId: 'e-1' }, { status: 201 })
-+  const r = await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
++test('ZapNotifica envia o WhatsApp', async () => {
++  const fetch = fetchFalso({ envioId: 'e-1' })
++  await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 +  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
-+  assert.equal(fetch.chamadas[0].init.headers['x-zap-token'], 't')
-+  assert.deepEqual(JSON.parse(fetch.chamadas[0].init.body), { destino: '11', mensagem: 'oi' })
-+  assert.equal(r.envioId, 'e-1')
  })

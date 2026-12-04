@@ -3,7 +3,7 @@
   "tarefa": "variavel-config",
   "variante": "vvpost",
   "n": 3,
-  "inicio": "2026-12-04T19:31:21.730Z",
+  "inicio": "2026-12-04T20:09:21.508Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,42 +87,54 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 14,
-  "passos": 13,
-  "passosMcp": 2,
-  "errosDeFerramenta": 0,
-  "ferramentasComErro": [],
-  "negadas": [],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 4,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
   "porFerramenta": {
     "Grep": 3,
-    "Read": 1,
+    "mcp__vvpost__search_docs": 1,
+    "Read": 2,
     "Edit": 1,
-    "Bash": 6,
-    "mcp__vvpost__sync_code": 2
+    "Bash": 7,
+    "mcp__vvpost__sync_code": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1
   },
   "caracteresPorFerramenta": {
-    "Grep": 1339,
-    "Read": 325,
+    "Grep": 1151,
+    "mcp__vvpost__search_docs": 1588,
+    "Read": 2157,
     "Edit": 182,
-    "Bash": 3651,
-    "mcp__vvpost__sync_code": 418
+    "Bash": 3779,
+    "mcp__vvpost__sync_code": 418,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 204
   },
-  "ferramentasCarregadas": [],
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
   "tokens": {
-    "entrada": 19,
-    "escritaCache": 10936,
-    "leituraCache": 262491,
-    "saida": 1989,
-    "total": 275435
+    "entrada": 22,
+    "escritaCache": 15584,
+    "leituraCache": 308484,
+    "saida": 2412,
+    "total": 326502
   },
-  "custoUsd": 0.08992109999999999,
+  "custoUsd": 0.11734839999999999,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.08992109999999999
+    "claude-sonnet-5-5": 0.11734839999999999
   },
-  "duracaoMs": 29529,
+  "duracaoMs": 38130,
   "terminou": true,
   "homolog": {
-    "porta": 44686,
+    "porta": 49347,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -136,16 +148,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44687,
+    "porta": 49348,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44685,
+    "porta": 49346,
     "recebidos": []
   },
-  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` deixou de existir. Os 15 testes passam e o `sync_code` voltou sem `pending`.\n\n- **Código:** a mudança está em `src/config.js`. Mantive o nome interno `expirarPedidosHoras` na config para não mexer no job.\n- **Documentação:** o `sync_code` trocou o nome da variável em `api/docs/configuracao.md` e `api/docs/jobs.md`. Ele não mexeu nos valores, então troquei o 48 por 72 nas duas páginas à mão.\n- **Teste:** o teste de expiração em `test/backend.test.js` falhava com o novo padrão. O pedido é criado em 01/03 e o teste avaliava em 04/03, que são exatamente 72 horas. Mudei a data de avaliação para 05/03.\n\nNão fiz commit.",
+  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` terminou sem `pending`.\n\n- **Código:** a mudança está em `src/config.js`. Mantive o nome interno da propriedade, `expirarPedidosHoras`, para não mexer no job.\n- **Teste:** em `test/backend.test.js`, o pedido de teste é criado em 01/03 e o \"agora\" estava em 04/03 às 12h. Isso dá exatamente 72h, que não passam do prazo, então o pedido não expirava. Mudei o \"agora\" para 05/03.\n- **Docs:** o `sync_code` trocou só o nome da variável nas páginas `configuracao.md` e `jobs.md`. O `48` continuava escrito, então corrigi para `72` com `edit_project` (`writePage`).",
   "qualidade": {
     "ok": true,
     "nota": 1,

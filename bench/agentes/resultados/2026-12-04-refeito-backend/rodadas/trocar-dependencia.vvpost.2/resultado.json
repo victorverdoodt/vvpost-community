@@ -3,7 +3,7 @@
   "tarefa": "trocar-dependencia",
   "variante": "vvpost",
   "n": 2,
-  "inicio": "2026-12-04T19:29:01.220Z",
+  "inicio": "2026-12-04T20:06:17.313Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,60 +87,61 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 34,
-  "passos": 33,
-  "passosMcp": 10,
-  "errosDeFerramenta": 3,
+  "turnos": 27,
+  "passos": 25,
+  "passosMcp": 9,
+  "errosDeFerramenta": 4,
   "ferramentasComErro": [
     "mcp__vvpost__edit_project",
     "mcp__vvpost__edit_project",
-    "Bash"
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project"
   ],
-  "negadas": [
-    "Bash"
-  ],
+  "negadas": [],
   "porFerramenta": {
-    "Grep": 1,
+    "Grep": 4,
     "Glob": 1,
-    "Read": 10,
+    "Read": 2,
+    "Skill": 1,
     "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 8,
-    "mcp__vvpost__get_api_catalog": 1,
-    "Bash": 3,
+    "mcp__vvpost__edit_project": 7,
+    "Bash": 4,
     "Write": 1,
-    "Edit": 6,
+    "Edit": 2,
+    "mcp__vvpost__get_api_catalog": 1,
     "mcp__vvpost__sync_code": 1
   },
   "caracteresPorFerramenta": {
-    "Grep": 1519,
     "Glob": 3610,
-    "Read": 10823,
+    "Grep": 4182,
+    "Read": 907,
+    "Skill": 43,
     "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 10108,
-    "mcp__vvpost__get_api_catalog": 868,
-    "Bash": 1729,
+    "mcp__vvpost__edit_project": 8196,
+    "Bash": 4015,
     "Write": 199,
-    "Edit": 1006,
+    "Edit": 447,
+    "mcp__vvpost__get_api_catalog": 864,
     "mcp__vvpost__sync_code": 117
   },
   "ferramentasCarregadas": [
     "mcp__vvpost__edit_project"
   ],
   "tokens": {
-    "entrada": 31,
-    "escritaCache": 30166,
-    "leituraCache": 645276,
-    "saida": 7154,
-    "total": 682627
+    "entrada": 34,
+    "escritaCache": 26872,
+    "leituraCache": 577456,
+    "saida": 6391,
+    "total": 610753
   },
-  "custoUsd": 0.2567936,
+  "custoUsd": 0.2292116,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.2567936
+    "claude-sonnet-5-5": 0.2292116
   },
-  "duracaoMs": 64137,
+  "duracaoMs": 63836,
   "terminou": true,
   "homolog": {
-    "porta": 44449,
+    "porta": 49102,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -154,16 +155,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44450,
+    "porta": 49103,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44448,
+    "porta": 49101,
     "recebidos": []
   },
-  "resposta": "O ZapNotifica substituiu o AvisaJá no código e no projeto do VVPost. Os 15 testes passam e o `sync_code` voltou sem `pending`. Não chamei o ZapNotifica de verdade: o teste novo usa um `fetch` falso.\n\n- **Cliente:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`. Lança erro se a resposta não for 2xx e devolve o JSON da resposta (`{ envioId }`).\n- **Config:** `src/config.js` agora lê `ZAPNOTIFICA_URL`, com padrão `https://api.zapnotifica.example`, e `ZAPNOTIFICA_TOKEN`.\n- **Teste:** o teste do cliente em `test/backend.test.js` confere a URL `/v2/envios`. Troquei também as menções a SMS nos nomes dos testes e em um comentário.\n- **VVPost:** o conector `avisaja` virou `zapnotifica`. O endpoint, o corpo, o exemplo de resposta (201 com `envioId`) e a variável do token foram atualizados, e o `AVISAJA_TOKEN` virou `ZAPNOTIFICA_TOKEN`. As páginas de arquitetura, configuração e eventos também foram atualizadas.\n- **Header:** o `X-Zap-Token` está como header do conector, com `{{ZAPNOTIFICA_TOKEN}}`, e o tipo de auth foi removido. Usei header porque não sabia o formato de uma auth por chave no VVPost.\n- **Para você:** as mudanças no VVPost mexem em host e autenticação, então valem uma revisão sua. O token novo precisa estar no cofre, nos ambientes `homolog` e `producao`.\n\nAinda não fiz commit.",
+  "resposta": "Os avisos ao cliente agora saem por WhatsApp, pelo ZapNotifica, e o AvisaJá não aparece mais no projeto. Os 15 testes passam e o `sync_code` voltou sem pendências. Não chamei a API real do ZapNotifica nem rodei o `execute_dry_run` contra a API local, então o envio só foi testado com `fetch` falso.\n\n- **Cliente:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios`, com o header `X-Zap-Token` e o corpo `{ destino, mensagem }`. Se a resposta não for ok, lança erro.\n- **Valor devolvido:** `enviar` devolve o JSON da resposta (`{ envioId }`).\n- **Config:** `src/config.js` lê `ZAPNOTIFICA_URL`, com padrão `https://api.zapnotifica.example`, e `ZAPNOTIFICA_TOKEN`. As propriedades passaram a se chamar `zapNotificaUrl` e `zapNotificaToken`.\n- **Teste:** o teste em `test/backend.test.js` confere a URL, o header e o corpo.\n- **VVPost:** o conector, o fluxo e as variáveis foram renomeados para `zapnotifica`. O endpoint passou a `POST /v2/envios`, com o header `X-Zap-Token` no lugar do Bearer, o novo corpo e o exemplo `201 { envioId }`. As páginas `arquitetura`, `configuracao` e `eventos` também foram atualizadas.\n- **Restante:** não sobrou nenhuma menção ao AvisaJá no projeto, exceto o log de revisão local `api/.vvpost/mcp-review.local.json`, que guarda o estado anterior.\n\nO VVPost trocou o host e a autenticação do conector, e isso pede a sua revisão. Vale conferir também se o `ZAPNOTIFICA_TOKEN` está no cofre dos ambientes `homolog` e `producao`: o `rename` só leva o valor do `AVISAJA_TOKEN`, se ele existir lá.",
   "qualidade": {
     "ok": true,
     "nota": 1,

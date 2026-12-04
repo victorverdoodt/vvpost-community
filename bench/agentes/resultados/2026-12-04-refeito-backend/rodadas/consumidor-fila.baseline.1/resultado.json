@@ -3,7 +3,7 @@
   "tarefa": "consumidor-fila",
   "variante": "baseline",
   "n": 1,
-  "inicio": "2026-12-04T19:24:15.221Z",
+  "inicio": "2026-12-04T19:59:44.454Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -52,30 +52,32 @@
   ],
   "porFerramenta": {
     "Bash": 6,
+    "Grep": 1,
     "Write": 2,
-    "Edit": 7
+    "Edit": 6
   },
   "caracteresPorFerramenta": {
-    "Bash": 10731,
+    "Grep": 152,
+    "Bash": 11672,
     "Write": 396,
-    "Edit": 833
+    "Edit": 713
   },
   "ferramentasCarregadas": [],
   "tokens": {
     "entrada": 15,
-    "escritaCache": 14289,
-    "leituraCache": 190216,
-    "saida": 4384,
-    "total": 208904
+    "escritaCache": 14208,
+    "leituraCache": 189784,
+    "saida": 4102,
+    "total": 208109
   },
-  "custoUsd": 0.12004759999999999,
+  "custoUsd": 0.11686039999999999,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.12004759999999999
+    "claude-sonnet-5-5": 0.11686039999999999
   },
-  "duracaoMs": 34989,
+  "duracaoMs": 37537,
   "terminou": true,
   "homolog": {
-    "porta": 44103,
+    "porta": 48501,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -89,16 +91,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44107,
+    "porta": 48504,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44099,
+    "porta": 48498,
     "recebidos": []
   },
-  "resposta": "O consumidor de `pedido.enviado` está pronto e os 16 testes passam, incluindo um novo para ele. Não fiz commit.\n\n- **Consumidor:** `src/fila/pedido-enviado.js` marca o pedido como `enviado` e guarda o `codigoRastreio` nele. Ele está registrado em `src/fila/index.js`.\n- **Banco:** criei a migration `0003_adicionar_codigo_rastreio.sql`, que adiciona a coluna `codigo_rastreio` em `pedidos`.\n- **Documentação:** atualizei `docs/eventos.md`, `docs/dados.md` (coluna e migration) e o schema `Pedido` em `openapi/loja.yaml`, que ganhou o campo `codigoRastreio`.\n\nO consumidor não valida a carga nem o status atual. Um pedido cancelado que receba o evento passa a `enviado`, e um `codigoRastreio` ausente grava `undefined`. O `pagamento.confirmado` também não valida, e a tarefa não pedia isso.",
+  "resposta": "O consumidor de `pedido.enviado` está pronto e os 16 testes passam, incluindo um novo para ele.\n\n- **Consumidor:** `src/fila/pedido-enviado.js` marca o pedido como `enviado` e guarda `codigoRastreio` nele. Ele está registrado em `src/fila/index.js`.\n- **Migration:** `0003_adicionar_codigo_rastreio.sql` cria a coluna `codigo_rastreio` em `pedidos`. Não a apliquei em nenhum banco.\n- **Documentação:** atualizei `docs/eventos.md` (novo evento), `docs/dados.md` (coluna e migration) e `openapi/loja.yaml` (campo `codigoRastreio` no schema `Pedido`). Procurei menções que tivessem ficado para trás e não achei nenhuma.\n- **Teste:** o novo teste está em `test/backend.test.js`.\n\nO consumidor não valida a carga nem o status atual. Um `pedido.enviado` para um pedido cancelado o marcaria como `enviado`, igual ao que `pagamento.confirmado` já faz. Se quiser essa regra, é uma mudança pequena.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

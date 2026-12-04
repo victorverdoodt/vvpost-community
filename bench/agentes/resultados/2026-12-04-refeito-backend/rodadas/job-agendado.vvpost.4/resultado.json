@@ -3,7 +3,7 @@
   "tarefa": "job-agendado",
   "variante": "vvpost",
   "n": 4,
-  "inicio": "2026-12-04T19:33:45.064Z",
+  "inicio": "2026-12-04T20:12:04.192Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,9 +87,9 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 25,
-  "passos": 24,
-  "passosMcp": 9,
+  "turnos": 21,
+  "passos": 20,
+  "passosMcp": 1,
   "errosDeFerramenta": 1,
   "ferramentasComErro": [
     "Bash"
@@ -98,39 +98,37 @@
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 7,
+    "Glob": 1,
+    "Bash": 4,
+    "Read": 6,
     "Write": 2,
-    "Edit": 5,
-    "mcp__vvpost__sync_code": 4,
-    "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 5
+    "Edit": 6,
+    "mcp__vvpost__sync_code": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 11948,
-    "Write": 392,
-    "Edit": 605,
-    "mcp__vvpost__sync_code": 1197,
-    "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 4126
+    "Glob": 3610,
+    "Bash": 7592,
+    "Read": 6135,
+    "Write": 403,
+    "Edit": 989,
+    "mcp__vvpost__sync_code": 117
   },
-  "ferramentasCarregadas": [
-    "mcp__vvpost__edit_project"
-  ],
+  "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 30,
-    "escritaCache": 23980,
-    "leituraCache": 498412,
-    "saida": 6667,
-    "total": 529089
+    "entrada": 13,
+    "escritaCache": 19806,
+    "leituraCache": 206091,
+    "saida": 4627,
+    "total": 230537
   },
-  "custoUsd": 0.21249119999999996,
+  "custoUsd": 0.1461291,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.21249119999999996
+    "claude-sonnet-5-5": 0.1461291
   },
-  "duracaoMs": 57502,
+  "duracaoMs": 38047,
   "terminou": true,
   "homolog": {
-    "porta": 44865,
+    "porta": 49561,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -144,16 +142,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44866,
+    "porta": 49562,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44864,
+    "porta": 49560,
     "recebidos": []
   },
-  "resposta": "O job `lembrar-pagamento` está criado e registrado em `src/jobs/index.js` com o cron `0 9 * * *`. Os 16 testes passam e o `sync_code` terminou sem pendências.\n\n- **Job** (`src/jobs/lembrar-pagamento.js`): grava `lembreteEnviadoEm` (ISO 8601) em cada pedido `aguardando_pagamento` criado há mais de 24 horas. Não envia nada ao cliente.\n- **Sem repetição:** o job pula pedidos que já têm `lembreteEnviadoEm`. Sem isso, ele regravaria a data todo dia. Se você quiser que ele regrave, é só tirar esse filtro.\n- **Migration** (`0003_lembrete_pagamento.sql`): adiciona a coluna `lembrete_enviado_em` em `pedidos`. Você não pediu a migration. Eu a criei porque a produção usa Postgres, e o campo novo precisa de coluna lá.\n- **Teste:** um caso novo em `test/backend.test.js` cobre três situações. Aos 23h o job não marca nada, aos 25h ele marca, e numa segunda execução não marca de novo.\n- **Documentação:**\n  - Adicionei o campo `lembreteEnviadoEm` ao schema `Pedido`, pelo `edit_project`.\n  - Adicionei a linha do job em `api/docs/jobs.md`.\n  - Documentei a coluna e a migration em `api/docs/dados.md`.\n  - Editei `api/docs/jobs.md` direto no disco, e não pelo `edit_project`. A regra do `CLAUDE.md` só proíbe isso para fluxos, conectores, ambientes e schemas, então acho que as páginas ficam fora dela.\n\nO `lint` do VVPost ainda mostra avisos antigos, como códigos de erro sem exemplo no catálogo. Eles não têm relação com esta mudança.",
+  "resposta": "O job `lembrar-pagamento` está criado e registrado em `src/jobs/index.js` com o cron `0 9 * * *`. Os 16 testes passam e o `sync_code` não deixou nada em `pending`.\n\nO job está em `src/jobs/lembrar-pagamento.js`. Ele grava `lembreteEnviadoEm` (ISO 8601) em cada pedido `aguardando_pagamento` criado há mais de 24 horas. Não envia mensagem nenhuma, como combinado.\n\nDecidi uma coisa que você não especificou: o job ignora pedidos que já têm `lembreteEnviadoEm`. Sem isso, a cada execução diária ele regravaria a data nos mesmos pedidos. Um pedido aguardando pagamento pode ser marcado uma vez só, e o `expirar-pedidos` cancela os de mais de 48 horas.\n\nTambém fiz estas mudanças:\n- **Migration:** `0003_adicionar_lembrete_enviado_em.sql` adiciona a coluna `lembrete_enviado_em` (timestamptz, opcional) em `pedidos`.\n- **Docs:** `api/docs/jobs.md` e `api/docs/dados.md` descrevem o job, a coluna e a migration.\n- **Teste:** um teste novo em `test/backend.test.js` cobre três casos: pedido com menos de 24 horas, marcação com a data certa e execução repetida.\n\nNão alterei `api/schemas/Pedido.schema.json`, porque ele é gerado da spec OpenAPI. O campo `lembreteEnviadoEm` só aparece na API se algum endpoint devolver o pedido com ele (por exemplo `obterPedido`). Se for o caso, o campo precisa entrar na spec e no schema.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

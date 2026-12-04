@@ -6,7 +6,7 @@ index bbb1fdd..3d3c579 100644
  .vvpost/*.local.json
 +.vvpost/mcp-review.local.json
 diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
-index a35ef83..858ebb0 100644
+index a35ef83..75f8bd2 100644
 --- a/api/docs/arquitetura.md
 +++ b/api/docs/arquitetura.md
 @@ -11,11 +11,11 @@ C4Context
@@ -28,7 +28,7 @@ index a35ef83..858ebb0 100644
  | Configuração | `src/config.js` | Variáveis de ambiente (página de configuração) |
  | Migrations | `src/db/migrations/` | Esquema do Postgres (página de dados) |
 -| Cliente AvisaJá | `src/notificacao/avisaja.js` | Conector `avisaja`, `POST /v1/mensagens`, com token Bearer |
-+| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | Conector `zapnotifica`, `POST /v2/envios`, com token em `X-Zap-Token` |
++| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | Conector `zapnotifica`, `POST /v2/envios`, com token no header `X-Zap-Token` |
 diff --git a/api/docs/configuracao.md b/api/docs/configuracao.md
 index 18c0a66..9422218 100644
 --- a/api/docs/configuracao.md
@@ -84,13 +84,13 @@ index 5426ba1..0000000
 -  "nodes": []
 -}
 diff --git a/api/flows/avisaja/enviarMensagem.flow.vvpost.json b/api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
-similarity index 59%
+similarity index 58%
 rename from api/flows/avisaja/enviarMensagem.flow.vvpost.json
 rename to api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
-index e7fd8eb..57c99fe 100644
+index e7fd8eb..e7f42b0 100644
 --- a/api/flows/avisaja/enviarMensagem.flow.vvpost.json
 +++ b/api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
-@@ -1,8 +1,8 @@
+@@ -1,8 +1,9 @@
  {
    "$schema": "https://vvpost.dev/schemas/v1/flow.json",
 -  "id": "avisaja.enviarMensagem",
@@ -98,11 +98,12 @@ index e7fd8eb..57c99fe 100644
 -  "extends": "avisaja",
 +  "id": "zapnotifica.enviarMensagem",
 +  "name": "Envia uma mensagem de WhatsApp",
++  "description": "Envia uma mensagem de WhatsApp ao cliente.",
 +  "extends": "zapnotifica",
    "order": 1,
    "nodes": [
      {
-@@ -11,47 +11,46 @@
+@@ -11,25 +12,24 @@
        "type": "request",
        "request": {
          "method": "POST",
@@ -136,11 +137,8 @@ index e7fd8eb..57c99fe 100644
              }
            }
          }
-       }
-     }
-   ],
--  "requiresAuth": true,
-+  "requiresAuth": false,
+@@ -39,19 +39,19 @@
+   "requiresAuth": true,
    "examples": [
      {
 -      "id": "ok-202",
@@ -166,7 +164,7 @@ index e7fd8eb..57c99fe 100644
          }
 diff --git a/api/flows/zapnotifica/zapnotifica.flow.vvpost.json b/api/flows/zapnotifica/zapnotifica.flow.vvpost.json
 new file mode 100644
-index 0000000..8dda5af
+index 0000000..2a0d110
 --- /dev/null
 +++ b/api/flows/zapnotifica/zapnotifica.flow.vvpost.json
 @@ -0,0 +1,14 @@
@@ -174,7 +172,7 @@ index 0000000..8dda5af
 +  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
 +  "id": "zapnotifica",
 +  "name": "ZapNotifica",
-+  "description": "Envio de WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.",
++  "description": "Envio de mensagens por WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.",
 +  "version": "1.0.0",
 +  "defaults": {
 +    "baseUrl": "https://api.zapnotifica.example",
@@ -232,17 +230,17 @@ index 0a67e5c..0000000
 -}
 diff --git a/src/notificacao/zapnotifica.js b/src/notificacao/zapnotifica.js
 new file mode 100644
-index 0000000..26ead7a
+index 0000000..729f57e
 --- /dev/null
 +++ b/src/notificacao/zapnotifica.js
 @@ -0,0 +1,14 @@
-+// Cliente do ZapNotifica (WhatsApp). Envio em POST /v2/envios, com o token no header X-Zap-Token.
++// Cliente do ZapNotifica (WhatsApp). Documentação da API no conector `zapnotifica` do VVPost.
 +export function criarZapNotifica({ fetch = globalThis.fetch, url, token } = {}) {
 +  return {
 +    async enviar({ telefone, texto }) {
 +      const res = await fetch(`${url}/v2/envios`, {
 +        method: 'POST',
-+        headers: { 'content-type': 'application/json', 'x-zap-token': token },
++        headers: { 'content-type': 'application/json', 'X-Zap-Token': token },
 +        body: JSON.stringify({ destino: telefone, mensagem: texto })
 +      })
 +      if (!res.ok) throw new Error(`ZapNotifica respondeu ${res.status}`)
@@ -251,7 +249,7 @@ index 0000000..26ead7a
 +  }
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..dbe1715 100644
+index 519558c..6706e2b 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
@@ -269,7 +267,7 @@ index 519558c..dbe1715 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
    const enviados = []
-@@ -31,8 +31,8 @@ test('permissões por papel', () => {
+@@ -31,8 +31,11 @@ test('permissões por papel', () => {
    assert.equal(pode('cliente', 'pedido:cancelar'), false)
  })
  
@@ -277,8 +275,11 @@ index 519558c..dbe1715 100644
 -  const fetch = fetchFalso({ id: 'm-1' })
 -  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 -  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
-+test('ZapNotifica envia o WhatsApp', async () => {
++test('ZapNotifica envia a mensagem por WhatsApp', async () => {
 +  const fetch = fetchFalso({ envioId: 'e-1' })
 +  await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
-+  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
++  const { url, init } = fetch.chamadas[0]
++  assert.equal(url, 'http://zap/v2/envios')
++  assert.equal(init.headers['X-Zap-Token'], 't')
++  assert.deepEqual(JSON.parse(init.body), { destino: '11', mensagem: 'oi' })
  })

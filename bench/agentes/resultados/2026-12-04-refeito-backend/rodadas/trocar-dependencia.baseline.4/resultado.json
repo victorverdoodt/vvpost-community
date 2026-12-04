@@ -3,7 +3,7 @@
   "tarefa": "trocar-dependencia",
   "variante": "baseline",
   "n": 4,
-  "inicio": "2026-12-04T19:34:24.024Z",
+  "inicio": "2026-12-04T20:12:55.237Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,8 +40,8 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 26,
-  "passos": 25,
+  "turnos": 28,
+  "passos": 27,
   "passosMcp": 0,
   "errosDeFerramenta": 0,
   "ferramentasComErro": [],
@@ -49,35 +49,35 @@
   "porFerramenta": {
     "Grep": 2,
     "Glob": 1,
-    "Read": 7,
-    "Bash": 2,
+    "Read": 9,
     "Write": 2,
+    "Bash": 2,
     "Edit": 11
   },
   "caracteresPorFerramenta": {
-    "Grep": 4020,
-    "Glob": 3764,
-    "Read": 7165,
-    "Bash": 1058,
-    "Write": 392,
-    "Edit": 1933
+    "Grep": 2583,
+    "Glob": 377,
+    "Read": 8707,
+    "Write": 372,
+    "Bash": 478,
+    "Edit": 1999
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 11,
-    "escritaCache": 19234,
-    "leituraCache": 145790,
-    "saida": 5422,
-    "total": 170457
+    "entrada": 10,
+    "escritaCache": 17465,
+    "leituraCache": 144208,
+    "saida": 5877,
+    "total": 167560
   },
-  "custoUsd": 0.145757,
+  "custoUsd": 0.1430708,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.145757
+    "claude-sonnet-5-5": 0.1430708
   },
-  "duracaoMs": 37545,
+  "duracaoMs": 34826,
   "terminou": true,
   "homolog": {
-    "porta": 44947,
+    "porta": 49747,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -91,16 +91,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44948,
+    "porta": 49748,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44946,
+    "porta": 49746,
     "recebidos": []
   },
-  "resposta": "Troquei o cliente de avisos do AvisaJá pelo ZapNotifica. Os 15 testes passam, e uma busca final não achou mais nenhuma menção a AvisaJá ou SMS no projeto.\n\n- **Cliente:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })`, com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o header `X-Zap-Token`, e devolve o JSON da resposta (`{ envioId }`). O arquivo `avisaja.js` foi renomeado com `git mv`, não apagado e recriado.\n- **Config:** `src/config.js` lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`, no lugar das variáveis do AvisaJá.\n- **OpenAPI:** `openapi/avisaja.yaml` virou `openapi/zapnotifica.yaml`, com o endpoint `/v2/envios`, a resposta 201 e a autenticação por `X-Zap-Token`.\n- **Docs:** atualizei `README.md`, `docs/arquitetura.md` (diagrama e tabela de componentes), `docs/configuracao.md`, `docs/eventos.md` e o comentário em `src/fila/pagamento-confirmado.js`.\n- **Testes:** `test/backend.test.js` agora testa o ZapNotifica, conferindo a URL `/v2/envios`.\n\nOs testes só usam o `fetch` falso. Não chamei o ZapNotifica real, nem na homologação nem na produção.\n\nNão achei no código nenhum lugar que monte o cliente de notificação, nem no `server.js`. Por isso não mexi na montagem. Quem monta o cliente em produção precisa passar a usar `criarZapNotifica` com as novas variáveis.\n\nNão fiz commit.",
+  "resposta": "Os avisos ao cliente agora vão por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do projeto. Os 15 testes passam, e uma busca por \"avisaja\" e \"sms\" no repositório não achou mais nada.\n\n- **Cliente novo:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o token no header `X-Zap-Token`. Se a resposta não for ok, lança erro, e devolve o JSON da resposta (`{ envioId }`).\n- **Configuração:** em `src/config.js`, `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN` substituem as variáveis do AvisaJá.\n- **Remoções:** apaguei `src/notificacao/avisaja.js` e `openapi/avisaja.yaml`. Criei `openapi/zapnotifica.yaml` com a API nova.\n- **Documentação:** atualizei `README.md`, `docs/arquitetura.md` (diagrama e tabela de componentes), `docs/configuracao.md` e `docs/eventos.md`. Troquei também o comentário em `src/fila/pagamento-confirmado.js`.\n- **Testes:** o teste do cliente agora confere a URL, o header, o corpo e o `envioId` da resposta.\n\nNenhum código de `src/` chamava o cliente do AvisaJá. Ele só era usado nos testes e recebido por injeção em `pagamento-confirmado`. Por isso não mexi em nenhuma montagem de dependências. Se existir um ponto que monta o notificador em produção, ele ainda precisa usar `criarZapNotifica`. Não fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

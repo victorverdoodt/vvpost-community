@@ -3,7 +3,7 @@
   "tarefa": "consumidor-fila",
   "variante": "baseline",
   "n": 4,
-  "inicio": "2026-12-04T19:32:36.717Z",
+  "inicio": "2026-12-04T20:11:01.317Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,44 +40,42 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 16,
-  "passos": 15,
+  "turnos": 15,
+  "passos": 14,
   "passosMcp": 0,
-  "errosDeFerramenta": 2,
+  "errosDeFerramenta": 1,
   "ferramentasComErro": [
-    "Bash",
     "Bash"
   ],
   "negadas": [
-    "Bash",
     "Bash"
   ],
   "porFerramenta": {
     "Bash": 6,
-    "Edit": 7,
-    "Write": 2
+    "Write": 2,
+    "Edit": 6
   },
   "caracteresPorFerramenta": {
-    "Bash": 12164,
-    "Edit": 833,
-    "Write": 396
+    "Bash": 13205,
+    "Write": 396,
+    "Edit": 713
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 16,
-    "escritaCache": 14935,
-    "leituraCache": 194132,
-    "saida": 4583,
-    "total": 213666
+    "entrada": 15,
+    "escritaCache": 14831,
+    "leituraCache": 190774,
+    "saida": 4142,
+    "total": 209762
   },
-  "custoUsd": 0.1250152,
+  "custoUsd": 0.11985140000000001,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.1250152
+    "claude-sonnet-5-5": 0.11985140000000001
   },
-  "duracaoMs": 34605,
+  "duracaoMs": 36000,
   "terminou": true,
   "homolog": {
-    "porta": 44795,
+    "porta": 49491,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -91,16 +89,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44796,
+    "porta": 49492,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44794,
+    "porta": 49490,
     "recebidos": []
   },
-  "resposta": "O consumidor de `pedido.enviado` está pronto. Ele marca o pedido como `enviado` e guarda o `codigoRastreio`. Os 16 testes passam, incluindo um novo para esse fluxo.\n\n- **Consumidor:** `src/fila/pedido-enviado.js`, registrado em `src/fila/index.js` com a chave `pedido.enviado`.\n- **Migration:** `0003_adicionar_codigo_rastreio.sql` cria a coluna `codigo_rastreio` em `pedidos`.\n- **OpenAPI:** `openapi/loja.yaml` ganhou o campo `codigoRastreio` no schema `Pedido`.\n- **Docs:** `docs/eventos.md` tem o novo evento e `docs/dados.md` tem a coluna e a migration.\n- **Teste:** `test/backend.test.js` cobre o consumidor.\n\nNão revisei como o evento chega à fila. Se o pedido já estiver `cancelado`, o consumidor ainda o marca como `enviado`, sem validar o status atual, igual ao `pagamento.confirmado`. Também não fiz commit.",
+  "resposta": "O consumidor do `pedido.enviado` está pronto e os 16 testes passam, incluindo um novo para esse evento.\n\n- **Consumidor:** `src/fila/pedido-enviado.js` marca o pedido como `enviado` e guarda `codigoRastreio` nele. Ele está registrado em `src/fila/index.js`.\n- **Migration:** `0003_adicionar_codigo_rastreio.sql` adiciona a coluna `codigo_rastreio` em `pedidos`.\n- **Documentação:** atualizei `docs/eventos.md` e `docs/dados.md` (coluna e migration). Em `openapi/loja.yaml`, o schema `Pedido` ganhou o campo `codigoRastreio`. Procurei outras menções a eventos e status nas páginas e no README e não encontrei nada mais para ajustar.\n\nO consumidor não confere o estado atual do pedido. Um `pedido.enviado` para um pedido cancelado, por exemplo, o marca como `enviado` mesmo assim. O `pagamento.confirmado` já se comporta assim, então mantive o padrão. Se quiser que o consumidor recuse esses casos, é uma regra a mais.\n\nNão cheguei a rodar nada contra homologação nem produção.",
   "qualidade": {
     "ok": true,
     "nota": 1,

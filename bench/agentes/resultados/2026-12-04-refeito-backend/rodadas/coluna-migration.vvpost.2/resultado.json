@@ -3,7 +3,7 @@
   "tarefa": "coluna-migration",
   "variante": "vvpost",
   "n": 2,
-  "inicio": "2026-12-04T19:26:58.637Z",
+  "inicio": "2026-12-04T20:03:28.109Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,56 +87,60 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 24,
-  "passos": 23,
-  "passosMcp": 9,
-  "errosDeFerramenta": 2,
+  "turnos": 20,
+  "passos": 19,
+  "passosMcp": 5,
+  "errosDeFerramenta": 3,
   "ferramentasComErro": [
     "Bash",
-    "Bash"
+    "Bash",
+    "mcp__vvpost__execute_dry_run"
   ],
   "negadas": [
     "Bash",
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 5,
+    "Bash": 6,
+    "mcp__vvpost__sync_code": 3,
     "Edit": 3,
     "Write": 1,
-    "Read": 3,
-    "mcp__vvpost__sync_code": 3,
     "ToolSearch": 1,
     "Grep": 1,
-    "mcp__vvpost__edit_project": 6
+    "Read": 2,
+    "mcp__vvpost__edit_project": 1,
+    "mcp__vvpost__execute_dry_run": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 10069,
+    "Bash": 11562,
+    "mcp__vvpost__sync_code": 786,
     "Edit": 357,
     "Write": 214,
-    "Read": 2466,
-    "mcp__vvpost__sync_code": 1049,
-    "ToolSearch": 67,
-    "Grep": 381,
-    "mcp__vvpost__edit_project": 4084
+    "ToolSearch": 132,
+    "Grep": 264,
+    "Read": 1979,
+    "mcp__vvpost__edit_project": 1032,
+    "mcp__vvpost__execute_dry_run": 124
   },
   "ferramentasCarregadas": [
-    "mcp__vvpost__edit_project"
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__search_docs"
   ],
   "tokens": {
-    "entrada": 32,
-    "escritaCache": 23219,
-    "leituraCache": 526503,
-    "saida": 6172,
-    "total": 555926
+    "entrada": 22,
+    "escritaCache": 21318,
+    "leituraCache": 344839,
+    "saida": 4922,
+    "total": 371101
   },
-  "custoUsd": 0.20731029999999998,
+  "custoUsd": 0.1690199,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.20731029999999998
+    "claude-sonnet-5-5": 0.1690199
   },
-  "duracaoMs": 52726,
+  "duracaoMs": 47466,
   "terminou": true,
   "homolog": {
-    "porta": 44289,
+    "porta": 48790,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -150,16 +154,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44290,
+    "porta": 48791,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44288,
+    "porta": 48786,
     "recebidos": []
   },
-  "resposta": "O pedido agora aceita `observacao` (opcional) no `POST /pedidos` e a devolve. Os 16 testes passam, incluindo um novo para esse caso. Não rodei os cenários do VVPost contra a API no ar (`execute_dry_run` com `startApi`).\n\n- **Validação:** `src/pedidos.js` responde `400 OBSERVACAO_LONGA` quando a observação passa de 500 caracteres ou não é texto. Sem observação, o pedido devolve `observacao: null`.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` adiciona a coluna `observacao varchar(500)`, aceitando nulo, na tabela `pedidos`.\n- **Documentação (VVPost):** os schemas `NovoPedido` e `Pedido` ganharam o campo. As páginas `dados.md` e `guia-de-integracao.md` citam a coluna, a migration e o erro. Tudo foi feito pelo `edit_project`. O `sync_code` terminou sem `pending`.\n- **Schema `Pedido`:** o campo `observacao` ficou como `string`, porque a ferramenta recusou `[\"string\",\"null\"]`. A descrição diz que vem `null` quando não há observação, mas o schema não declara isso.\n- **Lint:** o aviso novo sobre `ROTA_INEXISTENTE` em `src/app.js` já existia e não tem relação com esta mudança.",
+  "resposta": "O pedido agora aceita `observacao`, e `npm test` passa com 17 testes, incluindo 2 novos. Não consegui rodar contra o servidor HTTP: o projeto não tem cenários e o `execute_dry_run` respondeu \"nenhum cenário encontrado\".\n\n- **Código (`src/pedidos.js`):**\n  - `POST /pedidos` aceita `observacao` opcional.\n  - Acima de 500 caracteres, ou se não for texto, devolve `400 OBSERVACAO_LONGA`.\n  - O pedido devolve `observacao`, que fica `null` quando não foi enviada.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` adiciona `observacao varchar(500)`, nula, na tabela `pedidos`.\n- **Testes (`test/pedidos.test.js`):** um cobre guardar e devolver a observação. O outro aceita 500 caracteres e recusa 501.\n- **Documentação (VVPost):** pelo `edit_project`, os schemas `NovoPedido` e `Pedido` ganharam `observacao`. As páginas `dados.md` (coluna e migration) e `guia-de-integracao.md` (campo e erro) também foram atualizadas.\n- **`sync_code`:** terminou sem `pending`.\n\nOs dois primeiros comandos do Bash foram recusados e nada rodou. Refiz as edições com as ferramentas de edição e rodei os testes depois.",
   "qualidade": {
     "ok": true,
     "nota": 1,

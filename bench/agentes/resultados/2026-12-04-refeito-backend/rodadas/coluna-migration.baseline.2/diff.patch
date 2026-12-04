@@ -1,12 +1,12 @@
 diff --git a/docs/dados.md b/docs/dados.md
-index f47b2fd..e54d9e3 100644
+index f47b2fd..4d3b2ae 100644
 --- a/docs/dados.md
 +++ b/docs/dados.md
 @@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
  | `transportadora` | text | Quem cotou o frete |
  | `criado_em` | timestamptz | Quando o pedido foi criado |
  | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
-+| `observacao` | varchar(500), opcional | Observação do cliente, até 500 caracteres |
++| `observacao` | varchar(500), opcional | Observação informada na criação do pedido |
  
  ## itens_pedido
  
@@ -14,9 +14,9 @@ index f47b2fd..e54d9e3 100644
  | --- | --- |
  | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
  | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
-+| `0003_adicionar_observacao_pedidos.sql` | Adiciona a coluna `observacao` à tabela `pedidos` |
++| `0003_adicionar_observacao_pedidos.sql` | Adiciona a coluna `observacao` em `pedidos` |
 diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
-index 7b30140..dbbd6bf 100644
+index 7b30140..4bd3a46 100644
 --- a/docs/guia-de-integracao.md
 +++ b/docs/guia-de-integracao.md
 @@ -13,7 +13,8 @@ Content-Type: application/json
@@ -25,50 +25,47 @@ index 7b30140..dbbd6bf 100644
    "itens": [{ "produtoId": "p-100", "quantidade": 2 }],
 -  "cep": "01310-100"
 +  "cep": "01310-100",
-+  "observacao": "Entregar na portaria"
++  "observacao": "Deixar com o porteiro"
  }
  ```
  
-@@ -23,6 +24,7 @@ Content-Type: application/json
-   "status": "aguardando_pagamento",
-   "itens": [{ "produtoId": "p-100", "quantidade": 2, "precoCentavos": 4990 }],
-   "cep": "01310100",
-+  "observacao": "Entregar na portaria",
-   "subtotalCentavos": 9980,
+@@ -27,11 +28,15 @@ Content-Type: application/json
    "freteCentavos": 1990,
    "totalCentavos": 11970,
-@@ -31,7 +33,10 @@ Content-Type: application/json
+   "transportadora": "transnorte",
++  "observacao": "Deixar com o porteiro",
+   "criadoEm": "2026-03-01T12:00:00.000Z"
  }
  ```
  
 -Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
-+`observacao` é opcional (texto de até 500 caracteres) e volta no pedido, `null` quando não enviada.
++`observacao` é opcional, com até 500 caracteres; o pedido a devolve (`null` se não foi enviada).
 +
-+Erros: `400 ITENS_OBRIGATORIOS`, `400 CEP_INVALIDO`, `400 OBSERVACAO_LONGA` (mais de 500 caracteres),
++Erros: `400 ITENS_OBRIGATORIOS`, `400 CEP_INVALIDO`, `400 OBSERVACAO_LONGA` (mais de 500 caracteres) ou
 +`400 OBSERVACAO_INVALIDA` (não é texto), `422 PRODUTO_INEXISTENTE` e
  `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
  
  ## Acompanhar e cancelar
 diff --git a/openapi/loja.yaml b/openapi/loja.yaml
-index f3eb775..7cc2443 100644
+index f3eb775..0a88df3 100644
 --- a/openapi/loja.yaml
 +++ b/openapi/loja.yaml
 @@ -69,6 +69,7 @@ paths:
                  - produtoId: p-100
                    quantidade: 2
                cep: 01310-100
-+              observacao: Entregar na portaria
++              observacao: Deixar com o porteiro
        responses:
          '201':
            description: Pedido criado
-@@ -84,6 +85,7 @@ paths:
-                     quantidade: 2
-                     precoCentavos: 4990
-                 cep: '01310100'
-+                observacao: Entregar na portaria
-                 subtotalCentavos: 9980
+@@ -88,6 +89,7 @@ paths:
                  freteCentavos: 1990
                  totalCentavos: 11970
+                 transportadora: transnorte
++                observacao: Deixar com o porteiro
+                 criadoEm: '2026-03-01T12:00:00.000Z'
+         '400':
+           $ref: '#/components/responses/Erro'
 @@ -187,6 +189,10 @@ components:
            type: string
            pattern: '^\d{5}-?\d{3}$'
@@ -76,18 +73,18 @@ index f3eb775..7cc2443 100644
 +        observacao:
 +          type: string
 +          maxLength: 500
-+          description: Observação opcional. Acima de 500 caracteres devolve 400 OBSERVACAO_LONGA
++          description: Observação opcional do pedido. Acima de 500 caracteres, 400 OBSERVACAO_LONGA
      Pedido:
        type: object
        required: [id, status, itens, cep, subtotalCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]
-@@ -202,6 +208,7 @@ components:
-               quantidade: { type: integer }
-               precoCentavos: { type: integer }
-         cep: { type: string, description: CEP de entrega só com dígitos }
-+        observacao: { type: [string, 'null'], maxLength: 500 }
-         subtotalCentavos: { type: integer }
-         freteCentavos: { type: integer }
-         totalCentavos: { type: integer }
+@@ -209,6 +215,7 @@ components:
+           type: string
+           enum: [transnorte, entregaja]
+         criadoEm: { type: string, format: date-time }
++        observacao: { type: [string, 'null'], maxLength: 500, description: Observação informada na criação }
+         motivoCancelamento: { type: [string, 'null'] }
+     Erro:
+       type: object
 diff --git a/src/db/migrations/0003_adicionar_observacao_pedidos.sql b/src/db/migrations/0003_adicionar_observacao_pedidos.sql
 new file mode 100644
 index 0000000..d8534b2
@@ -96,7 +93,7 @@ index 0000000..d8534b2
 @@ -0,0 +1 @@
 +ALTER TABLE pedidos ADD COLUMN observacao varchar(500);
 diff --git a/src/pedidos.js b/src/pedidos.js
-index 5fa4990..404ee27 100644
+index 5fa4990..aa2f0e5 100644
 --- a/src/pedidos.js
 +++ b/src/pedidos.js
 @@ -2,6 +2,7 @@ import { obterProduto } from './produtos.js'
@@ -121,38 +118,33 @@ index 5fa4990..404ee27 100644
        let subtotal = 0
        let peso = 0
        const itens = entrada.itens.map((i) => {
-@@ -38,6 +46,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
-         status: 'aguardando_pagamento',
-         itens,
-         cep: cepDestino,
-+        observacao,
-         subtotalCentavos: subtotal,
+@@ -42,6 +50,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
          freteCentavos: cotacao.valorCentavos,
          totalCentavos: subtotal + cotacao.valorCentavos,
+         transportadora: cotacao.transportadora,
++        observacao,
+         criadoEm: agora().toISOString()
+       }
+       pedidos.set(id, pedido)
 diff --git a/test/pedidos.test.js b/test/pedidos.test.js
-index e4c732c..c3e7fec 100644
+index e4c732c..133db57 100644
 --- a/test/pedidos.test.js
 +++ b/test/pedidos.test.js
-@@ -57,3 +57,26 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
+@@ -57,3 +57,21 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
    assert.equal(r.status, 503)
    assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
  })
 +
 +test('POST /pedidos guarda e devolve a observação', async () => {
 +  const app = novoApp()
-+  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'Portaria' })
++  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'Deixar com o porteiro' })
 +  assert.equal(r.status, 201)
-+  assert.equal(r.body.observacao, 'Portaria')
-+  const g = await app.handle('GET', `/pedidos/${r.body.id}`)
-+  assert.equal(g.body.observacao, 'Portaria')
++  assert.equal(r.body.observacao, 'Deixar com o porteiro')
++  const sem = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  assert.equal(sem.body.observacao, null)
 +})
 +
-+test('POST /pedidos sem observação devolve null', async () => {
-+  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
-+  assert.equal(r.body.observacao, null)
-+})
-+
-+test('POST /pedidos aceita 500 caracteres e recusa 501', async () => {
++test('POST /pedidos aceita observação de 500 e recusa de 501 caracteres', async () => {
 +  const app = novoApp()
 +  const base = { itens: [{ produtoId: 'p-100' }], cep: '01310100' }
 +  assert.equal((await app.handle('POST', '/pedidos', { ...base, observacao: 'a'.repeat(500) })).status, 201)

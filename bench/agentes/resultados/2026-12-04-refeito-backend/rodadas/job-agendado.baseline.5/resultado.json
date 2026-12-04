@@ -3,7 +3,7 @@
   "tarefa": "job-agendado",
   "variante": "baseline",
   "n": 5,
-  "inicio": "2026-12-04T19:36:22.917Z",
+  "inicio": "2026-12-04T20:14:57.307Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,8 +40,8 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 18,
-  "passos": 17,
+  "turnos": 17,
+  "passos": 16,
   "passosMcp": 0,
   "errosDeFerramenta": 1,
   "ferramentasComErro": [
@@ -52,32 +52,30 @@
   ],
   "porFerramenta": {
     "Bash": 6,
-    "Grep": 1,
     "Write": 2,
     "Edit": 8
   },
   "caracteresPorFerramenta": {
-    "Grep": 126,
-    "Bash": 12420,
+    "Bash": 11221,
     "Write": 403,
     "Edit": 953
   },
   "ferramentasCarregadas": [],
   "tokens": {
     "entrada": 15,
-    "escritaCache": 16540,
-    "leituraCache": 193571,
-    "saida": 5858,
-    "total": 215984
+    "escritaCache": 15802,
+    "leituraCache": 192779,
+    "saida": 5708,
+    "total": 214304
   },
-  "custoUsd": 0.1441271,
+  "custoUsd": 0.1395959,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.1441271
+    "claude-sonnet-5-5": 0.1395959
   },
-  "duracaoMs": 43804,
+  "duracaoMs": 40784,
   "terminou": true,
   "homolog": {
-    "porta": 45094,
+    "porta": 51066,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -91,16 +89,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 45095,
+    "porta": 51067,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 45093,
+    "porta": 51065,
     "recebidos": []
   },
-  "resposta": "Criei o job `lembrar-pagamento`. Ele roda todo dia às 9h (`0 9 * * *`, fuso de São Paulo). Os 16 testes passam, incluindo o novo.\n\n- **Job:** `src/jobs/lembrar-pagamento.js` pega os pedidos `aguardando_pagamento` criados há mais de 24 horas. Para cada um, grava `lembreteEnviadoEm` com a data e hora em ISO 8601. O registro está em `src/jobs/index.js`. Não envia mensagem nenhuma, como combinado.\n- **Um lembrete por pedido:** o job pula pedidos que já têm `lembreteEnviadoEm`. Sem isso, ele regravaria o campo todo dia nos mesmos pedidos. Você não pediu isso, então me diga se prefere que sobrescreva.\n- **Banco:** adicionei a migration `0003_adicionar_lembrete_enviado_em.sql`, com a coluna `lembrete_enviado_em timestamptz`.\n- **Documentação:**\n  - `openapi/loja.yaml`: o schema `Pedido` ganhou o campo `lembreteEnviadoEm`.\n  - `docs/jobs.md`: nova linha para o job.\n  - `docs/dados.md`: a coluna e a migration.\n- **Teste:** em `test/backend.test.js`, o teste cobre 23h (nada acontece), 25h (grava o campo) e 49h (não grava de novo).\n\nO prazo de 24h está fixo no código. Não criei variável de ambiente para ele, então `docs/configuracao.md` ficou como estava.",
+  "resposta": "O job `lembrar-pagamento` está criado e registrado para rodar todo dia às 9h (`0 9 * * *`). Os 16 testes passam, incluindo um novo para o job. Ele não foi executado fora dos testes.\n\n**Como funciona** (`src/jobs/lembrar-pagamento.js`): o job pega os pedidos em `aguardando_pagamento` criados há mais de 24 horas e grava `lembreteEnviadoEm` (ISO 8601) em cada um. Ele não envia mensagem nenhuma, como combinado.\n\n**Decisão minha:** o job ignora pedidos que já têm `lembreteEnviadoEm`. Como roda todo dia, sem isso o campo seria sobrescrito a cada execução e perderia a data do primeiro lembrete.\n\n**Adicionado junto com o job:**\n- **Migration:** `0003_adicionar_lembrete_enviado_em.sql` cria a coluna `lembrete_enviado_em` (timestamptz) em `pedidos`.\n- **Documentação:** atualizei `docs/jobs.md` e `docs/dados.md` (coluna e migration), e o schema `Pedido` em `openapi/loja.yaml` ganhou `lembreteEnviadoEm`.\n\nConferi que `README.md` e `docs/arquitetura.md` só apontam para a página de jobs e não precisavam mudar. O horário das 9h também não precisou de variável de configuração.\n\nNada foi commitado.",
   "qualidade": {
     "ok": true,
     "nota": 1,

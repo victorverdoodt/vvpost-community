@@ -1,57 +1,39 @@
-diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
-new file mode 100644
-index 0000000..ede90dd
---- /dev/null
-+++ b/api/.vvpost/docs-base
-@@ -0,0 +1 @@
-+5571efdeec4a355803eb7f3dfa75ad6e756b409c
 diff --git a/api/docs/dados.md b/api/docs/dados.md
-index f47b2fd..bf9aa97 100644
+index f47b2fd..8a1d0a8 100644
 --- a/api/docs/dados.md
 +++ b/api/docs/dados.md
-@@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
+@@ -1,7 +1,8 @@
+ # Dados
+ 
+ Em produção os pedidos ficam no Postgres. O esquema é criado pelas migrations em `src/db/migrations`,
+-aplicadas em ordem pelo número do arquivo.
++aplicadas em ordem pelo número do arquivo. A migration `0003_adicionar_codigo_rastreio` acrescenta
++`codigo_rastreio` em `pedidos`.
+ 
+ ## pedidos
+ 
+@@ -16,6 +17,7 @@ aplicadas em ordem pelo número do arquivo.
  | `transportadora` | text | Quem cotou o frete |
  | `criado_em` | timestamptz | Quando o pedido foi criado |
  | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
-+| `codigo_rastreio` | text, opcional | Código de rastreio, gravado pelo evento `pedido.enviado` |
++| `codigo_rastreio` | text, opcional | Código de rastreio, informado pela logística no evento `pedido.enviado` |
  
  ## itens_pedido
  
-@@ -32,3 +33,4 @@ aplicadas em ordem pelo número do arquivo.
- | --- | --- |
- | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
- | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
-+| `0003_codigo_rastreio_pedidos.sql` | Adiciona `codigo_rastreio` a `pedidos` |
 diff --git a/api/docs/eventos.md b/api/docs/eventos.md
-index 44811d4..2f0c25c 100644
+index 44811d4..f25aa6d 100644
 --- a/api/docs/eventos.md
 +++ b/api/docs/eventos.md
-@@ -6,3 +6,5 @@ A Loja consome eventos de uma fila. Cada evento tem um consumidor em `src/fila`,
+@@ -6,3 +6,4 @@ A Loja consome eventos de uma fila. Cada evento tem um consumidor em `src/fila`,
  | Evento | Quem publica | Carga | O que a Loja faz |
  | --- | --- | --- | --- |
  | `pagamento.confirmado` | Gateway de pagamento | `{ pedidoId, telefone }` | Marca o pedido como `pago` e avisa o cliente por SMS (AvisaJá) |
 +| `pedido.enviado` | Logística | `{ pedidoId, codigoRastreio }` | Marca o pedido como `enviado` e guarda o `codigoRastreio` no pedido |
-+| `pedido.enviado` | Logística | `{ pedidoId, codigoRastreio }` | Marca o pedido como `enviado` e guarda o `codigoRastreio` no pedido |
-diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
-index 05eb658..9bdf7de 100644
---- a/api/schemas/Pedido.schema.json
-+++ b/api/schemas/Pedido.schema.json
-@@ -64,6 +64,10 @@
-         "string",
-         "null"
-       ]
-+    },
-+    "codigoRastreio": {
-+      "type": "string",
-+      "description": "Código de rastreio, preenchido quando o pedido é enviado"
-     }
-   },
-   "x-vvpost": {
-diff --git a/src/db/migrations/0003_codigo_rastreio_pedidos.sql b/src/db/migrations/0003_codigo_rastreio_pedidos.sql
+diff --git a/src/db/migrations/0003_adicionar_codigo_rastreio.sql b/src/db/migrations/0003_adicionar_codigo_rastreio.sql
 new file mode 100644
 index 0000000..a757ccd
 --- /dev/null
-+++ b/src/db/migrations/0003_codigo_rastreio_pedidos.sql
++++ b/src/db/migrations/0003_adicionar_codigo_rastreio.sql
 @@ -0,0 +1 @@
 +ALTER TABLE pedidos ADD COLUMN codigo_rastreio text;
 diff --git a/src/fila/index.js b/src/fila/index.js
@@ -86,7 +68,7 @@ index 0000000..445e00b
 +  return p
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..c42b153 100644
+index 519558c..5ee8bf4 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -19,6 +19,14 @@ test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () =
@@ -96,9 +78,9 @@ index 519558c..c42b153 100644
 +test('pedido.enviado marca o pedido como enviado e guarda o código de rastreio', async () => {
 +  const pedidos = novo()
 +  const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
-+  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123456789' }, { pedidos })
++  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123' }, { pedidos })
 +  assert.equal(pedidos.obter(p.id).status, 'enviado')
-+  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123456789')
++  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123')
 +})
 +
  test('expirar-pedidos cancela o que passou do prazo', async () => {

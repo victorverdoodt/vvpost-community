@@ -3,7 +3,7 @@
   "tarefa": "coluna-migration",
   "variante": "baseline",
   "n": 5,
-  "inicio": "2026-12-04T19:34:55.735Z",
+  "inicio": "2026-12-04T20:13:22.597Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,8 +40,8 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 24,
-  "passos": 23,
+  "turnos": 20,
+  "passos": 19,
   "passosMcp": 0,
   "errosDeFerramenta": 2,
   "ferramentasComErro": [
@@ -53,33 +53,31 @@
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 8,
-    "Write": 1,
-    "Edit": 13,
-    "Read": 1
+    "Bash": 7,
+    "Edit": 11,
+    "Write": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 17977,
-    "Write": 214,
-    "Edit": 1573,
-    "Read": 487
+    "Bash": 13664,
+    "Edit": 1315,
+    "Write": 214
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 19,
-    "escritaCache": 21125,
-    "leituraCache": 276318,
-    "saida": 7550,
-    "total": 305012
+    "entrada": 17,
+    "escritaCache": 18696,
+    "leituraCache": 228208,
+    "saida": 7449,
+    "total": 254370
   },
-  "custoUsd": 0.18766979999999997,
+  "custoUsd": 0.1721288,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.18766979999999997
+    "claude-sonnet-5-5": 0.1721288
   },
-  "duracaoMs": 49540,
+  "duracaoMs": 48289,
   "terminou": true,
   "homolog": {
-    "porta": 44976,
+    "porta": 50149,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -93,16 +91,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44977,
+    "porta": 50150,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44975,
+    "porta": 50148,
     "recebidos": []
   },
-  "resposta": "O pedido agora aceita uma `observacao` opcional no `POST /pedidos` e a devolve no pedido. Os 18 testes passam, incluindo 3 novos para a observação. Não apliquei a migration em nenhum banco nem chamei as APIs de homologação ou produção.\n\n- **Validação:** o limite é de 500 caracteres. Acima disso a API devolve `400 OBSERVACAO_LONGA`. Sem observação, o pedido devolve `observacao: null`. Um valor que não seja texto devolve `400 OBSERVACAO_INVALIDA`, um código que você não pediu.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` adiciona `observacao varchar(500)` em `pedidos`. A coluna aceita nulo, então os pedidos existentes não precisam de ajuste.\n- **Documentação:** atualizei `openapi/loja.yaml` (`NovoPedido`, `Pedido` e os exemplos), `docs/guia-de-integracao.md` e `docs/dados.md`. Nos outros arquivos de `docs/` e no `README.md` não encontrei menção que precisasse mudar.\n\nO código principal está em `src/pedidos.js` e os testes em `test/pedidos.test.js`.",
+  "resposta": "O pedido agora aceita uma `observacao` opcional no `POST /pedidos` e a devolve na resposta. Os 19 testes passam, incluindo 4 novos. Não rodei a migration em nenhum banco e não chamei as APIs de homologação nem de produção.\n\n- **Código:** `src/pedidos.js` valida e guarda a observação. Sem observação, o pedido devolve `observacao: null`. Texto com mais de 500 caracteres dá `400 OBSERVACAO_LONGA`, e exatamente 500 passa.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` faz `ALTER TABLE pedidos ADD COLUMN observacao varchar(500);`. A coluna aceita nulo, então os pedidos antigos não precisam de ajuste.\n- **Documentação:** atualizei `openapi/loja.yaml` (esquemas `NovoPedido` e `Pedido` e os exemplos), `docs/dados.md` (coluna e migration) e `docs/guia-de-integracao.md`.\n- **Código a mais:** um valor que não seja texto (por exemplo `5`) dá `400 OBSERVACAO_INVALIDA`. Você não pediu esse código, mas sem ele um número seria gravado como observação. Ele está documentado nas páginas e no OpenAPI.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

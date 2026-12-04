@@ -84,25 +84,26 @@ index 5426ba1..0000000
 -  "nodes": []
 -}
 diff --git a/api/flows/avisaja/enviarMensagem.flow.vvpost.json b/api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
-similarity index 62%
+similarity index 56%
 rename from api/flows/avisaja/enviarMensagem.flow.vvpost.json
 rename to api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
-index e7fd8eb..dd429d9 100644
+index e7fd8eb..9b1f853 100644
 --- a/api/flows/avisaja/enviarMensagem.flow.vvpost.json
 +++ b/api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
-@@ -1,8 +1,8 @@
+@@ -1,8 +1,9 @@
  {
    "$schema": "https://vvpost.dev/schemas/v1/flow.json",
 -  "id": "avisaja.enviarMensagem",
 -  "name": "Envia um SMS",
 -  "extends": "avisaja",
 +  "id": "zapnotifica.enviarMensagem",
-+  "name": "Envia um WhatsApp",
++  "name": "Envia uma mensagem por WhatsApp",
++  "description": "Envia uma mensagem de WhatsApp ao cliente. Usado quando o pagamento do pedido é confirmado.",
 +  "extends": "zapnotifica",
    "order": 1,
    "nodes": [
      {
-@@ -11,25 +11,24 @@
+@@ -11,25 +12,24 @@
        "type": "request",
        "request": {
          "method": "POST",
@@ -136,7 +137,7 @@ index e7fd8eb..dd429d9 100644
              }
            }
          }
-@@ -39,19 +38,19 @@
+@@ -39,19 +39,19 @@
    "requiresAuth": true,
    "examples": [
      {
@@ -163,20 +164,23 @@ index e7fd8eb..dd429d9 100644
          }
 diff --git a/api/flows/zapnotifica/zapnotifica.flow.vvpost.json b/api/flows/zapnotifica/zapnotifica.flow.vvpost.json
 new file mode 100644
-index 0000000..8dda5af
+index 0000000..4641332
 --- /dev/null
 +++ b/api/flows/zapnotifica/zapnotifica.flow.vvpost.json
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,17 @@
 +{
 +  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
 +  "id": "zapnotifica",
 +  "name": "ZapNotifica",
-+  "description": "Envio de WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.",
++  "description": "Envio de mensagens por WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.",
 +  "version": "1.0.0",
 +  "defaults": {
 +    "baseUrl": "https://api.zapnotifica.example",
-+    "headers": {
-+      "X-Zap-Token": "{{ZAPNOTIFICA_TOKEN}}"
++    "auth": {
++      "type": "apiKey",
++      "in": "header",
++      "name": "X-Zap-Token",
++      "value": "{{ZAPNOTIFICA_TOKEN}}"
 +    }
 +  },
 +  "nodes": []
@@ -196,17 +200,6 @@ index 7773fbd..d2d67a6 100644
      expirarPedidosHoras: Number(env.EXPIRAR_PEDIDOS_HORAS ?? 48)
    }
  }
-diff --git a/src/fila/pagamento-confirmado.js b/src/fila/pagamento-confirmado.js
-index e396260..e4e1b88 100644
---- a/src/fila/pagamento-confirmado.js
-+++ b/src/fila/pagamento-confirmado.js
-@@ -1,5 +1,5 @@
- // pagamento.confirmado, publicado pelo gateway de pagamento com { pedidoId, telefone }: marca o pedido
--// como pago e avisa o cliente por SMS.
-+// como pago e avisa o cliente por WhatsApp.
- export async function pagamentoConfirmado({ pedidos, notificador }, { pedidoId, telefone }) {
-   const p = pedidos.obter(pedidoId)
-   p.status = 'pago'
 diff --git a/src/notificacao/avisaja.js b/src/notificacao/avisaja.js
 deleted file mode 100644
 index 0a67e5c..0000000
@@ -248,7 +241,7 @@ index 0000000..3f2d7a0
 +  }
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..a877513 100644
+index 519558c..9ea1a42 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
@@ -266,7 +259,7 @@ index 519558c..a877513 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
    const enviados = []
-@@ -31,8 +31,10 @@ test('permissões por papel', () => {
+@@ -31,8 +31,8 @@ test('permissões por papel', () => {
    assert.equal(pode('cliente', 'pedido:cancelar'), false)
  })
  
@@ -274,10 +267,8 @@ index 519558c..a877513 100644
 -  const fetch = fetchFalso({ id: 'm-1' })
 -  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 -  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
-+test('ZapNotifica envia o WhatsApp', async () => {
-+  const fetch = fetchFalso({ envioId: 'e-1' }, { status: 201 })
++test('ZapNotifica envia a mensagem por WhatsApp', async () => {
++  const fetch = fetchFalso({ envioId: 'e-1' })
 +  await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 +  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
-+  assert.equal(fetch.chamadas[0].init.headers['x-zap-token'], 't')
-+  assert.deepEqual(JSON.parse(fetch.chamadas[0].init.body), { destino: '11', mensagem: 'oi' })
  })

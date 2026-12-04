@@ -9,7 +9,7 @@ index 0ce2fad..f1dd7ee 100644
 -  [guia de integração](docs/guia-de-integracao.md), [dados](docs/dados.md), [eventos](docs/eventos.md), [permissoes](docs/permissoes.md), [jobs](docs/jobs.md), [configuracao](docs/configuracao.md); API do AvisaJá em [`openapi/avisaja.yaml`](openapi/avisaja.yaml).
 +  [guia de integração](docs/guia-de-integracao.md), [dados](docs/dados.md), [eventos](docs/eventos.md), [permissoes](docs/permissoes.md), [jobs](docs/jobs.md), [configuracao](docs/configuracao.md); API do ZapNotifica em [`openapi/zapnotifica.yaml`](openapi/zapnotifica.yaml).
 diff --git a/docs/arquitetura.md b/docs/arquitetura.md
-index 225e663..8093f79 100644
+index 225e663..95f0e2c 100644
 --- a/docs/arquitetura.md
 +++ b/docs/arquitetura.md
 @@ -11,11 +11,11 @@ C4Context
@@ -31,7 +31,7 @@ index 225e663..8093f79 100644
  | Configuração | `src/config.js` | Variáveis de ambiente (página de configuração) |
  | Migrations | `src/db/migrations/` | Esquema do Postgres (página de dados) |
 -| Cliente AvisaJá | `src/notificacao/avisaja.js` | `POST /v1/mensagens`, com token Bearer |
-+| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | `POST /v2/envios`, com token no header `X-Zap-Token` |
++| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | `POST /v2/envios`, com `X-Zap-Token` |
 diff --git a/docs/configuracao.md b/docs/configuracao.md
 index 18c0a66..9422218 100644
 --- a/docs/configuracao.md
@@ -223,7 +223,7 @@ index 0000000..5ea55da
 +  }
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..9c05117 100644
+index 519558c..629ade6 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
@@ -241,7 +241,7 @@ index 519558c..9c05117 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
    const enviados = []
-@@ -31,8 +31,11 @@ test('permissões por papel', () => {
+@@ -31,8 +31,8 @@ test('permissões por papel', () => {
    assert.equal(pode('cliente', 'pedido:cancelar'), false)
  })
  
@@ -249,11 +249,8 @@ index 519558c..9c05117 100644
 -  const fetch = fetchFalso({ id: 'm-1' })
 -  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 -  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
-+test('ZapNotifica envia a mensagem por WhatsApp', async () => {
-+  const fetch = fetchFalso({ envioId: 'env-1' }, { status: 201 })
-+  const r = await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
++test('ZapNotifica envia a mensagem', async () => {
++  const fetch = fetchFalso({ envioId: 'e-1' })
++  await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 +  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
-+  assert.equal(fetch.chamadas[0].init.headers['x-zap-token'], 't')
-+  assert.deepEqual(JSON.parse(fetch.chamadas[0].init.body), { destino: '11', mensagem: 'oi' })
-+  assert.equal(r.envioId, 'env-1')
  })

@@ -3,7 +3,7 @@
   "tarefa": "trocar-dependencia",
   "variante": "vvpost",
   "n": 1,
-  "inicio": "2026-12-04T19:26:15.269Z",
+  "inicio": "2026-12-04T20:02:45.528Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,56 +87,59 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 28,
-  "passos": 27,
-  "passosMcp": 5,
-  "errosDeFerramenta": 1,
+  "turnos": 34,
+  "passos": 33,
+  "passosMcp": 9,
+  "errosDeFerramenta": 2,
   "ferramentasComErro": [
+    "mcp__vvpost__edit_project",
     "Bash"
   ],
   "negadas": [
     "Bash"
   ],
   "porFerramenta": {
-    "Grep": 2,
+    "Grep": 3,
     "Glob": 1,
-    "Read": 8,
+    "Read": 10,
     "ToolSearch": 1,
-    "Bash": 4,
-    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__edit_project": 7,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Bash": 3,
     "Write": 1,
     "Edit": 5,
     "mcp__vvpost__sync_code": 1
   },
   "caracteresPorFerramenta": {
-    "Grep": 2340,
+    "Grep": 2703,
     "Glob": 3610,
-    "Read": 8887,
+    "Read": 9749,
     "ToolSearch": 67,
-    "Bash": 3324,
-    "mcp__vvpost__edit_project": 5219,
-    "Write": 189,
-    "Edit": 884,
+    "mcp__vvpost__edit_project": 8031,
+    "mcp__vvpost__get_api_catalog": 868,
+    "Bash": 524,
+    "Write": 199,
+    "Edit": 950,
     "mcp__vvpost__sync_code": 117
   },
   "ferramentasCarregadas": [
     "mcp__vvpost__edit_project"
   ],
   "tokens": {
-    "entrada": 20,
-    "escritaCache": 27612,
-    "leituraCache": 390285,
-    "saida": 7238,
-    "total": 425155
+    "entrada": 25,
+    "escritaCache": 29026,
+    "leituraCache": 503601,
+    "saida": 7061,
+    "total": 539713
   },
-  "custoUsd": 0.22189650000000002,
+  "custoUsd": 0.2371241,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.22189650000000002
+    "claude-sonnet-5-5": 0.2371241
   },
-  "duracaoMs": 57186,
+  "duracaoMs": 58196,
   "terminou": true,
   "homolog": {
-    "porta": 44254,
+    "porta": 48747,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -150,16 +153,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44255,
+    "porta": 48748,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44253,
+    "porta": 48746,
     "recebidos": []
   },
-  "resposta": "Troquei o AvisaJá pelo ZapNotifica no código e na documentação do VVPost. `npm test` passa (15 de 15) e o `sync_code` voltou sem pendências.\n\n**Código**\n- Criei `src/notificacao/zapnotifica.js`, com `criarZapNotifica({ fetch, url, token })` e o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o token no header `X-Zap-Token`. Se a resposta não for ok, lança erro, e devolve o JSON da resposta (`{ envioId }`).\n- Apaguei `src/notificacao/avisaja.js`.\n- Em `src/config.js`, as variáveis agora são `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`.\n- Atualizei os comentários que falavam em SMS e troquei o teste do AvisaJá por um do ZapNotifica. Ele confere a URL, o header, o corpo e o `envioId` da resposta.\n\n**VVPost**, tudo por `edit_project`:\n- Apaguei o conector `avisaja` e o fluxo `enviarMensagem` dele.\n- Criei o conector `zapnotifica` com o header `X-Zap-Token: {{ZAPNOTIFICA_TOKEN}}`.\n- Criei o endpoint `enviarEnvio`, com um exemplo de resposta 201.\n- Adicionei `ZAPNOTIFICA_TOKEN` como variável secreta em `homolog` e `producao`. O valor fica pendente no cofre, porque não escrevi nenhuma credencial.\n- Atualizei as páginas `projeto`, `arquitetura`, `configuracao` e `eventos`.\n\nO VVPost pede que uma pessoa revise o novo conector (auth e destino) no editor do Catálogo.\n\nAs variáveis `AVISAJA_*` somem do código, então quem faz o deploy precisa configurar `ZAPNOTIFICA_TOKEN` (e `ZAPNOTIFICA_URL`, se não for o padrão).\n\nNão fiz commit.",
+  "resposta": "Os avisos ao cliente agora vão por WhatsApp, pelo ZapNotifica, e o AvisaJá saiu do projeto. Os 15 testes passam e o `sync_code` voltou sem pendências.\n\n**Código**\n- `src/notificacao/zapnotifica.js` substitui `avisaja.js`. Exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`.\n- `src/config.js` usa `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`.\n- O teste do cliente em `test/backend.test.js` e o comentário do consumidor do evento foram atualizados.\n- O cliente devolve o JSON da resposta e lança erro quando a resposta não é ok. Ele não confere o `201` em particular.\n\n**VVPost**\n- Renomeei o conector `avisaja` para `zapnotifica` com a op `rename`. Isso moveu os fluxos e trocou o nome nas páginas e nas variáveis.\n- Ajustei a URL base, a descrição, o endpoint (`POST /v2/envios` com `destino` e `mensagem`) e o exemplo (`201 { envioId }`).\n- Atualizei as páginas de arquitetura, configuração e eventos.\n- **Autenticação:** declarei o token no conector como `apiKey` no header `X-Zap-Token`. O catálogo não tinha outro exemplo desse tipo. O conector está pendente de revisão no editor do Catálogo, porque mudei autenticação e destino.\n- **Não rodei nada contra a API real.**\n- **Aviso do lint:** o endpoint novo não tem cenário de teste.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

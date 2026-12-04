@@ -3,7 +3,7 @@
   "tarefa": "regra-permissao",
   "variante": "baseline",
   "n": 2,
-  "inicio": "2026-12-04T19:27:33.659Z",
+  "inicio": "2026-12-04T20:04:28.994Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,40 +40,40 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 10,
-  "passos": 9,
+  "turnos": 12,
+  "passos": 11,
   "passosMcp": 0,
   "errosDeFerramenta": 0,
   "ferramentasComErro": [],
   "negadas": [],
   "porFerramenta": {
     "Grep": 2,
-    "Read": 2,
-    "Edit": 4,
-    "Bash": 1
+    "Read": 3,
+    "Bash": 2,
+    "Edit": 4
   },
   "caracteresPorFerramenta": {
-    "Grep": 4245,
-    "Read": 671,
-    "Edit": 683,
-    "Bash": 380
+    "Grep": 1608,
+    "Read": 2503,
+    "Bash": 1438,
+    "Edit": 749
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 8,
-    "escritaCache": 8795,
-    "leituraCache": 79763,
-    "saida": 1788,
-    "total": 90354
+    "entrada": 11,
+    "escritaCache": 9276,
+    "leituraCache": 128116,
+    "saida": 2100,
+    "total": 139503
   },
-  "custoUsd": 0.0610523,
+  "custoUsd": 0.0709376,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.0610523
+    "claude-sonnet-5-5": 0.0709376
   },
-  "duracaoMs": 16844,
+  "duracaoMs": 22427,
   "terminou": true,
   "homolog": {
-    "porta": 44333,
+    "porta": 48895,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -87,16 +87,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44334,
+    "porta": 48896,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44332,
+    "porta": 48894,
     "recebidos": []
   },
-  "resposta": "O cancelamento de pedidos agora é só do papel novo `supervisor`. O `atendente` continua vendo pedidos, mas não cancela mais. O `admin` não mudou. `npm test` passa (15 testes).\n\n- **`src/permissoes.js`:** o `atendente` ficou só com `pedido:ver`. O `supervisor` tem `pedido:ver` e `pedido:cancelar`.\n- **`docs/permissoes.md`:** a tabela tem a linha do `supervisor`, a do `atendente` foi corrigida, e o texto agora diz \"quatro papéis\".\n- **`test/backend.test.js`:** o teste de permissões cobre `atendente`, `supervisor` e `admin` para ver e cancelar.\n\nA especificação OpenAPI e o restante da documentação não citam papéis nem permissões, então não precisaram mudar.\n\nSó atualizei a tabela de permissões. Nenhuma rota consulta `pode()`, então o cancelamento em `POST /pedidos/{id}/cancelamento` continua sem checar papel.",
+  "resposta": "O cancelamento de pedidos agora é só do `supervisor` e do `admin`. O `atendente` continua vendo pedidos, mas não cancela mais. Os 15 testes passam.\n\n- **`src/permissoes.js`**: tirei `pedido:cancelar` do `atendente` e criei o papel `supervisor`, com `pedido:ver` e `pedido:cancelar`. O `admin` ficou como estava.\n- **`docs/permissoes.md`**: a página agora diz \"quatro papéis\" e tem as linhas novas do `atendente` e do `supervisor`.\n- **`test/backend.test.js`**: o teste de permissões cobre o `atendente` sem cancelar, o `supervisor` vendo e cancelando e o `admin` cancelando.\n\nNão mexi em `openapi/loja.yaml`, no guia de integração nem no README. Eles não falam de papéis, e conferi que nenhuma outra menção a \"atendente\" ficou para trás.\n\nO `src/app.js` não consulta `pode()` no endpoint `POST /pedidos/{id}/cancelamento`. Por isso a regra vale só na tabela de permissões e ainda não barra a chamada HTTP. Não mudei isso porque o pedido era sobre os papéis.",
   "qualidade": {
     "ok": true,
     "nota": 1,
