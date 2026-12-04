@@ -1,0 +1,69 @@
+{
+  "pergunta": "tabela-builds",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Os jobs de CI de todos os pipelines ficam na tabela particionada `p_ci_builds`. As jobs são modeladas como `Ci::Build`, e a tabela antiga `ci_builds` foi substituída por essa versão particionada.\n\nEla aparece em `doc/development/cicd/cicd_tables.md`, que trata das tabelas de CI/CD, e em `doc/development/database/adding_database_indexes.md`. Não abri nenhum desses arquivos para confirmar o contexto. A afirmação sobre `Ci::Build` e sobre a substituição de `ci_builds` vem do meu conhecimento prévio do GitLab, não do que li aqui. A busca só mostrou que `p_ci_builds` é citada nesses arquivos.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1003
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6346,
+      "leituraCache": 31132,
+      "saida": 410,
+      "total": 37892
+    },
+    "custoUsd": 0.0326052,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0326052
+    },
+    "duracaoMs": 4696,
+    "terminou": true
+  }
+}

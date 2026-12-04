@@ -1,0 +1,71 @@
+{
+  "pergunta": "migration",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A tabela `ci_project_metrics` é criada em `db/migrate/20260403120000_create_ci_project_metrics.rb`, pela classe `CreateCiProjectMetrics` (milestone 19.0). Duas migrations posteriores só adicionam colunas a ela: `20260518090000_add_ci_config_generated_by_to_ci_project_metrics.rb` e `20260623093227_add_ai_config_timestamps_to_ci_project_metrics.rb`.\n\nRespondi com base no código em `db/migrate/`. Não procurei a tabela nas páginas de `doc/`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 222,
+      "Read": 493
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 357,
+      "leituraCache": 55856,
+      "saida": 497,
+      "total": 56716
+    },
+    "custoUsd": 0.0119956,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0119956
+    },
+    "duracaoMs": 5442,
+    "terminou": true
+  }
+}

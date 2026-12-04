@@ -1,0 +1,69 @@
+{
+  "pergunta": "indice-concorrente",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Use `add_concurrent_index` (`CREATE INDEX CONCURRENTLY`), which doesn't block writes. It can't run inside a transaction, so the migration must also call `disable_ddl_transaction!`. For example: `disable_ddl_transaction!`, then `add_concurrent_index :users, :name` inside `up`.\n\nPáginas: `doc/development/migration_style_guide.md` (por volta das linhas 360–399 e 726) e `doc/development/database/adding_database_indexes.md` (exemplos com `disable_ddl_transaction!`, por exemplo na linha 698).\n\nSó procurei essas duas ocorrências com grep e não li as páginas inteiras.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 686
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6362,
+      "leituraCache": 31133,
+      "saida": 563,
+      "total": 38062
+    },
+    "custoUsd": 0.0341993,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0341993
+    },
+    "duracaoMs": 6735,
+    "terminou": true
+  }
+}

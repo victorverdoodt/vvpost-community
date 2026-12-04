@@ -1,0 +1,85 @@
+{
+  "pergunta": "tabela-builds",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Os jobs de CI de todas as pipelines ficam na tabela particionada `p_ci_builds`. Ela aparece em `doc/development/cicd/cicd_tables.md` e em `doc/administration/backup_restore/troubleshooting_backup_gitlab.md`, onde o exemplo `UPDATE p_ci_builds SET token_encrypted = null;` a usa. Nenhuma das duas páginas diz isso em uma frase, então deduzi o papel da tabela pelo nome e pelo uso. Eu não abri o `db/docs`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1003
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 644,
+      "leituraCache": 39704,
+      "saida": 368,
+      "total": 40720
+    },
+    "custoUsd": 0.010234400000000001,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.010234400000000001
+    },
+    "duracaoMs": 4210,
+    "terminou": true
+  }
+}

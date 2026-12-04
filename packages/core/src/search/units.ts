@@ -51,7 +51,8 @@ export function pageUnits(file: string, markdown: string): Unit[] {
   const lines = text.split('\n')
   if (header) for (let i = header.start - 1; i < header.end; i++) lines[i] = ''
   const sections = sectionRanges(lines.join('\n'))
-  const page = sections.find((s) => s.level === 1)?.title ?? file.split('/').pop()!.replace(/\.md$/i, '')
+  // O título da página: o `# Título`, o `title:` do cabeçalho (Hugo, Docusaurus, MkDocs) ou o nome do arquivo.
+  const page = sections.find((s) => s.level === 1)?.title ?? header?.fields['title'] ?? file.split('/').pop()!.replace(/\.md$/i, '')
   const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : ''
   const resolveFile = (rel: string) => {
     const parts = `${dir}${rel}`.split('/')
@@ -233,6 +234,19 @@ const NAMED_KINDS = new Set(['table', 'view', 'config', 'queue', 'job', 'permiss
  * Os fatos do código (tabelas, migrations, chaves de configuração, filas, jobs, permissões): `table:pedidos`, com o
  * arquivo e a linha de onde saiu. A página os cita como `table:pedidos` entre crases ou pelo `{{> facts table}}`.
  */
+// As palavras de cada tipo nas duas línguas do manual: "which table" e "qual variável" acham o fato.
+const KIND_WORDS: Record<string, string> = {
+  table: 'table tabela',
+  view: 'view visão', // i18n-ignore
+  column: 'column coluna',
+  migration: 'migration',
+  config: 'configuration setting variable configuração variável', // i18n-ignore
+  queue: 'queue fila',
+  job: 'job worker',
+  permission: 'permission permissão', // i18n-ignore
+  database: 'database banco'
+}
+
 export function factUnits(facts: readonly BackendFact[], titles: Record<string, string> = {}): Unit[] {
   return facts.map((f) => {
     const kind = titles[f.kind] ?? f.kind
@@ -243,7 +257,7 @@ export function factUnits(facts: readonly BackendFact[], titles: Record<string, 
       title: `${kind} ${f.name}`,
       file: f.file,
       line: f.line,
-      fields: { title: `${f.name} ${kind}`, ids: `${f.kind} ${f.name} ${f.file}`, body: f.detail ?? '' },
+      fields: { title: `${f.name} ${kind} ${KIND_WORDS[f.kind] ?? ''}`, ids: `${f.kind} ${f.name} ${f.file}`, body: f.detail ?? '' },
       text: `${kind} ${f.name}${f.detail ? ` · ${f.detail}` : ''} · ${where}`,
       keys: [`${f.kind}:${f.name}`, `facts:${f.kind}`, ...(NAMED_KINDS.has(f.kind) ? [`name:${f.name}`] : [])],
       refs: []

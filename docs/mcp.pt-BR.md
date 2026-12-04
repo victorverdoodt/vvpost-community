@@ -215,8 +215,13 @@ embedding:
   a busca nunca entrega o velho como se fosse o atual.
 - **Sempre em dia.** O índice fica na memória do servidor e se refaz por arquivo: a página que mudou de tamanho
   ou de data é relida na busca seguinte, venha a mudança do app, do MCP, do sync ou de um editor; o catálogo,
-  quando um arquivo dele muda. Num manual de 670 KB, a primeira busca monta o índice em cerca de 200 ms e as
-  seguintes levam de 10 a 60 ms.
+  quando um arquivo dele muda. Os fatos do código se conferem em toda busca; num repositório em que lê-los leva mais
+  de 300 ms, a leitura vale por alguns segundos (até 30). Num manual de 670 KB, a primeira busca monta o índice em
+  cerca de 200 ms e as seguintes levam de 10 a 60 ms.
+- **Repositório grande.** O servidor começa a montar o índice quando o cliente conecta, e os arquivos vêm do
+  `git ls-files`. No GitLab (3.158 páginas em `doc/` e 33 mil arquivos de código), montar leva cerca de 13 s, antes da
+  primeira pergunta do agente na maioria das sessões, e cada busca depois leva cerca de 0,2 s. Páginas numa pasta por
+  idioma (`doc-locale/ja-jp/`, `i18n/pt-BR/`) contam como tradução e ficam de fora.
 
 No terminal, o mesmo pelo [`vvpost search`](cli.pt-BR.md#vvpost-search). A medição contra o `grep` e o
 `find_references` está no [benchmark](benchmark-agentes.pt-BR.md#busca-na-documentação).

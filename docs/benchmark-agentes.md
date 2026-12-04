@@ -1282,6 +1282,31 @@ with a `grep`. The gain is in the order and in the text returned (7 times less t
 repositories where `grep` returns much more. Data in
 [`2026-12-04-busca-fatos`](../bench/agentes/resultados/2026-12-04-busca-fatos/resumo.md).
 
+**In a big repository: GitLab.** The GitLab clone at commit `b3e4c1ec` (121 thousand files, 3,158 pages in `doc/`, 33
+thousand Rails code files), with the workspace in `doc/` and facts from the whole repository (4.9 thousand: 1.7
+thousand tables, a thousand migrations, 900 Sidekiq jobs, 700 environment variables). Nine questions in English: the
+table of CI jobs, the worker that runs after a job, the one that handles a new comment, the memory watchdog variable,
+a table's migration, Sidekiq queue groups, artifact expiry, the task that checks uploads and adding an index without
+locking the table. `busca.mjs --gitlab <clone>`:
+
+| Approach | Average characters | Answer first | In the top 3 |
+| --- | --- | --- | --- |
+| `grep -rnIiE` over the repository with the question's words | 48 million | — (finds the line in 9/9) | — |
+| `search_docs` with only the pages | 2.8k | 4/9 | 5/9 |
+| `search_docs` with the code facts | 2.8k | 4/9 | 6/9 |
+
+The index takes about 13 s to build (the server starts when the client connects) and each search afterwards about
+0.2 s; before this measurement, the first search took 46 s and each following one 2.8 s. The misses are the questions
+that use a different word than the code: "comment" for `NewNoteWorker`, "CI job finishes" for `BuildFinishedWorker`.
+
+With the agent (54 runs, all correct), a tie: US$ 0.025 and 2.1 steps without VVPost, US$ 0.026 and 1.8 steps with
+VVPost without search, US$ 0.027 and 2.1 steps with it. **None of the 18 runs with search used it**: the model knows
+GitLab, looks straight for the name (`BuildFinishedWorker`, `queue_groups`) and Claude Code's `Grep` already returns
+little (files or capped lines), far from raw `grep`'s 48 million characters. Search helps the agent when it doesn't
+know the name; in a repository the model has read in training, it almost always does. Data in
+[`2026-12-04-busca-gitlab`](../bench/agentes/resultados/2026-12-04-busca-gitlab/resumo.md) (without the transcripts,
+which carry excerpts of GitLab's code).
+
 ## What was compared
 
 ### The sample project

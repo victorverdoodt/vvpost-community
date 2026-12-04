@@ -1,0 +1,84 @@
+{
+  "pergunta": "uploads-check",
+  "variante": "antes",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A tarefa Rake é `gitlab:uploads:check` (`sudo gitlab-rake gitlab:uploads:check`). Ela verifica a integridade dos arquivos enviados (uploads) e aceita as opções `BATCH`, `ID_FROM`, `ID_TO` e `VERBOSE=1`. Está documentada em `doc/administration/raketasks/check.md`. Nessa página, ela aparece junto com as tarefas equivalentes para artifacts, secure files e LFS.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2035
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7723,
+      "leituraCache": 52417,
+      "saida": 540,
+      "total": 60686
+    },
+    "custoUsd": 0.041545700000000005,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.041545700000000005
+    },
+    "duracaoMs": 5028,
+    "terminou": true
+  }
+}

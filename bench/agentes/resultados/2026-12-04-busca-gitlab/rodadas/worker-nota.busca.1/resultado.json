@@ -1,0 +1,89 @@
+{
+  "pergunta": "worker-nota",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "**`NewNoteWorker`** processa um comentário (note) recém-postado. Ele está em `app/workers/new_note_worker.rb`. O worker envia as notificações (`NotificationService#new_note`) e executa `Notes::PostProcessService`. Ele é enfileirado por `Notes::CreateService`, em `app/services/notes/create_service.rb:69`.\n\nNão encontrei nenhuma menção a ele nas páginas de `doc/`, então a resposta vem só do código.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Glob": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 30,
+      "Grep": 478,
+      "Read": 957
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7560,
+      "leituraCache": 53466,
+      "saida": 593,
+      "total": 61625
+    },
+    "custoUsd": 0.041528600000000006,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.041528600000000006
+    },
+    "duracaoMs": 5954,
+    "terminou": true
+  }
+}

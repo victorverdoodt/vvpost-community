@@ -1,0 +1,69 @@
+{
+  "pergunta": "tabela-builds",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Os jobs de CI de todos os pipelines ficam na tabela particionada `p_ci_builds`, que é a tabela de roteamento do model `Ci::Build`. O código chama o model de `Ci::Build`, e a tabela antiga `ci_builds` é a antiga forma não particionada. A documentação em `doc/development/cicd/cicd_tables.md` usa `p_ci_builds` como a tabela de jobs de um pipeline, e os recursos do pipeline compartilham o mesmo `partition_id`.\n\nNão confirmei no código qual nome de tabela o `Ci::Build` declara, porque `app/models/ci/build.rb` não define `table_name` diretamente. A afirmação sobre o model e a tabela antiga vem de conhecimento geral, não do repositório.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 4
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2054
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 1498,
+      "leituraCache": 55909,
+      "saida": 769,
+      "total": 58182
+    },
+    "custoUsd": 0.0192849,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0192849
+    },
+    "duracaoMs": 7285,
+    "terminou": true
+  }
+}

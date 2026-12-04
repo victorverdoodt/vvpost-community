@@ -77,6 +77,13 @@ describe('fontes de fatos do backend', () => {
       'config AVISAJA_URL :1',
       'job expirar-pedidos (0 * * * *) :2'
     ])
+    // Rails: Sidekiq, ActiveJob, ENV e a tabela com outro nome.
+    expect(facts('app/workers/ci/build_finished_worker.rb', "module Ci\n  class BuildFinishedWorker\n    include ApplicationWorker\n    def perform(id)\n      ENV['GITLAB_X'] || ENV.fetch('RAILS_Y', 1)\n    end\n  end\nend")).toEqual([
+      'config GITLAB_X :5',
+      'config RAILS_Y :5',
+      'job BuildFinishedWorker (Sidekiq) :2'
+    ])
+    expect(facts('app/models/ci/build.rb', "class Ci::Build < ApplicationRecord\n  self.table_name = 'p_ci_builds'\nend\nclass LimparJob < ApplicationJob\nend")).toEqual(['table p_ci_builds :2', 'job LimparJob (ActiveJob) :4'])
     expect(facts('prisma/schema.prisma', 'model Pedido {\n  id Int @id\n  @@map("pedidos")\n}\n')).toEqual(['table pedidos [Pedido] (Pedido) :1'])
     expect(facts('db/migrations/001_init.sql', 'CREATE TABLE IF NOT EXISTS clientes (id int);')).toEqual(['table clientes :1', 'migration 001_init (cria clientes) :1'])
     expect(facts('src/Ouvinte.java', '@KafkaListener(topics = "pedidos")\nvoid ouvir() {}\n@Scheduled(cron = "0 0 * * *")\npublic void limpar() {}')).toEqual([

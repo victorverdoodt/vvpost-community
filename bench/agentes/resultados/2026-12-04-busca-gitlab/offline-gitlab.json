@@ -1,0 +1,259 @@
+{
+  "montagem": 14266,
+  "linhas": [
+    {
+      "id": "tabela-builds",
+      "grepPalavras": {
+        "termos": [
+          "Which",
+          "database",
+          "table",
+          "holds",
+          "jobs",
+          "every",
+          "pipeline"
+        ],
+        "caracteres": 59997952,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 2736,
+        "posicao": 1,
+        "ms": 965,
+        "primeiro": "development/database/multiple_databases.md#truncating-tables"
+      },
+      "searchDocs": {
+        "caracteres": 2806,
+        "posicao": 2,
+        "ms": 543,
+        "primeiro": "development/cicd/cicd_tables.md"
+      }
+    },
+    {
+      "id": "worker-build",
+      "grepPalavras": {
+        "termos": [
+          "Which",
+          "Sidekiq",
+          "worker",
+          "runs",
+          "side",
+          "effects",
+          "after",
+          "finishes"
+        ],
+        "caracteres": 32721956,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 2563,
+        "posicao": 0,
+        "ms": 623,
+        "primeiro": "development/sidekiq/idempotent_jobs.md"
+      },
+      "searchDocs": {
+        "caracteres": 2700,
+        "posicao": 0,
+        "ms": 570,
+        "primeiro": "development/sidekiq/idempotent_jobs.md"
+      }
+    },
+    {
+      "id": "worker-nota",
+      "grepPalavras": {
+        "termos": [
+          "Which",
+          "background",
+          "worker",
+          "handles",
+          "newly",
+          "posted",
+          "comment",
+          "note"
+        ],
+        "caracteres": 34394109,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 2975,
+        "posicao": 0,
+        "ms": 489,
+        "primeiro": "development/database/batched_background_migrations.md#enqueue-a-batched-background-migration"
+      },
+      "searchDocs": {
+        "caracteres": 2975,
+        "posicao": 0,
+        "ms": 472,
+        "primeiro": "development/database/batched_background_migrations.md#enqueue-a-batched-background-migration"
+      }
+    },
+    {
+      "id": "watchdog",
+      "grepPalavras": {
+        "termos": [
+          "Which",
+          "environment",
+          "variable",
+          "turns",
+          "memory",
+          "watchdog"
+        ],
+        "caracteres": 37165348,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 2950,
+        "posicao": 1,
+        "ms": 508,
+        "primeiro": "administration/sidekiq/sidekiq_memory_killer.md#configuring-the-limits"
+      },
+      "searchDocs": {
+        "caracteres": 2487,
+        "posicao": 1,
+        "ms": 503,
+        "primeiro": "config:GITLAB_MEMORY_WATCHDOG_ENABLED"
+      }
+    },
+    {
+      "id": "migration",
+      "grepPalavras": {
+        "termos": [
+          "which",
+          "migration",
+          "file",
+          "ci_project_metrics",
+          "table",
+          "created"
+        ],
+        "caracteres": 74086840,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 3295,
+        "posicao": 0,
+        "ms": 633,
+        "primeiro": "development/migration_style_guide.md#dropping-a-database-table"
+      },
+      "searchDocs": {
+        "caracteres": 2794,
+        "posicao": 1,
+        "ms": 595,
+        "primeiro": "migration:20260403120000_create_ci_project_metrics"
+      }
+    },
+    {
+      "id": "sidekiq-grupos",
+      "grepPalavras": {
+        "termos": [
+          "Linux",
+          "package",
+          "install",
+          "start",
+          "several",
+          "Sidekiq",
+          "processes",
+          "each",
+          "listening",
+          "queues"
+        ],
+        "caracteres": 71889614,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 3069,
+        "posicao": 1,
+        "ms": 528,
+        "primeiro": "administration/sidekiq/extra_sidekiq_processes.md#start-multiple-processes"
+      },
+      "searchDocs": {
+        "caracteres": 3069,
+        "posicao": 1,
+        "ms": 555,
+        "primeiro": "administration/sidekiq/extra_sidekiq_processes.md#start-multiple-processes"
+      }
+    },
+    {
+      "id": "artefatos-prazo",
+      "grepPalavras": {
+        "termos": [
+          "default",
+          "after",
+          "long",
+          "artifacts",
+          "expire"
+        ],
+        "caracteres": 48007103,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 2926,
+        "posicao": 2,
+        "ms": 589,
+        "primeiro": "ci/yaml/_index.md#artifactsexpire_in"
+      },
+      "searchDocs": {
+        "caracteres": 3081,
+        "posicao": 2,
+        "ms": 506,
+        "primeiro": "ci/yaml/_index.md#artifactsexpire_in"
+      }
+    },
+    {
+      "id": "uploads-check",
+      "grepPalavras": {
+        "termos": [
+          "Which",
+          "Rake",
+          "task",
+          "verifies",
+          "integrity",
+          "uploaded",
+          "files"
+        ],
+        "caracteres": 24866426,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 2640,
+        "posicao": 1,
+        "ms": 2210,
+        "primeiro": "administration/raketasks/check.md#uploaded-files-integrity"
+      },
+      "searchDocs": {
+        "caracteres": 2640,
+        "posicao": 1,
+        "ms": 494,
+        "primeiro": "administration/raketasks/check.md#uploaded-files-integrity"
+      }
+    },
+    {
+      "id": "indice-concorrente",
+      "grepPalavras": {
+        "termos": [
+          "should",
+          "migration",
+          "index",
+          "large",
+          "busy",
+          "table",
+          "without",
+          "locking"
+        ],
+        "caracteres": 48777656,
+        "achou": true
+      },
+      "semFatos": {
+        "caracteres": 3042,
+        "posicao": 0,
+        "ms": 577,
+        "primeiro": "development/database/deduplicate_database_records.md#deduplicate-strategy-for-large-tables"
+      },
+      "searchDocs": {
+        "caracteres": 3042,
+        "posicao": 0,
+        "ms": 602,
+        "primeiro": "development/database/deduplicate_database_records.md#deduplicate-strategy-for-large-tables"
+      }
+    }
+  ]
+}

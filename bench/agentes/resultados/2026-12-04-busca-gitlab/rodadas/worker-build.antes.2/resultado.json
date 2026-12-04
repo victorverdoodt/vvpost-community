@@ -1,0 +1,84 @@
+{
+  "pergunta": "worker-build",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "`Ci::BuildFinishedWorker` runs the side effects after a CI job finishes. It's triggered when the runner reports the job's final state, and the flow is described in `doc/development/cicd/_index.md` (around lines 316 and 350). `doc/development/eventstore/_index.md` (line 413) also mentions it as a worker that \"runs a collection of side effects\".",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 300
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 0,
+      "leituraCache": 39317,
+      "saida": 318,
+      "total": 39639
+    },
+    "custoUsd": 0.0071197,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0071197
+    },
+    "duracaoMs": 3028,
+    "terminou": true
+  }
+}

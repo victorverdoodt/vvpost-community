@@ -1,0 +1,84 @@
+{
+  "pergunta": "sidekiq-grupos",
+  "variante": "antes",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Em `/etc/gitlab/gitlab.rb`, defina o array `sidekiq['queue_groups']`. Cada item do array vira um processo Sidekiq extra, iniciado pelo `sidekiq-cluster`, e o valor do item define as filas desse processo. Depois rode `sudo gitlab-ctl reconfigure`. Por exemplo, `sidekiq['queue_groups'] = ['*'] * 4` cria quatro processos que ouvem todas as filas.\n\nEstá em `doc/administration/sidekiq/extra_sidekiq_processes.md`, na seção \"Start multiple processes\". Para dar a cada processo um conjunto próprio de filas, veja também `doc/administration/sidekiq/processing_specific_job_classes.md`. Não li essa segunda página, que o texto da primeira indica para esse caso.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1605
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7415,
+      "leituraCache": 52545,
+      "saida": 696,
+      "total": 60662
+    },
+    "custoUsd": 0.0418865,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0418865
+    },
+    "duracaoMs": 6010,
+    "terminou": true
+  }
+}

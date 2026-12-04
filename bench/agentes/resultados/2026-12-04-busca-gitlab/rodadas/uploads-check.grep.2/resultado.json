@@ -1,0 +1,69 @@
+{
+  "pergunta": "uploads-check",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Use `gitlab:uploads:check` (por exemplo, `sudo gitlab-rake gitlab:uploads:check`). Ela verifica a integridade dos arquivos enviados (uploads). As tarefas análogas são `gitlab:artifacts:check` e `gitlab:lfs:check`, para artefatos e objetos LFS.\n\nEstá documentada em `doc/administration/raketasks/check.md`. Também aparece em `doc/administration/backup_restore/restore_gitlab.md`, na verificação feita depois de uma restauração.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1626
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 928,
+      "leituraCache": 36864,
+      "saida": 389,
+      "total": 38185
+    },
+    "custoUsd": 0.0112964,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0112964
+    },
+    "duracaoMs": 3824,
+    "terminou": true
+  }
+}

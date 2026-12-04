@@ -1,0 +1,69 @@
+{
+  "pergunta": "watchdog",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A variável é `GITLAB_MEMORY_WATCHDOG_ENABLED`. Ela vem ativada por padrão, e você a desativa definindo o valor como `false`. Está documentada em `doc/administration/sidekiq/sidekiq_memory_killer.md` (linha 54) e é lida em `config/initializers/memory_watchdog.rb`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 4522
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 8486,
+      "leituraCache": 31132,
+      "saida": 390,
+      "total": 40012
+    },
+    "custoUsd": 0.0409652,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0409652
+    },
+    "duracaoMs": 4642,
+    "terminou": true
+  }
+}

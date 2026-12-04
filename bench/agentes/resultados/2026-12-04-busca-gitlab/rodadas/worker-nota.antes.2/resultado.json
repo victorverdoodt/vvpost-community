@@ -1,0 +1,84 @@
+{
+  "pergunta": "worker-nota",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A comment (note) recém-postado é tratado pelo worker Sidekiq **`NewNoteWorker`**. Ele está em `app/workers/new_note_worker.rb` e é enfileirado por `NewNoteWorker.perform_async(note.id)` em `app/services/notes/create_service.rb:69`.\n\nNas páginas em `doc/`, ele só aparece de passagem, num stack trace em `doc/administration/sidekiq/sidekiq_troubleshooting.md:199`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1895
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 0,
+      "leituraCache": 60235,
+      "saida": 689,
+      "total": 60930
+    },
+    "custoUsd": 0.012925500000000001,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.012925500000000001
+    },
+    "duracaoMs": 6826,
+    "terminou": true
+  }
+}
