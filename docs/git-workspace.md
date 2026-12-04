@@ -60,6 +60,9 @@ workspace/
 - **Shared.** Whatever sits outside any project applies to all of them. Inside a project, the
   Shared connectors and base flows are read-only and can't be overridden: a project file with the
   same id is left out, with a warning. To edit them, open the workspace root.
+- **Shared pages.** A project page inherits a Shared page with `herda: /docs/x.md` in its header, and whatever the
+  project lacks in `docs/` comes from Shared (pages, unlike connectors, the project can override). See
+  [inheritance across projects](documentation.md#inheritance-across-projects).
 - **Ids per project.** Each project has its own ids, and the same id can exist in two projects.
   `"extends": "<project>:<id>"` inherits a base from another project, which comes in read-only
   with its chain. A node's connector (`request.connector` or `plugin.connector`) accepts the same

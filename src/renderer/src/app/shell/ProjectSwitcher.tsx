@@ -5,6 +5,7 @@ import { menuHeader, separator, useContextMenu, usePromptDialog, useToast } from
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { subscribeAgentOpens } from '../../lib/mcp-activity'
 import { t } from '../../i18n'
+import { openDoc, type DocRef } from '../workspace/docs'
 
 const SHOW_MENU = 'vvpost:project-menu'
 const SHOW_NEW = 'vvpost:project-new'
@@ -12,6 +13,11 @@ const SHOW_NEW = 'vvpost:project-new'
 /** A paleta abre o menu de projetos e o "Novo projeto no workspace". */
 export const showProjectMenu = (): void => void window.dispatchEvent(new Event(SHOW_MENU))
 export const showNewWorkspaceProject = (): void => void window.dispatchEvent(new Event(SHOW_NEW))
+
+const OPEN_IN = 'vvpost:project-open-doc'
+/** Troca de projeto (null: o Compartilhado) e abre o documento lá: a base herdada do Compartilhado, por exemplo. */
+export const openDocInProject = (id: string | null, ref: DocRef): void =>
+  void window.dispatchEvent(new CustomEvent<{ id: string | null; ref: DocRef }>(OPEN_IN, { detail: { id, ref } }))
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -86,14 +92,28 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
   openRef.current = openMenu
   const createRef = useRef(create)
   createRef.current = create
+  const openIn = async ({ id, ref }: { id: string | null; ref: DocRef }) => {
+    if (projects && projects.current !== id) {
+      const name = id === null ? t('Compartilhado') : (projects.list.find((p) => p.id === id)?.name ?? id)
+      const result = await window.vvpost.switchProject(id)
+      done(result, t('Aberto: {name}.', { name }))
+      if (!result.ok) return
+    }
+    openDoc(ref)
+  }
+  const openInRef = useRef(openIn)
+  openInRef.current = openIn
   useEffect(() => {
     const menu = () => openRef.current()
     const make = () => void createRef.current()
+    const openIn = (e: Event) => void openInRef.current((e as CustomEvent<{ id: string | null; ref: DocRef }>).detail)
     window.addEventListener(SHOW_MENU, menu)
     window.addEventListener(SHOW_NEW, make)
+    window.addEventListener(OPEN_IN, openIn)
     return () => {
       window.removeEventListener(SHOW_MENU, menu)
       window.removeEventListener(SHOW_NEW, make)
+      window.removeEventListener(OPEN_IN, openIn)
     }
   }, [])
 

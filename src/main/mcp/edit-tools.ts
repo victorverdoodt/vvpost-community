@@ -1941,8 +1941,17 @@ const writeDocsPage: McpTool = {
       throw err
     }
     const project = await docs.loadDocsProject(ctx.workspaceDir)
-    // A tradução entra pelo include da página nativa: não precisa de include próprio.
-    const missing = results.filter((r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !(project.source?.includes(`{{> include ${r.file}`) ?? false))
+    // Uma base do Compartilhado: as páginas dos projetos que herdam dela mudam junto.
+    const inherited = await docs.sharedInheritors(
+      ctx.workspaceDir,
+      results.filter((r) => r.changed && r.file.endsWith('.md')).map((r) => r.file)
+    )
+    const inheritedBy = Object.fromEntries([...inherited.byFile].map(([file, list]) => [file, list.map((i) => `${i.project}:${i.page}`)]))
+    // A tradução entra pelo include da página nativa: não precisa de include próprio. A base herdada pelos projetos
+    // também não.
+    const missing = results.filter(
+      (r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !inherited.byFile.has(r.file) && !(project.source?.includes(`{{> include ${r.file}`) ?? false)
+    )
     const versions = await fileVersions(ctx.workspaceDir, results.map((r) => r.file))
     const written = results.map((r) => ({
       file: r.file,
@@ -1978,6 +1987,11 @@ const writeDocsPage: McpTool = {
         translationHint: 'a página nativa mudou e estas traduções ficaram para trás: atualize cada uma com write_docs_page { file: <nativa>, lang, edits }'
       }),
       ...(docsCheck && { document: docsCheck }),
+      ...(inherited.byFile.size && {
+        inheritedBy,
+        ...(inherited.partial && { inheritedByPartial: true }),
+        inheritedHint: 'base do Compartilhado: estas páginas dos projetos herdam dela e mudaram junto; uma seção tirada ou renomeada vira doc-extends-orphan no lint de cada projeto'
+      }),
       ...(await afterWrite(ctx, false))
     }
   }

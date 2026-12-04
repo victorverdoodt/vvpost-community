@@ -300,10 +300,14 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
   return pages.flatMap((p) => factsDrift(p.file, p.text, facts))
 }
 
-/** Herança de páginas: a seção órfã e a base quebrada (docs/extends.ts). */
+/** Herança de páginas, com as bases do Compartilhado: a seção órfã e a base quebrada (docs/extends.ts). */
 async function extendsDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
-  const [{ extendsDrift: drift }, { readWorkspaceText }] = await Promise.all([import('../docs/extends'), import('../docs/compose')])
-  return drift(pages, (rel) => readWorkspaceText(dir, rel))
+  const [{ extendsDrift: drift }, { locateDocFile, readDocText }] = await Promise.all([import('../docs/extends'), import('../docs/compose')])
+  // A base que o projeto não tem vem do Compartilhado, como na montagem.
+  return drift(pages, async (rel) => {
+    const file = await locateDocFile(dir, rel)
+    return { text: await readDocText(dir, file), file }
+  })
 }
 
 const IMAGE_REF = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*\bsrc=["']([^"']+)["']/g

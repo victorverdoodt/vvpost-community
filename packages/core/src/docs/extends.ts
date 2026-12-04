@@ -53,17 +53,35 @@ export function extendsOf(text: string): { target: string; line: number } | null
   return h && target ? { target, line: h.lines['extends']! } : null
 }
 
-/** O caminho da base, relativo ao workspace: `./x.md` e `../x.md` a partir da página; o resto, da raiz. */
+/**
+ * O caminho de um arquivo citado por uma página (a base do `herda:`, um include, um diagrama), relativo ao workspace:
+ * `./x.md` e `../x.md` a partir do arquivo de onde o texto veio; `/x.md` no Compartilhado (a raiz de um workspace com
+ * projetos), que sai com a `/` na frente; o resto, da raiz do projeto (quem lê procura no Compartilhado quando o
+ * projeto não tem o arquivo). Um arquivo do Compartilhado (`/docs/x.md`) leva os relativos a ele para o Compartilhado.
+ * Sair da raiz deixa `..` na frente: quem chama recusa.
+ */
 export function extendsPath(target: string, from: string): string {
-  const joined = target.startsWith('./') || target.startsWith('../') ? `${from.split('/').slice(0, -1).join('/')}/${target}` : target
+  const t = target.replaceAll('\\', '/')
+  const relative = t.startsWith('./') || t.startsWith('../')
+  const shared = t.startsWith('/') || (relative && from.startsWith('/'))
+  const joined = relative ? `${from.replace(/^\//, '').split('/').slice(0, -1).join('/')}/${t}` : t.replace(/^\/+/, '')
   const out: string[] = []
-  for (const part of joined.replaceAll('\\', '/').split('/')) {
+  for (const part of joined.split('/')) {
     if (!part || part === '.') continue
     if (part === '..' && out.length && out[out.length - 1] !== '..') out.pop()
     else out.push(part)
   }
-  return out.join('/')
+  return `${shared && out[0] !== '..' ? '/' : ''}${out.join('/')}`
 }
+
+/** O arquivo é do Compartilhado (o caminho começa com `/`). */
+export const isSharedPath = (rel: string): boolean => rel.startsWith('/')
+
+/**
+ * O que o `read` da herança devolve: o texto, ou o texto e o arquivo de onde ele veio quando é outro (a base que o
+ * projeto não tem e veio do Compartilhado, com a `/` na frente).
+ */
+export type ExtendsRead = (rel: string) => Promise<string | { text: string; file: string }>
 
 interface Block {
   title?: string
@@ -127,23 +145,30 @@ const hasText = (b: Block) => b.lines.some((l) => l.text.trim())
  * A página com a herança resolvida. `read` devolve o texto de um arquivo do workspace (relativo à raiz). Sem extends,
  * o texto volta como está, com `sections` vazio.
  */
-export async function mergeExtends(text: string, file: string, read: (rel: string) => Promise<string>, stack: string[] = []): Promise<MergedPage> {
+export async function mergeExtends(text: string, file: string, read: ExtendsRead, stack: string[] = []): Promise<MergedPage> {
   // O cabeçalho é da página (o objeto), não do texto: não sai nem é herdado.
   const raw = blankHeader(text.replace(/\r\n?/g, '\n')).split('\n')
   const own = raw.map((t, i) => ({ text: t, file, line: i + 1 }))
   const ext = extendsOf(text)
   if (!ext) return { text: raw.join('\n'), lines: own.map(({ file, line }) => ({ file, line })), sections: [], bases: [], orphans: [] }
-  const basePath = extendsPath(ext.target, file)
+  let basePath = extendsPath(ext.target, file)
   if (!/\.md$/i.test(basePath)) throw new ExtendsError(`extends aceita só arquivos .md ("${ext.target}")`)
   if (basePath.startsWith('../') || basePath === '..') throw new ExtendsError(`"${ext.target}" fica fora do workspace`)
-  if (basePath === file || stack.includes(basePath)) throw new ExtendsError(`herança circular: ${[...stack, file, basePath].join(' → ')}`)
+  const circular = (path: string) => path === file || stack.includes(path)
+  if (circular(basePath)) throw new ExtendsError(`herança circular: ${[...stack, file, basePath].join(' → ')}`)
   if (stack.length >= MAX_DEPTH) throw new ExtendsError(`mais de ${MAX_DEPTH} níveis de extends`)
   let baseText: string
   try {
-    baseText = await read(basePath)
+    const got = await read(basePath)
+    if (typeof got === 'string') baseText = got
+    else {
+      baseText = got.text
+      basePath = got.file
+    }
   } catch (err) {
     throw new ExtendsError(`não deu para ler a base "${basePath}": ${(err as Error).message}`)
   }
+  if (circular(basePath)) throw new ExtendsError(`herança circular: ${[...stack, file, basePath].join(' → ')}`)
   const base = await mergeExtends(baseText, basePath, read, [...stack, file])
   const baseLines = base.text.split('\n').map((t, i) => ({ text: t, ...base.lines[i]! }))
   const childLines = own
@@ -192,7 +217,7 @@ export async function mergeExtends(text: string, file: string, read: (rel: strin
  * Herança de páginas ({{> extends base.md}}): a seção com `{#id}` que sobrescreve uma seção que a base não tem mais
  * (doc-extends-orphan), e a base que não dá para ler ou que fecha um ciclo.
  */
-export async function extendsDrift(pages: readonly { file: string; text: string }[], read: (rel: string) => Promise<string>): Promise<DriftItem[]> {
+export async function extendsDrift(pages: readonly { file: string; text: string }[], read: ExtendsRead): Promise<DriftItem[]> {
   const items: DriftItem[] = []
   for (const page of pages) {
     const ext = extendsOf(page.text)
@@ -211,7 +236,7 @@ export async function extendsDrift(pages: readonly { file: string; text: string 
       }
     } catch (err) {
       if (!(err instanceof ExtendsError)) throw err
-      items.push({ code: 'doc-extends-orphan', message: err.message, hint: 'Acerte o herda: do cabeçalho (relativo à raiz do workspace, ou ./ a partir da página).', file: page.file, line: ext.line, label: ext.target })
+      items.push({ code: 'doc-extends-orphan', message: err.message, hint: 'Acerte o herda: do cabeçalho: da raiz do projeto (o que ele não tem vem do Compartilhado), ./ a partir da página ou / para o Compartilhado.', file: page.file, line: ext.line, label: ext.target })
     }
   }
   return items
