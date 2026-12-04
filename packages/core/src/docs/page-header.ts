@@ -13,7 +13,7 @@
  *   ---
  *
  * As chaves valem em português ou em inglês (tipo/type, herda/extends, afeta/affects, data/date,
- * substitui/supersedes). O bloco não sai no documento. Só texto simples: sem listas YAML aninhadas.
+ * substitui/supersedes, exige/requires: as seções que a página que herda desta precisa reescrever). O bloco não sai no documento. Só texto simples: sem listas YAML aninhadas.
  */
 
 export interface PageHeader {
@@ -39,7 +39,9 @@ const ALIASES: Record<string, string> = {
   data: 'date',
   date: 'date',
   substitui: 'supersedes',
-  supersedes: 'supersedes'
+  supersedes: 'supersedes',
+  exige: 'requires',
+  requires: 'requires'
 }
 
 /** A chave normalizada (tipo → type, herda → extends...); a que não tem par fica em minúsculas. */
