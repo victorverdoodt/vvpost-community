@@ -1,0 +1,1041 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 779906b..da7aee2 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS"
++  Rel(loja, transnorte, "Cota o frete", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+diff --git a/api/docs/export/api.pdf b/api/docs/export/api.pdf
+new file mode 100644
+index 0000000..2c32b72
+--- /dev/null
++++ b/api/docs/export/api.pdf
+@@ -0,0 +1,1001 @@
++          Loja API
++
++          Arquitetura, frete e referência
++
++          Loja · Versão 1.3.0 · 04/12/2026
++
++Loja API                                    1 / 26
++Sumário
++
++        Arquitetura
++                 Componentes
++
++        Frete
++                 Configuração
++
++        Guia de integração
++                 Criar um pedido
++                 Acompanhar e cancelar
++
++        Conector Loja API
++                 Documentação escrita
++                 Hierarquia e herança
++                 Autenticação
++                 Endpoints
++                 GET /produtos · Lista os produtos à venda
++                 GET /pedidos · Lista os pedidos
++                 POST /pedidos · Cria um pedido e cota o frete
++                 GET /pedidos/{id} · Um pedido
++                 POST /pedidos/{id}/cancelamento · Cancela um pedido ainda não enviado
++
++        Conector TransNorte
++                 Documentação escrita
++                 Hierarquia e herança
++                 Autenticação
++                 Endpoints
++                 POST /cotacoes · Cota o frete para um CEP
++                 GET /rastreamentos/{codigo} · Eventos de rastreio de um envio
++                 POST /coletas · Agenda a coleta de volumes
++                 GET /coletas/{id} · Situação de uma coleta
++                 DELETE /coletas/{id} · Cancela uma coleta ainda não feita
++                 POST /etiquetas · Gera a etiqueta de um envio
++                 GET /etiquetas/{codigo} · Uma etiqueta, com o PDF
++                 GET /pontos-de-entrega · Pontos de retirada perto de um CEP
++
++        Conector EntregaJá
++                 Documentação escrita
++                 Hierarquia e herança
++                 Autenticação
++                 Endpoints
++                 GET /v1/frete · Cota o frete para um CEP
++
++Loja API                                                                                2 / 26
++Arquitetura
++
++A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as transportadoras
++parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva, chamada só quando a TransNorte
++não responde.
++
++                                                                                           Contexto da Loja API
++
++                                                        Loja API        Cota o frete        TransNorte                                    EntregaJá
++                                                                          [HTTPS]
++                                                     [Software System]                       [Software System]                            [Software System]
++                                                      Pedidos e frete                 Cotação de frete e rastreio                  Cotação de frete (reserva)
++
++                     Cliente            Faz pedidos                                   Cota o frete se a TransNorte falhar
++                                          [HTTPS]                                                      [HTTPS]
++                          [Person]
++          Compra pelo site ou pelo app
++
++Componentes
++
++Componente          Arquivo                                             Papel
++Rotas                                                                   Traduz método e caminho para as operações de pedidos
++Pedidos             src/app.js                                          Valida, soma os itens, cota o frete e guarda o pedido
++Frete               src/pedidos.js                                      Tenta as transportadoras em ordem: TransNorte, depois EntregaJá
++Cliente TransNorte  src/frete/index.js
++Cliente EntregaJá   src/frete/transnorte.js                             Conector transnorte , POST /cotacoes
++Catálogo            src/frete/entregaja.js                              Conector entregaja , GET /v1/frete
++                    src/produtos.js
++                                                                        Produtos, preços e pesos
++
++Frete
++
++O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
++
++Pedido criado                           TransNorte                                      cotou                              cotou        Frete em
++                                                                                      EntregaJá                            falhou       centavos
++                                                     falhou
++                                                                                                                                              503
++                                                                                                                                   FRETE_INDISPONIVEL
++
++1. A Loja pede a cotação à TransNorte ( POST /cotacoes , peso em kg). O valor vem em reais e é
++   convertido para centavos.
++
++2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à EntregaJá ( GET /v1/frete , peso em gramas).
++   O valor já vem em centavos.
++
++Loja API                                                                                                                                                       3 / 26
++     3. Se as duas falharem, o pedido não é criado e a API devolve 503 FRETE_INDISPONIVEL , com a falha de
++        cada transportadora na mensagem.
++
++O campo transportadora do pedido diz quem cotou: transnorte ou entregaja .
++
++Configuração          Uso
++
++  Variável            Base da API da TransNorte (padrão https://api.transnorte.example/v2 )
++                      Chave da TransNorte, enviada em X-Api-Key
++  TRANSNORTE_URL      Base da API da EntregaJá (padrão https://frete.entregaja.example )
++  TRANSNORTE_API_KEY  Token da EntregaJá, enviado como Authorization: Bearer
++  ENTREGAJA_URL
++  ENTREGAJA_TOKEN
++
++Guia de integração
++
++Este guia mostra como um canal de venda cria e acompanha um pedido.
++
++Criar um pedido
++
++Mande os itens e o cep de entrega (com ou sem hífen). A API soma os itens, cota o frete e devolve o pedido
++com o total.
++
++POST /pedidos · Cria um pedido e cota o frete
++POST {{LOJA_URL}}/pedidos
++Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação,
++devolve 503.
++Sequência
++
++          HttpClient  Loja API
++
++                            POST /pedidos + API key em header X-Api-Key
++
++                      1
++
++                                                       resposta
++
++                                                                                                                           2
++
++          HttpClient  Loja API
++
++Loja API                                                                                                                      4 / 26
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Corpo
++Schema compartilhado NovoPedido , o mesmo em todos os endpoints que o citam.
++
++Campo                 Tipo      Obrigatório  Descrição
++                                sim          CEP de entrega, com ou sem hífen
++itens                 object[]  sim
++itens[].produtoId     string
++itens[].quantidade    integer   sim
++cep                   string
++
++JSON Schema do corpo
++
++Loja API                                                                         5 / 26
++  {
++     "$ref": "#/$defs/NovoPedido",
++     "$defs": {
++        "NovoPedido": {
++           "type": "object",
++           "required": [
++              "itens",
++              "cep"
++           ],
++           "properties": {
++              "itens": {
++                 "type": "array",
++                 "minItems": 1,
++                 "items": {
++                    "type": "object",
++                    "required": [
++                       "produtoId"
++                    ],
++                    "properties": {
++                       "produtoId": {
++                          "type": "string"
++                       },
++                       "quantidade": {
++                          "type": "integer",
++                          "minimum": 1,
++                          "default": 1
++                       }
++                    }
++                 }
++              },
++              "cep": {
++                 "type": "string",
++                 "pattern": "^\\d{5}-?\\d{3}$",
++                 "description": "CEP de entrega, com ou sem hífen"
++              }
++           }
++        }
++     }
++
++  }
++
++Exemplo (corpo padrão):
++
++  {
++     "itens": [
++        {
++           "produtoId": "p-100",
++           "quantidade": 2
++        }
++     ],
++     "cep": "01310-100"
++
++  }
++
++Validação dos corpos com o schema
++
++        ✓ Corpo padrão
++
++Loja API                                                            6 / 26
++Erros: 400 ITENS_OBRIGATORIOS ou 400 CEP_INVALIDO , 422 PRODUTO_INEXISTENTE e 503 FRETE_INDISPONIVEL
++quando nenhuma transportadora cota.
++
++Acompanhar e cancelar
++
++GET /pedidos/{id} devolve o pedido. GET /pedidos?status=cancelado filtra a lista. POST
++/pedidos/{id}/cancelamento cancela um pedido que ainda não foi enviado ( 409 PEDIDO_JA_ENVIADO se já foi),
++com um motivo opcional.
++
++Referência
++
++Conector Loja API
++
++Id                                                             loja-api
++Versão                                                         v1.3.0
++Herda de
++Cadeia de herança                                              nenhum (raiz)
++                                                               Loja API
++
++Documentação escrita
++
++API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++
++Hierarquia e herança
++
++                                                   Loja API
++                                                    loja-api
++                                                baseUrl, auth
++                                                    apiKey
++
++Campo              Valor efetivo                                           Origem
++URL base                                                                   local
++basePath           {{LOJA_URL}}                                            acumulado na cadeia
++Auth                                                                       local
++mTLS               —                                                       —
++                   API key em header X-Api-Key
++                   nenhum
++
++O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.
++
++Autenticação
++
++API key em header X-Api-Key, definida neste conector.
++
++Loja API                                                                                        7 / 26
++Campo                  Valor
++
++in                     header
++name                   X-Api-Key
++value                  {{LOJA_API_KEY}}
++
++           HttpClient                                                      API
++
++           auth herdada de Loja API
++                                 requisição + API key em header X-Api-Key
++                                                         resposta
++
++           HttpClient                                                      API
++
++Endpoints
++
++Método     Caminho                         Nome                                 Requests
++                                           Lista os produtos à venda            0
++GET        /produtos                       Lista os pedidos                     0
++GET        /pedidos                        Cria um pedido e cota o frete        0
++POST       /pedidos                        Um pedido                            0
++GET        /pedidos/{id}                   Cancela um pedido ainda não enviado  0
++POST       /pedidos/{id}/cancelamento
++
++GET /produtos · Lista os produtos à venda
++
++GET {{LOJA_URL}}/produtos
++
++Loja API                                                                                  8 / 26
++Sequência
++
++           HttpClient            Loja API
++
++                 GET /produtos + API key em header X-Api-Key
++
++           1
++
++                                            resposta
++
++                                                                                                                2
++
++           HttpClient            Loja API
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++GET /pedidos · Lista os pedidos
++
++GET {{LOJA_URL}}/pedidos
++Sequência
++
++           HttpClient            Loja API
++
++                 GET /pedidos + API key em header X-Api-Key
++
++           1
++
++                                           resposta
++
++                                                                                                             2
++
++           HttpClient            Loja API
++
++Headers efetivos
++Nenhum header além dos da auth.
++
++Loja API                                                                                                           9 / 26
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Query                    Valor
++
++  Parâmetro              aguardando_pagamento
++
++  status
++
++POST /pedidos · Cria um pedido e cota o frete
++
++POST {{LOJA_URL}}/pedidos
++Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação,
++devolve 503.
++
++Sequência
++
++             HttpClient                                                       Loja API
++
++                          POST /pedidos + API key em header X-Api-Key
++
++                    1
++
++                                                     resposta
++
++                                                                                                                         2
++
++             HttpClient                                                       Loja API
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Corpo
++Schema compartilhado NovoPedido , o mesmo em todos os endpoints que o citam.
++
++Campo                    Tipo      Obrigatório  Descrição
++                                   sim          CEP de entrega, com ou sem hífen
++itens                    object[]  sim
++itens[].produtoId        string
++itens[].quantidade       integer   sim
++cep                      string
++
++JSON Schema do corpo
++
++Loja API                                                                                                                    10 / 26
++   {                                                                 11 / 26
++      "$ref": "#/$defs/NovoPedido",
++      "$defs": {
++         "NovoPedido": {
++            "type": "object",
++            "required": [
++               "itens",
++               "cep"
++            ],
++            "properties": {
++               "itens": {
++                  "type": "array",
++                  "minItems": 1,
++                  "items": {
++                     "type": "object",
++                     "required": [
++                        "produtoId"
++                     ],
++                     "properties": {
++                        "produtoId": {
++                           "type": "string"
++                        },
++                        "quantidade": {
++                           "type": "integer",
++                           "minimum": 1,
++                           "default": 1
++                        }
++                     }
++                  }
++               },
++               "cep": {
++                  "type": "string",
++                  "pattern": "^\\d{5}-?\\d{3}$",
++                  "description": "CEP de entrega, com ou sem hífen"
++               }
++            }
++         }
++      }
++
++   }
++
++Exemplo (corpo padrão):
++
++   {
++      "itens": [
++         {
++            "produtoId": "p-100",
++            "quantidade": 2
++         }
++      ],
++      "cep": "01310-100"
++
++   }
++
++Validação dos corpos com o schema
++
++         ✓ Corpo padrão
++
++Loja API
++GET /pedidos/{id} · Um pedido
++
++GET {{LOJA_URL}}/pedidos/{id}
++Sequência
++
++          HttpClient           Loja API
++
++                GET /pedidos/{id} + API key em header X-Api-Key
++
++          1
++
++                                             resposta
++
++                                                                                                                    2
++
++          HttpClient           Loja API
++
++Parâmetros de rota
++         {id}
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++POST /pedidos/{id}/cancelamento · Cancela um pedido ainda não enviado
++
++POST {{LOJA_URL}}/pedidos/{id}/cancelamento
++
++Loja API                                                                                                               12 / 26
++Sequência
++
++           HttpClient                                                            Loja API
++
++                 POST /pedidos/{id}/cancelamento + API key em header X-Api-Key
++
++           1
++
++                                                         resposta
++
++                                                                                                                                                  2
++
++           HttpClient                                                            Loja API
++
++Parâmetros de rota
++         {id}
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Corpo                      Tipo    Obrigatório                                   Descrição
++
++  Campo                    string
++
++  motivo
++
++JSON Schema do corpo
++
++{
++   "type": "object",
++   "properties": {
++      "motivo": {
++         "type": "string"
++      }
++   }
++
++}
++
++Exemplo (corpo padrão):
++
++  {
++     "motivo": "string"
++
++  }
++
++Validação dos corpos com o schema
++        ✓ Corpo padrão
++
++Loja API                                                                                                                                             13 / 26
++Transportadoras
++
++Conector TransNorte
++
++Id                                                     transnorte
++Versão                                                 v2.0.0
++Herda de
++Cadeia de herança                                      nenhum (raiz)
++                                                       TransNorte
++
++Documentação escrita
++
++Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
++
++Hierarquia e herança
++
++                      TransNorte
++                       transnorte
++                     baseUrl, auth
++
++                         apiKey
++
++Campo              Valor efetivo                                      Origem
++URL base                                                              local
++basePath           https://api.transnorte.example/v2                  acumulado na cadeia
++Auth                                                                  local
++mTLS               —                                                  —
++                   API key em header X-Api-Key
++                   nenhum
++
++O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.
++
++Autenticação
++
++API key em header X-Api-Key, definida neste conector.
++
++Campo              Valor
++
++in                 header
++name               X-Api-Key
++value              {{TRANSNORTE_API_KEY}}
++
++Loja API                                                                                   14 / 26
++           HttpClient                                                                API
++
++          auth herdada de TransNorte
++                                  requisição + API key em header X-Api-Key
++                                                          resposta
++
++           HttpClient                                                                API
++
++Endpoints
++
++Método     Caminho                               Nome                                     Requests
++                                                 Cota o frete para um CEP                 0
++POST       /cotacoes                             Eventos de rastreio de um envio          0
++GET        /rastreamentos/{codigo}               Agenda a coleta de volumes               0
++POST       /coletas                              Situação de uma coleta                   0
++GET        /coletas/{id}                         Cancela uma coleta ainda não feita       0
++DELETE     /coletas/{id}                         Gera a etiqueta de um envio              0
++POST       /etiquetas                            Uma etiqueta, com o PDF                  0
++GET        /etiquetas/{codigo}                   Pontos de retirada perto de um CEP       0
++GET        /pontos-de-entrega
++
++POST /cotacoes · Cota o frete para um CEP
++
++POST https://api.transnorte.example/v2/cotacoes
++
++Loja API                                                                                            15 / 26
++Sequência
++
++              HttpClient                             TransNorte
++
++                    POST /cotacoes + API key em header X-Api-Key
++
++              1
++
++                                                resposta
++
++                                                                                                                     2
++
++              HttpClient                             TransNorte
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Corpo                           Tipo    Obrigatório                              Descrição
++                                        sim
++  Campo                         string  sim
++                                number
++  cepDestino
++  pesoKg
++
++JSON Schema do corpo
++
++{
++   "type": "object",
++   "required": [
++      "cepDestino",
++      "pesoKg"
++   ],
++   "properties": {
++      "cepDestino": {
++         "type": "string",
++         "pattern": "^\\d{8}$"
++      },
++      "pesoKg": {
++         "type": "number"
++      }
++   }
++
++}
++
++Exemplo (corpo padrão):
++
++Loja API                                                                                                                16 / 26
++  {
++     "cepDestino": "01310100",
++     "pesoKg": 0.7
++
++  }
++
++Validação dos corpos com o schema
++        ✓ Corpo padrão
++
++GET /rastreamentos/{codigo} · Eventos de rastreio de um envio
++
++GET https://api.transnorte.example/v2/rastreamentos/{codigo}
++
++Sequência
++
++          HttpClient                                                             TransNorte
++
++                GET /rastreamentos/{codigo} + API key em header X-Api-Key
++
++          1
++
++                                                     resposta
++
++                                                                                                                                        2
++
++          HttpClient                                                             TransNorte
++
++Parâmetros de rota
++         {codigo}
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++POST /coletas · Agenda a coleta de volumes
++
++POST https://api.transnorte.example/v2/coletas
++
++Loja API                                                                                                                                   17 / 26
++Sequência
++
++             HttpClient                        TransNorte
++
++                   POST /coletas + API key em header X-Api-Key
++
++             1
++
++                                              resposta
++
++                                                                                                                2
++
++             HttpClient                        TransNorte
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Corpo                    Tipo     Obrigatório                                    Descrição
++                                  sim
++  Campo                  string   sim
++                         integer  sim
++  cepOrigem              string
++  volumes
++  data
++
++JSON Schema do corpo
++
++Loja API                                                                                                           18 / 26
++  {
++     "type": "object",
++     "required": [
++        "cepOrigem",
++        "volumes",
++        "data"
++     ],
++     "properties": {
++        "cepOrigem": {
++           "type": "string",
++           "pattern": "^\\d{8}$"
++        },
++        "volumes": {
++           "type": "integer",
++           "minimum": 1
++        },
++        "data": {
++           "type": "string",
++           "format": "date"
++        }
++     }
++
++  }
++
++Exemplo (corpo padrão):
++
++  {
++     "cepOrigem": "04538133",
++     "volumes": 3,
++     "data": "2026-03-03"
++
++  }
++
++Validação dos corpos com o schema
++
++        ✓ Corpo padrão
++
++GET /coletas/{id} · Situação de uma coleta
++
++GET https://api.transnorte.example/v2/coletas/{id}
++
++Loja API                                            19 / 26
++Sequência
++
++           HttpClient  TransNorte
++
++                 GET /coletas/{id} + API key em header X-Api-Key
++
++           1
++
++                                             resposta
++
++                                                                                                                   2
++
++           HttpClient  TransNorte
++
++Parâmetros de rota
++         {id}
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++DELETE /coletas/{id} · Cancela uma coleta ainda não feita
++
++DELETE https://api.transnorte.example/v2/coletas/{id}
++
++Sequência
++
++           HttpClient                                                            TransNorte
++
++                 DELETE /coletas/{id} + API key em header X-Api-Key
++
++           1
++
++                                                resposta
++
++                                                                                                                         2
++
++           HttpClient                                                            TransNorte
++
++Loja API                                                                                                                    20 / 26
++Parâmetros de rota
++         {id}
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++POST /etiquetas · Gera a etiqueta de um envio
++
++POST https://api.transnorte.example/v2/etiquetas
++
++Sequência
++
++              HttpClient                       TransNorte
++
++                    POST /etiquetas + API key em header X-Api-Key
++
++              1
++
++                                                resposta
++
++                                                                                                                     2
++
++              HttpClient                       TransNorte
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Corpo                     Tipo    Obrigatório                                    Descrição
++                                  sim
++  Campo                   string  sim
++                          string  sim
++  pedido                  number
++  cepDestino
++  pesoKg
++
++JSON Schema do corpo
++
++Loja API                                                                                                                21 / 26
++  {
++     "type": "object",
++     "required": [
++        "pedido",
++        "cepDestino",
++        "pesoKg"
++     ],
++     "properties": {
++        "pedido": {
++           "type": "string"
++        },
++        "cepDestino": {
++           "type": "string",
++           "pattern": "^\\d{8}$"
++        },
++        "pesoKg": {
++           "type": "number"
++        }
++     }
++
++  }
++
++Exemplo (corpo padrão):
++
++  {
++     "pedido": "ped-1001",
++     "cepDestino": "01310100",
++     "pesoKg": 0.7
++
++  }
++
++Validação dos corpos com o schema
++
++        ✓ Corpo padrão
++
++GET /etiquetas/{codigo} · Uma etiqueta, com o PDF
++
++GET https://api.transnorte.example/v2/etiquetas/{codigo}
++
++Loja API                                                  22 / 26
++Sequência
++
++           HttpClient                                                            TransNorte
++
++                 GET /etiquetas/{codigo} + API key em header X-Api-Key
++
++           1
++
++                                                  resposta
++
++                                                                                                                                2
++
++           HttpClient                                                            TransNorte
++
++Parâmetros de rota
++         {codigo}
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++GET /pontos-de-entrega · Pontos de retirada perto de um CEP
++
++GET https://api.transnorte.example/v2/pontos-de-entrega
++
++Sequência
++
++           HttpClient                                                            TransNorte
++
++                 GET /pontos-de-entrega + API key em header X-Api-Key
++
++           1
++
++                                                   resposta
++
++                                                                                                                                 2
++
++           HttpClient                                                            TransNorte
++
++Loja API                                                                                                                            23 / 26
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (API key em header X-Api-Key) entra em cada chamada, depois dos headers.
++
++Query                                                  Valor
++                                                       ``
++  Parâmetro
++                                                       5
++  cep
++  raioKm
++
++Conector EntregaJá
++
++Id                                                     entregaja
++Versão                                                 v1.0.0
++Herda de
++Cadeia de herança                                      nenhum (raiz)
++                                                       EntregaJá
++
++Documentação escrita
++
++Transportadora reserva da Loja, usada quando a TransNorte não responde.
++
++Hierarquia e herança
++
++                      EntregaJá
++                      entregaja
++                    baseUrl, auth
++
++                        bearer
++
++Campo              Valor efetivo                                         Origem
++URL base                                                                 local
++basePath           https://frete.entregaja.example                       acumulado na cadeia
++Auth                                                                     local
++mTLS               —                                                     —
++                   Token fixo em Authorization
++                   nenhum
++
++O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.
++
++Autenticação
++
++Token fixo em Authorization, definida neste conector.
++
++Campo               Valor
++
++header              Authorization
++
++Loja API                                                                                      24 / 26
++Campo                 Valor
++
++prefix                Bearer
++token                 {{ENTREGAJA_TOKEN}}
++
++           HttpClient                                                       API
++
++           auth herdada de EntregaJá
++                                  requisição + Token fixo em Authorization
++                                                         resposta
++
++           HttpClient                                                       API
++
++Endpoints  Caminho     Nome                                                      Requests
++                       Cota o frete para um CEP                                  0
++  Método   /v1/frete
++
++  GET
++
++GET /v1/frete · Cota o frete para um CEP
++
++GET https://frete.entregaja.example/v1/frete
++
++Loja API                                                                                   25 / 26
++Sequência
++
++             HttpClient         EntregaJá
++
++                   GET /v1/frete + Token fixo em Authorization
++
++             1
++
++                                            resposta
++
++                                                                                                             2
++
++             HttpClient         EntregaJá
++
++Headers efetivos
++Nenhum header além dos da auth.
++A auth (Token fixo em Authorization) entra em cada chamada, depois dos headers.
++
++Query                    Valor
++                         ``
++  Parâmetro              ``
++
++  cep
++  peso
++
++Loja API                                                                                                        26 / 26
++
+\ No newline at end of file
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index d1e6f0e..39f6539 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -2,7 +2,14 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-![Ordem das transportadoras](img/ordem-frete.png)
++```mermaid
++flowchart LR
++  A[Pedido criado] --> B[TransNorte]
++  B -->|cotou| D[Frete em centavos]
++  B -->|falhou| C[EntregaJá]
++  C -->|cotou| D
++  C -->|falhou| E[503 FRETE_INDISPONIVEL]
++```
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.

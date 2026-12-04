@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "vvpost": {
+      "command": "C:\\Users\\victo\\AppData\\Local\\nvm\\v22.23.4\\node.exe",
+      "args": [
+        "E:\\Repos\\vvpost\\_bench-2026-12-04\\out\\main\\mcp.js",
+        "--workspace",
+        "C:\\Users\\victo\\AppData\\Local\\Temp\\vvpost-bench-TSNkPt\\loja-api\\api",
+        "--repo",
+        "C:\\Users\\victo\\AppData\\Local\\Temp\\vvpost-bench-TSNkPt\\loja-api",
+        "--stats",
+        "E:\\Repos\\vvpost\\_bench-2026-12-04\\bench\\agentes\\resultados\\2026-12-04-refeito-vvpost-call\\rodadas\\consultar-api.vvpost.1\\mcp-stats.jsonl"
+      ],
+      "env": {
+        "VVPOST_MCP_HISTORY": "0"
+      }
+    }
+  }
+}

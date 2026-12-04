@@ -1,0 +1,197 @@
+{
+  "rodada": "deprecar-endpoint.vvpost.2",
+  "tarefa": "deprecar-endpoint",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-04T18:18:42.361Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 20,
+  "passos": 18,
+  "passosMcp": 6,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Edit": 3,
+    "Write": 1,
+    "mcp__vvpost__sync_code": 1,
+    "mcp__vvpost__execute_dry_run": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 41,
+    "Bash": 9851,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1122,
+    "mcp__vvpost__get_api_catalog": 2506,
+    "Edit": 342,
+    "Write": 180,
+    "mcp__vvpost__sync_code": 117,
+    "mcp__vvpost__execute_dry_run": 971
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 22,
+    "escritaCache": 20567,
+    "leituraCache": 281008,
+    "saida": 4561,
+    "total": 306158
+  },
+  "custoUsd": 0.15602280000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.15602280000000002
+  },
+  "duracaoMs": 48326,
+  "terminou": true,
+  "homolog": {
+    "porta": 33246,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 33247,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 33245,
+    "recebidos": []
+  },
+  "resposta": "`GET /produtos` agora responde com os três headers de depreciação (`Deprecation`, `Sunset` e `Link`, com os valores que você passou). O código, os testes e a documentação estão atualizados.\n\n- **Código:** `src/app.js` define os headers e os devolve só nessa rota. `src/server.js` passou a repassar os headers de cada resposta, porque antes só enviava o `content-type`.\n- **Testes:** o `test/produtos.test.js` confere os três headers em `/produtos` e que `/pedidos` não os traz. O `npm test` passou, com 13 testes ok.\n- **Cenário no VVPost:** o cenário `obsoleto-headers` confere status 200 e os valores exatos dos três headers. Rodei com a API local e o ambiente `homolog`, e ele passou. Isso exercita o servidor HTTP de verdade, com a chave de homologação apontada para a API local.\n- **Documentação:** o endpoint `listarProdutos` foi marcado como obsoleto no catálogo, com desligamento em 2027-06-30 e sucessor em `https://catalogo.loja.example/v1/produtos`. Os exemplos de sucesso ganharam os headers. Nenhuma página falava de `/produtos` com a diretiva `{{> endpoint}}`, então criei a seção \"Listar produtos\" no `guia-de-integracao.md`. Ela usa a diretiva, que mostra a data de saída e o destino da migração, então não escrevi o prazo à mão.\n- **Sincronização:** o `sync_code` não deixou nada pendente.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "deprecatedNoOpenapi": true
+    }
+  }
+}
