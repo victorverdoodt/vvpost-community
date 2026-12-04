@@ -21,10 +21,11 @@ import { publicKeyObject } from './signature'
 /** O índice da Comunidade (victorverdoodt/vvpost-plugins). VVPOST_PLUGIN_INDEX_URL aponta para um espelho. */
 export const COMMUNITY_INDEX_URL = 'https://victorverdoodt.github.io/vvpost-plugins/index.json'
 /**
- * Chave da curadoria que assina o index.json da Comunidade. Enquanto não estiver fixada, a assinatura é
- * conferida se existir, mas não exigida.
+ * Chave da curadoria que assina o index.json da Comunidade (o segredo INDEX_SIGNING_KEY do
+ * vvpost-plugins). O índice na URL padrão precisa vir assinado por ela; um espelho
+ * (VVPOST_PLUGIN_INDEX_URL) tem a assinatura conferida, mas não esta chave exigida.
  */
-export const COMMUNITY_INDEX_KEY: string | undefined = undefined
+export const COMMUNITY_INDEX_KEY: string | undefined = 'NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU='
 
 const INDEX_CONTEXT = 'vvpost-plugin-index:v1\n'
 const MAX_INDEX_BYTES = 5 * 1024 * 1024

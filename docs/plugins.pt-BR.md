@@ -154,8 +154,8 @@ Regras do catálogo:
 ### Fontes
 
 A **Comunidade** (o índice do repositório `vvpost-plugins`, publicado em
-`https://victorverdoodt.github.io/vvpost-plugins/index.json` com a assinatura da curadoria) vem com o
-app e só desliga. Você acrescenta outras:
+`https://victorverdoodt.github.io/vvpost-plugins/index.json` com a assinatura da curadoria, que o app
+exige pela chave fixada no código) vem com o app e só desliga. Você acrescenta outras:
 
 - um `index.json` publicado por HTTPS (o mesmo formato, schema
   [`plugin-index.json`](../packages/schemas/schemas/plugin-index.json)), com o `index.sig.json` ao
