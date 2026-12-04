@@ -624,6 +624,40 @@ arquivos e 100 MB por plugin).
 `send` (adapter) devolve `{ data, status?, headers? }`. Lançar um erro falha o nó com
 `PLUGIN_ERROR`; um `code` no erro aparece na mensagem.
 
+### Extratores de fatos do backend
+
+Um plugin ensina o VVPost a ler uma linguagem, um framework ou um padrão da casa com `contributes.extractors`. O que ele
+acha vira fato do backend, que as páginas citam como `tipo:nome`, o lint confere, o `vvpost docs coverage` conta e o
+contrato do backend (`vvpost.backend.json`, [documentação](documentation.pt-BR.md#contrato-do-backend)) funde.
+
+```json
+"contributes": {
+  "extractors": [
+    {
+      "id": "outbox",
+      "title": "Outbox em tabela",
+      "kinds": ["outbox"],
+      "files": "**/*.cs",
+      "detect": { "files": ["*.csproj"] },
+      "kindSchemas": { "outbox": { "title": "Outbox", "attributes": { "type": "object", "properties": { "table": { "type": "string" } } } } },
+      "patterns": [
+        { "kind": "outbox", "regex": "new OutboxMessage\\(\"(\\w+)\"\\)", "attributes": { "table": "OutboxMessages", "event": "$1" }, "links": [{ "rel": "message", "to": "message:$1" }] }
+      ]
+    }
+  ]
+}
+```
+
+- **Padrões** rodam no VVPost, sem processo e sem permissão: um fato por casamento, no formato do `facts.patterns` do
+  projeto, com `attributes` e `links` usando `$1` ou `$<nome>` para os grupos.
+- **Código**: sem `patterns`, o plugin exporta `extractors[id].extract(ctx)`. `ctx.files` traz os arquivos que casam
+  com `files` (`{ path, text }`, em lotes; quem lê é o VVPost, com cache por arquivo) e ele devolve
+  `{ objects: [{ kind, name, file, line, detail?, attributes?, links? }] }`. Objeto de outro tipo ou de arquivo fora do
+  lote fica de fora. Sem rede e sem disco.
+- `kindSchemas` traz um tipo novo (título e JSON Schema dos atributos), citável e conferido como os do contrato.
+- `detect` diz quando o extrator serve. O `vvpost docs coverage` (e a cobertura no MCP) sugere os extratores oficiais
+  que servem para o repositório e não estão instalados: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java` e `-iac`.
+
 ### Exportadores da documentação
 
 Um plugin acrescenta um formato ao **Enviar para…** e ao `vvpost docs export` com

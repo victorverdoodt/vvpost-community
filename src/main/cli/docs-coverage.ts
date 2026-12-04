@@ -5,6 +5,7 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { locale, t } from '../i18n'
 import { workspaceFor } from './call'
+import { usePluginExtractors } from './plugin-extractors'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost docs coverage é a mesma nos dois idiomas (os exemplos são o que importa).
@@ -69,10 +70,12 @@ export async function docsCoverageCommand(argv: string[], io: Io): Promise<numbe
   }
   const { workspaceCoverage } = await import('@vvpost/core/docs/facts/workspace-coverage')
   const ws = await loadWorkspace(dir)
-  const coverage = await workspaceCoverage(ws, { limit, ...(values.kind?.length && { kinds: values.kind }) })
+  const stop = await usePluginExtractors(io)
+  const coverage = await workspaceCoverage(ws, { limit, ...(values.kind?.length && { kinds: values.kind }) }).finally(stop)
   const ratio = coverage.total.total ? (coverage.total.cited / coverage.total.total) * 100 : 100
   const below = min !== undefined && ratio < min
   for (const issue of coverage.issues ?? []) io.stderr(`${t('aviso:')} vvpost.docs.json: ${issue}\n`)
+  for (const s of coverage.suggestions ?? []) io.stderr(`${t('extrator oficial para {title} ({because}): {command}', { title: s.title, because: s.because, command: s.command })}\n`)
   if (values.json === '-') {
     io.stdout(`${JSON.stringify(coverage, null, 2)}\n`)
     return below ? 1 : 0

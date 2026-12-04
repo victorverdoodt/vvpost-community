@@ -56,7 +56,9 @@
               "name": { "type": ["integer", "string"], "description": "O grupo da expressão com o nome do fato: número ou nome do grupo. Padrão: 1 (o casamento inteiro, sem grupo)." },
               "detail": { "type": "string", "maxLength": 200, "description": "Detalhe do fato, no {{> facts}}: texto fixo, com $1, $2 ou $<nome> para os grupos." },
               "files": { "$ref": "#/$defs/factFiles", "description": "Glob dos arquivos lidos, relativo à raiz do repositório (src/**/*.cs). Padrão: os arquivos de código." },
-              "flags": { "type": "string", "pattern": "^[imsu]*$", "description": "Flags da expressão além do g (i, m, s, u)." }
+              "flags": { "type": "string", "pattern": "^[imsu]*$", "description": "Flags da expressão além do g (i, m, s, u)." },
+              "attributes": { "type": "object", "maxProperties": 20, "additionalProperties": { "type": "string", "maxLength": 200 }, "description": "Atributos do objeto no contrato do backend, com $1, $2 ou $<nome> em cada texto." },
+              "links": { "type": "array", "maxItems": 10, "items": { "type": "object", "additionalProperties": false, "required": ["rel", "to"], "properties": { "rel": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "to": { "type": "string", "minLength": 3, "maxLength": 300, "description": "A citação do outro lado, com os grupos: table:$2." } } }, "description": "Ligações com outros objetos (rel e a citação do outro lado)." }
             }
           }
         },

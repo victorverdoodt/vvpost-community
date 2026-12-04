@@ -56,6 +56,12 @@ export interface FactSource {
    * citáveis, conferidos e contados como os do contrato, sem mexer no núcleo.
    */
   kindSchemas?: Readonly<Record<FactKind, { title?: string; attributes?: Record<string, unknown> }>>
+  /**
+   * O extrator com código de um plugin: roda no processo dele, em lotes de arquivos (caminho relativo à raiz e texto).
+   * A fonte com extract devolve [] em facts (o sync pelo diff e o texto de um arquivo só não esperam pelo plugin); a
+   * leitura do repositório chama extract.
+   */
+  extract?(files: { path: string; text: string }[]): Promise<BackendFact[]>
 }
 
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length

@@ -2609,8 +2609,23 @@ const getPlugins = () =>
 
 export const listPlugins = (): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).catalog())
 
+/**
+ * Os extratores de fatos dos plugins ligados (contributes.extractors) como fontes de fatos da documentação: na
+ * abertura do app e a cada mudança de plugin (ligar, instalar, remover).
+ */
+export async function refreshPluginExtractors(): Promise<void> {
+  try {
+    const { registerPluginExtractors } = await import('@vvpost/core/docs/facts/plugin-extractors')
+    registerPluginExtractors(await (await getPlugins()).extractors())
+  } catch {
+    // Sem os extratores dos plugins, valem as fontes embutidas.
+  }
+}
+
+const refreshing = <T>(p: Promise<T>): Promise<T> => p.finally(() => void refreshPluginExtractors())
+
 export const setPluginEnabled = (id: string, enabled: boolean): Promise<WorkspaceResult<PluginCatalog>> =>
-  attempt(async () => (await getPlugins()).setEnabled(id, enabled))
+  refreshing(attempt(async () => (await getPlugins()).setEnabled(id, enabled)))
 
 export function previewPluginInstall(win: BrowserWindow | null): Promise<WorkspaceResult<PluginInstallPreview | null>> {
   return attempt(async () => {
@@ -2663,9 +2678,9 @@ export const trustPluginKey = (publicKey: string, name: string): Promise<Workspa
 export const untrustPluginKey = (publicKey: string): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).untrustKey(publicKey))
 
 export const installPlugin = (previewId: string, options: { trustKey?: boolean } = {}): Promise<WorkspaceResult<PluginCatalog>> =>
-  attempt(async () => (await getPlugins()).install(previewId, options))
+  refreshing(attempt(async () => (await getPlugins()).install(previewId, options)))
 
-export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).remove(id))
+export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => refreshing(attempt(async () => (await getPlugins()).remove(id)))
 
 /** Driver oficial de banco sob demanda (o mesmo do `vvpost db`): baixa, confere o SHA-256 e instala. */
 export const installDatabaseDriver = (engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean }>> =>

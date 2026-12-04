@@ -30,7 +30,7 @@ const SCHEMA_FILE = /(^|\/)(structure\.sql|schema\.rb|schema\.prisma)$/i
 const MAX_SCHEMA_BYTES = 16 * 1024 * 1024
 
 /** Os arquivos do repositório pelo git (rastreados e novos, sem os ignorados), ou null fora de um repositório. */
-function gitFiles(base: string): Promise<string[] | null> {
+export function gitFiles(base: string): Promise<string[] | null> {
   return new Promise((ok) => {
     execFile('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: base, maxBuffer: 256 * 1024 * 1024 }, (err, out) =>
       ok(err ? null : [...new Set(out.split('\0').filter(Boolean))])
@@ -80,10 +80,14 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
       if (!TEST.test(rel) && sources.some((s) => s.matches(rel))) paths.push(join(base, rel))
     }
   } else await walk(base, 0)
-  const sourceKey = sources.map((s) => s.id).join(',')
+  const syncSources = sources.filter((s) => !s.extract)
+  const asyncSources = sources.filter((s) => s.extract)
+  const sourceKey = syncSources.map((s) => s.id).join(',')
   // Lidos em lotes: um por vez, os 33 mil arquivos do GitLab levavam o tempo de 33 mil idas ao disco.
   const hits: ({ facts: BackendFact[] } | null)[] = new Array(paths.length).fill(null)
   for (let i = 0; i < paths.length; i += 64) {
+    // Os arquivos do lote que um extrator de plugin ainda não leu (o cache é por fonte, arquivo e data).
+    const pending = new Map<FactSource, { path: string; rel: string; text: string; info: { mtimeMs: number; size: number } }[]>()
     await Promise.all(
       paths.slice(i, i + 64).map(async (path, j) => {
         const rel = relative(base, path).split(sep).join('/')
@@ -91,20 +95,49 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
         if (!info || info.size > (SCHEMA_FILE.test(rel) ? MAX_SCHEMA_BYTES : MAX_BYTES)) return
         const key = `${sourceKey}\0${path}`
         let hit = cache.get(key)
-        if (!hit || hit.mtime !== info.mtimeMs || hit.size !== info.size) {
-          const text = await readFile(path, 'utf8').catch(() => '')
+        const fresh = (h: { mtime: number; size: number } | undefined) => !!h && h.mtime === info.mtimeMs && h.size === info.size
+        const wanting = asyncSources.filter((s) => s.matches(rel) && !fresh(cache.get(`${s.id}\0${path}`)))
+        let text: string | null = null
+        const read = async () => (text ??= await readFile(path, 'utf8').catch(() => ''))
+        if (!fresh(hit)) {
           let list: BackendFact[] = []
           try {
-            list = factsInText(rel, text, sources)
+            list = syncSources.length ? factsInText(rel, await read(), syncSources) : []
           } catch {
             list = []
           }
           hit = { mtime: info.mtimeMs, size: info.size, facts: list }
           cache.set(key, hit)
         }
-        hits[i + j] = hit
+        for (const s of wanting) {
+          const list = pending.get(s) ?? []
+          list.push({ path, rel, text: await read(), info })
+          pending.set(s, list)
+        }
+        const extra = asyncSources.filter((s) => s.matches(rel)).map((s) => `${s.id}\0${path}`)
+        hits[i + j] = { facts: [...hit!.facts, ...extra.flatMap((k) => (wanting.some((s) => `${s.id}\0${path}` === k) ? [] : (cache.get(k)?.facts ?? [])))] }
       })
     )
+    // Uma chamada por extrator e lote: o que volta é conferido (tipo do extrator, arquivo do lote) e guardado por arquivo.
+    for (const [source, files] of pending) {
+      let found: BackendFact[] = []
+      try {
+        found = await source.extract!(files.map((f) => ({ path: f.rel, text: f.text })))
+      } catch {
+        found = []
+      }
+      const byFile = new Map<string, BackendFact[]>(files.map((f) => [f.rel, []]))
+      for (const f of Array.isArray(found) ? found : []) {
+        if (!f || typeof f.name !== 'string' || !f.name || !source.kinds.includes(f.kind) || !byFile.has(f.file)) continue
+        byFile.get(f.file)!.push({ ...f, line: Number.isInteger(f.line) && f.line > 0 ? f.line : 1 })
+      }
+      for (const f of files) {
+        const list = byFile.get(f.rel)!
+        cache.set(`${source.id}\0${f.path}`, { mtime: f.info.mtimeMs, size: f.info.size, facts: list })
+        const at = paths.indexOf(f.path, i)
+        if (at >= 0 && hits[at]) hits[at] = { facts: [...hits[at]!.facts, ...list] }
+      }
+    }
   }
   const facts: BackendFact[] = []
   const byName = new Map<string, BackendFact>()

@@ -568,6 +568,7 @@ void app.whenReady().then(() => {
   mainWindow?.webContents.once('did-finish-load', () => void services.applyWorkspaceOrganization().finally(() => {
       void connectEnterpriseIdentity((url) => shell.openExternal(url))
       void services.connectFeaturePolicy()
+      void services.refreshPluginExtractors()
     }))
 
   app.on('activate', () => {

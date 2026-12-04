@@ -162,6 +162,8 @@ const genericDetail = (a: Record<string, unknown>): string | undefined => {
     .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
   return parts.length ? parts.join(' · ') : undefined
 }
+/** O detalhe de um fato para as tabelas: o que a fonte escreveu, ou os attributes em uma linha. */
+export const factDetail = (f: Pick<BackendFact, 'kind' | 'detail' | 'attributes'>): string | undefined => f.detail ?? (f.attributes ? detailOf(f.kind, f.attributes) : undefined)
 const detailOf = (kind: string, a: Record<string, unknown>) => (ATTRIBUTE_CODECS[kind] ? ATTRIBUTE_CODECS[kind].toDetail(a) : genericDetail(a))
 
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)

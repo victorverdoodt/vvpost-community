@@ -7,6 +7,7 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { t } from '../i18n'
 import { workspaceFor } from './call'
+import { usePluginExtractors } from './plugin-extractors'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost backend é a mesma nos dois idiomas (os exemplos são o que importa).
@@ -66,7 +67,8 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
   }
   const [{ workspaceFacts, contractFiles }, { initContract, syncContract }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/contract-sync')])
   const ws = await loadWorkspace(dir)
-  const facts = await workspaceFacts(ws, { contract: false })
+  const stop = await usePluginExtractors(io)
+  const facts = await workspaceFacts(ws, { contract: false }).finally(stop)
   const kinds = (values.kind ?? []).flatMap((k) => k.split(',')).map((k) => k.trim()).filter(Boolean)
   const main = join(dir, 'vvpost.backend.json')
 

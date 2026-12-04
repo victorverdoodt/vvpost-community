@@ -1162,6 +1162,8 @@ const messages: Catalog = {
   "sumiu do código": "gone from the code",
   "era": "was",
   "o contrato está atrás do código: rode vvpost backend sync": "the contract is behind the code: run vvpost backend sync",
+  "os extratores dos plugins não carregaram: {message}": "plugin extractors didn't load: {message}",
+  "extrator oficial para {title} ({because}): {command}": "official extractor for {title} ({because}): {command}",
 }
 
 export default messages

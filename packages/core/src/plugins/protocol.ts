@@ -2,7 +2,7 @@ import type { HttpHeader, HttpMethod } from '../types'
 
 /** Mensagens entre o host e o processo de um plugin (o lado do plugin está em process-source.ts). */
 
-export type ContributionKind = 'node' | 'adapter' | 'exporter' | 'publisher'
+export type ContributionKind = 'node' | 'adapter' | 'exporter' | 'publisher' | 'extractor'
 
 /** O que o processo do plugin recebe como ctx (signal, http e log são montados lá dentro). */
 export interface InvocationContext {
@@ -26,6 +26,8 @@ export interface InvocationContext {
   target?: unknown
   plan?: unknown
   approval?: unknown
+  /** Num extrator de fatos: os arquivos que casam com o files dele (caminho relativo à raiz e texto). */
+  files?: { path: string; text: string }[]
   /** O host recebe a saída aos poucos: o ctx ganha emit(data), que espera o host gravar antes de seguir. */
   stream?: boolean
 }
@@ -62,7 +64,7 @@ export type HostToWorker =
   | { type: 'chunk-ack'; seq: number; error?: string }
 
 export type WorkerToHost =
-  | { type: 'ready'; nodes: string[]; adapters: string[]; exporters?: string[]; publishers?: string[] }
+  | { type: 'ready'; nodes: string[]; adapters: string[]; exporters?: string[]; publishers?: string[]; extractors?: string[] }
   | { type: 'load-error'; message: string }
   | { type: 'fatal'; message: string }
   | { type: 'log'; level: string; text: string }

@@ -289,6 +289,7 @@ export function contributesSummary(manifest: PluginManifest): Record<string, str
   add('adapters', c.adapters?.map((a) => a.protocol))
   add('exporters', c.exporters?.map((e) => e.id))
   add('publishers', c.publishers?.map((p) => p.id))
+  add('extractors', c.extractors?.map((x) => x.id))
   add('iconPacks', c.diagrams?.iconPacks?.map((p) => p.prefix))
   return out
 }

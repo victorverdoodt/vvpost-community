@@ -374,8 +374,8 @@ function makeHttp(call) {
 
 async function load(entry) {
   let mod = /\.mjs$/i.test(entry) ? await import(pathToFileURL(entry).href) : require(entry)
-  if (mod && mod.default && !mod.nodes && !mod.adapters && !mod.exporters && !mod.publishers) mod = mod.default
-  if (!mod || typeof mod !== 'object') throw new Error('o main do plugin não exporta um objeto { nodes, adapters, exporters, publishers }')
+  if (mod && mod.default && !mod.nodes && !mod.adapters && !mod.exporters && !mod.publishers && !mod.extractors) mod = mod.default
+  if (!mod || typeof mod !== 'object') throw new Error('o main do plugin não exporta um objeto { nodes, adapters, exporters, publishers, extractors }')
   return mod
 }
 
@@ -383,6 +383,7 @@ const KINDS = {
   node: { map: 'nodes', method: 'run', label: 'nó' },
   adapter: { map: 'adapters', method: 'send', label: 'adapter' },
   exporter: { map: 'exporters', method: 'export', label: 'exportador' },
+  extractor: { map: 'extractors', method: 'extract', label: 'extrator' },
   // O método do publicador vem em ctx.op (session, plan ou publish); session é opcional.
   publisher: { map: 'publishers', method: null, label: 'publicador' }
 }
@@ -439,7 +440,7 @@ process.on('message', (message) => {
       load(message.entry).then(
         (mod) => {
           plugin = mod
-          post({ type: 'ready', nodes: implemented(mod.nodes, 'run'), adapters: implemented(mod.adapters, 'send'), exporters: implemented(mod.exporters, 'export'), publishers: implemented(mod.publishers, 'plan').filter((k) => typeof mod.publishers[k].publish === 'function') })
+          post({ type: 'ready', nodes: implemented(mod.nodes, 'run'), adapters: implemented(mod.adapters, 'send'), exporters: implemented(mod.exporters, 'export'), publishers: implemented(mod.publishers, 'plan').filter((k) => typeof mod.publishers[k].publish === 'function'), extractors: implemented(mod.extractors, 'extract') })
         },
         (err) => post({ type: 'load-error', message: err && err.stack ? String(err.stack) : String(err) })
       )

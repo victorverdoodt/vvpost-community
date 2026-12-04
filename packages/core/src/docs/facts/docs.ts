@@ -6,7 +6,7 @@ import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
 import { databaseSchemaSource } from './db-schema'
-import { loadContract, mergeContract, type ContractFile } from './contract'
+import { factDetail, loadContract, mergeContract, type ContractFile } from './contract'
 import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
 import { accessModel, routeAccessSource, routesFromFacts, type AccessModel } from './access'
@@ -258,7 +258,7 @@ export function renderFactsMarkdown(facts: RepoFacts, arg: string): string | nul
   return [
     `| ${facts.titles?.[kind] ?? KIND_TITLE[kind] ?? kind} | Detalhe | Onde |`,
     '| --- | --- | --- |',
-    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, f.detail].filter(Boolean).join(' · '))} | \`${cell(f.file)}:${f.line}\` |`)
+    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, factDetail(f)].filter(Boolean).join(' · '))} | \`${cell(f.file)}:${f.line}\` |`)
   ].join('\n')
 }
 
