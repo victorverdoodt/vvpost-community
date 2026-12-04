@@ -1,7 +1,11 @@
 import { useMemo } from 'react'
 import type { CatalogConnector, Flow, FlowNodeResult, FlowPlugin } from '@shared/ipc'
 import { checkSql, compileSqlTemplates, sqlDialect, type SqlDialect } from '@vvpost/core/database/sql'
-import { DATABASE_ADAPTERS, databaseConnectors, databaseEngine, isQueryEndpoint, paramText, paramValue } from '../../app/workspace/databases'
+import type { Endpoint } from '@vvpost/schemas'
+import { DATABASE_ADAPTERS, databaseConnectors, databaseEngine, isQueryEndpoint, paramText, paramValue, queryFolderOf, queryId, splitQueryName } from '../../app/workspace/databases'
+import { openDoc } from '../../app/workspace/docs'
+import { Button, usePromptDialog, useToast } from '../../design-system'
+import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { ResultGrid } from '../../design-system/tables/ResultGrid'
 import { Field, Prop, selectClass } from './parts'
 import { TemplateInput } from './TemplateInput'
@@ -10,7 +14,8 @@ import { t } from '../../i18n'
 
 /**
  * O nó Consulta do Flow Studio: um nó de plugin com o adapter do driver de banco (docs/databases.md,
- * Nos fluxos). Leva o SQL escrito no nó ou uma consulta salva do conector (plugin.query), com os
+ * Nos fluxos). Leva o SQL escrito no nó ou uma consulta salva do banco (plugin.query; um .sql em
+ * databases/<banco>/ ou um endpoint do conector), e o SQL do nó vira consulta salva ali mesmo, com os
  * parâmetros por {{ $nodes... }} e {{VAR}}; a saída em $nodes.<nó>.data é { rows, fields, rowCount, truncated }.
  */
 
@@ -75,13 +80,46 @@ export function QueryNodeEditor({
     onChange({ ...rest, ...(id && { connector: id }), adapter: (next && databaseEngine(next)) ?? plugin.adapter ?? 'postgres' })
   }
   const setQuery = (id: string) => {
-    const { query: _q, ...rest } = plugin
+    // Sem o config do nó: o sql sai, e o resto (params, rowLimit) volta abaixo, quando houver.
+    const { query: _q, config: _c, ...rest } = plugin
     const { sql: _s, ...withoutSql } = config
     if (id) onChange({ ...rest, query: id, ...(Object.keys(withoutSql).length && { config: withoutSql }) })
     // De volta ao SQL do nó: começa pelo SQL da consulta que estava escolhida.
     else onChange({ ...rest, config: { ...withoutSql, sql } })
   }
   const rowLimit = typeof config['rowLimit'] === 'number' ? String(config['rowLimit']) : ''
+  const dialog = usePromptDialog()
+  const notify = useToast()
+  // As consultas por pasta (databases/<banco>/<pasta>/), como no explorador: as da raiz primeiro.
+  const groups = useMemo(() => {
+    const by = new Map<string, typeof queries>()
+    for (const q of queries) {
+      const folder = connector ? queryFolderOf(connector.id, q) : ''
+      by.set(folder, [...(by.get(folder) ?? []), q])
+    }
+    return [...by].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
+  }, [queries, connector])
+  /** O SQL do nó vira um .sql do banco (databases/<banco>/<pasta>/<id>.sql), e o nó passa a usar a consulta. */
+  const saveAsQuery = async () => {
+    if (!connector || !sql.trim()) return
+    const typed = await dialog.prompt({
+      title: t('Nova consulta'),
+      message: t('Vira um arquivo .sql em databases/{db}/ e o nó passa a usar a consulta. Para guardar numa pasta, escreva pasta/Nome.', { db: connector.id }),
+      label: t('Nome'),
+      confirmLabel: t('Salvar')
+    })
+    if (!typed) return
+    const { folder, name } = splitQueryName(typed)
+    if (!name) return
+    const id = queryId(name, connector.endpoints.map((e) => e.id))
+    const endpoint: Endpoint = { id, name, method: 'GET', path: `/${id}`, plugin: { adapter: plugin.adapter ?? databaseEngine(connector) ?? 'postgres', config: { sql } } }
+    const r = await window.vvpost.editProject([{ op: 'upsertEndpoint', connectorId: connector.id, endpoint, ...(folder && { folder }) }])
+    if (!r.ok) return notify(r.message, 'danger')
+    window.dispatchEvent(new Event(WORKSPACE_CHANGED))
+    setQuery(id)
+    const file = r.value.changed.find((path) => path.endsWith(`/${id}.sql`))
+    notify(file ? t('Consulta {name} salva em {file}.', { name, file }) : t('Consulta {name} salva em {db}.', { name, db: connector.name }), 'success')
+  }
 
   return (
     <>
@@ -106,11 +144,23 @@ export function QueryNodeEditor({
         <Prop path="plugin.query">
           <select aria-label={t('Consulta do nó')} className={selectClass} value={plugin.query ?? ''} onChange={(e) => setQuery(e.target.value)}>
             <option value="">{t('SQL escrito neste nó')}</option>
-            {queries.map((q) => (
-              <option key={q.id} value={q.id}>
-                {q.name}
-              </option>
-            ))}
+            {groups.map(([folder, list]) =>
+              folder ? (
+                <optgroup key={folder} label={folder}>
+                  {list.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                list.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.name}
+                  </option>
+                ))
+              )
+            )}
             {plugin.query && !saved && <option value={plugin.query}>{t('{id} (não está no conector)', { id: plugin.query })}</option>}
           </select>
         </Prop>
@@ -137,6 +187,26 @@ export function QueryNodeEditor({
           </Prop>
         </Field>
       )}
+      {/* Fora do <label> do Field: dentro dele, o botão levaria o nome do campo. */}
+      {plugin.query
+        ? saved &&
+          connector && (
+            <Button size="sm" className="self-start" onClick={() => openDoc({ kind: 'query', connectorId: connector.id, endpointId: saved.id })} title={saved.sqlFile}>
+              {t('Abrir no editor de consultas')}
+            </Button>
+          )
+        : (
+            <Button
+              size="sm"
+              className="self-start"
+              disabled={!connector || !sql.trim()}
+              title={connector ? t('Grava o SQL como consulta .sql em databases/{db}/ e o nó passa a usar ela', { db: connector.id }) : t('Escolha o banco')}
+              onClick={() => void saveAsQuery()}
+            >
+              {t('Salvar como consulta…')}
+            </Button>
+          )}
+      {dialog.element}
       {names.map((name) => (
         <Field key={name} label={`:${name}`}>
           <Prop path={`plugin.config.params.${name}`}>

@@ -2,8 +2,10 @@
 // Teste ponta a ponta do editor de consultas (build de produção em out/), contra um Postgres de
 // verdade: o explorador mostra a seção Bancos de dados, a consulta pede o driver, o app baixa o
 // pacote oficial (de um espelho local, conferido pelo SHA-256) e roda; a grade mostra o tipo da
-// coluna, NULL, a coluna mascarada, ordena e filtra; Salvar como grava a consulta com nome no
-// conector; um DELETE pede confirmação e o ambiente sem escrita recusa.
+// coluna, NULL, a coluna mascarada, ordena e filtra; Salvar como grava a consulta num .sql da pasta
+// do banco (databases/db.loja/relatorios/), que o explorador mostra na pasta e o menu executa; o nó do
+// fluxo usa a consulta salva e salva o SQL dele como consulta nova; um DELETE pede confirmação e o
+// ambiente sem escrita recusa.
 // Uso: VVPOST_TEST_PG=postgres://usuario:senha@localhost:5432/banco npm run build && node scripts/e2e-database-query.mjs
 // (Linux sem display: xvfb-run -a). Sem VVPOST_TEST_PG, o teste é pulado.
 import assert from 'node:assert/strict'
@@ -131,17 +133,24 @@ try {
   await panel.getByLabel('Filtrar as linhas do resultado').fill('p7')
   await panel.getByText('1 de 30').waitFor()
 
-  // Salvar como: a consulta com nome vai para o conector do banco e aparece no explorador.
+  // Salvar como: a consulta com nome vira databases/db.loja/relatorios/lista-de-teste.sql e aparece na pasta.
   await panel.getByRole('button', { name: 'Salvar como…' }).click()
   const prompt = win.getByRole('dialog', { name: 'Salvar a consulta' })
-  await prompt.getByRole('textbox').fill('Lista de teste')
+  await prompt.getByRole('textbox').fill('relatorios/Lista de teste')
   await prompt.getByRole('button', { name: 'Salvar' }).click()
   await bar.getByRole('tab', { name: 'Lista de teste' }).waitFor()
-  const saved = JSON.parse(readFileSync(connectorFile, 'utf8')).endpoints.find((e) => e.id === 'listaDeTeste')
-  assert.equal(saved.plugin.adapter, 'postgres')
-  assert.match(saved.plugin.config.sql, /generate_series\(1, :n::int\)/)
-  assert.deepEqual(saved.plugin.config.params, { n: '30' })
-  await dbs.getByRole('button', { name: 'Lista de teste' }).waitFor()
+  const sqlFile = readFileSync(join(workspace, 'databases/db.loja/relatorios/lista-de-teste.sql'), 'utf8')
+  assert.match(sqlFile, /^-- name: Lista de teste\n-- param n: "30"\nselect g as id, .*generate_series\(1, :n::int\) g\n$/)
+  assert.equal(JSON.parse(readFileSync(connectorFile, 'utf8')).endpoints, undefined)
+  await dbs.getByRole('button', { name: 'relatorios' }).waitFor()
+  const savedRow = dbs.getByRole('button', { name: 'Lista de teste' })
+  await savedRow.waitFor()
+
+  // Executar no menu da consulta salva: abre e roda.
+  await panel.getByLabel('Parâmetros').getByRole('textbox').fill('7')
+  await savedRow.click({ button: 'right' })
+  await win.getByRole('menuitem', { name: 'Executar', exact: true }).click()
+  await panel.getByText('7 linhas').waitFor()
 
   // Escrita: pede confirmação, e o ambiente sem database.allowWrite recusa.
   await bar.getByRole('tab', { name: 'Lista de teste' }).click()
@@ -161,7 +170,7 @@ try {
   assert.ok(Array.isArray(snapshot.tables))
 
   // Documentação: a página cita a consulta e o schema; o Testar ao lado da consulta abre a aba dela.
-  writeFileSync(join(workspace, 'docs/projeto.md'), '# Loja\n\n{{> query db.loja/listaDeTeste}}\n\n{{> schema db.loja}}\n')
+  writeFileSync(join(workspace, 'docs/projeto.md'), '# Loja\n\n{{> query db.loja/lista-de-teste}}\n\n{{> schema db.loja}}\n')
   await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Documentação' }).click()
   const docs = win.locator('main > div:not([hidden])')
   await docs.getByRole('radio', { name: 'Documento do projeto' }).click()
@@ -183,12 +192,20 @@ try {
   const palette = studio.getByRole('complementary', { name: 'Endpoints do catálogo' })
   await palette.getByRole('button', { name: /^Lista de teste/ }).dblclick()
   await studio.getByTestId('flow-node-ListaDeTeste').waitFor()
-  assert.equal(await studio.getByLabel('Consulta do nó').inputValue(), 'listaDeTeste')
+  assert.equal(await studio.getByLabel('Consulta do nó').inputValue(), 'lista-de-teste')
   await studio.getByLabel('Parâmetro n').fill('5')
   await studio.getByRole('button', { name: '+ Consulta' }).click()
   await studio.getByTestId('flow-node-Consulta1').waitFor()
   assert.equal(await studio.getByLabel('Banco do nó').inputValue(), 'db.loja')
   await studio.getByLabel('SQL', { exact: true }).fill(`create table vv_e2e_fluxo_${process.pid} (id int)`)
+  // O SQL do nó vira consulta nova do banco, e o nó passa a usar ela.
+  await studio.getByRole('button', { name: 'Salvar como consulta…' }).click()
+  const nodePrompt = win.getByRole('dialog', { name: 'Nova consulta' })
+  await nodePrompt.getByRole('textbox').fill('massa/Criar tabela')
+  await nodePrompt.getByRole('button', { name: 'Salvar' }).click()
+  await studio.getByRole('button', { name: 'Abrir no editor de consultas' }).waitFor()
+  assert.equal(await studio.getByLabel('Consulta do nó').inputValue(), 'criar-tabela')
+  assert.match(readFileSync(join(workspace, 'databases/db.loja/massa/criar-tabela.sql'), 'utf8'), /^-- name: Criar tabela\ncreate table vv_e2e_fluxo_/)
   await studio.locator('.react-flow__pane').click({ position: { x: 8, y: 8 } })
   await studio.getByLabel('Transação de teste').check()
   const runSummary = studio.getByRole('status', { name: 'Resumo da execução' })
@@ -205,7 +222,8 @@ try {
   const savedAt = (await studio.getByText(/Salvo em flows\//).first().textContent()).replace(/^.*Salvo em /, '').trim()
   const savedFlow = JSON.parse(readFileSync(join(workspace, savedAt), 'utf8'))
   assert.deepEqual(savedFlow.database, { rollback: true })
-  assert.deepEqual(savedFlow.nodes.find((n) => n.name === 'ListaDeTeste').plugin, { adapter: 'postgres', connector: 'db.loja', query: 'listaDeTeste', config: { params: { n: '5' } } })
+  assert.deepEqual(savedFlow.nodes.find((n) => n.name === 'ListaDeTeste').plugin, { adapter: 'postgres', connector: 'db.loja', query: 'lista-de-teste', config: { params: { n: '5' } } })
+  assert.deepEqual(savedFlow.nodes.find((n) => n.name === 'Consulta1').plugin, { adapter: 'postgres', connector: 'db.loja', query: 'criar-tabela' })
 
   if (screenshot) await win.screenshot({ path: screenshot })
   assert.deepEqual(errors, [])

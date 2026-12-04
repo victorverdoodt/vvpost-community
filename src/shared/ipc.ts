@@ -1847,10 +1847,12 @@ export interface VvpostApi {
 
 /** Operações que a interface pode pedir a editProject (as de segredo ficam de fora). */
 export type ProjectEdit =
-  | { op: 'upsertConnector'; connector: Connector }
+  /** file: onde gravar um conector novo (o banco novo vai para databases/<id>/<id>.connector.vvpost.json). */
+  | { op: 'upsertConnector'; connector: Connector; file?: string }
   | { op: 'moveConnector'; id: string; newId?: string; extends?: string | null }
   | { op: 'deleteConnector'; id: string }
-  | { op: 'upsertEndpoint'; connectorId: string; endpoint: Endpoint; index?: number }
+  /** folder: a subpasta da consulta de banco nova em databases/<banco>/ (docs/databases.md, Consultas em arquivos .sql). */
+  | { op: 'upsertEndpoint'; connectorId: string; endpoint: Endpoint; index?: number; folder?: string }
   | { op: 'moveEndpoint'; connectorId: string; endpointId: string; toConnectorId?: string; newId?: string; index?: number }
   | { op: 'deleteEndpoint'; connectorId: string; endpointId: string }
   | { op: 'upsertScenario'; connectorId: string; endpointId: string; scenario: Scenario }

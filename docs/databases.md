@@ -36,8 +36,54 @@ The `baseUrl` uses the database scheme and the `basic` auth carries the user and
 ```
 
 A **named query** is an endpoint whose `plugin.adapter` is the driver: it can be cited, tested by a scenario and
-called by name. `sslmode` accepts `disable`, `prefer` (default), `require`, `verify-ca` and `verify-full`; the
+called by name. A new saved query goes to its own `.sql` file (next section); the endpoint in the connector is
+still read, and it is where a query with scenarios lives. `sslmode` accepts `disable`, `prefer` (default), `require`, `verify-ca` and `verify-full`; the
 connector's `tls` (CA, client certificate) applies to the database too.
+
+## Queries in .sql files
+
+A database keeps everything in one folder, like the requests of a base flow (`flows/<id>/`): the connector and its
+queries, one `.sql` per query, in subfolders if you want:
+
+```
+databases/db.loja/
+  db.loja.connector.vvpost.json
+  pedidos-abertos.sql
+  relatorios/
+    vendas-do-mes.sql
+databases/db.loja.schema.json      # vvpost db schema
+```
+
+```sql
+-- name: Open orders of a customer
+-- description: The open ones, newest first
+-- param cliente: 42
+-- param cep: "01001000"
+select id, total from pedidos where cliente_id = :cliente and cep = :cep and status = 'aberto'
+```
+
+The naming pattern:
+
+| Item | Pattern | Example |
+| --- | --- | --- |
+| Database | `db.<name>`, lowercase with hyphens | `db.loja`, `db.app-financeiro` |
+| Folder | `databases/<database id>/`, with the connector `<id>.connector.vvpost.json` | `databases/db.loja/` |
+| Query | `<name-in-kebab-case>.sql`; the file name is the id | `pedidos-abertos.sql` → `db.loja.pedidos-abertos` |
+| Subfolder | groups queries in the explorer; doesn't change the id | `relatorios/vendas-do-mes.sql` → `db.loja.vendas-do-mes` |
+| Variables | `<DATABASE>_DB_HOST`, `<DATABASE>_DB_USER`, `<DATABASE>_DB_PASSWORD` (the password in the vault) | `LOJA_DB_PASSWORD` |
+
+The leading comment lines `-- name:`, `-- description:` and `-- param <name>: <value>` are the header (the value is
+JSON when it is JSON: `"01001000"` stays text); everything after it is the SQL, with its own comments. Without
+`-- name`, the name is the id. When read, the file becomes the same `plugin` endpoint as a query written in the
+connector, so a flow (`plugin.query`), `vvpost db query db.loja.pedidos-abertos`, the agent (MCP) and the
+organization policy that only runs saved queries see it the same way.
+
+The catalog warns and skips a `.sql` whose id is already used (in the connector or in another folder of the same
+database), whose name is not a valid id (letters, digits, `-` and `_`, no dot) or whose folder is not a database of
+the project. A `.sql` only holds the name, description, SQL and parameters: a query with scenarios, examples or a
+`timeoutMs` lives in the connector, and `edit_project` moves it there with a warning when it gains one of those.
+`upsertEndpoint` takes `folder` for the subfolder; `moveEndpoint`, `deleteEndpoint`, `moveConnector` and
+`deleteConnector` move and delete the files, and the flow nodes that use the query follow the new id.
 
 ## Values go in as parameters
 
@@ -98,13 +144,15 @@ the connector by `query` (the SQL comes from it, and `config.params` adds to or 
 
 ```json
 { "id": "conta", "name": "Conta", "type": "plugin",
-  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
+  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidos-abertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
 ```
 
 In the Flow Studio, **+ Consulta** creates the node in the first database of the catalog, and a saved query
 dragged from the endpoint list (marked `SQL`) becomes a query node that uses it. The inspector has the database,
-the query (the SQL written in the node or a saved one), a field for each `:name` with the `{{ $nodes... }}`
-autocomplete, and the row limit; after the run, the node's result shows in the same grid as the query editor.
+the query (the SQL written in the node or a saved one, grouped by the `.sql` folders), a field for each `:name`
+with the `{{ $nodes... }}` autocomplete, and the row limit. **Save as query…** turns the node's SQL into a new
+`.sql` of the database (`folder/Name` puts it in a folder) and the node starts using it; **Open in the query
+editor** opens the saved query; after the run, the node's result shows in the same grid as the query editor.
 With no node selected, **Transação de teste** turns on the flow's test transaction. Running a flow downloads the
 official driver that is missing, as the query editor does.
 
@@ -131,10 +179,12 @@ one. It needs driver 1.2.0 or newer.
 ## In the app
 
 **New → Query** opens the query editor, and the explorer has a **Databases** section: every database in the
-project, with its saved queries underneath. Clicking a database opens a new query on it; clicking a query opens
-that query. **New database connection** (in the section header, or in the editor when the project has no database)
-asks for the name and URL and writes the connector with the user and password in environment variables
-(`<DATABASE>_DB_USER` and `<DATABASE>_DB_PASSWORD`, the password in the vault through Secrets).
+project, with its saved queries underneath, in the folders of the `.sql` files. Clicking a database opens a new
+query on it; clicking a query opens that query, and **Run** in its menu opens it and runs it. A folder's menu has
+**New query in this folder**. **New database connection** (in the section header, or in the editor when the
+project has no database) asks for the name and URL and writes the connector in `databases/<id>/`, with the user and
+password in environment variables (`<DATABASE>_DB_USER` and `<DATABASE>_DB_PASSWORD`, the password in the vault
+through Secrets).
 
 In the editor:
 
@@ -153,8 +203,9 @@ In the editor:
   **Ctrl+C** copies the cell, **Ctrl+Shift+C** and a double-click on the row number copy the row as JSON, the copy
   button takes the grid as TSV (pastes into a spreadsheet) and the value panel shows the whole cell. The footer
   says how many rows, the time, whether the row limit cut it and which columns were masked.
-- **Ctrl+S** saves it as a named query in the database connector (the same `plugin` endpoint as the example above),
-  which flows, `vvpost db query database.query` and scenarios use.
+- **Ctrl+S** saves it as a named query: a new one becomes `databases/<database>/<name>.sql` (`folder/Name` in the
+  name puts it in a folder), and a query already in the connector stays there. Flows and
+  `vvpost db query database.query` use it.
 
 A database stays in the connector format (`.connector.vvpost.json`): it is not converted to flows and does not
 count as a legacy connector.
@@ -163,8 +214,8 @@ count as a legacy connector.
 
 ```bash
 vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" --env hml -p c=42
-vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
-vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
+vvpost db query db.loja.pedidos-abertos --env hml -p cliente=7 --json
+vvpost db export db.loja.pedidos-abertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
 vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
 vvpost db schema db.loja --env hml     # tables, columns and keys in databases/db.loja.schema.json
 vvpost db drivers                     # official drivers and which are installed
