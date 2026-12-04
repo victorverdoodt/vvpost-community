@@ -5,13 +5,21 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { applyProjectOps, versionOf } from '../src/main/project/apply'
 import type { ProjectOp } from '../src/main/project'
-import { createMcpServer, INSTRUCTIONS_FIRST_LINE_MAX, INSTRUCTIONS_SUMMARY, type McpCallStats, type McpServer } from '../src/main/mcp/server'
+import { createMcpServer as createServer, INSTRUCTIONS_FIRST_LINE_MAX, INSTRUCTIONS_SUMMARY, type McpCallStats, type McpServer } from '../src/main/mcp/server'
 
 // O harness do MCP pensado para agentes: concorrência por versão (a pessoa no app e o agente no
 // mesmo arquivo), erros com code e hint, lotes de páginas tudo ou nada, respostas compactas.
 
 const dirs: string[] = []
-afterEach(() => {
+const servers: McpServer[] = []
+// O initialize aquece a busca em segundo plano, lendo a pasta: no Windows, ela fica presa até o aquecimento acabar.
+const createMcpServer = (...args: Parameters<typeof createServer>) => {
+  const s = createServer(...args)
+  servers.push(s)
+  return s
+}
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((s) => s.settled()))
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
 })
 

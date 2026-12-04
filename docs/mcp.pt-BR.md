@@ -204,7 +204,15 @@ embedding:
   mais que os identificadores, que valem mais que o texto. As palavras perdem acento e plural
   (`permissões` acha `permissão`), e os identificadores se quebram (`cepEntrega` acha `cep` e `entrega`, e o
   nome inteiro também). Dois termos da pergunta seguidos no texto sobem o resultado, e a rota exata
-  (`POST /pedidos`) ou o nome exato de um schema vem primeiro.
+  (`POST /pedidos`) ou o nome exato de um schema vem primeiro. A seção longa que explica o assunto perde menos pelo
+  tamanho que um título curto, e não fica atrás de um endpoint que só o cita.
+- **Outras palavras para a mesma coisa.** Um dicionário fixo do vocabulário de backend e de API, em português e
+  inglês, traduz e alarga a pergunta: `queue` acha a seção "Fila", "comentário" acha `note`. Cada termo da pergunta
+  conta uma vez, pela melhor alternativa, e o sinônimo pesa menos que a palavra digitada. Sem modelo, sem embedding,
+  sem rede.
+- **Variáveis do ambiente.** As variáveis de `environments/*.env.json` também são fatos (`env:SMS_TOKEN`), com a
+  descrição, se é segredo e os ambientes que a definem, nunca o valor. Quando o código também a lê
+  (`config:SMS_TOKEN`), são um resultado só: a chave do código, com a descrição do ambiente.
 - **O que está ligado.** As citações formam um grafo: a diretiva `{{> endpoint ...}}`, a rota ou o nome entre
   crases no texto, o link para outra página, o `$ref` para um schema, o `afeta:` do cabeçalho da página. O
   `related` traz o que está perto dos resultados nesse grafo (o schema do endpoint achado, a página que o cita),
