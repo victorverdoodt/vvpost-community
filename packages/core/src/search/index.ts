@@ -265,6 +265,7 @@ function snippetOf(u: Unit, query: Set<string>): string {
 }
 
 const SYNONYM_WEIGHT = 0.7
+const MAX_PER_FACT_KIND = 2
 
 interface Prepared {
   idx: ReturnType<typeof bm25Index>
@@ -364,13 +365,33 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
     ...(u.supersededBy !== undefined && { supersededBy: u.supersededBy }),
     ...extra
   })
-  for (const { u, score } of scored) {
-    if (hits.length >= limit) break
-    if (hits.some((h) => h.id === u.id)) continue
+  // Fatos do mesmo tipo vêm no máximo dois entre os primeiros (o resto depois dos outros resultados): num backend com
+  // 100 chaves de configuração, elas tomavam a lista inteira e a página que explica o assunto sumia.
+  const perKind = new Map<string, number>()
+  const later: { u: Indexed; score: number }[] = []
+  const take = (u: Indexed, score: number) => {
+    if (hits.some((h) => h.id === u.id)) return
     hits.push(hitOf(u, score))
     // Um resultado substituído vem com o sucessor logo depois, para nunca valer sozinho como o atual.
     const next = u.supersededBy ? byId.get(u.supersededBy) : undefined
     if (next && !hits.some((h) => h.id === next.id)) hits.push(hitOf(next, scored.find((s) => s.u === next)?.score ?? 0, { successorOf: u.id }))
+  }
+  for (const s of scored) {
+    if (hits.length >= limit) break
+    const group = s.u.kind === 'fact' && !kindsKey && !s.u.keys.some((k) => exact.has(k)) ? s.u.id.slice(0, s.u.id.indexOf(':')) : ''
+    if (group) {
+      const n = perKind.get(group) ?? 0
+      if (n >= MAX_PER_FACT_KIND) {
+        later.push(s)
+        continue
+      }
+      perKind.set(group, n + 1)
+    }
+    take(s.u, s.score)
+  }
+  for (const s of later) {
+    if (hits.length >= limit) break
+    take(s.u, s.score)
   }
   // O mapa: o PageRank a partir dos resultados mostra o que está ligado a eles e não tinha os termos.
   const wanted = options.related ?? 5

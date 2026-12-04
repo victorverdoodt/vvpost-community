@@ -16,9 +16,16 @@ export const permissionsSource: FactSource = {
   facts(file, text): BackendFact[] {
     const out: BackendFact[] = []
     for (const c of text.matchAll(PERMISSION_CLASS)) {
+      // Os nomes de claim (`ClaimTypes`, `PoliticaClaims`) não são permissões.
+      if (/claim/i.test(c[1]!)) continue
       const start = (c.index ?? 0) + c[0].length
-      const body = text.slice(start, start + 20000)
+      // Só a própria classe: as constantes da classe seguinte (de claims, de rotas) não são dela.
+      const rest = text.slice(start, start + 20000)
+      const next = /\b(?:class|object|enum)\s+\w+/.exec(rest)
+      const body = next ? rest.slice(0, next.index) : rest
       for (const m of body.matchAll(/\b(?:public\s+)?(?:const|static\s+readonly|static\s+final|val)\s+(?:string\s+|String\s+)?(\w+)\s*(?::\s*String\s*)?=\s*"([\w.:/-]+)"/g)) {
+        // Um prefixo (`Prefixo = "equipe."`) monta permissões, não é uma.
+        if (/prefix/i.test(m[1]!) || /[.:/_-]$/.test(m[2]!)) continue
         const label = new RegExp(`\\bnew\\w*\\(\\s*${esc(m[1]!)}\\s*,\\s*"([^"]+)"`).exec(body)?.[1]
         out.push({ kind: 'permission', id: `${c[1]}.${m[1]}`, name: m[2]!, file, line: lineOf(text, start + (m.index ?? 0)), ...(label && { detail: label }) })
       }

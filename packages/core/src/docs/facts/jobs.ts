@@ -15,7 +15,7 @@ export const jobsSource: FactSource = {
     return scan(file, text, 'job', [
       { re: /\bclass\s+(\w+)[^{;]{0,300}?:\s*[^{;]{0,300}?\bBackgroundService\b/g, name: (m) => m[1], detail: () => 'BackgroundService', files: DOTNET, when: ['BackgroundService'] },
       { re: /\bclass\s+(\w+)[^{;]{0,300}?:\s*[^{;]{0,300}?\bIHostedService\b/g, name: (m) => m[1], detail: () => 'IHostedService', files: DOTNET, when: ['IHostedService'] },
-      { re: /\bclass\s+(\w+)[^{;]{0,300}?:\s*[^{;]{0,300}?\bIJob\b/g, name: (m) => m[1], detail: () => 'Quartz', files: DOTNET, when: ['IJob'] },
+      { re: /\bclass\s+(\w+)[^{;]{0,300}?:\s*[^{;]{0,300}?\bIJob\b/g, name: (m) => m[1], detail: () => 'Quartz', files: DOTNET, when: ['IJobExecutionContext'] },
       { re: /\bRecurringJob\.AddOrUpdate(?:<(\w+)>)?\(\s*(?:"([^"]+)")?/g, name: (m) => m[2] ?? m[1], detail: () => 'Hangfire' },
       { re: /@Scheduled\(([^)]*)\)\s*(?:public\s+|protected\s+|private\s+)?(?:\w+\s+)*?void\s+(\w+)/g, name: (m) => m[2], detail: (m) => /(?:cron|fixedRate|fixedDelay)\s*=\s*"?([^",)]+)/.exec(m[1]!)?.[1] },
       // Bree e listas de jobs no mesmo formato: `{ name: 'limpar', cron: '0 * * * *' }`.

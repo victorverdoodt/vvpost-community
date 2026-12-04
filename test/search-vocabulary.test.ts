@@ -72,6 +72,23 @@ describe('variáveis do ambiente', () => {
   })
 })
 
+describe('fatos do mesmo tipo', () => {
+  it('no máximo dois entre os primeiros: a página que explica o assunto não some atrás de dez variáveis', async () => {
+    const vars = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`SMTP_${i}`, { type: 'string', value: 'x', description: `Servidor de email ${i}` }]))
+    const dir = repo({
+      'environments/dev.env.json': env('dev', vars),
+      'docs/email.md': '# Avisos\n\n## Envio\n\nComo a loja manda os avisos pelo servidor de email, com a porta e quem assina, e o que acontece quando o email volta.\n'
+    })
+    const r = await searchWorkspace(dir, await loadWorkspace(dir), 'servidor de email')
+    const top = r.hits.slice(0, 3).map((h) => h.id)
+    expect(top).toContain('docs/email.md#envio')
+    expect(top.filter((id) => id.startsWith('env:')).length).toBeLessThanOrEqual(2)
+    // Pedindo só fatos, o limite não vale.
+    const facts = await searchWorkspace(dir, await loadWorkspace(dir), 'servidor de email', { kinds: ['fact'] })
+    expect(facts.hits.length).toBeGreaterThan(2)
+  })
+})
+
 describe('tamanho do texto', () => {
   it('a seção longa que repete o assunto passa o texto curto que só o cita: o corpo pesa menos pelo tamanho que o título', () => {
     const doc = (title: [number, number], body: [number, number]): Terms => ({
