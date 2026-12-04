@@ -482,3 +482,23 @@ describe('schemas compartilhados pelo MCP', () => {
     expect(read(dir, 'schemas/Pedido.schema.json').properties.obs).toEqual({ type: 'string' })
   })
 })
+
+describe('setSchemaField: os nomes que os agentes chutam', () => {
+  it('schema no lugar de name, value no lugar de field e o caminho do JSON Schema', async () => {
+    const dir = seeded()
+    const r = await applyProjectOps(dir, [
+      { op: 'setSchemaField', schema: 'Pedido', path: 'properties.obs', value: { type: ['string', 'null'], maxLength: 500 } } as never,
+      { op: 'setSchemaField', schema: 'Pedido', name: 'rastreio', field: { type: 'string' } } as never
+    ])
+    expect(r.errors).toEqual([])
+    const doc = read(dir, 'schemas/Pedido.schema.json')
+    expect(doc.properties.obs).toEqual({ type: ['string', 'null'], maxLength: 500 })
+    expect(doc.properties.rastreio).toEqual({ type: 'string' })
+  })
+
+  it('sem field diz o formato, em vez de tentar remover o campo', async () => {
+    const dir = seeded()
+    const r = await applyProjectOps(dir, [{ op: 'setSchemaField', name: 'Pedido', path: 'novo' } as never])
+    expect(r.errors.map((e) => e.message).join()).toMatch(/falta field/)
+  })
+})

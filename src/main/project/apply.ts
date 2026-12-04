@@ -488,6 +488,33 @@ const schemaLookup =
   (name: string): JsonSchema | undefined =>
     own.get(name) ?? draft.readOnlySchemas.get(name)?.schema
 
+/**
+ * Os nomes que os agentes chutam no setSchemaField e no setBodyField, do JSON Schema e de outras ferramentas:
+ * `schema: "Pedido"` no lugar de name (com `name` sendo então o campo), e `value` ou `schema: {...}` no lugar de field.
+ * Sem isso, cada chute custava uma volta de validação.
+ */
+function fieldOpAliases(op: Record<string, unknown>, draft?: Draft): void {
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+  if (draft && typeof op['schema'] === 'string') {
+    const known = (n: unknown) => typeof n === 'string' && (draft.schemas.has(n) || draft.readOnlySchemas.has(n))
+    if (op['name'] === undefined || (!known(op['name']) && known(op['schema']))) {
+      if (typeof op['name'] === 'string' && (op['path'] === undefined || op['path'] === '')) op['path'] = op['name']
+      op['name'] = op['schema']
+      delete op['schema']
+    }
+  }
+  if (op['field'] === undefined) {
+    for (const k of ['value', 'schema', 'spec']) {
+      if (isObj(op[k])) {
+        op['field'] = op[k]
+        delete op[k]
+        break
+      }
+    }
+  }
+  if (op['field'] === undefined) throw new OpError(t('falta field: {x1} (field: null remove o campo)', { x1: '{ "type": "string", "nullable"?: true, "required"?: true, "description"?: "..." }' }))
+}
+
 /** O schema do projeto que se edita pelo nome; o do Compartilhado diz onde editar. */
 function schemaEntry(draft: Draft, name: string): Entry<JsonSchema> {
   const entry = draft.schemas.get(name)
@@ -1019,6 +1046,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'setBodyField': {
+      fieldOpAliases(op as unknown as Record<string, unknown>)
       Object.assign(op, normalizeFieldOp(op.path, op.field))
       const entry = connectorEntry(draft, op.connectorId)
       const endpoint = endpointOf(draft, entry, op.endpointId)
@@ -1070,6 +1098,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'setSchemaField': {
+      fieldOpAliases(op as unknown as Record<string, unknown>, draft)
       Object.assign(op, normalizeFieldOp(op.path, op.field))
       const entry = schemaEntry(draft, op.name)
       try {

@@ -12,7 +12,9 @@ const LEVELS: readonly LintSeverity[] = ['error', 'warn', 'info', 'hint']
 
 /** Os achados da última leitura de cada pasta, para a escrita seguinte dizer só o que é novo. */
 const lastSeen = new Map<string, Set<string>>()
-const keyOf = (f: LintFinding) => `${f.code}\0${f.file}\0${f.path}\0${f.message}`
+// O caminho de um achado de drift é a posição na lista ($.drift[3]), que anda quando outro achado entra antes: sem a
+// posição, o erro de código que já existia não volta como novo depois de uma migration nova.
+export const keyOf = (f: Pick<LintFinding, 'code' | 'file' | 'path' | 'message'>) => `${f.code}\0${f.file}\0${f.path.replace(/^\$\.drift\[\d+\]/, '$.drift')}\0${f.message}`
 
 function forAgent(f: LintFinding, ctx: ToolContext) {
   return {

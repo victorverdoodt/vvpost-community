@@ -14,6 +14,8 @@ export type BodyFieldType = (typeof BODY_FIELD_TYPES)[number]
 /** Um campo do corpo, no formato curto que o MCP e o CLI recebem. */
 export interface BodyFieldSpec {
   type: BodyFieldType
+  /** Aceita null também (`type: [tipo, "null"]` no JSON Schema). */
+  nullable?: boolean
   required?: boolean
   description?: string
   /** Valores aceitos (string, integer ou number). */
@@ -41,7 +43,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * passa como veio.
  */
 export function normalizeFieldOp(path: unknown, field: unknown): { path: string; field: BodyFieldSpec | null } {
-  let p = typeof path === 'string' ? path : ''
+  // O caminho do JSON Schema (`properties.a.properties.b`) vira o curto (`a.b`).
+  let p = typeof path === 'string' ? path.replace(/(^|\.)properties\./g, '$1') : ''
   if (!isRecord(field)) return { path: p, field: field === null ? null : (field as BodyFieldSpec) }
   let f: Record<string, unknown> = { ...field }
   if (isRecord(f['schema'])) {
@@ -52,6 +55,14 @@ export function normalizeFieldOp(path: unknown, field: unknown): { path: string;
     delete f['examples']
     if (Array.isArray(examples) && examples.length && f['example'] === undefined) f['example'] = examples[0]
     if (isRecord(inner['items']) && typeof inner['items']['type'] === 'string') f['items'] = inner['items']['type']
+  }
+  // `type: ["string", "null"]`, como no JSON Schema: o tipo e nullable.
+  if (Array.isArray(f['type'])) {
+    const types = (f['type'] as unknown[]).filter((x) => x !== 'null')
+    if (types.length === 1 && (f['type'] as unknown[]).length === 2) {
+      f['type'] = types[0]
+      f['nullable'] = true
+    }
   }
   const name = f['name']
   const parent = p.replace(/(^|\.)properties$/, '')
@@ -78,7 +89,7 @@ export function parseFieldPath(path: string): string[] {
 /** O schema de um campo a partir do formato curto. */
 export function fieldSchema(spec: BodyFieldSpec): BodySchema {
   if (!BODY_FIELD_TYPES.includes(spec.type)) throw new BodySchemaError(t('tipo "{x1}" inválido; use {x2}', { x1: String(spec.type), x2: BODY_FIELD_TYPES.join(', ') }))
-  const out: BodySchema = { type: spec.type }
+  const out: BodySchema = { type: spec.nullable ? [spec.type, 'null'] : spec.type }
   if (spec.description) out['description'] = spec.description
   if (spec.type === 'array') out['items'] = { type: spec.items ?? 'string' }
   if (spec.type === 'object') out['properties'] = {}
