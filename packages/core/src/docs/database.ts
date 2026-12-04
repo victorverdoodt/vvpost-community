@@ -145,7 +145,7 @@ function tableMarkdown(schema: DatabaseSchema, table: SchemaTable, label: (t: Sc
   out.push(`| ${T('Coluna')} | ${T('Tipo')} | ${T('Nulo')} | ${T('Chave')} | ${T('Padrão')} | ${T('Descrição')} |`, '| --- | --- | --- | --- | --- | --- |')
   for (const c of table.columns) {
     const key = [pk.has(c.name) && 'PK', unique.has(c.name) && 'UK', fkOf.has(c.name) && `FK → \`${fkOf.get(c.name)}\``].filter(Boolean).join(', ')
-    out.push(`| \`${c.name}\` | \`${c.type}\` | ${c.nullable ? T('sim') : T('não')} | ${key} | ${c.default ? `\`${inline(c.default).replace(/`/g, "'")}\`` : ''} | ${c.comment ? inline(c.comment) : ''} |`)
+    out.push(`| \`${c.name}\` | \`${c.type}\` | ${c.nullable ? T('sim') : T('não')} | ${key} | ${c.default ? `\`${inline(c.default).replace(/`/g, "'")}\`` : ''} | ${[c.comment && inline(c.comment), c.pii && T('dado pessoal ({type}), mascarado nos resultados', { type: c.pii })].filter(Boolean).join(' · ')} |`)
   }
   // As vizinhas: as que ela cita e as que citam ela.
   const id = (t: { schema: string; name?: string; table?: string }) => `${t.schema}.${t.name ?? t.table}`

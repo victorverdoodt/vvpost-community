@@ -268,6 +268,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
         ])
         const clientes = saved.tables.find((t: { schema: string; name: string }) => t.schema === sch && t.name === cliT)
         expect(clientes).toMatchObject({ comment: 'Quem compra', unique: [['email']] })
+        expect(clientes.columns.find((c: { name: string }) => c.name === 'email')?.pii).toBe('email')
         expect(saved.tables.find((t: { name: string }) => t.name === `vv_pg_${process.pid}`)?.kind).toBe('view')
         if (efHistory) expect(saved.lastMigration).toBe('20261201000000_Pedidos')
         // A coluna email é estrutura, não dado: o nome não é mascarado no schema.

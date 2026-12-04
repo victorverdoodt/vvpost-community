@@ -2,6 +2,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { runAdapterRequest, type AdapterRequestContext } from '../flows/adapter-request'
 import { t } from '../i18n'
+import type { PiiType } from '../pii'
+import { sensitiveColumn } from './gate'
 import type { HttpError } from '../types'
 
 /**
@@ -17,6 +19,8 @@ export interface SchemaColumn {
   nullable: boolean
   default?: string
   comment?: string
+  /** Dado pessoal pelo nome da coluna (cpf, email...): o valor sai mascarado em todo resultado. */
+  pii?: PiiType
 }
 
 export interface SchemaForeignKey {
@@ -125,12 +129,14 @@ export async function introspectDatabase(
       table = { schema: String(r['s']), name: String(r['t']), kind: r['k'] === 'v' || r['k'] === 'm' ? 'view' : 'table', ...(text(r['tc']) && { comment: text(r['tc'])! }), columns: [] }
       tables.set(id, table)
     }
+    const pii = sensitiveColumn(String(r['c']))
     table.columns.push({
       name: String(r['c']),
       type: String(r['ty']),
       nullable: r['nl'] === true || r['nl'] === 't' || r['nl'] === 'true',
       ...(text(r['df']) && { default: text(r['df'])! }),
-      ...(text(r['cc']) && { comment: text(r['cc'])! })
+      ...(text(r['cc']) && { comment: text(r['cc'])! }),
+      ...(pii && { pii })
     })
   }
   for (const r of keys.rows) {

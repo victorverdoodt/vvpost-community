@@ -187,7 +187,8 @@ connection. Only the structure goes into the file, never a data row. With no cha
 | `{{> schema db.loja/relatorios}}` | The same, only with the tables of one schema. |
 | `{{> schema db.loja/pedidos}}` | The table (or `relatorios.vendas`, with the schema): the columns, the keys and the diagram with the tables linked to it. |
 
-In the diagram, a nullable foreign key shows as optional (`|o--o{`).
+In the diagram, a nullable foreign key shows as optional (`|o--o{`). A column with personal data by its name (`cpf`,
+`email`, `telefone`...) is marked `pii` in the saved schema and in the table, and its values are masked in every result.
 
 The saved schema also becomes citable facts: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` and
 `` `column:pedidos.status` `` on a page are checked against it, and `{{> facts column pedidos.}}` lists the columns.

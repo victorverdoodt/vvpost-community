@@ -186,7 +186,8 @@ Só a estrutura vai para o arquivo, nunca uma linha de dado. Sem mudança, o arq
 | `{{> schema db.loja/relatorios}}` | O mesmo, só com as tabelas de um esquema. |
 | `{{> schema db.loja/pedidos}}` | A tabela (ou `relatorios.vendas`, com o esquema): as colunas, as chaves e o diagrama com as tabelas ligadas a ela. |
 
-No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`).
+No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`). Uma coluna de dado pessoal pelo nome
+(`cpf`, `email`, `telefone`...) fica marcada com `pii` no schema guardado e na tabela, e o valor sai mascarado em todo resultado.
 
 O schema guardado também vira fato citável: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` e
 `` `column:pedidos.status` `` numa página são conferidos contra ele, e `{{> facts column pedidos.}}` lista as colunas.
