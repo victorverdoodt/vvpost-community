@@ -264,6 +264,28 @@ requisitos, `provado` (`sim` ou `não`). `ordem=<chave>` ordena (`-` para decres
 com espaço vai entre aspas (`status="em uso"`). As traduções ficam de fora, e o filtro que não casa com nada diz isso em
 vez de dar erro.
 
+### Decisões (ADR) e o que a página afeta
+
+Um ADR é uma página com `tipo: adr` no cabeçalho, uma por decisão, e o índice sai do
+`{{> pages tipo=adr ordem=-data}}`. Duas chaves do cabeçalho são conferidas pelo lint, em qualquer página:
+
+```markdown
+---
+tipo: adr
+id: adr-5
+status: aceita
+substitui: adr-2
+afeta: connector:frete, endpoint:frete/cotar, table:cotacoes, config:FRETE_TOKEN
+---
+```
+
+- `substitui` aponta a página substituída pelo id (ou pelo caminho), e a substituída diz isso no status
+  (`substituída`/`superseded`). `doc-supersedes` acusa o id que não existe e a substituída que segue aceita.
+- `afeta` cita o catálogo (`connector:`, `endpoint:<conector>/<endpoint>`, `flow:`) e os fatos do código (`table:`,
+  `config:`, `queue:`...). `doc-affects-missing` acusa o que não existe mais, para a decisão sobre algo que saiu do
+  projeto ser revista. Item sem tipo conhecido fica como texto, e o tipo de fato que o código não tem nenhum não é
+  conferido.
+
 ## No app
 
 ![Editor com a fonte em Markdown e a prévia em PDF, remontada ao digitar](assets/gifs/documentacao-pdf.gif)
@@ -467,6 +489,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
 | `doc-template-unfilled` | aviso | Seção que a página-base exige (`exige:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
+| `doc-supersedes` | aviso | Um `substitui:` com id ou caminho que nenhuma página tem, ou a página substituída cujo status não diz isso. |
+| `doc-affects-missing` | aviso | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |

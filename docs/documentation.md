@@ -266,6 +266,28 @@ for requirements, `proven` (`yes` or `no`). `sort=<key>` orders (`-` for descend
 value with spaces goes in quotes (`status="in use"`). Translations are left out, and a filter that matches nothing
 says so instead of failing.
 
+### Decisions (ADR) and what a page affects
+
+An ADR is a page with `type: adr` in the header, one per decision, which the index assembles with
+`{{> pages type=adr sort=-date}}`. Two header keys are checked by the lint, on any page:
+
+```markdown
+---
+type: adr
+id: adr-5
+status: accepted
+supersedes: adr-2
+affects: connector:shipping, endpoint:shipping/quote, table:quotes, config:SHIPPING_TOKEN
+---
+```
+
+- `supersedes` names the replaced page by id (or path), and the replaced page says so in its status
+  (`superseded`/`substituída`). `doc-supersedes` flags an id that doesn't exist and a replaced page still accepted.
+- `affects` cites the catalog (`connector:`, `endpoint:<connector>/<endpoint>`, `flow:`) and the code's facts
+  (`table:`, `config:`, `queue:`...). `doc-affects-missing` flags what no longer exists, so a decision about something
+  that left the project gets reviewed. An item without a known kind stays as text, and a fact kind the code has none
+  of isn't checked.
+
 ## In the app
 
 ![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/en/documentacao-pdf.gif)
@@ -468,6 +490,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
 | `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |
+| `doc-supersedes` | warning | A `supersedes:` with an id or path no page has, or a superseded page whose status doesn't say so. |
+| `doc-affects-missing` | warning | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |

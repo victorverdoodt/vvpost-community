@@ -386,7 +386,7 @@ each process (the app, MCP) does its own login.
 ### Disabled features
 
 `VVPOST_DISABLE_FEATURES` turns off whole features (comma-separated ids: `pythonNode`,
-`scripts`, `plugins`, `protocols`, `mockServer`, `webhooks`, `secretEmulator`, `mcp`,
+`scripts`, `plugins`, `protocols`, `databases`, `mockServer`, `webhooks`, `secretEmulator`, `mcp`,
 `piiVisible`), as in the
 [security model](security-model.md#disabled-features). With the Enterprise module, `run`,
 `validate`, `list`, `mock` and `webhooks` also apply the organization's list: that of the signed-in account

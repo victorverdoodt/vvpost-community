@@ -350,6 +350,8 @@ const messages: Catalog = {
   'Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem': 'Backend fact citation (`table:x`, `config:x`, `queue:x`...) that the code still has',
   'Nome de tabela, chave, fila, job ou permissão citado (`table:x`) em vez de escrito à mão': 'Table, key, queue, job or permission name cited (`table:x`) instead of written by hand',
   'Seção que sobrescreve uma seção que existe na página-base (extends)': 'Section that overrides a section the base page (extends) still has',
+  'Página que substitui outra (`substitui:`) com o id que existe, e a substituída com o status que diz isso': 'Page that supersedes another (`supersedes:`) with an id that exists, and the superseded page with a status that says so',
+  'O que a página diz afetar (`afeta:` no cabeçalho) existe no catálogo e no código': 'What the page says it affects (`affects:` in the header) exists in the catalog and in the code',
   'Seção que a página-base exige (`exige:` no cabeçalho dela) reescrita na página que herda': 'Section the base page requires (`requires:` in its header) rewritten in the page that extends it',
   'Requisito (página com `tipo: requisito`) provado por um cenário ou fluxo (`requirements: [id]`)': 'Requirement (page with `type: requirement`) proven by a scenario or flow (`requirements: [id]`)',
   'Citação de requisito ({{> req id}} ou `requirements` de um teste) com um id que existe e é único': 'Requirement citation ({{> req id}} or a test\'s `requirements`) with an id that exists and is unique',
@@ -933,6 +935,14 @@ const messages: Catalog = {
   "no MongoDB os parâmetros são um objeto ({ \"nome\": valor })": "in MongoDB the parameters are an object ({ \"name\": value })",
   "parâmetro informado e não usado no comando: {names}": "parameter given and not used in the command: {names}",
   "{template} está no meio de um texto: use o {{...}} como valor inteiro (\"{template}\")": "{template} is in the middle of a text: use the {{...}} as the whole value (\"{template}\")",
+  "o banco {engine} não está liberado pela {source}": "the {engine} database is not allowed by the {source}",
+  "o conector {connector} não está liberado para o seu papel pela {source}": "the {connector} connector is not allowed for your role by the {source}",
+  "{reason} escreve no banco, e a {source} não deixa escrever em banco": "{reason} writes to the database, and the {source} does not allow database writes",
+  "a {source} só deixa rodar consultas salvas no projeto: salve o SQL como consulta": "the {source} only allows queries saved in the project: save the SQL as a query",
+  "o ambiente pede uma credencial dinâmica para {connector} ({ref}), que vem do módulo VVPost Enterprise: instale o módulo ou tire database.credentials do ambiente": "the environment asks for a dynamic credential for {connector} ({ref}), which comes from the VVPost Enterprise module: install the module or remove database.credentials from the environment",
+  "credencial dinâmica de {connector} ({ref}): {message}": "dynamic credential for {connector} ({ref}): {message}",
+  "credencial dinâmica de {connector} ({ref}) veio sem usuário ou senha": "dynamic credential for {connector} ({ref}) came without a username or password",
+  "Bancos de dados (consultas pelos drivers de banco)": "Databases (queries through the database drivers)",
 }
 
 export default messages

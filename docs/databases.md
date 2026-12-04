@@ -259,6 +259,31 @@ app. The agent never sees the password, and a secret in `sql` or `params` is ref
 - `get_api_catalog` shows a database connector with `database` and its saved queries one line each
   (`id: SQL (:params)`). Each query the agent runs goes to the app's History, marked as the agent's.
 
+## Organization policy (Enterprise module)
+
+With the VVPost Enterprise module and the organization's Control Plane, three things are added to the rules above.
+They only restrict: the environment and the checks in this page still apply, and the stricter one wins.
+
+- **Central policy.** The organization can turn off writes (`allowWrite: false`), free SQL (`adHoc: false`: only
+  the queries saved in the project run, in the editor, the CLI and the agent), cap the rows below the environment's
+  limit (`maxRows`), choose which databases are allowed (`allowedEngines`: `postgres`, `mysql`, `sqlserver`,
+  `oracle`, `mongodb`) and which roles use each connector. The refusal comes before the database, with the code
+  `POLICY_DENIED` and the policy that decided. The `databases` feature turns the database connectors off
+  altogether ([disabled features](security-model.md#disabled-features)).
+- **Dynamic credentials.** Instead of the connector's user and password, the environment points each connector to
+  a reference that the module exchanges for a temporary user (for example Vault's database engine). The password
+  is never written anywhere in the project, and the module asks for a new one a minute before it expires:
+
+  ```json
+  { "id": "env.hml", "name": "HML", "variables": {}, "database": { "credentials": { "db.loja": "vault:database/creds/leitura" } } }
+  ```
+
+  Without the module, a connector with a reference fails with `AUTH_FAILED`, saying where the credential comes from.
+- **Central audit trail.** Every query (in the app, the CLI and the agent) goes to the Control Plane's trail: who,
+  where (connector, environment, saved query), the verb, whether it reads or writes, the number of rows, export or
+  test transaction, the outcome and the time. The statement goes with texts and numbers replaced by `?` and without
+  comments; parameter values and rows never leave the machine.
+
 ## Drivers on demand
 
 | Database | Driver | License | Status |

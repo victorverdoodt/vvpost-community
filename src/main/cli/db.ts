@@ -13,7 +13,7 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PluginManager } from '@vvpost/core/plugins/manager'
 import { t } from '../i18n'
-import { DatabaseCallError, driverRunner, resolveDatabaseCall, type DatabaseCall } from '../database-call'
+import { DatabaseCallError, databaseRequest, driverRunner, resolveDatabaseCall, type DatabaseCall } from '../database-call'
 import type { Io } from './index'
 import { createWriteStream } from 'node:fs'
 import { Writable } from 'node:stream'
@@ -129,7 +129,7 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
     const sanitizer = createSecretSanitizer()
     sanitizer.addWorkspace(ws)
     const result = await runAdapterRequest(
-      { id: 'db', adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }), config: call.config },
+      databaseRequest(call, 'db'),
       { workspace: ws, auth: createAuthEngine(), http: sanitizer.track(http), plugins: runner, ...(io.signal && { signal: io.signal }) }
     )
     if (!result.ok) {
@@ -163,7 +163,7 @@ async function exportCommand(
   })
   let shown = 0
   const result = await exportQuery(
-    { id: 'db-export', adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }), config: call.config },
+    databaseRequest(call, 'db-export'),
     ctx,
     {
       format,

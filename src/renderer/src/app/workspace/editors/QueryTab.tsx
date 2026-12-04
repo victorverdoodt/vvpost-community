@@ -114,6 +114,11 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
   useEffect(() => setDirty(dirty && !!sql.trim()), [dirty, sql, setDirty])
 
   const env = ws.environment
+  /** A consulta salva sem mudança no SQL vai pelo id (a política da organização reconhece a consulta salva); o resto, como SQL. */
+  const savedOrSql = (values: Record<string, unknown>) => {
+    const params = names.length ? { params: values } : {}
+    return endpoint && sql === saved.sql ? { query: endpoint.id, config: params } : { config: { sql, ...params } }
+  }
   const run = async () => {
     if (!db || !engine || running || !sql.trim()) return
     if (check && check.statements > 1) return setOutcome({ ok: false, code: 'CONFIG_ERROR', message: t('um comando por consulta (este SQL tem {count})', { count: check.statements }), ms: 0 })
@@ -140,7 +145,7 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
         adapter: engine,
         connectorId: db.id,
         ...(env && { environmentId: env.id }),
-        config: { sql, ...(names.length && { params: values }) }
+        ...savedOrSql(values)
       })
       const ms = r.ok ? r.response.timings.totalMs : r.timings.totalMs || performance.now() - started
       if (!r.ok) return setOutcome({ ok: false, code: r.error.code, message: r.error.message, ms })
@@ -166,7 +171,7 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
         adapter: engine,
         connectorId: db.id,
         ...(env && { environmentId: env.id }),
-        config: { sql, ...(names.length && { params: values }) },
+        ...savedOrSql(values),
         format,
         name: endpoint?.name ?? db.name,
         ...extra

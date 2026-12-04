@@ -1,6 +1,7 @@
 import type { SharedConnector } from '@vvpost/core/connectors/shared'
 import type { DocsPublisher } from '@vvpost/core/docs/publish'
 import type { RemoteRun, RemoteRunEvent, RemoteRunTarget } from '@shared/ipc'
+import type { DatabasePolicy, DatabaseQueryEvent } from '@vvpost/core/database/governance'
 import { loadEnterpriseModule, type EnterpriseSecretsModule } from '../secret-engine/backend'
 
 /**
@@ -46,7 +47,14 @@ export type ActivityEvent = ActivityBase &
     | { kind: 'mcpServer'; action: 'start' | 'stop' }
     | DocsPublishEvent
     | AgentToolCallEvent
+    | DatabaseQueryActivity
   )
+
+/**
+ * Uma consulta a banco (conector de banco, no app, no CLI ou pelo agente): o comando com os textos e
+ * números trocados por ?, quem chamou e quantas linhas. Nunca os valores dos parâmetros nem as linhas.
+ */
+export type DatabaseQueryActivity = { kind: 'databaseQuery'; surface: 'app' | 'cli' | 'stdio' } & DatabaseQueryEvent
 
 /**
  * Uma publicação da documentação ("Enviar para…"): o destino e as contagens, nunca o conteúdo,
@@ -175,7 +183,15 @@ export interface AgentPolicyExtension {
  */
 export type FeaturePolicyState =
   | { status: 'none' }
-  | { status: 'active'; disabled: string[]; source: string; fetchedAt: string; cached?: boolean }
+  | {
+      status: 'active'
+      disabled: string[]
+      source: string
+      fetchedAt: string
+      cached?: boolean
+      /** Política dos bancos da organização, já resolvida para os papéis desta conta (deniedConnectors). */
+      database?: Omit<DatabasePolicy, 'source'>
+    }
   | { status: 'unavailable'; reason: string }
 
 export interface FeaturePolicySession {

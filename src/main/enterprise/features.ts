@@ -1,4 +1,5 @@
 import { FEATURE_IDS, setFeaturePolicy, type FeaturePolicy } from '@vvpost/core/policy/features'
+import { setDatabaseCredentials, setDatabaseObserver, setDatabasePolicy, type DatabasePolicy } from '@vvpost/core/database/governance'
 import type { FeaturePolicySession, FeaturePolicyState } from './control-plane'
 import { EnterpriseModuleMissingError, loadEnterpriseModule, type EnterpriseSecretsModule, type OrganizationRef } from '../secret-engine/backend'
 import { t } from '../i18n'
@@ -19,9 +20,34 @@ export function featurePolicyOf(state: FeaturePolicyState): FeaturePolicy | null
   return { disabled: state.disabled, source: t('política da organização ({source}{when})', { source: state.source, when }) }
 }
 
+/**
+ * A política dos bancos (database/governance.ts) para um estado da sessão. Sem política lida, o
+ * recurso databases já fica desligado por featurePolicyOf, então aqui não há o que somar.
+ */
+export function databasePolicyOf(state: FeaturePolicyState): DatabasePolicy | null {
+  if (state.status !== 'active' || !state.database) return null
+  return { ...state.database, source: featurePolicyOf(state)!.source }
+}
+
 /** Liga (ou desliga, com null) a sessão ao core. */
 export function applyFeaturePolicy(session: FeaturePolicySession | null): void {
   setFeaturePolicy(session ? () => featurePolicyOf(session.state()) : null)
+  setDatabasePolicy(session ? () => databasePolicyOf(session.state()) : null)
+}
+
+/** Trilha das consultas a banco e credencial dinâmica do módulo; sem módulo, a trilha não sai e a credencial recusa. */
+function wireDatabases(surface: 'app' | 'cli' | 'stdio', mod: EnterpriseSecretsModule | null): void {
+  setDatabaseCredentials(mod?.databaseCredentials ?? null)
+  const cp = mod?.controlPlane
+  setDatabaseObserver(
+    cp
+      ? (event) => {
+          void Promise.resolve()
+            .then(() => cp.activity({ at: new Date().toISOString(), kind: 'databaseQuery', surface, ...event }))
+            .catch((err: Error) => console.error('Control Plane recusou um evento de atividade:', err.message))
+        }
+      : null
+  )
 }
 
 /**
@@ -38,6 +64,7 @@ export async function openFeaturePolicy(
   try {
     mod = await load()
   } catch (err) {
+    wireDatabases(context.surface, null)
     if (!(err instanceof EnterpriseModuleMissingError)) return unavailableFeatures(t('módulo Enterprise: {message}', { message: (err as Error).message }))
     return host ? unavailableFeatures(t('o workspace exige a política da organização ({host}) e o módulo VVPost Enterprise não está instalado', { host })) : null
   }
@@ -45,6 +72,7 @@ export async function openFeaturePolicy(
     if (!mod.organization) return unavailableFeatures(t('o workspace declara a organização ({host}), mas o módulo VVPost Enterprise instalado é anterior à configuração pelo Control Plane; atualize-o', { host }))
     mod.organization.use(declared)
   }
+  wireDatabases(context.surface, mod)
   const ext = mod.controlPlane?.features
   if (!ext) {
     // Módulo anterior aos recursos desligados: com a organização declarada, fica restrito, como o agente.

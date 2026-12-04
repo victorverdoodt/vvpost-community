@@ -7,7 +7,8 @@ import { resolveConnector } from '../connectors/resolve'
 import { interpolate } from '../connectors/template'
 import { environmentScope, environmentValues } from '../connectors/workspace'
 import { compileDatabaseConfig, databaseChunkMasker, DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall, type DatabaseChunk } from '../database/gate'
-import { sqlDialect } from '../database/sql'
+import { databaseCredential, DatabaseCredentialError, recordDatabaseQuery, type DatabaseQueryEvent } from '../database/governance'
+import { checkSql, redactStatement, sqlDialect } from '../database/sql'
 import { createPiiMasker } from '../pii'
 import { callNetworkRules } from '../sandbox/network-rules'
 import type { FlowPluginRunner } from '../plugins/manager'
@@ -178,6 +179,8 @@ export async function runPluginNode(
     tainted?: Iterable<string>
     /** Exportação de um driver de banco: cada lote, já com as colunas de dado pessoal mascaradas (database/gate.ts). */
     stream?: (chunk: DatabaseChunk & { masked?: string[] }) => Promise<void>
+    /** SQL do próprio VVPost (catálogo do schema): conta como consulta salva para a política central. */
+    catalog?: boolean
   } = {}
 ): Promise<FlowNodeResult> {
   const p = node.plugin
@@ -197,6 +200,41 @@ export async function runPluginNode(
   const raw = p.query ? savedQueryConfig(p.query, p.config, connector, name) : p.config
   const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(raw, sqlDialect(driver.engine)) : raw, nodes, elsewhere, tainted)
   let database: DatabaseCall | undefined
+  const savedQuery = p.query ?? (options.catalog ? '$catalog' : undefined)
+  // Trilha da consulta (database/governance.ts): o comando sem valores, quem, onde e quantas linhas.
+  const startedAt = Date.now()
+  let streamedRows = 0
+  const trail = (outcome: DatabaseQueryEvent['outcome'], extra: { errorCode?: string; rows?: number; truncated?: boolean } = {}): void => {
+    if (!driver) return
+    const dialect = sqlDialect(driver.engine)
+    const text = typeof config['sql'] === 'string' ? config['sql'] : ''
+    let verb = ''
+    let access: 'read' | 'write' = 'read'
+    if (database) access = database.readOnly ? 'read' : 'write'
+    try {
+      const c = checkSql(text, dialect)
+      verb = c.verb
+      if (!database) access = c.kind
+    } catch {
+      // sem verbo: o comando não pôde ser lido
+    }
+    recordDatabaseQuery({
+      connectorId: connector?.id ?? null,
+      environmentId: environmentId ?? null,
+      engine: driver.engine,
+      savedQuery: savedQuery ?? null,
+      verb,
+      access,
+      statement: redactStatement(text, dialect),
+      rows: extra.rows ?? (options.stream && outcome === 'ok' ? streamedRows : null),
+      truncated: extra.truncated ?? false,
+      export: !!options.stream,
+      testTransaction: !!database?.session,
+      outcome,
+      errorCode: extra.errorCode ?? null,
+      durationMs: Date.now() - startedAt
+    })
+  }
   if (options.stream && !driver?.stream) {
     return fail('PLUGIN_UNAVAILABLE', driver ? t('o driver {plugin} não exporta aos poucos: atualize o driver', { plugin: found.pluginId }) : t('{name} não é um driver de banco', { name }))
   }
@@ -208,10 +246,15 @@ export async function runPluginNode(
         environment: environmentId ? ctx.workspace.environments.get(environmentId) : undefined,
         scope: environmentScope(ctx.workspace, environmentId),
         tainted,
-        ...(options.stream && { stream: true })
+        ...(options.stream && { stream: true }),
+        ...(connector && { connectorId: connector.id }),
+        ...(savedQuery && { savedQuery })
       }).call
     } catch (err) {
-      if (err instanceof DatabaseDenied) return fail('POLICY_DENIED', err.message)
+      if (err instanceof DatabaseDenied) {
+        trail('denied', { errorCode: 'POLICY_DENIED' })
+        return fail('POLICY_DENIED', err.message)
+      }
       throw err
     }
     // Transação de teste do fluxo: o driver segura uma conexão por conector até o fim do fluxo.
@@ -293,6 +336,20 @@ export async function runPluginNode(
       if (err instanceof AuthError) return fail('AUTH_FAILED', err.message)
       throw err
     }
+    // Credencial dinâmica do ambiente (database.credentials): um usuário temporário no lugar do conector.
+    const ref = driver && environmentId ? ctx.workspace.environments.get(environmentId)?.database?.credentials?.[connector.id] : undefined
+    if (driver && ref) {
+      try {
+        const credential = await databaseCredential({ connectorId: connector.id, ...(environmentId && { environmentId }), engine: driver.engine, ref })
+        connection = { ...connection, auth: { type: 'basic', username: credential.username, password: credential.password } }
+      } catch (err) {
+        if (err instanceof DatabaseCredentialError) {
+          trail('error', { errorCode: 'AUTH_FAILED' })
+          return fail('AUTH_FAILED', err.message)
+        }
+        throw err
+      }
+    }
   }
 
   const outcome = await ctx.plugins!.invoke(found.pluginId, {
@@ -311,14 +368,22 @@ export async function runPluginNode(
     },
     ...(ctx.signal && { signal: ctx.signal }),
     onHttp,
-    ...(options.stream && { onChunk: streamChunks(ctx, options.stream) })
+    ...(options.stream && {
+      onChunk: streamChunks(ctx, async (chunk) => {
+        streamedRows += chunk.rows?.length ?? 0
+        await options.stream!(chunk)
+      })
+    })
   })
   const extra: Partial<FlowNodeResult> = {
     ...(outcome.logs && { logs: outcome.logs }),
     ...(lastRequest && { request: lastRequest }),
     ...(lastAuth && { auth: lastAuth })
   }
-  if (!outcome.ok) return { ...fail(outcome.code, outcome.message, extra), durationMs: outcome.durationMs }
+  if (!outcome.ok) {
+    trail('error', { errorCode: outcome.code })
+    return { ...fail(outcome.code, outcome.message, extra), durationMs: outcome.durationMs }
+  }
 
   const base = { nodeId: node.id, name: node.name, status: 'success' as const, durationMs: outcome.durationMs, ...extra }
   if (kind === 'node') return { ...base, output: { data: outcome.value } }
@@ -326,13 +391,16 @@ export async function runPluginNode(
   // Adapter: { data, status?, headers? }, como a saída de uma requisição.
   const value = outcome.value as { data?: unknown; status?: unknown; headers?: unknown } | null
   if (!value || typeof value !== 'object' || Array.isArray(value) || !('data' in value)) {
+    trail('error', { errorCode: 'PLUGIN_ERROR' })
     return { ...fail('PLUGIN_ERROR', t('o adapter {name} devolveu algo sem "data"', { name }), extra), durationMs: outcome.durationMs }
   }
   if (database) {
     // As linhas só saem do host cortadas no limite e com as colunas de dado pessoal mascaradas.
     const masker = createPiiMasker()
     masker.addWorkspace(ctx.workspace)
-    value.data = finishDatabaseResult(value.data, database, masker.fields)
+    const finished = finishDatabaseResult(value.data, database, masker.fields)
+    value.data = finished
+    trail('ok', options.stream ? {} : { rows: finished.truncated ? finished.rows.length : finished.rowCount, truncated: finished.truncated })
   }
   const status = typeof value.status === 'number' ? value.status : undefined
   const headers =

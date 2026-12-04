@@ -739,7 +739,7 @@ export class PluginManager {
       const enabled = !disabled.has(manifest.id)
       let error: string | undefined
       // A organização desligou o recurso (plugins, protocolos ou scripts): o plugin não roda, mesmo ligado aqui.
-      const denied = (s.source === 'user' ? featureDenial('plugins') : null) ?? contributions.map((c) => pluginContributionDenial(c.kind, c.name, s.source)).find((d) => d !== null) ?? null
+      const denied = (s.source === 'user' ? featureDenial('plugins') : null) ?? contributions.map((c) => pluginContributionDenial(c.kind, c.name, s.source, !!c.database)).find((d) => d !== null) ?? null
       if (enabled && denied) {
         error = denied
         for (const c of contributions) this.denied.set(`${c.kind}:${c.name}`, denied)
