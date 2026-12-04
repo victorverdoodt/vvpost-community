@@ -1,0 +1,116 @@
+diff --git a/README.md b/README.md
+index 2b0f711..5851196 100644
+--- a/README.md
++++ b/README.md
+@@ -17,10 +17,12 @@ obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ 
+ ### `POST /consultas`
+ 
+-Corpo: `{ "profissionalId", "pacienteNome", "inicio", "duracaoMin" }`. `inicio` é ISO 8601 **com fuso**
++Corpo: `{ "profissionalId", "paciente": { "nome", "telefone" }, "inicio", "duracaoMin" }`. `paciente.nome` é
++texto não vazio; `paciente.telefone` é obrigatório, string só de dígitos, com 10 ou 11 dígitos (ex.:
++`11987654321`). O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`). `inicio` é ISO 8601 **com fuso**
+ (ex.: `2026-12-10T10:00:00-03:00`); `duracaoMin` é opcional (inteiro positivo, padrão 30).
+ 
+-`201` → `{ "id", "profissionalId", "pacienteNome", "inicio", "duracaoMin", "status": "agendada" }`.
++`201` → `{ "id", "profissionalId", "paciente": { "nome", "telefone" }, "inicio", "duracaoMin", "status": "agendada" }`.
+ 
+ Erros: `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO`, `409 HORARIO_OCUPADO` (o horário sobrepõe outra
+ consulta não cancelada do mesmo profissional; consultas canceladas não bloqueiam).
+diff --git a/src/app.js b/src/app.js
+index b717586..bc4d6eb 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -6,7 +6,8 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+-const DATA = /^\d{4}-\d{2}-\d{2}$/;
++const TELEFONE = /^\d{10,11}$/;
++const DATA =/^\d{4}-\d{2}-\d{2}$/;
+ const DIA_BRASILIA = new Intl.DateTimeFormat('en-CA', {
+   timeZone: 'America/Sao_Paulo',
+   year: 'numeric',
+@@ -42,12 +43,21 @@ export function criarApp() {
+   const consultas = [];
+ 
+   function validarNovaConsulta(corpo) {
+-    const { profissionalId, pacienteNome, inicio, duracaoMin = 30 } = objeto(corpo);
++    const { profissionalId, paciente, inicio, duracaoMin = 30 } = objeto(corpo);
++    if ('pacienteNome' in corpo) {
++      throw new ErroApi(400, 'DADOS_INVALIDOS', 'pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    }
+     if (typeof profissionalId !== 'string' || profissionalId === '') {
+       throw new ErroApi(400, 'DADOS_INVALIDOS', 'profissionalId é obrigatório.');
+     }
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-      throw new ErroApi(400, 'DADOS_INVALIDOS', 'pacienteNome é obrigatório.');
++    if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++      throw new ErroApi(400, 'DADOS_INVALIDOS', 'paciente é obrigatório e deve ser { nome, telefone }.');
++    }
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++      throw new ErroApi(400, 'DADOS_INVALIDOS', 'paciente.nome é obrigatório.');
++    }
++    if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++      throw new ErroApi(400, 'DADOS_INVALIDOS', 'paciente.telefone deve ter 10 ou 11 dígitos, somente números.');
+     }
+     if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+       throw new ErroApi(400, 'DADOS_INVALIDOS', 'inicio deve ser ISO 8601 com fuso.');
+@@ -55,7 +65,12 @@ export function criarApp() {
+     if (!Number.isInteger(duracaoMin) || duracaoMin <= 0) {
+       throw new ErroApi(400, 'DADOS_INVALIDOS', 'duracaoMin deve ser um inteiro positivo.');
+     }
+-    return { profissionalId, pacienteNome, inicio, duracaoMin };
++    return {
++      profissionalId,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
++      inicio,
++      duracaoMin,
++    };
+   }
+ 
+   function criar(corpo) {
+diff --git a/test/app.test.js b/test/app.test.js
+index bb5c9af..bf8fe0d 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -19,7 +19,7 @@ async function iniciar() {
+ 
+ const nova = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11987654321' },
+   inicio: '2026-12-10T10:00:00-03:00',
+   ...extra,
+ });
+@@ -47,6 +47,30 @@ test('cria consulta com duração padrão e valida erros', async () => {
+   fechar();
+ });
+ 
++test('valida paciente e rejeita pacienteNome', async () => {
++  const { req, fechar } = await iniciar();
++  const ok = await req('POST', '/consultas', nova());
++  assert.deepEqual(ok.corpo.paciente, { nome: 'Maria', telefone: '11987654321' });
++  assert.equal(ok.corpo.pacienteNome, undefined);
++  const { paciente, ...resto } = nova();
++  for (const corpo of [
++    { ...resto, pacienteNome: 'Maria' },
++    { ...nova(), pacienteNome: 'Maria' },
++    { ...resto, paciente: { nome: 'Maria' } },
++    { ...resto, paciente: { nome: 'Maria', telefone: '119876543' } },
++    { ...resto, paciente: { nome: 'Maria', telefone: '119876543210' } },
++    { ...resto, paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } },
++    { ...resto, paciente: { nome: '', telefone: '1132654321' } },
++  ]) {
++    const r = await req('POST', '/consultas', corpo);
++    assert.equal(r.status, 400);
++    assert.equal(r.corpo.erro.codigo, 'DADOS_INVALIDOS');
++  }
++  const fixo = nova({ inicio: '2026-12-11T10:00:00-03:00', paciente: { nome: 'Ana', telefone: '1132654321' } });
++  assert.equal((await req('POST', '/consultas', fixo)).status, 201);
++  fechar();
++});
++
+ test('conflito de horário, e cancelada libera o horário', async () => {
+   const { req, fechar } = await iniciar();
+   const a = await req('POST', '/consultas', nova());

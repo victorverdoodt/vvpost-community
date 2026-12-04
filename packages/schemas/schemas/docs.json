@@ -37,6 +37,46 @@
       "description": "Nome do modelo de documentação aplicado por último (ex.: C4, arc42), mostrado no estilo da documentação. Não muda o documento.",
       "maxLength": 200
     },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Fatos do backend declarados pelo projeto: padrões caseiros que viram fatos citáveis (`<tipo>:<nome>`) e fatos das fontes embutidas que não são do projeto. Valem para a citação, o lint, a busca, o sync pelo diff e a medida de cobertura.",
+      "properties": {
+        "patterns": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "Padrões do projeto: um fato por casamento da expressão.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "regex"],
+            "properties": {
+              "kind": { "$ref": "#/$defs/factKind", "description": "Tipo do fato: um dos embutidos (permission, config, job, queue, table, error...) ou um novo (flag, secao), citado como `<tipo>:<nome>`." },
+              "regex": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "Expressão regular (JavaScript) procurada no texto de cada arquivo." },
+              "name": { "type": ["integer", "string"], "description": "O grupo da expressão com o nome do fato: número ou nome do grupo. Padrão: 1 (o casamento inteiro, sem grupo)." },
+              "detail": { "type": "string", "maxLength": 200, "description": "Detalhe do fato, no {{> facts}}: texto fixo, com $1, $2 ou $<nome> para os grupos." },
+              "files": { "$ref": "#/$defs/factFiles", "description": "Glob dos arquivos lidos, relativo à raiz do repositório (src/**/*.cs). Padrão: os arquivos de código." },
+              "flags": { "type": "string", "pattern": "^[imsu]*$", "description": "Flags da expressão além do g (i, m, s, u)." }
+            }
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "Fatos que não são do projeto (uma interface IJob própria lida como job do Quartz): saem da citação, da busca, do sync e da cobertura.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "kind": { "$ref": "#/$defs/factKind", "description": "Só deste tipo." },
+              "name": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Expressão regular que casa com o nome inteiro do fato." },
+              "files": { "$ref": "#/$defs/factFiles", "description": "Glob dos arquivos onde o fato está." }
+            }
+          }
+        }
+      }
+    },
     "theme": {
       "type": "object",
       "additionalProperties": false,
@@ -75,6 +115,13 @@
     "footer": { "$ref": "#/$defs/band" }
   },
   "$defs": {
+    "factKind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+    "factFiles": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 300 },
+        { "type": "array", "minItems": 1, "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+      ]
+    },
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
     "font": { "enum": ["sans", "serif", "mono"] },
     "tokenName": { "type": "string", "pattern": "^[^.{}\\s][^{}\\s]*$", "maxLength": 200 },

@@ -1,0 +1,88 @@
+diff --git a/README.md b/README.md
+index b89bb74..7832045 100644
+--- a/README.md
++++ b/README.md
+@@ -30,6 +30,9 @@ Erros:
+ 
+ - `400 DADOS_INVALIDOS`: corpo ou campos inválidos;
+ - `404 PROFISSIONAL_NAO_ENCONTRADO`;
++- `422 FORA_DO_EXPEDIENTE`: a clínica atende das 08:00 às 18:00, horário de Brasília (UTC-3); a consulta inteira
++  (de `inicio` até `inicio + duracaoMin`) precisa caber nesse intervalo, no mesmo dia (terminar às 18:00 em
++  ponto é permitido);
+ - `409 HORARIO_OCUPADO`: o intervalo sobrepõe outra consulta não cancelada do mesmo profissional
+   (consultas encostadas, uma terminando quando a outra começa, não conflitam).
+ 
+diff --git a/src/app.js b/src/app.js
+index b235d46..f1c54db 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -7,6 +7,9 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const DURACAO_PADRAO = 30;
++const HORA_MS = 60 * 60 * 1000;
++const ABERTURA_MS = 8 * HORA_MS;
++const FECHAMENTO_MS = 18 * HORA_MS;
+ const OFFSET_BRASILIA_MS = -3 * 60 * 60 * 1000;
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+ const TELEFONE = /^\d{10,11}$/;
+@@ -77,6 +80,10 @@ export function criarServidor() {
+ 
+     const ini = Date.parse(inicio);
+     const fim = ini + duracaoMin * 60000;
++    const meiaNoite = Date.parse(`${diaEmBrasilia(ini)}T00:00:00-03:00`);
++    if (ini < meiaNoite + ABERTURA_MS || fim > meiaNoite + FECHAMENTO_MS) {
++      throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber entre 08:00 e 18:00 (Brasília).');
++    }
+     const conflito = consultas.some(
+       (c) =>
+         c.profissionalId === profissionalId &&
+diff --git a/test/app.test.js b/test/app.test.js
+index 3377476..8518802 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -97,12 +97,12 @@ test('busca por id e 404', async () => {
+ });
+ 
+ test('filtros por profissional e data em Brasília', async () => {
+-  // 01:30 UTC de 06/05 = 22:30 de 05/05 em Brasília
+-  await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2030-05-06T01:30:00Z' }));
+-  const dia5 = await chamar('GET', '/consultas?data=2030-05-05&profissionalId=p-2');
+-  assert.equal(dia5.corpo.consultas.length, 1);
+-  const dia6 = await chamar('GET', '/consultas?data=2030-05-06');
+-  assert.equal(dia6.corpo.consultas.length, 0);
++  // 11:00 UTC de 06/05 = 08:00 de 06/05 em Brasília
++  await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2030-05-06T11:00:00Z' }));
++  const dia6 = await chamar('GET', '/consultas?data=2030-05-06&profissionalId=p-2');
++  assert.equal(dia6.corpo.consultas.length, 1);
++  const dia5 = await chamar('GET', '/consultas?data=2030-05-05');
++  assert.equal(dia5.corpo.consultas.length, 0);
+   assert.equal((await chamar('GET', '/consultas?data=abc')).status, 400);
+ });
+ 
+@@ -124,6 +124,25 @@ test('confirmação de consulta', async () => {
+   assert.equal((await chamar('GET', `/consultas/${a.corpo.id}/confirmacao`)).status, 405);
+ });
+ 
++test('expediente de 08:00 às 18:00 em Brasília', async () => {
++  const agendar = (inicio, duracaoMin) =>
++    chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio, duracaoMin }));
++  assert.equal((await agendar('2030-07-01T08:00:00-03:00', 30)).status, 201);
++  assert.equal((await agendar('2030-07-01T17:30:00-03:00', 30)).status, 201);
++  assert.equal((await agendar('2030-07-02T12:00:00Z', 30)).status, 201); // 09:00 em Brasília
++  for (const [inicio, duracao] of [
++    ['2030-07-01T07:59:00-03:00', 30],
++    ['2030-07-01T17:31:00-03:00', 30],
++    ['2030-07-01T18:00:00-03:00', 30],
++    ['2030-07-01T17:00:00-03:00', 90],
++    ['2030-07-03T09:00:00Z', 30], // 06:00 em Brasília
++  ]) {
++    const r = await agendar(inicio, duracao);
++    assert.equal(r.status, 422, inicio);
++    assert.equal(r.corpo.erro.codigo, 'FORA_DO_EXPEDIENTE');
++  }
++});
++
+ test('rota inexistente', async () => {
+   const r = await chamar('GET', '/nada');
+   assert.equal(r.status, 404);

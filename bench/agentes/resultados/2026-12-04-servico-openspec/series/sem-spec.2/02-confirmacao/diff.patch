@@ -1,0 +1,82 @@
+diff --git a/README.md b/README.md
+index 1622590..b89bb74 100644
+--- a/README.md
++++ b/README.md
+@@ -52,6 +52,16 @@ Corpo opcional: `{ motivo }` (texto). `200` → a consulta com `status: "cancela
+ 
+ Erros: `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA`, `400 DADOS_INVALIDOS`.
+ 
++### `POST /consultas/{id}/confirmacao`
++
++Sem corpo. Muda o status da consulta de `agendada` para `confirmada`. `200` → a consulta com
++`status: "confirmada"`.
++
++Erros: `404 CONSULTA_NAO_ENCONTRADA`; `409 CONSULTA_NAO_CONFIRMAVEL` se a consulta não está `agendada`
++(já confirmada ou cancelada).
++
++Uma consulta confirmada ainda pode ser cancelada e continua ocupando o horário do profissional.
++
+ ### Outros erros
+ 
+ - `404 ROTA_INEXISTENTE`: rota que não existe;
+diff --git a/src/app.js b/src/app.js
+index 2659a2f..b235d46 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -133,6 +133,15 @@ export function criarServidor() {
+     return consulta;
+   }
+ 
++  function confirmar(id) {
++    const consulta = buscar(id);
++    if (consulta.status !== 'agendada') {
++      throw new ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', 'Só uma consulta agendada pode ser confirmada.');
++    }
++    consulta.status = 'confirmada';
++    return consulta;
++  }
++
+   async function rotear(req, url) {
+     const caminho = url.pathname.replace(/\/+$/, '') || '/';
+     const metodo = req.method;
+@@ -154,6 +163,11 @@ export function criarServidor() {
+       buscar(id); // 404 antes de validar o corpo
+       return [200, cancelar(id, await lerCorpo(req))];
+     }
++    m = caminho.match(/^\/consultas\/([^/]+)\/confirmacao$/);
++    if (m) {
++      if (metodo !== 'POST') throw metodoNaoPermitido;
++      return [200, confirmar(decodeURIComponent(m[1]))];
++    }
+     m = caminho.match(/^\/consultas\/([^/]+)$/);
+     if (m) {
+       if (metodo !== 'GET') throw metodoNaoPermitido;
+diff --git a/test/app.test.js b/test/app.test.js
+index 2a23e70..3377476 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -106,6 +106,24 @@ test('filtros por profissional e data em Brasília', async () => {
+   assert.equal((await chamar('GET', '/consultas?data=abc')).status, 400);
+ });
+ 
++test('confirmação de consulta', async () => {
++  const a = await chamar('POST', '/consultas', nova({ inicio: '2030-06-01T10:00:00-03:00' }));
++  const r = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'confirmada');
++  const de_novo = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(de_novo.status, 409);
++  assert.equal(de_novo.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++
++  const b = await chamar('POST', '/consultas', nova({ inicio: '2030-06-01T11:00:00-03:00' }));
++  await chamar('POST', `/consultas/${b.corpo.id}/cancelamento`);
++  const cancelada = await chamar('POST', `/consultas/${b.corpo.id}/confirmacao`);
++  assert.equal(cancelada.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++
++  assert.equal((await chamar('POST', '/consultas/xxx/confirmacao')).status, 404);
++  assert.equal((await chamar('GET', `/consultas/${a.corpo.id}/confirmacao`)).status, 405);
++});
++
+ test('rota inexistente', async () => {
+   const r = await chamar('GET', '/nada');
+   assert.equal(r.status, 404);

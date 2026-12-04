@@ -1093,6 +1093,60 @@ que o nome velho é recusado ("`pacienteNome` DEVE ser recusado com `400 DADOS_I
 cenário que testa a recusa. A auditoria passou a tratá-las como nota, e as 9 séries foram auditadas de novo
 sobre os repositórios finais guardados (`servico.mjs --reauditar`).
 
+#### Com o OpenSpec, um spec-driven de verdade
+
+O pedido era comparar com o Kiro. O Kiro tem modo headless (`kiro-cli chat --no-interactive`, com `--mode spec`
+no CLI 3), mas exige uma assinatura paga e uma `KIRO_API_KEY`. No lugar dele entrou o **OpenSpec** (Fission-AI,
+MIT, 2.3.0), que roda de verdade dentro do Claude Code, com o mesmo modelo: o braço faz `openspec init --tools
+claude --scope project` e segue o fluxo da ferramenta. Cada pedido vira uma proposta (`openspec-propose`, que
+para e espera aprovação). Uma segunda sessão retoma a conversa com "aprovado", implementa (`openspec-apply-change`)
+e arquiva (`openspec-archive-change`), o que funde as specs da mudança em `openspec/specs/`. As duas sessões
+somam no custo. Os quatro braços rodaram de novo no mesmo ambiente (Windows, Claude Code 2.1.310,
+`claude-sonnet-5-5`), 2 séries cada, US$ 19,7.
+
+A rodada mede também a **garantia ao longo das mudanças**. Depois de cada uma das 6 etapas, a auditoria conta o que
+já devia estar documentado e o que ficou falso, e roda o detector do braço (`vvpost validate --lint` e `openspec
+validate --all --strict`; os outros dois não têm nenhum). No fim, uma **deriva provocada**: uma pessoa troca no
+código o código de erro `HORARIO_OCUPADO` sem tocar na documentação. O detector só conta quando cita o que falta
+ou o nome trocado; reprovar por estilo não conta.
+
+| Média por série | Sem spec | Spec em prosa | VVPost | OpenSpec |
+| --- | --- | --- | --- | --- |
+| Aceite oculto no fim | 13/13 | 13/13 | 13/13 | 13/13 |
+| Afirmações falsas no fim | 0 | 0 | 0 | 0 |
+| Itens sem documentação no fim (de 13) | 0 | 0 | 1 | 0 |
+| Custo da série | US$ 0,81 | US$ 1,44 | US$ 1,67 | US$ 5,93 |
+| Custo da criação | US$ 0,23 | US$ 0,31 | US$ 0,55 | US$ 1,29 |
+| Custo de cada mudança | US$ 0,116 | US$ 0,227 | US$ 0,224 | US$ 0,928 |
+| Passos por tarefa | 11,3 | 19,6 | 22,7 | 34,0 |
+| Tempo da série | 4,0 min | 7,1 min | 7,1 min | 15,0 min |
+| Etapas com algo sem documentar (de 6) | 0 | 0 | 6 | 0 |
+| … em quantas o detector apontou a lacuna | sem detector | sem detector | 0 de 12 | — |
+| Etapas sem lacuna em que o detector reprovou (ruído) | sem detector | sem detector | — | 8 de 12 |
+| Deriva provocada: a ferramenta citou o nome trocado | sem detector | sem detector | 2 de 2 | 0 de 2 |
+
+**O OpenSpec acerta tudo e mantém as specs verdadeiras, mas custa 3,5 vezes o VVPost.** Foram US$ 5,93 por série
+contra 1,67, 34 passos por tarefa contra 22,7, e o dobro do tempo. O custo vem do próprio fluxo: duas sessões por
+pedido, as skills dele (11 a 23 mil caracteres cada) e cerca de 200 chamadas ao CLI `openspec` por série
+(`instructions`, `status`, `validate`, `archive`). O VVPost custou 16% mais que a spec em prosa e o dobro do braço
+sem spec. Nesta rodada, nenhum spec-driven ficou igual ou abaixo do braço sem spec.
+
+**Nenhum braço deixou afirmação falsa em nenhuma etapa.** A única lacuna foi do VVPost. Nas duas séries, um código de
+erro (`CONSULTA_JA_CANCELADA` numa, `CONSULTA_NAO_ENCONTRADA` na outra) ficou fora da documentação desde a criação
+e continuou fora até o fim. O lint não o apontou em nenhuma das 12 etapas, porque nada confere se cada código de
+erro que o código devolve aparece no catálogo. Na criação, ele acusou outra coisa: um `doc-code-pending` sobre o
+campo `test` de um cenário, um alarme falso.
+
+**A deriva provocada só foi pega pelo VVPost.** O `vvpost sync --code` citou `HORARIO_OCUPADO → CONFLITO_DE_HORARIO`
+com arquivo e linha nas 2 séries (3 de 3 nas séries de 03/12). O `openspec validate --strict` não compara a spec
+com o código: reprovou 8 de 12 etapas sem lacuna por requisito longo demais (mais de 500 caracteres), e na deriva
+deu o mesmo aviso, sem citar o nome. Sem spec e spec em prosa não têm o que acusar.
+
+A auditoria por etapa foi refeita sobre as séries de 03/12 com os `diff.patch` guardados (`servico.mjs --etapas`):
+0 afirmação falsa em todas as etapas, e o VVPost com lacuna em 4 de 6 etapas por série, que o lint apontou em 6 de
+12 (a página fora do documento, `doc-page-outside`). A auditoria também passou a aceitar "sem `pacienteNome` nem
+`duracaoMin`" como nota: as 2 afirmações falsas que contou na primeira passada do OpenSpec eram isso.
+
 ### Escala: N serviços que herdam a mesma organização
 
 Um monorepo com 4, 8 ou 16 serviços que compartilham a autenticação, o formato de erro e o schema de endereço
@@ -1231,6 +1285,7 @@ Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolon
 [`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
 [`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
+[`2026-12-04-servico-openspec`](../bench/agentes/resultados/2026-12-04-servico-openspec/resumo.md),
 [`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
 [`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) e
 [`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md),

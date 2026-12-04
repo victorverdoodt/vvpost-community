@@ -1,9 +1,11 @@
-import { relative, resolve, sep } from 'node:path'
-import { citationPattern, factKinds, parseFactCitation, type BackendFact } from '../backend-facts'
+import { readFile, stat } from 'node:fs/promises'
+import { join, relative, resolve, sep } from 'node:path'
+import { citationPattern, factKinds, factSources, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
 import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
 import { databaseSchemaSource } from './db-schema'
+import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
 
 /**
@@ -13,18 +15,49 @@ import { factKey, readBackendFacts, type RepoFacts } from './read'
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency', 'infra'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency', 'infra', 'error'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission'])
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const INLINE = /`([^`\n]+)`/g
 
-/** Os fatos do código do repositório de um workspace (sem o próprio workspace). */
+const projectCache = new Map<string, { mtime: number; size: number; result: ProjectFactSources; base: readonly FactSource[] }>()
+
+/**
+ * As fontes de fatos de um workspace: as embutidas e as dos plugins, mais os padrões e as exclusões de `facts` no
+ * vvpost.docs.json (facts/project.ts). Sem o arquivo, ou com ele inválido, as fontes de sempre.
+ */
+export async function workspaceFactSources(dir: string): Promise<ProjectFactSources> {
+  const base = factSources()
+  const file = join(dir, 'vvpost.docs.json')
+  const info = await stat(file).catch(() => null)
+  if (!info) return { sources: base, kinds: [], issues: [] }
+  const hit = projectCache.get(file)
+  if (hit && hit.mtime === info.mtimeMs && hit.size === info.size && hit.base.length === base.length && hit.base.every((s, i) => s === base[i])) return hit.result
+  let config: ProjectFactsConfig | undefined
+  try {
+    config = (JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')) as { facts?: ProjectFactsConfig }).facts
+  } catch {
+    config = undefined
+  }
+  const result = projectFactSources(config, base)
+  projectCache.set(file, { mtime: info.mtimeMs, size: info.size, result, base })
+  return result
+}
+
+/** Os tipos que um workspace cita por `<tipo>:<nome>`: os embutidos e os que o projeto declara. */
+const citableOf = (facts?: Pick<RepoFacts, 'kinds'>): string[] => [...CITABLE_KINDS, ...(facts?.kinds ?? [])]
+
+/** Os fatos do código do repositório de um workspace (sem o próprio workspace), com os padrões do projeto. */
 export async function workspaceFacts(ws: { dir: string; root?: string }): Promise<RepoFacts & { root: string }> {
   const root = repoRoot(ws.root ?? ws.dir)
   const inside = resolve(root) === resolve(ws.dir)
-  const facts = await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], kinds: [...CITABLE_KINDS] })
+  const project = await workspaceFactSources(ws.dir)
+  const kinds = citableOf({ kinds: project.kinds })
+  const facts = await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], kinds, sources: project.sources })
+  facts.kinds = project.kinds
+  if (project.issues.length) facts.issues = project.issues
   // O schema guardado dos bancos (databases/*.schema.json) fica no workspace, que a leitura do código pula.
   if (!inside) {
     const db = await readBackendFacts(ws.dir, { sources: [databaseSchemaSource] })
@@ -40,9 +73,13 @@ export async function workspaceFacts(ws: { dir: string; root?: string }): Promis
   return { ...facts, root }
 }
 
-/** Uma citação explícita (`table:fila`) num token de código inline, pelos tipos citáveis. */
-export function factCitation(token: string): { kind: string; name: string } | null {
-  return parseFactCitation(token.trim(), CITABLE_KINDS.filter((k) => factKinds().includes(k)))
+/**
+ * Uma citação explícita (`table:fila`) num token de código inline, pelos tipos citáveis. Com os fatos do workspace,
+ * também os tipos que o projeto declarou (`flag:Atividade`).
+ */
+export function factCitation(token: string, facts?: Pick<RepoFacts, 'kinds'>): { kind: string; name: string } | null {
+  const known = factKinds()
+  return parseFactCitation(token.trim(), [...CITABLE_KINDS.filter((k) => known.includes(k)), ...(facts?.kinds ?? [])])
 }
 
 /**
@@ -52,7 +89,7 @@ export function factCitation(token: string): { kind: string; name: string } | nu
 export function renderFactCitations(line: string, facts: RepoFacts): { text: string; missing: string[] } {
   const missing: string[] = []
   const text = line.replace(INLINE, (all, token: string) => {
-    const c = factCitation(token)
+    const c = factCitation(token, facts)
     if (!c) return all
     if (!facts.byName.has(factKey(c))) missing.push(token.trim())
     return `\`${c.name}\``
@@ -62,7 +99,7 @@ export function renderFactCitations(line: string, facts: RepoFacts): { text: str
 
 /** Texto do achado de um fato citado que não existe. */
 export function missingFactMessage(token: string, facts: RepoFacts): { message: string; hint: string } {
-  const c = factCitation(token)!
+  const c = factCitation(token, facts)!
   const near = facts.facts.filter((f) => f.kind === c.kind).map((f) => f.name)
   const close = similarVariable(c.name, near)
   const similar = close ? [close] : near.filter((n) => n.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(n.toLowerCase())).slice(0, 3)
@@ -100,7 +137,7 @@ export function factsDrift(file: string, text: string, facts: RepoFacts): DriftI
     const line = lines[i]!.replace(/\{\{>[^}]*\}\}/g, '')
     for (const m of line.matchAll(INLINE)) {
       const token = m[1]!.trim()
-      const c = factCitation(token)
+      const c = factCitation(token, facts)
       if (c) {
         if (!facts.byName.has(factKey(c))) items.push({ code: 'doc-fact-missing', ...missingFactMessage(token, facts), file, line: i + 1, label: token })
         continue
@@ -110,7 +147,7 @@ export function factsDrift(file: string, text: string, facts: RepoFacts): DriftI
       const fact = same[0]!
       items.push({
         code: 'doc-fact-copied',
-        message: `${token} é ${KIND_WORD[fact.kind] ?? fact.kind} do código (${fact.file}:${fact.line}) escrito à mão`,
+        message: `${token} é ${KIND_WORD[fact.kind] ?? `um fato ${fact.kind}`} do código (${fact.file}:${fact.line}) escrito à mão`,
         hint: `Cite \`${fact.kind}:${fact.name}\`: o texto sai igual, e o validate avisa quando o código mudar.`,
         file,
         line: i + 1,
@@ -132,7 +169,8 @@ const KIND_WORD: Record<string, string> = {
   permission: 'uma permissão',
   database: 'um banco',
   dependency: 'uma dependência',
-  infra: 'um recurso de infraestrutura'
+  infra: 'um recurso de infraestrutura',
+  error: 'um código de erro'
 }
 
 export const KIND_TITLE: Record<string, string> = {
@@ -146,7 +184,8 @@ export const KIND_TITLE: Record<string, string> = {
   permission: 'Permissão',
   database: 'Banco',
   dependency: 'Pacote',
-  infra: 'Recurso'
+  infra: 'Recurso',
+  error: 'Código de erro'
 }
 
 /**
@@ -155,7 +194,7 @@ export const KIND_TITLE: Record<string, string> = {
  */
 export function renderFactsMarkdown(facts: RepoFacts, arg: string): string | null {
   const [kind, prefix] = arg.trim().split(/\s+/, 2) as [string, string?]
-  if (!CITABLE_KINDS.includes(kind as (typeof CITABLE_KINDS)[number])) return null
+  if (!citableOf(facts).includes(kind)) return null
   const list = facts.facts.filter((f) => f.kind === kind && (!prefix || f.name.startsWith(prefix))).sort((a, b) => a.name.localeCompare(b.name))
   if (!list.length) return ''
   const cell = (s: string) => s.replace(/\|/g, '\\|')

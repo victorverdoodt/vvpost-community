@@ -1,0 +1,112 @@
+diff --git a/README.md b/README.md
+index ad8c06b..1622590 100644
+--- a/README.md
++++ b/README.md
+@@ -19,10 +19,12 @@ obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ 
+ ### `POST /consultas`
+ 
+-Corpo: `{ profissionalId, pacienteNome, inicio, duracaoMin }`. `inicio` é ISO 8601 com fuso (ex.:
++Corpo: `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin }`. `paciente.nome` é texto não vazio;
++`paciente.telefone` é obrigatório, string só com dígitos (10 ou 11, com DDD). O antigo `pacienteNome` não é mais
++aceito (`400 DADOS_INVALIDOS`). `inicio` é ISO 8601 com fuso (ex.:
+ `2030-01-10T10:00:00-03:00`); `duracaoMin` é opcional (inteiro positivo, padrão 30).
+ 
+-`201` → `{ id, profissionalId, pacienteNome, inicio, duracaoMin, status: "agendada" }`
++`201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`
+ 
+ Erros:
+ 
+diff --git a/src/app.js b/src/app.js
+index 2d45666..2659a2f 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -9,6 +9,7 @@ const PROFISSIONAIS = [
+ const DURACAO_PADRAO = 30;
+ const OFFSET_BRASILIA_MS = -3 * 60 * 60 * 1000;
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
++const TELEFONE = /^\d{10,11}$/;
+ const DATA = /^\d{4}-\d{2}-\d{2}$/;
+ 
+ class ErroApi extends Error {
+@@ -49,13 +50,20 @@ export function criarServidor() {
+ 
+   function criarConsulta(corpo) {
+     if (!ehObjeto(corpo)) throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+-    const { profissionalId, pacienteNome, inicio, duracaoMin = DURACAO_PADRAO } = corpo;
++    const { profissionalId, paciente, inicio, duracaoMin = DURACAO_PADRAO } = corpo;
+ 
+     if (typeof profissionalId !== 'string' || profissionalId === '') {
+       throw dadosInvalidos('profissionalId é obrigatório.');
+     }
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-      throw dadosInvalidos('pacienteNome é obrigatório.');
++    if ('pacienteNome' in corpo) {
++      throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    }
++    if (!ehObjeto(paciente)) throw dadosInvalidos('paciente é obrigatório.');
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++      throw dadosInvalidos('paciente.nome é obrigatório.');
++    }
++    if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++      throw dadosInvalidos('paciente.telefone deve ter 10 ou 11 dígitos, somente números.');
+     }
+     if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+       throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+@@ -78,7 +86,15 @@ export function criarServidor() {
+     );
+     if (conflito) throw new ErroApi(409, 'HORARIO_OCUPADO', 'Horário ocupado para este profissional.');
+ 
+-    const consulta = { id: randomUUID(), profissionalId, pacienteNome, inicio, duracaoMin, status: 'agendada' };
++    const { nome, telefone } = paciente;
++    const consulta = {
++      id: randomUUID(),
++      profissionalId,
++      paciente: { nome, telefone },
++      inicio,
++      duracaoMin,
++      status: 'agendada',
++    };
+     consultas.push(consulta);
+     return consulta;
+   }
+diff --git a/test/app.test.js b/test/app.test.js
+index e3b6f2e..2a23e70 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -23,7 +23,7 @@ const chamar = async (metodo, caminho, corpo) => {
+ 
+ const nova = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11987654321' },
+   inicio: '2030-01-10T10:00:00-03:00',
+   ...extra,
+ });
+@@ -45,7 +45,25 @@ test('valida dados e profissional', async () => {
+   const semFuso = await chamar('POST', '/consultas', nova({ inicio: '2030-02-01T10:00:00' }));
+   assert.equal(semFuso.corpo.erro.codigo, 'DADOS_INVALIDOS');
+   assert.equal((await chamar('POST', '/consultas', nova({ duracaoMin: 0 }))).status, 400);
+-  assert.equal((await chamar('POST', '/consultas', nova({ pacienteNome: '' }))).status, 400);
++  const invalidos = [
++    { pacienteNome: 'Maria' },
++    { paciente: undefined },
++    { paciente: { nome: '', telefone: '11987654321' } },
++    { paciente: { nome: 'Maria' } },
++    { paciente: { nome: 'Maria', telefone: '123456789' } },
++    { paciente: { nome: 'Maria', telefone: '119876543210' } },
++    { paciente: { nome: 'Maria', telefone: '(11)98765432' } },
++    { paciente: { nome: 'Maria', telefone: 11987654321 } },
++  ];
++  for (const extra of invalidos) {
++    const r = await chamar('POST', '/consultas', nova(extra));
++    assert.equal(r.status, 400);
++    assert.equal(r.corpo.erro.codigo, 'DADOS_INVALIDOS');
++  }
++  const fixo = nova({ paciente: { nome: 'Ana', telefone: '1133334444' }, inicio: '2030-02-02T10:00:00-03:00' });
++  const ok = await chamar('POST', '/consultas', fixo);
++  assert.equal(ok.status, 201);
++  assert.deepEqual(ok.corpo.paciente, { nome: 'Ana', telefone: '1133334444' });
+   const r = await chamar('POST', '/consultas', nova({ profissionalId: 'p-9' }));
+   assert.equal(r.status, 404);
+   assert.equal(r.corpo.erro.codigo, 'PROFISSIONAL_NAO_ENCONTRADO');

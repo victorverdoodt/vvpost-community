@@ -1,0 +1,488 @@
+diff --git a/api/connectors/agenda-api.agenda.connector.vvpost.json b/api/connectors/agenda-api.agenda.connector.vvpost.json
+index 1eaa248..4081a84 100644
+--- a/api/connectors/agenda-api.agenda.connector.vvpost.json
++++ b/api/connectors/agenda-api.agenda.connector.vvpost.json
+@@ -186,114 +186,15 @@
+       "name": "Agenda uma consulta",
+       "method": "POST",
+       "path": "/consultas",
+-      "bodySchema": {
+-        "type": "object",
+-        "required": [
+-          "profissionalId",
+-          "pacienteNome",
+-          "inicio"
+-        ],
+-        "properties": {
+-          "profissionalId": {
+-            "type": "string"
+-          },
+-          "pacienteNome": {
+-            "type": "string"
+-          },
+-          "inicio": {
+-            "type": "string",
+-            "description": "ISO 8601 com fuso"
+-          },
+-          "duracaoMin": {
+-            "type": "integer",
+-            "default": 30
+-          }
+-        }
+-      },
+       "body": {
+         "profissionalId": "p-1",
+-        "pacienteNome": "Maria Silva",
++        "paciente": {
++          "nome": "Maria Silva",
++          "telefone": "11987654321"
++        },
+         "inicio": "2030-01-10T10:00:00-03:00",
+         "duracaoMin": 30
+       },
+-      "source": {
+-        "operation": "POST /consultas",
+-        "hash": "c761b69e92cfd440",
+-        "operationId": "agendarConsulta",
+-        "tag": "agenda"
+-      },
+-      "examples": [
+-        {
+-          "id": "ok-201",
+-          "name": "201 Criada",
+-          "status": 201,
+-          "headers": {
+-            "Content-Type": "application/json"
+-          },
+-          "body": {
+-            "id": "3f0c1c52-0000-4000-8000-000000000001",
+-            "profissionalId": "p-1",
+-            "pacienteNome": "Maria Silva",
+-            "inicio": "2030-01-10T10:00:00-03:00",
+-            "duracaoMin": 30,
+-            "status": "agendada"
+-          },
+-          "schema": {
+-            "$ref": "schema:Consulta"
+-          }
+-        },
+-        {
+-          "id": "erro-400",
+-          "name": "400 DADOS_INVALIDOS",
+-          "status": 400,
+-          "headers": {
+-            "Content-Type": "application/json"
+-          },
+-          "body": {
+-            "erro": {
+-              "codigo": "DADOS_INVALIDOS",
+-              "mensagem": "Dados inválidos."
+-            }
+-          },
+-          "schema": {
+-            "$ref": "schema:Erro"
+-          }
+-        },
+-        {
+-          "id": "erro-404",
+-          "name": "404 PROFISSIONAL_NAO_ENCONTRADO",
+-          "status": 404,
+-          "headers": {
+-            "Content-Type": "application/json"
+-          },
+-          "body": {
+-            "erro": {
+-              "codigo": "PROFISSIONAL_NAO_ENCONTRADO",
+-              "mensagem": "Profissional não encontrado."
+-            }
+-          },
+-          "schema": {
+-            "$ref": "schema:Erro"
+-          }
+-        },
+-        {
+-          "id": "erro-409",
+-          "name": "409 HORARIO_OCUPADO",
+-          "status": 409,
+-          "headers": {
+-            "Content-Type": "application/json"
+-          },
+-          "body": {
+-            "erro": {
+-              "codigo": "HORARIO_OCUPADO",
+-              "mensagem": "O profissional já tem consulta nesse horário."
+-            }
+-          },
+-          "schema": {
+-            "$ref": "schema:Erro"
+-          }
+-        }
+-      ],
+       "scenarios": [
+         {
+           "id": "ok",
+@@ -318,7 +219,10 @@
+           "name": "Sem profissionalId (400)",
+           "overrides": {
+             "body": {
+-              "pacienteNome": "Maria Silva",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "11987654321"
++              },
+               "inicio": "2030-01-10T10:00:00-03:00",
+               "duracaoMin": 30
+             }
+@@ -337,7 +241,10 @@
+           "overrides": {
+             "body": {
+               "profissionalId": "p-9",
+-              "pacienteNome": "Maria Silva",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "11987654321"
++              },
+               "inicio": "2030-01-10T10:00:00-03:00"
+             }
+           },
+@@ -360,7 +267,10 @@
+           "overrides": {
+             "body": {
+               "profissionalId": "p-2",
+-              "pacienteNome": "João Costa",
++              "paciente": {
++                "nome": "João Costa",
++                "telefone": "11912345678"
++              },
+               "inicio": "2030-02-01T10:00:00-03:00",
+               "duracaoMin": 60
+             }
+@@ -382,7 +292,10 @@
+           "overrides": {
+             "body": {
+               "profissionalId": "p-2",
+-              "pacienteNome": "Pedro Alves",
++              "paciente": {
++                "nome": "Pedro Alves",
++                "telefone": "1133334444"
++              },
+               "inicio": "2030-02-01T10:30:00-03:00"
+             }
+           },
+@@ -398,8 +311,167 @@
+               "expected": "HORARIO_OCUPADO"
+             }
+           ]
++        },
++        {
++          "id": "telefone-invalido-400",
++          "name": "Telefone fora do padrão (400)",
++          "overrides": {
++            "body": {
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "(11) 98765-4321"
++              }
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
++        },
++        {
++          "id": "paciente-nome-antigo-400",
++          "name": "Campo antigo pacienteNome (400)",
++          "overrides": {
++            "body": {
++              "pacienteNome": "Maria Silva",
++              "paciente": null
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
+         }
+-      ]
++      ],
++      "examples": [
++        {
++          "id": "ok-201",
++          "name": "201 Criada",
++          "status": 201,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "id": "3f0c1c52-0000-4000-8000-000000000001",
++            "profissionalId": "p-1",
++            "paciente": {
++              "nome": "Maria Silva",
++              "telefone": "11987654321"
++            },
++            "inicio": "2030-01-10T10:00:00-03:00",
++            "duracaoMin": 30,
++            "status": "agendada"
++          },
++          "schema": {
++            "$ref": "schema:Consulta"
++          }
++        },
++        {
++          "id": "erro-400",
++          "name": "400 DADOS_INVALIDOS",
++          "status": 400,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "DADOS_INVALIDOS",
++              "mensagem": "Dados inválidos."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 PROFISSIONAL_NAO_ENCONTRADO",
++          "status": 404,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "PROFISSIONAL_NAO_ENCONTRADO",
++              "mensagem": "Profissional não encontrado."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-409",
++          "name": "409 HORARIO_OCUPADO",
++          "status": 409,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "HORARIO_OCUPADO",
++              "mensagem": "O profissional já tem consulta nesse horário."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "bodySchema": {
++        "type": "object",
++        "properties": {
++          "profissionalId": {
++            "type": "string"
++          },
++          "paciente": {
++            "type": "object",
++            "properties": {
++              "nome": {
++                "type": "string"
++              },
++              "telefone": {
++                "type": "string",
++                "description": "Só dígitos, 10 ou 11",
++                "pattern": "^\\d{10,11}$"
++              }
++            },
++            "required": [
++              "nome",
++              "telefone"
++            ]
++          },
++          "inicio": {
++            "type": "string",
++            "description": "ISO 8601 com fuso"
++          },
++          "duracaoMin": {
++            "type": "integer",
++            "default": 30
++          }
++        },
++        "required": [
++          "profissionalId",
++          "paciente",
++          "inicio"
++        ]
++      }
+     },
+     {
+       "id": "obterConsulta",
+@@ -423,7 +495,10 @@
+           "body": {
+             "id": "string",
+             "profissionalId": "string",
+-            "pacienteNome": "string",
++            "paciente": {
++              "nome": "string",
++              "telefone": "11987654321"
++            },
+             "inicio": "string",
+             "duracaoMin": 0,
+             "status": "agendada",
+@@ -530,7 +605,10 @@
+           "body": {
+             "id": "string",
+             "profissionalId": "string",
+-            "pacienteNome": "string",
++            "paciente": {
++              "nome": "string",
++              "telefone": "11987654321"
++            },
+             "inicio": "string",
+             "duracaoMin": 0,
+             "status": "agendada",
+diff --git a/api/schemas/Consulta.schema.json b/api/schemas/Consulta.schema.json
+index 236367a..51f2cb5 100644
+--- a/api/schemas/Consulta.schema.json
++++ b/api/schemas/Consulta.schema.json
+@@ -3,10 +3,10 @@
+   "required": [
+     "id",
+     "profissionalId",
+-    "pacienteNome",
+     "inicio",
+     "duracaoMin",
+-    "status"
++    "status",
++    "paciente"
+   ],
+   "properties": {
+     "id": {
+@@ -15,9 +15,6 @@
+     "profissionalId": {
+       "type": "string"
+     },
+-    "pacienteNome": {
+-      "type": "string"
+-    },
+     "inicio": {
+       "type": "string"
+     },
+@@ -33,6 +30,24 @@
+     },
+     "motivoCancelamento": {
+       "type": "string"
++    },
++    "paciente": {
++      "type": "object",
++      "description": "Paciente da consulta",
++      "properties": {
++        "nome": {
++          "type": "string"
++        },
++        "telefone": {
++          "type": "string",
++          "description": "Só dígitos, 10 ou 11",
++          "pattern": "^\\d{10,11}$"
++        }
++      },
++      "required": [
++        "nome",
++        "telefone"
++      ]
+     }
+   }
+ }
+diff --git a/src/app.js b/src/app.js
+index 3bb3e85..b466962 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -8,6 +8,7 @@ const PROFISSIONAIS = [
+ const DURACAO_PADRAO = 30;
+ const BRASILIA_OFFSET_MS = -3 * 60 * 60 * 1000;
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
++const TELEFONE = /^\d{10,11}$/;
+ const DATA = /^\d{4}-\d{2}-\d{2}$/;
+ 
+ class ErroApi extends Error {
+@@ -28,12 +29,21 @@ function validarNovaConsulta(corpo) {
+   if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) {
+     throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+   }
+-  const { profissionalId, pacienteNome, inicio, duracaoMin = DURACAO_PADRAO } = corpo;
++  const { profissionalId, paciente, inicio, duracaoMin = DURACAO_PADRAO } = corpo;
+   if (typeof profissionalId !== 'string' || profissionalId === '') {
+     throw dadosInvalidos('profissionalId é obrigatório.');
+   }
+-  if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-    throw dadosInvalidos('pacienteNome é obrigatório.');
++  if ('pacienteNome' in corpo) {
++    throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++  }
++  if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++    throw dadosInvalidos('paciente é obrigatório.');
++  }
++  if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++    throw dadosInvalidos('paciente.nome é obrigatório.');
++  }
++  if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++    throw dadosInvalidos('paciente.telefone deve ter 10 ou 11 dígitos, só números.');
+   }
+   if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+     throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+@@ -41,7 +51,7 @@ function validarNovaConsulta(corpo) {
+   if (!Number.isInteger(duracaoMin) || duracaoMin <= 0) {
+     throw dadosInvalidos('duracaoMin deve ser um inteiro positivo.');
+   }
+-  return { profissionalId, pacienteNome: pacienteNome.trim(), inicio, duracaoMin };
++  return { profissionalId, paciente: { nome: paciente.nome.trim(), telefone: paciente.telefone }, inicio, duracaoMin };
+ }
+ 
+ export function createApp() {
+diff --git a/test/api.test.js b/test/api.test.js
+index f939b43..3f34f0a 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -23,7 +23,7 @@ async function chamar(metodo, caminho, corpo) {
+ }
+ 
+ const nova = (extra = {}) => ({
+-  profissionalId: 'p-1', pacienteNome: 'Maria', inicio: '2030-01-10T10:00:00-03:00', ...extra,
++  profissionalId: 'p-1', paciente: { nome: 'Maria', telefone: '11987654321' }, inicio: '2030-01-10T10:00:00-03:00', ...extra,
+ });
+ 
+ test('lista os profissionais', async () => {
+@@ -42,7 +42,11 @@ test('agenda consulta com duração padrão e busca por id', async () => {
+ });
+ 
+ test('valida os dados', async () => {
+-  const invalidos = [{ pacienteNome: '' }, { inicio: '2030-01-10T10:00:00' }, { inicio: 'x' },
++  const invalidos = [{ paciente: { nome: '', telefone: '11987654321' } },
++    { paciente: { nome: 'Maria' } }, { paciente: { nome: 'Maria', telefone: '123456789' } },
++    { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } },
++    { paciente: { nome: 'Maria', telefone: '119876543210' } }, { paciente: 'Maria' },
++    { pacienteNome: 'Maria' }, { inicio: '2030-01-10T10:00:00' }, { inicio: 'x' },
+     { duracaoMin: 0 }, { duracaoMin: 1.5 }, { profissionalId: 1 }];
+   for (const extra of invalidos) {
+     const r = await chamar('POST', '/consultas', nova(extra));

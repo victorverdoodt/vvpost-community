@@ -7,11 +7,14 @@ import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
 import { projectLayout } from '@vvpost/core/projects'
 import { pageCoverage, routeKey, sumCoverage, type CoverageCatalog } from '@vvpost/core/docs/coverage'
 import { workspaceFacts } from '@vvpost/core/docs/facts/docs'
+import { workspaceCoverage, type WorkspaceCoverage } from '@vvpost/core/docs/facts/workspace-coverage'
 
 /**
  * Quanto da documentação de um workspace vem do projeto (citado ou herdado) e quanto é escrito à mão, e o estado de
  * confiança de cada seção. Medida interna: não aparece no app nem no MCP. Num workspace com projetos, mede cada projeto
  * (com as bases herdadas do Compartilhado) e soma.
+ *
+ * E o inverso (`vvpost docs coverage`): quanto do backend as páginas citam, por tipo de fato.
  *
  *   VVPOST_MEDIR=<pasta do workspace> [VVPOST_MEDIR_SAIDA=<arquivo.json>] npx vitest run -c bench/docs/vitest.config.mts
  */
@@ -21,22 +24,45 @@ it('mede a documentação', async () => {
   const layout = projectLayout(dir)
   const dirs = layout.current || !layout.projects.length ? [dir] : layout.projects.map((p) => join(layout.root, p.folder))
   const pages = []
+  const backend: WorkspaceCoverage[] = []
   for (const d of dirs) {
     const own = await measure(d)
     if (dirs.length > 1) console.log(`${relative(layout.root, d)}: ${pct(sumCoverage(own).fromProject)} do projeto`)
     pages.push(...own)
+    backend.push(await workspaceCoverage(await loadWorkspace(d), { limit: 0 }))
   }
   const total = sumCoverage(pages)
+  const byKind = sumBackend(backend)
   const out = process.env['VVPOST_MEDIR_SAIDA']
-  if (out) await writeFile(out, JSON.stringify(total, null, 2))
+  if (out) await writeFile(out, JSON.stringify({ ...total, backend: byKind }, null, 2))
   console.log(
     [
       `páginas: ${pages.length}`,
       `linhas: ${total.lines.cited} citadas, ${total.lines.inherited} herdadas, ${total.lines.written} escritas à mão (do projeto: ${pct(total.fromProject)})`,
-      `seções: ${total.sections.proven} provadas por cenário ou requisito provado, ${total.sections.cited} citadas ou herdadas, ${total.sections.written} só escritas à mão`
+      `seções: ${total.sections.proven} provadas por cenário ou requisito provado, ${total.sections.cited} citadas ou herdadas, ${total.sections.written} só escritas à mão`,
+      `backend: ${byKind.total.cited} de ${byKind.total.total} fatos citados (${pct(byKind.total.total ? byKind.total.cited / byKind.total.total : 1)}), ${byKind.total.mentioned} mencionados, ${byKind.total.missing} ausentes`,
+      ...byKind.kinds.map((k) => `  ${k.kind}: ${k.cited}/${k.total} citados, ${k.mentioned} mencionados, ${k.missing} ausentes`)
     ].join('\n')
   )
 })
+
+/** A cobertura do backend de vários projetos somada por tipo (o mesmo fato em dois projetos conta duas vezes). */
+function sumBackend(list: readonly WorkspaceCoverage[]) {
+  const kinds = new Map<string, { kind: string; total: number; cited: number; mentioned: number; missing: number }>()
+  for (const c of list) {
+    for (const k of c.kinds) {
+      const sum = kinds.get(k.kind) ?? { kind: k.kind, total: 0, cited: 0, mentioned: 0, missing: 0 }
+      sum.total += k.total
+      sum.cited += k.cited
+      sum.mentioned += k.mentioned
+      sum.missing += k.missing
+      kinds.set(k.kind, sum)
+    }
+  }
+  const all = [...kinds.values()].sort((a, b) => a.kind.localeCompare(b.kind))
+  const add = (key: 'total' | 'cited' | 'mentioned' | 'missing') => all.reduce((n, k) => n + k[key], 0)
+  return { kinds: all, total: { total: add('total'), cited: add('cited'), mentioned: add('mentioned'), missing: add('missing') } }
+}
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`
 

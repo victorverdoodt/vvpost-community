@@ -52,7 +52,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> cell <file.md>#<section> <key> [column]}}` | The text of a table row by its key, mid-line and inside another table (see [Referencing a cell](#referencing-a-cell)). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
-| `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases or dependencies, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
+| `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases, dependencies, error codes or a kind the project declared, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
 | `{{> req <id>}}` | A [requirement](#requirements): its title, statement and the scenarios and flows that prove it, or a note that nothing proves it yet. |
 | `{{> pages type=<type> [key=value ...]}}` | A table of the pages whose [header](#page-header-and-inheritance) matches the filters, such as the accepted ADRs or the requirements no test proves ([listing pages](#listing-pages-by-header)). |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
@@ -126,6 +126,7 @@ stable name:
 | `database` | Database | The driver or provider (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
 | `infra` | Infrastructure resource, with its type | Terraform (`resource "aws_sqs_queue" "orders"` becomes `aws_sqs_queue.orders`), CloudFormation, SAM and `serverless.template` (the logical id, `OrdersTable`), in YAML or JSON |
+| `error` | Error code the API returns | The code passed to an error class (`new ApiError(409, 'SLOT_TAKEN')`, `raise ApiError("X")`), the code field of an error object (`{ code: 'INTERNAL_ERROR' }`) and the `type` of an ASP.NET `ProblemDetails` |
 
 In the text, cite the fact in inline code with the kind in front: `` `table:patients` ``, `` `config:Smtp:Host` ``,
 `` `permission:team.manage` ``. The document shows only the name (`patients`), and the citation is checked: when the
@@ -136,6 +137,54 @@ count) and queues next to the connectors.
 
 In a git repository, the files come from `git ls-files` (what `.gitignore` excludes stays out), up to 40 thousand code
 files; GitLab, with 33 thousand, gives 4.9 thousand facts in about 8 s on the first read and under 2 s afterwards.
+
+#### Project patterns and exclusions
+
+Every team has home-grown patterns no built-in source knows (section-based RBAC like `.ExigePaciente(Secao.Tarefas)`,
+features switched on by `Funcionalidades:X`). Declare them under `facts` in `vvpost.docs.json`, without a plugin: each
+pattern becomes a citable fact like the built-in ones, with the kind you choose. And drop what a built-in source read
+that isn't the project's (an `IJob` interface of your own that isn't Quartz):
+
+```json
+{
+  "facts": {
+    "patterns": [
+      { "kind": "section", "regex": "\\.ExigePaciente\\(Secao\\.(\\w+)", "detail": "patient section", "files": "src/**/*.cs" },
+      { "kind": "flag", "regex": "\"Funcionalidades:(?<name>\\w+)\"", "name": "name" }
+    ],
+    "exclude": [{ "kind": "job", "name": "Reminder.*", "files": "src/Schedule/**" }]
+  }
+}
+```
+
+In a pattern, `regex` is a JavaScript regular expression searched in each file's text; `name` is the group with the name
+(number or group name; default: the first group); `detail` is fixed text, with `$1` or `$<name>`; `files` is the files'
+glob, relative to the repository root (default: the code files); `flags` adds `i`, `m`, `s` or `u`. In an exclusion,
+`name` is an expression matching the whole name, and `kind` and `files` narrow it. Patterns and exclusions apply to
+citations (`` `section:Tarefas` ``), `{{> facts section}}`, the lint, search, `vvpost sync` from the diff and coverage.
+An invalid expression becomes a warning in `vvpost docs coverage` and the rest still applies.
+
+#### Backend coverage
+
+`vvpost docs coverage` tells, per fact kind, how much of the backend the documentation cites (the reverse of measuring
+how much of the documentation is cited):
+
+```text
+kind        facts           cited  mentioned  missing
+config        112     40 (35.7%)         31       41
+route          95     95 (100.0%)         0        0
+section        10      6 (60.0%)          0        4
+```
+
+- **cited**: checked by validate. The `<kind>:<name>` citation, the header's `afeta:`, `{{> facts <kind> [prefix]}}`,
+  `{{> schema <database>[/table]}}` (tables, views and columns), `{{> c4 conteineres}}` (the databases), the catalog
+  endpoint with the route (routes and calls) and the catalog response example with the code (error codes);
+- **mentioned**: the name shows up in a page or the catalog without a citation, and nobody checks it stays right;
+- **missing**: no page and no catalog object talks about it.
+
+It lists the first uncited facts of each kind (`--limit <n>`, `--kind <kind>`), exits with 1 below `--min <0 to 100>`
+(the cited share of the total) and answers in JSON with `--json -`. Over MCP, `get_docs_project { coverage: true }`.
+Development-only dependencies are left out.
 
 ### Page header and inheritance
 
@@ -548,6 +597,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
 | `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
+| `code-error-uncataloged` | warning | Error code the code returns (`error:X`) that no catalog response example, description or page cites. Only when the catalog already has an error response example. |
 | `db-table-missing` | warning | A table the code model maps that no schema saved in `databases/` has: the migration is missing in the database, or the saved schema is old. |
 | `db-table-unmapped` | info | A database table (from the saved schema) with no entity in the code; the migration tools' own tables are left out. Only when the code has tables. |
 | `db-column-drift` | warning | A column of the EF Core model (the migrations' snapshot) that the database doesn't have, or has with another type. |

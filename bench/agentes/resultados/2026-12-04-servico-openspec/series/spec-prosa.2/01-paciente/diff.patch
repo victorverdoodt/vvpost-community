@@ -1,0 +1,227 @@
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+index 96a8282..d471d7b 100644
+--- a/specs/001-agenda-consultas/spec.md
++++ b/specs/001-agenda-consultas/spec.md
+@@ -46,7 +46,7 @@ A recepção escolhe um profissional da clínica e agenda uma consulta para um p
+ 
+ ### Casos de borda
+ 
+-- Corpo que não é JSON objeto, `inicio` sem fuso ou inexistente (ex.: 30 de fevereiro), `duracaoMin` não inteiro ou fora de 1–480, `pacienteNome` vazio ou `motivo` que não é texto: `400 DADOS_INVALIDOS`.
++- Corpo que não é JSON objeto, `inicio` sem fuso ou inexistente (ex.: 30 de fevereiro), `duracaoMin` não inteiro ou fora de 1–480, `paciente` inválido (ver spec 002) ou `motivo` que não é texto: `400 DADOS_INVALIDOS`.
+ - Rota ou método que não existe: `404 ROTA_INEXISTENTE`.
+ 
+ ## Requisitos *(obrigatório)*
+@@ -54,7 +54,7 @@ A recepção escolhe um profissional da clínica e agenda uma consulta para um p
+ ### Requisitos funcionais
+ 
+ - **FR-001**: O sistema DEVE listar em `GET /profissionais` os profissionais `p-1` e `p-2`, com `id`, `nome` e `especialidade`.
+-- **FR-002**: O sistema DEVE criar consultas em `POST /consultas` a partir de `profissionalId`, `pacienteNome`, `inicio` (ISO 8601 com fuso) e `duracaoMin` opcional (padrão 30), respondendo `201`.
++- **FR-002**: O sistema DEVE criar consultas em `POST /consultas` a partir de `profissionalId`, `paciente` (`nome` e `telefone`, ver spec 002), `inicio` (ISO 8601 com fuso) e `duracaoMin` opcional (padrão 30), respondendo `201`.
+ - **FR-003**: O sistema DEVE recusar com `409 HORARIO_OCUPADO` a consulta que sobrepõe outra não cancelada do mesmo profissional; consultas apenas encostadas não se sobrepõem.
+ - **FR-004**: O sistema DEVE listar consultas em `GET /consultas`, com os filtros opcionais `profissionalId` e `data`.
+ - **FR-005**: O sistema DEVE devolver uma consulta em `GET /consultas/{id}` ou `404 CONSULTA_NAO_ENCONTRADA`.
+@@ -64,7 +64,7 @@ A recepção escolhe um profissional da clínica e agenda uma consulta para um p
+ ### Entidades principais
+ 
+ - **Profissional**: `id`, `nome`, `especialidade`.
+-- **Consulta**: `id`, `profissionalId`, `pacienteNome`, `inicio`, `duracaoMin`, `status` (`agendada` ou `cancelada`) e, se cancelada, `motivoCancelamento`.
++- **Consulta**: `id`, `profissionalId`, `paciente` (`nome`, `telefone`), `inicio`, `duracaoMin`, `status` (`agendada` ou `cancelada`) e, se cancelada, `motivoCancelamento`.
+ 
+ ## Critérios de sucesso *(obrigatório)*
+ 
+diff --git a/specs/002-paciente-com-telefone/plan.md b/specs/002-paciente-com-telefone/plan.md
+new file mode 100644
+index 0000000..e0253f3
+--- /dev/null
++++ b/specs/002-paciente-com-telefone/plan.md
+@@ -0,0 +1,23 @@
++# Plano de implementação: Paciente com telefone
++
++**Spec**: `specs/002-paciente-com-telefone/spec.md`
++
++## Resumo
++
++Troca `pacienteNome` por `paciente: { nome, telefone }` na validação e na consulta armazenada.
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test` | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/app.js`: validação de `paciente` em `agendar` e consulta armazenada com `paciente`.
++- `test/api.test.js`: testes ajustados ao novo formato e casos de telefone inválido.
++- `specs/001-agenda-consultas/`: atualizada para o novo formato.
++
++## Contrato
++
++- `POST /consultas` `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin? }` → `201` consulta com `paciente`; `400 DADOS_INVALIDOS` (inclui `pacienteNome` presente e telefone fora de `^\d{10,11}$`).
++- Demais rotas inalteradas, devolvendo `paciente` na consulta.
+diff --git a/specs/002-paciente-com-telefone/spec.md b/specs/002-paciente-com-telefone/spec.md
+new file mode 100644
+index 0000000..ad3aad4
+--- /dev/null
++++ b/specs/002-paciente-com-telefone/spec.md
+@@ -0,0 +1,40 @@
++# Especificação: Paciente com telefone
++
++**Pasta**: `specs/002-paciente-com-telefone` | **Criada em**: 2026-12-04 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Agendar informando o telefone do paciente (Prioridade: P1)
++
++A recepção agenda a consulta com o nome e o telefone do paciente, para a clínica poder contatá-lo.
++
++**Por que esta prioridade**: sem telefone a clínica não consegue confirmar nem remarcar.
++
++**Teste independente**: `POST /consultas` com `paciente` e ler a consulta devolvida.
++
++**Cenários de aceite**:
++
++1. **Dado** `paciente: { nome, telefone }` válido, **quando** `POST /consultas`, **então** `201` e a consulta traz `paciente: { nome, telefone }` (também em `GET /consultas` e `GET /consultas/{id}`).
++2. **Dado** `telefone` ausente, não texto, com algo além de dígitos, ou com menos de 10 ou mais de 11 dígitos, **quando** se agenda, **então** `400 DADOS_INVALIDOS`.
++3. **Dado** `paciente` ausente ou que não é objeto, ou `paciente.nome` vazio, **quando** se agenda, **então** `400 DADOS_INVALIDOS`.
++4. **Dado** o campo antigo `pacienteNome` no corpo, **quando** se agenda, **então** `400 DADOS_INVALIDOS`.
++
++### Casos de borda
++
++- Telefone com máscara ou símbolos (`(11) 91234-5678`, `+5511...`) ou como número JSON: `400 DADOS_INVALIDOS`.
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: O sistema DEVE receber em `POST /consultas` o `paciente` como `{ nome, telefone }`, com `nome` texto não vazio e `telefone` texto de 10 ou 11 dígitos, apenas dígitos.
++- **FR-002**: O sistema DEVE devolver `paciente: { nome, telefone }` em toda consulta.
++- **FR-003**: O sistema NÃO DEVE aceitar `pacienteNome`; o campo presente no corpo resulta em `400 DADOS_INVALIDOS`.
++
++### Entidades principais
++
++- **Consulta**: `pacienteNome` é substituído por `paciente` (`nome`, `telefone`).
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: Todos os cenários de aceite acima são cobertos por testes que passam em `npm test`.
+diff --git a/specs/002-paciente-com-telefone/tasks.md b/specs/002-paciente-com-telefone/tasks.md
+new file mode 100644
+index 0000000..3053293
+--- /dev/null
++++ b/specs/002-paciente-com-telefone/tasks.md
+@@ -0,0 +1,17 @@
++# Tarefas: Paciente com telefone
++
++**Entrada**: `spec.md` e `plan.md` de `specs/002-paciente-com-telefone/`
++
++## Formato: `[ID] [P?] Descrição`
++
++- **[P]**: pode rodar em paralelo (arquivos diferentes)
++
++## Fase 1: História 1 (P1)
++
++- [x] T001 [P] Testes de `paciente` válido, telefone inválido e `pacienteNome` recusado em `test/api.test.js`
++- [x] T002 Implementar a validação e o armazenamento de `paciente` em `src/app.js`
++- [x] T003 Atualizar `specs/001-agenda-consultas/` ao novo formato
++
++## Fase final: Acabamento
++
++- [x] T004 Conferir os cenários de aceite da spec
+diff --git a/src/app.js b/src/app.js
+index 3845bd3..36a68ed 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -8,7 +8,8 @@ const PROFISSIONAIS = [
+ 
+ const BRASILIA_MS = -3 * 3600 * 1000;
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/i;
+-const DATA = /^\d{4}-\d{2}-\d{2}$/;
++const TELEFONE = /^\d{10,11}$/;
++const DATA =/^\d{4}-\d{2}-\d{2}$/;
+ 
+ class ErroHttp extends Error {
+   constructor(status, codigo, mensagem) {
+@@ -65,10 +66,17 @@ export function criarServidor() {
+   };
+ 
+   function agendar(corpo) {
+-    const { profissionalId, pacienteNome, inicio } = corpo;
++    const { profissionalId, paciente, inicio } = corpo;
+     const duracaoMin = corpo.duracaoMin ?? 30;
+     if (typeof profissionalId !== 'string' || !profissionalId) throw invalido('profissionalId é obrigatório.');
+-    if (typeof pacienteNome !== 'string' || !pacienteNome.trim()) throw invalido('pacienteNome é obrigatório.');
++    if ('pacienteNome' in corpo) throw invalido('pacienteNome não é aceito; use paciente.');
++    if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++      throw invalido('paciente é obrigatório e deve ser um objeto.');
++    }
++    if (typeof paciente.nome !== 'string' || !paciente.nome.trim()) throw invalido('paciente.nome é obrigatório.');
++    if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++      throw invalido('paciente.telefone deve ter 10 ou 11 dígitos, só números.');
++    }
+     const inicioMs = instante(inicio);
+     if (Number.isNaN(inicioMs)) throw invalido('inicio deve ser uma data ISO 8601 com fuso.');
+     if (!Number.isInteger(duracaoMin) || duracaoMin < 1 || duracaoMin > 480) {
+@@ -85,7 +93,14 @@ export function criarServidor() {
+         throw new ErroHttp(409, 'HORARIO_OCUPADO', 'O profissional já tem consulta nesse horário.');
+       }
+     }
+-    const consulta = { id: randomUUID(), profissionalId, pacienteNome, inicio, duracaoMin, status: 'agendada' };
++    const consulta = {
++      id: randomUUID(),
++      profissionalId,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
++      inicio,
++      duracaoMin,
++      status: 'agendada',
++    };
+     consultas.set(consulta.id, consulta);
+     return consulta;
+   }
+diff --git a/test/api.test.js b/test/api.test.js
+index 8714639..7cadca5 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -28,7 +28,7 @@ async function req(metodo, caminho, corpo) {
+ 
+ const nova = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11912345678' },
+   inicio: '2026-12-10T10:00:00-03:00',
+   ...extra,
+ });
+@@ -49,6 +49,15 @@ test('agenda com duração padrão de 30 minutos', async () => {
+   assert.deepEqual({ ...r.corpo, id: undefined }, { ...nova(), id: undefined, duracaoMin: 30, status: 'agendada' });
+ });
+ 
++test('aceita telefone de 10 e de 11 dígitos e devolve o paciente', async () => {
++  const fixo = await req('POST', '/consultas', nova({ paciente: { nome: 'Rita', telefone: '1134567890' } }));
++  assert.equal(fixo.status, 201);
++  assert.deepEqual(fixo.corpo.paciente, { nome: 'Rita', telefone: '1134567890' });
++  assert.equal(fixo.corpo.pacienteNome, undefined);
++  const lido = await req('GET', '/consultas/' + fixo.corpo.id);
++  assert.deepEqual(lido.corpo.paciente, { nome: 'Rita', telefone: '1134567890' });
++});
++
+ test('conflito de horário, com encostar permitido e outro profissional livre', async () => {
+   await req('POST', '/consultas', nova());
+   const conflito = await req('POST', '/consultas', nova({ inicio: '2026-12-10T10:15:00-03:00' }));
+@@ -71,7 +80,17 @@ test('dados inválidos', async () => {
+   const casos = [
+     '{quebrado',
+     '[]',
+-    nova({ pacienteNome: '' }),
++    nova({ paciente: { nome: '', telefone: '11912345678' } }),
++    nova({ paciente: undefined }),
++    nova({ paciente: 'Maria' }),
++    nova({ paciente: null }),
++    nova({ paciente: { nome: 'Maria' } }),
++    nova({ paciente: { nome: 'Maria', telefone: '119123456' } }),
++    nova({ paciente: { nome: 'Maria', telefone: '119123456789' } }),
++    nova({ paciente: { nome: 'Maria', telefone: '(11) 91234-5678' } }),
++    nova({ paciente: { nome: 'Maria', telefone: '+5511912345678' } }),
++    nova({ paciente: { nome: 'Maria', telefone: 11912345678 } }),
++    nova({ pacienteNome: 'Maria' }),
+     nova({ profissionalId: undefined }),
+     nova({ inicio: '2026-12-10T10:00:00' }),
+     nova({ inicio: '2026-02-30T10:00:00Z' }),

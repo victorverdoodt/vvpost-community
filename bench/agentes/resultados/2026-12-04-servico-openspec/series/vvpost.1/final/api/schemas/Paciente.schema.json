@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "required": [
+    "nome",
+    "telefone"
+  ],
+  "properties": {
+    "nome": {
+      "type": "string"
+    },
+    "telefone": {
+      "type": "string",
+      "pattern": "^[0-9]{10,11}$",
+      "description": "Só dígitos, 10 ou 11"
+    }
+  }
+}

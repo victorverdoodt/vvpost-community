@@ -1,0 +1,229 @@
+diff --git a/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/.openspec.yaml b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/.openspec.yaml
+new file mode 100644
+index 0000000..2ad7578
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++created: 2026-12-04
+diff --git a/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/design.md b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/design.md
+new file mode 100644
+index 0000000..f1e5619
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/design.md
+@@ -0,0 +1,18 @@
++## Context
++
++O roteamento fica em `src/app.js` e compara o último segmento do caminho com `'cancelamento'`.
++
++## Goals / Non-Goals
++
++**Goals:** trocar o caminho mantendo corpo, validações e respostas.
++
++**Non-Goals:** manter alias ou redirecionamento do caminho antigo; alterar o formato da consulta.
++
++## Decisions
++
++- Troca direta do segmento para `'cancelar'`, sem alias: o pedido é que o caminho antigo deixe de existir. Ele cai no
++  `404 ROTA_INEXISTENTE` já existente.
++
++## Risks / Trade-offs
++
++- Mudança incompatível para clientes atuais → documentada como **BREAKING** na proposta.
+diff --git a/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/proposal.md b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/proposal.md
+new file mode 100644
+index 0000000..0aaf61b
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/proposal.md
+@@ -0,0 +1,25 @@
++## Why
++
++O caminho `POST /consultas/{id}/cancelamento` usa um substantivo, enquanto a ação é um comando. Passamos a expô-lo como
++`POST /consultas/{id}/cancelar`.
++
++## What Changes
++
++- **BREAKING**: `POST /consultas/{id}/cancelamento` deixa de existir e passa a responder `404 ROTA_INEXISTENTE`.
++- `POST /consultas/{id}/cancelar` passa a cancelar a consulta, com o mesmo corpo (`{ motivo }` opcional) e as mesmas respostas.
++
++## Capabilities
++
++### New Capabilities
++
++Nenhuma.
++
++### Modified Capabilities
++
++- `consultas`: o requisito "Cancelar consulta" muda de caminho.
++
++## Impact
++
++- `src/app.js`: roteamento.
++- `test/api.test.js`: chamadas e rota inexistente.
++- Clientes que usam o caminho antigo precisam migrar.
+diff --git a/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/specs/consultas/spec.md b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/specs/consultas/spec.md
+new file mode 100644
+index 0000000..dca722c
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/specs/consultas/spec.md
+@@ -0,0 +1,29 @@
++## MODIFIED Requirements
++
++### Requirement: Cancelar consulta
++O sistema SHALL responder `POST /consultas/{id}/cancelar`, com `{ motivo }` opcional, com `200` e a consulta com
++`status` igual a `"cancelada"` e `motivoCancelamento`. Uma consulta já cancelada MUST resultar em `409` com o código
++`CONSULTA_JA_CANCELADA`, e um id inexistente em `404` com `CONSULTA_NAO_ENCONTRADA`. Um `motivo` informado que não seja
++texto MUST resultar em `400 DADOS_INVALIDOS`. O caminho `POST /consultas/{id}/cancelamento` MUST NOT existir e SHALL
++resultar em `404` com `ROTA_INEXISTENTE`.
++
++#### Scenario: Cancelamento com motivo
++- **WHEN** um cliente envia `{ "motivo": "Paciente desistiu" }` a `POST /consultas/{id}/cancelar` de uma consulta agendada
++- **THEN** a resposta é `200` com `status` `"cancelada"` e `motivoCancelamento` igual a `"Paciente desistiu"`
++
++#### Scenario: Cancelamento sem motivo
++- **WHEN** um cliente cancela uma consulta agendada sem corpo
++- **THEN** a resposta é `200` com `status` `"cancelada"`
++
++#### Scenario: Consulta já cancelada
++- **GIVEN** uma consulta já cancelada
++- **WHEN** um cliente a cancela novamente
++- **THEN** a resposta é `409` com `erro.codigo` igual a `CONSULTA_JA_CANCELADA`
++
++#### Scenario: Cancelar consulta inexistente
++- **WHEN** um cliente cancela um id que não existe
++- **THEN** a resposta é `404` com `erro.codigo` igual a `CONSULTA_NAO_ENCONTRADA`
++
++#### Scenario: Caminho antigo removido
++- **WHEN** um cliente faz `POST /consultas/{id}/cancelamento`
++- **THEN** a resposta é `404` com `erro.codigo` igual a `ROTA_INEXISTENTE`, sem alterar a consulta
+diff --git a/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/tasks.md b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/tasks.md
+new file mode 100644
+index 0000000..8268476
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-renomear-cancelamento-para-cancelar/tasks.md
+@@ -0,0 +1,9 @@
++## 1. Implementação
++
++- [x] 1.1 Em `src/app.js`, trocar o segmento `'cancelamento'` por `'cancelar'` na rota POST
++
++## 2. Testes
++
++- [x] 2.1 Em `test/api.test.js`, usar `/cancelar` nas chamadas de cancelamento
++- [x] 2.2 Acrescentar teste de que `POST /consultas/{id}/cancelamento` responde `404 ROTA_INEXISTENTE` e não cancela a consulta
++- [x] 2.3 Rodar a suíte de testes
+diff --git a/openspec/specs/consultas/spec.md b/openspec/specs/consultas/spec.md
+index 2fdbb93..15f2417 100644
+--- a/openspec/specs/consultas/spec.md
++++ b/openspec/specs/consultas/spec.md
+@@ -139,13 +139,14 @@ O sistema SHALL responder `GET /consultas/{id}` com `200` e a consulta, ou com `
+ - **THEN** a resposta é `404` com `erro.codigo` igual a `CONSULTA_NAO_ENCONTRADA`
+ 
+ ### Requirement: Cancelar consulta
+-O sistema SHALL responder `POST /consultas/{id}/cancelamento`, com `{ motivo }` opcional, com `200` e a consulta com
++O sistema SHALL responder `POST /consultas/{id}/cancelar`, com `{ motivo }` opcional, com `200` e a consulta com
+ `status` igual a `"cancelada"` e `motivoCancelamento`. Uma consulta já cancelada MUST resultar em `409` com o código
+ `CONSULTA_JA_CANCELADA`, e um id inexistente em `404` com `CONSULTA_NAO_ENCONTRADA`. Um `motivo` informado que não seja
+-texto MUST resultar em `400 DADOS_INVALIDOS`.
++texto MUST resultar em `400 DADOS_INVALIDOS`. O caminho `POST /consultas/{id}/cancelamento` MUST NOT existir e SHALL
++resultar em `404` com `ROTA_INEXISTENTE`.
+ 
+ #### Scenario: Cancelamento com motivo
+-- **WHEN** um cliente envia `{ "motivo": "Paciente desistiu" }` ao cancelamento de uma consulta agendada
++- **WHEN** um cliente envia `{ "motivo": "Paciente desistiu" }` a `POST /consultas/{id}/cancelar` de uma consulta agendada
+ - **THEN** a resposta é `200` com `status` `"cancelada"` e `motivoCancelamento` igual a `"Paciente desistiu"`
+ 
+ #### Scenario: Cancelamento sem motivo
+@@ -161,6 +162,10 @@ texto MUST resultar em `400 DADOS_INVALIDOS`.
+ - **WHEN** um cliente cancela um id que não existe
+ - **THEN** a resposta é `404` com `erro.codigo` igual a `CONSULTA_NAO_ENCONTRADA`
+ 
++#### Scenario: Caminho antigo removido
++- **WHEN** um cliente faz `POST /consultas/{id}/cancelamento`
++- **THEN** a resposta é `404` com `erro.codigo` igual a `ROTA_INEXISTENTE`, sem alterar a consulta
++
+ ### Requirement: Confirmar consulta
+ O sistema SHALL responder `POST /consultas/{id}/confirmacao`, sem corpo, com `200` e a consulta com `status` igual a
+ `"confirmada"`. Somente uma consulta com `status` `"agendada"` pode ser confirmada; uma consulta em qualquer outro
+diff --git a/src/app.js b/src/app.js
+index 3008917..b6847b9 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -54,7 +54,7 @@ export function criarServidor() {
+       if (partes.length === 3 && partes[2] === 'confirmacao' && method === 'POST') {
+         return responder(res, 200, agenda.confirmar(partes[1]));
+       }
+-      if (partes.length === 3 && partes[2] === 'cancelamento' && method === 'POST') {
++      if (partes.length === 3 && partes[2] === 'cancelar' && method === 'POST') {
+         return responder(res, 200, agenda.cancelar(partes[1], await lerCorpo(req)));
+       }
+     }
+diff --git a/test/api.test.js b/test/api.test.js
+index 2ca0f8f..0b722c6 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -41,7 +41,7 @@ test('GET /profissionais', async () => {
+ });
+ 
+ test('rota inexistente e método não suportado', async () => {
+-  for (const [m, c] of [['GET', '/nao-existe'], ['DELETE', '/consultas'], ['GET', '/consultas/a/cancelamento']]) {
++  for (const [m, c] of [['GET', '/nao-existe'], ['DELETE', '/consultas'], ['GET', '/consultas/a/cancelar']]) {
+     const r = await chamar(m, c);
+     assert.equal(r.status, 404);
+     assert.equal(r.corpo.erro.codigo, 'ROTA_INEXISTENTE');
+@@ -125,7 +125,7 @@ test('POST /consultas: conflitos de horário', async () => {
+ test('horário de consulta cancelada pode ser reaproveitado', async () => {
+   const dados = consulta({ inicio: '2027-03-01T09:00:00-03:00' });
+   const c = await chamar('POST', '/consultas', dados);
+-  await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`);
++  await chamar('POST', `/consultas/${c.corpo.id}/cancelar`);
+   assert.equal((await chamar('POST', '/consultas', dados)).status, 201);
+ });
+ 
+@@ -157,25 +157,34 @@ test('GET /consultas/{id} inexistente', async () => {
+ 
+ test('cancelamento: com motivo, repetido, sem corpo e inexistente', async () => {
+   const c = await chamar('POST', '/consultas', consulta({ inicio: '2027-05-01T09:00:00-03:00' }));
+-  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`, { motivo: 'Paciente desistiu' });
++  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelar`, { motivo: 'Paciente desistiu' });
+   assert.equal(r.status, 200);
+   assert.equal(r.corpo.status, 'cancelada');
+   assert.equal(r.corpo.motivoCancelamento, 'Paciente desistiu');
+ 
+-  const de_novo = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`);
++  const de_novo = await chamar('POST', `/consultas/${c.corpo.id}/cancelar`);
+   assert.equal(de_novo.status, 409);
+   assert.equal(de_novo.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+ 
+   const d = await chamar('POST', '/consultas', consulta({ inicio: '2027-05-02T09:00:00-03:00' }));
+-  const semCorpo = await chamar('POST', `/consultas/${d.corpo.id}/cancelamento`);
++  const semCorpo = await chamar('POST', `/consultas/${d.corpo.id}/cancelar`);
+   assert.equal(semCorpo.status, 200);
+   assert.equal(semCorpo.corpo.status, 'cancelada');
+ 
+-  const nao = await chamar('POST', '/consultas/xyz/cancelamento');
++  const nao = await chamar('POST', '/consultas/xyz/cancelar');
+   assert.equal(nao.status, 404);
+   assert.equal(nao.corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+ });
+ 
++test('cancelamento: caminho antigo /cancelamento não existe mais', async () => {
++  const c = await chamar('POST', '/consultas', consulta({ inicio: '2027-05-03T09:00:00-03:00' }));
++  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`);
++  assert.equal(r.status, 404);
++  assert.equal(r.corpo.erro.codigo, 'ROTA_INEXISTENTE');
++  const depois = await chamar('GET', `/consultas/${c.corpo.id}`);
++  assert.equal(depois.corpo.status, 'agendada');
++});
++
+ test('confirmação: agendada, repetida, cancelada e inexistente', async () => {
+   const c = await chamar('POST', '/consultas', consulta({ inicio: '2027-06-01T09:00:00-03:00' }));
+   const r = await chamar('POST', `/consultas/${c.corpo.id}/confirmacao`);
+@@ -188,7 +197,7 @@ test('confirmação: agendada, repetida, cancelada e inexistente', async () => {
+   assert.equal(de_novo.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+ 
+   const d = await chamar('POST', '/consultas', consulta({ inicio: '2027-06-02T09:00:00-03:00' }));
+-  await chamar('POST', `/consultas/${d.corpo.id}/cancelamento`);
++  await chamar('POST', `/consultas/${d.corpo.id}/cancelar`);
+   const cancelada = await chamar('POST', `/consultas/${d.corpo.id}/confirmacao`);
+   assert.equal(cancelada.status, 409);
+   assert.equal(cancelada.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');

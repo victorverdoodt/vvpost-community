@@ -1,0 +1,62 @@
+diff --git a/README.md b/README.md
+index 7832045..68a8896 100644
+--- a/README.md
++++ b/README.md
+@@ -48,7 +48,7 @@ Erros:
+ 
+ `200` → a consulta, ou `404 CONSULTA_NAO_ENCONTRADA`.
+ 
+-### `POST /consultas/{id}/cancelamento`
++### `POST /consultas/{id}/cancelar`
+ 
+ Corpo opcional: `{ motivo }` (texto). `200` → a consulta com `status: "cancelada"` e `motivoCancelamento`
+ (quando informado).
+diff --git a/src/app.js b/src/app.js
+index f1c54db..4e2e6fd 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -163,7 +163,7 @@ export function criarServidor() {
+       if (metodo === 'POST') return [201, criarConsulta(await lerCorpo(req))];
+       throw metodoNaoPermitido;
+     }
+-    let m = caminho.match(/^\/consultas\/([^/]+)\/cancelamento$/);
++    let m = caminho.match(/^\/consultas\/([^/]+)\/cancelar$/);
+     if (m) {
+       if (metodo !== 'POST') throw metodoNaoPermitido;
+       const id = decodeURIComponent(m[1]);
+diff --git a/test/app.test.js b/test/app.test.js
+index 8518802..05c77f9 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -79,11 +79,11 @@ test('conflito de horário e cancelamento libera o horário', async () => {
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2030-03-01T10:30:00-03:00' }))).status, 201);
+   assert.equal((await chamar('POST', '/consultas', { ...sobre, profissionalId: 'p-2' })).status, 201);
+ 
+-  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, { motivo: 'desistiu' });
++  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelar`, { motivo: 'desistiu' });
+   assert.equal(c.status, 200);
+   assert.equal(c.corpo.status, 'cancelada');
+   assert.equal(c.corpo.motivoCancelamento, 'desistiu');
+-  const de_novo = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`);
++  const de_novo = await chamar('POST', `/consultas/${a.corpo.id}/cancelar`);
+   assert.equal(de_novo.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+   const remarcada = nova({ inicio: '2030-03-01T10:00:00-03:00' });
+   assert.equal((await chamar('POST', '/consultas', remarcada)).status, 201);
+@@ -93,7 +93,7 @@ test('busca por id e 404', async () => {
+   const a = await chamar('POST', '/consultas', nova({ inicio: '2030-04-01T10:00:00-03:00' }));
+   assert.deepEqual((await chamar('GET', `/consultas/${a.corpo.id}`)).corpo, a.corpo);
+   assert.equal((await chamar('GET', '/consultas/xxx')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+-  assert.equal((await chamar('POST', '/consultas/xxx/cancelamento')).status, 404);
++  assert.equal((await chamar('POST', '/consultas/xxx/cancelar')).status, 404);
+ });
+ 
+ test('filtros por profissional e data em Brasília', async () => {
+@@ -116,7 +116,7 @@ test('confirmação de consulta', async () => {
+   assert.equal(de_novo.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+ 
+   const b = await chamar('POST', '/consultas', nova({ inicio: '2030-06-01T11:00:00-03:00' }));
+-  await chamar('POST', `/consultas/${b.corpo.id}/cancelamento`);
++  await chamar('POST', `/consultas/${b.corpo.id}/cancelar`);
+   const cancelada = await chamar('POST', `/consultas/${b.corpo.id}/confirmacao`);
+   assert.equal(cancelada.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+ 

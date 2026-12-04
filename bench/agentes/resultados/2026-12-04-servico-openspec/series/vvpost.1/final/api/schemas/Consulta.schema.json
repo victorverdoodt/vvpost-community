@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "profissionalId",
+    "paciente",
+    "inicio",
+    "status",
+    "duracaoMinutos"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "profissionalId": {
+      "type": "string"
+    },
+    "paciente": {
+      "$ref": "schema:Paciente"
+    },
+    "inicio": {
+      "type": "string"
+    },
+    "duracaoMinutos": {
+      "type": "integer",
+      "enum": [
+        15,
+        30,
+        60
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "agendada",
+        "confirmada",
+        "cancelada"
+      ]
+    },
+    "motivoCancelamento": {
+      "type": "string"
+    }
+  }
+}

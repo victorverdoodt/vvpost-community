@@ -244,7 +244,9 @@ function args() {
   return op
 }
 
-export function sessao({ repo, variante, texto, pasta, base, modelo, chaves, permitidas = [], projeto = 'da Loja API' }) {
+// `continuar` retoma a última conversa do repositório (`--continue`), para um fluxo que pede uma aprovação entre as
+// etapas, como o propose → apply → archive do OpenSpec; `path` põe ferramentas do braço no PATH do agente.
+export function sessao({ repo, variante, texto, pasta, base, modelo, chaves, permitidas = [], projeto = 'da Loja API', continuar = false, path = [] }) {
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats), null, 2))
@@ -252,8 +254,9 @@ export function sessao({ repo, variante, texto, pasta, base, modelo, chaves, per
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
-  const prompt = [`Você está no repositório ${projeto}. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.`, '', texto].join('\n')
-  const argv = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits',
+  if (path.length) env.PATH = [...path, env.PATH].join(delimiter)
+  const prompt = continuar ? texto : [`Você está no repositório ${projeto}. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.`, '', texto].join('\n')
+  const argv = [...(continuar ? ['--continue'] : []), '-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits',
     '--allowedTools', [...PERMITIDAS, ...permitidas, ...(variante === 'vvpost' ? ['mcp__vvpost'] : [])].join(','),
     '--disallowedTools', BLOQUEADAS.join(','), '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', cfg, '--max-turns', '80']
   return new Promise((ok) => {
