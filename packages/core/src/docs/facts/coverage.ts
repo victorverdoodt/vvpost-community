@@ -89,6 +89,14 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
         const db = (at < 0 ? arg : arg.slice(0, at)).trim()
         if (db) out.schemas.set(db, [...(out.schemas.get(db) ?? []), at < 0 ? '' : arg.slice(at + 1).trim()])
       } else if (kind === 'c4' && /^(conteineres|contêineres|containers)\b/.test(arg)) out.containers = true
+      else if (kind === 'eventos') {
+        // O {{> eventos}} monta os canais (filas, quem publica, mensagens) e os webhooks; com a seção, só a dela.
+        const kinds = !arg ? ['queue', 'publish', 'message', 'webhook'] : arg === 'canais' ? ['queue', 'publish'] : arg === 'mensagens' || arg === 'eventos' ? ['message'] : arg === 'webhooks' ? ['webhook'] : []
+        for (const k of kinds) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+      } else if (kind === 'acesso' && !arg) {
+        // A matriz cita os esquemas de autenticação e os papéis.
+        for (const k of ['auth', 'role']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+      }
     }
   }
   return out

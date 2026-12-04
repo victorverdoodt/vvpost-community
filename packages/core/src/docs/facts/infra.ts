@@ -19,6 +19,14 @@ export interface InfraResource {
   refs: string[]
   /** A pasta do código da função (CodeUri do SAM), relativa à pasta do template. */
   codeUri?: string
+  /** O nome que o recurso ganha na nuvem, quando o arquivo o escreve (`name = "pedidos"`, `QueueName: pedidos`). */
+  physical?: string
+}
+
+/** O nome na nuvem de uma fila ou tópico, do corpo do recurso: o código publica e consome por ele. */
+function physicalName(body: string): string | undefined {
+  const m = /^[ \t]*(?:name|queue_name|topic_name)\s*=\s*"([^"$]+)"|^\s*(?:QueueName|TopicName|Name|EventBusName)\s*:\s*['"]?([\w.-]+)['"]?\s*$|"(?:QueueName|TopicName|EventBusName)"\s*:\s*"([\w.-]+)"/m.exec(body)
+  return m?.[1] ?? m?.[2] ?? m?.[3]
 }
 
 const TF = /\.tf$/i
@@ -50,7 +58,8 @@ function terraform(text: string): InfraResource[] {
   return blocks.map(({ body, ...r }) => {
     const refs = new Set<string>()
     for (const m of body.matchAll(/\b([a-z][\w-]*\.[\w-]+)\b/g)) if (m[1] !== r.name && names.has(m[1]!)) refs.add(m[1]!)
-    return { ...r, refs: [...refs] }
+    const physical = infraRole(r.type)?.role === 'queue' ? physicalName(body) : undefined
+    return { ...r, refs: [...refs], ...(physical && { physical }) }
   })
 }
 
@@ -116,7 +125,8 @@ function cloudformation(text: string): InfraResource[] {
         const ref = m.slice(1).find(Boolean)
         if (ref && ref !== r.name && names.has(ref)) refs.add(ref)
       }
-      return { ...r, refs: [...refs] }
+      const physical = infraRole(r.type)?.role === 'queue' ? physicalName(body) : undefined
+      return { ...r, refs: [...refs], ...(physical && { physical }) }
     })
 }
 
@@ -131,7 +141,8 @@ export const infraSource: FactSource = {
   id: 'infra',
   kinds: ['infra'],
   matches: (file) => TF.test(file) || CFN_FILE.test(file),
-  facts: (file, text): BackendFact[] => infraResources(file, text).map((r) => ({ kind: 'infra', name: r.name, file, line: r.line, detail: r.type })),
+  // A fila e o tópico levam o nome na nuvem no detalhe (`aws_sqs_queue · pedidos`): facts/channels.ts liga pelo nome.
+  facts: (file, text): BackendFact[] => infraResources(file, text).map((r) => ({ kind: 'infra', name: r.name, file, line: r.line, detail: r.physical ? `${r.type} · ${r.physical}` : r.type })),
   renameable: ['infra'],
   citation: (f) => citeByName('infra', f.name)
 }

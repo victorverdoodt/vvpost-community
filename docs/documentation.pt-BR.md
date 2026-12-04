@@ -53,6 +53,8 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
+| `{{> eventos [canais\|mensagens\|eventos\|webhooks]}}` | A [mensageria](#mensageria-e-asyncapi) lida do código e da IaC: cada canal com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem, os eventos de domínio e os webhooks emitidos. |
+| `{{> acesso [prefixo]}}` | O [acesso por rota](#acesso-por-rota): os esquemas de autenticação e uma linha por rota com o que ela exige, com uma coluna por papel. O prefixo filtra pelo começo do caminho. |
 | `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
 | `{{> pages tipo=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
@@ -119,9 +121,14 @@ nome estável:
 | `column` | Coluna do banco, `<tabela>.<coluna>`, com o tipo | O schema guardado em `databases/` |
 | `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
 | `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` e `env.X`, `ENV['X']` e `ENV.fetch` do Ruby, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
-| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
+| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila ou com o tipo (`IConsumer<PedidoCriado>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
+| `publish` | Fila, tópico ou exchange em que o código publica, com a tecnologia e o tipo da mensagem | A constante do consumidor (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit e NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS e SNS (pelo `QueueUrl`/`TopicArn`: a URL, a variável de ambiente ou a chave de configuração), EventBridge (o `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` e o `publish` do Redis e do NATS |
+| `message` | Tipo de mensagem: o que é publicado, consumido ou levantado como evento de domínio | O `new` da publicação, o `IConsumer<T>`, o `INotificationHandler<T>` do MediatR, `AddDomainEvent(new X())`, `publishEvent` e `@EventListener` do Spring |
+| `webhook` | Webhook que o sistema dispara, pelo nome do evento | `EnviarWebhook("pedido.criado", ...)`, `webhooks.dispatch('pedido.pago', x)`, `new XWebhook("evento")` |
 | `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
 | `permission` | Permissão ou política de acesso, com o rótulo | Constantes de uma classe de permissões, `AddPolicy`, permissões do Django |
+| `role` | Papel, com a política que o pede | `[Authorize(Roles = "A,B")]`, `RequireRole`, `IsInRole`, `hasRole`/`hasAnyRole`, `@Secured`, `@RolesAllowed`, `@Roles` do NestJS, `require_role` |
+| `auth` | Esquema de autenticação da API, com o emissor e a validade quando o código diz | ASP.NET Identity e o token de portador dele, `AddJwtBearer` (o `Authority` literal ou a chave de configuração), OIDC, cookie, Entra ID, Keycloak, `FallbackPolicy`; Spring (`oauth2ResourceServer`, `httpBasic`, `anyRequest().authenticated()`); Passport, `JwtModule`, `@fastify/jwt`, `jsonwebtoken`, NextAuth; `OAuth2PasswordBearer` e o DRF; Devise |
 | `database` | Banco de dados | O driver ou o provedor (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
 | `infra` | Recurso de infraestrutura, com o tipo | Terraform (`resource "aws_sqs_queue" "pedidos"` vira `aws_sqs_queue.pedidos`), CloudFormation, SAM e `serverless.template` (o id lógico, `PedidosTable`), em YAML ou JSON |
@@ -176,7 +183,8 @@ secao          10      6 (60,0%)            0         4
 ```
 
 - **citado**: conferido pelo validate. A citação `<tipo>:<nome>`, o `afeta:` do cabeçalho, o `{{> facts <tipo>
-  [prefixo]}}`, o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 conteineres}}` (os bancos), o
+  [prefixo]}}`, o `{{> eventos}}` (filas, publicações, mensagens e webhooks), o `{{> acesso}}` (esquemas de autenticação
+  e papéis), o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 conteineres}}` (os bancos), o
   endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do catálogo com o código (códigos de erro);
 - **mencionado**: o nome aparece numa página ou no catálogo sem citação, e ninguém confere se continua certo;
 - **ausente**: nenhuma página e nenhum objeto do catálogo fala dele.
@@ -184,6 +192,71 @@ secao          10      6 (60,0%)            0         4
 Lista os primeiros não citados de cada tipo (`--limit <n>`, `--kind <tipo>`), sai com 1 abaixo de `--min <0 a 100>` (a
 fração citada do total) e responde em JSON com `--json -`. Pelo MCP, `get_docs_project { coverage: true }`. As
 dependências só de desenvolvimento ficam de fora.
+
+#### Mensageria e AsyncAPI
+
+O `{{> eventos}}` liga os dois lados de cada canal: a fila ou o tópico com quem publica (`publish`), quem consome
+(`queue`), as mensagens que passam por ele e o recurso da IaC que o cria (a fila do Terraform ou do CloudFormation pelo
+nome na nuvem: `name = "pedidos-queue"` casa com o canal `pedidos`). Quem publica pela constante do consumidor
+(`Enfileirar(TrabalhoEmail.Nome, ...)`) cai na fila dele. Depois vêm os campos de cada mensagem, lidos da declaração do
+tipo no repositório (record, classe, interface, dataclass), os eventos de domínio com quem os trata e os webhooks
+emitidos. `{{> eventos canais}}`, `mensagens`, `eventos` ou `webhooks` mostram uma parte só. Cite um canal ou uma
+mensagem no texto com `` `publish:pedidos` ``, `` `message:PedidoCriado` `` ou `` `webhook:pedido.pago` ``.
+
+```text
+| Canal  | Mensagens | Publica                          | Consome                                  | IaC                 |
+| email  | Email     | fila, src/Contas/Convite.cs:19   | TrabalhoEmail src/Infra/Fila.cs:114      | aws_sqs_queue.email |
+```
+
+O lint acusa o canal sem par: `code-queue-unpaired` (aviso) para o consumidor sem quem publique e para a fila da IaC que
+nenhum código usa, e `code-publish-unconsumed` (info) para a publicação sem consumidor nem recurso da IaC no repositório
+(pode ser outro serviço: cite `` `publish:x` `` na página da integração). Só acusa o lado que o código mostra: sem nenhum
+produtor lido no repositório, o consumidor sem produtor não é achado.
+
+`vvpost docs asyncapi` escreve o AsyncAPI 3.0 do mesmo modelo: cada canal com o endereço e as mensagens, uma operação
+`send` quando o repositório publica e uma `receive` quando consome, o payload de cada mensagem pelos campos da declaração
+e `x-vvpost-source` com o arquivo e a linha de cada lado (`--out asyncapi.yaml`, `.json` grava em JSON, `--json -`).
+O caminho de volta é o import: `vvpost import asyncapi.yaml` (ou o painel **Importar e exportar**) aceita AsyncAPI 2.x e
+3.0 e leva os canais dos servidores Kafka para o catálogo como endpoints do plugin Kafka: o que a aplicação publica vira
+**Produzir** (com o exemplo do payload no valor) e o que ela consome, **Consumir**, num conector com o broker do servidor.
+Canais de outros protocolos (amqp, mqtt, ws) ficam de fora com aviso.
+
+#### Acesso por rota
+
+Cada rota do código é lida com o que ela exige: `.RequireAuthorization("Politica")`, `.AllowAnonymous()` e o que vem do
+`MapGroup` no mesmo arquivo (o prefixo e as exigências do grupo pai), `[Authorize(Policy = "X")]`,
+`[Authorize(Roles = "A,B")]` e `[AllowAnonymous]` na ação e na classe, `@PreAuthorize("hasRole('X')")`, `@Secured`,
+`@RolesAllowed` e `@PermitAll`, o middleware do Express entre o caminho e o handler (e o `router.use(auth)` antes dele),
+`Depends`/`Security` do FastAPI, `@login_required` e `@permission_required`. O `{{> acesso [prefixo]}}` mostra os
+esquemas de autenticação (fatos `auth`) e uma linha por rota com o que ela exige (política, papel, permissão, login,
+anônima) e, quando o projeto tem papéis, uma coluna por papel: ✓ pode, — não pode, ? o papel não diz.
+
+O que é caseiro entra por `facts.access` e `facts.roles` no `vvpost.docs.json`. Cada marcador é uma expressão procurada
+na cadeia da rota, nos atributos e no grupo, com a exigência que ela representa (`$1` e `$<nome>` para os grupos; a
+permissão pela constante, `Permissoes.TimesGerir`, vira o código dela, `times.gerir`). Os papéis dizem o que cada um
+satisfaz, com `*` para qualquer trecho; o que não está na lista de um papel declarado é "não pode":
+
+```json
+{
+  "facts": {
+    "access": [
+      { "regex": "\\.ExigePaciente\\(\\s*Secao\\.(\\w+)\\s*\\)", "requires": "secao:$1" },
+      { "regex": "\\.Exige\\(\\s*(Permissoes\\.\\w+)\\s*\\)", "requires": "permission:$1" },
+      { "regex": "\\.SoEquipe\\(\\)", "requires": "papel:equipe" }
+    ],
+    "roles": {
+      "Médico": ["papel:equipe", "permission:pacientes.cadastrar", "secao:*"],
+      "Paciente": ["secao:Gestacao", "secao:Tarefas*"]
+    }
+  }
+}
+```
+
+O lint `code-route-unprotected` (aviso) acusa a rota que não exige login nem política no código e que o catálogo não
+marca como pública (`"requiresAuth": false`), e o `code-route-auth-mismatch` (aviso), o desacordo entre o código e o
+`requiresAuth` do endpoint. Uma rota com `FallbackPolicy` (ou `anyRequest().authenticated()`) exige login sem marcação;
+a rota cujo grupo vem de outro arquivo (um `RouteGroupBuilder` recebido por parâmetro) aparece como "do grupo" e fica
+fora do lint. Uma API sem nenhum esquema de autenticação nem exigência é pública e não é acusada.
 
 ### Cabeçalho e herança de páginas
 
@@ -595,6 +668,10 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
+| `code-queue-unpaired` | aviso | Fila consumida no código sem quem publique nela (quando o repositório tem algum produtor), ou fila da IaC que nenhum código publica nem consome. |
+| `code-publish-unconsumed` | info | Canal em que o código publica sem consumidor nem recurso da IaC no repositório: confira o nome, ou cite `` `publish:x` `` na página da integração com o outro serviço. |
+| `code-route-unprotected` | aviso | Rota que não exige login nem política no código (nem pelo grupo, pela `FallbackPolicy` ou por um marcador de `facts.access`) e que o catálogo não marca como pública (`requiresAuth: false`). |
+| `code-route-auth-mismatch` | aviso | O `requiresAuth` do endpoint diz o contrário da rota: exige credencial e a rota é anônima, ou é público e a rota exige login ou política. |
 | `code-error-uncataloged` | aviso | Código de erro que o código devolve (`error:X`) e que nenhum exemplo de resposta do catálogo, descrição ou página cita. Só quando o catálogo já tem exemplo de resposta de erro. |
 | `db-table-missing` | aviso | Tabela que o modelo do código mapeia e que nenhum schema guardado em `databases/` tem: falta a migration no banco, ou o schema guardado está velho. |
 | `db-table-unmapped` | info | Tabela do banco (pelo schema guardado) sem entidade no código; as tabelas das ferramentas de migration ficam de fora. Só com tabela no código. |

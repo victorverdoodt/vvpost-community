@@ -178,6 +178,8 @@ export interface CatalogEndpoint {
   paths: string[]
   /** O arquivo do conector, para o achado apontar. */
   file: string
+  /** O requiresAuth do endpoint, quando o catálogo declara. */
+  requiresAuth?: boolean
 }
 
 export const same = (a: { method: string; path: string }, b: { method: string; paths: string[] }) =>
@@ -242,7 +244,7 @@ export function codeDrift(http: CodeHttp, catalog: readonly CatalogEndpoint[]): 
 
 /** Os endpoints do catálogo com os caminhos que o código escreve (o da URL base, o basePath e o do endpoint). */
 export function catalogEndpoints(
-  connectors: ReadonlyMap<string, { id: string; endpoints?: readonly { id: string; method: string; path: string }[] }>,
+  connectors: ReadonlyMap<string, { id: string; endpoints?: readonly { id: string; method: string; path: string; requiresAuth?: boolean }[] }>,
   resolve: (id: string) => { baseUrl?: string; basePath?: string },
   fileOf: (id: string) => string | undefined
 ): CatalogEndpoint[] {
@@ -255,7 +257,7 @@ export function catalogEndpoints(
     } catch {
       // Herança quebrada: o validate acusa; aqui vale o caminho do endpoint.
     }
-    return (c.endpoints ?? []).map((e) => ({ connectorId: c.id, endpointId: e.id, method: e.method, paths: [e.path, `${base}${e.path}`], file: fileOf(c.id) ?? '' }))
+    return (c.endpoints ?? []).map((e) => ({ connectorId: c.id, endpointId: e.id, method: e.method, paths: [e.path, `${base}${e.path}`], file: fileOf(c.id) ?? '', ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }) }))
   })
 }
 

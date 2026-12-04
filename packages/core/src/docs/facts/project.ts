@@ -1,6 +1,7 @@
 // Sem node:*: o sync pelo diff, o lint e o app montam as fontes do projeto do mesmo jeito, a partir do vvpost.docs.json.
 import type { BackendFact, FactSource } from '../backend-facts'
 import { citeByName, CODE, esc, lineOf } from './shared'
+import { compileMarkers, type AccessMarker } from './access'
 
 /** Um padrão caseiro do projeto (`.ExigePaciente(Secao.X)`), declarado em `facts.patterns` do vvpost.docs.json. */
 export interface ProjectFactPattern {
@@ -25,6 +26,10 @@ export interface ProjectFactExclusion {
 export interface ProjectFactsConfig {
   patterns?: ProjectFactPattern[]
   exclude?: ProjectFactExclusion[]
+  /** Marcadores de acesso do projeto (`.ExigePaciente(Secao.X)` exige `secao:X`), para o {{> acesso}} e o lint. */
+  access?: AccessMarker[]
+  /** Papel → as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`), as colunas da matriz do {{> acesso}}. */
+  roles?: Record<string, string[]>
 }
 
 export interface ProjectFactSources {
@@ -34,6 +39,9 @@ export interface ProjectFactSources {
   kinds: string[]
   /** Padrão ou exclusão que não deu para usar (expressão inválida), com o motivo. */
   issues: string[]
+  /** Os marcadores de acesso e os papéis do projeto (facts.access e facts.roles). */
+  access?: AccessMarker[]
+  roles?: Record<string, string[]>
 }
 
 const KIND = /^[a-z][a-z0-9-]{0,39}$/
@@ -144,16 +152,19 @@ export function projectFactSources(config: ProjectFactsConfig | undefined, base:
       issues.push(`facts.exclude[${i}]: expressão inválida (${(err as Error).message})`)
     }
   }
+  compileMarkers(config?.access, issues)
+  const access = { ...(config?.access?.length && { access: config.access }), ...(config?.roles && { roles: config.roles }) }
   const builtinKinds = new Set(base.flatMap((s) => s.kinds))
   const kinds = [...new Set(own.flatMap((s) => s.kinds))].filter((k) => !builtinKinds.has(k))
   const all = [...base, ...own]
-  if (!rules.length) return { sources: all, kinds, issues }
+  if (!rules.length) return { sources: all, kinds, issues, ...access }
   const excluded = (f: BackendFact) =>
     rules.some((r) => (!r.kind || r.kind === f.kind) && (!r.name || r.name.test(f.name) || (!!f.id && r.name.test(f.id))) && (!r.files.length || r.files.some((g) => g.test(f.file))))
   const tag = hash(JSON.stringify(config?.exclude))
   return {
     sources: all.map((s) => ({ ...s, id: `${s.id}~${tag}`, facts: (file: string, text: string) => s.facts(file, text).filter((f) => !excluded(f)) })),
     kinds,
-    issues
+    issues,
+    ...access
   }
 }

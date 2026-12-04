@@ -202,6 +202,15 @@ The CLI does the same with `vvpost import <spec | URL>` or `vvpost import --reim
 `import_openapi` (`syncDecisions` per `<connector>/<endpoint>`). The code lives in
 `src/main/importers/openapi.ts` (conversion) and in `syncSpecs` in `src/main/importers/plan.ts`.
 
+## Importing AsyncAPI
+
+AsyncAPI 2.x and 3.0 specs (YAML or JSON) go through the same review. The Kafka servers' channels become Kafka plugin
+adapter endpoints in a connector with the server's broker (`kafka://host`): what the application sends (`send` in 3.0,
+`subscribe` in 2.x) becomes **Produzir <channel>**, with the payload example (the schema's `example`s, or a value by
+type) as the value, and what it receives becomes **Consumir <channel>**. With no Kafka server in the spec the base URL
+is `{{KAFKA_URL}}`. Channels of other protocols (amqp, mqtt, ws) are skipped with a warning until VVPost has an adapter
+for them. `vvpost docs asyncapi` generates the spec of the channels read from the code ([Documentation](documentation.md#messaging-and-asyncapi)).
+
 ## Importing from Postman
 
 The **Import** tab reads v2.0/v2.1 collections and environments exported from Postman (several
