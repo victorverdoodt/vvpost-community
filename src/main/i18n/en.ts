@@ -1018,7 +1018,8 @@ const messages: Catalog = {
   "Use vvpost db --help para ver as opções.": "Use vvpost db --help to see the options.",
   "informe o conector: vvpost db query <conector> \"<sql>\"": "give the connector: vvpost db query <connector> \"<sql>\"",
   "nenhum driver instalado fala {adapter}": "no installed driver speaks {adapter}",
-  "o driver {plugin} não está instalado (rode sem --no-install ou vvpost db drivers --install {engine})": "the {plugin} driver is not installed (run without --no-install or vvpost db drivers --install {engine})",
+  "{name} não é um driver oficial de banco: o agente só usa os drivers oficiais": "{name} is not an official database driver: the agent only uses official drivers",
+  "o driver {plugin} não está instalado": "the driver {plugin} is not installed",
   "baixando o driver {plugin}@{version}…": "downloading the {plugin}@{version} driver…",
   "não há driver oficial para \"{engine}\"": "there is no official driver for \"{engine}\"",
   "não há driver oficial para {name} (há: {list})": "there is no official driver for {name} (available: {list})",
@@ -1031,12 +1032,23 @@ const messages: Catalog = {
   "--param espera chave=valor (recebeu \"{value}\")": "--param expects key=value (got \"{value}\")",
   "--limit espera um número inteiro positivo": "--limit expects a positive integer",
   "o conector {connector} não tem a consulta {id}": "connector {connector} has no query {id}",
-  "a consulta {id} já tem o SQL: passe só os parâmetros (--param)": "query {id} already has its SQL: pass only the parameters (--param)",
-  "informe o SQL: vvpost db query {connector} \"select ...\"": "give the SQL: vvpost db query {connector} \"select ...\"",
+  "a consulta {id} já tem o SQL: passe só os parâmetros": "the query {id} already has its SQL: pass only the parameters",
+  "informe o SQL ou uma consulta salva de {connector}": "give the SQL or a saved query of {connector}",
   "a baseUrl do conector {connector} não diz o banco (ex.: postgres://host:5432/banco)": "the baseUrl of connector {connector} doesn't name the database (e.g. postgres://host:5432/db)",
   "cortado no limite (use --limit ou database.rowLimit no ambiente)": "cut at the limit (use --limit or database.rowLimit in the environment)",
   "mascaradas: {columns}": "masked: {columns}",
-  '{n} linha': { one: '{n} row', other: '{n} rows' }
+  '{n} linha': { one: '{n} row', other: '{n} rows' },
+  "--format espera um de: {list}": "--format expects one of: {list}",
+  "xlsx é binário: informe o arquivo com --out": "xlsx is binary: give the file with --out",
+  "{n} linha exportada": {"one": "{n} row exported", "other": "{n} rows exported"},
+  "{n} linha ficou no arquivo antes do erro": {"one": "{n} row stayed in the file before the error", "other": "{n} rows stayed in the file before the error"},
+  "{n} linha em {file}": {"one": "{n} row in {file}", "other": "{n} rows in {file}"},
+  "formato de exportação desconhecido: {format}": "unknown export format: {format}",
+  "Exportar o resultado": "Export the result",
+  "{n} linha ficou no arquivo": {"one": "{n} row stayed in the file", "other": "{n} rows stayed in the file"},
+  "{n} tabela em {file}": {"one": "{n} table in {file}", "other": "{n} tables in {file}"},
+  "{file} já estava em dia ({n} tabela)": {"one": "{file} was already up to date ({n} table)", "other": "{file} was already up to date ({n} tables)"},
+  "schema lê o banco inteiro: vvpost db schema <conector>": "schema reads the whole database: vvpost db schema <connector>"
 }
 
 export default messages

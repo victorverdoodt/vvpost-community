@@ -2,9 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
-import { resolveConnector } from '@vvpost/core/connectors/resolve'
-import { interpolate } from '@vvpost/core/connectors/template'
-import { environmentScope, loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
+import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { driversBaseUrl, installDriver, OFFICIAL_DRIVERS, officialDriver } from '@vvpost/core/database/drivers'
 import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
@@ -15,7 +13,14 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PluginManager } from '@vvpost/core/plugins/manager'
 import { t } from '../i18n'
+import { DatabaseCallError, driverRunner, resolveDatabaseCall, type DatabaseCall } from '../database-call'
 import type { Io } from './index'
+import { createWriteStream } from 'node:fs'
+import { Writable } from 'node:stream'
+import { EXPORT_FORMATS, isExportFormat, type ExportFormat } from '@vvpost/core/database/export'
+import { exportQuery } from '@vvpost/core/database/export-query'
+import { introspectDatabase, writeSchemaSnapshot } from '@vvpost/core/database/schema'
+import type { AdapterRequestContext } from '@vvpost/core/flows/adapter-request'
 
 // i18n-ignore-next-line: a ajuda do vvpost db é a mesma nos dois idiomas (os exemplos são o que importa).
 export const DB_HELP = `vvpost db: consultas no banco de um conector, com a senha do cofre.
@@ -23,6 +28,12 @@ export const DB_HELP = `vvpost db: consultas no banco de um conector, com a senh
 Uso:
   vvpost db query <conector> "<sql>" [opções]     Roda um comando SQL no banco do conector
   vvpost db query <conector>.<consulta> [opções]  Roda a consulta com nome (um endpoint do conector)
+  vvpost db export <conector>[.<consulta>] ["<sql>"] --format <f> [--out <arquivo>]
+                                                  O resultado inteiro num arquivo, lido aos poucos
+                                                  (sem o limite de linhas; só consulta que lê)
+  vvpost db schema <conector> [--env <id>]        Lê as tabelas, colunas e chaves do banco e guarda em
+                                                  databases/<conector>.schema.json, para o {{> schema}}
+                                                  da documentação (--json mostra em vez de gravar)
   vvpost db drivers [--install <banco>]           Os drivers oficiais e quais estão instalados
 
   --env <id>              Ambiente (padrão: o único que não é protegido)
@@ -30,6 +41,11 @@ Uso:
   --limit <n>             Linhas no máximo (até o limite do ambiente, padrão 200)
   --json                  O resultado inteiro em JSON (rows, fields, rowCount, truncated)
   --no-install            Não baixa o driver que faltar
+  --format <f>            export: csv, tsv, json, jsonl, xlsx, sql (INSERT) ou markdown
+  --out <arquivo>         export: o arquivo (padrão: a saída padrão; xlsx pede arquivo)
+  --table <nome>          export sql: a tabela do INSERT (padrão: resultado)
+  --delimiter <c>         export csv: o separador (padrão: vírgula)
+  --bom                   export csv e tsv: BOM do UTF-8, para o Excel ler os acentos
   --workspace, --project  Como nos outros comandos
 
 O SQL só lê, numa transação só leitura, a menos que o ambiente libere escrita (database.allowWrite);
@@ -47,6 +63,11 @@ const OPTIONS = {
   json: { type: 'boolean' },
   install: { type: 'string' },
   'no-install': { type: 'boolean' },
+  format: { type: 'string' },
+  out: { type: 'string' },
+  table: { type: 'string' },
+  delimiter: { type: 'string' },
+  bom: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' }
 } as const
 
@@ -86,25 +107,30 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
   const stagingDir = join(userData, 'drivers.staging')
   try {
     if (sub === 'drivers') return await driversCommand(manager, values.install, stagingDir, io)
-    if (sub !== 'query') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
+    if (sub !== 'query' && sub !== 'export' && sub !== 'schema') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
+    const format = values.format
+    if (sub === 'export' && !isExportFormat(format)) throw new UsageError(t('--format espera um de: {list}', { list: EXPORT_FORMATS.join(', ') }))
+    if (sub === 'export' && format === 'xlsx' && !values.out) throw new UsageError(t('xlsx é binário: informe o arquivo com --out'))
     if (!target) throw new UsageError(t('informe o conector: vvpost db query <conector> "<sql>"'))
     const ws = await loadWorkspace(workspaceDir(io, values))
-    const call = resolveCall(ws, target, sqlArg, values)
+    if (sub === 'schema' && (sqlArg || target.includes('.') && !ws.connectors.has(target))) throw new UsageError(t('schema lê o banco inteiro: vvpost db schema <conector>'))
+    const call = resolveCall(ws, target, sub === 'schema' ? 'select 1' : sqlArg, values)
     // O driver oficial que faltar é baixado agora, conferido pelo hash fixado no VVPost.
-    const runner = await manager.runner()
-    if (typeof runner.find('adapter', call.adapter) === 'string') {
-      const driver = officialDriver(call.adapter)
-      if (!driver) throw new UsageError(t('nenhum driver instalado fala {adapter}', { adapter: call.adapter }))
-      if (values['no-install']) throw new UsageError(t('o driver {plugin} não está instalado (rode sem --no-install ou vvpost db drivers --install {engine})', { plugin: driver.plugin, engine: driver.engine }))
-      io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
-      await installDriver(manager, driver, { stagingDir, baseUrl: driversBaseUrl(io.env), ...(io.signal && { signal: io.signal }) })
-    }
+    const runner = await driverRunner(manager, call.adapter, {
+      stagingDir,
+      install: !values['no-install'],
+      baseUrl: driversBaseUrl(io.env),
+      ...(io.signal && { signal: io.signal }),
+      onInstall: (driver) => io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
+    })
     const http = io.http ?? createHttpDispatcher({}, { proxy: { mode: 'env' } })
+    if (sub === 'schema') return await schemaCommand(call, { workspace: ws, auth: createAuthEngine(), http, plugins: runner, ...(io.signal && { signal: io.signal }) }, !!values.json, io)
+    if (sub === 'export') return await exportCommand(call, { workspace: ws, auth: createAuthEngine(), http, plugins: runner, ...(io.signal && { signal: io.signal }) }, values, io)
     const sanitizer = createSecretSanitizer()
     sanitizer.addWorkspace(ws)
     const result = await runAdapterRequest(
       { id: 'db', adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }), config: call.config },
-      { workspace: ws, auth: createAuthEngine(), http: sanitizer.track(http), plugins: await manager.runner(), ...(io.signal && { signal: io.signal }) }
+      { workspace: ws, auth: createAuthEngine(), http: sanitizer.track(http), plugins: runner, ...(io.signal && { signal: io.signal }) }
     )
     if (!result.ok) {
       io.stderr(`vvpost db: ${sanitizer.text(`[${result.error.code}] ${result.error.message}`)}\n`)
@@ -115,10 +141,75 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
     return 0
   } catch (err) {
     io.stderr(`vvpost db: ${(err as Error).message}\n`)
-    return err instanceof UsageError ? 2 : 1
+    return err instanceof UsageError || err instanceof DatabaseCallError ? 2 : 1
   } finally {
     await manager.shutdown()
   }
+}
+
+/** `vvpost db export`: o resultado inteiro no arquivo (ou na saída padrão), lote a lote, com o progresso no stderr. */
+async function exportCommand(
+  call: DatabaseCall,
+  ctx: AdapterRequestContext,
+  values: { format?: string | undefined; out?: string | undefined; table?: string | undefined; delimiter?: string | undefined; bom?: boolean | undefined },
+  io: Io
+): Promise<number> {
+  const format = values.format as ExportFormat
+  const file = values.out ? resolve(io.cwd, values.out) : undefined
+  const out: Writable = file ? createWriteStream(file) : new Writable({ write: (chunk: Buffer, _enc, done) => (io.stdout(chunk.toString('utf8')), done()) })
+  const closed = new Promise<void>((ok, ko) => {
+    out.once('finish', ok)
+    out.once('error', ko)
+  })
+  let shown = 0
+  const result = await exportQuery(
+    { id: 'db-export', adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }), config: call.config },
+    ctx,
+    {
+      format,
+      out,
+      ...(values.table && { table: values.table }),
+      ...(values.delimiter && { delimiter: values.delimiter }),
+      ...(values.bom && { bom: true }),
+      onProgress: (rows) => {
+        if (file && rows - shown >= 100_000) {
+          shown = rows
+          io.stderr(`[vvpost] ${t('{n} linha exportada', { n: rows, plural: '{n} linhas exportadas' })}\n`)
+        }
+      }
+    }
+  )
+  out.end()
+  await closed
+  if (!result.ok) {
+    io.stderr(`vvpost db: [${result.error.code}] ${result.error.message}\n`)
+    if (file) io.stderr(`${t('{n} linha ficou no arquivo antes do erro', { n: result.rows, plural: '{n} linhas ficaram no arquivo antes do erro' })}\n`)
+    return result.error.code === 'POLICY_DENIED' ? 3 : 1
+  }
+  if (file) {
+    const masked = result.masked.length ? `; ${t('mascaradas: {columns}', { columns: result.masked.join(', ') })}` : ''
+    io.stderr(`${t('{n} linha em {file}', { n: result.rows, file, plural: '{n} linhas em {file}' })}${masked}\n`)
+  }
+  return 0
+}
+
+/** `vvpost db schema`: o schema do banco no Git (database/schema.ts), ou na saída com --json. */
+async function schemaCommand(call: DatabaseCall, ctx: AdapterRequestContext, json: boolean, io: Io): Promise<number> {
+  const result = await introspectDatabase({ adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }) }, ctx)
+  if (!result.ok) {
+    io.stderr(`vvpost db: [${result.error.code}] ${result.error.message}\n`)
+    return result.error.code === 'POLICY_DENIED' ? 3 : 1
+  }
+  if (json) {
+    io.stdout(`${JSON.stringify(result.schema, null, 2)}\n`)
+    return 0
+  }
+  const saved = await writeSchemaSnapshot(ctx.workspace.dir, result.schema)
+  const tables = result.schema.tables.length
+  io.stdout(
+    `${saved.changed ? t('{n} tabela em {file}', { n: tables, file: saved.file, plural: '{n} tabelas em {file}' }) : t('{file} já estava em dia ({n} tabela)', { n: tables, file: saved.file, plural: '{file} já estava em dia ({n} tabelas)' })}\n`
+  )
+  return 0
 }
 
 async function driversCommand(manager: PluginManager, install: string | undefined, stagingDir: string, io: Io): Promise<number> {
@@ -146,23 +237,13 @@ function workspaceDir(io: Io, values: { workspace?: string | undefined; project?
   return projectId ? projectDir(base, projectId) : base
 }
 
-/** O conector, o adapter (pelo endpoint ou pelo esquema da baseUrl), o ambiente e a config da consulta. */
+/** O conector, o adapter, o ambiente e a config da consulta (database-call.ts), com as opções do terminal. */
 function resolveCall(
   ws: LoadedWorkspace,
   target: string,
   sqlArg: string | undefined,
   values: { env?: string | undefined; param?: string[] | undefined; limit?: string | undefined }
-): { adapter: string; connectorId: string; environmentId?: string; config: Record<string, unknown> } {
-  let connectorId = target
-  let endpointId: string | undefined
-  if (!ws.connectors.has(target)) {
-    const dot = target.lastIndexOf('.')
-    if (dot > 0 && ws.connectors.has(target.slice(0, dot))) {
-      connectorId = target.slice(0, dot)
-      endpointId = target.slice(dot + 1)
-    } else throw new UsageError(t('conector "{id}" não existe (há: {list})', { id: target, list: [...ws.connectors.keys()].join(', ') }))
-  }
-  const connector = resolveConnector(connectorId, ws.connectors)
+): DatabaseCall {
   const environmentId = values.env ?? defaultEnvironment(ws)
   const params = Object.fromEntries(
     (values.param ?? []).map((p) => {
@@ -173,38 +254,14 @@ function resolveCall(
   )
   const limit = values.limit === undefined ? undefined : Number(values.limit)
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) throw new UsageError(t('--limit espera um número inteiro positivo'))
-  let adapter: string | undefined
-  let config: Record<string, unknown>
-  if (endpointId) {
-    const endpoint = connector.endpoints.find((e) => e.id === endpointId)
-    if (!endpoint?.plugin) throw new UsageError(t('o conector {connector} não tem a consulta {id}', { connector: connectorId, id: endpointId }))
-    if (sqlArg) throw new UsageError(t('a consulta {id} já tem o SQL: passe só os parâmetros (--param)', { id: endpointId }))
-    adapter = endpoint.plugin.adapter
-    const saved = endpoint.plugin.config ?? {}
-    const savedParams = saved['params'] && typeof saved['params'] === 'object' && !Array.isArray(saved['params']) ? (saved['params'] as Record<string, unknown>) : {}
-    config = { ...saved, params: { ...savedParams, ...params } }
-  } else {
-    if (!sqlArg) throw new UsageError(t('informe o SQL: vvpost db query {connector} "select ..."', { connector: connectorId }))
-    const sql = sqlArg.startsWith('@') ? readFileSync(resolve(sqlArg.slice(1)), 'utf8') : sqlArg
-    adapter = schemeOf(ws, connector.baseUrl, environmentId)
-    config = { sql, ...(Object.keys(params).length && { params }) }
-  }
-  if (!adapter) throw new UsageError(t('a baseUrl do conector {connector} não diz o banco (ex.: postgres://host:5432/banco)', { connector: connectorId }))
-  if (limit !== undefined) config['rowLimit'] = limit
-  return { adapter, connectorId, ...(environmentId && { environmentId }), config }
-}
-
-function schemeOf(ws: LoadedWorkspace, baseUrl: string | undefined, environmentId: string | undefined): string | undefined {
-  if (!baseUrl) return undefined
-  let url = baseUrl
-  try {
-    url = interpolate(baseUrl, environmentScope(ws, environmentId))
-  } catch {
-    // variável sem valor: o esquema pode estar no texto mesmo assim
-  }
-  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(url)?.[1]?.toLowerCase()
-  if (!scheme || scheme === 'http' || scheme === 'https') return undefined
-  return officialDriver(scheme)?.protocol ?? scheme
+  const sql = sqlArg?.startsWith('@') ? readFileSync(resolve(sqlArg.slice(1)), 'utf8') : sqlArg
+  return resolveDatabaseCall(ws, {
+    target,
+    ...(sql !== undefined && { sql }),
+    params,
+    ...(environmentId && { environmentId }),
+    ...(limit !== undefined && { rowLimit: limit })
+  })
 }
 
 function defaultEnvironment(ws: LoadedWorkspace): string | undefined {

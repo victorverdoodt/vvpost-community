@@ -26,6 +26,12 @@ export interface Invocation {
   signal?: AbortSignal
   /** Atende ctx.http.send; `signal` aborta quando a chamada termina, estoura o tempo ou é cancelada. */
   onHttp(request: PluginHttpRequest, signal: AbortSignal): Promise<PluginHttpResult>
+  /**
+   * Com context.stream: cada ctx.emit(data) do plugin. O plugin espera esta promessa (a pressão
+   * volta até ele), e o tempo da chamada vira tempo sem notícia: cada pedaço reinicia o relógio.
+   * Rejeitar cancela a chamada com a mensagem.
+   */
+  onChunk?(data: unknown): Promise<void>
 }
 
 export interface PluginWorkerOptions {
@@ -82,6 +88,8 @@ export class PluginWorker {
   private readonly calls = new Map<number, Pending>()
   /** Chamadas já respondidas (timeout, cancelamento) que o processo ainda não terminou. */
   private readonly zombies = new Map<number, NodeJS.Timeout>()
+  /** Reinicia o relógio de uma chamada com stream (cada pedaço é notícia). */
+  private readonly chunkTimers = new Map<number, () => void>()
   private nextId = 1
   private idleTimer: NodeJS.Timeout | null = null
   private stopping = false
@@ -131,6 +139,7 @@ export class PluginWorker {
       const finish = (outcome: InvokeOutcome) => {
         if (!this.calls.has(id)) return
         this.calls.delete(id)
+        this.chunkTimers.delete(id)
         clearTimeout(timer)
         invocation.signal?.removeEventListener('abort', onAbort)
         controller.abort()
@@ -168,7 +177,12 @@ export class PluginWorker {
         }
       })
       invocation.signal?.addEventListener('abort', onAbort, { once: true })
-      timer = setTimeout(() => stop('TIMEOUT', t('o plugin não respondeu em {timeoutMs} ms', { timeoutMs: invocation.context.timeoutMs })), invocation.context.timeoutMs)
+      const arm = () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => stop('TIMEOUT', t('o plugin não respondeu em {timeoutMs} ms', { timeoutMs: invocation.context.timeoutMs })), invocation.context.timeoutMs)
+      }
+      arm()
+      this.chunkTimers.set(id, arm)
       this.post(child, { type: 'invoke', id, kind: invocation.kind, name: invocation.name, context: invocation.context })
     })
   }
@@ -285,6 +299,26 @@ export class PluginWorker {
           const code = message.error.code ? `[${message.error.code}] ` : ''
           pending.finish({ ok: false, code: 'PLUGIN_ERROR', message: `${code}${message.error.message}`, logs: message.logs, durationMs: 0 })
         }
+        return
+      }
+      case 'chunk': {
+        const pending = this.calls.get(message.id)
+        const ack = (error?: string) => {
+          if (this.child === child) this.post(child, { type: 'chunk-ack', seq: message.seq, ...(error !== undefined && { error }) })
+        }
+        if (!pending || !pending.invocation.onChunk || pending.controller.signal.aborted) return ack(t('chamada cancelada'))
+        this.chunkTimers.get(message.id)?.()
+        pending.invocation.onChunk(message.data).then(
+          () => {
+            this.chunkTimers.get(message.id)?.()
+            ack()
+          },
+          (err: Error) => {
+            ack(err.message)
+            pending.finish({ ok: false, code: 'ABORTED', message: err.message, logs: '', durationMs: 0 })
+            if (this.child === child) this.post(child, { type: 'cancel', id: message.id })
+          }
+        )
         return
       }
       case 'http': {

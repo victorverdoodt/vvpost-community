@@ -125,6 +125,9 @@ count as a legacy connector.
 ```bash
 vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" --env hml -p c=42
 vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
+vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
+vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
+vvpost db schema db.loja --env hml     # tables, columns and keys in databases/db.loja.schema.json
 vvpost db drivers                     # official drivers and which are installed
 vvpost db drivers --install postgres  # download ahead of time (CI)
 ```
@@ -136,8 +139,77 @@ vvpost db drivers --install postgres  # download ahead of time (CI)
 | `--limit <n>` | Fewer rows than the environment's limit. |
 | `--json` | The whole result. |
 | `--no-install` | Fail instead of downloading a missing driver. |
+| `--format <f>` | `export`: csv, tsv, json, jsonl, xlsx, sql or markdown. |
+| `--out <file>` | `export`: the file (default: standard output; xlsx needs a file). |
+| `--table`, `--delimiter`, `--bom` | `export`: the INSERT table, the CSV separator and the UTF-8 BOM. |
 
 Exits 0 on success, 1 when the database refuses, 2 on a usage error and 3 when a write is refused.
+
+## Export the result
+
+The query editor's **Export** button and `vvpost db export` write the whole result to a file, without the grid's
+row limit. VVPost reads the database in batches of 2,000 rows inside a read-only transaction (a Postgres portal)
+and writes each batch before asking for the next, so a result of millions of rows uses the memory of one batch.
+The environment's `timeoutMs` applies to each batch, not to the whole export. Only a query that reads can be
+exported.
+
+| Format | File |
+| --- | --- |
+| CSV | `.csv`, comma; **CSV for Excel** uses a semicolon and a UTF-8 BOM, as Excel in Portuguese opens it |
+| Excel | `.xlsx`, a new sheet every 1,048,575 rows, header row frozen |
+| TSV | `.tsv` |
+| JSON | `.json`, a list of objects |
+| JSON Lines | `.jsonl`, one object per line |
+| SQL INSERT | `.sql`, one `INSERT INTO resultado (...) VALUES (...)` per row (`--table` changes the table) |
+| Markdown | `.md`, a table |
+
+Personal data columns go to the file masked, as in the grid. A database error in the middle stops the export
+and says how many rows were already written. The official driver from before version 1.1.0 doesn't export in
+batches: the app updates it on the first export.
+
+## In the documentation
+
+`{{> query db.loja/pedidosAbertos}}` on a page cites the saved query: the heading `SQL · <name>`, the description,
+the database, whether it reads or writes, the SQL as stored in the file, the parameters with their saved values and
+the `{{VAR}}` variables. In the documentation view, **Try it** next to the heading opens the query in the editor, ready
+to run. The document editor's **Insert** menu and the autocomplete after `{{> query` list the project's queries.
+
+### The schema
+
+**Refresh the schema**, in the query editor, or `vvpost db schema db.loja --env hml` reads the database's tables,
+views, columns (type, null, default, comment) and keys (primary, unique and foreign) and keeps them in
+`databases/db.loja.schema.json`, in Git: a schema change shows up in the diff, and the documentation opens no
+connection. Only the structure goes into the file, never a data row. With no change, the file stays as it is.
+
+| Directive | What it builds |
+| --- | --- |
+| `{{> schema db.loja}}` | The ER diagram (Mermaid) of the whole database, with the foreign keys, and the list of tables. |
+| `{{> schema db.loja/relatorios}}` | The same, only with the tables of one schema. |
+| `{{> schema db.loja/pedidos}}` | The table (or `relatorios.vendas`, with the schema): the columns, the keys and the diagram with the tables linked to it. |
+
+In the diagram, a nullable foreign key shows as optional (`|o--o{`).
+
+The saved schema also becomes citable facts: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` and
+`` `column:pedidos.status` `` on a page are checked against it, and `{{> facts column pedidos.}}` lists the columns.
+The lint crosses code and database: `db-table-missing` when the code model maps a table the database doesn't have,
+and `db-table-unmapped` (info) when the database has a table with no entity in the code.
+
+## From the agent (MCP)
+
+`query_database` runs a saved query (`queryId`, or `connectorId: "db.loja.pedidosAbertos"`) or a single SQL
+statement against the connector's database, with the password from the vault and through the same rules as the
+app. The agent never sees the password, and a secret in `sql` or `params` is refused.
+
+- **Reads by default.** Columns and rows come back as lists (`columns: ["id:int4", ...]`, `rows: [[1, ...]]`), with
+  personal data masked and `truncated` when the limit cut the result.
+- **A write needs a plan.** `plan: true` returns the compiled SQL, the parameters and a `confirmWrite`. Only the
+  same call with that token writes, and only in an environment with `database.allowWrite`. Changing the SQL, a
+  parameter or the environment needs a new plan.
+- **Production only plans.** In a protected environment the agent can plan, never run.
+- **Official drivers only.** The agent uses the drivers in this page, downloaded and checked by SHA-256 when
+  missing; a third-party plugin never receives its query.
+- `get_api_catalog` shows a database connector with `database` and its saved queries one line each
+  (`id: SQL (:params)`). Each query the agent runs goes to the app's History, marked as the agent's.
 
 ## Drivers on demand
 

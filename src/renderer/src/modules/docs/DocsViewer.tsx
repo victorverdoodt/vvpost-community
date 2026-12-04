@@ -229,8 +229,14 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
 function ComposedDocument({ source, doc }: { source: string; doc: ApiDocument }) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    // O título que o documento dá a cada um: o do endpoint, ou o da consulta de banco ({{> query}}).
     const endpoints = new Map<string, { c: DocConnector; e: DocEndpoint }>(
-      doc.connectors.flatMap((c) => c.endpoints.map((e) => [`${e.method} ${e.path} · ${e.name}`, { c, e }] as const))
+      doc.connectors.flatMap((c) =>
+        c.endpoints.flatMap((e) => [
+          [`${e.method} ${e.path} · ${e.name}`, { c, e }] as const,
+          ...(e.database ? [[`SQL · ${e.name}`, { c, e }] as const] : [])
+        ])
+      )
     )
     for (const h of root.current?.querySelectorAll<HTMLElement>('h2, h3, h4, h5, h6') ?? []) {
       const text = (h.textContent ?? '').replace(/^\d+(\.\d+)*\.?\s+/, '').trim()
@@ -240,7 +246,7 @@ function ComposedDocument({ source, doc }: { source: string; doc: ApiDocument })
       button.type = 'button'
       button.className = 'doc-test-button'
       button.textContent = t('Testar')
-      button.setAttribute('aria-label', t('Testar {name} no Quick Request', { name: hit.e.name }))
+      button.setAttribute('aria-label', hit.e.database ? t('Testar a consulta {name}', { name: hit.e.name }) : t('Testar {name} no Quick Request', { name: hit.e.name }))
       button.dataset['connector'] = hit.c.id
       button.dataset['endpoint'] = hit.e.id
       h.append(' ', button)
@@ -633,8 +639,8 @@ function EndpointDocView(props: {
         <Button
           size="sm"
           icon={<Play size={13} aria-hidden />}
-          title={t('Abrir no Quick Request, com a herança do conector')}
-          aria-label={t('Testar {name} no Quick Request', { name: e.name })}
+          title={e.database ? t('Abrir no editor de consultas') : t('Abrir no Quick Request, com a herança do conector')}
+          aria-label={e.database ? t('Testar a consulta {name}', { name: e.name }) : t('Testar {name} no Quick Request', { name: e.name })}
           onClick={() => testEndpoint(c.id, e)}
         >
           {t('Testar')}

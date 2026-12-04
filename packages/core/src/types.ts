@@ -82,6 +82,29 @@ export interface PluginRequestInput {
   timeoutMs?: number
 }
 
+/** Exportar o resultado de uma consulta (editor de consultas): o app pergunta onde salvar e grava aos poucos. */
+export interface DatabaseExportInput {
+  /** Gerado pelo renderer: o progresso chega com ele, e `cancelRequest(id)` para. */
+  id: string
+  adapter: string
+  connectorId: string
+  environmentId?: string
+  config: Record<string, unknown>
+  format: 'csv' | 'tsv' | 'json' | 'jsonl' | 'xlsx' | 'sql' | 'markdown'
+  /** Nome sugerido do arquivo, sem a extensão. */
+  name?: string
+  table?: string
+  delimiter?: string
+  bom?: boolean
+}
+
+export interface DatabaseExportResult {
+  file: string
+  rows: number
+  masked: string[]
+  durationMs: number
+}
+
 export interface HttpTimings {
   /** Do disparo até os cabeçalhos da resposta chegarem (time to first byte). */
   ttfbMs: number

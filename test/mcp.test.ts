@@ -441,6 +441,7 @@ describe('protocolo MCP', () => {
       'generate_data',
       'lint_project',
       'get_brand',
+      'query_database',
       'list_webhook_events',
       'get_webhook_event'
     ])
@@ -1145,7 +1146,7 @@ describe('execuções do agente no app: Histórico, Flow Studio e Testes', () =>
     const list = (await rpc('tools/list', undefined, agent)).result as { tools: { name: string; annotations?: Record<string, boolean> }[] }
     const executes = list.tools.filter((t) => t.annotations?.['openWorldHint'] && t.annotations['destructiveHint'] && !t.annotations['idempotentHint']).map((t) => t.name)
     // As que mostram execução: cobertas pelos testes acima.
-    expect(executes.sort()).toEqual(['execute_dry_run', 'execute_flow'])
+    expect(executes.sort()).toEqual(['execute_dry_run', 'execute_flow', 'query_database'])
     expect(new Set(runs().map((r) => r.type))).toEqual(new Set(['flowStart', 'flowNode', 'flowEnd', 'scenariosStart', 'scenarios', 'request']))
   })
 })

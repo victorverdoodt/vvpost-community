@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Database, Download, Loader2, Play, Save, ShieldAlert, Square } from 'lucide-react'
+import { Database, Download, FileDown, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
 import type { Endpoint } from '@vvpost/schemas'
 import { checkSql, compileSqlTemplates, type CompiledSql, type SqlCheck } from '@vvpost/core/database/sql'
-import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, usePromptDialog, useToast } from '../../../design-system'
+import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
 import { ResultGrid, type GridField } from '../../../design-system/tables/ResultGrid'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
 import { databaseConnectors, databaseEngine, paramText, paramValue, queryId } from '../databases'
@@ -23,6 +23,20 @@ interface QueryData {
 type Outcome = { ok: true; data: QueryData; ms: number } | { ok: false; code: string; message: string; ms: number }
 
 const selectClass = `max-w-56 ${controlClass}`
+
+type ExportFormat = Parameters<typeof window.vvpost.exportDatabaseQuery>[0]['format']
+
+/** Os formatos do menu Exportar; o CSV para Excel vai com ponto e vírgula e BOM, como o Excel em português abre. */
+const exportChoices = (): { id: string; label: string; hint: string; format: ExportFormat; extra?: { delimiter?: string; bom?: boolean } }[] => [
+  { id: 'csv', label: 'CSV', hint: '.csv', format: 'csv' },
+  { id: 'csv-excel', label: t('CSV para o Excel (;)'), hint: '.csv', format: 'csv', extra: { delimiter: ';', bom: true } },
+  { id: 'xlsx', label: t('Excel'), hint: '.xlsx', format: 'xlsx' },
+  { id: 'tsv', label: 'TSV', hint: '.tsv', format: 'tsv' },
+  { id: 'json', label: 'JSON', hint: '.json', format: 'json' },
+  { id: 'jsonl', label: t('JSON Lines'), hint: '.jsonl', format: 'jsonl' },
+  { id: 'sql', label: t('INSERT do SQL'), hint: '.sql', format: 'sql' },
+  { id: 'markdown', label: t('Tabela Markdown'), hint: '.md', format: 'markdown' }
+]
 
 /** A compilação dos {{VAR}} em parâmetros (a mesma do motor), ou o motivo de não compilar. */
 function compile(sql: string): CompiledSql | { error: string } {
@@ -65,7 +79,15 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
   const [running, setRunning] = useState<string | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [installing, setInstalling] = useState(false)
+  const [exporting, setExporting] = useState<{ id: string; rows: number } | null>(null)
+  const exportMenu = useContextMenu()
   const root = useRef<HTMLDivElement>(null)
+
+  useEffect(
+    () =>
+      window.vvpost.onDatabaseExportProgress((p) => setExporting((cur) => (cur && cur.id === p.id ? { id: p.id, rows: p.rows } : cur))),
+    []
+  )
 
   // A consulta salva abre com o SQL e os parâmetros do arquivo (uma vez: depois vale o que se digitou).
   useEffect(() => {
@@ -127,6 +149,53 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
       setOutcome({ ok: false, code: 'PLUGIN_ERROR', message: (err as Error).message, ms: performance.now() - started })
     } finally {
       setRunning(null)
+    }
+  }
+
+  /** Grava o resultado inteiro num arquivo, lido do banco aos poucos (sem o limite de linhas da grade). */
+  const exportAs = async (format: ExportFormat, extra: { delimiter?: string; bom?: boolean } = {}) => {
+    if (!db || !engine || exporting || !sql.trim()) return
+    if (check?.kind === 'write') return notify(t('Exportar vale só para consulta que lê ({reason} escreve).', { reason: (check.reason ?? check.verb).toUpperCase() }), 'danger')
+    const id = crypto.randomUUID()
+    setExporting({ id, rows: 0 })
+    try {
+      const values = Object.fromEntries(names.map((n) => [n, paramValue(params[n] ?? '')]))
+      const r = await window.vvpost.exportDatabaseQuery({
+        id,
+        adapter: engine,
+        connectorId: db.id,
+        ...(env && { environmentId: env.id }),
+        config: { sql, ...(names.length && { params: values }) },
+        format,
+        name: endpoint?.name ?? db.name,
+        ...extra
+      })
+      if (!r.ok) return notify(r.message, 'danger')
+      if (!r.value) return
+      const masked = r.value.masked.length ? ` ${t('Mascaradas: {columns}.', { columns: r.value.masked.join(', ') })}` : ''
+      notify(`${t('{n} linha exportada para {file}.', { n: r.value.rows, file: r.value.file, plural: '{n} linhas exportadas para {file}.' })}${masked}`, 'success')
+    } finally {
+      setExporting(null)
+    }
+  }
+
+  const exportEntries = () =>
+    exportChoices().map((c) => ({ id: `export-${c.id}`, label: c.label, hint: c.hint, run: () => void exportAs(c.format, c.extra) }))
+
+  const [readingSchema, setReadingSchema] = useState(false)
+  /** Guarda as tabelas, colunas e chaves do banco no Git, para o {{> schema}} da documentação. */
+  const refreshSchema = async () => {
+    if (!db || !engine || readingSchema) return
+    setReadingSchema(true)
+    try {
+      const r = await window.vvpost.refreshDatabaseSchema({ adapter: engine, connectorId: db.id, ...(env && { environmentId: env.id }) })
+      if (!r.ok) return notify(r.message, 'danger')
+      const where = r.value.changed
+        ? t('{n} tabela em {file}.', { n: r.value.tables, file: r.value.file, plural: '{n} tabelas em {file}.' })
+        : t('{file} já estava em dia.', { file: r.value.file })
+      notify(`${where} ${t('Cite na documentação com {directive}.', { directive: `{{> schema ${db.id}}}` })}`, 'success')
+    } finally {
+      setReadingSchema(false)
     }
   }
 
@@ -261,6 +330,34 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
         <Button size="sm" icon={<Save size={14} aria-hidden />} disabled={!db || !sql.trim() || (!!endpoint && !dirty)} onClick={() => void save()} title="Ctrl+S">
           {endpoint ? t('Salvar') : t('Salvar como…')}
         </Button>
+        {exporting ? (
+          <Button size="sm" icon={<Square size={14} aria-hidden />} onClick={() => void window.vvpost.cancelRequest(exporting.id)}>
+            {t('Parar a exportação ({n})', { n: exporting.rows })}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            icon={<FileDown size={14} aria-hidden />}
+            disabled={!db || !sql.trim() || check?.kind === 'write'}
+            aria-haspopup="menu"
+            title={t('O resultado inteiro num arquivo, sem o limite de linhas da grade')}
+            onClick={(e) => exportMenu.open(e.currentTarget, t('Exportar'), exportEntries())}
+          >
+            {t('Exportar')}
+          </Button>
+        )}
+        {exportMenu.menu}
+        {db && (
+          <Button
+            size="sm"
+            icon={<TableProperties size={14} aria-hidden />}
+            disabled={readingSchema}
+            title={t('Lê as tabelas, colunas e chaves do banco e guarda no projeto, para citar na documentação')}
+            onClick={() => void refreshSchema()}
+          >
+            {readingSchema ? t('Lendo o schema…') : t('Atualizar o schema')}
+          </Button>
+        )}
         {db && (
           <Button size="sm" onClick={() => openDoc({ kind: 'connector', connectorId: db.id })}>
             {t('Conexão')}

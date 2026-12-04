@@ -1,4 +1,5 @@
 import type { DocEndpoint } from '@shared/ipc'
+import { openDoc } from '../../app/workspace/docs'
 import { navigate } from '../../lib/navigate'
 import { openInQuickRequest } from '../../lib/open-request'
 
@@ -8,8 +9,10 @@ const ENDPOINT_ORIGIN = '(endpoint)'
 /**
  * "Testar" da documentação: o endpoint abre numa aba do Quick Request com a herança do conector
  * (só os headers do próprio endpoint vão na aba; os herdados entram no envio, como no Catálogo).
+ * A consulta salva de um banco abre no editor de consultas, pronta para rodar.
  */
-export function testEndpoint(connectorId: string, e: Pick<DocEndpoint, 'id' | 'method' | 'path' | 'headers' | 'body'>): void {
+export function testEndpoint(connectorId: string, e: Pick<DocEndpoint, 'id' | 'method' | 'path' | 'headers' | 'body' | 'database'>): void {
+  if (e.database) return openDoc({ kind: 'query', connectorId, endpointId: e.id })
   openInQuickRequest(
     {
       method: e.method,

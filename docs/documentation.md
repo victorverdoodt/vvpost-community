@@ -44,6 +44,8 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> connector <id>}}` | A connector with its endpoints. |
 | `{{> endpoint <connector>/<endpoint>}}` | An endpoint. |
 | `{{> request <connector>/<endpoint>/<scenario>}}` | A request (scenario). |
+| `{{> schema <database>[/<table>]}}` | A database schema kept in `databases/<database>.schema.json`: the ER diagram (Mermaid) of the whole database or of one schema, or a table with its columns and the tables linked to it (see [Databases](databases.md#the-schema)). |
+| `{{> query <database>/<query>}}` | A saved database query: the SQL as stored in the file, the parameters with their saved values, the `{{VAR}}` variables and whether it reads or writes. In the documentation view, **Try it** next to it opens the query in the editor (see [Databases](databases.md)). |
 | `{{> include <file.md>#<section>}}` | Another Markdown file in the workspace, whole or one section (by heading or `{#id}`). Includes nest up to 8 levels; cycles are errors. |
 | `{{> cell <file.md>#<section> <key> [column]}}` | The text of a table row by its key, mid-line and inside another table (see [Referencing a cell](#referencing-a-cell)). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
@@ -109,7 +111,9 @@ stable name:
 
 | Kind | What it is | Where it comes from |
 | --- | --- | --- |
-| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails and `CREATE TABLE` |
+| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails and `CREATE TABLE`; and the real database's, from the schema saved in `databases/` ([Databases](databases.md#the-schema)) |
+| `view` | Database view | The schema saved in `databases/` (outside the `public` schema, with the schema: `relatorios.vendas`) |
+| `column` | Database column, `<table>.<column>`, with its type | The schema saved in `databases/` |
 | `migration` | Migration, with the tables it creates | Files in migrations folders (EF Core, Alembic, Knex, Rails, Flyway) |
 | `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
 | `queue` | Queue or topic, with its consumer | .NET consumer with the queue name, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
@@ -346,6 +350,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
 | `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
+| `db-table-missing` | warning | A table the code model maps that no schema saved in `databases/` has: the migration is missing in the database, or the saved schema is old. |
+| `db-table-unmapped` | info | A database table (from the saved schema) with no entity in the code; the migration tools' own tables are left out. Only when the code has tables. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |

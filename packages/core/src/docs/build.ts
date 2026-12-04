@@ -3,6 +3,7 @@ import type { Connector, ConnectorAuth, Endpoint, Flow, Scenario } from '@vvpost
 import { buildRegistry } from '../connectors/registry'
 import { resolveConnector, type ResolvedConnector } from '../connectors/resolve'
 import type { LoadedWorkspace } from '../connectors/workspace'
+import { officialDriver } from '../database/drivers'
 import { createSecretSanitizer } from '../sanitizer'
 import { isSensitiveName } from '../secrets'
 import type { FlowCatalog, RegistryConnector, RegistryEndpoint } from '../types'
@@ -317,6 +318,7 @@ function describeEndpoint(
     ...(e.successor && { successor: e.successor }),
     ...(e.description !== undefined && { description: e.description }),
     ...(e.docs !== undefined && { docs: e.docs }),
+    ...(raw.plugin && officialDriver(raw.plugin.adapter) && { database: raw.plugin.adapter }),
     pathParams: [...e.path.matchAll(/(?<!\{)\{([A-Za-z0-9_.-]+)\}(?!\})/g)].map((m) => m[1]!),
     headers: [...headers.values()],
     query: e.query,

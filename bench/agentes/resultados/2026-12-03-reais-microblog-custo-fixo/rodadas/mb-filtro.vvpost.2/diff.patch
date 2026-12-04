@@ -1,0 +1,317 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..1f364dc 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,4 +1,4 @@
+-from flask import Blueprint, abort
++from flask import Blueprint, abort, request
+ from apifairy import authenticate, body, response, other_responses
+ 
+ from api import db
+@@ -6,7 +6,7 @@ from api.models import User, Post
+ from api.schemas import PostSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+-from api.schemas import DateTimePaginationSchema
++from api.schemas import DateTimePaginationSchema, PostSearchPaginationSchema
+ 
+ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+@@ -14,6 +14,13 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def search(select):
++    q = request.args.get('q')
++    if q is not None:
++        select = select.where(Post.text.icontains(q, autoescape=True))
++    return select
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -40,22 +47,22 @@ def get(id):
+ @authenticate(token_auth)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+-                    pagination_schema=DateTimePaginationSchema)
++                    pagination_schema=PostSearchPaginationSchema)
+ def all():
+     """Retrieve all posts"""
+-    return Post.select()
++    return search(Post.select())
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+ @authenticate(token_auth)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+-                    pagination_schema=DateTimePaginationSchema)
++                    pagination_schema=PostSearchPaginationSchema)
+ @other_responses({404: 'User not found'})
+ def user_all(id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return search(user.posts.select())
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..8502baa 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,12 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostSearchPaginationSchema(DateTimePaginationSchema):
++    q = ma.String(load_only=True, metadata={
++        'description': 'Return only posts whose text contains this string '
++                       '(case insensitive)'})
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/tests/test_search.py b/tests/test_search.py
+new file mode 100644
+index 0000000..bb251de
+--- /dev/null
++++ b/tests/test_search.py
+@@ -0,0 +1,52 @@
++from datetime import timedelta
++from api.app import db
++from api.dates import naive_utcnow
++from api.models import User, Post
++from tests.base_test_case import BaseTestCase
++
++
++class SearchTests(BaseTestCase):
++    def setUp(self):
++        super().setUp()
++        user = db.session.get(User, 1)
++        tm = naive_utcnow()
++        for i in range(105):
++            tm -= timedelta(minutes=1)
++            db.session.add(Post(text=f'Post {i + 1}', author=user,
++                                timestamp=tm))
++        db.session.commit()
++
++    def test_search(self):
++        rv = self.client.get('/api/posts?q=post 10')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 7  # 10, 100-105
++        assert {p['text'] for p in rv.json['data']} == {
++            'Post 10', *(f'Post {i}' for i in range(100, 106))}
++
++    def test_search_case_insensitive_and_paginated(self):
++        rv = self.client.get('/api/posts?q=POST 10&limit=3&offset=3')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 7
++        assert rv.json['pagination']['count'] == 3
++
++    def test_search_no_match(self):
++        rv = self.client.get('/api/posts?q=nomatch')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 0
++        assert rv.json['data'] == []
++
++    def test_search_wildcards_are_literal(self):
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 0
++
++    def test_search_user_posts(self):
++        rv = self.client.get('/api/users/1/posts?q=post 99')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 1
++        assert rv.json['data'][0]['text'] == 'Post 99'
++
++    def test_without_q(self):
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 105
++        rv = self.client.get('/api/users/1/posts')
++        assert rv.json['pagination']['total'] == 105
+diff --git a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+index 55521fa..55e9c7e 100644
+--- a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+@@ -31,6 +31,13 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -64,7 +71,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/posts",
+-    "hash": "68165a103807937e",
++    "hash": "3b74e108848a7a0e",
+     "operationId": "posts_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+index d639175..265c828 100644
+--- a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+@@ -31,6 +31,13 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -69,7 +76,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/users/{id}/posts",
+-    "hash": "d5b53f20c7630cfb",
++    "hash": "3902c412cab4e266",
+     "operationId": "posts_user_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..0432e49 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -249,6 +249,16 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -807,6 +817,16 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -1286,7 +1306,7 @@
+           }
+         }
+       },
+-      "DateTimePagination": {
++      "PostSearchPagination": {
+         "type": "object",
+         "properties": {
+           "limit": {
+@@ -1307,6 +1327,11 @@
+           "total": {
+             "type": "integer",
+             "readOnly": true
++          },
++          "q": {
++            "type": "string",
++            "writeOnly": true,
++            "description": "Return only posts whose text contains this string (case insensitive)"
+           }
+         }
+       },
+@@ -1348,7 +1373,7 @@
+         "type": "object",
+         "properties": {
+           "pagination": {
+-            "$ref": "#/components/schemas/DateTimePagination"
++            "$ref": "#/components/schemas/PostSearchPagination"
+           },
+           "data": {
+             "type": "array",
+diff --git a/vvpost/schemas/PaginatedPost.schema.json b/vvpost/schemas/PaginatedPost.schema.json
+index 70cf05c..711c24a 100644
+--- a/vvpost/schemas/PaginatedPost.schema.json
++++ b/vvpost/schemas/PaginatedPost.schema.json
+@@ -2,7 +2,7 @@
+   "type": "object",
+   "properties": {
+     "pagination": {
+-      "$ref": "schema:DateTimePagination"
++      "$ref": "schema:PostSearchPagination"
+     },
+     "data": {
+       "type": "array",
+@@ -13,6 +13,6 @@
+   },
+   "x-vvpost": {
+     "source": "openapi/microblog.json",
+-    "hash": "704d2f4e1162a7bc"
++    "hash": "2bbf9b98fd55a623"
+   }
+ }
+diff --git a/vvpost/schemas/PostSearchPagination.schema.json b/vvpost/schemas/PostSearchPagination.schema.json
+new file mode 100644
+index 0000000..0bca17d
+--- /dev/null
++++ b/vvpost/schemas/PostSearchPagination.schema.json
+@@ -0,0 +1,33 @@
++{
++  "type": "object",
++  "properties": {
++    "limit": {
++      "type": "integer"
++    },
++    "offset": {
++      "type": "integer"
++    },
++    "after": {
++      "type": "string",
++      "format": "date-time",
++      "writeOnly": true
++    },
++    "count": {
++      "type": "integer",
++      "readOnly": true
++    },
++    "total": {
++      "type": "integer",
++      "readOnly": true
++    },
++    "q": {
++      "type": "string",
++      "writeOnly": true,
++      "description": "Return only posts whose text contains this string (case insensitive)"
++    }
++  },
++  "x-vvpost": {
++    "source": "openapi/microblog.json",
++    "hash": "0162b07397e258a3"
++  }
++}

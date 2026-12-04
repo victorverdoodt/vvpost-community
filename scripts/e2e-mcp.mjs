@@ -157,7 +157,7 @@ async function conversation(request, label) {
   assert.deepEqual(
     tools.result.tools.map((t) => t.name),
     ['list_projects', 'create_project', 'get_api_catalog', 'execute_dry_run', 'execute_flow', 'validate_body', 'install_agent_rules', 'check_readiness', 'get_schema', 'get_source', 'edit_project', 'import_postman', 'export_project', 'import_bundle', 'import_openapi',
-    'sync_openapi', 'sync_code', 'import_collection', 'generate_docs', 'get_docs_project', 'save_docs_project', 'write_docs_page', 'fix_diagrams', 'save_docs_template', 'find_references', 'replace_references', 'export_docs', 'generate_data', 'lint_project', 'get_brand', 'list_webhook_events', 'get_webhook_event'],
+    'sync_openapi', 'sync_code', 'import_collection', 'generate_docs', 'get_docs_project', 'save_docs_project', 'write_docs_page', 'fix_diagrams', 'save_docs_template', 'find_references', 'replace_references', 'export_docs', 'generate_data', 'lint_project', 'get_brand', 'query_database', 'list_webhook_events', 'get_webhook_event'],
     label
   )
   const catalog = await request('tools/call', { name: 'get_api_catalog', arguments: { connectorId: 'billing' } })

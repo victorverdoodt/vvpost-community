@@ -1,0 +1,200 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..700e638 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,9 +1,9 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, body, response, other_responses, arguments
+ 
+ from api import db
+ from api.models import User, Post
+-from api.schemas import PostSchema
++from api.schemas import PostSchema, PostSearchSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+ from api.schemas import DateTimePaginationSchema
+@@ -14,6 +14,15 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def filter_by_text(query, search):
++    q = search.get('q')
++    if q:
++        escaped = q.replace('\\', '\\\\').replace('%', '\\%') \
++            .replace('_', '\\_')
++        query = query.where(Post.text.ilike(f'%{escaped}%', escape='\\'))
++    return query
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -38,24 +47,26 @@ def get(id):
+ 
+ @posts.route('/posts', methods=['GET'])
+ @authenticate(token_auth)
++@arguments(PostSearchSchema)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
++def all(search):
+     """Retrieve all posts"""
+-    return Post.select()
++    return filter_by_text(Post.select(), search)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+ @authenticate(token_auth)
++@arguments(PostSearchSchema)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
++def user_all(search, id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..e64c502 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -11,6 +11,10 @@ class EmptySchema(ma.Schema):
+     pass
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String()
++
++
+ class DateTimePaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..dca10e0 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -32,6 +32,31 @@ class PostTests(BaseTestCase):
+         rv = self.client.get('/api/users/2/posts')
+         assert rv.status_code == 404
+ 
++    def test_search_posts(self):
++        for text in ['Hello World', 'hello there', 'Other 100% _x']:
++            rv = self.client.post('/api/posts', json={'text': text})
++            assert rv.status_code == 201
++
++        for url in ['/api/posts', '/api/users/1/posts']:
++            rv = self.client.get(url + '?q=HELLO')
++            assert rv.status_code == 200
++            assert rv.json['pagination']['total'] == 2
++            assert len(rv.json['data']) == 2
++
++            rv = self.client.get(url + '?q=hello&limit=1')
++            assert rv.json['pagination']['total'] == 2
++            assert len(rv.json['data']) == 1
++
++            rv = self.client.get(url + '?q=100%25')
++            assert rv.json['pagination']['total'] == 1
++            rv = self.client.get(url + '?q=%25')
++            assert rv.json['pagination']['total'] == 1
++            rv = self.client.get(url + '?q=_x')
++            assert rv.json['pagination']['total'] == 1
++
++            rv = self.client.get(url)
++            assert rv.json['pagination']['total'] == 3
++
+     def test_edit_post(self):
+         rv = self.client.post('/api/posts', json={
+             'text': 'This is a test post',
+diff --git a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+index 55521fa..52cf7ba 100644
+--- a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+@@ -31,6 +31,12 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -64,7 +70,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/posts",
+-    "hash": "68165a103807937e",
++    "hash": "104c28b11d8fa3ca",
+     "operationId": "posts_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+index d639175..eae1bd0 100644
+--- a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+@@ -31,6 +31,12 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -69,7 +75,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/users/{id}/posts",
+-    "hash": "d5b53f20c7630cfb",
++    "hash": "01778b70eb1070f1",
+     "operationId": "posts_user_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..a407955 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -249,6 +249,14 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -807,6 +815,14 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
+           }
+         ],
+         "tags": [

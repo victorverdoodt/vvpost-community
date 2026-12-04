@@ -56,6 +56,8 @@ import {
   type HttpSettings,
   type CookieEntry,
   type PluginRequestInput,
+  type DatabaseExportInput,
+  type DatabaseExportResult,
   type HttpResult,
   type McpServerState,
   type ConnectRepoResult,
@@ -449,6 +451,100 @@ export async function sendPluginRequest(input: PluginRequestInput): Promise<Http
   } finally {
     authPhase.delete(input.id)
   }
+}
+
+/**
+ * Exportação do editor de consultas: pergunta onde salvar e grava o resultado inteiro, lote a lote
+ * (database/export-query.ts). O driver oficial antigo sobe para a versão que exporta aos poucos.
+ */
+export async function exportDatabaseQuery(
+  win: BrowserWindow | null,
+  input: DatabaseExportInput,
+  onProgress: (progress: { id: string; rows: number }) => void
+): Promise<WorkspaceResult<DatabaseExportResult | null>> {
+  return attempt(async () => {
+    const [{ EXPORT_EXTENSIONS, isExportFormat }, { exportQuery }, { driverRunner }] = await Promise.all([
+      import('@vvpost/core/database/export'),
+      import('@vvpost/core/database/export-query'),
+      import('./database-call')
+    ])
+    if (!isExportFormat(input.format)) throw new Error(t('formato de exportação desconhecido: {format}', { format: String(input.format) }))
+    const ext = EXPORT_EXTENSIONS[input.format]
+    const base = (input.name || 'resultado').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'resultado'
+    const options: SaveDialogOptions = {
+      title: t('Exportar o resultado'),
+      buttonLabel: t('Exportar'),
+      defaultPath: join(app.getPath('documents'), `${base}.${ext}`),
+      filters: [{ name: input.format.toUpperCase(), extensions: [ext] }]
+    }
+    const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+    if (picked.canceled || !picked.filePath) return null
+    const file = picked.filePath
+    const controller = new AbortController()
+    authPhase.set(input.id, controller)
+    try {
+      const [tt, mod, plugins] = await Promise.all([getTraced(), getConnectors(), getPlugins()])
+      const ws = await loadCatalog()
+      const runner = await driverRunner(plugins, String(input.adapter), {
+        stagingDir: join(app.getPath('temp'), 'vvpost-drivers'),
+        requireLatest: true,
+        signal: controller.signal
+      })
+      const people = await peopleView()
+      const { createWriteStream } = await import('node:fs')
+      const out = createWriteStream(file)
+      const closed = new Promise<void>((ok, ko) => {
+        out.once('finish', ok)
+        out.once('error', ko)
+      })
+      let last = 0
+      const result = await exportQuery(
+        { id: String(input.id), adapter: String(input.adapter), connectorId: String(input.connectorId), ...(input.environmentId && { environmentId: input.environmentId }), config: input.config },
+        { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: runner, signal: controller.signal },
+        {
+          format: input.format,
+          out,
+          ...(input.table && { table: input.table }),
+          ...(input.delimiter && { delimiter: input.delimiter }),
+          ...(input.bom && { bom: true }),
+          // Com a máscara para pessoas (política Enterprise), o arquivo sai como a grade mostra.
+          ...(people && { transform: (rows: unknown[][]) => people.sanitize(rows) }),
+          onProgress: (rows) => {
+            // No máximo umas dez notícias por segundo para a tela.
+            if (Date.now() - last < 100) return
+            last = Date.now()
+            onProgress({ id: input.id, rows })
+          }
+        }
+      )
+      out.end()
+      await closed
+      tt.recorder.take(input.id)
+      if (!result.ok) throw new Error(`[${result.error.code}] ${result.error.message}${result.rows ? ` (${t('{n} linha ficou no arquivo', { n: result.rows, plural: '{n} linhas ficaram no arquivo' })})` : ''}`)
+      onProgress({ id: input.id, rows: result.rows })
+      return { file, rows: result.rows, masked: result.masked, durationMs: result.durationMs }
+    } finally {
+      authPhase.delete(input.id)
+    }
+  })
+}
+
+/** "Atualizar o schema" do editor de consultas: o schema do banco no Git (database/schema.ts). */
+export async function refreshDatabaseSchema(input: { adapter: string; connectorId: string; environmentId?: string }): Promise<WorkspaceResult<{ file: string; tables: number; changed: boolean }>> {
+  return attempt(async () => {
+    const [{ introspectDatabase, writeSchemaSnapshot }, { driverRunner }] = await Promise.all([import('@vvpost/core/database/schema'), import('./database-call')])
+    const [tt, mod, plugins] = await Promise.all([getTraced(), getConnectors(), getPlugins()])
+    const ws = await loadCatalog()
+    const runner = await driverRunner(plugins, String(input.adapter), { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), requireLatest: true })
+    const result = await introspectDatabase(
+      { adapter: String(input.adapter), connectorId: String(input.connectorId), ...(input.environmentId && { environmentId: String(input.environmentId) }) },
+      { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: runner }
+    )
+    tt.recorder.take('schema')
+    if (!result.ok) throw new Error(`[${result.error.code}] ${result.error.message}`)
+    const saved = await writeSchemaSnapshot(ws.dir, result.schema)
+    return { ...saved, tables: result.schema.tables.length }
+  })
 }
 
 export async function cancelRequest(id: string): Promise<void> {
@@ -2781,6 +2877,8 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         save: async (run, opts) => (await getHistory()).addRun(run, opts),
         baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
       },
+      // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
+      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers')).runner(adapter, signal) },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })

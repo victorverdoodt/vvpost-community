@@ -25,6 +25,8 @@ import type {
   HttpMethod,
   HttpRequestInput,
   PluginRequestInput,
+  DatabaseExportInput,
+  DatabaseExportResult,
   HttpResponseData,
   HttpResult,
   HttpTimings,
@@ -89,6 +91,8 @@ export type {
   HttpMethod,
   HttpRequestInput,
   PluginRequestInput,
+  DatabaseExportInput,
+  DatabaseExportResult,
   HttpResponseData,
   HttpResult,
   RequestPayload,
@@ -261,6 +265,9 @@ export const IpcChannel = {
   PluginsUntrustKey: 'plugins:untrust-key',
   PluginsSendRequest: 'plugins:send-request',
   DatabaseInstallDriver: 'database:install-driver',
+  DatabaseExport: 'database:export',
+  DatabaseExportProgress: 'database:export-progress',
+  DatabaseSchema: 'database:schema',
   McpServerGet: 'mcp-server:get',
   McpServerSet: 'mcp-server:set',
   McpConnectRepo: 'mcp-server:connect-repo',
@@ -1757,6 +1764,18 @@ export interface VvpostApi {
    * (docs/databases.md). `installed: false` quando a versão já estava instalada.
    */
   installDatabaseDriver(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean }>>
+  /**
+   * Pergunta onde salvar e grava o resultado inteiro da consulta, lido do banco aos poucos (sem o limite
+   * de linhas; só consulta que lê). null: a pessoa cancelou a escolha do arquivo. Para com cancelRequest(id).
+   */
+  exportDatabaseQuery(input: DatabaseExportInput): Promise<WorkspaceResult<DatabaseExportResult | null>>
+  /**
+   * Lê as tabelas, colunas e chaves do banco do conector e guarda em databases/<conector>.schema.json,
+   * para o {{> schema}} da documentação. changed: false quando o schema não mudou (o arquivo fica igual).
+   */
+  refreshDatabaseSchema(input: { adapter: string; connectorId: string; environmentId?: string }): Promise<WorkspaceResult<{ file: string; tables: number; changed: boolean }>>
+  /** As linhas já gravadas de cada exportação em andamento. */
+  onDatabaseExportProgress(listener: (progress: { id: string; rows: number }) => void): () => void
   /** Abre um WebSocket, SSE ou Socket.IO com o conector e o ambiente; estados e mensagens chegam por onRealtimeEvents. */
   openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<null>>
   /** Envia uma mensagem (WebSocket) ou um evento (Socket.IO) pela conexão aberta. */

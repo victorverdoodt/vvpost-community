@@ -1,11 +1,12 @@
 import type { CatalogConnector } from '@shared/ipc'
 import type { ContextMenuEntries } from '../../design-system'
 import { t } from '../../i18n'
+import { databaseEngine, isQueryEndpoint } from '../../app/workspace/databases'
 import { hideOptionCompletion, hidePartCompletions } from './hide-completions'
 
 /** O que o autocomplete das diretivas {{> ...}} conhece do workspace. */
 export interface DirectiveContext {
-  connectors: (Pick<CatalogConnector, 'id' | 'name' | 'endpoints'> & Partial<Pick<CatalogConnector, 'file' | 'asFlow'>>)[]
+  connectors: (Pick<CatalogConnector, 'id' | 'name' | 'endpoints'> & Partial<Pick<CatalogConnector, 'file' | 'asFlow' | 'baseUrl'>>)[]
   markdownFiles: { file: string; sections: { id: string; title: string; level: number }[] }[]
   directives: { kind: string; usage: string; description: string }[]
 }
@@ -29,7 +30,7 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
       typed: kind[1]!,
       items: ctx.directives.map((d) => ({
         label: d.kind,
-        insert: ['connector', 'endpoint', 'request', 'include', 'cell'].includes(d.kind) ? `${d.kind} ` : `${d.kind}}}`,
+        insert: ['connector', 'endpoint', 'request', 'query', 'schema', 'include', 'cell'].includes(d.kind) ? `${d.kind} ` : `${d.kind}}}`,
         detail: d.description
       }))
     }
@@ -40,7 +41,7 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
     const cell = ctx.directives.find((d) => d.kind === 'cell')
     return { typed: inline[1]!, items: cell ? [{ label: 'cell', insert: 'cell ', detail: cell.description }] : [] }
   }
-  const arg = /^\s*\{\{>\s*(connector|endpoint|request|include)\s+(\S*)$/.exec(before) ?? /\{\{>\s*(cell)\s+(\S*)$/.exec(before)
+  const arg = /^\s*\{\{>\s*(connector|endpoint|request|query|schema|include)\s+(\S*)$/.exec(before) ?? /\{\{>\s*(cell)\s+(\S*)$/.exec(before)
   // Depois do argumento (ou do tipo, nas que não levam): o hide=.
   if (!arg) return hideOptionCompletion(before)
   const typed = arg[2]!
@@ -54,6 +55,18 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
         typed,
         items: ctx.connectors.flatMap((c) =>
           c.endpoints.map((e) => ({ label: `${c.id}/${e.id}`, insert: `${c.id}/${e.id}${close}`, detail: `${e.method} ${e.path} · ${e.name}` }))
+        )
+      }
+    case 'schema':
+      return {
+        typed,
+        items: ctx.connectors.filter((c) => !!databaseEngine(c)).map((c) => ({ label: c.id, insert: `${c.id}${close}`, detail: c.name }))
+      }
+    case 'query':
+      return {
+        typed,
+        items: ctx.connectors.flatMap((c) =>
+          c.endpoints.filter((e) => isQueryEndpoint(e)).map((e) => ({ label: `${c.id}/${e.id}`, insert: `${c.id}/${e.id}${close}`, detail: `SQL · ${e.name}` }))
         )
       }
     case 'request':
@@ -106,6 +119,7 @@ export function directiveMenu(ctx: DirectiveContext, self: string, insert: (text
         items: c.endpoints.map((e) => ({ id: e.id, label: `${e.method} ${e.name}`, hint: e.path, run: () => insert(`{{> endpoint ${c.id}/${e.id}}}`) }))
       }))
     },
+    ...queryMenu(ctx, insert),
     {
       id: 'request',
       label: t('Request (cenário)'),
@@ -149,4 +163,36 @@ export async function previewDirective(file: string, directive: string): Promise
   const r = await window.vvpost.compileDocs({ config: { source: file, toc: false }, source: directive })
   if (!r.ok) return { markdown: '', problems: [r.message] }
   return { markdown: r.value.printMarkdown, problems: r.value.diagnostics.map((d) => d.message) }
+}
+
+/** "Schema do banco" e "Consulta de banco" no menu Inserir, só quando o projeto tem banco (e consulta salva). */
+function queryMenu(ctx: DirectiveContext, insert: (text: string) => void): ContextMenuEntries {
+  const dbs = ctx.connectors.map((c) => ({ c, queries: c.endpoints.filter((e) => isQueryEndpoint(e)) })).filter((d) => d.queries.length)
+  const schemas = ctx.connectors.filter((c) => !!databaseEngine(c))
+  return [
+    ...(schemas.length
+      ? [
+          {
+            id: 'schema',
+            label: t('Schema do banco (diagrama)'),
+            items: schemas.map((c) => ({ id: c.id, label: c.name, hint: c.id, run: () => insert(`{{> schema ${c.id}}}`) }))
+          }
+        ]
+      : []),
+    ...(dbs.length ? queryEntries(dbs, insert) : [])
+  ]
+}
+
+function queryEntries(dbs: { c: DirectiveContext['connectors'][number]; queries: DirectiveContext['connectors'][number]['endpoints'] }[], insert: (text: string) => void): ContextMenuEntries {
+  return [
+    {
+      id: 'query',
+      label: t('Consulta de banco'),
+      items: dbs.map(({ c, queries }) => ({
+        id: c.id,
+        label: c.name,
+        items: queries.map((e) => ({ id: e.id, label: e.name, hint: e.id, run: () => insert(`{{> query ${c.id}/${e.id}}}`) }))
+      }))
+    }
+  ]
 }

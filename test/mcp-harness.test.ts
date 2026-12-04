@@ -161,7 +161,7 @@ describe('MCP: harness para agentes', () => {
     const text = readFileSync(join(repo, 'AGENTS.md'), 'utf8')
     expect(text).toContain('<!-- vvpost:docs -->')
     expect(text).toContain('projeto `estoque`')
-    expect(text).toContain('Código e documentação andam juntos')
+    expect(text).toContain('anda junto com o código')
     // As receitas por família de tarefa vão para o .claude/skills, que o Claude Code lista pelo nome.
     expect(done.data.recipes.files).toContain('vvpost-montar-projeto/SKILL.md')
     expect(readFileSync(join(repo, '.claude/skills/vvpost-testar-com-massa/SKILL.md'), 'utf8')).toContain('name: vvpost-testar-com-massa')

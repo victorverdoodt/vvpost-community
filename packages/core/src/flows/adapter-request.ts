@@ -6,6 +6,7 @@ import { ConfigError } from '../connectors/errors'
 import type { LoadedWorkspace } from '../connectors/workspace'
 import type { HttpDispatcher } from '../http/dispatcher'
 import type { FlowPluginRunner } from '../plugins/manager'
+import type { DatabaseChunk } from '../database/gate'
 import { ExpressionError } from './expressions'
 import { runPluginNode } from './plugin-node'
 import { t } from '../i18n'
@@ -27,6 +28,8 @@ export interface AdapterRequestInput {
   timeoutMs?: number
   /** Valores para {{nome}} nos textos da config (o capture de um cenário: {{$capture.token}}). */
   values?: Record<string, string>
+  /** Exportação de um driver de banco: os lotes vão para cá, mascarados, em vez de voltar no resultado. */
+  stream?: (chunk: DatabaseChunk & { masked?: string[] }) => Promise<void>
 }
 
 export interface AdapterRequestContext {
@@ -116,7 +119,7 @@ export async function runAdapterRequest(input: AdapterRequestInput, ctx: Adapter
         ...(ctx.plugins && { plugins: ctx.plugins })
       },
       fail,
-      { tainted: used }
+      { tainted: used, ...(input.stream && { stream: input.stream }) }
     )
   } catch (err) {
     if (err instanceof ConfigError || err instanceof ExpressionError) result = fail('CONFIG_ERROR', err.message)

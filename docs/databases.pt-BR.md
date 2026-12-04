@@ -124,6 +124,9 @@ conector antigo.
 ```bash
 vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" --env hml -p c=42
 vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
+vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
+vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
+vvpost db schema db.loja --env hml     # tabelas, colunas e chaves em databases/db.loja.schema.json
 vvpost db drivers                     # os drivers oficiais e quais estão instalados
 vvpost db drivers --install postgres  # baixa antes (CI)
 ```
@@ -135,8 +138,77 @@ vvpost db drivers --install postgres  # baixa antes (CI)
 | `--limit <n>` | Menos linhas que o limite do ambiente. |
 | `--json` | O resultado inteiro. |
 | `--no-install` | Falha em vez de baixar o driver que faltar. |
+| `--format <f>` | `export`: csv, tsv, json, jsonl, xlsx, sql ou markdown. |
+| `--out <arquivo>` | `export`: o arquivo (padrão: a saída padrão; xlsx pede arquivo). |
+| `--table`, `--delimiter`, `--bom` | `export`: a tabela do INSERT, o separador do CSV e o BOM do UTF-8. |
 
 Sai com 0 quando dá certo, 1 quando o banco recusa, 2 em erro de uso e 3 quando a escrita é recusada.
+
+## Exportar o resultado
+
+O botão **Exportar** do editor de consultas e o `vvpost db export` gravam o resultado inteiro num arquivo, sem o
+limite de linhas da grade. O VVPost lê o banco em lotes de 2.000 linhas numa transação só leitura (um portal do
+Postgres) e grava cada lote antes de pedir o próximo, então um resultado de milhões de linhas usa a memória de um
+lote. O `timeoutMs` do ambiente vale para cada lote, não para a exportação inteira. Só consulta que lê pode ser
+exportada.
+
+| Formato | Arquivo |
+| --- | --- |
+| CSV | `.csv`, com vírgula; **CSV para o Excel** usa ponto e vírgula e o BOM do UTF-8, como o Excel em português abre |
+| Excel | `.xlsx`, uma planilha nova a cada 1.048.575 linhas, com o cabeçalho congelado |
+| TSV | `.tsv` |
+| JSON | `.json`, uma lista de objetos |
+| JSON Lines | `.jsonl`, um objeto por linha |
+| INSERT do SQL | `.sql`, um `INSERT INTO resultado (...) VALUES (...)` por linha (`--table` troca a tabela) |
+| Markdown | `.md`, uma tabela |
+
+As colunas de dado pessoal vão mascaradas para o arquivo, como na grade. Um erro do banco no meio para a
+exportação e diz quantas linhas já foram gravadas. O driver oficial anterior à versão 1.1.0 não exporta aos
+poucos: o app atualiza na primeira exportação.
+
+## Na documentação
+
+`{{> query db.loja/pedidosAbertos}}` numa página cita a consulta salva: o título `SQL · <nome>`, a descrição, o
+banco, se lê ou escreve, o SQL como está no arquivo, os parâmetros com o valor salvo e as variáveis `{{VAR}}`. Na
+tela da documentação, o **Testar** ao lado do título abre a consulta no editor, pronta para rodar. O menu
+**Inserir** do editor de documentos e o autocomplete depois de `{{> query` listam as consultas do projeto.
+
+### O schema
+
+**Atualizar o schema**, no editor de consultas, ou `vvpost db schema db.loja --env hml` lê as tabelas, visões,
+colunas (tipo, nulo, padrão, comentário) e chaves (primária, única e estrangeira) do banco e guarda em
+`databases/db.loja.schema.json`, no Git: a mudança de schema aparece no diff, e a documentação não abre conexão.
+Só a estrutura vai para o arquivo, nunca uma linha de dado. Sem mudança, o arquivo fica como está.
+
+| Diretiva | O que monta |
+| --- | --- |
+| `{{> schema db.loja}}` | O diagrama ER (Mermaid) do banco inteiro, com as chaves estrangeiras, e a lista das tabelas. |
+| `{{> schema db.loja/relatorios}}` | O mesmo, só com as tabelas de um esquema. |
+| `{{> schema db.loja/pedidos}}` | A tabela (ou `relatorios.vendas`, com o esquema): as colunas, as chaves e o diagrama com as tabelas ligadas a ela. |
+
+No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`).
+
+O schema guardado também vira fato citável: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` e
+`` `column:pedidos.status` `` numa página são conferidos contra ele, e `{{> facts column pedidos.}}` lista as colunas.
+O lint cruza código e banco: `db-table-missing` quando o modelo do código mapeia uma tabela que o banco não tem, e
+`db-table-unmapped` (info) quando o banco tem uma tabela sem entidade no código.
+
+## Pelo agente (MCP)
+
+`query_database` roda uma consulta salva (`queryId`, ou `connectorId: "db.loja.pedidosAbertos"`) ou um comando
+SQL no banco do conector, com a senha do cofre e pelas mesmas regras do app. O agente nunca vê a senha, e um
+segredo em `sql` ou `params` é recusado.
+
+- **Só lê por padrão.** Colunas e linhas voltam em listas (`columns: ["id:int4", ...]`, `rows: [[1, ...]]`), com o
+  dado pessoal mascarado e `truncated` quando o limite cortou o resultado.
+- **Escrever pede um plano.** `plan: true` devolve o SQL compilado, os parâmetros e um `confirmWrite`. Só a mesma
+  chamada com esse token escreve, e só num ambiente com `database.allowWrite`. Mudar o SQL, um parâmetro ou o
+  ambiente pede outro plano.
+- **Produção só monta.** Num ambiente protegido o agente monta o plano, nunca roda.
+- **Só drivers oficiais.** O agente usa os drivers desta página, baixados e conferidos pelo SHA-256 se faltarem; um
+  plugin de terceiros nunca recebe a consulta dele.
+- O `get_api_catalog` mostra o conector de banco com `database` e as consultas salvas, uma linha cada
+  (`id: SQL (:params)`). Cada consulta do agente entra no Histórico do app, marcada como dele.
 
 ## Drivers sob demanda
 

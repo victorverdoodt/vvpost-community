@@ -1,5 +1,5 @@
 import { appendFileSync, existsSync, statSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import type { HttpMethod } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
@@ -19,6 +19,8 @@ import { readStats, usageReport } from './usage'
 import { createActivityWriter, registerPresence } from './activity'
 import { historyFile } from './agent-runs'
 import { defaultUserDataDir } from '@vvpost/core/paths'
+import { driversBaseUrl } from '@vvpost/core/database/drivers'
+import { agentDatabases } from '../database-call'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
@@ -268,6 +270,14 @@ async function main(): Promise<void> {
   const statsFile = values.stats === undefined ? undefined : resolve(values.stats)
   // Proxy pelas variáveis de ambiente, como o curl; sem cookie jar.
   const http = createHttpDispatcher({}, { proxy: { mode: 'env' } })
+  // Os drivers de banco sobem na primeira consulta (query_database), e só os oficiais.
+  let plugins: Promise<import('@vvpost/core/plugins/manager').PluginManager> | undefined
+  const userData = defaultUserDataDir(process.env)
+  const root = resolve(__dirname, '..', '..')
+  const appRoot = root.endsWith('.asar') ? dirname(root) : root
+  const managerFor = () =>
+    (plugins ??= Promise.all([import('@vvpost/core/plugins/manager'), import('@vvpost/core/paths')]).then(([m, p]) => new m.PluginManager(p.pluginLocations(appRoot, userData))))
+  const closePlugins = async () => (plugins ? (await plugins).shutdown() : undefined)
   const server = createMcpServer({
     workspaceDir,
     http,
@@ -294,6 +304,7 @@ async function main(): Promise<void> {
     ...(toolNames && { toolNames }),
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
+    databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env)),
     surface: 'stdio',
     log
   })
@@ -314,7 +325,7 @@ async function main(): Promise<void> {
     } finally {
       leave()
     }
-    await Promise.all([http.close(), closeWebhooks(), session?.close(), features?.close()])
+    await Promise.all([http.close(), closeWebhooks(), session?.close(), features?.close(), closePlugins()])
     return
   }
 

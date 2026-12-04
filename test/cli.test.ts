@@ -747,7 +747,7 @@ describe('vvpost docs', () => {
     const shown = await cli(['docs', 'agents'])
     expect(shown.code).toBe(0)
     expect(shown.stdout).toContain('<!-- vvpost:docs -->')
-    expect(shown.stdout).toContain('não em arquivos .md soltos')
+    expect(shown.stdout).toContain('não em .md soltos')
     writeFileSync(join(root, 'AGENTS.md'), '# Regras\n\nUse TypeScript.\n')
     expect((await cli(['docs', 'agents', '--out', 'AGENTS.md'])).stdout).toContain('acrescentado')
     expect((await cli(['docs', 'agents', '--out', 'AGENTS.md'])).stdout).toContain('já tem')

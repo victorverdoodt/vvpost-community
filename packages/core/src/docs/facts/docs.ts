@@ -1,8 +1,9 @@
-import { resolve } from 'node:path'
+import { relative, resolve, sep } from 'node:path'
 import { citationPattern, factKinds, parseFactCitation, type BackendFact } from '../backend-facts'
 import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
+import { databaseSchemaSource } from './db-schema'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
 
 /**
@@ -12,7 +13,7 @@ import { factKey, readBackendFacts, type RepoFacts } from './read'
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission'])
 
@@ -22,8 +23,21 @@ const INLINE = /`([^`\n]+)`/g
 /** Os fatos do código do repositório de um workspace (sem o próprio workspace). */
 export async function workspaceFacts(ws: { dir: string; root?: string }): Promise<RepoFacts & { root: string }> {
   const root = repoRoot(ws.root ?? ws.dir)
-  const skipDirs = resolve(root) === resolve(ws.dir) ? [] : [ws.dir]
-  return { ...(await readBackendFacts(root, { skipDirs, kinds: [...CITABLE_KINDS] })), root }
+  const inside = resolve(root) === resolve(ws.dir)
+  const facts = await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], kinds: [...CITABLE_KINDS] })
+  // O schema guardado dos bancos (databases/*.schema.json) fica no workspace, que a leitura do código pula.
+  if (!inside) {
+    const db = await readBackendFacts(ws.dir, { sources: [databaseSchemaSource] })
+    const prefix = relative(root, ws.dir).split(sep).join('/')
+    for (const f of db.facts) {
+      const fact = { ...f, file: prefix ? `${prefix}/${f.file}` : f.file }
+      const key = factKey(fact)
+      if (facts.byName.has(key)) continue
+      facts.byName.set(key, fact)
+      facts.facts.push(fact)
+    }
+  }
+  return { ...facts, root }
 }
 
 /** Uma citação explícita (`table:fila`) num token de código inline, pelos tipos citáveis. */
@@ -109,6 +123,8 @@ export function factsDrift(file: string, text: string, facts: RepoFacts): DriftI
 
 const KIND_WORD: Record<string, string> = {
   table: 'uma tabela',
+  view: 'uma visão do banco',
+  column: 'uma coluna do banco',
   migration: 'uma migration',
   config: 'uma chave de configuração',
   queue: 'uma fila',
@@ -120,6 +136,8 @@ const KIND_WORD: Record<string, string> = {
 
 const KIND_TITLE: Record<string, string> = {
   table: 'Tabela',
+  view: 'Visão',
+  column: 'Coluna',
   migration: 'Migration',
   config: 'Chave',
   queue: 'Fila',
