@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { FlowPluginNode, PluginField } from '@vvpost/schemas'
 import type { AuthUsage, FlowErrorCode, FlowNodeResult, HttpHeader, HttpMethod } from '../types'
 import { AuthError, ConfigError } from '../connectors/errors'
@@ -132,6 +133,36 @@ function shield(text: string, tainted: ReadonlySet<string>, extra: Record<string
   return out
 }
 
+/**
+ * A config de um nó que usa uma consulta salva do conector (plugin.query): o SQL e os parâmetros dela,
+ * com os config.params do nó por cima. O SQL não se troca no nó: para outro SQL, o nó leva o sql.
+ */
+function savedQueryConfig(
+  query: string,
+  own: Record<string, unknown> | undefined,
+  connector: ReturnType<typeof resolveConnector> | undefined,
+  adapter: string
+): Record<string, unknown> {
+  if (!connector) throw new ConfigError(t('a consulta salva {query} precisa do conector do banco no nó', { query }))
+  const endpoint = connector.endpoints.find((e) => e.id === query)
+  if (!endpoint?.plugin) throw new ConfigError(t('o conector {connector} não tem a consulta {id}', { connector: connector.id, id: query }))
+  if (endpoint.plugin.adapter !== adapter) throw new ConfigError(t('a consulta {id} é do adapter {adapter}', { id: query, adapter: endpoint.plugin.adapter ?? '' }))
+  if (own && Object.hasOwn(own, 'sql')) throw new ConfigError(t('o nó usa a consulta salva {id}: tire o sql do nó, ou tire a consulta', { id: query }))
+  const saved = endpoint.plugin.config ?? {}
+  const asObject = (v: unknown): Record<string, unknown> => {
+    if (typeof v === 'string' && v.trim()) {
+      try {
+        return asObject(JSON.parse(v))
+      } catch {
+        throw new ConfigError(t('params precisa ser um objeto JSON ({ "nome": valor }) ou uma lista'))
+      }
+    }
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+  }
+  const params = { ...asObject(saved['params']), ...asObject(own?.['params']) }
+  return { ...saved, ...own, ...(Object.keys(params).length && { params }) }
+}
+
 /** Roda um nó de plugin: resolve a contribuição, monta a config e chama o processo do plugin. */
 export async function runPluginNode(
   node: FlowPluginNode,
@@ -162,7 +193,8 @@ export async function runPluginNode(
   for (const text of options.tainted ?? []) collectTemplated(text, tainted)
   // Driver de banco: o host confere o SQL e decide transação, limite e tempo (database/gate.ts).
   const driver = kind === 'adapter' ? found.contribution.database : undefined
-  const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(p.config) : p.config, nodes, elsewhere, tainted)
+  const raw = p.query ? savedQueryConfig(p.query, p.config, connector, name) : p.config
+  const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(raw) : raw, nodes, elsewhere, tainted)
   let database: DatabaseCall | undefined
   if (options.stream && !driver?.stream) {
     return fail('PLUGIN_UNAVAILABLE', driver ? t('o driver {plugin} não exporta aos poucos: atualize o driver', { plugin: found.pluginId }) : t('{name} não é um driver de banco', { name }))
@@ -180,6 +212,13 @@ export async function runPluginNode(
     } catch (err) {
       if (err instanceof DatabaseDenied) return fail('POLICY_DENIED', err.message)
       throw err
+    }
+    // Transação de teste do fluxo: o driver segura uma conexão por conector até o fim do fluxo.
+    if (ctx.databaseSessions && !options.stream) {
+      if (!driver.sessions) {
+        return fail('PLUGIN_UNAVAILABLE', t('o driver {plugin} não segura a transação de teste (database.rollback): atualize o driver', { plugin: found.pluginId }))
+      }
+      database = { ...database, session: { id: ctx.databaseSessions.idFor(found.pluginId, name, connector?.id ?? '', environmentId) } }
     }
   }
   const timeoutMs = Math.max(p.timeoutMs ?? PLUGIN_TIMEOUT_MS, database ? database.timeoutMs + 2_000 : 0)
@@ -317,4 +356,63 @@ function streamChunks(ctx: FlowRunContext, write: (chunk: DatabaseChunk & { mask
   masker.addWorkspace(ctx.workspace)
   const mask = databaseChunkMasker(masker.fields)
   return (data) => write(mask(data))
+}
+
+/**
+ * A transação de teste de um fluxo (database.rollback): uma sessão por driver, conector e ambiente,
+ * aberta no primeiro nó de consulta e desfeita no fim do fluxo por endDatabaseSessions.
+ */
+export class DatabaseSessions {
+  private readonly open = new Map<string, { id: string; pluginId: string; adapter: string; connector: string; environmentId?: string }>()
+
+  idFor(pluginId: string, adapter: string, connector: string, environmentId: string | undefined): string {
+    const key = JSON.stringify([pluginId, adapter, connector, environmentId ?? ''])
+    let session = this.open.get(key)
+    if (!session) {
+      session = { id: randomUUID(), pluginId, adapter, connector, ...(environmentId && { environmentId }) }
+      this.open.set(key, session)
+    }
+    return session.id
+  }
+
+  list() {
+    return [...this.open.values()]
+  }
+}
+
+/** Tempo para o driver desfazer a transação e fechar a conexão. */
+const END_SESSION_MS = 10_000
+
+/**
+ * Desfaz as transações de teste (ROLLBACK) e fecha as conexões, mesmo depois de falha ou cancelamento
+ * (sem o sinal da execução). Devolve os conectores desfeitos e os que falharam; uma conexão que caiu
+ * já foi desfeita pelo próprio banco.
+ */
+export async function endDatabaseSessions(
+  sessions: DatabaseSessions,
+  plugins: FlowPluginRunner | undefined
+): Promise<{ rolledBack: string[]; failed: { connector: string; message: string }[] }> {
+  const rolledBack: string[] = []
+  const failed: { connector: string; message: string }[] = []
+  await Promise.all(
+    sessions.list().map(async (s) => {
+      if (!plugins) return
+      const outcome = await plugins.invoke(s.pluginId, {
+        kind: 'adapter',
+        name: s.adapter,
+        context: {
+          config: {},
+          nodes: {},
+          node: { id: 'database.rollback', name: 'database.rollback' },
+          timeoutMs: END_SESSION_MS,
+          ...(s.connector && { connector: s.connector }),
+          database: { engine: '', sql: '', values: [], readOnly: true, rowLimit: 0, timeoutMs: END_SESSION_MS, session: { id: s.id, end: true } }
+        },
+        onHttp: async () => ({ ok: false, error: { code: 'INVALID_REQUEST', message: t('o fim da transação de teste não faz requisição') } })
+      })
+      if (outcome.ok) rolledBack.push(s.connector)
+      else failed.push({ connector: s.connector, message: outcome.message })
+    })
+  )
+  return { rolledBack, failed }
 }
