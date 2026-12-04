@@ -1287,6 +1287,15 @@ sentences, generated files, `AGENTS.md` and ADRs.
    of the cost includes zero). The day's first run gave +32%: `setSchemaField` refused common shapes, a migration cited
    as `0003_x.sql` didn't count and the write's lint repeated old findings; fixed before this one:
    [`2026-12-04-refeito-backend`](../bench/agentes/resultados/2026-12-04-refeito-backend/resumo.md).
+   In that run's transcripts, the extra steps were at the end of the work: `sync_code` to see what's missing, reading
+   the page to find where to write, the tool search for `edit_project`, the write, and another `sync_code` just to
+   check. With `sync_code` writing pages and schemas in the same call (`ops`), the pending item carrying the page
+   line (`beside`) and `edit_project` accepting the help requests agents send, the next run on the same day came to
+   30/30 on both sides, 15.8 steps against 15.3 (+0.5; the target is up to 1) and +14% cost (US$ 0.145 against 0.127;
+   the interval includes zero), with 2.8 MCP calls per run instead of 4.6 and no tool errors (there were 0.5 per run):
+   [`2026-12-04-backend-sync-ops`](../bench/agentes/resultados/2026-12-04-backend-sync-ops/resumo.md). Four of the six
+   tasks take fewer steps than without VVPost; the dependency swap (27.6 against 20.0) and the configuration variable
+   (12.4 against 9.2) are still above. Token volume is still +63%, almost all of it cache re-reads.
 2. **The accuracy gain on specs comes from verifying**, and a validator at US$ 0 per run delivers the same.
 3. **The gain that doesn't go away with a better model or a validator is the one on keys and production.** It
    doesn't depend on the catalog.
