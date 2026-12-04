@@ -183,8 +183,8 @@ secao          10      6 (60,0%)            0         4
 ```
 
 - **citado**: conferido pelo validate. A citação `<tipo>:<nome>`, o `afeta:` do cabeçalho, o `{{> facts <tipo>
-  [prefixo]}}`, o `{{> eventos}}` (filas, publicações, mensagens e webhooks), o `{{> acesso}}` (esquemas de autenticação
-  e papéis), o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 conteineres}}` (os bancos), o
+  [prefixo]}}`, o `{{> eventos}}` (filas, publicações, mensagens e webhooks), o `{{> acesso}}` (esquemas de autenticação,
+  papéis e as permissões e políticas que as rotas exigem), o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 conteineres}}` (os bancos), o
   endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do catálogo com o código (códigos de erro);
 - **mencionado**: o nome aparece numa página ou no catálogo sem citação, e ninguém confere se continua certo;
 - **ausente**: nenhuma página e nenhum objeto do catálogo fala dele.

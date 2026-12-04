@@ -301,8 +301,9 @@ router.delete('/pedidos/:id', requireRole('admin'), apagar)`
     expect(access.some((a) => a.includes('/health'))).toBe(false)
     expect(access).toHaveLength(3)
 
-    const coverage = await workspaceCoverage(ws, { kinds: ['auth', 'role'] })
-    expect(coverage.total).toMatchObject({ total: 4, cited: 4 })
+    // A matriz cita os esquemas, os papéis e a política que a rota exige (o fato permission do AddPolicy).
+    const coverage = await workspaceCoverage(ws, { kinds: ['auth', 'role', 'permission'] })
+    expect(coverage.total).toMatchObject({ total: 5, cited: 5 })
   })
 
   it('a matriz só com o código: o papel do [Authorize(Roles)] e a política ligada a ele', () => {

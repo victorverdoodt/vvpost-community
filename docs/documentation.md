@@ -184,7 +184,8 @@ section        10      6 (60.0%)          0        4
 ```
 
 - **cited**: checked by validate. The `<kind>:<name>` citation, the header's `afeta:`, `{{> facts <kind> [prefix]}}`,
-  `{{> eventos}}` (queues, publishes, messages and webhooks), `{{> acesso}}` (authentication schemes and roles),
+  `{{> eventos}}` (queues, publishes, messages and webhooks), `{{> acesso}}` (authentication schemes, roles and the
+  permissions and policies the routes require),
   `{{> schema <database>[/table]}}` (tables, views and columns), `{{> c4 conteineres}}` (the databases), the catalog
   endpoint with the route (routes and calls) and the catalog response example with the code (error codes);
 - **mentioned**: the name shows up in a page or the catalog without a citation, and nobody checks it stays right;
