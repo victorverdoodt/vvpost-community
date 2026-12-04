@@ -244,7 +244,8 @@ const KIND_WORDS: Record<string, string> = {
   queue: 'queue fila',
   job: 'job worker',
   permission: 'permission permissão', // i18n-ignore
-  database: 'database banco'
+  database: 'database banco',
+  infra: 'infrastructure resource terraform cloudformation infraestrutura recurso' // i18n-ignore
 }
 
 export function factUnits(facts: readonly BackendFact[], titles: Record<string, string> = {}): Unit[] {

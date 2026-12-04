@@ -468,7 +468,7 @@ export interface ComposeOptions extends GenerateDocsOptions {
 const DIRECTIVE = /^\s{0,3}\{\{>\s*([A-Za-z0-9-]+)(?:\s+(.*?))?\s*\}\}\s*$/
 const LOOSE_DIRECTIVE = /\{\{>/
 /** Uma citação de fato do backend em código inline (`table:fila`); a lista certa dos tipos está em facts/docs. */
-const MAY_CITE_FACT = /`(?:table|view|column|migration|config|queue|job|permission|database|dependency):/
+const MAY_CITE_FACT = /`(?:table|view|column|migration|config|queue|job|permission|database|dependency|infra):/
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/
 const ANCHOR = /\s*\{#([A-Za-z0-9_][A-Za-z0-9_.-]*)\}\s*$/
@@ -499,7 +499,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'contrast', usage: '{{> contrast}}', description: 'Pares de contraste da marca em cada modo, com a razão WCAG e se passam' },
   { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
-  { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código e do schema guardado dos bancos: table, view, column, migration, config, queue, job, permission, database ou dependency, com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
+  { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código e do schema guardado dos bancos: table, view, column, migration, config, queue, job, permission, database, dependency ou infra (Terraform e templates da AWS), com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
   { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `tipo: requisito` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
   { kind: 'pages', usage: '{{> pages tipo=<tipo> [chave=valor ...] [ordem=<chave>] [colunas=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (tipo=adr status=aceita, tipo=requisito provado=não, arquivo=docs/servicos/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }

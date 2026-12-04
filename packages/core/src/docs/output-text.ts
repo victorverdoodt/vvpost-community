@@ -194,6 +194,7 @@ const EN: Record<string, string> = {
   '+{n} áreas': '+{n} areas',
   'usada por {n} áreas': 'used by {n} areas',
   Usa: 'Uses',
+  Encaminha: 'Forwards',
   fila: 'queue',
   herda: 'inherits',
   usa: 'uses',

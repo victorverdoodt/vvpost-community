@@ -13,7 +13,7 @@ import { factKey, readBackendFacts, type RepoFacts } from './read'
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency', 'infra'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission'])
 
@@ -131,7 +131,8 @@ const KIND_WORD: Record<string, string> = {
   job: 'um job',
   permission: 'uma permissão',
   database: 'um banco',
-  dependency: 'uma dependência'
+  dependency: 'uma dependência',
+  infra: 'um recurso de infraestrutura'
 }
 
 export const KIND_TITLE: Record<string, string> = {
@@ -144,7 +145,8 @@ export const KIND_TITLE: Record<string, string> = {
   job: 'Job',
   permission: 'Permissão',
   database: 'Banco',
-  dependency: 'Pacote'
+  dependency: 'Pacote',
+  infra: 'Recurso'
 }
 
 /**
