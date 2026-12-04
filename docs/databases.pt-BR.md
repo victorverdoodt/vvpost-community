@@ -76,7 +76,8 @@ quoting do Postgres, a barra invertida e o `/*! */` do MySQL e os `[colchetes]` 
 Colunas cujo nome diz que guardam dado pessoal (`cpf`, `cnpj`, `email`, `telefone`, `celular`, `rg`,
 `data_nascimento`, `endereco`, `cep`, `cartao`, `documento` e os equivalentes em inglês, também como prefixo ou
 sufixo: `email_contato`) e os campos marcados com `x-sensitive` nos schemas do projeto saem como
-`[REDACTED_PII:<tipo>]`. O resultado lista essas colunas em `masked`.
+`[REDACTED_PII:<tipo>]`. Vale também para uma chave dentro de um valor aninhado (documento do MongoDB, `json` do
+Postgres): `contato.email` sai mascarado em qualquer nível. O resultado lista essas colunas em `masked`.
 
 ## O resultado
 
@@ -265,7 +266,8 @@ segredo em `sql` ou `params` é recusado.
 | MySQL 5.7+ e MariaDB 10.3+ | `vvpost-driver-mysql` (protocolo escrito pelo VVPost, sem dependências; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | disponível |
 | SQL Server 2012+ e Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 escrito pelo VVPost, sem dependências; login do SQL Server, TLS) | Apache-2.0 | disponível |
 | Oracle 12.1+ | `vvpost-driver-oracle` (node-oracledb no modo thin, empacotado no driver; sem Instant Client; TCPS) | Apache-2.0 (node-oracledb: Apache-2.0 ou UPL-1.0) | disponível |
-| SQLite, MongoDB | | | próximos |
+| MongoDB 4.4+ e Atlas | `vvpost-driver-mongodb` (o driver oficial do MongoDB para Node.js, empacotado no driver; SCRAM, TLS, `mongodb+srv`) | Apache-2.0 | disponível |
+| SQLite | | | próximo |
 
 O VVPost conhece cada versão oficial pelo SHA-256 do pacote, fixado no código
 (`packages/core/src/database/drivers.ts`). Na primeira consulta (ou no `vvpost db drivers --install`) ele baixa o
@@ -339,6 +341,44 @@ node-oracledb dentro dele (montado por `scripts/build-driver.mjs` a partir das v
   (podem ter `COMMIT`): crie a estrutura fora do fluxo.
 - **O schema** vem do `ALL_TAB_COLUMNS`, do `ALL_CONSTRAINTS` e dos comentários do schema corrente da sessão, com o
   tipo como o servidor escreve (`varchar2(80)`, `number(10,2)`).
+
+### MongoDB
+
+A `baseUrl` do conector é `mongodb://host:27017/banco` ou `mongodb+srv://cluster.exemplo.net/banco`, com o usuário e
+a senha na auth `basic`; as opções da URL (`authSource=admin`, `tls=true`, `replicaSet`...) vão para o driver, e o CA
+do TLS do conector vale para o `tls`. O driver só conecta ao host do conector e aos do campo **Outros hosts do
+cluster**: replica set que anuncia outros nomes, ou o Atlas (`*.<id do projeto>.mongodb.net`), precisa deles ali.
+
+O MongoDB não tem SQL. A consulta é um comando, escrito como o shell escreve ou como o documento do comando do banco:
+
+```js
+db.pedidos.find({ status: :status, criado: { $gte: ISODate("2026-01-01") } }, { _id: 0 }).sort({ criado: -1 }).limit(20)
+db.pedidos.aggregate([{ $match: { cliente: ObjectId(:cliente) } }, { $group: { _id: "$status", n: { $sum: 1 } } }])
+{ find: "pedidos", filter: { status: :status } }
+```
+
+A forma do shell aceita `find`/`findOne` (com `sort`, `limit`, `skip`, `projection`, `hint`, `collation`),
+`aggregate`, `countDocuments`, `estimatedDocumentCount`, `distinct`, `insertOne`/`insertMany`,
+`updateOne`/`updateMany`, `replaceOne`, `deleteOne`/`deleteMany`, `createIndex`, `drop`, `db.runCommand({...})` e
+`db.getCollection("nome")` para nomes com símbolos. O JSON é o do shell: chave sem aspas, aspas simples, comentários,
+`ObjectId()`, `ISODate()`, `NumberLong()`, `NumberDecimal()`, `UUID()` e `/regex/i`. Onde muda:
+
+- **Os parâmetros** são `:nome` onde vai um valor; o valor entra no documento como valor (uma lista, um objeto,
+  `{ "$oid": "..." }` para um ObjectId). `{{VAR}}` funciona do mesmo jeito, sozinho ou como um texto inteiro entre
+  aspas.
+- **Ler é uma lista, não uma transação:** o MongoDB não tem transação só leitura, então só leem `find`, `aggregate`
+  sem `$out` nem `$merge` (em qualquer nível, conferido de novo com os valores dos parâmetros), `count`, `distinct`,
+  `listCollections`, `listIndexes`, `collStats`, `dbStats`, o `explain` de uma leitura e algumas consultas ao
+  servidor; qualquer outro comando escreve. Prefira também um usuário que só lê.
+- **O resultado** tem um documento por linha, com as chaves de primeiro nível como colunas na ordem em que aparecem e
+  o tipo BSON do primeiro valor (`objectId`, `date`, `decimal`...). ObjectId vem como o hexadecimal, datas em ISO,
+  `Decimal128` e o `long` que não cabe num número como texto; documentos aninhados ficam objetos. Na exportação, as
+  colunas vêm do primeiro lote. O limite de linhas é lido pelo cursor e o de tempo é o `maxTimeMS` do comando.
+- **A transação de teste** precisa de replica set ou de cluster com shards (servidor standalone diz isso). O MongoDB
+  não tem savepoint e um erro dentro da transação a aborta: um nó que falha desfaz tudo o que veio antes, e os
+  próximos dizem que a transação caiu. `commitTransaction` e afins são recusados.
+- **O schema** são as coleções e visões do banco, com os campos de primeiro nível de uma amostra de 50 documentos de
+  cada (o tipo BSON, anulável quando falta ou é nulo em algum) e o `_id` como chave.
 
 Um driver é um plugin cujo adapter declara `database` no manifesto
 (`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` para o `?` do MySQL, `"at"` para o `@p1` do SQL

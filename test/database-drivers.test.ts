@@ -40,6 +40,7 @@ describe('drivers oficiais', () => {
     expect(officialDriver('mysql')?.protocol).toBe('mysql')
     expect(officialDriver('mssql')?.plugin).toBe('vvpost-driver-sqlserver')
     expect(officialDriver('oracle')?.plugin).toBe('vvpost-driver-oracle')
+    expect(officialDriver('mongodb+srv')?.plugin).toBe('vvpost-driver-mongodb')
     expect(officialDriver('db2')).toBeUndefined()
   })
 })

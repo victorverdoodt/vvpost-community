@@ -63,11 +63,21 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
     sha256: 'bccbbf02fbe0b0b8216841acccdb166b700b243006852e40c2ccd4259e33411f',
     // O node-oracledb (modo thin) vai empacotado no driver: Apache-2.0 ou UPL-1.0.
     license: 'Apache-2.0'
+  },
+  {
+    engine: 'mongodb',
+    protocol: 'mongodb',
+    plugin: 'vvpost-driver-mongodb',
+    version: '1.0.0',
+    file: 'vvpost-driver-mongodb-1.0.0.zip',
+    sha256: 'd9f23a47d61575bfd28b3290c9d49e78dae8d15a462bf28997ea749dab59fe4b',
+    // O driver oficial do MongoDB vai empacotado no driver: Apache-2.0.
+    license: 'Apache-2.0'
   }
 ]
 
 /** Outros nomes do mesmo banco (o esquema da baseUrl): o MariaDB fala o protocolo do MySQL. */
-const ALIASES: Readonly<Record<string, string>> = { postgresql: 'postgres', mariadb: 'mysql', mssql: 'sqlserver' }
+const ALIASES: Readonly<Record<string, string>> = { postgresql: 'postgres', mariadb: 'mysql', mssql: 'sqlserver', mongo: 'mongodb', 'mongodb+srv': 'mongodb' }
 
 /** De onde os pacotes vêm. `VVPOST_DRIVERS_URL` troca (o espelho de uma empresa, um servidor de teste). */
 export const DEFAULT_DRIVERS_URL = 'https://raw.githubusercontent.com/victorverdoodt/vvpost-community/main/drivers/pacotes/'
@@ -77,7 +87,7 @@ export function driversBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return url.endsWith('/') ? url : `${url}/`
 }
 
-/** O driver oficial de um banco ou protocolo (postgres, postgresql, mysql, mariadb, sqlserver, mssql, oracle). */
+/** O driver oficial de um banco ou protocolo (postgres, postgresql, mysql, mariadb, sqlserver, mssql, oracle, mongodb, mongodb+srv). */
 export function officialDriver(name: string): OfficialDriver | undefined {
   const key = ALIASES[name.toLowerCase()] ?? name.toLowerCase()
   return OFFICIAL_DRIVERS.find((d) => d.engine === key || d.protocol === key || d.plugin === key)

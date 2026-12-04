@@ -243,7 +243,7 @@ export async function introspectDatabase(
   now: () => Date = () => new Date()
 ): Promise<IntrospectResult> {
   const catalog = CATALOGS[input.adapter]
-  if (!catalog) {
+  if (!catalog && input.adapter !== 'mongodb') {
     return { ok: false, error: { code: 'PLUGIN_UNAVAILABLE', message: t('ler o schema ainda não vale para o banco "{adapter}"', { adapter: input.adapter }) } as HttpError }
   }
   const read = async (sql: string): Promise<{ ok: true; rows: Record<string, unknown>[] } | { ok: false; error: HttpError }> => {
@@ -264,6 +264,21 @@ export async function introspectDatabase(
       ctx
     )
     return r.ok ? { ok: true, rows } : { ok: false, error: r.error }
+  }
+  const done = (tables: SchemaTable[], lastMigration?: string): IntrospectResult => ({
+    ok: true,
+    schema: {
+      connectorId: input.connectorId,
+      engine: input.adapter,
+      ...(input.environmentId && { environmentId: input.environmentId }),
+      readAt: now().toISOString(),
+      ...(lastMigration && { lastMigration }),
+      tables
+    }
+  })
+  if (!catalog) {
+    const r = await introspectMongo(read)
+    return r.ok ? done(r.tables) : r
   }
   const cols = await read(catalog.columns)
   if (!cols.ok) return cols
@@ -311,16 +326,72 @@ export async function introspectDatabase(
     if (typeof m === 'string' || typeof m === 'number') lastMigration = String(m).replace(/\.(js|ts|cjs|mjs)$/, '')
     break
   }
+  return done([...tables.values()], lastMigration)
+}
+
+/** Coleções lidas no MongoDB por vez (cada uma entra no aggregate como um $unionWith). */
+const MONGO_COLLECTIONS = 200
+/** Documentos de amostra por coleção: o schema do MongoDB é o que os documentos têm. */
+const MONGO_SAMPLE = 50
+
+type Read = (sql: string) => Promise<{ ok: true; rows: Record<string, unknown>[] } | { ok: false; error: HttpError }>
+
+/**
+ * O schema do MongoDB: as coleções e visões do banco (listCollections) e os campos de primeiro nível de
+ * uma amostra de documentos de cada uma, com o tipo BSON que o próprio banco dá ($type), num aggregate só.
+ * Campo que falta ou é nulo em algum documento da amostra é anulável; a chave é o _id.
+ */
+async function introspectMongo(read: Read): Promise<{ ok: true; tables: SchemaTable[] } | { ok: false; error: HttpError }> {
+  const db = await read('{ "dbStats": 1, "scale": 1 }')
+  if (!db.ok) return db
+  const schema = String(db.rows[0]?.['db'] ?? '')
+  const list = await read('{ "listCollections": 1, "authorizedCollections": true }')
+  if (!list.ok) return list
+  const collections = list.rows
+    .map((r) => ({ name: String(r['name'] ?? ''), kind: r['type'] === 'view' ? ('view' as const) : ('table' as const) }))
+    .filter((c) => c.name && !c.name.startsWith('system.'))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, MONGO_COLLECTIONS)
+  if (!collections.length) return { ok: true, tables: [] }
+  // Cada documento vira { c: coleção, t: [[campo, tipo], ...] }: lista, para a máscara de dado pessoal não trocar o tipo.
+  const sample = (name: string) => [
+    { $sample: { size: MONGO_SAMPLE } },
+    // Pela ordem do _id, os campos saem na ordem do documento mais antigo da amostra, e não ao acaso.
+    { $sort: { _id: 1 } },
+    { $replaceWith: { c: { $literal: name }, t: { $map: { input: { $objectToArray: '$$ROOT' }, in: ['$$this.k', { $type: '$$this.v' }] } } } }
+  ]
+  const [first, ...rest] = collections
+  const pipeline = [...sample(first!.name), ...rest.map((c) => ({ $unionWith: { coll: c.name, pipeline: sample(c.name) } }))]
+  const docs = await read(JSON.stringify({ aggregate: first!.name, pipeline, cursor: {} }))
+  if (!docs.ok) return docs
+  const seen = new Map<string, { total: number; fields: Map<string, { type: string; count: number; nulls: number }> }>()
+  for (const row of docs.rows) {
+    const name = String(row['c'])
+    let col = seen.get(name)
+    if (!col) seen.set(name, (col = { total: 0, fields: new Map() }))
+    col.total++
+    for (const pair of Array.isArray(row['t']) ? row['t'] : []) {
+      if (!Array.isArray(pair)) continue
+      const [key, type] = [String(pair[0]), String(pair[1])]
+      let f = col.fields.get(key)
+      if (!f) col.fields.set(key, (f = { type: 'null', count: 0, nulls: 0 }))
+      f.count++
+      if (type === 'null') f.nulls++
+      else if (f.type === 'null') f.type = type
+      else if (f.type !== type && !f.type.includes(type)) f.type = `${f.type}|${type}`
+    }
+  }
   return {
     ok: true,
-    schema: {
-      connectorId: input.connectorId,
-      engine: input.adapter,
-      ...(input.environmentId && { environmentId: input.environmentId }),
-      readAt: now().toISOString(),
-      ...(lastMigration && { lastMigration }),
-      tables: [...tables.values()]
-    }
+    tables: collections.map((c) => {
+      const found = seen.get(c.name)
+      const fields = [...(found?.fields.entries() ?? [])].sort(([a], [b]) => (a === '_id' ? -1 : b === '_id' ? 1 : 0))
+      const columns: SchemaColumn[] = fields.map(([name, f]) => {
+        const pii = sensitiveColumn(name)
+        return { name, type: f.type, nullable: f.nulls > 0 || f.count < (found?.total ?? 0), ...(pii && { pii }) }
+      })
+      return { schema, name: c.name, kind: c.kind, columns, ...(columns.some((col) => col.name === '_id') && { primaryKey: ['_id'] }) }
+    })
   }
 }
 

@@ -103,6 +103,30 @@ describe('SQL conferido antes do banco', () => {
     expect(checkSql('select a[1]; delete from t').statements).toBe(2)
   })
 
+  it('MongoDB: a forma do shell e o documento do comando, leitura pela lista de comandos, parâmetros como valores', () => {
+    expect(sqlDialect('mongodb+srv')).toBe('mongodb')
+    expect(checkSql('db.pedidos.find({ status: :status }).sort({ criado: -1 }).limit(20)', 'mongodb')).toMatchObject({ kind: 'read', verb: 'find', statements: 1, params: ['status'] })
+    expect(checkSql("{ find: 'pedidos', filter: { nome: /ana/i }, } // fim", 'mongodb')).toMatchObject({ kind: 'read', verb: 'find' })
+    expect(checkSql('db.getCollection("a-b").distinct("status")', 'mongodb')).toMatchObject({ kind: 'read', verb: 'distinct' })
+    expect(checkSql('db.x.updateMany({}, { $set: { a: 1 } })', 'mongodb')).toMatchObject({ kind: 'write', reason: 'update' })
+    expect(checkSql('db.x.aggregate([{ $facet: { a: [{ $out: "y" }] } }])', 'mongodb')).toMatchObject({ kind: 'write', reason: '$out' })
+    expect(checkSql('{ explain: { delete: "x", deletes: [] } }', 'mongodb')).toMatchObject({ kind: 'write', reason: 'delete' })
+    // Texto com cara de comando é só texto.
+    expect(checkSql("db.x.find({ nome: 'db.x.drop(); $merge' })", 'mongodb').kind).toBe('read')
+    expect(checkSql('db.x.find(); db.y.drop()', 'mongodb').error).toMatch(/um comando por consulta/)
+    expect(checkSql('db.x.find({ a: })', 'mongodb').error).toMatch(/linha 1, coluna/)
+    expect(JSON.parse(bindParams('db.x.find({ _id: ObjectId(:id), d: { $gte: ISODate("2026-01-01") }, n: :n })', { id: 'ab', n: 2 }, 'named', 'mongodb').sql)).toEqual({
+      find: 'x',
+      filter: { _id: { $oid: 'ab' }, d: { $gte: { $date: '2026-01-01' } }, n: 2 }
+    })
+    expect(() => bindParams('db.x.find({ a: :a })', {}, 'named', 'mongodb')).toThrow(/parâmetro sem valor: :a/)
+    expect(compileSqlTemplates('db.x.find({ c: {{CLINICA}}, n: "{{ $nodes.a.b }}" })', 'mongodb')).toEqual({
+      sql: 'db.x.find({ c: :CLINICA, n: :nodes_a_b })',
+      templates: { CLINICA: '{{CLINICA}}', nodes_a_b: '{{ $nodes.a.b }}' }
+    })
+    expect(() => compileSqlTemplates('db.x.find({ n: "a{{X}}" })', 'mongodb')).toThrow(/no meio de um texto/)
+  })
+
   it("dialeto Oracle: q'[...]' é texto, o comentário de bloco não aninha e :1, :2 na ordem", () => {
     expect(sqlDialect('oracle')).toBe('oracle')
     expect(checkSql("select q'[it's; delete from t]' as a from dual", 'oracle')).toMatchObject({ kind: 'read', statements: 1 })

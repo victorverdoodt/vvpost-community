@@ -119,7 +119,7 @@ export interface PluginAdapterContribution {
  */
 export interface PluginDatabaseDriver {
   /**
-   * O banco, ex.: postgres, mysql, sqlserver, oracle, sqlite.
+   * O banco, ex.: postgres, mysql, sqlserver, oracle, mongodb. No mongodb o VVPost lê a consulta (a forma do shell ou o documento do comando) e ctx.database.sql chega como o documento do comando em EJSON, já com os valores dos parâmetros.
    */
   engine: string
   /**

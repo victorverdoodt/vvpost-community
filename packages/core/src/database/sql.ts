@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { bindMongo, checkMongo, compileMongoTemplates, MongoQueryError } from './mongo'
 
 /**
  * Leitura do SQL antes de ir ao banco: quantos comandos há, se algum escreve e onde estão os
@@ -10,12 +11,13 @@ import { t } from '../i18n'
  * escrita dentro do que parece uma string: no MySQL a barra invertida escapa nas aspas, # comenta,
  * -- só comenta com espaço depois, comentário de bloco não aninha e /*! ... *\/ roda o que tem dentro;
  * no SQL Server [colchetes] são identificadores (com ]] dentro); no Oracle, q'[...]' é texto com o
- * delimitador escolhido e o comentário de bloco não aninha; só o Postgres tem dollar quoting.
+ * delimitador escolhido e o comentário de bloco não aninha; só o Postgres tem dollar quoting. O MongoDB
+ * não tem SQL: o dialeto mongodb leva às mesmas perguntas pelo comando do banco (mongo.ts).
  */
 
 export type Placeholder = 'dollar' | 'question' | 'at' | 'colon' | 'named'
 
-export type SqlDialect = 'postgres' | 'mysql' | 'sqlserver' | 'oracle'
+export type SqlDialect = 'postgres' | 'mysql' | 'sqlserver' | 'oracle' | 'mongodb'
 
 /** O dialeto do SQL pelo banco ou protocolo do driver (postgres, mysql, mariadb, sqlserver...). */
 export function sqlDialect(engine: string | undefined): SqlDialect {
@@ -23,6 +25,7 @@ export function sqlDialect(engine: string | undefined): SqlDialect {
   if (e === 'mysql' || e === 'mariadb') return 'mysql'
   if (e === 'sqlserver' || e === 'mssql') return 'sqlserver'
   if (e === 'oracle') return 'oracle'
+  if (e === 'mongodb' || e === 'mongo' || e === 'mongodb+srv') return 'mongodb'
   return 'postgres'
 }
 
@@ -253,10 +256,13 @@ export interface SqlCheck {
   reason?: string
   /** Parâmetros com nome, na ordem em que aparecem (repetidos uma vez só). */
   params: string[]
+  /** O comando não pôde ser lido (só no MongoDB, cujo comando é um documento). */
+  error?: string
 }
 
 /** Classifica o SQL: um comando só lê se o verbo é de leitura e nenhuma palavra de escrita aparece nele. */
 export function checkSql(sql: string, dialect: SqlDialect = 'postgres'): SqlCheck {
+  if (dialect === 'mongodb') return checkMongo(sql)
   const tokens = tokenize(sql, undefined, dialect)
   let statements = 0
   let open = false
@@ -315,6 +321,7 @@ export interface BoundSql {
  * não informado é erro; informado e não usado também, para um nome errado não passar em silêncio.
  */
 export function bindParams(sql: string, params: unknown, placeholder: Placeholder = 'dollar', dialect: SqlDialect = 'postgres'): BoundSql {
+  if (dialect === 'mongodb') return mongoOrParamError(() => bindMongo(sql, params))
   if (Array.isArray(params)) return { sql, values: params }
   const given = params && typeof params === 'object' ? (params as Record<string, unknown>) : {}
   const tokens = tokenize(sql, undefined, dialect).filter((tok) => tok.type === 'param')
@@ -357,6 +364,7 @@ const TEMPLATE = /\{\{\s*([^{}]+?)\s*\}\}/g
  */
 export function compileSqlTemplates(sql: string, dialect: SqlDialect = 'postgres'): CompiledSql {
   if (!sql.includes('{{')) return { sql, templates: {} }
+  if (dialect === 'mongodb') return mongoOrParamError(() => compileMongoTemplates(sql))
   const comments: [number, number][] = []
   const tokens = tokenize(sql, comments, dialect)
   const taken = new Set(tokens.filter((tok) => tok.type === 'param').map((tok) => tok.text))
@@ -392,4 +400,14 @@ export function compileSqlTemplates(sql: string, dialect: SqlDialect = 'postgres
   }
   out += sql.slice(last)
   return { sql: out, templates }
+}
+
+/** O erro de leitura do comando do MongoDB como o erro de parâmetro do SQL (vira ConfigError no gate). */
+function mongoOrParamError<T>(fn: () => T): T {
+  try {
+    return fn()
+  } catch (err) {
+    if (err instanceof MongoQueryError) throw new SqlParamError(err.message)
+    throw err
+  }
 }
