@@ -475,7 +475,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `c4-flow-missing` | aviso | Fluxo que o diagrama com `cover flows` não mostra. |
 | `c4-relation-missing` | aviso | Elemento de um fluxo sem relação (`Rel`, direta ou pela fronteira) com um conector que o fluxo chama e que está no diagrama. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
-| `c4-relation-unknown-element` | aviso | `Rel` com um alias que o diagrama não declara. |
+| `c4-relation-unknown-element` | erro | `Rel` com um alias que o diagrama não declara. |
 | `c4-syntax` | erro | Linha de macro do C4 que não fecha o parêntese: o Mermaid junta a linha seguinte nela sem dar erro. |
 | `doc-image-missing` | erro | Página que cita uma imagem local que não existe. |
 | `c4-element-ambiguous` | dica | Elemento com o nome de mais de um item do catálogo: diga qual com `vvpost:bind`. |
@@ -487,17 +487,19 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |
 | `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
-| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
+| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais. |
+| `doc-extends-broken` | erro | Base (`herda:`) que não existe ou fecha um ciclo. |
 | `doc-template-unfilled` | aviso | Seção que a página-base exige (`exige:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
-| `doc-supersedes` | aviso | Um `substitui:` com id ou caminho que nenhuma página tem, ou a página substituída cujo status não diz isso. |
-| `doc-affects-missing` | aviso | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
+| `doc-supersedes` | aviso | Página substituída cujo status não diz isso. |
+| `doc-supersedes-missing` | erro | Um `substitui:` com id ou caminho que nenhuma página tem. |
+| `doc-affects-missing` | erro | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
-| `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
+| `hint-doc-missing` | erro | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |
 | `doc-page-outside` | aviso | Página de `docs/` que nada inclui a partir do documento-fonte (`{{> include}}`, `cell`, `extends`) e que o `vvpost.publish.json` não publica. Traduções e `docs/templates/` não contam. |
-| `doc-unknown-reference` | aviso | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
+| `doc-unknown-reference` | erro | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
 
 O achado aponta para a linha do diagrama ou da página: no app, o painel **Lint** abre o arquivo;
 no CI, `vvpost lint` reprova o C4 que liga a algo removido (e, com `--fail-on warn`, o conector novo

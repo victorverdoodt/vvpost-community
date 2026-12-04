@@ -49,7 +49,7 @@ export function decisionsDrift(pages: readonly { file: string; text: string }[],
       const old = byId.get(target) ?? byFile.get(extendsPath(target, p.file)) ?? byFile.get(target)
       if (!old) {
         items.push({
-          code: 'doc-supersedes',
+          code: 'doc-supersedes-missing',
           message: `a página substitui "${target}", que não existe: nenhuma página tem esse id ou caminho`,
           hint: 'Use o id do cabeçalho da página substituída (id: adr-2) ou o caminho dela.',
           file: p.file,

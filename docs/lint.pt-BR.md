@@ -20,7 +20,11 @@ O lint roda nos três lugares de sempre:
 ## Ruleset padrão: `vvpost:recommended`
 
 Sem ruleset no projeto, valem estas regras. A severidade padrão de cada uma está na coluna; o
-ruleset do time troca.
+ruleset do time troca. Erro reprova o `vvpost lint` e o `vvpost validate --lint` no CI. A regra dos achados da
+documentação: referência que aponta para o nada (citação, dica, página-base, página substituída, elemento do C4 ou item
+de perfil que não existe, ou o que o `afeta:` cita e saiu do código) é erro; o que está velho ou incompleto (tradução
+atrasada, requisito sem prova, seção do modelo sem preencher, código sem documentação, que o `sync --code --check` já
+reprova) é aviso.
 
 | Regra | Nível | O que confere |
 | --- | --- | --- |
@@ -48,14 +52,14 @@ ruleset do time troca.
 | `c4-connector-missing` | aviso | Conector do projeto com endpoint que nenhum diagrama C4 mostra. |
 | `c4-flow-missing` | aviso | Fluxo fora do diagrama C4 com `%% vvpost:cover flows`. |
 | `c4-relation-missing` | aviso | Elemento de um fluxo sem relação com um conector que o fluxo chama. |
-| `c4-relation-unknown-element` | aviso | `Rel` com um alias que o diagrama não declara. |
+| `c4-relation-unknown-element` | erro | `Rel` com um alias que o diagrama não declara. |
 | `doc-code-map` | aviso | Cópia do mapa do código (`<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz que não bate com as áreas e os arquivos da pasta. |
-| `hint-doc-missing` | aviso | Dica (`hints` do endpoint ou do fluxo) cuja página ou âncora não existe: a dica ficaria sem prévia e sem destino. |
+| `hint-doc-missing` | erro | Dica (`hints` do endpoint ou do fluxo) cuja página ou âncora não existe: a dica ficaria sem prévia e sem destino. |
 | `doc-translation-stale` | aviso | Tradução (`pagina.<idioma>.md`, `diagrama.<idioma>.mmd`) cuja página nativa mudou depois da tradução. Veja [documentation.pt-BR.md](documentation.pt-BR.md#documentação-em-mais-de-um-idioma). |
 | `doc-translation-orphan` | aviso | Tradução sem a página nativa. |
 | `doc-page-outside` | aviso | Página de `docs/` que nada inclui no documento do projeto e que o `vvpost.publish.json` não publica: não sai no PDF nem no site. |
-| `doc-unknown-reference` | aviso | Página que cita em código inline um endpoint, cenário, conector ou fluxo que não existe mais. |
-| `profile-stale-reference` | aviso | [Perfil de execução](tests.pt-BR.md#perfis-de-execução) que cita ambiente, conector, fluxo, tag ou `skip` que não existe mais, ou que põe variável secreta em `vars`. |
+| `doc-unknown-reference` | erro | Página que cita em código inline um endpoint, cenário, conector ou fluxo que não existe mais. |
+| `profile-stale-reference` | erro | [Perfil de execução](tests.pt-BR.md#perfis-de-execução) que cita ambiente, conector, fluxo, tag ou `skip` que não existe mais, ou que põe variável secreta em `vars`. |
 | `profile-selects-nothing` | aviso | Perfil de execução cuja seleção não escolhe nenhum teste. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
 | `doc-stale-since-change` | info | Página de arquitetura (diagrama ligado ao catálogo, ou ADR) cujo conector ou fluxo mudou de estrutura depois do último commit dela, pelo histórico do Git. |
