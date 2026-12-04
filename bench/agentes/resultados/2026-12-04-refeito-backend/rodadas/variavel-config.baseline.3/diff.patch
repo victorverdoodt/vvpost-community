@@ -1,0 +1,58 @@
+diff --git a/docs/configuracao.md b/docs/configuracao.md
+index 18c0a66..b175027 100644
+--- a/docs/configuracao.md
++++ b/docs/configuracao.md
+@@ -11,4 +11,4 @@ A Loja lê a configuração do ambiente (`src/config.js` e os clientes das trans
+ | `ENTREGAJA_TOKEN` | | Token da EntregaJá |
+ | `AVISAJA_URL` | `https://sms.avisaja.example` | Base da API do AvisaJá (SMS) |
+ | `AVISAJA_TOKEN` | | Token do AvisaJá, enviado como `Authorization: Bearer` |
+-| `EXPIRAR_PEDIDOS_HORAS` | `48` | Prazo de pagamento usado pelo job `expirar-pedidos` |
++| `PRAZO_PAGAMENTO_HORAS` | `72` | Prazo de pagamento usado pelo job `expirar-pedidos` |
+diff --git a/docs/jobs.md b/docs/jobs.md
+index 901e2a8..73d680c 100644
+--- a/docs/jobs.md
++++ b/docs/jobs.md
+@@ -5,4 +5,4 @@ São Paulo.
+ 
+ | Job | Quando | O que faz |
+ | --- | --- | --- |
+-| `expirar-pedidos` | A cada hora (`0 * * * *`) | Cancela os pedidos aguardando pagamento há mais de 48 horas (`EXPIRAR_PEDIDOS_HORAS`), com o motivo "pagamento não confirmado no prazo" |
++| `expirar-pedidos` | A cada hora (`0 * * * *`) | Cancela os pedidos aguardando pagamento há mais de 72 horas (`PRAZO_PAGAMENTO_HORAS`), com o motivo "pagamento não confirmado no prazo" |
+diff --git a/src/config.js b/src/config.js
+index 7773fbd..67b217b 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -3,6 +3,6 @@ export function lerConfig(env = process.env) {
+   return {
+     avisaJaUrl: env.AVISAJA_URL ?? 'https://sms.avisaja.example',
+     avisaJaToken: env.AVISAJA_TOKEN ?? '',
+-    expirarPedidosHoras: Number(env.EXPIRAR_PEDIDOS_HORAS ?? 48)
++    prazoPagamentoHoras: Number(env.PRAZO_PAGAMENTO_HORAS ?? 72)
+   }
+ }
+diff --git a/src/jobs/expirar-pedidos.js b/src/jobs/expirar-pedidos.js
+index e0d8d87..059b919 100644
+--- a/src/jobs/expirar-pedidos.js
++++ b/src/jobs/expirar-pedidos.js
+@@ -1,6 +1,6 @@
+-// Cancela os pedidos aguardando pagamento há mais de config.expirarPedidosHoras.
++// Cancela os pedidos aguardando pagamento há mais de config.prazoPagamentoHoras.
+ export function expirarPedidos({ pedidos, config, agora = () => new Date() }) {
+-  const limite = agora().getTime() - config.expirarPedidosHoras * 3600_000
++  const limite = agora().getTime() - config.prazoPagamentoHoras * 3600_000
+   const expirados = pedidos.listar({ status: 'aguardando_pagamento' }).filter((p) => new Date(p.criadoEm).getTime() < limite)
+   for (const p of expirados) {
+     p.status = 'cancelado'
+diff --git a/test/backend.test.js b/test/backend.test.js
+index 519558c..544c6f0 100644
+--- a/test/backend.test.js
++++ b/test/backend.test.js
+@@ -22,7 +22,7 @@ test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () =
+ test('expirar-pedidos cancela o que passou do prazo', async () => {
+   const pedidos = novo()
+   const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+-  const ids = expirarPedidos({ pedidos, config: lerConfig({}), agora: () => new Date('2026-03-04T12:00:00Z') })
++  const ids = expirarPedidos({ pedidos, config: lerConfig({}), agora: () => new Date('2026-03-04T13:00:00Z') })
+   assert.deepEqual(ids, [p.id])
+ })
+ 

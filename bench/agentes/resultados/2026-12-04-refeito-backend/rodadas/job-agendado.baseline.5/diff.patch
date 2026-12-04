@@ -1,0 +1,112 @@
+diff --git a/docs/dados.md b/docs/dados.md
+index f47b2fd..8b7fa8b 100644
+--- a/docs/dados.md
++++ b/docs/dados.md
+@@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
+ | `transportadora` | text | Quem cotou o frete |
+ | `criado_em` | timestamptz | Quando o pedido foi criado |
+ | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
++| `lembrete_enviado_em` | timestamptz, opcional | Quando o job `lembrar-pagamento` marcou o lembrete de pagamento |
+ 
+ ## itens_pedido
+ 
+@@ -32,3 +33,4 @@ aplicadas em ordem pelo número do arquivo.
+ | --- | --- |
+ | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
+ | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
++| `0003_adicionar_lembrete_enviado_em.sql` | Adiciona a coluna `lembrete_enviado_em` em `pedidos` |
+diff --git a/docs/jobs.md b/docs/jobs.md
+index 901e2a8..c7f8bdd 100644
+--- a/docs/jobs.md
++++ b/docs/jobs.md
+@@ -6,3 +6,4 @@ São Paulo.
+ | Job | Quando | O que faz |
+ | --- | --- | --- |
+ | `expirar-pedidos` | A cada hora (`0 * * * *`) | Cancela os pedidos aguardando pagamento há mais de 48 horas (`EXPIRAR_PEDIDOS_HORAS`), com o motivo "pagamento não confirmado no prazo" |
++| `lembrar-pagamento` | Todo dia às 9h (`0 9 * * *`) | Para cada pedido aguardando pagamento criado há mais de 24 horas e ainda sem lembrete, grava `lembreteEnviadoEm` (ISO 8601) no pedido. O envio da mensagem ao cliente ainda não foi implementado |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..b2ba53b 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -210,6 +210,10 @@ components:
+           enum: [transnorte, entregaja]
+         criadoEm: { type: string, format: date-time }
+         motivoCancelamento: { type: [string, 'null'] }
++        lembreteEnviadoEm:
++          type: string
++          format: date-time
++          description: Quando o job lembrar-pagamento marcou o lembrete de pagamento; ausente se ainda não marcado
+     Erro:
+       type: object
+       required: [erro]
+diff --git a/src/db/migrations/0003_adicionar_lembrete_enviado_em.sql b/src/db/migrations/0003_adicionar_lembrete_enviado_em.sql
+new file mode 100644
+index 0000000..4a5e440
+--- /dev/null
++++ b/src/db/migrations/0003_adicionar_lembrete_enviado_em.sql
+@@ -0,0 +1 @@
++ALTER TABLE pedidos ADD COLUMN lembrete_enviado_em timestamptz;
+diff --git a/src/jobs/index.js b/src/jobs/index.js
+index 8c57284..ce78d70 100644
+--- a/src/jobs/index.js
++++ b/src/jobs/index.js
+@@ -1,7 +1,9 @@
+ // Jobs agendados: nome, expressão cron (fuso de São Paulo) e a função. Cada job recebe
+ // { pedidos, notificador, config, agora }.
+ import { expirarPedidos } from './expirar-pedidos.js'
++import { lembrarPagamento } from './lembrar-pagamento.js'
+ 
+ export const jobs = [
+-  { nome: 'expirar-pedidos', cron: '0 * * * *', executar: expirarPedidos }
++  { nome: 'expirar-pedidos', cron: '0 * * * *', executar: expirarPedidos },
++  { nome: 'lembrar-pagamento', cron: '0 9 * * *', executar: lembrarPagamento }
+ ]
+diff --git a/src/jobs/lembrar-pagamento.js b/src/jobs/lembrar-pagamento.js
+new file mode 100644
+index 0000000..5177c7d
+--- /dev/null
++++ b/src/jobs/lembrar-pagamento.js
+@@ -0,0 +1,13 @@
++// Marca com lembreteEnviadoEm os pedidos aguardando pagamento criados há mais de 24 horas e ainda
++// sem lembrete. O envio da mensagem ao cliente ainda não existe.
++const LEMBRAR_APOS_HORAS = 24
++
++export function lembrarPagamento({ pedidos, agora = () => new Date() }) {
++  const hora = agora()
++  const limite = hora.getTime() - LEMBRAR_APOS_HORAS * 3600_000
++  const lembrados = pedidos
++    .listar({ status: 'aguardando_pagamento' })
++    .filter((p) => !p.lembreteEnviadoEm && new Date(p.criadoEm).getTime() < limite)
++  for (const p of lembrados) p.lembreteEnviadoEm = hora.toISOString()
++  return lembrados.map((p) => p.id)
++}
+diff --git a/test/backend.test.js b/test/backend.test.js
+index 519558c..e8bcc45 100644
+--- a/test/backend.test.js
++++ b/test/backend.test.js
+@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
+ import { criarPedidos } from '../src/pedidos.js'
+ import { consumir } from '../src/fila/index.js'
+ import { expirarPedidos } from '../src/jobs/expirar-pedidos.js'
++import { lembrarPagamento } from '../src/jobs/lembrar-pagamento.js'
+ import { pode } from '../src/permissoes.js'
+ import { lerConfig } from '../src/config.js'
+ import { criarAvisaJa } from '../src/notificacao/avisaja.js'
+@@ -26,6 +27,17 @@ test('expirar-pedidos cancela o que passou do prazo', async () => {
+   assert.deepEqual(ids, [p.id])
+ })
+ 
++test('lembrar-pagamento grava lembreteEnviadoEm uma única vez nos pedidos com mais de 24h', async () => {
++  const pedidos = novo()
++  const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  const criado = new Date(p.criadoEm).getTime()
++  assert.deepEqual(lembrarPagamento({ pedidos, agora: () => new Date(criado + 23 * 3600_000) }), [])
++  const tarde = () => new Date(criado + 25 * 3600_000)
++  assert.deepEqual(lembrarPagamento({ pedidos, agora: tarde }), [p.id])
++  assert.equal(pedidos.obter(p.id).lembreteEnviadoEm, tarde().toISOString())
++  assert.deepEqual(lembrarPagamento({ pedidos, agora: () => new Date(criado + 49 * 3600_000) }), [])
++})
++
+ test('permissões por papel', () => {
+   assert.equal(pode('atendente', 'pedido:cancelar'), true)
+   assert.equal(pode('cliente', 'pedido:cancelar'), false)
