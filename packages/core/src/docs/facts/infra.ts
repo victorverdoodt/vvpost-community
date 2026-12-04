@@ -34,8 +34,16 @@ const TF = /\.tf$/i
 const CFN_FILE = /(^|\/)(template|serverless|samtemplate|stack|infra)[\w.-]*\.(ya?ml|json|template)$|\.template$|(^|\/)(cloudformation|cfn|cdk\.out)\/[^/]+\.(ya?ml|json)$|\.cfn\.(ya?ml|json)$/i
 const CFN_MARK = /AWS::|AWSTemplateFormatVersion/
 
+/** Um recurso com o texto de dentro do bloco (o corpo), para quem lê os atributos (facts/schedules.ts). */
+export type InfraBlock = InfraResource & { body: string }
+
 /** Os blocos `resource "tipo" "nome" { ... }` de um arquivo do Terraform, com as referências a outros recursos. */
 function terraform(text: string): InfraResource[] {
+  return terraformBlocks(text).map(({ body: _body, ...r }) => r)
+}
+
+/** Os blocos do Terraform com o corpo de cada um. */
+export function terraformBlocks(text: string): InfraBlock[] {
   const blocks: { name: string; type: string; line: number; body: string }[] = []
   const re = /^[ \t]*resource\s+"([\w-]+)"\s+"([\w-]+)"\s*\{/gm
   for (const m of text.matchAll(re)) {
@@ -59,12 +67,17 @@ function terraform(text: string): InfraResource[] {
     const refs = new Set<string>()
     for (const m of body.matchAll(/\b([a-z][\w-]*\.[\w-]+)\b/g)) if (m[1] !== r.name && names.has(m[1]!)) refs.add(m[1]!)
     const physical = infraRole(r.type)?.role === 'queue' ? physicalName(body) : undefined
-    return { ...r, refs: [...refs], ...(physical && { physical }) }
+    return { ...r, body, refs: [...refs], ...(physical && { physical }) }
   })
 }
 
 /** Os recursos de um template do CloudFormation, SAM ou serverless.template, em YAML ou JSON. */
 function cloudformation(text: string): InfraResource[] {
+  return cloudformationBlocks(text).map(({ body: _body, ...r }) => r)
+}
+
+/** Os recursos do template com o corpo de cada um (o YAML de dentro, ou o JSON do recurso). */
+export function cloudformationBlocks(text: string): InfraBlock[] {
   const out: (InfraResource & { body: string })[] = []
   const trimmed = text.trimStart()
   if (trimmed.startsWith('{')) {
@@ -126,9 +139,14 @@ function cloudformation(text: string): InfraResource[] {
         if (ref && ref !== r.name && names.has(ref)) refs.add(ref)
       }
       const physical = infraRole(r.type)?.role === 'queue' ? physicalName(body) : undefined
-      return { ...r, refs: [...refs], ...(physical && { physical }) }
+      return { ...r, body, refs: [...refs], ...(physical && { physical }) }
     })
 }
+
+/** Os arquivos de infraestrutura como código: Terraform e templates da AWS (o conteúdo confirma o template). */
+export const isTerraform = (file: string): boolean => TF.test(file)
+export const isInfraFile = (file: string): boolean => TF.test(file) || CFN_FILE.test(file)
+export const isCloudFormation = (file: string, text: string): boolean => CFN_FILE.test(file) && CFN_MARK.test(text)
 
 /** Os recursos de infraestrutura de um arquivo (Terraform ou template da AWS); [] para os outros. */
 export function infraResources(file: string, text: string): InfraResource[] {

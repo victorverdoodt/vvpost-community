@@ -469,7 +469,7 @@ export interface ComposeOptions extends GenerateDocsOptions {
 const DIRECTIVE = /^\s{0,3}\{\{>\s*([A-Za-z0-9-]+)(?:\s+(.*?))?\s*\}\}\s*$/
 const LOOSE_DIRECTIVE = /\{\{>/
 /** Uma citação de fato do backend em código inline (`table:fila`); a lista certa dos tipos está em facts/docs. */
-const MAY_CITE_FACT = /`(?:table|view|column|migration|config|queue|job|permission|database|dependency|infra|error):/
+const MAY_CITE_FACT = /`(?:table|view|column|migration|config|queue|job|permission|database|dependency|infra|error|integration|schedule):/
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/
 const ANCHOR = /\s*\{#([A-Za-z0-9_][A-Za-z0-9_.-]*)\}\s*$/
@@ -503,6 +503,8 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código e do schema guardado dos bancos: table, view, column, migration, config, queue, job, permission, database, dependency, infra (Terraform e templates da AWS), error ou um tipo de facts no vvpost.docs.json, com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
   { kind: 'events', usage: '{{> events [channels|messages|events|webhooks]}}', description: 'Mensageria lida do código e da IaC: cada fila ou tópico com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem; os eventos de domínio e os webhooks emitidos (cite um com `publish:<canal>`, `message:<tipo>` ou `webhook:<evento>`)' },
   { kind: 'access', usage: '{{> access [prefixo]}}', description: 'Acesso por rota lido do código: os esquemas de autenticação e uma linha por rota com o que ela exige (política, papel, permissão, login, anônima), com uma coluna por papel quando o projeto tem papéis (facts.roles no vvpost.docs.json)' },
+  { kind: 'integrations', usage: '{{> integrations [prefixo]}}', description: 'Integrações externas lidas do código: cada cliente HTTP tipado (AddHttpClient, Refit, Feign, axios, httpx) e SDK (S3, SMTP, push, pagamento, IA) com a tecnologia, a base (chave de configuração ou host) e o conector do catálogo que descreve a API (cite uma com `integration:<nome>`)' },
+  { kind: 'jobs', usage: '{{> jobs [prefixo]}}', description: 'Jobs do código com quando rodam: o intervalo do PeriodicTimer, o cron do código (@Scheduled, Hangfire, Quartz, TimerTrigger, node-cron, Celery beat) e o da IaC que os dispara (EventBridge, Cloud Scheduler, CronJob do Kubernetes), legível e com o fuso (cite um com `job:<nome>` ou `schedule:<nome>`)' },
   { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `type: requirement` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
   { kind: 'pages', usage: '{{> pages type=<tipo> [chave=valor ...] [sort=<chave>] [columns=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (type=adr status=accepted, type=requirement proven=no, file=docs/services/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
@@ -761,6 +763,21 @@ export async function composeDocumentation(
           const { model, schemas } = await workspaceMessaging(ws, await loadFacts())
           const md = renderEventsMarkdown(model, schemas, arg || undefined)
           if (!md) throw new DocsError(`nenhuma fila, mensagem${arg ? ` (${arg})` : ''} ou webhook no código do repositório`)
+          out.push('', md, '')
+          continue
+        }
+        if (kind === 'jobs') {
+          const { jobsModel, renderJobsMarkdown } = await import('./facts/schedules')
+          const md = renderJobsMarkdown(jobsModel((await loadFacts()).facts), doc.lang, arg || undefined)
+          if (!md) throw new DocsError(`nenhum job ou agenda${arg ? ` em "${arg}"` : ''} no código do repositório`)
+          out.push('', md, '')
+          continue
+        }
+        if (kind === 'integrations') {
+          const { renderIntegrationsMarkdown } = await import('./facts/integrations')
+          const { workspaceIntegrations } = await import('./facts/docs')
+          const md = renderIntegrationsMarkdown((await workspaceIntegrations(ws, await loadFacts())).model, arg || undefined)
+          if (!md) throw new DocsError(`nenhuma integração externa${arg ? ` em "${arg}"` : ''} no código do repositório`)
           out.push('', md, '')
           continue
         }

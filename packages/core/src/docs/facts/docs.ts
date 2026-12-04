@@ -1,13 +1,16 @@
-import { readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
-import { citationPattern, factKinds, factSources, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
+import { citationPattern, DEPENDENCY_FACTS, factKinds, factSources, HTTP_FACTS, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
+import { BUILTIN_FACT_SOURCES } from './index'
 import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
 import { databaseSchemaSource } from './db-schema'
+import { loadContract, mergeContract, type ContractFile } from './contract'
 import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
 import { accessModel, routeAccessSource, routesFromFacts, type AccessModel } from './access'
+import { integrationsModel, type Integration } from './integrations'
 import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
 
 /**
@@ -17,7 +20,7 @@ import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSche
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error', 'integration', 'schedule'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission', 'message', 'webhook'])
 
@@ -51,19 +54,56 @@ export async function workspaceFactSources(dir: string): Promise<ProjectFactSour
 /** Os tipos que um workspace cita por `<tipo>:<nome>`: os embutidos e os que o projeto declara. */
 const citableOf = (facts?: Pick<RepoFacts, 'kinds'>): string[] => [...CITABLE_KINDS, ...(facts?.kinds ?? [])]
 
-/** Os fatos do código do repositório de um workspace (sem o próprio workspace), com os padrões do projeto. */
-export async function workspaceFacts(ws: { dir: string; root?: string }): Promise<RepoFacts & { root: string }> {
+/** Os arquivos do contrato do backend na pasta do projeto: vvpost.backend.json e backend/*.backend.json. */
+async function contractFiles(dir: string): Promise<{ rel: string; text: string }[]> {
+  const names = ['vvpost.backend.json', ...(await readdir(join(dir, 'backend')).catch(() => [] as string[])).filter((n) => n.endsWith('.backend.json')).sort().map((n) => `backend/${n}`)]
+  const out: { rel: string; text: string }[] = []
+  for (const rel of names) {
+    const text = await readFile(join(dir, rel), 'utf8').catch(() => null)
+    if (text !== null) out.push({ rel, text })
+  }
+  return out
+}
+
+/** Os tipos que as fontes de fatos dos plugins trazem: citáveis sem estar na lista embutida. */
+const sourceKinds = (sources: readonly FactSource[]) => {
+  const builtin = new Set<FactSource>([...BUILTIN_FACT_SOURCES, HTTP_FACTS, DEPENDENCY_FACTS])
+  const builtinKinds = new Set([...builtin].flatMap((s) => s.kinds))
+  const kinds = new Set<string>()
+  const schemas: Record<string, { title?: string; attributes?: Record<string, unknown> }> = {}
+  for (const s of sources) {
+    if (builtin.has(s)) continue
+    for (const k of s.kinds) if (!builtinKinds.has(k)) kinds.add(k)
+    for (const [k, def] of Object.entries(s.kindSchemas ?? {})) {
+      kinds.add(k)
+      schemas[k] = def
+    }
+  }
+  return { kinds: [...kinds], schemas }
+}
+
+/**
+ * Os fatos do backend de um workspace: os do código do repositório (sem o próprio workspace), com os padrões do
+ * projeto, fundidos com o contrato do backend (vvpost.backend.json) no modelo efetivo. Com os conectores, a ligação
+ * `connector:x` de um objeto do contrato é conferida.
+ */
+export async function workspaceFacts(ws: { dir: string; root?: string; connectors?: ReadonlyMap<string, unknown> }): Promise<RepoFacts & { root: string }> {
   const root = repoRoot(ws.root ?? ws.dir)
   const inside = resolve(root) === resolve(ws.dir)
   const project = await workspaceFactSources(ws.dir)
-  const kinds = citableOf({ kinds: project.kinds })
+  const fromSources = sourceKinds(project.sources)
+  const contractRead = await contractFiles(ws.dir)
+  const prefix = inside ? '' : relative(root, ws.dir).split(sep).join('/')
+  const files: ContractFile[] = contractRead.map((f) => ({ file: prefix ? `${prefix}/${f.rel}` : f.rel, text: f.text }))
+  const contract = loadContract(files, fromSources.schemas)
+  const declared = [...new Set([...project.kinds, ...fromSources.kinds, ...contract.kinds])]
+  const kinds = citableOf({ kinds: declared })
   const facts = await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], kinds, sources: project.sources })
   facts.kinds = project.kinds
   if (project.issues.length) facts.issues = project.issues
   // O schema guardado dos bancos (databases/*.schema.json) fica no workspace, que a leitura do código pula.
   if (!inside) {
     const db = await readBackendFacts(ws.dir, { sources: [databaseSchemaSource] })
-    const prefix = relative(root, ws.dir).split(sep).join('/')
     for (const f of db.facts) {
       const fact = { ...f, file: prefix ? `${prefix}/${f.file}` : f.file }
       const key = factKey(fact)
@@ -72,7 +112,12 @@ export async function workspaceFacts(ws: { dir: string; root?: string }): Promis
       facts.facts.push(fact)
     }
   }
-  return { ...facts, root }
+  const known = (kind: string, name: string) => (kind === 'connector' && ws.connectors ? ws.connectors.has(name) : undefined)
+  const merged = mergeContract({ ...facts, kinds: [...new Set([...project.kinds, ...fromSources.kinds])] }, contract, known)
+  const result = merged.facts
+  if (!result.kinds?.length) delete result.kinds
+  if (files.length || merged.drift.length) result.contract = { files: contract.files, drift: merged.drift }
+  return { ...result, root }
 }
 
 /**
@@ -211,9 +256,9 @@ export function renderFactsMarkdown(facts: RepoFacts, arg: string): string | nul
   if (!list.length) return ''
   const cell = (s: string) => s.replace(/\|/g, '\\|')
   return [
-    `| ${KIND_TITLE[kind] ?? kind} | Detalhe | Onde |`,
+    `| ${facts.titles?.[kind] ?? KIND_TITLE[kind] ?? kind} | Detalhe | Onde |`,
     '| --- | --- | --- |',
-    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell(f.detail ?? '')} | \`${cell(f.file)}:${f.line}\` |`)
+    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, f.detail].filter(Boolean).join(' · '))} | \`${cell(f.file)}:${f.line}\` |`)
   ].join('\n')
 }
 
@@ -250,4 +295,17 @@ export async function workspaceAccess(ws: { dir: string; root?: string }, facts?
   const inside = resolve(read.root) === resolve(ws.dir)
   const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], sources: [routeAccessSource(project.access)] })
   return { ...accessModel(routesFromFacts(found.facts), read.facts, project.roles), root: read.root }
+}
+
+/**
+ * As integrações externas do repositório (facts/integrations.ts) ligadas aos conectores do catálogo, para o
+ * `{{> integrations}}`, o C4 de contêineres e o lint.
+ */
+export async function workspaceIntegrations(
+  ws: { dir: string; root?: string; connectors: ReadonlyMap<string, { id: string; name: string; baseUrl?: string }>; shared?: { has(id: string): boolean } },
+  facts?: RepoFacts & { root: string }
+): Promise<{ model: Integration[]; root: string }> {
+  const read = facts ?? (await workspaceFacts(ws))
+  const connectors = [...ws.connectors.values()].filter((c) => !ws.shared?.has(c.id)).map((c) => ({ id: c.id, name: c.name, ...(c.baseUrl && { baseUrl: c.baseUrl }) }))
+  return { model: integrationsModel(read.facts, connectors), root: read.root }
 }

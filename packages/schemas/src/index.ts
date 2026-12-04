@@ -9,6 +9,7 @@ export type * from './types/privacy.ts'
 export type * from './types/project.ts'
 export type * from './types/workspace-plugins.ts'
 export type * from './types/docs.ts'
+export type * from './types/backend.ts'
 export type * from './types/publish.ts'
 export type * from './types/profiles.ts'
 export type * from './types/plugin-index.ts'
@@ -23,6 +24,7 @@ export {
   validateWebhooksConfig,
   validatePrivacyConfig,
   validateDocsConfig,
+  validateBackendContract,
   validatePublishConfig,
   validateProject,
   validateWorkspacePlugins,
@@ -57,6 +59,7 @@ export const SchemaId = {
   Webhooks: 'https://vvpost.dev/schemas/v1/webhooks.json',
   Privacy: 'https://vvpost.dev/schemas/v1/privacy.json',
   Docs: 'https://vvpost.dev/schemas/v1/docs.json',
+  Backend: 'https://vvpost.dev/schemas/v1/backend.json',
   Publish: 'https://vvpost.dev/schemas/v1/publish.json',
   Project: 'https://vvpost.dev/schemas/v1/project.json',
   WorkspacePlugins: 'https://vvpost.dev/schemas/v1/workspace-plugins.json',

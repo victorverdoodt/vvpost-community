@@ -18,6 +18,7 @@ const targets = [
   { schema: 'privacy.json', out: 'privacy.ts' },
   { schema: 'project.json', out: 'project.ts' },
   { schema: 'docs.json', out: 'docs.ts' },
+  { schema: 'backend.json', out: 'backend.ts' },
   { schema: 'publish.json', out: 'publish.ts' },
   { schema: 'workspace-plugins.json', out: 'workspace-plugins.ts' },
   { schema: 'profiles.json', out: 'profiles.ts' },

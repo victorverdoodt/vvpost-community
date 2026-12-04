@@ -3,6 +3,7 @@ import type { BackendFact } from './backend-facts'
 import { same, type CodeRoute } from './code-http'
 import { label } from './diagrams'
 import { infraRole, type InfraResource } from './facts/infra'
+import { integrationsModel } from './facts/integrations'
 import { docText, type DocText } from './output-text'
 
 /**
@@ -251,7 +252,7 @@ export interface C4CodeInput {
   containers: CodeContainer[]
   routes: CodeRoute[]
   calls: CodeRoute[]
-  /** Os fatos do código: database, table, queue e job. */
+  /** Os fatos do código: database, table, queue, job e integration. */
   facts: BackendFact[]
   /** Os endpoints do catálogo com os caminhos que o código escreve (catalogEndpoints). */
   catalog: { connectorId: string; method: string; paths: string[] }[]
@@ -386,6 +387,16 @@ export function c4Containers(input: C4CodeInput, T: DocText = docText()): string
     for (const a of callers) rels.push(`  Rel(${alias.get(a)}, x${drawn.length - 1}, "${label(by.length ? brief(by.join(', '), 60) : T('Chama'))}", "HTTPS")`)
   }
   drawn.forEach((c, i) => lines.push(`  System_Ext(x${i}, "${label(c.name)}", "${label(c.description ? brief(c.description) : '')}")`))
+  // As integrações do código (cliente tipado, SDK) que nenhum conector desenhado descreve: S3, SMTP, push, IA.
+  const shown = new Set(drawn.map((c) => c.id))
+  const integrations = integrationsModel(input.facts, input.connectors).filter((i) => !i.connector || !shown.has(i.connector))
+  const sdk = new Set(['HttpClient', 'Refit', 'Feign', 'axios', 'httpx'])
+  integrations.slice(0, Math.max(0, MAX_EXTERNAL - drawn.length)).forEach((i, n) => {
+    const caller = ownerOf(i.file, apps)
+    if (!caller) return
+    lines.push(`  System_Ext(i${n}, "${label(sdk.has(i.tech) ? i.name : i.tech)}", "${label(brief(i.bases.join(', ')))}")`)
+    rels.push(`  Rel(${alias.get(caller)}, i${n}, "${label(T('Usa'))}", "${label(sdk.has(i.tech) ? i.tech : i.name)}")`)
+  })
   for (const a of apps) {
     for (const d of a.dependsOn) {
       const other = apps.find((x) => x.name === d)
