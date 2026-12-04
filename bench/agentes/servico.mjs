@@ -38,10 +38,12 @@ const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=bench', '-c', 'use
 const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // O CLI do OpenSpec, instalado uma vez em bench/agentes/.ferramentas (fora do Git). Devolve a pasta do binário.
+// No Windows o npm só gera o openspec.cmd, que precisa de shell.
+const EXE_OPENSPEC = process.platform === 'win32' ? 'openspec.cmd' : 'openspec'
 export function binOpenspec() {
   const dir = join(FERRAMENTAS, `openspec-${OPENSPEC}`)
   const bin = join(dir, 'node_modules', '.bin')
-  if (!existsSync(join(bin, 'openspec'))) {
+  if (!existsSync(join(bin, EXE_OPENSPEC))) {
     mkdirSync(dir, { recursive: true })
     const r = spawnSync('npm', ['install', '--prefix', dir, '--no-audit', '--no-fund', `@fission-ai/openspec@${OPENSPEC}`], { encoding: 'utf8', shell: process.platform === 'win32' })
     if (r.status !== 0) throw new Error(`npm install do OpenSpec: ${r.stderr || r.stdout}`)
@@ -50,7 +52,7 @@ export function binOpenspec() {
 }
 // Sem telemetria do OpenSpec nas rodadas.
 const ENV_OPENSPEC = { OPENSPEC_TELEMETRY: '0', DO_NOT_TRACK: '1' }
-const openspec = (cwd, ...a) => spawnSync(join(binOpenspec(), 'openspec'), a, { cwd, encoding: 'utf8', env: { ...process.env, ...ENV_OPENSPEC } })
+const openspec = (cwd, ...a) => spawnSync(join(binOpenspec(), EXE_OPENSPEC), a, { cwd, encoding: 'utf8', env: { ...process.env, ...ENV_OPENSPEC }, shell: process.platform === 'win32' })
 
 export function prepararServico(braco, destino) {
   mkdirSync(destino, { recursive: true })
