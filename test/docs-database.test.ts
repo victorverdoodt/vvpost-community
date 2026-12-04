@@ -3,10 +3,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
-import { composeDocumentation, DOC_DIRECTIVES, generateDocumentation } from '@vvpost/core/docs'
+import { composeDocumentation, generateDocumentation } from '@vvpost/core/docs'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import type { FlowCatalog } from '@shared/ipc'
-import { directiveCompletions, directiveMenu } from '../src/renderer/src/modules/docs/directives'
 
 describe('{{> query}}: a consulta salva de um banco na documentação', () => {
   let dir: string
@@ -80,28 +79,57 @@ describe('{{> query}}: a consulta salva de um banco na documentação', () => {
     expect(endpoints.find((e) => e.id === 'pedidosAbertos')?.database).toBe('postgres')
     expect(endpoints.find((e) => e.id === 'http')?.database).toBeUndefined()
   })
+  it('{{> schema}}: o diagrama do banco, um esquema e uma tabela com as vizinhas', async () => {
+    const before = await compose('{{> schema db.loja}}\n')
+    expect(before.diagnostics[0]?.message).toContain('"db.loja" ainda não tem o schema guardado (databases/db.loja.schema.json): rode vvpost db schema db.loja')
+    put('databases/db.loja.schema.json', {
+      connectorId: 'db.loja',
+      engine: 'postgres',
+      environmentId: 'dev',
+      readAt: '2026-12-03T10:00:00.000Z',
+      tables: [
+        { schema: 'public', name: 'clientes', kind: 'table', comment: 'Quem compra', primaryKey: ['id'], unique: [['email']], columns: [
+          { name: 'id', type: 'integer', nullable: false },
+          { name: 'email', type: 'character varying(120)', nullable: true, comment: 'Para o recibo' }
+        ] },
+        { schema: 'public', name: 'pedidos', kind: 'table', primaryKey: ['id'], foreignKeys: [{ name: 'fk', columns: ['cliente_id'], references: { schema: 'public', table: 'clientes', columns: ['id'] } }], columns: [
+          { name: 'id', type: 'bigint', nullable: false, default: "nextval('pedidos_id_seq'::regclass)" },
+          { name: 'cliente_id', type: 'integer', nullable: false }
+        ] },
+        { schema: 'public', name: 'estoque', kind: 'table', columns: [{ name: 'sku', type: 'text', nullable: false }] },
+        { schema: 'relatorios', name: 'vendas', kind: 'view', columns: [{ name: 'total', type: 'numeric', nullable: true }] }
+      ]
+    })
+    const all = await compose('# Banco\n\n{{> schema db.loja}}\n')
+    expect(all.diagnostics).toEqual([])
+    expect(all.markdown).toContain('Lido do banco em 2026-12-03 (ambiente `dev`).')
+    expect(all.markdown).toContain('```mermaid\nerDiagram\n  public_clientes["public.clientes"] {\n    integer id PK\n    varchar(120) email\n  }')
+    expect(all.markdown).toContain('public_clientes ||--o{ public_pedidos : "cliente_id"')
+    expect(all.markdown).toContain('| `relatorios.vendas` | visão | 1 |  |')
+    expect(all.markdown).toContain('| `public.clientes` | tabela | 2 | Quem compra |')
 
-  it('o editor sugere só as consultas de banco depois de {{> query', () => {
-    const ctx = {
-      connectors: [
-        {
-          id: 'db.loja',
-          name: 'Banco da loja',
-          endpoints: [
-            { id: 'pedidosAbertos', name: 'Pedidos abertos', method: 'GET', path: '/p', scenarios: [], plugin: { adapter: 'postgres' } },
-            { id: 'http', name: 'Um HTTP', method: 'GET', path: '/x', scenarios: [] }
-          ]
-        }
-      ],
-      markdownFiles: [],
-      directives: [...DOC_DIRECTIVES]
-    } as unknown as Parameters<typeof directiveCompletions>[1]
-    expect(directiveCompletions('{{> que', ctx)?.items.find((i) => i.label === 'query')?.insert).toBe('query ')
-    expect(directiveCompletions('{{> query db', ctx)?.items).toEqual([{ label: 'db.loja/pedidosAbertos', insert: 'db.loja/pedidosAbertos}}', detail: 'SQL · Pedidos abertos' }])
-    const inserted: string[] = []
-    const menu = directiveMenu(ctx, 'docs/x.md', (text) => inserted.push(text))
-    const query = menu.find((m) => m && 'id' in m && m.id === 'query') as { items: { items: { run: () => void }[] }[] }
-    query.items[0]!.items[0]!.run()
-    expect(inserted).toEqual(['{{> query db.loja/pedidosAbertos}}'])
+    const onlyReports = await compose('{{> schema db.loja/relatorios}}\n')
+    expect(onlyReports.markdown).toContain('relatorios_vendas')
+    expect(onlyReports.markdown).not.toContain('public_clientes')
+
+    const table = await compose('# Banco\n\n{{> schema db.loja/pedidos}}\n')
+    expect(table.diagnostics).toEqual([])
+    expect(table.markdown).toContain('## Tabela public.pedidos')
+    expect(table.markdown).toContain("| `id` | `bigint` | não | PK | `nextval('pedidos_id_seq'::regclass)` |  |")
+    expect(table.markdown).toContain('| `cliente_id` | `integer` | não | FK → `public.clientes.id` |  |  |')
+    // As vizinhas entram no diagrama só com a chave; a tabela sem ligação fica de fora.
+    expect(table.markdown).toContain('public_clientes["public.clientes"] {\n    integer id PK\n  }')
+    expect(table.markdown).not.toContain('public_estoque')
+
+    const en = await compose('{{> schema db.loja/public.clientes}}\n', 'en')
+    expect(en.markdown).toContain('Table public.clientes')
+    expect(en.markdown).toContain('| `email` | `character varying(120)` | yes | UK |  | Para o recibo |')
+
+    const wrong = await compose('{{> schema db.loja/nada}}\n{{> schema outro}}\n{{> schema db.loja/}}\n')
+    expect(wrong.diagnostics.map((d) => d.message)).toEqual([
+      'tabela "nada" não está no schema de "db.loja" (atualize com vvpost db schema db.loja)',
+      'conector "outro" não existe no workspace',
+      'use {{> schema <banco>[/<tabela>]}}'
+    ])
   })
 })

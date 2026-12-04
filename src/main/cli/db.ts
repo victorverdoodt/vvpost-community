@@ -19,6 +19,7 @@ import { createWriteStream } from 'node:fs'
 import { Writable } from 'node:stream'
 import { EXPORT_FORMATS, isExportFormat, type ExportFormat } from '@vvpost/core/database/export'
 import { exportQuery } from '@vvpost/core/database/export-query'
+import { introspectDatabase, writeSchemaSnapshot } from '@vvpost/core/database/schema'
 import type { AdapterRequestContext } from '@vvpost/core/flows/adapter-request'
 
 // i18n-ignore-next-line: a ajuda do vvpost db é a mesma nos dois idiomas (os exemplos são o que importa).
@@ -30,6 +31,9 @@ Uso:
   vvpost db export <conector>[.<consulta>] ["<sql>"] --format <f> [--out <arquivo>]
                                                   O resultado inteiro num arquivo, lido aos poucos
                                                   (sem o limite de linhas; só consulta que lê)
+  vvpost db schema <conector> [--env <id>]        Lê as tabelas, colunas e chaves do banco e guarda em
+                                                  databases/<conector>.schema.json, para o {{> schema}}
+                                                  da documentação (--json mostra em vez de gravar)
   vvpost db drivers [--install <banco>]           Os drivers oficiais e quais estão instalados
 
   --env <id>              Ambiente (padrão: o único que não é protegido)
@@ -103,13 +107,14 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
   const stagingDir = join(userData, 'drivers.staging')
   try {
     if (sub === 'drivers') return await driversCommand(manager, values.install, stagingDir, io)
-    if (sub !== 'query' && sub !== 'export') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
+    if (sub !== 'query' && sub !== 'export' && sub !== 'schema') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
     const format = values.format
     if (sub === 'export' && !isExportFormat(format)) throw new UsageError(t('--format espera um de: {list}', { list: EXPORT_FORMATS.join(', ') }))
     if (sub === 'export' && format === 'xlsx' && !values.out) throw new UsageError(t('xlsx é binário: informe o arquivo com --out'))
     if (!target) throw new UsageError(t('informe o conector: vvpost db query <conector> "<sql>"'))
     const ws = await loadWorkspace(workspaceDir(io, values))
-    const call = resolveCall(ws, target, sqlArg, values)
+    if (sub === 'schema' && (sqlArg || target.includes('.') && !ws.connectors.has(target))) throw new UsageError(t('schema lê o banco inteiro: vvpost db schema <conector>'))
+    const call = resolveCall(ws, target, sub === 'schema' ? 'select 1' : sqlArg, values)
     // O driver oficial que faltar é baixado agora, conferido pelo hash fixado no VVPost.
     const runner = await driverRunner(manager, call.adapter, {
       stagingDir,
@@ -119,6 +124,7 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
       onInstall: (driver) => io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
     })
     const http = io.http ?? createHttpDispatcher({}, { proxy: { mode: 'env' } })
+    if (sub === 'schema') return await schemaCommand(call, { workspace: ws, auth: createAuthEngine(), http, plugins: runner, ...(io.signal && { signal: io.signal }) }, !!values.json, io)
     if (sub === 'export') return await exportCommand(call, { workspace: ws, auth: createAuthEngine(), http, plugins: runner, ...(io.signal && { signal: io.signal }) }, values, io)
     const sanitizer = createSecretSanitizer()
     sanitizer.addWorkspace(ws)
@@ -184,6 +190,25 @@ async function exportCommand(
     const masked = result.masked.length ? `; ${t('mascaradas: {columns}', { columns: result.masked.join(', ') })}` : ''
     io.stderr(`${t('{n} linha em {file}', { n: result.rows, file, plural: '{n} linhas em {file}' })}${masked}\n`)
   }
+  return 0
+}
+
+/** `vvpost db schema`: o schema do banco no Git (database/schema.ts), ou na saída com --json. */
+async function schemaCommand(call: DatabaseCall, ctx: AdapterRequestContext, json: boolean, io: Io): Promise<number> {
+  const result = await introspectDatabase({ adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }) }, ctx)
+  if (!result.ok) {
+    io.stderr(`vvpost db: [${result.error.code}] ${result.error.message}\n`)
+    return result.error.code === 'POLICY_DENIED' ? 3 : 1
+  }
+  if (json) {
+    io.stdout(`${JSON.stringify(result.schema, null, 2)}\n`)
+    return 0
+  }
+  const saved = await writeSchemaSnapshot(ctx.workspace.dir, result.schema)
+  const tables = result.schema.tables.length
+  io.stdout(
+    `${saved.changed ? t('{n} tabela em {file}', { n: tables, file: saved.file, plural: '{n} tabelas em {file}' }) : t('{file} já estava em dia ({n} tabela)', { n: tables, file: saved.file, plural: '{file} já estava em dia ({n} tabelas)' })}\n`
+  )
   return 0
 }
 

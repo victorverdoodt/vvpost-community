@@ -266,6 +266,8 @@ const messages: Catalog = {
   'Request (cenário)': 'Request (scenario)',
   'Consulta de banco': 'Database query',
   'consulta de banco': 'database query',
+  'schema do banco': 'database schema',
+  'Schema do banco (diagrama)': 'Database schema (diagram)',
   'Trecho de outra doc': 'Excerpt from another doc',
   'Arquivo inteiro': 'Whole file',
   'negrito': 'bold',

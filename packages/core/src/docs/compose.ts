@@ -430,6 +430,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'connector', usage: '{{> connector <id>}}', description: 'Um conector com a herança, a auth e os endpoints' },
   { kind: 'endpoint', usage: '{{> endpoint <conector>/<endpoint>}}', description: 'Um endpoint com headers, corpo, cenários e fluxos' },
   { kind: 'request', usage: '{{> request <conector>/<endpoint>/<cenário>}}', description: 'Uma request (cenário) com overrides e asserções' },
+  { kind: 'schema', usage: '{{> schema <banco>[/<tabela>]}}', description: 'O schema de um banco, de databases/<banco>.schema.json: o diagrama ER (Mermaid) do banco inteiro ou de um esquema, ou uma tabela com as colunas e as tabelas ligadas a ela' },
   { kind: 'query', usage: '{{> query <banco>/<consulta>}}', description: 'Uma consulta salva de um banco: o SQL, os parâmetros com o valor salvo, as variáveis e se lê ou escreve (na tela, com o botão Testar)' },
   { kind: 'include', usage: '{{> include <arquivo.md>#<seção>}}', description: 'Trecho de outro Markdown do workspace (a seção pelo título ou {#id})' },
   { kind: 'cell', usage: CELL_USAGE, description: 'O texto de uma linha de tabela pela chave (o id da mensagem, o código), também no meio da linha e dentro de outra tabela' },
@@ -609,6 +610,30 @@ export async function composeDocumentation(
             out.push('', renderChangesMarkdown(contractChanges(before, await connectorsOnDisk(ws.dir)), arg, doc.lang), '')
           } catch (err) {
             if (err instanceof ChangesError) throw new DocsError(err.message)
+            throw err
+          }
+          continue
+        }
+        if (kind === 'schema') {
+          const { QueryDocError, renderSchemaMarkdown } = await import('./database')
+          const { readSchemaSnapshot, schemaFile } = await import('../database/schema')
+          const at = arg.indexOf('/')
+          const connectorId = (at < 0 ? arg : arg.slice(0, at)).trim()
+          const tableArg = at < 0 ? undefined : arg.slice(at + 1).trim()
+          if (!connectorId || tableArg === '') throw new DocsError(`use ${usage('schema')}`)
+          if (!ws.connectors.has(connectorId)) throw new DocsError(`conector "${connectorId}" não existe no workspace`)
+          let schema
+          try {
+            schema = await readSchemaSnapshot(ws.dir, connectorId)
+          } catch (err) {
+            throw new DocsError((err as Error).message)
+          }
+          if (!schema) throw new DocsError(`"${connectorId}" ainda não tem o schema guardado (${schemaFile(connectorId)}): rode vvpost db schema ${connectorId}, ou Atualizar o schema no editor de consultas`)
+          includes.add(schemaFile(connectorId))
+          try {
+            out.push('', shiftHeadings(renderSchemaMarkdown(schema, tableArg, doc.lang), target), '')
+          } catch (err) {
+            if (err instanceof QueryDocError) throw new DocsError(err.message)
             throw err
           }
           continue

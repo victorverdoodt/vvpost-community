@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Database, Download, FileDown, Loader2, Play, Save, ShieldAlert, Square } from 'lucide-react'
+import { Database, Download, FileDown, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
 import type { Endpoint } from '@vvpost/schemas'
 import { checkSql, compileSqlTemplates, type CompiledSql, type SqlCheck } from '@vvpost/core/database/sql'
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
@@ -182,6 +182,23 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
   const exportEntries = () =>
     exportChoices().map((c) => ({ id: `export-${c.id}`, label: c.label, hint: c.hint, run: () => void exportAs(c.format, c.extra) }))
 
+  const [readingSchema, setReadingSchema] = useState(false)
+  /** Guarda as tabelas, colunas e chaves do banco no Git, para o {{> schema}} da documentação. */
+  const refreshSchema = async () => {
+    if (!db || !engine || readingSchema) return
+    setReadingSchema(true)
+    try {
+      const r = await window.vvpost.refreshDatabaseSchema({ adapter: engine, connectorId: db.id, ...(env && { environmentId: env.id }) })
+      if (!r.ok) return notify(r.message, 'danger')
+      const where = r.value.changed
+        ? t('{n} tabela em {file}.', { n: r.value.tables, file: r.value.file, plural: '{n} tabelas em {file}.' })
+        : t('{file} já estava em dia.', { file: r.value.file })
+      notify(`${where} ${t('Cite na documentação com {directive}.', { directive: `{{> schema ${db.id}}}` })}`, 'success')
+    } finally {
+      setReadingSchema(false)
+    }
+  }
+
   const install = async () => {
     if (!engine) return
     setInstalling(true)
@@ -330,6 +347,17 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
           </Button>
         )}
         {exportMenu.menu}
+        {db && (
+          <Button
+            size="sm"
+            icon={<TableProperties size={14} aria-hidden />}
+            disabled={readingSchema}
+            title={t('Lê as tabelas, colunas e chaves do banco e guarda no projeto, para citar na documentação')}
+            onClick={() => void refreshSchema()}
+          >
+            {readingSchema ? t('Lendo o schema…') : t('Atualizar o schema')}
+          </Button>
+        )}
         {db && (
           <Button size="sm" onClick={() => openDoc({ kind: 'connector', connectorId: db.id })}>
             {t('Conexão')}

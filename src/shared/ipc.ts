@@ -267,6 +267,7 @@ export const IpcChannel = {
   DatabaseInstallDriver: 'database:install-driver',
   DatabaseExport: 'database:export',
   DatabaseExportProgress: 'database:export-progress',
+  DatabaseSchema: 'database:schema',
   McpServerGet: 'mcp-server:get',
   McpServerSet: 'mcp-server:set',
   McpConnectRepo: 'mcp-server:connect-repo',
@@ -1768,6 +1769,11 @@ export interface VvpostApi {
    * de linhas; só consulta que lê). null: a pessoa cancelou a escolha do arquivo. Para com cancelRequest(id).
    */
   exportDatabaseQuery(input: DatabaseExportInput): Promise<WorkspaceResult<DatabaseExportResult | null>>
+  /**
+   * Lê as tabelas, colunas e chaves do banco do conector e guarda em databases/<conector>.schema.json,
+   * para o {{> schema}} da documentação. changed: false quando o schema não mudou (o arquivo fica igual).
+   */
+  refreshDatabaseSchema(input: { adapter: string; connectorId: string; environmentId?: string }): Promise<WorkspaceResult<{ file: string; tables: number; changed: boolean }>>
   /** As linhas já gravadas de cada exportação em andamento. */
   onDatabaseExportProgress(listener: (progress: { id: string; rows: number }) => void): () => void
   /** Abre um WebSocket, SSE ou Socket.IO com o conector e o ambiente; estados e mensagens chegam por onRealtimeEvents. */

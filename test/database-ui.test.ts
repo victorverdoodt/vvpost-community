@@ -6,6 +6,7 @@ import { databaseConnectors, databaseEngine, isQueryEndpoint, paramText, paramVa
 import { databaseConnector, databaseSlug } from '../src/renderer/src/app/workspace/new-database'
 import { databaseMenu, queryMenu, sectionMenu, type ExplorerMenuDeps } from '../src/renderer/src/app/workspace/explorer-menus'
 import { docKey, docTitle, OPEN_DOC } from '../src/renderer/src/app/workspace/docs'
+import { directiveCompletions, directiveMenu } from '../src/renderer/src/modules/docs/directives'
 
 type Endpoint = CatalogConnector['endpoints'][number]
 
@@ -118,5 +119,34 @@ describe('bancos de dados na interface', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('{{> query}} no editor de documentos', () => {
+  it('o editor sugere só as consultas de banco depois de {{> query', () => {
+    const ctx = {
+      connectors: [
+        {
+          id: 'db.loja',
+          name: 'Banco da loja',
+          endpoints: [
+            { id: 'pedidosAbertos', name: 'Pedidos abertos', method: 'GET', path: '/p', scenarios: [], plugin: { adapter: 'postgres' } },
+            { id: 'http', name: 'Um HTTP', method: 'GET', path: '/x', scenarios: [] }
+          ]
+        }
+      ],
+      markdownFiles: [],
+      directives: [{ kind: 'query', usage: '{{> query <banco>/<consulta>}}', description: 'consulta' }]
+    } as unknown as Parameters<typeof directiveCompletions>[1]
+    expect(directiveCompletions('{{> que', ctx)?.items.find((i) => i.label === 'query')?.insert).toBe('query ')
+    expect(directiveCompletions('{{> query db', ctx)?.items).toEqual([{ label: 'db.loja/pedidosAbertos', insert: 'db.loja/pedidosAbertos}}', detail: 'SQL · Pedidos abertos' }])
+    expect(directiveCompletions('{{> schema d', ctx)?.items).toEqual([{ label: 'db.loja', insert: 'db.loja}}', detail: 'Banco da loja' }])
+    const inserted: string[] = []
+    const menu = directiveMenu(ctx, 'docs/x.md', (text) => inserted.push(text))
+    const query = menu.find((m) => !!m && typeof m === 'object' && 'id' in m && m.id === 'query') as unknown as { items: { items: { run: () => void }[] }[] }
+    query.items[0]!.items[0]!.run()
+    const schema = menu.find((m) => !!m && typeof m === 'object' && 'id' in m && m.id === 'schema') as unknown as { items: { run: () => void }[] }
+    schema.items[0]!.run()
+    expect(inserted).toEqual(['{{> query db.loja/pedidosAbertos}}', '{{> schema db.loja}}'])
   })
 })

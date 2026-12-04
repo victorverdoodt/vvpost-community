@@ -529,6 +529,24 @@ export async function exportDatabaseQuery(
   })
 }
 
+/** "Atualizar o schema" do editor de consultas: o schema do banco no Git (database/schema.ts). */
+export async function refreshDatabaseSchema(input: { adapter: string; connectorId: string; environmentId?: string }): Promise<WorkspaceResult<{ file: string; tables: number; changed: boolean }>> {
+  return attempt(async () => {
+    const [{ introspectDatabase, writeSchemaSnapshot }, { driverRunner }] = await Promise.all([import('@vvpost/core/database/schema'), import('./database-call')])
+    const [tt, mod, plugins] = await Promise.all([getTraced(), getConnectors(), getPlugins()])
+    const ws = await loadCatalog()
+    const runner = await driverRunner(plugins, String(input.adapter), { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), requireLatest: true })
+    const result = await introspectDatabase(
+      { adapter: String(input.adapter), connectorId: String(input.connectorId), ...(input.environmentId && { environmentId: String(input.environmentId) }) },
+      { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: runner }
+    )
+    tt.recorder.take('schema')
+    if (!result.ok) throw new Error(`[${result.error.code}] ${result.error.message}`)
+    const saved = await writeSchemaSnapshot(ws.dir, result.schema)
+    return { ...saved, tables: result.schema.tables.length }
+  })
+}
+
 export async function cancelRequest(id: string): Promise<void> {
   authPhase.get(id)?.abort()
   // Sem dispatcher carregado não há nada em andamento para cancelar.

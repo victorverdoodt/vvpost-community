@@ -888,6 +888,8 @@ const messages: Catalog = {
   "exportar vale só para consulta que lê ({reason} escreve)": "export only works for a query that reads ({reason} writes)",
   "o driver {plugin} não exporta aos poucos: atualize o driver": "the driver {plugin} doesn't export in batches: update the driver",
   "{name} não é um driver de banco": "{name} is not a database driver",
+  "ler o schema ainda não vale para o banco \"{adapter}\"": "reading the schema doesn't work yet for the \"{adapter}\" database",
+  "{file} não é um schema de banco do VVPost": "{file} is not a VVPost database schema",
 }
 
 export default messages

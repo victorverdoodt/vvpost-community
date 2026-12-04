@@ -25,6 +25,7 @@ const KIND_LABEL: Record<string, string> = {
   endpoint: t('endpoint'),
   request: t('request'),
   query: t('consulta de banco'),
+  schema: t('schema do banco'),
   diagram: t('diagrama'),
   codemap: t('mapa do código'),
   tokens: t('tokens da marca')

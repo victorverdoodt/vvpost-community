@@ -181,6 +181,7 @@ const api: VvpostApi = {
   removePlugin: (id) => ipcRenderer.invoke(IpcChannel.PluginsRemove, id),
   installDatabaseDriver: (engine) => ipcRenderer.invoke(IpcChannel.DatabaseInstallDriver, engine),
   exportDatabaseQuery: (input) => ipcRenderer.invoke(IpcChannel.DatabaseExport, input),
+  refreshDatabaseSchema: (input) => ipcRenderer.invoke(IpcChannel.DatabaseSchema, input),
   onDatabaseExportProgress: (listener) => {
     const handler = (_e: unknown, progress: { id: string; rows: number }) => listener(progress)
     ipcRenderer.on(IpcChannel.DatabaseExportProgress, handler)
