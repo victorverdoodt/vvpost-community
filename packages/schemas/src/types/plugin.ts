@@ -123,9 +123,9 @@ export interface PluginDatabaseDriver {
    */
   engine: string
   /**
-   * Como o banco marca os parâmetros: $1, $2 (dollar, o padrão), ? (question), @p1, @p2 (at, o do SQL Server) ou :nome (named).
+   * Como o banco marca os parâmetros: $1, $2 (dollar, o padrão), ? (question), @p1, @p2 (at, o do SQL Server), :1, :2 na ordem em que aparecem (colon, o do Oracle) ou :nome (named).
    */
-  placeholder?: 'dollar' | 'question' | 'at' | 'named'
+  placeholder?: 'dollar' | 'question' | 'at' | 'colon' | 'named'
   /**
    * O driver exporta o resultado inteiro aos poucos: com ctx.database.stream, ele manda os lotes por ctx.emit({ fields }) e ctx.emit({ rows }), com cada linha como lista, e o VVPost grava o arquivo sem segurar o resultado na memória.
    */

@@ -39,6 +39,7 @@ describe('drivers oficiais', () => {
     expect(officialDriver('mariadb')?.plugin).toBe('vvpost-driver-mysql')
     expect(officialDriver('mysql')?.protocol).toBe('mysql')
     expect(officialDriver('mssql')?.plugin).toBe('vvpost-driver-sqlserver')
+    expect(officialDriver('oracle')?.plugin).toBe('vvpost-driver-oracle')
     expect(officialDriver('db2')).toBeUndefined()
   })
 })

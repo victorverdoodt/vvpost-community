@@ -44,6 +44,10 @@ jobs:
           sudo systemctl start mysql.service
           mysql -uroot -proot -e "create database if not exists vv"
           echo "VVPOST_TEST_MYSQL=mysql://root:root@127.0.0.1:3306/vv" >> "$GITHUB_ENV"
+      # O driver Oracle leva o node-oracledb empacotado: o index.js tem de ser o que a fonte gera.
+      - name: Drivers montados da fonte (Linux)
+        if: runner.os == 'Linux'
+        run: node scripts/build-driver.mjs --check
       - run: npm test
       - name: E2E (Linux, display virtual)
         if: runner.os == 'Linux'

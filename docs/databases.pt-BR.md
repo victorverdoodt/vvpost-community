@@ -264,7 +264,8 @@ segredo em `sql` ou `params` é recusado.
 | Postgres 9.6+ | `vvpost-driver-postgres` (protocolo escrito pelo VVPost, sem dependências; SCRAM-SHA-256, MD5, TLS) | Apache-2.0 | disponível |
 | MySQL 5.7+ e MariaDB 10.3+ | `vvpost-driver-mysql` (protocolo escrito pelo VVPost, sem dependências; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | disponível |
 | SQL Server 2012+ e Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 escrito pelo VVPost, sem dependências; login do SQL Server, TLS) | Apache-2.0 | disponível |
-| SQLite, Oracle, MongoDB | | | próximos |
+| Oracle 12.1+ | `vvpost-driver-oracle` (node-oracledb no modo thin, empacotado no driver; sem Instant Client; TCPS) | Apache-2.0 (node-oracledb: Apache-2.0 ou UPL-1.0) | disponível |
+| SQLite, MongoDB | | | próximos |
 
 O VVPost conhece cada versão oficial pelo SHA-256 do pacote, fixado no código
 (`packages/core/src/database/drivers.ts`). Na primeira consulta (ou no `vvpost db drivers --install`) ele baixa o
@@ -315,6 +316,30 @@ quando o servidor não exige TLS, e aí a senha vai sem cifra. Onde muda:
 - **O schema** vem do `sys` (tabelas e visões do banco da URL, com o `MS_Description` como comentário), com o tipo
   como o servidor escreve (`nvarchar(80)`, `decimal(10,2)`).
 
+### Oracle
+
+A `baseUrl` do conector é `oracle://host:1521/servico` (o nome do serviço, como `FREEPDB1` ou `ORCLPDB1`), com o
+usuário e a senha do banco na auth `basic`. `?protocol=tcps` (porta 2484 por padrão) cifra a conexão com TLS: o
+certificado do servidor é conferido pelos CAs do sistema, ou pelo CA no TLS do conector (com o certificado e a
+chave, no TLS mútuo). A criptografia nativa do Oracle (NNE) não existe no modo thin; use TCPS. O driver leva o
+node-oracledb dentro dele (montado por `scripts/build-driver.mjs` a partir das versões fixadas, com as licenças em
+`THIRD_PARTY_LICENSES.txt`). Onde muda:
+
+- **A leitura** roda em `SET TRANSACTION READ ONLY` e termina em `ROLLBACK`; o limite de linhas é lido pelo cursor
+  e o de tempo é o `callTimeout` da conexão. A transação só leitura recusa a tabela criada ou alterada há poucos
+  segundos (ORA-01466): o driver tenta de novo por alguns segundos antes de devolver o erro.
+- **A conferência do SQL usa as regras do Oracle:** `q'[...]'` (e `nq'...'`, com qualquer delimitador) é texto, e
+  o comentário de bloco não aninha. O `;` do fim sai (o Oracle o recusa), menos num bloco PL/SQL.
+- **Os parâmetros** vão como `:1, :2` na ordem em que aparecem; booleano vai como `1`/`0`.
+- **Os valores:** os nomes voltam como o Oracle escreve (`select id` dá `ID`); `NUMBER` que cabe num inteiro vem
+  como número e o resto (com casas, muito grande) como texto exato; `DATE` e `TIMESTAMP` como
+  `2026-12-01 10:20:30.456` (milissegundos), `TIMESTAMP WITH TIME ZONE` em ISO no UTC, `RAW` e `BLOB` como `\x...`.
+- **Transação de teste:** cada comando roda depois de um `SAVEPOINT`. O Oracle confirma sozinho no DDL, então
+  `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `COMMENT` e afins são recusados nela, como os blocos PL/SQL e o `CALL`
+  (podem ter `COMMIT`): crie a estrutura fora do fluxo.
+- **O schema** vem do `ALL_TAB_COLUMNS`, do `ALL_CONSTRAINTS` e dos comentários do schema corrente da sessão, com o
+  tipo como o servidor escreve (`varchar2(80)`, `number(10,2)`).
+
 Um driver é um plugin cujo adapter declara `database` no manifesto
-(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` para o `?` do MySQL ou `"at"` para o `@p1` do SQL
-Server); o resto está na [documentação de plugins](plugins.pt-BR.md).
+(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` para o `?` do MySQL, `"at"` para o `@p1` do SQL
+Server ou `"colon"` para o `:1` do Oracle); o resto está na [documentação de plugins](plugins.pt-BR.md).

@@ -53,6 +53,16 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
     file: 'vvpost-driver-sqlserver-1.0.0.zip',
     sha256: '0940955dffd36598a0f843392ec321480b5a3b2d50c3158fb35e8870c4613232',
     license: 'Apache-2.0'
+  },
+  {
+    engine: 'oracle',
+    protocol: 'oracle',
+    plugin: 'vvpost-driver-oracle',
+    version: '1.0.0',
+    file: 'vvpost-driver-oracle-1.0.0.zip',
+    sha256: 'bccbbf02fbe0b0b8216841acccdb166b700b243006852e40c2ccd4259e33411f',
+    // O node-oracledb (modo thin) vai empacotado no driver: Apache-2.0 ou UPL-1.0.
+    license: 'Apache-2.0'
   }
 ]
 
@@ -67,7 +77,7 @@ export function driversBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return url.endsWith('/') ? url : `${url}/`
 }
 
-/** O driver oficial de um banco ou protocolo (postgres, postgresql, mysql, mariadb, sqlserver, mssql). */
+/** O driver oficial de um banco ou protocolo (postgres, postgresql, mysql, mariadb, sqlserver, mssql, oracle). */
 export function officialDriver(name: string): OfficialDriver | undefined {
   const key = ALIASES[name.toLowerCase()] ?? name.toLowerCase()
   return OFFICIAL_DRIVERS.find((d) => d.engine === key || d.protocol === key || d.plugin === key)
