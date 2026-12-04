@@ -1691,17 +1691,22 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (connector <id>, endpoint <c>/<e>, include <md>#<seção>...), as páginas em docs/ com versão, as imagens e diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
+    'O documento do projeto: vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}}, as páginas de docs/ com versão, imagens e diagnósticos por linha. Sem documento, source null e um starter. coverage: o backend citado por tipo de fato.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: {
       offset: { type: 'integer', minimum: 0, description: 'De que caractere continuar o source longo (o sourceTruncated.next.offset da resposta anterior).' },
-      reference: { type: 'boolean', description: 'Uso das diretivas e modelos.' }
+      reference: { type: 'boolean', description: 'Uso das diretivas e modelos.' },
+      coverage: { type: 'boolean' }
     }
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async call(args, ctx) {
+    if (args['coverage'] === true) {
+      const [{ workspaceCoverage }, ws] = await Promise.all([import('@vvpost/core/docs/facts/workspace-coverage'), load(ctx)])
+      return { backendCoverage: await workspaceCoverage(ws, { limit: 10 }) }
+    }
     const docs = await import('@vvpost/core/docs')
     // O uso de cada diretiva e os modelos são iguais em toda chamada (4,5 mil caracteres): vêm com reference, ou
     // quando ainda não há documento (é quando o agente monta um).

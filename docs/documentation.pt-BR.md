@@ -52,7 +52,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> cell <arquivo.md>#<seção> <chave> [coluna]}}` | O texto de uma linha de tabela pela chave, no meio da linha e dentro de outra tabela (veja [Referência a uma célula](#referência-a-uma-célula)). |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
-| `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos ou dependências, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
+| `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
 | `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
 | `{{> pages tipo=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
@@ -125,6 +125,7 @@ nome estável:
 | `database` | Banco de dados | O driver ou o provedor (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
 | `infra` | Recurso de infraestrutura, com o tipo | Terraform (`resource "aws_sqs_queue" "pedidos"` vira `aws_sqs_queue.pedidos`), CloudFormation, SAM e `serverless.template` (o id lógico, `PedidosTable`), em YAML ou JSON |
+| `error` | Código de erro que a API devolve | O código passado a uma classe de erro (`new ErroApi(409, 'HORARIO_OCUPADO')`, `raise ApiError("X")`), o campo de código de um objeto de erro (`{ codigo: 'ERRO_INTERNO' }`) e o `type` de um `ProblemDetails` do ASP.NET |
 
 No texto, cite o fato em código inline com o tipo na frente: `` `table:pacientes` ``, `` `config:Smtp:Host` ``,
 `` `permission:equipe.gerir` ``. O documento mostra só o nome (`pacientes`), e a citação passa a ser conferida: quando o
@@ -135,6 +136,54 @@ código ao lado dos conectores.
 
 Num repositório git, os arquivos vêm do `git ls-files` (o que o `.gitignore` tira fica de fora), até 40 mil arquivos de
 código; o GitLab, com 33 mil, dá 4,9 mil fatos em cerca de 8 s na primeira leitura e menos de 2 s nas seguintes.
+
+#### Padrões do projeto e exclusões
+
+Todo time tem padrões caseiros que nenhuma fonte embutida conhece (o RBAC por seção `.ExigePaciente(Secao.Tarefas)`, as
+funcionalidades ligadas por `Funcionalidades:X`). Declare-os em `facts` no `vvpost.docs.json`, sem plugin: cada padrão
+vira um fato citável como os embutidos, com o tipo que você escolher. E tire o que uma fonte embutida leu e não é do
+projeto (uma interface `IJob` própria que não é do Quartz):
+
+```json
+{
+  "facts": {
+    "patterns": [
+      { "kind": "secao", "regex": "\\.ExigePaciente\\(Secao\\.(\\w+)", "detail": "seção do paciente", "files": "src/**/*.cs" },
+      { "kind": "flag", "regex": "\"Funcionalidades:(?<nome>\\w+)\"", "name": "nome" }
+    ],
+    "exclude": [{ "kind": "job", "name": "Lembrete.*", "files": "src/Agenda/**" }]
+  }
+}
+```
+
+No padrão, `regex` é uma expressão do JavaScript procurada no texto de cada arquivo; `name` é o grupo com o nome
+(número ou nome do grupo; padrão: o primeiro grupo); `detail` é um texto fixo, com `$1` ou `$<nome>`; `files` é o glob
+dos arquivos, relativo à raiz do repositório (padrão: os arquivos de código); `flags` acrescenta `i`, `m`, `s` ou `u`.
+Na exclusão, `name` é uma expressão que casa com o nome inteiro, e `kind` e `files` restringem. Os padrões e as
+exclusões valem para a citação (`` `secao:Tarefas` ``), o `{{> facts secao}}`, o lint, a busca, o `vvpost sync` pelo
+diff e a cobertura. Uma expressão inválida vira aviso no `vvpost docs coverage` e o resto vale.
+
+#### Cobertura do backend
+
+`vvpost docs coverage` diz, por tipo de fato, quanto do backend a documentação cita (o inverso de medir quanto da
+documentação é citada):
+
+```text
+tipo        fatos         citados  mencionados  ausentes
+config        112     40 (35,7%)           31        41
+route          95     95 (100,0%)           0         0
+secao          10      6 (60,0%)            0         4
+```
+
+- **citado**: conferido pelo validate. A citação `<tipo>:<nome>`, o `afeta:` do cabeçalho, o `{{> facts <tipo>
+  [prefixo]}}`, o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 conteineres}}` (os bancos), o
+  endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do catálogo com o código (códigos de erro);
+- **mencionado**: o nome aparece numa página ou no catálogo sem citação, e ninguém confere se continua certo;
+- **ausente**: nenhuma página e nenhum objeto do catálogo fala dele.
+
+Lista os primeiros não citados de cada tipo (`--limit <n>`, `--kind <tipo>`), sai com 1 abaixo de `--min <0 a 100>` (a
+fração citada do total) e responde em JSON com `--json -`. Pelo MCP, `get_docs_project { coverage: true }`. As
+dependências só de desenvolvimento ficam de fora.
 
 ### Cabeçalho e herança de páginas
 
@@ -546,6 +595,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
+| `code-error-uncataloged` | aviso | Código de erro que o código devolve (`error:X`) e que nenhum exemplo de resposta do catálogo, descrição ou página cita. Só quando o catálogo já tem exemplo de resposta de erro. |
 | `db-table-missing` | aviso | Tabela que o modelo do código mapeia e que nenhum schema guardado em `databases/` tem: falta a migration no banco, ou o schema guardado está velho. |
 | `db-table-unmapped` | info | Tabela do banco (pelo schema guardado) sem entidade no código; as tabelas das ferramentas de migration ficam de fora. Só com tabela no código. |
 | `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |

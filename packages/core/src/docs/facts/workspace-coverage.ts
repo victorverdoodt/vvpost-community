@@ -1,0 +1,70 @@
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { resolveConnector } from '../../connectors/resolve'
+import type { LoadedWorkspace } from '../../connectors/workspace'
+import { catalogEndpoints } from '../code-http'
+import { repoRoot } from '../codemap'
+import { parseTranslation } from '../languages'
+import { backendCoverage, type BackendCoverage } from './coverage'
+import { CITABLE_KINDS, workspaceFactSources, workspaceFacts } from './docs'
+import { readBackendFacts } from './read'
+
+const MAX_PAGES = 2000
+const MAX_PAGE_BYTES = 1024 * 1024
+
+/** As páginas de docs/ (sem as traduções e sem docs/export), com o texto. */
+export async function docsPages(dir: string): Promise<{ file: string; text: string }[]> {
+  const files: string[] = []
+  const walk = async (rel: string, depth: number) => {
+    if (depth > 8 || files.length >= MAX_PAGES) return
+    const entries = await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const path = `${rel}/${e.name}`
+      if (e.isDirectory()) {
+        if (path !== 'docs/export' && !e.name.startsWith('.') && e.name !== 'node_modules') await walk(path, depth + 1)
+      } else if (e.isFile() && /\.md$/i.test(e.name) && !parseTranslation(path) && files.length < MAX_PAGES) files.push(path)
+    }
+  }
+  await walk('docs', 0)
+  const pages: { file: string; text: string }[] = []
+  for (const file of files) {
+    const info = await stat(join(dir, file)).catch(() => null)
+    if (!info || info.size > MAX_PAGE_BYTES) continue
+    pages.push({ file, text: await readFile(join(dir, file), 'utf8').catch(() => '') })
+  }
+  return pages
+}
+
+export interface WorkspaceCoverage extends BackendCoverage {
+  /** Padrão ou exclusão de `facts` no vvpost.docs.json que não deu para usar. */
+  issues?: string[]
+  pages: number
+}
+
+/**
+ * A cobertura do backend de um workspace (facts/coverage.ts): os fatos do código do repositório (com os padrões e as
+ * exclusões do projeto, e as rotas e chamadas HTTP), contra as páginas de docs/ e o catálogo. As dependências só de
+ * desenvolvimento ficam de fora.
+ */
+export async function workspaceCoverage(
+  ws: Pick<LoadedWorkspace, 'dir' | 'connectors' | 'connectorFiles'> & { root?: string },
+  options: { limit?: number; kinds?: readonly string[] } = {}
+): Promise<WorkspaceCoverage> {
+  const root = repoRoot(ws.root ?? ws.dir)
+  const inside = resolve(root) === resolve(ws.dir)
+  const project = await workspaceFactSources(ws.dir)
+  const [facts, http, pages] = await Promise.all([
+    workspaceFacts(ws),
+    readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], sources: project.sources, kinds: ['route', 'call'] }),
+    docsPages(ws.dir)
+  ])
+  const wanted = (kind: string) => !options.kinds?.length || options.kinds.includes(kind)
+  const all = [...http.facts, ...facts.facts].filter((f) => !f.dev && wanted(f.kind))
+  const endpoints = catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), (id) => ws.connectorFiles.get(id))
+  const catalogText = [...ws.connectors.values()].map((c) => JSON.stringify(c)).join('\n')
+  const result = backendCoverage(
+    { facts: all, pages, endpoints, catalogText, kinds: [...CITABLE_KINDS, ...project.kinds], sources: project.sources },
+    options.limit !== undefined ? { limit: options.limit } : {}
+  )
+  return { ...result, pages: pages.length, ...(project.issues.length && { issues: project.issues }) }
+}

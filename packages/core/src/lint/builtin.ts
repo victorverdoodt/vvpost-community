@@ -170,6 +170,7 @@ const vvpostRules = () => ({
   ...drift('code-route-undocumented', t('Rota HTTP do código descrita por um endpoint do catálogo'), 'warn'),
   ...drift('code-route-missing', t('Endpoint do conector desta API com rota no código'), 'warn'),
   ...drift('code-call-undocumented', t('Chamada HTTP do código para fora descrita por um conector'), 'info'),
+  ...drift('code-error-uncataloged', t('Código de erro do código num exemplo de resposta do catálogo ou numa página'), 'warn'),
   ...drift('doc-code-map', t('Cópia do mapa do código (<!-- vvpost:codemap pasta -->) com as áreas e os arquivos que o código tem'), 'warn'),
   ...drift('doc-fact-missing', t('Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem'), 'error'),
   ...drift('doc-fact-copied', t('Nome de tabela, chave, fila, job ou permissão citado (`table:x`) em vez de escrito à mão'), 'info'),
