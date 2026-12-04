@@ -336,6 +336,8 @@ router.delete('/pedidos/:id', requireRole('admin'), apagar)`
       '  public IActionResult Importar() => Ok();',
       '}'
     ].join('\n')
+    // AppService do ABP: [HttpGet] sem template nem [Route] segue a convenção, fora do código.
+    expect(routeAccessInText('src/PedidoAppService.cs', 'public class PedidoAppService {\n  [HttpGet]\n  public Task Listar() => null;\n}')).toEqual([])
     const routes = routeAccessInText('src/RolesController.cs', src)
     expect(routes.map((r) => `${r.method} ${r.full}`)).toEqual(['DELETE /api/v1/roles/{}', 'GET /saude', 'GET /api/v1/roles', 'POST /api/v1/roles/importar'])
     // O [Authorize] da classe não vaza os atributos do primeiro método para os outros.
