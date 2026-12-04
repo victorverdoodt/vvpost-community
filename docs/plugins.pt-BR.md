@@ -657,6 +657,8 @@ contrato do backend (`vvpost.backend.json`, [documentação](documentation.pt-BR
 - `kindSchemas` traz um tipo novo (título e JSON Schema dos atributos), citável e conferido como os do contrato.
 - `detect` diz quando o extrator serve. O `vvpost docs coverage` (e a cobertura no MCP) sugere os extratores oficiais
   que servem para o repositório e não estão instalados: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java` e `-iac`.
+  Eles moram em `official/` do `victorverdoodt/vvpost-plugins`, gerados das mesmas fontes de fatos do núcleo por
+  `node scripts/build-official-extractors.mjs <pasta official>` (`--check` falha quando ficaram para trás).
 
 ### Exportadores da documentação
 

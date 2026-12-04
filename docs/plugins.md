@@ -657,6 +657,8 @@ merge with the backend contract (`vvpost.backend.json`, [documentation](document
 - `kindSchemas` brings a new kind (title and JSON Schema of the attributes), citable and checked like the contract's.
 - `detect` says when the extractor fits. `vvpost docs coverage` (and the coverage in the MCP) suggests the official
   extractors for the repository that aren't installed: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java` and `-iac`.
+  They live in `official/` of `victorverdoodt/vvpost-plugins`, generated from the same core fact sources by
+  `node scripts/build-official-extractors.mjs <official folder>` (`--check` fails when they fell behind).
 
 ### Documentation exporters
 

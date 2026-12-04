@@ -109,10 +109,14 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
           hit = { mtime: info.mtimeMs, size: info.size, facts: list }
           cache.set(key, hit)
         }
-        for (const s of wanting) {
-          const list = pending.get(s) ?? []
-          list.push({ path, rel, text: await read(), info })
-          pending.set(s, list)
+        if (wanting.length) {
+          // O texto antes da lista: com a espera no meio, dois arquivos do lote criavam a lista duas vezes.
+          const body = await read()
+          for (const s of wanting) {
+            const list = pending.get(s) ?? []
+            list.push({ path, rel, text: body, info })
+            pending.set(s, list)
+          }
         }
         const extra = asyncSources.filter((s) => s.matches(rel)).map((s) => `${s.id}\0${path}`)
         hits[i + j] = { facts: [...hit!.facts, ...extra.flatMap((k) => (wanting.some((s) => `${s.id}\0${path}` === k) ? [] : (cache.get(k)?.facts ?? [])))] }
