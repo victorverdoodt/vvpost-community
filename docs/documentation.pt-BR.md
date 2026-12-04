@@ -35,6 +35,8 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> summary}}` | Resumo do projeto (conectores, endpoints, fluxos, ambientes). |
 | `{{> map}}` | Mapa do projeto em Mermaid. |
 | `{{> c4}}` | Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores (dentro da fronteira do conector-base) e os fluxos que chamam cada um, e o banco e as filas do código ([fatos do backend](#fatos-do-backend)). |
+| `{{> c4 conteineres}}` | O diagrama C4 de contêineres montado do código ([níveis do C4 pelo código](#níveis-do-c4-pelo-código)): os serviços do compose e os Dockerfiles, os bancos e as filas, a API do catálogo que cada um expõe e as APIs que cada um chama. |
+| `{{> c4 componentes <pasta>}}` | O diagrama C4 de componentes de uma pasta do código: cada área (a mesma do `{{> codemap}}`) com as rotas, as tabelas e as tarefas em segundo plano, quem usa quem, e o banco e as APIs que cada área usa. |
 | `{{> environments}}`, `{{> variables}}` | Ambientes e variáveis por ambiente (segredos só pelo nome). |
 | `{{> flows}}` | Os fluxos com os diagramas. |
 | `{{> reference}}` | A referência gerada inteira (todos os conectores). |
@@ -454,6 +456,33 @@ volta; os atalhos são `Ctrl+B` (paleta) e
 diagrama em PNG (1×, 2× ou 3×) ou SVG, no tema claro ou escuro, com a cor de fundo escolhida ou
 fundo transparente.
 
+## Níveis do C4 pelo código
+
+O `{{> c4}}` desenha o contexto pelo catálogo. Os dois níveis de baixo saem do código do repositório, lido sem rodar
+nada, e também são montados a cada vez:
+
+```markdown
+{{> c4 conteineres}}
+{{> c4 componentes src/Api/Features}}
+```
+
+- **Contêineres** (`conteineres`, `containers`): cada serviço do `compose.yaml` (ou `docker-compose.yml`) na raiz e
+  cada pasta com `Dockerfile` que o compose não constrói é um contêiner, com a tecnologia pelas imagens do `FROM`. O
+  serviço com imagem de banco (Postgres, MySQL, SQL Server, Oracle, MongoDB, Redis...) ou de fila (RabbitMQ, Kafka,
+  NATS...) vira `ContainerDb` ou `ContainerQueue`; o banco que o código usa e as filas que ele consome entram pelos
+  [fatos do backend](#fatos-do-backend), e o conector de banco dá o nome e as tabelas. Cada contêiner diz a API do
+  catálogo que expõe (o conector com rotas no código, e os da mesma família ou da mesma URL base), as rotas e as
+  tarefas em segundo plano; cada API de fora sai ligada a quem a chama no código (`depends_on` liga os serviços).
+  Sem compose nem Dockerfile, o projeto é um contêiner só, que chama as APIs do catálogo.
+- **Componentes** (`componentes <pasta>`, `components <folder>`): cada área da pasta (as mesmas do `{{> codemap}}`)
+  é um componente, com os arquivos, as rotas, as tabelas e as tarefas dela. A seta "Usa" vem dos `using`, `import`
+  e `require` que citam outra área; a área que quase todas usam (contas, permissões) diz "usada por N áreas" em vez
+  de uma seta de cada. As tabelas ligam a área ao banco, as filas à fila, e a chamada HTTP casada com um conector à
+  API de fora.
+
+Um diagrama escrito à mão continua valendo para o que o código não diz (pessoas, fronteiras de time, sistemas sem
+conector), e o lint abaixo confere com o catálogo.
+
 ## Diagramas C4 que não envelhecem
 
 Um diagrama gerado (`{{> map}}`, `{{> c4}}`, `{{> flows}}`) sai do catálogo a cada montagem e nunca
@@ -594,7 +623,7 @@ No app:
 | Modelo | Para quê |
 | --- | --- |
 | `api-guide` | Guia de API: visão geral, autenticação, ambientes, referência. |
-| `c4` | Arquitetura C4: contexto, contêineres, componentes (diagramas `C4Context`/`C4Container`). |
+| `c4` | Arquitetura C4: contexto (`{{> c4}}`), contêineres (`{{> c4 conteineres}}`) e componentes, montados do catálogo e do código. |
 | `arc42` | As 12 seções do arc42; 9 montadas do projeto: contexto (`{{> c4}}`), blocos, execução, implantação e as páginas de conceito, ADR e requisito listadas pelo `{{> pages}}`. |
 | `diataxis` | Tutoriais, guias práticos, referência e explicação; cada quadrante lista as páginas pelo `tipo:` (`tutorial`, `guia`, `explicação`). |
 | `adr` | Registro de decisões de arquitetura, com o índice das páginas `tipo: adr`. |

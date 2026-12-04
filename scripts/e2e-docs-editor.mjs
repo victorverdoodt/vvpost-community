@@ -368,14 +368,14 @@ try {
   await panel.getByRole('button', { name: 'Estilo da documentação' }).click()
   await form.getByText('C4 (contexto, contêineres, componentes)', { exact: true }).waitFor()
   await editor.getByRole('radio', { name: 'Documento' }).click()
-  // Os diagramas C4 do modelo (Mermaid) saem desenhados no PDF.
+  // Os diagramas C4 do modelo (o contexto em Mermaid e os contêineres montados do código) saem desenhados no PDF.
   const c4Pdf = join(out, 'c4.pdf')
   await saveTo(c4Pdf)
   await editor.getByRole('button', { name: 'Exportar PDF' }).click()
   await win.getByText(`Documentação em PDF salva em ${c4Pdf}`).waitFor({ timeout: 60_000 })
   // O pdf.js quebra o texto dos SVGs em pedaços: compara sem espaços.
   const c4Text = (await pdfText(readFileSync(c4Pdf))).text.replace(/\s+/g, '')
-  for (const expected of ['Arquitetura no modelo C4', 'Nossa API', 'API Gateway', 'Banco de dados']) {
+  for (const expected of ['Arquitetura no modelo C4', 'Nossa API', 'Contêineres de']) {
     assert.ok(c4Text.includes(expected.replace(/\s+/g, '')), `PDF do C4 sem "${expected}"`)
   }
   assert.ok(!c4Text.includes('Diagrama Mermaid inválido'))

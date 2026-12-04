@@ -35,6 +35,8 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> summary}}` | Project summary (connectors, endpoints, flows, environments). |
 | `{{> map}}` | Project map in Mermaid. |
 | `{{> c4}}` | A C4 context diagram generated from the catalog: the project, the connectors (inside the base connector's boundary) and the flows that call each one, plus the database and queues of the code ([backend facts](#backend-facts)). |
+| `{{> c4 containers}}` | The C4 container diagram assembled from the code ([C4 levels from the code](#c4-levels-from-the-code)): the compose services and Dockerfiles, the databases and queues, the catalog API each one exposes and the APIs each one calls. |
+| `{{> c4 components <folder>}}` | The C4 component diagram of a code folder: each area (the same as `{{> codemap}}`) with its routes, tables and background jobs, who uses whom, and the database and APIs each area uses. |
 | `{{> environments}}`, `{{> variables}}` | Environments and variables per environment (secrets by name only). |
 | `{{> flows}}` | The flows with their diagrams. |
 | `{{> reference}}` | The whole generated reference (every connector). |
@@ -455,6 +457,34 @@ are `Ctrl+B` (palette) and `Ctrl+J` (code), and the choice is remembered.
 **Export** saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
 of your choice or a transparent background.
 
+## C4 levels from the code
+
+`{{> c4}}` draws the context from the catalog. The two levels below come from the repository's code, read without
+running anything, and are also assembled on every build:
+
+```markdown
+{{> c4 containers}}
+{{> c4 components src/Api/Features}}
+```
+
+- **Containers** (`containers`, `conteineres`): each service of the `compose.yaml` (or `docker-compose.yml`) at the
+  root and each folder with a `Dockerfile` that compose doesn't build is a container, with the technology from the
+  `FROM` images. A service with a database image (Postgres, MySQL, SQL Server, Oracle, MongoDB, Redis...) or a queue
+  image (RabbitMQ, Kafka, NATS...) becomes a `ContainerDb` or `ContainerQueue`; the database the code uses and the
+  queues it consumes come from the [backend facts](#backend-facts), and the database connector gives the name and the
+  tables. Each container says the catalog API it exposes (the connector with routes in the code, and the ones in the
+  same family or with the same base URL), its routes and its background jobs; each outside API is linked to whoever
+  calls it in the code (`depends_on` links the services). Without compose or a Dockerfile, the project is a single
+  container that calls the catalog APIs.
+- **Components** (`components <folder>`, `componentes <pasta>`): each area of the folder (the same as
+  `{{> codemap}}`) is a component, with its files, routes, tables and jobs. The "Uses" arrow comes from the `using`,
+  `import` and `require` lines that name another area; an area almost all the others use (accounts, permissions)
+  says "used by N areas" instead of one arrow from each. Tables link the area to the database, queues to the queue,
+  and an HTTP call matched to a connector to the outside API.
+
+A hand-written diagram is still the place for what the code doesn't say (people, team boundaries, systems without a
+connector), and the lint below checks it against the catalog.
+
 ## C4 diagrams that don't go stale
 
 A generated diagram (`{{> map}}`, `{{> c4}}`, `{{> flows}}`) comes from the catalog on every build
@@ -598,7 +628,7 @@ In the app:
 | Template | For |
 | --- | --- |
 | `api-guide` | API guide: overview, authentication, environments, reference. |
-| `c4` | C4 architecture: context, containers, components (`C4Context`/`C4Container` diagrams). |
+| `c4` | C4 architecture: context (`{{> c4}}`), containers (`{{> c4 containers}}`) and components, assembled from the catalog and the code. |
 | `arc42` | The 12 arc42 sections; 9 assembled from the project: context (`{{> c4}}`), building blocks, runtime, deployment, and the concept, ADR and requirement pages listed by `{{> pages}}`. |
 | `diataxis` | Tutorials, how-to guides, reference and explanation; each quadrant lists its pages by `type:` (`tutorial`, `guide`, `explanation`). |
 | `adr` | Architecture decision records, with the index of the `type: adr` pages. |

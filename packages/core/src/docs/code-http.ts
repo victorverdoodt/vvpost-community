@@ -180,7 +180,7 @@ export interface CatalogEndpoint {
   file: string
 }
 
-const same = (a: { method: string; path: string }, b: { method: string; paths: string[] }) =>
+export const same = (a: { method: string; path: string }, b: { method: string; paths: string[] }) =>
   (a.method === '*' || a.method === b.method.toUpperCase()) && b.paths.some((p) => normalizePath(p) === a.path)
 
 /**

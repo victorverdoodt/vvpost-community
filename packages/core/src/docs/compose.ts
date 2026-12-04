@@ -481,7 +481,7 @@ const SIMPLE_KINDS = new Set(['summary', 'map', 'c4', 'environments', 'variables
 export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description: string }[] = [
   { kind: 'summary', usage: '{{> summary}}', description: 'Números do projeto: conectores, endpoints, requests, fluxos e ambientes' },
   { kind: 'map', usage: '{{> map}}', description: 'Mapa do projeto (herança, endpoints e fluxos)' },
-  { kind: 'c4', usage: '{{> c4}}', description: 'Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores por família e os fluxos que chamam cada um' },
+  { kind: 'c4', usage: '{{> c4}}', description: 'Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores por família e os fluxos que chamam cada um. {{> c4 conteineres}} desenha os contêineres (compose, Dockerfiles, bancos, filas e as APIs que cada um chama) e {{> c4 componentes <pasta>}} as áreas da pasta como componentes' },
   { kind: 'environments', usage: '{{> environments}}', description: 'Tabela de ambientes' },
   { kind: 'variables', usage: '{{> variables}}', description: 'Variáveis usadas, com o valor por ambiente (segredos só pelo nome)' },
   { kind: 'flows', usage: '{{> flows}}', description: 'Fluxos do projeto' },
@@ -793,7 +793,25 @@ export async function composeDocumentation(
           out.push('', md, '')
           continue
         }
-        const fragment = parseFragment(kind, arg)
+        let fragmentArg = arg
+        if (kind === 'c4' && arg) {
+          const { c4LevelDiagram, parseC4Level } = await import('./c4-code')
+          const level = parseC4Level(arg)
+          if (!level) throw new DocsError(`c4 não conhece "${arg}": use {{> c4}}, {{> c4 conteineres}} ou {{> c4 componentes <pasta>}}`)
+          if (level.level !== 'context') {
+            const { CodeMapError } = await import('./codemap')
+            try {
+              const code = await c4LevelDiagram(ws, flows, level, doc.project.name, doc.lang)
+              if (!extra.hide.includes('diagrams')) out.push('', '```mermaid', code, '```', '')
+            } catch (err) {
+              if (err instanceof CodeMapError) throw new DocsError(err.message)
+              throw err
+            }
+            continue
+          }
+          fragmentArg = ''
+        }
+        const fragment = parseFragment(kind, fragmentArg)
         const md = renderDocFragment(doc, fragment, extra.hide)
         if (md === null) throw new DocsError(missing(fragment))
         if (md) out.push('', shiftHeadings(md, target), '')
