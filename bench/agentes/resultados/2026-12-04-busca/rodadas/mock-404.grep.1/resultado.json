@@ -1,0 +1,71 @@
+{
+  "pergunta": "mock-404",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Envie o header `X-VVPost-Status: 404` ou `Prefer: code=404`. Também dá para usar `X-VVPost-Example`/`Prefer: example=<id>` com um exemplo que seja 404. A URL continua igual. Isso está em `docs/mock.md`, na seção do servidor mock (linhas 90–92), na lista logo depois de \"Mock\" na barra de status.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1388,
+      "Read": 1449
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 4947,
+      "leituraCache": 47503,
+      "saida": 421,
+      "total": 52877
+    },
+    "custoUsd": 0.0287603,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0287603
+    },
+    "duracaoMs": 6833,
+    "terminou": true
+  }
+}

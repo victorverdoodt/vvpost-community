@@ -1,0 +1,69 @@
+{
+  "pergunta": "pre-commit",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Instale pelo menu do Git do app, na opção \"Conferir segredos também nos commits fora do app\", ou pelo terminal com `vvpost guard --install`. O hook de pre-commit recusa commits que levem um valor do vault, uma credencial literal ou uma chave privada. Está na página **Git workspace** (`docs/git-workspace.md`) e é citado na página da **CLI** (`docs/cli.md`).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3613
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 5708,
+      "leituraCache": 29334,
+      "saida": 266,
+      "total": 35312
+    },
+    "custoUsd": 0.028433399999999998,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.028433399999999998
+    },
+    "duracaoMs": 2855,
+    "terminou": true
+  }
+}

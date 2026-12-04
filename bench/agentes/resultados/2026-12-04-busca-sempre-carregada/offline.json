@@ -1,0 +1,414 @@
+[
+  {
+    "id": "mcp-so-leitura",
+    "grepPalavras": {
+      "termos": [
+        "opção",
+        "servidor",
+        "impede",
+        "qualquer",
+        "coisa",
+        "seja",
+        "enviada",
+        "APIs",
+        "gravada",
+        "projeto"
+      ],
+      "caracteres": 111025,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "APIs",
+      "caracteres": 3420,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 7756,
+      "achou": false,
+      "ms": 684
+    },
+    "searchDocs": {
+      "caracteres": 2649,
+      "posicao": 8,
+      "ms": 216
+    },
+    "leitura": {
+      "secao": 4379,
+      "pagina": 81550
+    }
+  },
+  {
+    "id": "ruleset",
+    "grepPalavras": {
+      "termos": [
+        "arquivo",
+        "fica",
+        "padrão",
+        "conjunto",
+        "regras",
+        "time",
+        "lint"
+      ],
+      "caracteres": 148472,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "regras",
+      "caracteres": 5962,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 7820,
+      "achou": false,
+      "ms": 313
+    },
+    "searchDocs": {
+      "caracteres": 1844,
+      "posicao": 1,
+      "ms": 36
+    },
+    "leitura": {
+      "secao": 5527,
+      "pagina": 11291
+    }
+  },
+  {
+    "id": "pre-commit",
+    "grepPalavras": {
+      "termos": [
+        "instalar",
+        "hook",
+        "pre-commit",
+        "impede",
+        "commitar",
+        "segredos"
+      ],
+      "caracteres": 30797,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "pre-commit",
+      "caracteres": 1827,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 5974,
+      "achou": true,
+      "ms": 260
+    },
+    "searchDocs": {
+      "caracteres": 2617,
+      "posicao": 3,
+      "ms": 32
+    },
+    "leitura": {
+      "secao": 30495,
+      "pagina": 43917
+    }
+  },
+  {
+    "id": "mock-404",
+    "grepPalavras": {
+      "termos": [
+        "mock",
+        "server",
+        "pedir",
+        "resposta",
+        "erro",
+        "endpoint",
+        "mudar",
+        "caminho"
+      ],
+      "caracteres": 158195,
+      "achou": false
+    },
+    "grepMelhor": {
+      "achou": false
+    },
+    "findReferences": {
+      "caracteres": 8621,
+      "achou": false,
+      "ms": 387
+    },
+    "searchDocs": {
+      "caracteres": 2867,
+      "posicao": 1,
+      "ms": 49
+    },
+    "leitura": {
+      "secao": 1520,
+      "pagina": 5032
+    }
+  },
+  {
+    "id": "cold-start",
+    "grepPalavras": {
+      "termos": [
+        "meta",
+        "tempo",
+        "abertura",
+        "processo",
+        "primeira",
+        "tela"
+      ],
+      "caracteres": 39174,
+      "achou": false
+    },
+    "grepMelhor": {
+      "achou": false
+    },
+    "findReferences": {
+      "caracteres": 6592,
+      "achou": false,
+      "ms": 265
+    },
+    "searchDocs": {
+      "caracteres": 2543,
+      "posicao": 1,
+      "ms": 36
+    },
+    "leitura": {
+      "secao": 1211,
+      "pagina": 9830
+    }
+  },
+  {
+    "id": "obsoletos",
+    "grepPalavras": {
+      "termos": [
+        "diretiva",
+        "documentação",
+        "lista",
+        "endpoints",
+        "obsoletos"
+      ],
+      "caracteres": 84671,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "obsoletos",
+      "caracteres": 396,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 6412,
+      "achou": false,
+      "ms": 216
+    },
+    "searchDocs": {
+      "caracteres": 3170,
+      "posicao": 1,
+      "ms": 46
+    },
+    "leitura": {
+      "secao": 9821,
+      "pagina": 36331
+    }
+  },
+  {
+    "id": "segredo-ci",
+    "grepPalavras": {
+      "termos": [
+        "cofre",
+        "vvpost",
+        "recebe",
+        "valor",
+        "variável",
+        "secreta"
+      ],
+      "caracteres": 189970,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "cofre",
+      "caracteres": 13966,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 8251,
+      "achou": true,
+      "ms": 254
+    },
+    "searchDocs": {
+      "caracteres": 2611,
+      "posicao": 8,
+      "ms": 43
+    },
+    "leitura": {
+      "secao": 1910,
+      "pagina": 5091
+    }
+  },
+  {
+    "id": "webhooks-memoria",
+    "grepPalavras": {
+      "termos": [
+        "Quantos",
+        "eventos",
+        "recebidos",
+        "servidor",
+        "webhooks",
+        "guarda"
+      ],
+      "caracteres": 50930,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "eventos",
+      "caracteres": 2862,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 6188,
+      "achou": false,
+      "ms": 297
+    },
+    "searchDocs": {
+      "caracteres": 1703,
+      "posicao": 8,
+      "ms": 45
+    },
+    "leitura": {
+      "secao": 1267,
+      "pagina": 6073
+    }
+  },
+  {
+    "id": "plugin-assinatura",
+    "grepPalavras": {
+      "termos": [
+        "algoritmo",
+        "assinatura",
+        "VVPost",
+        "confere",
+        "instalar",
+        "plugin"
+      ],
+      "caracteres": 172102,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "instalar",
+      "caracteres": 1373,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 6305,
+      "achou": false,
+      "ms": 296
+    },
+    "searchDocs": {
+      "caracteres": 2633,
+      "posicao": 2,
+      "ms": 43
+    },
+    "leitura": {
+      "secao": 31106,
+      "pagina": 37442
+    }
+  },
+  {
+    "id": "mock-conector",
+    "grepPalavras": {
+      "termos": [
+        "mock",
+        "escolher",
+        "conector",
+        "dois",
+        "servem",
+        "caminho"
+      ],
+      "caracteres": 119421,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "servem",
+      "caracteres": 230,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 6985,
+      "achou": false,
+      "ms": 332
+    },
+    "searchDocs": {
+      "caracteres": 2811,
+      "posicao": 1,
+      "ms": 47
+    },
+    "leitura": {
+      "secao": 1520,
+      "pagina": 5032
+    }
+  },
+  {
+    "id": "traducao-velha",
+    "grepPalavras": {
+      "termos": [
+        "regra",
+        "lint",
+        "avisa",
+        "tradução",
+        "página",
+        "ficou",
+        "trás"
+      ],
+      "caracteres": 70376,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "tradução",
+      "caracteres": 3165,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 5988,
+      "achou": false,
+      "ms": 291
+    },
+    "searchDocs": {
+      "caracteres": 2544,
+      "posicao": 3,
+      "ms": 45
+    },
+    "leitura": {
+      "secao": 7316,
+      "pagina": 36331
+    }
+  },
+  {
+    "id": "csv-excel",
+    "grepPalavras": {
+      "termos": [
+        "exportar",
+        "resultado",
+        "consulta",
+        "banco",
+        "Excel",
+        "separador",
+        "usado"
+      ],
+      "caracteres": 56166,
+      "achou": true
+    },
+    "grepMelhor": {
+      "termo": "Excel",
+      "caracteres": 255,
+      "achou": true
+    },
+    "findReferences": {
+      "caracteres": 5246,
+      "achou": false,
+      "ms": 310
+    },
+    "searchDocs": {
+      "caracteres": 1764,
+      "posicao": 1,
+      "ms": 40
+    },
+    "leitura": {
+      "secao": 1375,
+      "pagina": 12697
+    }
+  }
+]

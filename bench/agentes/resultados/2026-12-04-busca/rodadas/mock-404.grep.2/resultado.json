@@ -1,0 +1,71 @@
+{
+  "pergunta": "mock-404",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Envie o header `X-VVPost-Status: 404` ou `Prefer: code=404`. Também dá para pedir o exemplo pelo nome, com `X-VVPost-Example` ou `Prefer: example=sumiu`. As alternativas por query string (`?__status=404`, `?__example=...`) mexem na URL, então não servem aqui. Está em `docs/mock.md`, na lista logo depois de \"O caminho é o `basePath`…\", por volta da linha 90.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1388,
+      "Read": 1038
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 4762,
+      "leituraCache": 47500,
+      "saida": 447,
+      "total": 52715
+    },
+    "custoUsd": 0.02828,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.02828
+    },
+    "duracaoMs": 4255,
+    "terminou": true
+  }
+}

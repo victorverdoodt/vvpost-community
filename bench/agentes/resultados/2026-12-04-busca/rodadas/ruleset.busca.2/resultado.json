@@ -1,0 +1,91 @@
+{
+  "pergunta": "ruleset",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Por padrão, o lint usa o ruleset do time em `.vvpost/ruleset.yaml`, na pasta do projeto. Ele também aceita `.yml`, `.json` ou o `.spectral.yaml` do Spectral. Você pode apontar outro arquivo com `vvpost lint --ruleset <arquivo>`.\n\nEstá na página **Lint de regras**, seção \"Ruleset do time\" (`docs/lint.md`, linha 77).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "ToolSearch": 1,
+      "mcp__vvpost__search_docs": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "ToolSearch": 66,
+      "mcp__vvpost__search_docs": 1803,
+      "Read": 1708
+    },
+    "ferramentasCarregadas": [
+      "mcp__vvpost__search_docs"
+    ],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 7876,
+      "leituraCache": 71067,
+      "saida": 417,
+      "total": 79370
+    },
+    "custoUsd": 0.0428007,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0428007
+    },
+    "duracaoMs": 4851,
+    "terminou": true
+  }
+}

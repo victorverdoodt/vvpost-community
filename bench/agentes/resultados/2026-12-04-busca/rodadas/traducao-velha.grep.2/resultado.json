@@ -1,0 +1,69 @@
+{
+  "pergunta": "traducao-velha",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A regra é `doc-translation-stale` (nível aviso). Ela dispara quando a página nativa muda depois da tradução, ou seja, quando o hash da marca `vvpost:translation-of` não bate mais. Está descrita em `docs/documentation.md` (seção \"Documentação em mais de um idioma\", linha 353) e também em `docs/lint.md` (linha 54).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 7306
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6746,
+      "leituraCache": 29988,
+      "saida": 316,
+      "total": 37054
+    },
+    "custoUsd": 0.0331508,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0331508
+    },
+    "duracaoMs": 3108,
+    "terminou": true
+  }
+}

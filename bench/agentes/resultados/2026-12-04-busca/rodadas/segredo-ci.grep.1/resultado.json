@@ -1,0 +1,71 @@
+{
+  "pergunta": "segredo-ci",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "No CI, o `vvpost run` recebe o valor só em memória, por um de três caminhos. O mais simples é a variável de ambiente `VVPOST_SECRET_<VAR>`, que vale para todo ambiente que declara `VAR`. Os outros dois são `--secrets <arquivo>` e `--var NOME=valor`, quando a variável é `isSecret`.\n\nEstá na página **CLI para CI/CD** (`docs/cli.md`), na seção \"Segredos no CI\".",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 9486,
+      "Read": 1233
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 9350,
+      "leituraCache": 50691,
+      "saida": 460,
+      "total": 60507
+    },
+    "custoUsd": 0.0470811,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0470811
+    },
+    "duracaoMs": 4342,
+    "terminou": true
+  }
+}

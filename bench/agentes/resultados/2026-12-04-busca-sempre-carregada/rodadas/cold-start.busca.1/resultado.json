@@ -1,0 +1,87 @@
+{
+  "pergunta": "cold-start",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A meta de cold start (do spawn do processo até o primeiro paint) é **menor que 800 ms**. O CI reprova o build se ela for estourada, e o valor medido em Linux com xvfb é de cerca de 410 ms. Está na seção \"Metas de desempenho\" da página `docs/development.md`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 2,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "mcp__vvpost__get_source": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 1062,
+      "mcp__vvpost__get_source": 1211
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6814,
+      "leituraCache": 52169,
+      "saida": 297,
+      "total": 59286
+    },
+    "custoUsd": 0.0354549,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0354549
+    },
+    "duracaoMs": 4046,
+    "terminou": true
+  }
+}

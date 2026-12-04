@@ -1,0 +1,89 @@
+{
+  "pergunta": "mock-404",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Envie o header `Prefer: code=404` (ou `X-VVPost-Status: 404`, ou `?__status=404` na query) e o mock devolve o exemplo de status 404 desse endpoint. Para escolher o exemplo pelo nome, use `Prefer: example=<nome>` ou `X-VVPost-Example`. Está na seção \"Mock server\" da página `docs/mock.md` (“Exemplos de resposta e mock server”), por volta da linha 90.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 2697,
+      "Grep": 4378,
+      "Read": 1576
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 10114,
+      "leituraCache": 54219,
+      "saida": 516,
+      "total": 64855
+    },
+    "custoUsd": 0.051049899999999995,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.051049899999999995
+    },
+    "duracaoMs": 5504,
+    "terminou": true
+  }
+}

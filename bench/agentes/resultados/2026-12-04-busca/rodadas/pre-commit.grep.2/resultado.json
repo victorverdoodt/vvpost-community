@@ -1,0 +1,71 @@
+{
+  "pergunta": "pre-commit",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Rode `vvpost guard --install` dentro do repositório. Isso instala o hook de pre-commit que confere o index contra os vaults e recusa o commit se achar segredo. Outra opção é marcar \"Conferir segredos também nos commits fora do app\" no menu do Git do app. Um pre-commit que não seja do VVPost não é sobrescrito: nesse caso a mensagem mostra a linha a acrescentar.\n\nEstá na página **CLI** (`docs/cli.md`, na linha do comando `vvpost guard`). O mesmo assunto aparece em `docs/security-model.md`, na seção \"Commits\".",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 221,
+      "Bash": 2009
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 4588,
+      "leituraCache": 46894,
+      "saida": 495,
+      "total": 51983
+    },
+    "custoUsd": 0.0280034,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0280034
+    },
+    "duracaoMs": 4168,
+    "terminou": true
+  }
+}
