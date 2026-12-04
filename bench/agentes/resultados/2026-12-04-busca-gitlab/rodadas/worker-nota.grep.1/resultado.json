@@ -1,0 +1,69 @@
+{
+  "pergunta": "worker-nota",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Uma nota recém-postada é tratada pelo worker Sidekiq **`NewNoteWorker`**, definido em `app/workers/new_note_worker.rb`. Ele é enfileirado com `NewNoteWorker.perform_async(note.id)` em `app/services/notes/create_service.rb:69`, para enviar notificações e fazer o pós-processamento em segundo plano.\n\nNão abri nenhuma página de `doc/`. A resposta vem só do código.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 706
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6372,
+      "leituraCache": 49949,
+      "saida": 485,
+      "total": 56812
+    },
+    "custoUsd": 0.0353449,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0353449
+    },
+    "duracaoMs": 6057,
+    "terminou": true
+  }
+}

@@ -9,6 +9,7 @@ import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './
 import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
 import { generateData } from './generate-data'
+import { warmSearch } from './search-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
 import { load, TOOL_IMAGES, TOOLS, ToolError, type McpDatabases, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
@@ -658,6 +659,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   async function dispatch(method: string, params: Record<string, unknown>, id: JsonRpcResponse['id'], signal: AbortSignal): Promise<JsonRpcResponse> {
     switch (method) {
       case 'initialize': {
+        if (tools.some((t) => t.name === 'search_docs') && home) warmSearch(home)
         const asked = String(params['protocolVersion'] ?? '')
         const protocolVersion = (LEGACY_VERSIONS as readonly string[]).includes(asked) ? asked : LEGACY_VERSIONS[0]
         return ok(id, {

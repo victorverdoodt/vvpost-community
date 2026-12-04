@@ -1,0 +1,69 @@
+{
+  "pergunta": "artefatos-prazo",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Por padrão, os artefatos de job expiram após 30 dias. Um job pode sobrescrever isso com `artifacts:expire_in`, e os administradores podem alterar o padrão da instância.\n\nIsso está em `doc/administration/settings/continuous_integration.md`, na seção \"Set default artifacts expiration\". O comportamento de `expire_in` também aparece em `doc/ci/jobs/job_artifacts.md`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2219
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6951,
+      "leituraCache": 50041,
+      "saida": 581,
+      "total": 57579
+    },
+    "custoUsd": 0.0386301,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0386301
+    },
+    "duracaoMs": 5850,
+    "terminou": true
+  }
+}

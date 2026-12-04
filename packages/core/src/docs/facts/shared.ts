@@ -1,7 +1,27 @@
 import type { BackendFact } from '../backend-facts'
 
 /** A linha (a partir de 1) de um índice do texto. */
-export const lineOf = (text: string, index: number): number => text.slice(0, index).split('\n').length
+// As quebras de linha do último texto: num arquivo de 3 MB com mil tabelas (o structure.sql do GitLab), contar as
+// linhas desde o começo a cada fato era quadrático.
+let lastText = ''
+let breaks: number[] = []
+
+/** A linha (de 1) de uma posição do texto. */
+export function lineOf(text: string, index: number): number {
+  if (text !== lastText) {
+    lastText = text
+    breaks = []
+    for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) breaks.push(i)
+  }
+  let lo = 0
+  let hi = breaks.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (breaks[mid]! < index) lo = mid + 1
+    else hi = mid
+  }
+  return lo + 1
+}
 
 export const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -15,6 +35,8 @@ export function citeByName(kind: string, name: string, alt: string[] = []): RegE
 }
 
 /** Arquivos de código que as fontes embutidas leem. */
+/** Os arquivos do .NET, onde os padrões de classe (`class X : BackgroundService`) fazem sentido. */
+export const DOTNET = /\.(cs|vb|fs)$/i
 export const CODE = /\.(cs|fs|vb|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|kts|rb|php|scala)$/i
 /** Pasta de migrations (EF, Alembic, Knex, Rails, Flyway, golang-migrate). */
 export const MIGRATIONS_DIR = /(^|\/)(migrations?|db\/migrate|alembic\/versions|db\/migration)\//i
@@ -25,10 +47,20 @@ export function scan(
   file: string,
   text: string,
   kind: string,
-  patterns: readonly { re: RegExp; name: (m: RegExpExecArray) => string | null | undefined; detail?: (m: RegExpExecArray) => string | undefined }[]
+  patterns: readonly {
+    re: RegExp
+    name: (m: RegExpExecArray) => string | null | undefined
+    detail?: (m: RegExpExecArray) => string | undefined
+    /** Só nestes arquivos (um padrão do C# não precisa varrer 28 mil arquivos Ruby). */
+    files?: RegExp
+    /** Só no texto que tem uma destas palavras (o teste barato antes da expressão cara). */
+    when?: readonly string[]
+  }[]
 ): BackendFact[] {
   const out: BackendFact[] = []
   for (const p of patterns) {
+    if (p.files && !p.files.test(file)) continue
+    if (p.when && !p.when.some((w) => text.includes(w))) continue
     for (const m of text.matchAll(p.re)) {
       const name = p.name(m as RegExpExecArray)?.trim()
       if (!name) continue

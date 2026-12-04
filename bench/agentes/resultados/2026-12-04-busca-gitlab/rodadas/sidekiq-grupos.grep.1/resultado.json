@@ -1,0 +1,71 @@
+{
+  "pergunta": "sidekiq-grupos",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Em `/etc/gitlab/gitlab.rb`, defina o array `sidekiq['queue_groups']`. Cada item do array vira um processo Sidekiq, e o valor do item define as filas que ele atende. Por exemplo, `['*'] * 4` cria quatro processos que atendem todas as filas. Depois, rode `sudo gitlab-ctl reconfigure`.\n\nPara dar a cada processo um conjunto próprio de filas, liste os grupos de filas como itens separados. O exemplo está em `doc/administration/sidekiq/processing_specific_job_classes.md`, perto da linha 86. A explicação de como iniciar vários processos está em `doc/administration/sidekiq/extra_sidekiq_processes.md`, na seção \"Start multiple processes\".\n\nNão abri `processing_specific_job_classes.md`. Só o localizei com o grep, que mostrou `sidekiq['queue_groups'] = [` na linha 86.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 502,
+      "Read": 2522
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7245,
+      "leituraCache": 49972,
+      "saida": 636,
+      "total": 57859
+    },
+    "custoUsd": 0.0403492,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0403492
+    },
+    "duracaoMs": 6297,
+    "terminou": true
+  }
+}

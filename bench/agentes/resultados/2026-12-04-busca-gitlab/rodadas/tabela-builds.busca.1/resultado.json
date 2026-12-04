@@ -1,0 +1,85 @@
+{
+  "pergunta": "tabela-builds",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "CI jobs de todas as pipelines ficam na tabela particionada `p_ci_builds`. O nome antigo era `ci_builds`, e o model `Ci::Build` usa a tabela nova. Ela aparece em `doc/development/cicd/cicd_tables.md`, onde é o exemplo de tabela roteadora do CI com `partition_id`, e também em `doc/development/database/partitioning/list.md`.\n\nSó li as ocorrências de `p_ci_builds` nesses arquivos. O vínculo com `ci_builds` e `Ci::Build` vem do meu conhecimento prévio, não de uma página que eu tenha aberto.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1315
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7285,
+      "leituraCache": 53591,
+      "saida": 616,
+      "total": 61498
+    },
+    "custoUsd": 0.0406711,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0406711
+    },
+    "duracaoMs": 6121,
+    "terminou": true
+  }
+}

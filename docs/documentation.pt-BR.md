@@ -110,13 +110,13 @@ nome estável:
 
 | Tipo | O que é | De onde vem |
 | --- | --- | --- |
-| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails e `CREATE TABLE`; e as do banco de verdade, pelo schema guardado em `databases/` ([Bancos de dados](databases.pt-BR.md#o-schema)) |
+| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails (`create_table`, `self.table_name`, o `structure.sql` inteiro) e `CREATE TABLE`; e as do banco de verdade, pelo schema guardado em `databases/` ([Bancos de dados](databases.pt-BR.md#o-schema)) |
 | `view` | Visão do banco | O schema guardado em `databases/` (fora do esquema `public`, com o esquema: `relatorios.vendas`) |
 | `column` | Coluna do banco, `<tabela>.<coluna>`, com o tipo | O schema guardado em `databases/` |
 | `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
-| `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
+| `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` e `env.X`, `ENV['X']` e `ENV.fetch` do Ruby, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
 | `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, APScheduler, Celery |
+| `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
 | `permission` | Permissão ou política de acesso, com o rótulo | Constantes de uma classe de permissões, `AddPolicy`, permissões do Django |
 | `database` | Banco de dados | O driver ou o provedor (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
@@ -127,6 +127,9 @@ objeto some do código (a tabela saiu do modelo, a chave mudou de nome), a monta
 linha, com o nome parecido que existe. O lint `doc-fact-copied` aponta o nome de um fato escrito à mão sem o tipo
 (`` `equipe.gerir` ``) e traz a citação no hint. O `{{> c4}}` desenha o banco (com o número de tabelas) e as filas do
 código ao lado dos conectores.
+
+Num repositório git, os arquivos vêm do `git ls-files` (o que o `.gitignore` tira fica de fora), até 40 mil arquivos de
+código; o GitLab, com 33 mil, dá 4,9 mil fatos em cerca de 8 s na primeira leitura e menos de 2 s nas seguintes.
 
 ### Cabeçalho e herança de páginas
 

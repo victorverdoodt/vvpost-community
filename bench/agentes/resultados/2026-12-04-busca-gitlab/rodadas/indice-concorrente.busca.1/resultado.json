@@ -1,0 +1,85 @@
+{
+  "pergunta": "indice-concorrente",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Use `add_concurrent_index` no lugar de `add_index`, com `disable_ddl_transaction!` na migration. Ele cria o índice com `CREATE INDEX CONCURRENTLY`, e isso não bloqueia escritas na tabela. Se a tabela for muito grande, o índice deve ser criado em uma post-deployment migration ou em uma migration assíncrona de índice.\n\nIsso está em `doc/development/migration_style_guide.md`, principalmente na seção sobre adicionar índices (em torno das linhas 335–400). Essa parte eu confirmei pelo grep. A recomendação sobre post-deployment ou migration assíncrona não verifiquei no arquivo; vem do meu conhecimento do GitLab.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 540
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6773,
+      "leituraCache": 33353,
+      "saida": 443,
+      "total": 40573
+    },
+    "custoUsd": 0.0348653,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0348653
+    },
+    "duracaoMs": 4115,
+    "terminou": true
+  }
+}

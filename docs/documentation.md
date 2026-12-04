@@ -111,13 +111,13 @@ stable name:
 
 | Kind | What it is | Where it comes from |
 | --- | --- | --- |
-| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails and `CREATE TABLE`; and the real database's, from the schema saved in `databases/` ([Databases](databases.md#the-schema)) |
+| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails (`create_table`, `self.table_name`, the whole `structure.sql`) and `CREATE TABLE`; and the real database's, from the schema saved in `databases/` ([Databases](databases.md#the-schema)) |
 | `view` | Database view | The schema saved in `databases/` (outside the `public` schema, with the schema: `relatorios.vendas`) |
 | `column` | Database column, `<table>.<column>`, with its type | The schema saved in `databases/` |
 | `migration` | Migration, with the tables it creates | Files in migrations folders (EF Core, Alembic, Knex, Rails, Flyway) |
-| `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
+| `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` and `env.X`, Ruby's `ENV['X']` and `ENV.fetch`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
 | `queue` | Queue or topic, with its consumer | .NET consumer with the queue name, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `job` | Background or scheduled job | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, APScheduler, Celery |
+| `job` | Background or scheduled job | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
 | `permission` | Permission or access policy, with its label | Constants of a permissions class, `AddPolicy`, Django permissions |
 | `database` | Database | The driver or provider (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
@@ -128,6 +128,9 @@ object leaves the code (the table left the model, the key was renamed), the buil
 line, with the similar name that exists. The `doc-fact-copied` lint points at a fact name written by hand without the
 kind (`` `team.manage` ``) and has the citation in the hint. `{{> c4}}` draws the code's database (with the table
 count) and queues next to the connectors.
+
+In a git repository, the files come from `git ls-files` (what `.gitignore` excludes stays out), up to 40 thousand code
+files; GitLab, with 33 thousand, gives 4.9 thousand facts in about 8 s on the first read and under 2 s afterwards.
 
 ### Page header and inheritance
 

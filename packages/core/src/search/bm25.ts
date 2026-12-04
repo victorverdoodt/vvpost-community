@@ -14,18 +14,19 @@ const B = 0.75
 
 /** Os termos de uma unidade, por campo: termo → frequência, e o tamanho do campo. */
 export interface Terms {
-  tf: Record<Field, Record<string, number>>
+  tf: Record<Field, Map<string, number>>
   len: Record<Field, number>
 }
 
 export function termsOf(fields: Record<Field, string>): Terms {
-  const tf = { title: {}, ids: {}, body: {} } as Record<Field, Record<string, number>>
+  // Map e não objeto: num manual grande uma seção tem centenas de termos, e o objeto vira dicionário lento.
+  const tf = { title: new Map(), ids: new Map(), body: new Map() } as Record<Field, Map<string, number>>
   const len = { title: 0, ids: 0, body: 0 } as Record<Field, number>
   for (const f of Object.keys(fields) as Field[]) {
-    for (const t of tokens(fields[f])) {
-      tf[f][t] = (tf[f][t] ?? 0) + 1
-      len[f]++
-    }
+    const m = tf[f]
+    const ts = tokens(fields[f])
+    for (const t of ts) m.set(t, (m.get(t) ?? 0) + 1)
+    len[f] = ts.length
   }
   return { tf, len }
 }
@@ -43,7 +44,7 @@ export function bm25Index(docs: Terms[]): Bm25Index {
     const seen = new Set<string>()
     for (const f of Object.keys(d.tf) as Field[]) {
       sum[f] += d.len[f]
-      for (const t of Object.keys(d.tf[f])) seen.add(t)
+      for (const t of d.tf[f].keys()) seen.add(t)
     }
     for (const t of seen) df.set(t, (df.get(t) ?? 0) + 1)
   }
@@ -59,7 +60,7 @@ export function bm25Score(index: Bm25Index, doc: Terms, query: string[]): number
     if (!df) continue
     let tf = 0
     for (const f of Object.keys(FIELD_WEIGHTS) as Field[]) {
-      const raw = doc.tf[f][t]
+      const raw = doc.tf[f].get(t)
       if (raw) tf += (FIELD_WEIGHTS[f] * raw) / (1 - B + (B * doc.len[f]) / index.avg[f])
     }
     if (!tf) continue

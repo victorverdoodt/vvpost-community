@@ -4,7 +4,7 @@ import { citeByName, CODE, EF_GENERATED, MIGRATIONS_DIR, scan } from './shared'
 /**
  * Tabelas que o modelo do código declara: EF Core (`ToTable("x")`, `[Table("x")]`), JPA (`@Table(name = "x")`),
  * TypeORM (`@Entity('x')`), SQLAlchemy e Django (`__tablename__`, `db_table`), Sequelize (`tableName`), Prisma
- * (`model X` e `@@map`), Rails (`create_table` no schema.rb) e SQL (`CREATE TABLE`). No EF, o snapshot do modelo
+ * (`model X` e `@@map`), Rails (`create_table` no schema.rb, `self.table_name`) e SQL (`CREATE TABLE`). No EF, o snapshot do modelo
  * (`*ModelSnapshot.cs`) é o estado atual do banco e pega as tabelas que o código nomeia por um método próprio; as
  * migrations não contam, porque a tabela que saiu do modelo deixa de ser fato.
  */
@@ -30,6 +30,7 @@ export const tablesSource: FactSource = {
       { re: /@Entity\(\s*(?:\{\s*name\s*:\s*)?['"]([^'"]+)['"]/g, name: (m) => m[1], detail: (m) => classAfter(m.index) },
       { re: /__tablename__\s*=\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
       { re: /\bdb_table\s*=\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
+      { re: /\bself\.table_name\s*=\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
       { re: /\btableName\s*:\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
       { re: /\bcreate_table\s+[:"']([\w.]+)["']?/g, name: (m) => m[1] },
       { re: /\bcreateTable\(\s*['"]([\w.]+)['"]/g, name: (m) => m[1] },

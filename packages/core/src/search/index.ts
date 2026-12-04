@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { findFiles, type LoadedWorkspace } from '../connectors/workspace'
@@ -60,20 +61,48 @@ interface PageEntry {
 }
 
 const pages = new Map<string, Map<string, PageEntry>>()
+const pageLists = new Map<string, { files: string; units: Indexed[] }>()
 const catalogs = new WeakMap<LoadedWorkspace, Indexed[]>()
 const catalogBySig = new Map<string, { sig: string; units: Indexed[] }>()
 
 const index = (u: Unit): Indexed => ({ ...u, terms: termsOf(u.fields) })
 
+const SKIP_DIRS = new Set(['node_modules', 'out', 'dist', 'build'])
+
+/**
+ * As páginas `.md` da pasta, relativas a ela. Num repositório git, pelo git (o GitLab tem 121 mil arquivos: andar
+ * pelas pastas levava 2,5 s, o git leva milissegundos), com as mesmas regras da caminhada: sem pastas ocultas, sem
+ * node_modules e afins, sem um subprojeto (a pasta com vvpost.project.json) e até 6 níveis.
+ */
+async function markdownFiles(dir: string): Promise<string[]> {
+  const listed = await new Promise<string[] | null>((ok) =>
+    execFile('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md', 'vvpost.project.json', '*/vvpost.project.json'], { cwd: dir, maxBuffer: 64 * 1024 * 1024 }, (err, out) =>
+      ok(err ? null : out.split('\0').filter(Boolean))
+    )
+  )
+  if (!listed) return (await findFiles(dir, '.md').catch(() => [] as string[])).map((p) => relative(dir, p).split(sep).join('/'))
+  const nested = listed.filter((f) => f.endsWith('/vvpost.project.json')).map((f) => f.slice(0, -'vvpost.project.json'.length))
+  return [...new Set(listed)]
+    .filter((f) => f.endsWith('.md') && !f.startsWith('../'))
+    .filter((f) => {
+      const dirs = f.split('/').slice(0, -1)
+      return dirs.length <= 7 && !dirs.some((d) => d.startsWith('.') || SKIP_DIRS.has(d)) && !nested.some((n) => f.startsWith(n))
+    })
+    .sort()
+}
+
+/** As traduções numa pasta por idioma (`doc-locale/ja-jp/`, `i18n/pt-BR/`, `translations/de/`), como no Docusaurus e no GitLab. */
+const LOCALE_DIR = /(^|\/)[\w-]*(locales?|i18n|translations?)\/[a-z]{2}([-_][a-z]{2,4})?\//i
+
 /** As páginas Markdown do workspace (sem as traduções e o que é exportado), relidas só quando mudaram. */
 async function pageIndex(dir: string): Promise<Indexed[]> {
   const cache = pages.get(dir) ?? new Map<string, PageEntry>()
   pages.set(dir, cache)
-  const files = (await findFiles(dir, '.md').catch(() => [] as string[]))
-    .map((p) => relative(dir, p).split(sep).join('/'))
-    .filter((f) => !f.startsWith('docs/export/') && !parseTranslation(f))
+  const files = (await markdownFiles(dir))
+    .filter((f) => !f.startsWith('docs/export/') && !parseTranslation(f) && !LOCALE_DIR.test(f))
   const seen = new Set(files)
-  for (const f of [...cache.keys()]) if (!seen.has(f)) cache.delete(f)
+  let changed = false
+  for (const f of [...cache.keys()]) if (!seen.has(f)) changed = cache.delete(f)
   const out: Indexed[] = []
   await Promise.all(
     files.map(async (file) => {
@@ -85,10 +114,15 @@ async function pageIndex(dir: string): Promise<Indexed[]> {
         const text = await readFile(join(dir, file), 'utf8').catch(() => '')
         entry = { sig, units: pageUnits(file, text).map(index) }
         cache.set(file, entry)
+        changed = true
       }
     })
   )
+  // Nada mudou: a mesma lista de antes, para a busca reaproveitar o que montou sobre ela (df, grafo).
+  const last = pageLists.get(dir)
+  if (last && !changed && last.files === files.join('\n')) return last.units
   for (const file of files) out.push(...(cache.get(file)?.units ?? []))
+  pageLists.set(dir, { files: files.join('\n'), units: out })
   return out
 }
 
@@ -120,27 +154,54 @@ async function catalogIndex(dir: string, ws: LoadedWorkspace, flows: Parameters<
 /** Os tipos de fato do código que entram na busca (as rotas já entram pelos endpoints; os pacotes são ruído). */
 const FACT_KINDS = new Set(['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database'])
 const factCache = new Map<string, { facts: unknown; units: Indexed[] }>()
+const factFresh = new Map<string, { until: number; units: Indexed[] }>()
 
 /**
  * Os fatos do código do repositório do workspace, pelo mesmo leitor do `{{> facts}}` e do validate (com cache por
  * arquivo): unidades refeitas só quando a lista de fatos muda.
  */
 async function factIndex(ws: LoadedWorkspace): Promise<Indexed[]> {
+  // Num repositório grande, conferir os 33 mil arquivos de código a cada busca custava 1,5 s: a leitura que demorou
+  // vale por alguns segundos (o código muda entre uma busca e outra bem menos que as páginas). Num repositório
+  // pequeno, a conferência é de milissegundos e acontece em toda busca.
+  const key = ws.root ?? ws.dir
+  const fresh = factFresh.get(key)
+  if (fresh && Date.now() < fresh.until) return fresh.units
+  const started = Date.now()
   const { workspaceFacts, KIND_TITLE } = await import('../docs/facts/docs')
   const read = await workspaceFacts(ws).catch(() => null)
   if (!read) return []
   const facts = read.facts.filter((f) => FACT_KINDS.has(f.kind))
   const sig = facts.map((f) => `${f.kind}:${f.name}:${f.file}:${f.line}:${f.detail ?? ''}`).join('|')
   const cached = factCache.get(read.root)
-  if (cached?.facts === sig) return cached.units
-  const units = factUnits(facts, KIND_TITLE).map(index)
+  const units = cached?.facts === sig ? cached.units : factUnits(facts, KIND_TITLE).map(index)
   factCache.set(read.root, { facts: sig, units })
+  const took = Date.now() - started
+  if (took > 300) factFresh.set(key, { until: Date.now() + Math.min(took * 10, 30_000), units })
+  else factFresh.delete(key)
   return units
+}
+
+// A mesma montagem em andamento serve a quem chegar no meio: a busca que chega enquanto o servidor ainda aquece o
+// índice espera por ele, em vez de montar outro ao lado.
+const running = new Map<string, Promise<Indexed[]>>()
+const combined = new Map<string, { parts: Indexed[][]; units: Indexed[] }>()
+function shared(key: string, build: () => Promise<Indexed[]>): Promise<Indexed[]> {
+  const now = running.get(key)
+  if (now) return now
+  const p = build().finally(() => running.delete(key))
+  running.set(key, p)
+  return p
 }
 
 /** Todas as unidades do workspace, com o que substitui o quê já resolvido. `code: false` deixa os fatos do código de fora. */
 export async function workspaceUnits(dir: string, ws: LoadedWorkspace, flows: Parameters<typeof catalogUnits>[1] = [], options: { code?: boolean } = {}): Promise<Indexed[]> {
-  const units = [...(await pageIndex(dir)), ...(await catalogIndex(dir, ws, flows)), ...(options.code === false ? [] : await factIndex(ws))]
+  const parts = [await shared(`pages:${dir}`, () => pageIndex(dir)), await catalogIndex(dir, ws, flows), options.code === false ? [] : await shared(`facts:${ws.root ?? ws.dir}`, () => factIndex(ws))]
+  // As mesmas partes: a mesma lista, e a busca reaproveita o índice que montou sobre ela.
+  const memoKey = `${dir}\0${options.code === false ? 0 : 1}`
+  const last = combined.get(memoKey)
+  if (last && last.parts.every((p, i) => p === parts[i])) return last.units
+  const units = parts.flat()
   // `substitui:` no cabeçalho de uma página marca a outra como substituída por ela.
   const byKey = new Map<string, Indexed>()
   for (const u of units) for (const k of u.keys) if (!byKey.has(k)) byKey.set(k, u)
@@ -149,7 +210,9 @@ export async function workspaceUnits(dir: string, ws: LoadedWorkspace, flows: Pa
     const old = byKey.get(k)
     if (old && old.id !== u.id) marked.set(old.id, u.id)
   }
-  return marked.size ? units.map((u) => (marked.has(u.id) ? { ...u, supersededBy: marked.get(u.id)! } : u)) : units
+  const out = marked.size ? units.map((u) => (marked.has(u.id) ? { ...u, supersededBy: marked.get(u.id)! } : u)) : units
+  combined.set(memoKey, { parts, units: out })
+  return out
 }
 
 /** O trecho da unidade com mais termos da pergunta, numa linha. */
@@ -170,12 +233,53 @@ function snippetOf(u: Unit, query: Set<string>): string {
   return `${from ? '…' : ''}${line.slice(from, from + 180).trim()}…`
 }
 
+interface Prepared {
+  idx: ReturnType<typeof bm25Index>
+  postings: Map<string, number[]>
+  keyed: Map<string, number[]>
+  byId: Map<string, Indexed>
+  byKinds: Map<string, { pool: Indexed[]; idx: ReturnType<typeof bm25Index> }>
+  graph?: ReturnType<typeof citationGraph>
+  pos?: Map<string, number>
+}
+// O que a busca monta sobre uma lista de unidades (df, lista invertida, grafo), guardado enquanto a lista for a mesma.
+const prep = new WeakMap<Indexed[], Prepared>()
+function prepared(units: Indexed[]): Prepared {
+  let p = prep.get(units)
+  if (p) return p
+  const postings = new Map<string, number[]>()
+  const keyed = new Map<string, number[]>()
+  const add = (m: Map<string, number[]>, k: string, i: number) => {
+    const l = m.get(k)
+    if (!l) m.set(k, [i])
+    else if (l.at(-1) !== i) l.push(i)
+  }
+  units.forEach((u, i) => {
+    for (const f of Object.values(u.terms.tf)) for (const t of f.keys()) add(postings, t, i)
+    for (const k of [u.id, ...u.keys]) add(keyed, k, i)
+  })
+  p = { idx: bm25Index(units.map((u) => u.terms)), postings, keyed, byId: new Map(units.map((u) => [u.id, u])), byKinds: new Map() }
+  prep.set(units, p)
+  return p
+}
+
 export function searchUnits(units: Indexed[], query: string, options: SearchOptions = {}): SearchResult {
   const limit = options.limit ?? 8
-  const pool = options.kinds?.length ? units.filter((u) => options.kinds!.includes(u.kind)) : units
+  const p = prepared(units)
+  const kindsKey = options.kinds?.length ? [...options.kinds].sort().join(',') : ''
+  let pool = units
+  let idx = p.idx
+  if (kindsKey) {
+    let k = p.byKinds.get(kindsKey)
+    if (!k) {
+      const list = units.filter((u) => options.kinds!.includes(u.kind))
+      k = { pool: list, idx: bm25Index(list.map((u) => u.terms)) }
+      p.byKinds.set(kindsKey, k)
+    }
+    ;({ pool, idx } = k)
+  }
   const q = [...new Set(tokens(query))]
   const qs = new Set(q)
-  const idx = bm25Index(pool.map((u) => u.terms))
   // O nome exato (um schema, um conector, uma rota, um caminho) vale mais que qualquer texto que o cite.
   const raw = query.trim()
   const exact = new Set([raw, `name:${raw}`, `connector:${raw}`, `schema:${raw}`, `endpoint:${raw}`, `flow:${raw}`])
@@ -183,7 +287,16 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
   if (route) exact.add(routeKey(route[1]!, route[2]!))
   else if (raw.startsWith('/')) exact.add(pathKey(raw))
   const scored: { u: Indexed; score: number }[] = []
-  for (const u of pool) {
+  // Só quem tem algum termo da pergunta (pela lista invertida) ou um nome exato dela é avaliado: num índice de 45
+  // mil unidades, avaliar todas custava quase um segundo por busca.
+  const candidates = new Set<number>()
+  for (const t of q) for (const i of p.postings.get(t) ?? []) candidates.add(i)
+  for (const k of exact) for (const i of p.keyed.get(k) ?? []) candidates.add(i)
+  const allowed = kindsKey ? new Set(options.kinds) : null
+  // Na ordem das unidades, como antes: o empate se resolve igual.
+  for (const i of [...candidates].sort((a, b) => a - b)) {
+    const u = units[i]!
+    if (allowed && !allowed.has(u.kind)) continue
     let score = bm25Score(idx, u.terms, q)
     if (u.keys.some((k) => exact.has(k)) || exact.has(u.id)) score += 10
     if (score <= 0) continue
@@ -202,7 +315,7 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
     }
     scored.sort((a, b) => b.score - a.score)
   }
-  const byId = new Map(units.map((u) => [u.id, u]))
+  const byId = p.byId
   const hits: SearchHit[] = []
   const hitOf = (u: Indexed, score: number, extra: Partial<SearchHit> = {}): SearchHit => ({
     id: u.id,
@@ -227,8 +340,10 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
   const wanted = options.related ?? 5
   const related: SearchResult['related'] = []
   if (wanted > 0 && hits.length) {
-    const g = citationGraph(units)
-    const pos = new Map(g.ids.map((id, i) => [id, i]))
+    p.graph ??= citationGraph(units)
+    const g = p.graph
+    p.pos ??= new Map(g.ids.map((id, i) => [id, i]))
+    const pos = p.pos
     const seeds = new Map<number, number>()
     for (const h of hits) if (pos.has(h.id)) seeds.set(pos.get(h.id)!, Math.max(h.score, 0.01))
     const rank = personalizedRank(g, seeds)

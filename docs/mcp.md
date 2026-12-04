@@ -212,8 +212,13 @@ word, as `grep` and `find_references` do. Everything runs on the machine, withou
   search never hands over the old one as if it were current.
 - **Always up to date.** The index lives in the server's memory and is rebuilt per file: a page whose size or date
   changed is read again on the next search, whether the change came from the app, MCP, sync or an editor; the
-  catalog, when one of its files changes. On a 670 KB manual, the first search builds the index in about 200 ms and
-  the next ones take 10 to 60 ms.
+  catalog, when one of its files changes. Code facts are checked on every search; in a repository where reading them
+  takes more than 300 ms, the reading holds for a few seconds (up to 30). On a 670 KB manual, the first search builds
+  the index in about 200 ms and the next ones take 10 to 60 ms.
+- **Big repositories.** The server starts building the index when the client connects, and files come from
+  `git ls-files`. On GitLab (3,158 pages in `doc/` and 33 thousand code files), building takes about 13 s, before
+  the agent's first question in most sessions, and each search afterwards takes about 0.2 s. Pages in a per-language
+  folder (`doc-locale/ja-jp/`, `i18n/pt-BR/`) count as translations and stay out.
 
 In the terminal, the same through [`vvpost search`](cli.md#vvpost-search). The measurement against `grep` and
 `find_references` is in the [benchmark](benchmark-agentes.md#documentation-search).

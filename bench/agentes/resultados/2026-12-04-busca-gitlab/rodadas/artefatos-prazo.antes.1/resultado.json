@@ -1,0 +1,84 @@
+{
+  "pergunta": "artefatos-prazo",
+  "variante": "antes",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Por padrão, os artefatos de job expiram após **30 dias**. Isso vale quando o job não define `artifacts:expire_in`, e um administrador pode mudar o valor em \"Default artifacts expiration\".\n\nEstá em `doc/administration/settings/continuous_integration.md`, na seção \"Set default artifacts expiration\". O comportamento de `expire_in` também é citado em `doc/ci/jobs/job_artifacts.md`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2390
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7648,
+      "leituraCache": 52594,
+      "saida": 587,
+      "total": 60835
+    },
+    "custoUsd": 0.0417334,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0417334
+    },
+    "duracaoMs": 5121,
+    "terminou": true
+  }
+}

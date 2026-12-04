@@ -1270,6 +1270,31 @@ US$ 0,037 com ela, porque depois da busca o agente costuma conferir no código c
 texto devolvido (7 vezes menos que o `grep`), que pesa em repositórios onde o `grep` devolve muito mais. Dados em
 [`2026-12-04-busca-fatos`](../bench/agentes/resultados/2026-12-04-busca-fatos/resumo.md).
 
+**Num repositório grande: o GitLab.** O clone do GitLab no commit `b3e4c1ec` (121 mil arquivos, 3.158 páginas em
+`doc/`, 33 mil arquivos de código Rails), com o workspace em `doc/` e os fatos do repositório inteiro (4,9 mil: 1,7 mil
+tabelas, mil migrations, 900 jobs Sidekiq, 700 variáveis de ambiente). Nove perguntas em inglês: a tabela dos jobs de
+CI, o worker que roda depois de um job, o que trata um comentário novo, a variável do memory watchdog, a migration de
+uma tabela, os grupos de filas do Sidekiq, o prazo dos artefatos, a task que confere os uploads e o índice sem travar
+a tabela. `busca.mjs --gitlab <clone>`:
+
+| Jeito | Caracteres em média | A resposta em 1º | Entre as 3 primeiras |
+| --- | --- | --- | --- |
+| `grep -rnIiE` no repositório com as palavras da pergunta | 48 milhões | — (acha a linha em 9/9) | — |
+| `search_docs` só com as páginas | 2,8 mil | 4/9 | 5/9 |
+| `search_docs` com os fatos do código | 2,8 mil | 4/9 | 6/9 |
+
+O índice leva cerca de 13 s para montar (o servidor começa ao conectar) e cada busca depois, cerca de 0,2 s; antes
+desta medição, a primeira busca levava 46 s e cada uma das seguintes, 2,8 s. As que erram são as que trocam a palavra
+do código: "comment" para `NewNoteWorker`, "CI job finishes" para `BuildFinishedWorker`.
+
+Com o agente (54 rodadas, todas certas), empate: US$ 0,025 e 2,1 passos sem o VVPost, US$ 0,026 e 1,8 passo com o
+VVPost sem a busca, US$ 0,027 e 2,1 passos com ela. **Nenhuma das 18 rodadas com a busca a usou**: o modelo conhece o
+GitLab, procura direto pelo nome (`BuildFinishedWorker`, `queue_groups`) e o `Grep` do Claude Code já devolve pouco
+(arquivos ou linhas com limite), longe dos 48 milhões de caracteres do `grep` cru. A busca ajuda o agente quando ele
+não sabe o nome; num repositório que o modelo já leu no treino, ele quase sempre sabe. Dados em
+[`2026-12-04-busca-gitlab`](../bench/agentes/resultados/2026-12-04-busca-gitlab/resumo.md) (sem as transcrições, que
+trazem trechos do código do GitLab).
+
 ## O que foi comparado
 
 ### O projeto de exemplo
