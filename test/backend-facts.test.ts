@@ -20,6 +20,15 @@ describe('fatos do backend', () => {
     expect(deps.map((c) => `${c.change} ${c.name}`)).toEqual(['removed b', 'changed a'])
   })
 
+  it('a dependência só de desenvolvimento (devDependencies, testImplementation) chega marcada ao pacote novo', () => {
+    const npm = factsInText('package.json', '{"dependencies":{"pg":"8"},"devDependencies":{"vitest":"3"}}')
+    expect(npm.map((f) => `${f.name}${f.dev ? ' dev' : ''}`)).toEqual(['pg', 'vitest dev'])
+    const gradle = factsInText('build.gradle', "implementation 'org.postgresql:postgresql:42.7.4'\ntestImplementation 'org.junit:junit-bom:5.11.0'\n")
+    expect(gradle.map((f) => `${f.name} ${f.detail}${f.dev ? ' dev' : ''}`)).toEqual(['org.postgresql:postgresql 42.7.4', 'org.junit:junit-bom 5.11.0 dev'])
+    const added = compareFacts([], npm)
+    expect(added.map((c) => `${c.change} ${c.name}${c.dev ? ' dev' : ''}`)).toEqual(['added pg', 'added vitest dev'])
+  })
+
   it('mesmo id estável com outro nome é rename, sem depender do arquivo', () => {
     const before = [{ kind: 'table', id: 't1', name: 'pedidos', file: 'm1.sql', line: 1 }]
     const after = [{ kind: 'table', id: 't1', name: 'encomendas', file: 'm2.sql', line: 1 }]

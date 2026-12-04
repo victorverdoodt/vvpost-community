@@ -1,0 +1,69 @@
+{
+  "pergunta": "csv-excel",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Ao exportar para o Excel, o formato \"CSV para o Excel\" usa **ponto e vírgula** como separador, com o BOM do UTF-8, que é como o Excel em português abre o arquivo. O CSV comum usa vírgula.\n\nIsso está em `docs/databases.md`, na linha 157 (tabela de formatos de exportação). O manual não traz números de página, então indico o arquivo e a linha.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1754
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 4297,
+      "leituraCache": 30011,
+      "saida": 305,
+      "total": 34617
+    },
+    "custoUsd": 0.0232471,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0232471
+    },
+    "duracaoMs": 3008,
+    "terminou": true
+  }
+}

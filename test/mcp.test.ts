@@ -435,6 +435,7 @@ describe('protocolo MCP', () => {
       'write_docs_page',
       'fix_diagrams',
       'save_docs_template',
+      'search_docs',
       'find_references',
       'replace_references',
       'export_docs',

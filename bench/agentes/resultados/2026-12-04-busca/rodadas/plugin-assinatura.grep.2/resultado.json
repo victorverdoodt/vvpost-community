@@ -1,0 +1,69 @@
+{
+  "pergunta": "plugin-assinatura",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "O VVPost confere uma assinatura **Ed25519** antes de instalar um plugin (o SHA-256 serve só para conferir o pacote). Isso está na página de plugins, `docs/plugins.md` (publicada como `plugins.pt-BR.md`), linha 20 e na seção \"Assinatura\". O comando `vvpost plugin verify` também aparece em `docs/cli.md`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 7264
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 7043,
+      "leituraCache": 29996,
+      "saida": 301,
+      "total": 37344
+    },
+    "custoUsd": 0.0341896,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0341896
+    },
+    "duracaoMs": 2837,
+    "terminou": true
+  }
+}

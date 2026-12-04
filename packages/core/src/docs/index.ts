@@ -13,8 +13,11 @@ export {
   listDocsFiles,
   loadDocsProject,
   markdownSections,
+  sectionRanges,
   normalizeRel,
   parseDocsConfig,
+  locateDocFile,
+  readDocText,
   readDocsLogo,
   resolveWorkspaceFile,
   shiftHeadings,
@@ -30,7 +33,7 @@ export {
   type DocsProject
 } from './compose'
 export type * from './model'
-export { extendsOf, mergeExtends, ExtendsError, type MergedPage, type PageSection, type SectionOrigin } from './extends'
+export { extendsOf, extendsPath, isSharedPath, mergeExtends, ExtendsError, type ExtendsRead, type MergedPage, type PageSection, type SectionOrigin } from './extends'
 export { blankHeader, headerList, pageHeader, type PageHeader } from './page-header'
 export { contentHash, isStaleTranslation, stampTranslation } from './translation-mark'
 export { createTranslation, markTranslationCurrent, type CreateTranslationInput } from './translations'
@@ -70,3 +73,4 @@ export {
 } from './diagram-files'
 export { markdownFileName, readMarkdownFile, writeMarkdownFile, type WriteMarkdownInput } from './markdown-files'
 export { deleteDocsFile, renameDocsFile } from './doc-files'
+export { sharedInheritors, type Inheritor } from './inheritors'

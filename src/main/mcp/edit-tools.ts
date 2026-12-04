@@ -31,6 +31,7 @@ import { deriveScenarios } from './derive'
 import { expandRenames, replaceInCode } from './rename'
 import { reviewAfterBatch } from './review'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
+import { searchDocs } from './search-tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
 
 /** Coleção do Postman colada pela IA. */
@@ -164,7 +165,7 @@ const getSource: McpTool = {
   name: 'get_source',
   title: 'Arquivo do projeto como está no disco',
   description:
-    'Um documento do projeto como está no arquivo, sem a herança aplicada, para editar com edit_project: connector (com endpoints e cenários), environment, flow ou doc (o Markdown do conector). ' +
+    'Um documento do projeto como está no arquivo, sem a herança aplicada, para editar com edit_project: connector (com endpoints e cenários), environment, flow, doc (o Markdown do conector) ou page (uma página .md, ou só uma seção dela com id "docs/x.md#âncora", como o search_docs devolve). ' +
     'Um conector guardado como fluxo-base vem com os arquivos dos fluxos (flows); um fluxo que é base ou endpoint vem com is. ' +
     'Schemas compartilhados vêm citados ({"$ref": "schema:<nome>"}); kind schema traz um deles e quem o usa. ' +
     'Sem id, lista os fluxos ou os schemas (connector e environment estão em get_api_catalog). Segredos aparecem como __REQUIRED_SECRET__ ou [REDACTED_SECRET].',
@@ -173,11 +174,11 @@ const getSource: McpTool = {
     required: ['kind'],
     additionalProperties: false,
     properties: {
-      kind: { enum: ['connector', 'environment', 'flow', 'doc', 'schema'] },
+      kind: { enum: ['connector', 'environment', 'flow', 'doc', 'schema', 'page'] },
       id: { type: 'string', description: 'Id do conector (connector e doc), do ambiente, do fluxo ou nome do schema compartilhado.' },
       endpoint: { type: 'string', description: 'Com connector: só este endpoint inteiro (os outros vêm só pelo id).' },
       ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20, description: 'Vários do mesmo kind numa chamada, no lugar de id.' },
-      offset: { type: 'integer', minimum: 0, description: 'Com doc: de que caractere continuar o Markdown longo (o truncated.next.offset da resposta anterior).' }
+      offset: { type: 'integer', minimum: 0, description: 'Com doc ou page: de que caractere continuar o Markdown longo (o truncated.next.offset da resposta anterior).' }
     }
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
@@ -195,9 +196,11 @@ const getSource: McpTool = {
       }
       return { items }
     }
-    const ws = await load(ctx)
-    const kind = args['kind'] as 'connector' | 'environment' | 'flow' | 'doc' | 'schema'
+    const kind = args['kind'] as 'connector' | 'environment' | 'flow' | 'doc' | 'schema' | 'page'
     const id = typeof args['id'] === 'string' ? args['id'] : undefined
+    // load antes de tudo: ele põe os segredos do workspace no sanitizer, que mascara a página lida.
+    const ws = await load(ctx)
+    if (kind === 'page') return readPage(ctx, id, Number(args['offset'] ?? 0))
     if (kind === 'schema') {
       const usesOf = (name: string) => ws.schemaUses?.get(name) ?? []
       if (!id) {
@@ -274,6 +277,35 @@ const getSource: McpTool = {
         : (({ text: markdown, truncated }) => ({ markdown, ...(truncated && { truncated }) }))(sliceText(text, Number(args['offset'] ?? 0))))
     }
   }
+}
+
+/**
+ * Uma página .md do workspace, inteira ou só uma seção (`docs/x.md#âncora`, o id do search_docs): a seção vem com as
+ * subseções, a linha em que começa e a versão do arquivo, para editar com write_docs_page { edits, expect }.
+ */
+async function readPage(ctx: ToolContext, id: string | undefined, offset: number) {
+  if (!id) throw new ToolError('informe o id da página: "docs/x.md" ou "docs/x.md#âncora" (o search_docs devolve)', { code: 'INVALID_ARGS' })
+  const docs = await import('@vvpost/core/docs')
+  const [file, anchor] = id.split('#', 2) as [string, string?]
+  if (!/\.md$/i.test(file)) throw new ToolError(`"${file}" não é uma página .md`, { code: 'INVALID_ARGS' })
+  let text: string
+  try {
+    text = await readFile(await docs.resolveWorkspaceFile(ctx.workspaceDir, docs.normalizeRel(file)), 'utf8')
+  } catch (err) {
+    throw new ToolError(err instanceof docs.DocsError ? err.message : `"${file}" não existe no workspace`, { code: 'NOT_FOUND' })
+  }
+  const version = versionOf(text)
+  if (!anchor) return { file, version, ...(({ text: markdown, truncated }) => ({ markdown, ...(truncated && { truncated }) }))(sliceText(text, offset)) }
+  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  const section = docs.sectionRanges(text).find((s) => s.id === anchor || s.id === anchor.toLowerCase())
+  if (!section) {
+    throw new ToolError(`a seção "#${anchor}" não existe em ${file}`, {
+      code: 'NOT_FOUND',
+      sections: docs.sectionRanges(text).map((s) => s.id).slice(0, 60)
+    })
+  }
+  const markdown = lines.slice(section.start, section.end).join('\n').trim()
+  return { file, section: anchor, line: section.start + 1, version, ...(({ text: md, truncated }) => ({ markdown: md, ...(truncated && { truncated }) }))(sliceText(markdown, offset)) }
 }
 
 /**
@@ -1909,8 +1941,17 @@ const writeDocsPage: McpTool = {
       throw err
     }
     const project = await docs.loadDocsProject(ctx.workspaceDir)
-    // A tradução entra pelo include da página nativa: não precisa de include próprio.
-    const missing = results.filter((r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !(project.source?.includes(`{{> include ${r.file}`) ?? false))
+    // Uma base do Compartilhado: as páginas dos projetos que herdam dela mudam junto.
+    const inherited = await docs.sharedInheritors(
+      ctx.workspaceDir,
+      results.filter((r) => r.changed && r.file.endsWith('.md')).map((r) => r.file)
+    )
+    const inheritedBy = Object.fromEntries([...inherited.byFile].map(([file, list]) => [file, list.map((i) => `${i.project}:${i.page}`)]))
+    // A tradução entra pelo include da página nativa: não precisa de include próprio. A base herdada pelos projetos
+    // também não.
+    const missing = results.filter(
+      (r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !inherited.byFile.has(r.file) && !(project.source?.includes(`{{> include ${r.file}`) ?? false)
+    )
     const versions = await fileVersions(ctx.workspaceDir, results.map((r) => r.file))
     const written = results.map((r) => ({
       file: r.file,
@@ -1946,6 +1987,11 @@ const writeDocsPage: McpTool = {
         translationHint: 'a página nativa mudou e estas traduções ficaram para trás: atualize cada uma com write_docs_page { file: <nativa>, lang, edits }'
       }),
       ...(docsCheck && { document: docsCheck }),
+      ...(inherited.byFile.size && {
+        inheritedBy,
+        ...(inherited.partial && { inheritedByPartial: true }),
+        inheritedHint: 'base do Compartilhado: estas páginas dos projetos herdam dela e mudaram junto; uma seção tirada ou renomeada vira doc-extends-orphan no lint de cada projeto'
+      }),
       ...(await afterWrite(ctx, false))
     }
   }
@@ -2644,6 +2690,7 @@ export const EDIT_TOOLS: readonly McpTool[] = [
   writeDocsPage,
   fixDiagrams,
   saveDocsTemplate,
+  searchDocs,
   findReferences,
   replaceReferences,
   exportDocs

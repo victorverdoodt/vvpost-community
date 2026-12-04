@@ -292,7 +292,10 @@ async function pendingOf(changes: FactChange[], docs: DocFile[], wsDir: string, 
     if (c.change === 'added') {
       if (c.kind === 'route' && !inCatalog(c.name)) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'rota nova fora do catálogo: crie o endpoint (edit_project upsertEndpoint, ou sync_openapi se a spec vem do código) e descreva-o numa página' })
       else if (c.kind === 'call' && !inCatalog(c.name)) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'chamada nova para fora que nenhum conector descreve: documente a integração (conector com o endpoint chamado)' })
-      else if (!cites.length && c.kind !== 'dependency') out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'novo e nenhuma página cita: documente onde ele se encaixa' })
+      // Pacote novo de produção pede uma linha que diga para que serve; o de desenvolvimento (teste, build) não.
+      else if (!cites.length && c.kind === 'dependency') {
+        if (!c.dev) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: `pacote novo e nenhuma página cita: diga para que ele serve (\`dependency:${c.name}\` numa página confere a citação)` })
+      } else if (!cites.length) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'novo e nenhuma página cita: documente onde ele se encaixa' })
     } else if (c.change === 'removed') {
       const endpoint = (c.kind === 'route' || c.kind === 'call') && inCatalog(c.name)
       if (endpoint) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: `saiu do código e segue no catálogo (${endpoint.connectorId}/${endpoint.endpointId}): tire o endpoint ou marque obsoleto` })

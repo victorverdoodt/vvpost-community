@@ -1,0 +1,85 @@
+{
+  "pergunta": "pagina-pedidos",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "As colunas da tabela `pedidos` estão descritas na seção \"pedidos\" da página `api/docs/dados.md`, na linha 6 (colunas, tipos e o que cada uma guarda). A tabela é criada em `src/db/migrations/0001_criar_pedidos.sql`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 656
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6019,
+      "leituraCache": 32585,
+      "saida": 189,
+      "total": 38797
+    },
+    "custoUsd": 0.029232499999999998,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.029232499999999998
+    },
+    "duracaoMs": 2488,
+    "terminou": true
+  }
+}

@@ -57,6 +57,9 @@ workspace/
 - **Compartilhado.** O que fica fora de qualquer projeto vale em todos. Dentro de um projeto, os
   conectores e fluxos-base do Compartilhado são só leitura e não podem ser sobrepostos: um arquivo
   do projeto com o mesmo id fica de fora, com aviso. Para editar, abra a raiz do workspace.
+- **Páginas comuns.** Uma página de um projeto herda uma página do Compartilhado com `herda: /docs/x.md` no
+  cabeçalho, e o que o projeto não tem em `docs/` vem do Compartilhado (as páginas, ao contrário dos conectores, o
+  projeto sobrepõe). Ver [herança entre projetos](documentation.pt-BR.md#herança-entre-projetos).
 - **Ids por projeto.** Cada projeto tem os próprios ids, e o mesmo id pode existir em dois
   projetos. `"extends": "<projeto>:<id>"` herda a base de outro projeto, que entra só para leitura
   com a cadeia dela. O conector de um nó (`request.connector` ou `plugin.connector`) aceita o

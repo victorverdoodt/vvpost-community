@@ -153,6 +153,36 @@ mudar a base muda todas. No editor, o painel **Origem das seções** mostra cada
 reescrita aqui ou só desta página; o clique leva à linha ou abre a base na seção. O lint `doc-extends-orphan` avisa a
 seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar no fim, provavelmente sem querer).
 
+#### Herança entre projetos
+
+Num workspace com projetos ([git-workspace.pt-BR.md](git-workspace.pt-BR.md)), a base comum fica no Compartilhado (a
+raiz) e as páginas de cada projeto herdam dela. A regra de caminho vale para `herda:`, `{{> include}}`,
+`{{> diagram}}` e `{{> cell}}`:
+
+| Escrito | Onde procura |
+|---|---|
+| `docs/x.md` | no projeto; se ele não tem, no Compartilhado |
+| `./x.md`, `../x.md` | a partir do arquivo de onde o texto veio (numa base do Compartilhado, continua lá) |
+| `/docs/x.md` | sempre no Compartilhado, mesmo que o projeto tenha um arquivo com o mesmo caminho |
+
+```markdown
+---
+herda: /docs/modelos/projeto.md
+---
+## Operação
+
+Roda no cluster deste projeto.
+```
+
+O arquivo do projeto com o mesmo caminho ganha do Compartilhado, como o logo e os modelos de página: para fixar a base
+comum, use a `/`. As diretivas da base montam no projeto que herda: o `{{> c4}}`, os endpoints e as citações de fatos
+de um esqueleto comum mostram o projeto aberto, e um `{{> include docs/contexto.md}}` na base pega o contexto do
+projeto quando ele tem um. Fora de um workspace com projetos, `/docs/x.md` é `docs/x.md` da raiz, como sempre foi.
+
+No painel **Origem das seções**, a seção que veio do Compartilhado diz isso, e o clique troca para o Compartilhado e
+abre a base. O lint de cada projeto avisa a seção que sumiu da base comum (`doc-extends-orphan`), e o `write_docs_page`
+numa base do Compartilhado devolve `inheritedBy` com as páginas dos projetos que herdam dela e mudaram junto.
+
 ## No app
 
 ![Editor com a fonte em Markdown e a prévia em PDF, remontada ao digitar](assets/gifs/documentacao-pdf.gif)
@@ -469,7 +499,8 @@ tira os fatos de cada arquivo antes e depois e:
   (`GET /pedidos/{id}` vira `GET /encomendas/{id}`);
 - **devolve só o que sobrou**, com o arquivo e a linha: a página que cita algo que saiu do código, a rota nova
   fora do catálogo, a chamada para fora que nenhum conector descreve, o endpoint do catálogo com o caminho de
-  antes, o fato novo que nenhuma página cita, a versão de um pacote que a página cita.
+  antes, o fato novo que nenhuma página cita (o pacote novo só quando é de produção: o de `devDependencies` ou
+  `testImplementation` não pede página), a versão de um pacote que a página cita.
 
 Rotas, chamadas HTTP, dependências dos manifestos (package.json, requirements, csproj, pom, go.mod, Gradle,
 pyproject) e módulos (a pasta de código nova ou que sumiu) vêm do VVPost; os outros tipos entram pelas fontes de

@@ -14,7 +14,7 @@ import { DOC_HIDE_PARTS, HIDE_KINDS, splitDirectiveOptions } from './directive-o
 import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
-import { ExtendsError, extendsOf, mergeExtends, type PageSection } from './extends'
+import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, type PageSection } from './extends'
 import { blankHeader } from './page-header'
 import type { ApiDocument } from './model'
 
@@ -191,6 +191,41 @@ export async function readWorkspaceText(dir: string, rel: string): Promise<strin
   return readFile(path, 'utf8')
 }
 
+/** A pasta do Compartilhado (a raiz do workspace) quando `dir` é um projeto, ou null. */
+const sharedRoot = (dir: string): string | null => (isProjectDir(dir) ? dirname(resolve(dir)) : null)
+
+/**
+ * O arquivo que uma página cita, onde ele está: `/x` é do Compartilhado; o resto é do projeto e, quando o projeto não
+ * tem e a página está num projeto, do Compartilhado (volta com a `/` na frente). Como o logo e os modelos de página:
+ * o projeto sobrepõe o que é comum. Fora de um workspace com projetos, `/x` é `x` da raiz.
+ */
+export async function locateDocFile(dir: string, rel: string): Promise<string> {
+  const shared = sharedRoot(dir)
+  // Fora de um workspace com projetos, a raiz é a do workspace: `/x` é `x`, como sempre foi.
+  if (!shared) return rel.replace(/^\/+/, '')
+  if (isSharedPath(rel)) return rel
+  try {
+    await resolveWorkspaceFile(dir, rel)
+    return rel
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'ENOENT') throw err
+  }
+  try {
+    await resolveWorkspaceFile(shared, rel)
+    return `/${rel}`
+  } catch {
+    return rel
+  }
+}
+
+/** O texto de um arquivo citado por uma página: o caminho com `/` na frente é do Compartilhado (locateDocFile). */
+export async function readDocText(dir: string, rel: string): Promise<string> {
+  if (!isSharedPath(rel)) return readWorkspaceText(dir, rel)
+  const shared = sharedRoot(dir)
+  if (!shared) throw new DocsError(`"${rel}" é do Compartilhado, mas a página não está num projeto; tire a / do começo`)
+  return readWorkspaceText(shared, rel.slice(1))
+}
+
 const LOGO_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -343,6 +378,32 @@ export function markdownSections(markdown: string): { id: string; title: string;
   })
 }
 
+/**
+ * As seções de um Markdown com as linhas (a partir de 0): `start` é a do título, `body` vai até o próximo título de
+ * qualquer nível (o texto só desta seção) e `end` até o próximo do mesmo nível ou acima (com as subseções). A âncora é
+ * a mesma de markdownSections e do {{> include}}.
+ */
+export function sectionRanges(markdown: string): { id: string; title: string; level: number; start: number; body: number; end: number }[] {
+  const text = markdown.replace(/\r\n?/g, '\n')
+  const total = text.split('\n').length
+  const heads = headingsOf(text)
+  const slugs = new Map<string, number>()
+  return heads.map((h, i) => {
+    const base = slugBase(plainHeading(h.text))
+    const n = slugs.get(base) ?? 0
+    slugs.set(base, n + 1)
+    const next = heads.slice(i + 1).find((x) => x.level <= h.level)
+    return {
+      id: h.anchor ?? (n ? `${base}-${n}` : base),
+      title: plainHeading(h.text).trim(),
+      level: h.level,
+      start: h.index,
+      body: heads[i + 1]?.index ?? total,
+      end: next?.index ?? total
+    }
+  })
+}
+
 export interface DocDiagnostic {
   /** Arquivo do problema, relativo ao workspace. */
   file: string
@@ -468,13 +529,25 @@ export async function composeDocumentation(
   const readLocalized = async (rel: string): Promise<string> => {
     if (lang && !parseTranslation(rel)) {
       try {
-        return stripTranslationMark(await readWorkspaceText(ws.dir, translationPath(rel, lang)))
+        return stripTranslationMark(await readDocText(ws.dir, translationPath(rel, lang)))
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
         untranslated.add(rel)
       }
     }
-    return stripTranslationMark(await readWorkspaceText(ws.dir, rel))
+    return stripTranslationMark(await readDocText(ws.dir, rel))
+  }
+  /** O caminho que uma página cita, já no lugar certo (projeto ou Compartilhado), recusando o que sai do workspace. */
+  const citedPath = async (path: string, from: string): Promise<string> => {
+    const rel = extendsPath(path, from)
+    if (rel.startsWith('../') || rel === '..' || rel === '') throw new DocsError(`"${path}" fica fora do workspace`)
+    return rel === sourceFile ? rel : locateDocFile(ws.dir, rel)
+  }
+  /** A herança com a mesma regra de caminho: a base que o projeto não tem vem do Compartilhado. */
+  const readBase = async (rel: string) => {
+    if (rel === sourceFile) return source
+    const file = await locateDocFile(ws.dir, rel)
+    return { text: await readLocalized(file), file }
   }
   // O documento-fonte também: noutro idioma, a tradução dele (o texto do editor é o do nativo).
   if (lang && !parseTranslation(sourceFile)) {
@@ -516,7 +589,7 @@ export async function composeDocumentation(
     const ext = extendsOf(text)
     if (ext) {
       try {
-        const merged = await mergeExtends(text, file, (rel) => (rel === sourceFile ? Promise.resolve(source) : readLocalized(rel)))
+        const merged = await mergeExtends(text, file, readBase)
         text = merged.text
         map = merged.lines
         for (const b of merged.bases) includes.add(b)
@@ -593,7 +666,7 @@ export async function composeDocumentation(
           continue
         }
         if (kind === 'diagram') {
-          const rel = diagramPath(arg, lf)
+          const rel = await diagramPath(arg, lf)
           const code = await readDiagramText(rel)
           includes.add(rel)
           const big = oversizedDiagram(code)
@@ -747,8 +820,7 @@ export async function composeDocumentation(
     const ref = parseCellRef(arg)
     if (typeof ref === 'string') throw new DocsError(ref)
     const path = ref.file || from
-    const rel = path.startsWith('./') || path.startsWith('../') ? normalizeRel(`${from.split('/').slice(0, -1).join('/')}/${path}`) : normalizeRel(path)
-    if (rel.startsWith('../') || rel === '..') throw new DocsError(`"${path}" fica fora do workspace`)
+    const rel = await citedPath(path, from)
     const read = async () => {
       try {
         return await readLocalized(rel)
@@ -777,8 +849,7 @@ export async function composeDocumentation(
     const section = hash < 0 ? '' : arg.slice(hash + 1).trim()
     if (!/\.md$/i.test(path)) throw new DocsError(`include aceita só arquivos .md ("${path}")`)
     // Relativo à raiz do workspace; "./x.md" e "../x.md" relativos ao arquivo que inclui.
-    const rel = path.startsWith('./') || path.startsWith('../') ? normalizeRel(`${from.split('/').slice(0, -1).join('/')}/${path}`) : normalizeRel(path)
-    if (rel.startsWith('../') || rel === '..') throw new DocsError(`"${path}" fica fora do workspace`)
+    const rel = await citedPath(path, from)
     const key = `${rel}#${section}`
     if (stack.includes(key) || (rel === sourceFile && !section)) throw new DocsError(`inclusão circular de "${arg}"`)
     if (stack.length >= MAX_INCLUDE_DEPTH) throw new DocsError(`mais de ${MAX_INCLUDE_DEPTH} inclusões aninhadas`)
@@ -793,7 +864,7 @@ export async function composeDocumentation(
     // Uma seção de página com extends pode ser herdada: procura no texto já resolvido (a página inteira o expand resolve).
     if (section && extendsOf(text)) {
       try {
-        text = (await mergeExtends(text, rel, (r) => (r === sourceFile ? Promise.resolve(source) : readLocalized(r)))).text
+        text = (await mergeExtends(text, rel, readBase)).text
       } catch (err) {
         if (err instanceof ExtendsError) throw new DocsError(err.message)
         throw err
@@ -804,12 +875,10 @@ export async function composeDocumentation(
     return { text: body.text, file: rel, key, offset: body.start }
   }
 
-  const diagramPath = (arg: string, from: string) => {
+  const diagramPath = async (arg: string, from: string) => {
     if (!arg) throw new DocsError(`diagram precisa do arquivo: ${usage('diagram')}`)
     if (!/\.mmd$/i.test(arg)) throw new DocsError(`diagram aceita só arquivos .mmd ("${arg}")`)
-    const rel = arg.startsWith('./') || arg.startsWith('../') ? normalizeRel(`${from.split('/').slice(0, -1).join('/')}/${arg}`) : normalizeRel(arg)
-    if (rel.startsWith('../') || rel === '..') throw new DocsError(`"${arg}" fica fora do workspace`)
-    return rel
+    return citedPath(arg, from)
   }
   const readDiagramText = async (rel: string) => {
     try {

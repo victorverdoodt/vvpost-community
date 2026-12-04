@@ -54,7 +54,8 @@ of `'%{{BUSCA}}%'`. A variable never changes the command, only the value it carr
 
 ## Read-only by default
 
-Before calling the driver, VVPost reads the SQL (strings, comments and Postgres dollar quoting don't fool it):
+Before calling the driver, VVPost reads the SQL with the rules of the database's dialect (strings, comments,
+Postgres dollar quoting, MySQL backslash escapes and `/*! */`, SQL Server `[brackets]` don't fool it):
 
 - **One command per query.** `select 1; delete from x` is refused.
 - **Writes only where the environment allows.** `INSERT`, `UPDATE`, `DELETE`, DDL, `SELECT INTO`, `FOR UPDATE`,
@@ -98,6 +99,13 @@ the connector by `query` (the SQL comes from it, and `config.params` adds to or 
 { "id": "conta", "name": "Conta", "type": "plugin",
   "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
 ```
+
+In the Flow Studio, **+ Consulta** creates the node in the first database of the catalog, and a saved query
+dragged from the endpoint list (marked `SQL`) becomes a query node that uses it. The inspector has the database,
+the query (the SQL written in the node or a saved one), a field for each `:name` with the `{{ $nodes... }}`
+autocomplete, and the row limit; after the run, the node's result shows in the same grid as the query editor.
+With no node selected, **Transação de teste** turns on the flow's test transaction. Running a flow downloads the
+official driver that is missing, as the query editor does.
 
 A saved query's scenarios assert on the rows like any endpoint's (`body.rows[0].status`, `body.rowCount`,
 `body.truncated`), and `overrides.config.params` changes the parameters of one scenario.
@@ -255,7 +263,9 @@ app. The agent never sees the password, and a secret in `sql` or `params` is ref
 | Database | Driver | License | Status |
 | --- | --- | --- | --- |
 | Postgres 9.6+ | `vvpost-driver-postgres` (protocol written by VVPost, no dependencies; SCRAM-SHA-256, MD5, TLS) | Apache-2.0 | available |
-| SQLite, MySQL/MariaDB, SQL Server, Oracle, MongoDB | | | next |
+| MySQL 5.7+ and MariaDB 10.3+ | `vvpost-driver-mysql` (protocol written by VVPost, no dependencies; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | available |
+| SQL Server 2012+ and Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 written by VVPost, no dependencies; SQL Server login, TLS) | Apache-2.0 | available |
+| SQLite, Oracle, MongoDB | | | next |
 
 VVPost knows each official version by the SHA-256 of its package, pinned in its code
 (`packages/core/src/database/drivers.ts`). On the first query (or `vvpost db drivers --install`) it downloads the
@@ -264,5 +274,49 @@ plugin: a package that doesn't match is not installed, wherever it came from. `V
 company mirror. The driver runs in a plugin process that can only reach the connector's host and receives the
 connection already resolved, never the vault.
 
+### MySQL and MariaDB
+
+The connector's `baseUrl` is `mysql://host:3306/database` or `mariadb://host:3306/database` (both use the same
+driver, with the `mysql` adapter). `ssl-mode` in the query picks TLS: `disabled`, `preferred` (default),
+`required`, `verify_ca` or `verify_identity`. Without TLS, `caching_sha2_password` encrypts the password with the
+server's RSA key. Where it differs from Postgres:
+
+- **The SQL check uses the MySQL rules:** a backslash escapes inside quotes, `#` and `-- ` comment, `/*! ... */`
+  is code (the database runs it), and block comments don't nest. The driver turns off `ANSI_QUOTES` and
+  `NO_BACKSLASH_ESCAPES` in the session, so the database reads the command the way the check did.
+- **A read** runs in `START TRANSACTION READ ONLY` with the session in `TRANSACTION READ ONLY`. The time limit is
+  `max_execution_time` (MySQL, which only stops a `SELECT`) or `max_statement_time` (MariaDB); the connection
+  itself also stops at the environment's `timeoutMs`.
+- **Parameters** go through a prepared statement (`?`), and the result is read through a server cursor, only up to
+  the limit; the export reads it in batches through the same cursor.
+- **Test transaction:** MySQL commits by itself on DDL (`CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `RENAME`...), so
+  these are refused inside it, and so is `CALL` (a procedure may commit): create the structure outside the flow.
+  If a command still commits, the node fails and says so.
+- **The schema** comes from the `information_schema` of the database in the URL; the display width of integers
+  (`int(11)`) is left out, so MySQL and MariaDB give the same file.
+
+### SQL Server
+
+The connector's `baseUrl` is `sqlserver://host:1433/database` (or `mssql://`), with the user and the password of a
+SQL Server login in the `basic` auth. The connection is encrypted by default (`encrypt=true`, TLS inside TDS); a
+server with its own certificate needs `trustServerCertificate=true` in the URL or the CA in the connector's TLS.
+`encrypt=false` only works when the server doesn't require TLS, and then the password travels in the clear.
+Where it differs:
+
+- **SQL Server has no read-only transaction.** A read runs inside `BEGIN TRANSACTION` and ends with `ROLLBACK`,
+  so whatever it changed is undone; prefer a login that can only read, too.
+- **The SQL check uses the T-SQL rules:** `[brackets]` are identifiers, `@variable` and `#temp` are names. A new
+  command starts without a semicolon in T-SQL (`select 1 shutdown` is two), so `SHUTDOWN`, `SET`, `USE`, `DBCC`,
+  `BACKUP`, `OPENQUERY` and the like anywhere in a read make it a write.
+- **Parameters** go as `@p1, @p2` through `sp_executesql` (integers as `bigint`, other numbers as `float`, text as
+  `nvarchar`). Past the row limit the driver sends TDS's attention and the server stops sending rows; the time
+  limit works the same way, and `LOCK_TIMEOUT` follows the environment's `timeoutMs`.
+- **Test transaction:** each command runs after a `SAVE TRANSACTION`. DDL is transactional in SQL Server and fits
+  inside it; `BEGIN`, `COMMIT`, `ROLLBACK` and `SAVE` in the command are refused. An error that dooms the
+  transaction (a conversion error, for instance) undoes it on the spot, and the next nodes fail and say so.
+- **The schema** comes from `sys` (tables and views of the database in the URL, with `MS_Description` as the
+  comment), with the type as the server writes it (`nvarchar(80)`, `decimal(10,2)`).
+
 A driver is a plugin whose adapter declares `database` in the manifest
-(`{ "engine": "postgres", "placeholder": "dollar" }`); the [plugin docs](plugins.md) cover the rest.
+(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` for the `?` of MySQL or `"at"` for the `@p1` of SQL
+Server); the [plugin docs](plugins.md) cover the rest.

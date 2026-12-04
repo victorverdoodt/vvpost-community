@@ -2557,7 +2557,8 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
       http: tt.http,
       signal: controller.signal,
       onEvent,
-      plugins: async () => (await getPlugins()).runner(),
+      // O driver oficial de um nó Consulta é baixado na hora, como no editor de consultas.
+      plugins: async () => (await import('./database-call')).flowDriverRunner(await getPlugins(), input.flow, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') }),
       // O nó webhook liga o servidor sozinho: rodar o fluxo é a ação do usuário.
       webhooks: () => ensureWebhookServer()
     })

@@ -1,0 +1,84 @@
+{
+  "pergunta": "segredo-ci",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Sem cofre, o `vvpost run` recebe a variável secreta pela variável de ambiente `VVPOST_SECRET_<VAR>`, que vale para todo ambiente que declara `VAR` (por exemplo, `VVPOST_SECRET_API_TOKEN: ${{ secrets.STAGING_API_TOKEN }}` no GitHub Actions). Outra opção é `--secrets <arquivo>`, com um valor por ambiente.\n\nIsso está na página **CLI para CI/CD** (`docs/cli.md`, publicada como `cli.pt-BR.md`), na seção sobre os segredos do CI.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 11098
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 11153,
+      "leituraCache": 55354,
+      "saida": 573,
+      "total": 67086
+    },
+    "custoUsd": 0.0558894,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0558894
+    },
+    "duracaoMs": 4830,
+    "terminou": true
+  }
+}

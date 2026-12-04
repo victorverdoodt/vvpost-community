@@ -1,0 +1,87 @@
+{
+  "pergunta": "prazo-expirar",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Um pedido aguardando pagamento é cancelado depois de **48 horas**. A variável de ambiente `EXPIRAR_PEDIDOS_HORAS` muda esse prazo, e o job `expirar-pedidos` roda a cada hora.\n\nIsso está em `api/docs/jobs.md` (seção \"Jobs agendados\") e em `api/docs/configuracao.md`. No código, o valor padrão está em `src/config.js:6`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 1663,
+      "Grep": 678
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 7107,
+      "leituraCache": 32594,
+      "saida": 355,
+      "total": 40060
+    },
+    "custoUsd": 0.035245399999999996,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.035245399999999996
+    },
+    "duracaoMs": 3069,
+    "terminou": true
+  }
+}

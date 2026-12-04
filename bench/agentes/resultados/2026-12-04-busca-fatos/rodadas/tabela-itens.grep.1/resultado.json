@@ -1,0 +1,69 @@
+{
+  "pergunta": "tabela-itens",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A tabela `itens_pedido` guarda os itens de cada pedido. Ela está documentada em `api/docs/dados.md` (seção \"itens_pedido\") e criada na migration `src/db/migrations/0002_criar_itens_pedido.sql`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 198
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 4479,
+      "leituraCache": 29665,
+      "saida": 191,
+      "total": 34339
+    },
+    "custoUsd": 0.0228005,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0228005
+    },
+    "duracaoMs": 2110,
+    "terminou": true
+  }
+}

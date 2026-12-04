@@ -1,0 +1,48 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
+  "id": "vvpost-driver-mysql",
+  "name": "MySQL e MariaDB",
+  "version": "1.0.0",
+  "description": "Driver de banco do MySQL e do MariaDB, baixado sob demanda: roda uma consulta (SQL com parâmetros :nome) no banco do conector. O VVPost confere o SQL, abre a transação só leitura quando o comando só lê, aplica o limite de linhas e o tempo do ambiente e mascara as colunas de dados pessoais.",
+  "author": "VVPost",
+  "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+  "main": "index.js",
+  "apiVersion": 1,
+  "permissions": {
+    "network": ["connector"],
+    "connectorCredentials": true
+  },
+  "contributes": {
+    "adapters": [
+      {
+        "protocol": "mysql",
+        "title": "MySQL e MariaDB",
+        "description": "Consulta no MySQL (5.7 ou mais novo) ou no MariaDB (10.3 ou mais novo). A baseUrl do conector é mysql://host:porta/banco ou mariadb://host:porta/banco (ssl-mode=disabled, preferred, required, verify_ca ou verify_identity na query; padrão preferred) e a auth basic dá o usuário e a senha (caching_sha2_password, mysql_native_password). A saída tem data: { rows, fields, rowCount, truncated, command }.",
+        "database": { "engine": "mysql", "placeholder": "question", "stream": true, "sessions": true },
+        "fields": [
+          {
+            "key": "sql",
+            "label": "SQL",
+            "type": "code",
+            "required": true,
+            "templates": false,
+            "placeholder": "select id, status from pedidos where cliente_id = :cliente",
+            "description": "Um comando. Valores entram por parâmetro (:nome), nunca no texto do SQL."
+          },
+          {
+            "key": "params",
+            "label": "Parâmetros",
+            "type": "json",
+            "description": "Objeto { \"nome\": valor } para os :nome do SQL (aceita {{VAR}} do ambiente e {{ $nodes... }}), ou uma lista para os ? na ordem."
+          },
+          {
+            "key": "rowLimit",
+            "label": "Linhas no máximo",
+            "type": "number",
+            "description": "Menor que o limite do ambiente (padrão 200)."
+          }
+        ]
+      }
+    ]
+  }
+}

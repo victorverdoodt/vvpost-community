@@ -1,0 +1,217 @@
+[
+  {
+    "id": "tabela-itens",
+    "grepPalavras": {
+      "termos": [
+        "tabela",
+        "banco",
+        "guarda",
+        "itens",
+        "pedido"
+      ],
+      "caracteres": 15261,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1621,
+      "posicao": 2,
+      "ms": 283,
+      "primeiro": "docs/dados.md#migrations"
+    },
+    "searchDocs": {
+      "caracteres": 1499,
+      "posicao": 1,
+      "ms": 28,
+      "primeiro": "table:itens_pedido"
+    }
+  },
+  {
+    "id": "migration-itens",
+    "grepPalavras": {
+      "termos": [
+        "arquivo",
+        "está",
+        "migration",
+        "cria",
+        "tabela",
+        "itens",
+        "pedido"
+      ],
+      "caracteres": 18287,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1625,
+      "posicao": 0,
+      "ms": 18,
+      "primeiro": "docs/dados.md#migrations"
+    },
+    "searchDocs": {
+      "caracteres": 1638,
+      "posicao": 1,
+      "ms": 29,
+      "primeiro": "migration:0002_criar_itens_pedido"
+    }
+  },
+  {
+    "id": "job-intervalo",
+    "grepPalavras": {
+      "termos": [
+        "quanto",
+        "tempo",
+        "roda",
+        "expira",
+        "pedidos",
+        "pagos"
+      ],
+      "caracteres": 8388,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1486,
+      "posicao": 1,
+      "ms": 21,
+      "primeiro": "docs/jobs.md#jobs-agendados"
+    },
+    "searchDocs": {
+      "caracteres": 1451,
+      "posicao": 1,
+      "ms": 21,
+      "primeiro": "job:expirar-pedidos"
+    }
+  },
+  {
+    "id": "prazo-expirar",
+    "grepPalavras": {
+      "termos": [
+        "quantas",
+        "horas",
+        "pagamento",
+        "pedido",
+        "cancelado",
+        "variável",
+        "muda"
+      ],
+      "caracteres": 14440,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1767,
+      "posicao": 2,
+      "ms": 18,
+      "primeiro": "schema:StatusPedido"
+    },
+    "searchDocs": {
+      "caracteres": 1768,
+      "posicao": 2,
+      "ms": 17,
+      "primeiro": "schema:StatusPedido"
+    }
+  },
+  {
+    "id": "quem-cancela",
+    "grepPalavras": {
+      "termos": [
+        "papéis",
+        "backoffice",
+        "podem",
+        "cancelar",
+        "pedido"
+      ],
+      "caracteres": 13353,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1527,
+      "posicao": 1,
+      "ms": 18,
+      "primeiro": "docs/permissoes.md#permissões"
+    },
+    "searchDocs": {
+      "caracteres": 1527,
+      "posicao": 1,
+      "ms": 17,
+      "primeiro": "docs/permissoes.md#permissões"
+    }
+  },
+  {
+    "id": "evento-pagamento",
+    "grepPalavras": {
+      "termos": [
+        "evento",
+        "fila",
+        "Loja",
+        "consome",
+        "pagamento",
+        "confirmado"
+      ],
+      "caracteres": 8683,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1626,
+      "posicao": 1,
+      "ms": 16,
+      "primeiro": "docs/eventos.md#eventos"
+    },
+    "searchDocs": {
+      "caracteres": 1550,
+      "posicao": 1,
+      "ms": 16,
+      "primeiro": "docs/eventos.md#eventos"
+    }
+  },
+  {
+    "id": "token-sms",
+    "grepPalavras": {
+      "termos": [
+        "variável",
+        "ambiente",
+        "guarda",
+        "token",
+        "serviço"
+      ],
+      "caracteres": 4284,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1538,
+      "posicao": 1,
+      "ms": 16,
+      "primeiro": "docs/configuracao.md#configuração"
+    },
+    "searchDocs": {
+      "caracteres": 1431,
+      "posicao": 1,
+      "ms": 16,
+      "primeiro": "docs/configuracao.md#configuração"
+    }
+  },
+  {
+    "id": "pagina-pedidos",
+    "grepPalavras": {
+      "termos": [
+        "página",
+        "documentação",
+        "descreve",
+        "colunas",
+        "tabela",
+        "pedidos"
+      ],
+      "caracteres": 9963,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1398,
+      "posicao": 4,
+      "ms": 22,
+      "primeiro": "docs/dados.md#migrations"
+    },
+    "searchDocs": {
+      "caracteres": 1303,
+      "posicao": 1,
+      "ms": 19,
+      "primeiro": "table:pedidos"
+    }
+  }
+]

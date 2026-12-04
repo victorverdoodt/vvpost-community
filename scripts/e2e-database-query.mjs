@@ -65,6 +65,17 @@ writeFileSync(
   })
 )
 
+// O fluxo grava num ambiente que libera a escrita (o env.banco não libera).
+writeFileSync(
+  join(workspace, 'environments/escrita.env.json'),
+  JSON.stringify({
+    id: 'env.escrita',
+    name: 'Banco com escrita',
+    database: { allowWrite: true },
+    variables: { DB_HOST: { type: 'string', value: url.hostname }, DB_PASS: { type: 'string', value: decodeURIComponent(url.password) } }
+  })
+)
+
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
 const app = await _electron.launch({
@@ -160,6 +171,41 @@ try {
   assert.equal(await viewer.getByText(/O documento do projeto tem \d+ problema/).count(), 0)
   await viewer.getByRole('button', { name: 'Testar a consulta Lista de teste' }).click()
   await bar.getByRole('tab', { name: 'Lista de teste', selected: true }).waitFor()
+
+  // Flow Studio: a consulta salva vira um nó Consulta com o parâmetro, e o resultado aparece na grade.
+  // Com a transação de teste, o CREATE TABLE de outro nó é desfeito no fim: rodar de novo não colide.
+  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Flow Studio' }).click()
+  const studio = win.locator('main > div:not([hidden])')
+  await studio.getByRole('button', { name: 'Novo fluxo' }).last().click()
+  await studio.getByLabel('Nome do novo fluxo').fill('Massa do banco')
+  await studio.getByRole('button', { name: 'Criar', exact: true }).click()
+  await studio.getByLabel('Ambiente do fluxo').selectOption('env.escrita')
+  const palette = studio.getByRole('complementary', { name: 'Endpoints do catálogo' })
+  await palette.getByRole('button', { name: /^Lista de teste/ }).dblclick()
+  await studio.getByTestId('flow-node-ListaDeTeste').waitFor()
+  assert.equal(await studio.getByLabel('Consulta do nó').inputValue(), 'listaDeTeste')
+  await studio.getByLabel('Parâmetro n').fill('5')
+  await studio.getByRole('button', { name: '+ Consulta' }).click()
+  await studio.getByTestId('flow-node-Consulta1').waitFor()
+  assert.equal(await studio.getByLabel('Banco do nó').inputValue(), 'db.loja')
+  await studio.getByLabel('SQL', { exact: true }).fill(`create table vv_e2e_fluxo_${process.pid} (id int)`)
+  await studio.locator('.react-flow__pane').click({ position: { x: 8, y: 8 } })
+  await studio.getByLabel('Transação de teste').check()
+  const runSummary = studio.getByRole('status', { name: 'Resumo da execução' })
+  for (let round = 0; round < 2; round++) {
+    await studio.getByRole('button', { name: 'Rodar fluxo' }).click()
+    await runSummary.getByText('Fluxo ok: 2 ok, 0 com erro, 0 pulados').waitFor({ timeout: 30_000 })
+  }
+  await studio.getByTestId('flow-node-ListaDeTeste').click()
+  const nodeGrid = studio.getByRole('grid', { name: 'Resultado da consulta do nó' })
+  await nodeGrid.waitFor()
+  await studio.getByText('5 linhas').waitFor()
+  await nodeGrid.getByText('[REDACTED_PII:cpf]').first().waitFor()
+  await studio.getByRole('button', { name: 'Salvar' }).click()
+  const savedAt = (await studio.getByText(/Salvo em flows\//).first().textContent()).replace(/^.*Salvo em /, '').trim()
+  const savedFlow = JSON.parse(readFileSync(join(workspace, savedAt), 'utf8'))
+  assert.deepEqual(savedFlow.database, { rollback: true })
+  assert.deepEqual(savedFlow.nodes.find((n) => n.name === 'ListaDeTeste').plugin, { adapter: 'postgres', connector: 'db.loja', query: 'listaDeTeste', config: { params: { n: '5' } } })
 
   if (screenshot) await win.screenshot({ path: screenshot })
   assert.deepEqual(errors, [])

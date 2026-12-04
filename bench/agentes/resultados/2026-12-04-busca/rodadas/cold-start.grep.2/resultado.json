@@ -1,0 +1,69 @@
+{
+  "pergunta": "cold-start",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A meta é de **menos de 800 ms** do spawn do processo até o primeiro paint (cold start). Hoje está em cerca de 410 ms, e passar da meta reprova o benchmark. Está em `docs/development.md`, linha 139, na tabela de orçamentos de performance.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1006
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 3903,
+      "leituraCache": 29995,
+      "saida": 273,
+      "total": 34175
+    },
+    "custoUsd": 0.0213495,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0213495
+    },
+    "duracaoMs": 2942,
+    "terminou": true
+  }
+}

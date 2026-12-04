@@ -1176,6 +1176,12 @@ As 8 que passaram são lacunas do VVPost, e cada uma tem causa conhecida:
   contrato gerado pelo código (a OpenAPI do build, com `vvpost sync --check`) pegaria;
 - o pacote novo no `package.json`: o sync só acusa a versão de um pacote que a página cita.
 
+Medida de novo em 04/12 ([`2026-12-04-deteccao`](../bench/agentes/resultados/2026-12-04-deteccao/resumo.md)): 11 de
+16. A variável nova lida por `env.X` e o job da lista caseira passaram a ser fatos do código, e o pacote novo de
+produção que nenhuma página cita agora fica pendente no `sync --code --check` (o de desenvolvimento, em
+`devDependencies` ou `testImplementation`, não). Sobram fila e permissão caseiras, campo, código de erro e auth de
+dependência.
+
 **Depois, sem padrão por linguagem.** As lacunas acima pediam mais padrões de framework, um por linguagem. Em vez
 disso, o sync passou a conferir pelo lado da documentação (veja [sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código)):
 o nome que as páginas e o catálogo citam e que uma linha do diff trocou, tirou ou ganhou ao lado, e o caminho de
@@ -1185,18 +1191,19 @@ e a Loja portada para Python, Java e .NET:
 
 | Repositório | Pega, sem o VVPost | Pega, VVPost antes | Pega, VVPost agora | Alarme falso nas neutras |
 | --- | --- | --- | --- | --- |
-| Loja em Node, com o backend | 0 de 16 | 8 de 16 | 15 de 16 | 0 de 6 |
+| Loja em Node, com o backend | 0 de 16 | 8 de 16 | 16 de 16 | 0 de 6 |
 | Loja em Python | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
 | Loja em Java | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
 | Loja em .NET | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
 
-Só o pacote npm novo continua passando: nenhuma página cita pacote nenhum, então não há o que comparar. Para medir
+Com o pacote novo de produção (acima), as 16 falham o CI ([`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md)). Para medir
 o alarme falso fora das mutações planejadas, o sync rodou sobre os últimos 40 commits de quatro repositórios reais
 que usam o VVPost (C#, TypeScript, Python e Swift, 160 commits, documentação mantida por agentes): as regras novas
 acusaram 2 commits. Um é um esquecimento de verdade (uma chave nova de configuração que nenhuma página citava); o
 outro, uma lista nova ao lado de uma citada. As primeiras versões das regras acusavam 60% dos commits; o que tirou
 o ruído foi exigir que o nome citado seja um item da documentação (primeira coluna de tabela, campo do catálogo),
 que a vizinha já existisse, e ignorar import, comentário, frase entre aspas, arquivo gerado, `AGENTS.md` e ADR.
+
 
 ### O que isso diz sobre custo
 
@@ -1214,7 +1221,7 @@ que a vizinha já existisse, e ignorar import, comentário, frase entre aspas, a
 6. **O que cresce com o número de serviços é o que o VVPost copia**, não o que o agente escreve: as respostas
    comuns copiadas para cada endpoint pelo importador. Com a herança de respostas (#130), a troca da auth com 16
    serviços caiu de US$ 0,288 para 0,135, abaixo do lado sem o VVPost.
-7. **Onde o VVPost se paga sem custo de agente é no CI**: 15 de 16 esquecimentos de documentação falham o
+7. **Onde o VVPost se paga sem custo de agente é no CI**: 16 de 16 esquecimentos de documentação falham o
    `sync --code --check` (8 de 8 em Python, Java e .NET), contra 0 do Redocly com os testes, sem padrão por
    linguagem e com 2 commits acusados em 160 commits reais.
 
@@ -1227,11 +1234,67 @@ Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolon
 [`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
 [`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) e
 [`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md),
-[`2026-12-03-deteccao-generica`](../bench/agentes/resultados/2026-12-03-deteccao-generica/resumo.md) e
+[`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md) e
 [`2026-12-03-deteccao-stacks`](../bench/agentes/resultados/2026-12-03-deteccao-stacks/resumo.md). Antes de corrigir as
 rodadas, o corretor passou a aceitar mais formas de nota de mudança: "não é aceito", "não … mais", "deixou de",
 "vira" e a frase que continua na linha de baixo. Antes ele reprovava, nos dois lados, notas corretas como "O
 header `X-Api-Key` não é aceito". As pastas de dias anteriores não foram corrigidas de novo.
+
+### Busca na documentação
+
+Doze perguntas sobre o manual do VVPost (as 29 páginas de `docs/*.pt-BR.md`, 670 KB) num workspace, escritas com
+outras palavras que as do manual ("o que impede que algo seja enviado para as APIs" para o `--read-only`). O
+[`busca.mjs`](../bench/agentes/busca.mjs) mede primeiro sem modelo, depois com o Claude Code respondendo.
+
+**Sem modelo**, o texto que cada jeito devolve e se o trecho que responde vem nele:
+
+| Jeito | Caracteres em média | Traz o trecho |
+| --- | --- | --- |
+| `grep -rniE` com as palavras da pergunta | 102,6 mil | 10/12 |
+| `grep` com a melhor palavra (a que o agente teria de adivinhar) | 0,2 a 14 mil | 10/12 |
+| `find_references` com as palavras da pergunta | 6,8 mil | 2/12 (corta em 100 ocorrências, sem ordem) |
+| `search_docs` | 2,5 mil | a seção certa em 1º em 6/12, entre as 3 primeiras em 9/12, entre as 8 em 12/12 |
+
+Ler só a seção achada (`get_source { kind: "page", id }`) custa 8,1 mil caracteres em média; a página
+inteira, 24,2 mil. A busca leva de 10 a 60 ms depois da primeira, que monta o índice.
+
+**Com o agente**, Claude Code 2.1.336 e `claude-sonnet-5-5`, 2 rodadas por pergunta e variante, todas certas:
+
+| Variante | Custo médio | Passos | Tokens | Certas |
+| --- | --- | --- | --- | --- |
+| Sem o VVPost (só `grep` e `Read`) | US$ 0,033 | 1,6 | 48 mil | 24/24 |
+| VVPost sem o `search_docs` | US$ 0,041 | 1,9 | 55 mil | 24/24 |
+| VVPost com o `search_docs` adiado (busca de ferramentas) | US$ 0,039 | 2,3 | 61 mil | 24/24 |
+| VVPost com o `search_docs` sempre carregado | US$ 0,037 | 1,5 | 49 mil | 24/24 |
+
+Adiada, a ferramenta custava o turno da busca de ferramentas em 15 das 24 rodadas; sempre carregada (`_meta`
+`anthropic/alwaysLoad`), 15 das 24 respostas saíram da própria busca, sem abrir arquivo, e o VVPost ficou 10% mais
+barato que sem ela e com menos passos que o `grep`. O que sobra acima do `grep` (12%) é o custo fixo da sessão com
+o MCP e a regra no `CLAUDE.md`, não a busca: o modelo acerta o `grep` de primeira num manual que ele lê bem. A
+busca pesa mais onde o `grep` não acha a palavra (2 das 12 perguntas, nas tabelas); perguntas sobre o catálogo (endpoints e
+schemas, que o `grep` vê como JSON) ficaram fora desta medição. Dados em
+[`2026-12-04-busca`](../bench/agentes/resultados/2026-12-04-busca/resumo.md) e
+[`2026-12-04-busca-sempre-carregada`](../bench/agentes/resultados/2026-12-04-busca-sempre-carregada/resumo.md).
+
+**Os fatos do código.** Oito perguntas sobre o backend da Loja (o das [tarefas de backend](#tarefas-de-backend-que-não-são-endpoint):
+migrations, fila, jobs, permissões e configuração, com as páginas que os descrevem), que o código responde: a tabela
+dos itens do pedido, o arquivo da migration dela, o intervalo do job que expira pedidos, o prazo e a variável dele,
+quem pode cancelar, o evento do pagamento, a variável do token de SMS e a página que descreve a tabela `pedidos`.
+`busca.mjs --loja` mede a busca com e sem os fatos (`kinds` sem `fact`):
+
+| Jeito | Caracteres em média | A resposta em 1º | Entre as 3 primeiras |
+| --- | --- | --- | --- |
+| `grep -rnIiE` no repositório com as palavras da pergunta | 11,6 mil | — (acha a linha em 8/8) | — |
+| `search_docs` só com as páginas e o catálogo | 1,5 mil | 4/8 | 6/8 |
+| `search_docs` com os fatos do código | 1,5 mil | 7/8 | 8/8 |
+
+Com os fatos, a migration (`migration:0002_criar_itens_pedido`, que nenhuma página nomeia) passa a ser achada, a
+tabela e o job vêm em 1º com o arquivo e a linha, e `focus: ["table:pedidos"]` leva à seção da página que a descreve.
+Com o agente (48 rodadas, todas certas), o repositório da Loja é pequeno demais para a busca baratear: o modelo acha a
+linha com um `grep` no código de primeira (US$ 0,026 e 1,4 passo em média), e o VVPost custa US$ 0,032 sem a busca e
+US$ 0,037 com ela, porque depois da busca o agente costuma conferir no código com um `grep`. O ganho está na ordem e no
+texto devolvido (7 vezes menos que o `grep`), que pesa em repositórios onde o `grep` devolve muito mais. Dados em
+[`2026-12-04-busca-fatos`](../bench/agentes/resultados/2026-12-04-busca-fatos/resumo.md).
 
 ## O que foi comparado
 

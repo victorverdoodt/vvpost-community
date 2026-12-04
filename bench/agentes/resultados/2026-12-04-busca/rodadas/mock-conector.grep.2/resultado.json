@@ -1,0 +1,71 @@
+{
+  "pergunta": "mock-conector",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Envie o header `X-VVPost-Connector: <id>` na requisição ao mock server. Ele escolhe o conector quando dois servem o mesmo caminho.\n\nEstá na página **Exemplos de resposta e mock server** (`docs/mock.md`, linkada no README como `mock.pt-BR.md`), por volta da linha 89.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 8406,
+      "Bash": 1928
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8553,
+      "leituraCache": 71319,
+      "saida": 675,
+      "total": 80555
+    },
+    "custoUsd": 0.048109900000000004,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.048109900000000004
+    },
+    "duracaoMs": 6102,
+    "terminou": true
+  }
+}

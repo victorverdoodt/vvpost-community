@@ -36,6 +36,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost import <file \| folder \| URL>...` | Imports VVPost bundles, Postman collections/environments, OpenAPI 3.x/Swagger 2.0 specs (JSON or YAML, file or URL), Insomnia exports, Bruno collections (folder, `.bru` or JSON), HAR and WSDL ([formats](import-export.md#importing-from-insomnia-bruno-har-and-wsdl)) into the workspace, and opens a VVPost `.zip` as a workspace or project ([below](#workspace-or-project-zip)), through the same write layer as the app. With `--reimport <connector>`, it rereads the spec the connector came from and merges what changed ([Reimporting the spec](import-export.md#reimporting-the-spec)). Exits with 2 if any file has a problem (nothing is written). |
 | `vvpost sync` | Syncs the project with the OpenAPI spec generated from code, with `--check` for CI, and the docs with the code diff ([below](#vvpost-sync)). |
 | `vvpost webhooks` | Starts the [local webhook server](webhooks.md) until `Ctrl+C`: writes one line per event and per trigger and runs the hooks' triggers. Options: `--port`, `--env` (the environment for signatures and triggers), `--secrets` and `--var` as in `run`, `--json -` (NDJSON, without headers or body) and `--tunnel` / `--tunnel-id <id\|auto>` (a public URL through a [Dev Tunnel](dev-tunnels.md)). |
+| `vvpost search <query>` | Relevance search over page sections, the catalog and the code facts, all local, with the matching line; `--focus <id>` shows what is linked to an object ([below](#vvpost-search)). Exits with 1 when nothing matches. |
 | `vvpost call [<endpoint>]` | Calls a catalog endpoint from the terminal, with the credential from the vault and the MCP server's guards ([below](#vvpost-call)). With no arguments, lists the environments, endpoints and schemas. |
 | `vvpost mock` | Starts the [mock server](mock.md) until `Ctrl+C`: each endpoint answers with the response examples saved on it, at `basePath` + `path`. Options: `--port` (default `$VVPOST_MOCK_PORT` or `4490`), `--connector` (repeatable) and `--json -` (NDJSON). Writes the routes to stderr and one line per request to stdout. |
 | `vvpost guard` | The app's commit leak guard, for commits made outside the app: checks what's in the Git index (the next commit) against the vaults of every project in the workspace, in any encoding, and refuses a literal credential in a connector or flow, a PEM private key and the old-format `.vvpost/secrets.local.json`. Exits with 1 if it finds anything, naming the file and variable, never the value. `--all` checks every tracked file (for CI or the first run), `--json -` returns JSON and `--install` installs the pre-commit hook in the repository (the same one as the app's Git menu), which uses the `vvpost` on the PATH or, without one, the CLI of whoever installed it. A pre-commit hook that isn't VVPost's isn't overwritten: the message shows the line to add. |
@@ -311,6 +312,26 @@ The guards are the MCP server's: the credential comes from the vault and is mask
 comes out masked (`x-sensitive` and `.vvpost/privacy.json`), the Control Plane policy applies, and a protected
 environment (production) only takes `--plan`: firing stays with the person, in the app. Exits 0 on a 2xx or 3xx
 response, 1 on 4xx, 5xx or a failed assertion, 2 on a usage error and 3 when the policy refuses.
+
+### `vvpost search`
+
+The same search as [MCP's `search_docs`](mcp.md#search-the-documentation-and-the-catalog), for whoever is in the
+terminal (and for an agent without MCP): BM25 over the sections of the `.md` pages, the endpoints, schemas,
+connectors and flows, and the code facts (tables, migrations, jobs, queues, configuration), without a model or the
+network.
+
+```bash
+vvpost search "cancel order"                       # the most relevant sections and objects, with the matching line
+vvpost search "POST /orders" --kind endpoint       # endpoints only (--kind repeatable)
+vvpost search --focus endpoint:shop/create-order   # what is linked to it: the page that cites it, the body schema
+vvpost search "order items" --kind fact            # code facts only: table:order_items, with the migration's file
+vvpost search --focus table:orders                 # the page section that describes the table
+```
+
+Each result comes with its id (`docs/orders.md#cancellation`, `endpoint:shop/create-order`, `table:orders`), the section's line, the title with
+the ones above it and the text line that matches best; a superseded item says by which one. `--limit` changes how
+many (default 8), `--budget` the size of the `--focus` map (default 3000 characters) and `--json -` returns JSON.
+Exits with 0 when it finds something, 1 when nothing matches and 2 on a usage error.
 
 ### `vvpost db`
 

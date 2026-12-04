@@ -1,0 +1,69 @@
+{
+  "pergunta": "segredo-ci",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "No CI, o `vvpost run` recebe o valor pela variável de ambiente `VVPOST_SECRET_<VAR>`, que vale para todo ambiente que declara `VAR`. A outra via é `--secrets <arquivo>`, um JSON `{ \"<ambiente>\": { \"VAR\": \"valor\" } }`.\n\nIsso está na página da **CLI** (`docs/cli.md`), na seção sobre a origem dos segredos, com um exemplo de GitHub Actions. Também aparece em `docs/security-model.md`, na seção do cofre local, onde diz que no CI não há cofre.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 7693
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7359,
+      "leituraCache": 49959,
+      "saida": 520,
+      "total": 57844
+    },
+    "custoUsd": 0.039643899999999996,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.039643899999999996
+    },
+    "duracaoMs": 5080,
+    "terminou": true
+  }
+}

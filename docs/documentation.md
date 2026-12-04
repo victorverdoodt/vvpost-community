@@ -155,6 +155,36 @@ overridden here or only on this page; a click goes to the line or opens the base
 `doc-extends-orphan` lint warns about a section with `{#id}` that overrides a section the base no longer has (it now
 goes at the end, probably by accident).
 
+#### Inheritance across projects
+
+In a workspace with projects ([git-workspace.md](git-workspace.md)), the shared base lives in Shared (the root) and
+each project's pages inherit from it. The path rule applies to `herda:`, `{{> include}}`, `{{> diagram}}` and
+`{{> cell}}`:
+
+| Written | Where it looks |
+|---|---|
+| `docs/x.md` | in the project; if the project doesn't have it, in Shared |
+| `./x.md`, `../x.md` | from the file the text came from (inside a Shared base, it stays there) |
+| `/docs/x.md` | always in Shared, even if the project has a file with the same path |
+
+```markdown
+---
+herda: /docs/modelos/projeto.md
+---
+## Operação
+
+Runs on this project's cluster.
+```
+
+A project file with the same path wins over Shared, like the logo and the page templates: to pin the shared base, use
+the `/`. The base's directives are assembled in the inheriting project: the `{{> c4}}`, endpoints and fact citations
+of a shared skeleton show the open project, and a `{{> include docs/contexto.md}}` in the base takes the project's
+context when it has one. Outside a workspace with projects, `/docs/x.md` is `docs/x.md` from the root, as before.
+
+In the **Section origins** panel, a section that came from Shared says so, and a click switches to Shared and opens the
+base. Each project's lint warns about a section that left the shared base (`doc-extends-orphan`), and `write_docs_page`
+on a Shared base returns `inheritedBy` with the project pages that inherit from it and changed along.
+
 ## In the app
 
 ![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/en/documentacao-pdf.gif)
@@ -473,7 +503,8 @@ facts before and after, and:
   (`GET /pedidos/{id}` becomes `GET /encomendas/{id}`);
 - **returns only what's left**, with file and line: a page citing something that left the code, a new route
   outside the catalog, an outgoing call no connector describes, a catalog endpoint with the old path, a new fact
-  no page cites, a package version a page cites.
+  no page cites (a new package only when it is a production one: one in `devDependencies` or `testImplementation`
+  needs no page), a package version a page cites.
 
 Routes, HTTP calls, manifest dependencies (package.json, requirements, csproj, pom, go.mod, Gradle, pyproject) and
 modules (a code folder that appeared or disappeared) come from VVPost; other kinds come from plugin fact sources,

@@ -47,6 +47,7 @@ import {
   NODE_LABELS,
   newPluginNode,
   newEndpointNode,
+  newQueryNode,
   parseEndpointDrag,
   ENDPOINT_DRAG_TYPE,
   pluginKeyOf,
@@ -99,6 +100,8 @@ import { openFlowAsRequest } from '../../lib/flow-view'
 import { flowToRequest } from '@vvpost/core/flows/simple-flow'
 import { planFlowRows, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { FlowDependencies, FlowTags } from './Dependencies'
+import { FlowDatabaseSettings } from './QueryNode'
+import { databaseConnectors, databaseEngine, isQueryEndpoint } from '../../app/workspace/databases'
 import { confirmProtected } from '../../lib/protected'
 import { t, tr } from '../../i18n'
 
@@ -698,12 +701,24 @@ export default function FlowStudioModule() {
     }
   ]
 
+  // Bancos do catálogo: o nó Consulta nasce no primeiro; uma consulta salva arrastada vira Consulta.
+  const databases = databaseConnectors(ws.workspace?.connectors ?? [])
+  const addQuery = (at?: { x: number; y: number }) => {
+    const db = databases[0]
+    if (db) addNode((f, pos) => newQueryNode(f, db, databaseEngine(db) ?? 'postgres', pos), at)
+  }
+  const queryAdapterOf = (ref: { connector: string; endpoint: string }): string | undefined => {
+    const endpoint = ws.workspace?.connectors.find((c) => c.id === ref.connector)?.endpoints.find((e) => e.id === ref.endpoint)
+    return endpoint && isQueryEndpoint(endpoint) ? endpoint.plugin!.adapter : undefined
+  }
+
   const addNodeItems = (at?: { x: number; y: number }): ContextMenuEntries => [
     ...(['request', 'condition', 'wait', 'webhook', 'python'] as const).map((type) => ({
       id: `add-${type}`,
       label: NODE_LABELS[type],
       run: () => addNode((f, pos) => newNode(f, type, pos), at)
     })),
+    databases.length > 0 && { id: 'add-query', label: t('Consulta'), run: () => addQuery(at) },
     contributions.size > 0 && separator,
     ...[...contributions].map(([key, c]) => ({
       id: `add-${key}`,
@@ -970,6 +985,11 @@ export default function FlowStudioModule() {
               + {NODE_LABELS[type]}
             </button>
           ))}
+          {databases.length > 0 && (
+            <button type="button" className={buttonClass} disabled={!flow} onClick={() => addQuery()}>
+              + {t('Consulta')}
+            </button>
+          )}
           <select
             aria-label={t('Adicionar nó de plugin')}
             className={selectClass}
@@ -1060,7 +1080,7 @@ export default function FlowStudioModule() {
             <EndpointPalette
               connectors={ws.workspace?.connectors ?? []}
               disabled={!flow}
-              onAdd={(ref, name) => addNode((f, pos) => newEndpointNode(f, ref, name, pos))}
+              onAdd={(ref, name) => addNode((f, pos) => newEndpointNode(f, ref, name, pos, queryAdapterOf(ref)))}
             />
             <div className="relative min-w-0 flex-1" aria-label={t('Canvas do fluxo')}>
               {flow ? (
@@ -1089,7 +1109,7 @@ export default function FlowStudioModule() {
                     // O nó nasce onde foi solto, centrado no ponteiro (o card tem 224 px de largura).
                     const at = canvas.current?.screenToFlowPosition({ x: e.clientX, y: e.clientY })
                     if (!at) return
-                    addNode((f, pos) => newEndpointNode(f, ref, endpoint.name, pos), { x: at.x - 112, y: at.y - 30 })
+                    addNode((f, pos) => newEndpointNode(f, ref, endpoint.name, pos, queryAdapterOf(ref)), { x: at.x - 112, y: at.y - 30 })
                   }}
                   onNodeContextMenu={(e, n) => {
                     const node = flow.nodes.find((x) => x.id === n.id)
@@ -1172,6 +1192,7 @@ export default function FlowStudioModule() {
                           <FlowDependencies flow={flow} flows={plainSaved} onChange={(next) => updateFlow(() => next)} />
                         </>
                       )}
+                      <FlowDatabaseSettings flow={flow} onChange={(next) => updateFlow(() => next)} />
                       <BaseSettings flow={flow} connectors={connectors} onChange={(next) => updateFlow(() => next)} />
                       <p className="mt-4">{t('Selecione um nó para editar.')}</p>
                       <p className="mt-2">

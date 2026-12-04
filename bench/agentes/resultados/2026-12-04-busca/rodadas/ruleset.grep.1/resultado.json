@@ -1,0 +1,69 @@
+{
+  "pergunta": "ruleset",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "Por padrão, o lint usa o arquivo `.vvpost/ruleset.yaml` na pasta do projeto. Ele também aceita `.yml` ou `.json`, e `vvpost lint --ruleset <arquivo>` aponta para outro. Isso está na página **Lint de regras** (`docs/lint.md`, seção \"Ruleset do time\").",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 8233
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 7967,
+      "leituraCache": 29343,
+      "saida": 287,
+      "total": 37601
+    },
+    "custoUsd": 0.0376803,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0376803
+    },
+    "duracaoMs": 3576,
+    "terminou": true
+  }
+}

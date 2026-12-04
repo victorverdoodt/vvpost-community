@@ -170,7 +170,7 @@ export async function callCommand(argv: string[], io: Io): Promise<number> {
 }
 
 /** Dentro de um repositório de código, o workspace do VVPost costuma ser uma pasta abaixo (api/, vvpost/). */
-function workspaceFor(dir: string): string {
+export function workspaceFor(dir: string): string {
   if (enclosingProjectDir(dir) || looksLikeWorkspace(dir)) return dir
   for (const sub of ['api', 'vvpost', 'docs/api']) {
     const candidate = resolve(dir, sub)

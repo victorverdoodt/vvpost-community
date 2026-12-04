@@ -1,0 +1,69 @@
+{
+  "pergunta": "pagina-pedidos",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "As colunas da tabela `pedidos` estão descritas na página **`api/docs/dados.md`**, na seção \"pedidos\". Ela tem uma tabela com colunas, tipos e o que cada uma guarda. A tabela é criada pela migration `src/db/migrations/0001_criar_pedidos.sql`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 607
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 4883,
+      "leituraCache": 46873,
+      "saida": 387,
+      "total": 52149
+    },
+    "custoUsd": 0.028101300000000003,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.028101300000000003
+    },
+    "duracaoMs": 3695,
+    "terminou": true
+  }
+}

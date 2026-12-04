@@ -1,0 +1,89 @@
+{
+  "pergunta": "obsoletos",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A diretiva é `{{> deprecations}}`. Ela lista os endpoints obsoletos (`deprecated`) com o dia em que cada um sai do ar (`sunset`, no formato `AAAA-MM-DD`) e o sucessor para migrar. Está na página `docs/documentation.md`, na seção \"Diretivas\" (linha 29).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "ToolSearch": 1,
+      "mcp__vvpost__search_docs": 1
+    },
+    "caracteresPorFerramenta": {
+      "ToolSearch": 66,
+      "mcp__vvpost__search_docs": 3132
+    },
+    "ferramentasCarregadas": [
+      "mcp__vvpost__search_docs"
+    ],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7563,
+      "leituraCache": 50994,
+      "saida": 285,
+      "total": 58850
+    },
+    "custoUsd": 0.0382174,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0382174
+    },
+    "duracaoMs": 4080,
+    "terminou": true
+  }
+}

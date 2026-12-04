@@ -134,13 +134,22 @@ export function newEndpointNode(
   flow: Flow,
   ref: EndpointRef,
   endpointName: string,
-  position: { x: number; y: number }
+  position: { x: number; y: number },
+  /** Consulta salva de um banco: o adapter do driver, e o nó vira uma Consulta que usa a consulta pelo id. */
+  queryAdapter?: string
 ): FlowNode {
   const base = nodeNameFor(endpointName)
   const names = new Set(flow.nodes.map((n) => n.name))
   const { id, name: numbered } = freshIdentity(flow, base)
   const name = names.has(base) ? numbered : base
+  if (queryAdapter) return { id, name, type: 'plugin', position, plugin: { adapter: queryAdapter, connector: ref.connector, query: ref.endpoint } }
   return { id, name, type: 'request', position, request: { connector: ref.connector, endpoint: ref.endpoint } }
+}
+
+/** Novo nó Consulta no banco do conector, com o SQL para escrever (docs/databases.md, Nos fluxos). */
+export function newQueryNode(flow: Flow, connector: { id: string }, adapter: string, position: { x: number; y: number }): FlowNode {
+  const { id, name } = freshIdentity(flow, 'Consulta')
+  return { id, name, type: 'plugin', position, plugin: { adapter, connector: connector.id, config: { sql: '' } } }
 }
 
 /** Novo nó de plugin, com os defaults dos campos já na config (o arquivo mostra o que o nó usa). */

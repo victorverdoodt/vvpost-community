@@ -1,0 +1,86 @@
+{
+  "pergunta": "traducao-velha",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A regra é `doc-translation-stale`. Ela avisa quando a página nativa muda depois da tradução, que guarda o hash da original na marca `vvpost:translation-of`. Está descrita em `docs/documentation.md:392`, na seção sobre traduções de páginas.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 5954,
+      "Read": 1609
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 9427,
+      "leituraCache": 50663,
+      "saida": 553,
+      "total": 60649
+    },
+    "custoUsd": 0.0483163,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0483163
+    },
+    "duracaoMs": 4831,
+    "terminou": true
+  }
+}

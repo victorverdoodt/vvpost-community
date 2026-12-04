@@ -5,6 +5,7 @@ import { menuHeader, separator, useContextMenu, usePromptDialog, useToast } from
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { subscribeAgentOpens } from '../../lib/mcp-activity'
 import { t } from '../../i18n'
+import { openDoc, type DocRef } from '../workspace/docs'
 
 const SHOW_MENU = 'vvpost:project-menu'
 const SHOW_NEW = 'vvpost:project-new'
@@ -12,6 +13,11 @@ const SHOW_NEW = 'vvpost:project-new'
 /** A paleta abre o menu de projetos e o "Novo projeto no workspace". */
 export const showProjectMenu = (): void => void window.dispatchEvent(new Event(SHOW_MENU))
 export const showNewWorkspaceProject = (): void => void window.dispatchEvent(new Event(SHOW_NEW))
+
+const OPEN_IN = 'vvpost:project-open-doc'
+/** Troca de projeto (null: o Compartilhado) e abre o documento lá: a base herdada do Compartilhado, por exemplo. */
+export const openDocInProject = (id: string | null, ref: DocRef): void =>
+  void window.dispatchEvent(new CustomEvent<{ id: string | null; ref: DocRef }>(OPEN_IN, { detail: { id, ref } }))
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -86,14 +92,37 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
   openRef.current = openMenu
   const createRef = useRef(create)
   createRef.current = create
+  // O documento a abrir depois da troca: o app remonta as abas com o projeto novo, então ele abre quando o seletor já
+  // mostra o projeto pedido.
+  const pending = useRef<{ id: string | null; ref: DocRef } | null>(null)
+  const openIn = async ({ id, ref }: { id: string | null; ref: DocRef }) => {
+    if (!projects || projects.current === id) return openDoc(ref)
+    const name = id === null ? t('Compartilhado') : (projects.list.find((p) => p.id === id)?.name ?? id)
+    pending.current = { id, ref }
+    const result = await window.vvpost.switchProject(id)
+    if (!result.ok) pending.current = null
+    done(result, t('Aberto: {name}.', { name }))
+  }
+  const openInRef = useRef(openIn)
+  openInRef.current = openIn
+  useEffect(() => {
+    const next = pending.current
+    if (!next || projects?.current !== next.id) return
+    pending.current = null
+    const timer = setTimeout(() => openDoc(next.ref), 0)
+    return () => clearTimeout(timer)
+  }, [projects?.current])
   useEffect(() => {
     const menu = () => openRef.current()
     const make = () => void createRef.current()
+    const openIn = (e: Event) => void openInRef.current((e as CustomEvent<{ id: string | null; ref: DocRef }>).detail)
     window.addEventListener(SHOW_MENU, menu)
     window.addEventListener(SHOW_NEW, make)
+    window.addEventListener(OPEN_IN, openIn)
     return () => {
       window.removeEventListener(SHOW_MENU, menu)
       window.removeEventListener(SHOW_NEW, make)
+      window.removeEventListener(OPEN_IN, openIn)
     }
   }, [])
 

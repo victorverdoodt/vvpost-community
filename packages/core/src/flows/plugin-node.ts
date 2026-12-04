@@ -7,6 +7,7 @@ import { resolveConnector } from '../connectors/resolve'
 import { interpolate } from '../connectors/template'
 import { environmentScope, environmentValues } from '../connectors/workspace'
 import { compileDatabaseConfig, databaseChunkMasker, DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall, type DatabaseChunk } from '../database/gate'
+import { sqlDialect } from '../database/sql'
 import { createPiiMasker } from '../pii'
 import { callNetworkRules } from '../sandbox/network-rules'
 import type { FlowPluginRunner } from '../plugins/manager'
@@ -194,7 +195,7 @@ export async function runPluginNode(
   // Driver de banco: o host confere o SQL e decide transação, limite e tempo (database/gate.ts).
   const driver = kind === 'adapter' ? found.contribution.database : undefined
   const raw = p.query ? savedQueryConfig(p.query, p.config, connector, name) : p.config
-  const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(raw) : raw, nodes, elsewhere, tainted)
+  const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(raw, sqlDialect(driver.engine)) : raw, nodes, elsewhere, tainted)
   let database: DatabaseCall | undefined
   if (options.stream && !driver?.stream) {
     return fail('PLUGIN_UNAVAILABLE', driver ? t('o driver {plugin} não exporta aos poucos: atualize o driver', { plugin: found.pluginId }) : t('{name} não é um driver de banco', { name }))

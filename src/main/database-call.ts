@@ -5,6 +5,7 @@ import { driversBaseUrl, installDriver, officialDriver, type OfficialDriver } fr
 import { databaseScheme } from '@vvpost/core/database/url'
 import type { FlowPluginRunner, PluginManager } from '@vvpost/core/plugins/manager'
 import { featureDenial } from '@vvpost/core/policy/features'
+import type { Flow } from '@vvpost/schemas'
 import { t } from './i18n'
 
 /**
@@ -133,6 +134,24 @@ export async function driverRunner(manager: PluginManager, adapter: string, opti
     },
     invoke: (pluginId, invocation) => inner.invoke(pluginId, invocation)
   }
+}
+
+/**
+ * O runner de um fluxo com os drivers oficiais dos nós Consulta instalados: rodar o fluxo é a ação da
+ * pessoa, como no editor de consultas. Com a transação de teste, o driver antigo sobe para o fixado
+ * (o antigo não segura a transação). Sem rede, o nó diz o motivo.
+ */
+export async function flowDriverRunner(manager: PluginManager, flow: Flow | undefined, options: { stagingDir: string; baseUrl?: string }): Promise<FlowPluginRunner> {
+  const adapters = new Set((flow?.nodes ?? []).flatMap((n) => (n.type === 'plugin' && n.plugin.adapter && officialDriver(n.plugin.adapter) ? [n.plugin.adapter] : [])))
+  let runner: FlowPluginRunner | undefined
+  for (const adapter of adapters) {
+    try {
+      runner = await driverRunner(manager, adapter, { ...options, ...(flow?.database?.rollback && { requireLatest: true }) })
+    } catch {
+      // O nó falha com PLUGIN_UNAVAILABLE e o motivo.
+    }
+  }
+  return runner ?? manager.runner()
 }
 
 /**

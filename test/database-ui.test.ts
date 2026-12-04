@@ -150,3 +150,28 @@ describe('{{> query}} no editor de documentos', () => {
     expect(inserted).toEqual(['{{> query db.loja/pedidosAbertos}}', '{{> schema db.loja}}'])
   })
 })
+
+describe('nó Consulta no Flow Studio', () => {
+  it('a consulta salva arrastada vira Consulta pelo id; o botão cria uma com SQL no primeiro banco', async () => {
+    const { newEndpointNode, newQueryNode } = await import('../src/renderer/src/modules/flow-studio/model')
+    const flow = { id: 'flow.x', name: 'X', nodes: [] }
+    expect(newEndpointNode(flow, { connector: 'db.loja', endpoint: 'pedidosAbertos' }, 'Pedidos abertos', { x: 0, y: 0 }, 'postgres')).toMatchObject({
+      name: 'PedidosAbertos',
+      type: 'plugin',
+      plugin: { adapter: 'postgres', connector: 'db.loja', query: 'pedidosAbertos' }
+    })
+    expect(newEndpointNode(flow, { connector: 'api', endpoint: 'get' }, 'Buscar', { x: 0, y: 0 })).toMatchObject({ type: 'request' })
+    expect(newQueryNode(flow, { id: 'db.loja' }, 'postgres', { x: 0, y: 0 })).toMatchObject({ name: 'Consulta1', type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.loja', config: { sql: '' } } })
+  })
+
+  it('reconhece o nó de banco e a saída do driver para a grade', async () => {
+    const { isQueryPlugin, queryData } = await import('../src/renderer/src/modules/flow-studio/QueryNode')
+    expect(isQueryPlugin({ adapter: 'postgres', connector: 'db.loja' })).toBe(true)
+    expect(isQueryPlugin({ adapter: 'graphql' })).toBe(false)
+    expect(isQueryPlugin({ node: 'javascript.script' })).toBe(false)
+    const data = { rows: [{ id: 1 }], fields: [{ name: 'id', type: 'int4' }], rowCount: 1, truncated: false }
+    expect(queryData({ data })).toEqual(data)
+    expect(queryData({ data: { id: 1 } })).toBeUndefined()
+    expect(queryData(undefined)).toBeUndefined()
+  })
+})

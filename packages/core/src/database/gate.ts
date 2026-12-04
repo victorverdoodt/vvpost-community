@@ -4,7 +4,7 @@ import { interpolate, type VariableScope } from '../connectors/template'
 import { piiPlaceholder, type PiiType } from '../pii'
 import { isProtectedEnvironment } from '../policy/protected'
 import { normalizeName } from '../secrets'
-import { bindParams, checkSql, compileSqlTemplates, SqlParamError, type CompiledSql, type SqlCheck } from './sql'
+import { bindParams, checkSql, compileSqlTemplates, SqlParamError, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from './sql'
 import { t } from '../i18n'
 
 /**
@@ -68,8 +68,9 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
   const raw = input.config['sql']
   if (typeof raw !== 'string' || !raw.trim()) throw new ConfigError(t('a consulta não tem SQL'))
   // {{VAR}} no SQL vira parâmetro (compileSqlTemplates): o valor nunca entra no texto do comando.
-  const { sql, templates } = compileOrFail(raw)
-  const check = checkSql(sql)
+  const dialect = sqlDialect(input.driver.engine)
+  const { sql, templates } = compileOrFail(raw, dialect)
+  const check = checkSql(sql, dialect)
   if (check.statements === 0) throw new ConfigError(t('a consulta não tem SQL'))
   if (check.statements > 1) throw new ConfigError(t('um comando por consulta (este SQL tem {count})', { count: check.statements }))
   const db = input.environment?.database
@@ -91,7 +92,7 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
   const params = withTemplates(resolveParams(input.config['params'], input.scope, input.tainted), templates, input.scope, input.tainted)
   let bound
   try {
-    bound = bindParams(sql, params, input.driver.placeholder ?? 'dollar')
+    bound = bindParams(sql, params, input.driver.placeholder ?? 'dollar', dialect)
   } catch (err) {
     if (err instanceof SqlParamError) throw new ConfigError(err.message)
     throw err
@@ -113,9 +114,9 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
   }
 }
 
-function compileOrFail(sql: string): CompiledSql {
+function compileOrFail(sql: string, dialect: SqlDialect): CompiledSql {
   try {
-    return compileSqlTemplates(sql)
+    return compileSqlTemplates(sql, dialect)
   } catch (err) {
     if (err instanceof SqlParamError) throw new ConfigError(err.message)
     throw err
@@ -134,10 +135,10 @@ function withTemplates(params: unknown, templates: Record<string, string>, scope
  * Antes da config do plugin: compila os {{...}} do SQL em parâmetros, para os {{ $nodes... }} de um
  * fluxo serem resolvidos como os outros valores de params (buildPluginConfig).
  */
-export function compileDatabaseConfig(raw: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+export function compileDatabaseConfig(raw: Record<string, unknown> | undefined, dialect: SqlDialect = 'postgres'): Record<string, unknown> | undefined {
   const sql = raw?.['sql']
   if (typeof sql !== 'string' || !sql.includes('{{')) return raw
-  const { sql: compiled, templates } = compileOrFail(sql)
+  const { sql: compiled, templates } = compileOrFail(sql, dialect)
   if (!Object.keys(templates).length) return raw
   let given = raw!['params']
   if (typeof given === 'string' && given.trim()) {

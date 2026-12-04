@@ -1,0 +1,89 @@
+{
+  "pergunta": "mcp-so-leitura",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A opção é `--read-only`: com ela nada é enviado para as APIs nem gravado no projeto. O `execute_dry_run` vira `plan` e a edição é recusada. Está na tabela de opções da página do servidor MCP, `docs/mcp.md` (linha 282). O modelo de segurança, em `docs/security-model.md`, também fala dela.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "ToolSearch": 1,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "ToolSearch": 66,
+      "Grep": 3393
+    },
+    "ferramentasCarregadas": [
+      "mcp__vvpost__search_docs"
+    ],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7759,
+      "leituraCache": 31850,
+      "saida": 365,
+      "total": 39980
+    },
+    "custoUsd": 0.037883,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.037883
+    },
+    "duracaoMs": 4843,
+    "terminou": true
+  }
+}

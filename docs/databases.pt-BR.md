@@ -54,7 +54,8 @@ variável nunca muda o comando, só o valor que ela leva.
 
 ## Só leitura por padrão
 
-Antes de chamar o driver, o VVPost lê o SQL (strings, comentários e o dollar quoting do Postgres não o enganam):
+Antes de chamar o driver, o VVPost lê o SQL com as regras do dialeto do banco (strings, comentários, o dollar
+quoting do Postgres, a barra invertida e o `/*! */` do MySQL e os `[colchetes]` do SQL Server não o enganam):
 
 - **Um comando por consulta.** `select 1; delete from x` é recusado.
 - **Escrita só onde o ambiente libera.** `INSERT`, `UPDATE`, `DELETE`, DDL, `SELECT INTO`, `FOR UPDATE`,
@@ -98,6 +99,13 @@ conector por `query` (o SQL vem dela, e o `config.params` soma ou troca os parâ
 { "id": "conta", "name": "Conta", "type": "plugin",
   "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
 ```
+
+No Flow Studio, **+ Consulta** cria o nó no primeiro banco do catálogo, e uma consulta salva arrastada da lista de
+endpoints (marcada com `SQL`) vira um nó de consulta que usa ela. O inspector tem o banco, a consulta (o SQL escrito
+no nó ou uma salva), um campo para cada `:nome` com o autocomplete de `{{ $nodes... }}` e o limite de linhas; depois
+da execução, o resultado do nó aparece na mesma grade do editor de consultas. Sem nó selecionado, **Transação de
+teste** liga a transação de teste do fluxo. Rodar o fluxo baixa o driver oficial que faltar, como no editor de
+consultas.
 
 Os cenários de uma consulta salva conferem as linhas como os de qualquer endpoint (`body.rows[0].status`,
 `body.rowCount`, `body.truncated`), e o `overrides.config.params` troca os parâmetros de um cenário.
@@ -254,7 +262,9 @@ segredo em `sql` ou `params` é recusado.
 | Banco | Driver | Licença | Estado |
 | --- | --- | --- | --- |
 | Postgres 9.6+ | `vvpost-driver-postgres` (protocolo escrito pelo VVPost, sem dependências; SCRAM-SHA-256, MD5, TLS) | Apache-2.0 | disponível |
-| SQLite, MySQL/MariaDB, SQL Server, Oracle, MongoDB | | | próximos |
+| MySQL 5.7+ e MariaDB 10.3+ | `vvpost-driver-mysql` (protocolo escrito pelo VVPost, sem dependências; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | disponível |
+| SQL Server 2012+ e Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 escrito pelo VVPost, sem dependências; login do SQL Server, TLS) | Apache-2.0 | disponível |
+| SQLite, Oracle, MongoDB | | | próximos |
 
 O VVPost conhece cada versão oficial pelo SHA-256 do pacote, fixado no código
 (`packages/core/src/database/drivers.ts`). Na primeira consulta (ou no `vvpost db drivers --install`) ele baixa o
@@ -263,5 +273,48 @@ pacote que não confere não é instalado, venha de onde vier. `VVPOST_DRIVERS_U
 empresa. O driver roda num processo de plugin que só alcança o host do conector e recebe a conexão já resolvida,
 nunca o cofre.
 
+### MySQL e MariaDB
+
+A `baseUrl` do conector é `mysql://host:3306/banco` ou `mariadb://host:3306/banco` (os dois usam o mesmo driver,
+com o adapter `mysql`). O `ssl-mode` na query escolhe o TLS: `disabled`, `preferred` (padrão), `required`,
+`verify_ca` ou `verify_identity`. Sem TLS, o `caching_sha2_password` cifra a senha com a chave RSA do servidor.
+Onde muda em relação ao Postgres:
+
+- **A conferência do SQL usa as regras do MySQL:** a barra invertida escapa dentro das aspas, `#` e `-- `
+  comentam, `/*! ... */` é código (o banco roda) e comentário de bloco não aninha. O driver desliga `ANSI_QUOTES` e
+  `NO_BACKSLASH_ESCAPES` na sessão, para o banco ler o comando como a conferência leu.
+- **A leitura** roda em `START TRANSACTION READ ONLY`, com a sessão em `TRANSACTION READ ONLY`. O limite de tempo é
+  o `max_execution_time` (MySQL, que só para um `SELECT`) ou o `max_statement_time` (MariaDB); a própria conexão
+  também para no `timeoutMs` do ambiente.
+- **Os parâmetros** vão por comando preparado (`?`), e o resultado é lido por um cursor no servidor, só até o
+  limite; a exportação lê em lotes pelo mesmo cursor.
+- **Transação de teste:** o MySQL confirma sozinho em DDL (`CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `RENAME`...), então
+  eles são recusados dentro dela, e o `CALL` também (o procedimento pode confirmar): crie a estrutura fora do fluxo.
+  Se um comando ainda assim confirmar, o nó falha e diz.
+- **O schema** vem do `information_schema` do banco da URL; a largura de exibição dos inteiros (`int(11)`) sai, para
+  o MySQL e o MariaDB darem o mesmo arquivo.
+
+### SQL Server
+
+A `baseUrl` do conector é `sqlserver://host:1433/banco` (ou `mssql://`), com o usuário e a senha de um login do SQL
+Server na auth `basic`. A conexão vai cifrada por padrão (`encrypt=true`, TLS dentro do TDS); servidor com
+certificado próprio pede `trustServerCertificate=true` na URL ou o CA no TLS do conector. `encrypt=false` só funciona
+quando o servidor não exige TLS, e aí a senha vai sem cifra. Onde muda:
+
+- **O SQL Server não tem transação só leitura.** A leitura roda dentro de `BEGIN TRANSACTION` e termina em
+  `ROLLBACK`, então o que ela mudasse volta; prefira também um login que só lê.
+- **A conferência do SQL usa as regras do T-SQL:** `[colchetes]` são identificadores, `@variavel` e `#temporaria`
+  são nomes. No T-SQL um comando novo começa sem ponto e vírgula (`select 1 shutdown` são dois), então `SHUTDOWN`,
+  `SET`, `USE`, `DBCC`, `BACKUP`, `OPENQUERY` e afins em qualquer ponto de uma leitura fazem dela uma escrita.
+- **Os parâmetros** vão como `@p1, @p2` pelo `sp_executesql` (inteiro como `bigint`, outro número como `float`,
+  texto como `nvarchar`). Passado o limite de linhas, o driver manda o attention do TDS e o servidor para de mandar
+  linhas; o limite de tempo funciona do mesmo jeito, e o `LOCK_TIMEOUT` segue o `timeoutMs` do ambiente.
+- **Transação de teste:** cada comando roda depois de um `SAVE TRANSACTION`. DDL é transacional no SQL Server e cabe
+  nela; `BEGIN`, `COMMIT`, `ROLLBACK` e `SAVE` no comando são recusados. Um erro que condena a transação (de
+  conversão, por exemplo) a desfaz na hora, e os próximos nós falham e dizem.
+- **O schema** vem do `sys` (tabelas e visões do banco da URL, com o `MS_Description` como comentário), com o tipo
+  como o servidor escreve (`nvarchar(80)`, `decimal(10,2)`).
+
 Um driver é um plugin cujo adapter declara `database` no manifesto
-(`{ "engine": "postgres", "placeholder": "dollar" }`); o resto está na [documentação de plugins](plugins.pt-BR.md).
+(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` para o `?` do MySQL ou `"at"` para o `@p1` do SQL
+Server); o resto está na [documentação de plugins](plugins.pt-BR.md).

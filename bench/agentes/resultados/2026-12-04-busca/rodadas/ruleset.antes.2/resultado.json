@@ -1,0 +1,84 @@
+{
+  "pergunta": "ruleset",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Por padrão, o lint procura o ruleset do time em `.vvpost/ruleset.yaml` na pasta do projeto. Ele também aceita `.yml` ou `.json`. Isso está na seção \"Ruleset do time\" da página **Lint de regras** (`docs/lint.md`, publicada como `lint.pt-BR.md`).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 5808
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 8467,
+      "leituraCache": 53141,
+      "saida": 394,
+      "total": 62008
+    },
+    "custoUsd": 0.043134099999999995,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.043134099999999995
+    },
+    "duracaoMs": 3889,
+    "terminou": true
+  }
+}

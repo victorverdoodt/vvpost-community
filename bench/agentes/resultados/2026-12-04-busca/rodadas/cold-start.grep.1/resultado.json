@@ -1,0 +1,71 @@
+{
+  "pergunta": "cold-start",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A meta de cold start (do spawn do processo até o primeiro paint) é **menos de 800 ms**. O valor medido é de cerca de 410 ms, e o CI reprova o build se a meta for estourada.\n\nEstá na seção \"Metas de desempenho\" de `docs/development.md`, por volta da linha 139. Não consegui ver números de página, então indico o arquivo e a seção.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1006,
+      "Bash": 1213
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 5225,
+      "leituraCache": 46607,
+      "saida": 396,
+      "total": 52234
+    },
+    "custoUsd": 0.0295327,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0295327
+    },
+    "duracaoMs": 4606,
+    "terminou": true
+  }
+}

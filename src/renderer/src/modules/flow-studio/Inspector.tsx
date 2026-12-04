@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { HintList } from '../tests/Hints'
 import {
   HTTP_METHODS,
@@ -19,10 +19,10 @@ import { OAuth2Fields } from '../connectors/editor/OAuth2Fields'
 import { PythonEditor } from './PythonEditor'
 import { PluginFieldInput } from './PluginFields'
 import { TemplateInput } from './TemplateInput'
+import { isQueryPlugin, QueryNodeEditor, QueryResultGrid, queryData } from './QueryNode'
 import { t, tr } from '../../i18n'
 
-const controlClass = 'min-w-0 border px-2 py-1 text-xs disabled:opacity-50'
-const selectClass = `w-full ${controlClass}`
+import { controlClass, Field, InvalidProperty, matches, Prop, propertyLabel, selectClass } from './parts'
 
 const OPERATORS = [
   'equals',
@@ -52,71 +52,6 @@ interface Props {
   onRemove(): void
   /** Nó de requisição: abre no Quick Request com os $nodes da última execução. */
   onOpenInQuick?(): void
-}
-
-/** Propriedade do nó apontada pelo erro da última execução (`request.url`, `python.code`...). */
-const InvalidProperty = createContext<string | undefined>(undefined)
-
-/** O caminho do arquivo do fluxo como o formulário chama o campo. */
-export function propertyLabel(path: string): string {
-  const [, group, rest] = /^(?:request|python|condition|plugin)\.([A-Za-z]+)(?:[.[](.*))?$/.exec(path) ?? []
-  const name = rest?.replace(/\]$/, '')
-  switch (group) {
-    case 'url':
-      return 'URL'
-    case 'connector':
-      return t('Conector')
-    case 'endpoint':
-      return 'Endpoint'
-    case 'body':
-      return t('Corpo')
-    case 'headers':
-      return name ? `header ${name}` : 'Headers'
-    case 'query':
-      return name ? `query ${name}` : 'Query'
-    case 'pathParams':
-      return name ? t('parâmetro {name}', { name: `{${name}}` }) : t('Parâmetros')
-    case 'poll':
-      return t('Polling')
-    case 'code':
-      return t('Script Python')
-    case 'version':
-      return t('Python mínimo')
-    case 'target':
-      return t('Valor testado')
-    case 'expected':
-      return t('Esperado')
-    case 'config':
-      return name ? t('campo {name}', { name }) : t('Configuração')
-    default:
-      return path
-  }
-}
-
-const matches = (invalid: string | undefined, path: string) =>
-  !!invalid && (invalid === path || invalid.startsWith(`${path}.`) || invalid.startsWith(`${path}[`))
-
-/**
- * Área de um campo do nó: com o erro da última execução apontando para ela, a borda e a
- * mensagem ficam em vermelho. "Ir para a propriedade" foca o campo.
- */
-function Prop({ path, children }: { path: string; children: ReactNode }) {
-  const invalid = useContext(InvalidProperty)
-  const hit = matches(invalid, path)
-  return (
-    <div
-      data-property={path}
-      aria-invalid={hit || undefined}
-      className={hit ? 'rounded-[var(--radius-control)] outline outline-1 outline-offset-2 outline-danger' : undefined}
-    >
-      {children}
-      {hit && (
-        <p className="mt-1 text-[11px] text-danger" role="note">
-          {t('O erro da última execução vem de {x}.', { x: propertyLabel(invalid!) })}
-        </p>
-      )}
-    </div>
-  )
 }
 
 /** Lista de hosts editada como texto; a lista só muda ao sair do campo, para a vírgula não sumir enquanto digita. */
@@ -153,16 +88,6 @@ function HostListInput({
       }}
       className={`${selectClass} font-mono`}
     />
-  )
-}
-
-function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-xs">
-      <span className="text-muted">{label}</span>
-      {children}
-      {hint && <span className="text-[11px] text-muted">{hint}</span>}
-    </label>
   )
 }
 
@@ -261,7 +186,7 @@ export function Inspector({
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {contribution ? `${contribution.title} · ${contribution.pluginName}` : NODE_LABELS[node.type]}
+            {node.type === 'plugin' && isQueryPlugin(node.plugin) ? t('Consulta') : contribution ? `${contribution.title} · ${contribution.pluginName}` : NODE_LABELS[node.type]}
           </h3>
           <span className="flex gap-3">
             {onOpenInQuick && (
@@ -481,6 +406,9 @@ function PluginEditor({
   onChange(plugin: FlowPlugin): void
 }) {
   const name = plugin.node ?? plugin.adapter
+  if (isQueryPlugin(plugin)) {
+    return <QueryNodeEditor plugin={plugin} connectors={connectors} installed={!!contribution} ancestors={ancestors} outputs={outputs} onChange={onChange} />
+  }
   if (!contribution) {
     return (
       <div className="flex flex-col gap-2 text-xs">
@@ -1121,6 +1049,7 @@ const MAX_PREVIEW = 20_000
 
 function ResultView({ result }: { result: FlowNodeResult }) {
   const output = result.output && JSON.stringify(result.output, null, 2)
+  const rows = queryData(result.output)
   return (
     <section aria-label={t('Resultado do nó')} className="flex min-w-0 flex-col gap-2 border-t border-border pt-3 text-xs">
       <div className="flex items-center gap-2">
@@ -1177,6 +1106,7 @@ function ResultView({ result }: { result: FlowNodeResult }) {
           </pre>
         </>
       )}
+      {rows && <QueryResultGrid data={rows} />}
       {output && (
         <>
           <span className="text-muted">{t('Saída em $nodes.{name}', { name: result.name })}</span>

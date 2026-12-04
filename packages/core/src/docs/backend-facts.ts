@@ -26,6 +26,8 @@ export interface BackendFact {
   line: number
   /** Um detalhe que não é o nome: a expressão cron, a versão do pacote. */
   detail?: string
+  /** Só para desenvolvimento (devDependencies, testImplementation): o pacote novo não pede página. */
+  dev?: true
 }
 
 /** Uma fonte de fatos: diz quais arquivos lê e os fatos de um deles, pelo caminho (relativo à raiz) e pelo texto. */
@@ -110,7 +112,8 @@ export function factsInText(file: string, text: string, sources: readonly FactSo
 
 function dependencies(file: string, text: string): BackendFact[] {
   const out: BackendFact[] = []
-  const push = (name: string, index: number, detail?: string) => out.push({ kind: 'dependency', name, file, line: lineAt(text, index), ...(detail && { detail }) })
+  const push = (name: string, index: number, detail?: string, dev = false) =>
+    out.push({ kind: 'dependency', name, file, line: lineAt(text, index), ...(detail && { detail }), ...(dev && { dev: true as const }) })
   if (file.endsWith('package.json')) {
     let json: Record<string, unknown>
     try {
@@ -119,18 +122,19 @@ function dependencies(file: string, text: string): BackendFact[] {
       return []
     }
     for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
-      for (const [name, version] of Object.entries((json[field] ?? {}) as Record<string, unknown>)) push(name, Math.max(0, text.indexOf(`"${name}"`)), String(version))
+      for (const [name, version] of Object.entries((json[field] ?? {}) as Record<string, unknown>)) push(name, Math.max(0, text.indexOf(`"${name}"`)), String(version), field === 'devDependencies')
     }
     return out
   }
-  const scan = (re: RegExp, detail?: (m: RegExpExecArray) => string | undefined) => {
-    for (const m of text.matchAll(re)) push(m[1]!, m.index ?? 0, detail?.(m as RegExpExecArray))
+  const scan = (re: RegExp, detail?: (m: RegExpExecArray) => string | undefined, dev?: (m: RegExpExecArray) => boolean) => {
+    for (const m of text.matchAll(re)) push(m[1]!, m.index ?? 0, detail?.(m as RegExpExecArray), dev?.(m as RegExpExecArray) ?? false)
   }
   if (/requirements[^/]*\.txt$/.test(file)) scan(/^\s*([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\[[^\]]*\])?\s*([=<>~!]=?\s*[^\s;#]+)?/gm, (m) => m[2]?.trim())
   else if (file.endsWith('.csproj')) scan(/<PackageReference\s+Include="([^"]+)"(?:\s+Version="([^"]+)")?/g, (m) => m[2])
   else if (file.endsWith('pom.xml')) scan(/<dependency>\s*<groupId>[^<]+<\/groupId>\s*<artifactId>([^<]+)<\/artifactId>(?:\s*<version>([^<]+)<\/version>)?/g, (m) => m[2])
   else if (file.endsWith('go.mod')) scan(/^\s*(?:require\s+)?([\w.-]+\.[\w.-]+\/[\w./-]+)\s+(v[\w.+-]+)/gm, (m) => m[2])
-  else if (/build\.gradle(\.kts)?$/.test(file)) scan(/\b(?:implementation|api|compileOnly|runtimeOnly|testImplementation)\s*\(?\s*['"]([\w.-]+:[\w.-]+)(?::([\w.+-]+))?['"]/g, (m) => m[2])
+  else if (/build\.gradle(\.kts)?$/.test(file))
+    scan(/\b(?:implementation|api|compileOnly|runtimeOnly|testImplementation)\s*\(?\s*['"]([\w.-]+:[\w.-]+)(?::([\w.+-]+))?['"]/g, (m) => m[2], (m) => m[0].startsWith('testImplementation'))
   else if (file.endsWith('pyproject.toml')) scan(/^\s*"([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\[[^\]]*\])?\s*([=<>~!]=?[^"]*)?",?\s*$/gm, (m) => m[2]?.trim())
   return dedupe(out)
 }
@@ -157,6 +161,8 @@ export interface FactChange {
   line?: number
   /** Num changed, o detalhe de antes e o de agora (versão do pacote, expressão cron). */
   detail?: { before?: string; after?: string }
+  /** Num added, o fato é só de desenvolvimento (BackendFact.dev). */
+  dev?: true
 }
 
 
@@ -195,7 +201,7 @@ export function compareFacts(before: readonly BackendFact[], after: readonly Bac
     }
   }
   for (const f of removed) if (!used.has(f)) out.push({ kind: f.kind, change: 'removed', name: f.name, file: f.file, line: f.line })
-  for (const f of added) if (!used.has(f)) out.push({ kind: f.kind, change: 'added', name: f.name, file: f.file, line: f.line })
+  for (const f of added) if (!used.has(f)) out.push({ kind: f.kind, change: 'added', name: f.name, file: f.file, line: f.line, ...(f.dev && { dev: true as const }) })
   for (const f of after) {
     const b = beforeKeys.get(key(f))
     // Mesmo id estável, outro nome: a fonte já sabe que é o mesmo fato.
