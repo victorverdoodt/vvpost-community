@@ -118,7 +118,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await outsideDocumentDrift(ws.dir, docs)),
     ...(await imageDrift(ws.dir, docs)),
     ...(await httpDrift(ws, root, connectorFile)),
-    ...(await backendFactsDrift(ws, docs)),
+    ...(await backendFactsDrift(ws, docs, flowEntries)),
     ...(await (await import('../docs/facts/db-drift')).databaseDrift(ws)),
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
     ...(await extendsDrift(ws.dir, docs)),
@@ -295,11 +295,26 @@ async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: 
  * Os fatos do backend nas páginas: a citação `<tipo>:<nome>` que o código não tem mais (doc-fact-missing) e o nome de
  * um fato escrito à mão em vez de citado (doc-fact-copied). O código só é lido quando há página.
  */
-async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
+async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: string; text: string }[], flows: FlowCatalog['flows']): Promise<DriftItem[]> {
   if (!pages.length) return []
-  const { factsDrift, workspaceFacts } = await import('../docs/facts/docs')
+  const [{ factCitation, factsDrift, workspaceFacts }, { factKey }, { decisionsDrift }] = await Promise.all([
+    import('../docs/facts/docs'),
+    import('../docs/facts/read'),
+    import('../docs/decisions')
+  ])
   const facts = await workspaceFacts(ws)
-  return pages.flatMap((p) => factsDrift(p.file, p.text, facts))
+  // O afeta: do cabeçalho (ADR, proposta, guia) contra o catálogo e os mesmos fatos: doc-supersedes e doc-affects-missing.
+  const decisions = decisionsDrift(pages, {
+    connectors: new Set(ws.connectors.keys()),
+    endpoints: new Set([...ws.connectors.values()].flatMap((c) => (c.endpoints ?? []).map((e) => `${c.id}/${e.id}`))),
+    flows: new Set(flows.map((f) => f.flow.id)),
+    // Só confere o tipo que o código tem: sem nenhuma tabela lida, `table:x` não dá para conferir.
+    fact: (kind, name) => {
+      const c = factCitation(`${kind}:${name}`)
+      return c && facts.facts.some((f) => f.kind === c.kind) ? facts.byName.has(factKey(c)) : undefined
+    }
+  })
+  return [...pages.flatMap((p) => factsDrift(p.file, p.text, facts)), ...decisions]
 }
 
 /** Herança de páginas, com as bases do Compartilhado: a seção órfã e a base quebrada (docs/extends.ts). */
