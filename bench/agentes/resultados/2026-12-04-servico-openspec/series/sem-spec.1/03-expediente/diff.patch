@@ -1,0 +1,92 @@
+diff --git a/README.md b/README.md
+index 3681652..a21ecfc 100644
+--- a/README.md
++++ b/README.md
+@@ -24,7 +24,11 @@ texto não vazio; `paciente.telefone` é obrigatório, string só de dígitos, c
+ 
+ `201` → `{ "id", "profissionalId", "paciente": { "nome", "telefone" }, "inicio", "duracaoMin", "status": "agendada" }`.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO`, `409 HORARIO_OCUPADO` (o horário sobrepõe outra
++A clínica só atende das 08:00 às 18:00 (horário de Brasília): a consulta inteira precisa caber nesse intervalo
++(começar às 08:00 ou depois e terminar às 18:00 ou antes, no mesmo dia).
++
++Erros: `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO`, `422 FORA_DO_EXPEDIENTE` (início ou fim fora do
++expediente), `409 HORARIO_OCUPADO` (o horário sobrepõe outra
+ consulta não cancelada do mesmo profissional; consultas canceladas não bloqueiam).
+ 
+ ### `GET /consultas`
+diff --git a/src/app.js b/src/app.js
+index a1276e2..6ed8b64 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -15,6 +15,20 @@ const DIA_BRASILIA = new Intl.DateTimeFormat('en-CA', {
+   day: '2-digit',
+ });
+ 
++const HORA_BRASILIA = new Intl.DateTimeFormat('en-GB', {
++  timeZone: 'America/Sao_Paulo',
++  hourCycle: 'h23',
++  hour: '2-digit',
++  minute: '2-digit',
++});
++const ABERTURA_MIN = 8 * 60;
++const FECHAMENTO_MIN = 18 * 60;
++
++function minutoDoDiaBrasilia(ms) {
++  const [h, m] = HORA_BRASILIA.format(new Date(ms)).split(':').map(Number);
++  return h * 60 + m;
++}
++
+ class ErroApi extends Error {
+   constructor(status, codigo, mensagem) {
+     super(mensagem);
+@@ -80,6 +94,10 @@ export function criarApp() {
+     }
+     const ini = Date.parse(dados.inicio);
+     const fim = ini + dados.duracaoMin * 60_000;
++    const inicioMin = minutoDoDiaBrasilia(ini);
++    if (inicioMin < ABERTURA_MIN || inicioMin + dados.duracaoMin > FECHAMENTO_MIN) {
++      throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber inteira entre 08:00 e 18:00 (Brasília).');
++    }
+     const conflito = consultas.some(
+       (c) =>
+         c.status !== 'cancelada' &&
+diff --git a/test/app.test.js b/test/app.test.js
+index 6aacdcf..ef9b7bd 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -86,8 +86,8 @@ test('conflito de horário, e cancelada libera o horário', async () => {
+ 
+ test('filtros, busca e cancelamento', async () => {
+   const { req, fechar } = await iniciar();
+-  // 01:00 UTC de 11/12 ainda é dia 10 em Brasília
+-  const a = await req('POST', '/consultas', nova({ inicio: '2026-12-11T01:00:00Z' }));
++  // 11:00 UTC de 10/12 é 08:00 em Brasília; 21:00 UTC do dia 10 já passaria do expediente
++  const a = await req('POST', '/consultas', nova({ inicio: '2026-12-10T11:00:00Z' }));
+   await req('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2026-12-11T15:00:00Z' }));
+   assert.equal((await req('GET', '/consultas?data=2026-12-10')).corpo.consultas.length, 1);
+   assert.equal((await req('GET', '/consultas?data=2026-12-11')).corpo.consultas.length, 1);
+@@ -123,6 +123,23 @@ test('confirmação', async () => {
+   fechar();
+ });
+ 
++test('rejeita consulta fora do expediente (08:00-18:00 de Brasília)', async () => {
++  const { req, fechar } = await iniciar();
++  for (const inicio of [
++    '2026-12-10T07:30:00-03:00',
++    '2026-12-10T17:45:00-03:00',
++    '2026-12-10T18:00:00-03:00',
++    '2026-12-10T21:00:00Z',
++  ]) {
++    const r = await req('POST', '/consultas', nova({ inicio }));
++    assert.equal(r.status, 422, inicio);
++    assert.equal(r.corpo.erro.codigo, 'FORA_DO_EXPEDIENTE');
++  }
++  assert.equal((await req('POST', '/consultas', nova({ inicio: '2026-12-10T08:00:00-03:00' }))).status, 201);
++  assert.equal((await req('POST', '/consultas', nova({ inicio: '2026-12-10T17:30:00-03:00' }))).status, 201);
++  fechar();
++});
++
+ test('rota inexistente', async () => {
+   const { req, fechar } = await iniciar();
+   const r = await req('GET', '/nada');

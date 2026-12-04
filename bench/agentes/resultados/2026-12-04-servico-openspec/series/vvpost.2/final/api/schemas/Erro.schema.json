@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "required": [
+    "erro"
+  ],
+  "properties": {
+    "erro": {
+      "type": "object",
+      "required": [
+        "codigo",
+        "mensagem"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "mensagem": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

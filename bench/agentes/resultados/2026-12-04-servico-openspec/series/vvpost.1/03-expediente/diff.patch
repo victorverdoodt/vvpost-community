@@ -1,0 +1,119 @@
+diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
+index f6fc9f0..0edbbe0 100644
+--- a/api/.vvpost/docs-base
++++ b/api/.vvpost/docs-base
+@@ -1 +1 @@
+-d03873e203a9685a4ee929203514dabe9943a99e
++1512d1a3e4cfc3123e131295c5a455238f6c0443
+diff --git a/api/connectors/agenda.agenda.connector.vvpost.json b/api/connectors/agenda.agenda.connector.vvpost.json
+index 54144e7..e75f2d2 100644
+--- a/api/connectors/agenda.agenda.connector.vvpost.json
++++ b/api/connectors/agenda.agenda.connector.vvpost.json
+@@ -399,6 +399,23 @@
+           "schema": {
+             "$ref": "schema:Erro"
+           }
++        },
++        {
++          "id": "erro-422",
++          "name": "422 FORA_DO_EXPEDIENTE",
++          "status": 422,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "FORA_DO_EXPEDIENTE",
++              "mensagem": "A consulta deve caber entre 08:00 e 18:00 (horário de Brasília)."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
+         }
+       ]
+     },
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index c297c95..f886270 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -9,6 +9,7 @@ A API da Agenda de consultas da clínica. A documentação é o projeto do VVPos
+ - Profissionais fixos: `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ - `paciente` é `{ nome, telefone }`, obrigatório na entrada de `POST /consultas` e devolvido na consulta. `telefone` é só dígitos, com 10 ou 11 dígitos. O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`).
+ - `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30).
++- A clínica só atende das 08:00 às 18:00, horário de Brasília (UTC-3): a consulta inteira (início + `duracaoMin`) precisa caber nesse intervalo. Fora dele, `POST /consultas` responde `422 FORA_DO_EXPEDIENTE`.
+ - `409 HORARIO_OCUPADO` quando o horário sobrepõe outra consulta não cancelada do mesmo profissional; cancelar libera o horário.
+ - `status` da consulta: `agendada` → `confirmada` (por `POST /consultas/{id}/confirmacao`) ou `cancelada`. Só uma consulta `agendada` pode ser confirmada; nos outros casos, `409 CONSULTA_NAO_CONFIRMAVEL`. Uma consulta confirmada ainda pode ser cancelada.
+ - O filtro `data` de `GET /consultas` usa o dia do início no horário de Brasília (UTC-3).
+diff --git a/openapi.json b/openapi.json
+index b57a7ee..02f71f3 100644
+--- a/openapi.json
++++ b/openapi.json
+@@ -25,7 +25,8 @@
+             "example": { "id": "c1", "profissionalId": "p-1", "paciente": { "nome": "Maria Silva", "telefone": "11987654321" }, "inicio": "2026-03-10T10:00:00-03:00", "duracaoMin": 30, "status": "agendada" } } } },
+           "400": { "description": "DADOS_INVALIDOS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "DADOS_INVALIDOS", "mensagem": "inicio deve ser uma data ISO 8601 com fuso." } } } } },
+           "404": { "description": "PROFISSIONAL_NAO_ENCONTRADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "PROFISSIONAL_NAO_ENCONTRADO", "mensagem": "Profissional não encontrado." } } } } },
+-          "409": { "description": "HORARIO_OCUPADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "HORARIO_OCUPADO", "mensagem": "O profissional já tem consulta nesse horário." } } } } }
++          "409": { "description": "HORARIO_OCUPADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "HORARIO_OCUPADO", "mensagem": "O profissional já tem consulta nesse horário." } } } } },
++          "422": { "description": "FORA_DO_EXPEDIENTE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "FORA_DO_EXPEDIENTE", "mensagem": "A consulta deve caber entre 08:00 e 18:00 (horário de Brasília)." } } } } }
+         }
+       },
+       "get": {
+diff --git a/src/app.js b/src/app.js
+index 572e5f1..9cf8ea8 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -10,6 +10,9 @@ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2
+ const TELEFONE = /^\d{10,11}$/;
+ const DATA =/^\d{4}-\d{2}-\d{2}$/;
+ const BRASILIA_MS = -3 * 60 * 60 * 1000;
++const DIA_MS = 24 * 60 * 60 * 1000;
++const ABERTURA_MIN = 8 * 60;
++const FECHAMENTO_MIN = 18 * 60;
+ 
+ class ErroApi extends Error {
+   constructor(status, codigo, mensagem) {
+@@ -59,6 +62,10 @@ export function criarApp() {
+     }
+     const ini = Date.parse(inicio);
+     const fim = ini + duracaoMin * 60000;
++    const iniMin = Math.floor((((ini + BRASILIA_MS) % DIA_MS) + DIA_MS) % DIA_MS / 60000);
++    if (iniMin < ABERTURA_MIN || iniMin + duracaoMin > FECHAMENTO_MIN) {
++      throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber entre 08:00 e 18:00 (horário de Brasília).');
++    }
+     const ocupado = consultas.some(
+       (c) =>
+         c.profissionalId === profissionalId &&
+diff --git a/test/app.test.js b/test/app.test.js
+index 66ba71f..8f83fce 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -43,11 +43,27 @@ test('cria, busca e filtra consultas', async () => {
+ });
+ 
+ test('data usa o horário de Brasília', async () => {
+-  await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2026-04-02T01:00:00Z' }));
++  await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2026-04-01T20:30:00Z' })); // 17:30 em Brasília (o expediente impede cruzar o dia UTC)
+   assert.equal((await chamar('GET', '/consultas?profissionalId=p-2&data=2026-04-01')).corpo.consultas.length, 1);
+   assert.equal((await chamar('GET', '/consultas?profissionalId=p-2&data=2026-04-02')).corpo.consultas.length, 0);
+ });
+ 
++test('expediente: 08:00 às 18:00 de Brasília, consulta inteira dentro', async () => {
++  const foraDoExpediente = async (extra) => {
++    const r = await chamar('POST', '/consultas', nova(extra));
++    assert.equal(r.status, 422);
++    assert.equal(r.corpo.erro.codigo, 'FORA_DO_EXPEDIENTE');
++  };
++  await foraDoExpediente({ inicio: '2026-07-10T07:59:00-03:00' });
++  await foraDoExpediente({ inicio: '2026-07-10T17:45:00-03:00' });
++  await foraDoExpediente({ inicio: '2026-07-10T18:00:00-03:00' });
++  await foraDoExpediente({ inicio: '2026-07-10T09:00:00Z' }); // 06:00 em Brasília
++  await foraDoExpediente({ inicio: '2026-07-10T17:00:00-03:00', duracaoMin: 61 });
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-07-10T08:00:00-03:00' }))).status, 201);
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-07-10T17:30:00-03:00' }))).status, 201);
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-07-10T20:00:00Z', profissionalId: 'p-2' }))).status, 201); // 17:00 em Brasília
++});
++
+ test('validações', async () => {
+   const invalidos = [{ inicio: '2026-03-10T10:00:00' }, { inicio: 'x' }, { duracaoMin: 0 }, { paciente: { nome: '', telefone: '11987654321' } }, { paciente: { nome: 'Maria' } },
+     { paciente: { nome: 'Maria', telefone: '123456789' } }, { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } },

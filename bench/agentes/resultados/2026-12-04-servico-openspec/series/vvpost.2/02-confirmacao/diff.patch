@@ -1,0 +1,237 @@
+diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
+index 7942eb3..777aef8 100644
+--- a/api/.vvpost/docs-base
++++ b/api/.vvpost/docs-base
+@@ -1 +1 @@
+-038914cdfb316550bbaf90edc7a9488e12c6960c
++7de85db876dcb0feb1a1a1ad96785a360913020e
+diff --git a/api/connectors/agenda-api.agenda.connector.vvpost.json b/api/connectors/agenda-api.agenda.connector.vvpost.json
+index 4081a84..dbae1c6 100644
+--- a/api/connectors/agenda-api.agenda.connector.vvpost.json
++++ b/api/connectors/agenda-api.agenda.connector.vvpost.json
+@@ -572,6 +572,140 @@
+         }
+       ]
+     },
++    {
++      "id": "confirmarConsulta",
++      "name": "Confirma uma consulta",
++      "method": "POST",
++      "path": "/consultas/{id}/confirmacao",
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 OK",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "id": "string",
++            "profissionalId": "string",
++            "paciente": {
++              "nome": "string",
++              "telefone": "11987654321"
++            },
++            "inicio": "string",
++            "duracaoMin": 0,
++            "status": "confirmada"
++          },
++          "schema": {
++            "$ref": "schema:Consulta"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 CONSULTA_NAO_ENCONTRADA",
++          "status": 404,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_ENCONTRADA",
++              "mensagem": "Consulta não encontrada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-409",
++          "name": "409 CONSULTA_NAO_CONFIRMAVEL",
++          "status": 409,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_CONFIRMAVEL",
++              "mensagem": "Só uma consulta agendada pode ser confirmada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "ok",
++          "name": "Sucesso (200)",
++          "dependsOn": [
++            "agendarConsulta/ok"
++          ],
++          "overrides": {
++            "pathParams": {
++              "id": "{{$capture.agendarConsulta_id}}"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body.status",
++              "operator": "equals",
++              "expected": "confirmada"
++            }
++          ]
++        },
++        {
++          "id": "nao-encontrado",
++          "name": "Id que não existe (404)",
++          "overrides": {
++            "pathParams": {
++              "id": "nao-existe-vvpost"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            }
++          ]
++        },
++        {
++          "id": "nao-confirmavel",
++          "name": "Consulta já confirmada (409)",
++          "dependsOn": [
++            "confirmarConsulta/ok"
++          ],
++          "overrides": {
++            "pathParams": {
++              "id": "{{$capture.agendarConsulta_id}}"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 409
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "CONSULTA_NAO_CONFIRMAVEL"
++            }
++          ]
++        }
++      ]
++    },
+     {
+       "id": "cancelarConsulta",
+       "name": "Cancela uma consulta",
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index ef646e1..5e772d7 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -7,6 +7,7 @@ A API da Agenda de consultas da clínica. Os dados ficam em memória: reiniciar
+ - Há dois profissionais fixos: `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ - `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30 minutos).
+ - Duas consultas do mesmo profissional não podem se sobrepor (encostar no fim da outra é permitido). Consultas canceladas não ocupam horário (`409 HORARIO_OCUPADO`).
++- `POST /consultas/{id}/confirmacao` muda o status de `agendada` para `confirmada`; consulta em qualquer outro status responde `409 CONSULTA_NAO_CONFIRMAVEL`.
+ - O filtro `data` de `GET /consultas` usa o dia do início no horário de Brasília (UTC-3).
+ - Todo erro tem o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
+ 
+@@ -17,7 +18,7 @@ A API da Agenda de consultas da clínica. Os dados ficam em memória: reiniciar
+ 
+ ## Endpoints
+ 
+-Rotas: `GET /profissionais`, `POST /consultas`, `GET /consultas`, `GET /consultas/{id}` e `POST /consultas/{id}/cancelamento`.
++Rotas: `GET /profissionais`, `POST /consultas`, `GET /consultas`, `GET /consultas/{id}`, `POST /consultas/{id}/confirmacao` e `POST /consultas/{id}/cancelamento`.
+ 
+ {{> endpoint agenda-api.agenda/listarProfissionais}}
+ 
+@@ -27,4 +28,6 @@ Rotas: `GET /profissionais`, `POST /consultas`, `GET /consultas`, `GET /consulta
+ 
+ {{> endpoint agenda-api.agenda/obterConsulta}}
+ 
++{{> endpoint agenda-api.agenda/confirmarConsulta}}
++
+ {{> endpoint agenda-api.agenda/cancelarConsulta}}
+diff --git a/api/schemas/Consulta.schema.json b/api/schemas/Consulta.schema.json
+index 51f2cb5..a74bcdc 100644
+--- a/api/schemas/Consulta.schema.json
++++ b/api/schemas/Consulta.schema.json
+@@ -25,6 +25,7 @@
+       "type": "string",
+       "enum": [
+         "agendada",
++        "confirmada",
+         "cancelada"
+       ]
+     },
+diff --git a/src/app.js b/src/app.js
+index b466962..e33e1e4 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -97,6 +97,15 @@ export function createApp() {
+ 
+     ['GET', /^\/consultas\/([^/]+)$/, ([id]) => [200, buscar(id)]],
+ 
++    ['POST', /^\/consultas\/([^/]+)\/confirmacao$/, ([id]) => {
++      const consulta = buscar(id);
++      if (consulta.status !== 'agendada') {
++        throw new ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', 'Só uma consulta agendada pode ser confirmada.');
++      }
++      consulta.status = 'confirmada';
++      return [200, consulta];
++    }],
++
+     ['POST', /^\/consultas\/([^/]+)\/cancelamento$/, ([id], _q, corpo) => {
+       const consulta = buscar(id);
+       if (corpo !== undefined && (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo))) {
+diff --git a/test/api.test.js b/test/api.test.js
+index 3f34f0a..b1d5243 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -100,6 +100,20 @@ test('cancelamento', async () => {
+   assert.equal(nf.corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+ });
+ 
++test('confirmação', async () => {
++  const c = await chamar('POST', '/consultas', nova({ inicio: '2033-01-01T10:00:00-03:00' }));
++  const r = await chamar('POST', `/consultas/${c.corpo.id}/confirmacao`);
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'confirmada');
++  const de = await chamar('POST', `/consultas/${c.corpo.id}/confirmacao`);
++  assert.equal(de.status, 409);
++  assert.equal(de.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  const x = await chamar('POST', '/consultas', nova({ inicio: '2033-02-01T10:00:00-03:00' }));
++  await chamar('POST', `/consultas/${x.corpo.id}/cancelamento`);
++  assert.equal((await chamar('POST', `/consultas/${x.corpo.id}/confirmacao`)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await chamar('POST', '/consultas/nada/confirmacao')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
++});
++
+ test('consulta e rota inexistentes', async () => {
+   assert.equal((await chamar('GET', '/consultas/nada')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+   const r = await chamar('GET', '/xyz');

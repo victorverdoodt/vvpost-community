@@ -1,0 +1,788 @@
+diff --git a/api/connectors/agenda.agenda.connector.vvpost.json b/api/connectors/agenda.agenda.connector.vvpost.json
+index e75f2d2..3075c29 100644
+--- a/api/connectors/agenda.agenda.connector.vvpost.json
++++ b/api/connectors/agenda.agenda.connector.vvpost.json
+@@ -47,7 +47,28 @@
+               "profissionais": {
+                 "type": "array",
+                 "items": {
+-                  "$ref": "schema:Profissional"
++                  "$ref": "#/$defs/Profissional"
++                }
++              }
++            },
++            "$defs": {
++              "Profissional": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "nome",
++                  "especialidade"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "nome": {
++                    "type": "string"
++                  },
++                  "especialidade": {
++                    "type": "string"
++                  }
+                 }
+               }
+             }
+@@ -141,7 +162,65 @@
+               "consultas": {
+                 "type": "array",
+                 "items": {
+-                  "$ref": "schema:Consulta"
++                  "$ref": "#/$defs/Consulta"
++                }
++              }
++            },
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "paciente",
++                  "inicio",
++                  "duracaoMin",
++                  "status"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "$ref": "#/$defs/Paciente"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMin": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  }
++                }
++              },
++              "Paciente": {
++                "type": "object",
++                "required": [
++                  "nome",
++                  "telefone"
++                ],
++                "properties": {
++                  "nome": {
++                    "type": "string"
++                  },
++                  "telefone": {
++                    "type": "string",
++                    "pattern": "^[0-9]{10,11}$",
++                    "description": "Só dígitos, 10 ou 11"
++                  }
+                 }
+               }
+             }
+@@ -161,7 +240,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+@@ -346,7 +450,65 @@
+             "status": "agendada"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "paciente",
++                  "inicio",
++                  "duracaoMin",
++                  "status"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "$ref": "#/$defs/Paciente"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMin": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  }
++                }
++              },
++              "Paciente": {
++                "type": "object",
++                "required": [
++                  "nome",
++                  "telefone"
++                ],
++                "properties": {
++                  "nome": {
++                    "type": "string"
++                  },
++                  "telefone": {
++                    "type": "string",
++                    "pattern": "^[0-9]{10,11}$",
++                    "description": "Só dígitos, 10 ou 11"
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -363,7 +525,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -380,7 +567,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -397,7 +609,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -414,7 +651,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ]
+@@ -451,7 +713,65 @@
+             "motivoCancelamento": "string"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "paciente",
++                  "inicio",
++                  "duracaoMin",
++                  "status"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "$ref": "#/$defs/Paciente"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMin": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  }
++                }
++              },
++              "Paciente": {
++                "type": "object",
++                "required": [
++                  "nome",
++                  "telefone"
++                ],
++                "properties": {
++                  "nome": {
++                    "type": "string"
++                  },
++                  "telefone": {
++                    "type": "string",
++                    "pattern": "^[0-9]{10,11}$",
++                    "description": "Só dígitos, 10 ou 11"
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -468,7 +788,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+@@ -500,7 +845,7 @@
+       "id": "cancelarConsulta",
+       "name": "Cancela uma consulta",
+       "method": "POST",
+-      "path": "/consultas/{id}/cancelamento",
++      "path": "/consultas/{id}/cancelar",
+       "bodySchema": {
+         "type": "object",
+         "properties": {
+@@ -513,7 +858,7 @@
+         "motivo": "Imprevisto"
+       },
+       "source": {
+-        "operation": "POST /consultas/{id}/cancelamento",
++        "operation": "POST /consultas/{id}/cancelar",
+         "hash": "f3582c15daebb48e",
+         "operationId": "cancelarConsulta",
+         "tag": "agenda"
+@@ -539,7 +884,65 @@
+             "motivoCancelamento": "string"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "paciente",
++                  "inicio",
++                  "duracaoMin",
++                  "status"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "$ref": "#/$defs/Paciente"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMin": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  }
++                }
++              },
++              "Paciente": {
++                "type": "object",
++                "required": [
++                  "nome",
++                  "telefone"
++                ],
++                "properties": {
++                  "nome": {
++                    "type": "string"
++                  },
++                  "telefone": {
++                    "type": "string",
++                    "pattern": "^[0-9]{10,11}$",
++                    "description": "Só dígitos, 10 ou 11"
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -556,7 +959,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -573,7 +1001,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+@@ -626,7 +1079,65 @@
+             "status": "confirmada"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "paciente",
++                  "inicio",
++                  "duracaoMin",
++                  "status"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "$ref": "#/$defs/Paciente"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMin": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  }
++                }
++              },
++              "Paciente": {
++                "type": "object",
++                "required": [
++                  "nome",
++                  "telefone"
++                ],
++                "properties": {
++                  "nome": {
++                    "type": "string"
++                  },
++                  "telefone": {
++                    "type": "string",
++                    "pattern": "^[0-9]{10,11}$",
++                    "description": "Só dígitos, 10 ou 11"
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -643,7 +1154,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -660,7 +1196,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+diff --git a/openapi.json b/openapi.json
+index 02f71f3..ac6e1ce 100644
+--- a/openapi.json
++++ b/openapi.json
+@@ -51,7 +51,7 @@
+         }
+       }
+     },
+-    "/consultas/{id}/cancelamento": {
++    "/consultas/{id}/cancelar": {
+       "post": {
+         "tags": ["agenda"], "operationId": "cancelarConsulta", "summary": "Cancela uma consulta",
+         "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+diff --git a/src/app.js b/src/app.js
+index 9cf8ea8..a4bbf82 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -142,7 +142,7 @@ export function criarApp() {
+       if (metodo === 'GET') return [200, { consultas: listar(url.searchParams) }];
+     }
+     if ((m = caminho.match(/^\/consultas\/([^/]+)$/)) && metodo === 'GET') return [200, buscar(decodeURIComponent(m[1]))];
+-    if ((m = caminho.match(/^\/consultas\/([^/]+)\/cancelamento$/)) && metodo === 'POST') {
++    if ((m = caminho.match(/^\/consultas\/([^/]+)\/cancelar$/)) && metodo === 'POST') {
+       return [200, cancelar(decodeURIComponent(m[1]), await lerCorpo(req))];
+     }
+     if ((m = caminho.match(/^\/consultas\/([^/]+)\/confirmacao$/)) && metodo === 'POST') {
+diff --git a/test/app.test.js b/test/app.test.js
+index 8f83fce..203aaa1 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -87,11 +87,11 @@ test('conflito de horário e cancelamento libera o horário', async () => {
+   assert.equal(b.corpo.erro.codigo, 'HORARIO_OCUPADO');
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-05-10T10:00:00-03:00' }))).status, 201);
+   assert.equal((await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: primeira.inicio }))).status, 201);
+-  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, { motivo: 'Imprevisto' });
++  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelar`, { motivo: 'Imprevisto' });
+   assert.equal(c.status, 200);
+   assert.equal(c.corpo.status, 'cancelada');
+   assert.equal(c.corpo.motivoCancelamento, 'Imprevisto');
+-  const d = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, {});
++  const d = await chamar('POST', `/consultas/${a.corpo.id}/cancelar`, {});
+   assert.equal(d.status, 409);
+   assert.equal(d.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-05-10T09:30:00-03:00' }))).status, 201);
+@@ -106,14 +106,14 @@ test('confirma consulta agendada; outros status dão 409', async () => {
+   assert.equal(again.status, 409);
+   assert.equal(again.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   const b = await chamar('POST', '/consultas', nova({ inicio: '2026-06-11T09:00:00-03:00' }));
+-  await chamar('POST', `/consultas/${b.corpo.id}/cancelamento`);
++  await chamar('POST', `/consultas/${b.corpo.id}/cancelar`);
+   assert.equal((await chamar('POST', `/consultas/${b.corpo.id}/confirmacao`)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   assert.equal((await chamar('POST', '/consultas/nope/confirmacao')).status, 404);
+ });
+ 
+ test('não encontrada e rota inexistente', async () => {
+   assert.equal((await chamar('GET', '/consultas/nope')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+-  assert.equal((await chamar('POST', '/consultas/nope/cancelamento')).status, 404);
++  assert.equal((await chamar('POST', '/consultas/nope/cancelar')).status, 404);
+   const r = await chamar('GET', '/xyz');
+   assert.equal(r.status, 404);
+   assert.equal(r.corpo.erro.codigo, 'ROTA_INEXISTENTE');

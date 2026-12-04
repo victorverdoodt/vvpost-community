@@ -1,0 +1,75 @@
+diff --git a/README.md b/README.md
+index 5851196..3681652 100644
+--- a/README.md
++++ b/README.md
+@@ -43,6 +43,13 @@ informado).
+ 
+ Erros: `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA`.
+ 
++### `POST /consultas/{id}/confirmacao`
++
++Sem corpo. `200` → a consulta com `status: "confirmada"`. Só uma consulta `agendada` pode ser confirmada.
++
++Erros: `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_NAO_CONFIRMAVEL` (a consulta já está confirmada ou cancelada).
++Uma consulta confirmada ainda pode ser cancelada e continua ocupando o horário do profissional.
++
+ ### Outras rotas
+ 
+ Qualquer rota inexistente responde `404 ROTA_INEXISTENTE`.
+diff --git a/src/app.js b/src/app.js
+index bc4d6eb..a1276e2 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -129,6 +129,15 @@ export function criarApp() {
+     return { status: 200, corpo: consulta };
+   }
+ 
++  function confirmar(id) {
++    const consulta = buscar(id);
++    if (consulta.status !== 'agendada') {
++      throw new ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', 'Só uma consulta agendada pode ser confirmada.');
++    }
++    consulta.status = 'confirmada';
++    return { status: 200, corpo: consulta };
++  }
++
+   function rotear(metodo, url, texto) {
+     const partes = url.pathname.split('/').filter(Boolean);
+     if (partes[0] === 'profissionais' && partes.length === 1 && metodo === 'GET') {
+@@ -141,6 +150,7 @@ export function criarApp() {
+       if (partes.length === 3 && partes[2] === 'cancelamento' && metodo === 'POST') {
+         return cancelar(partes[1], lerJson(texto));
+       }
++      if (partes.length === 3 && partes[2] === 'confirmacao' && metodo === 'POST') return confirmar(partes[1]);
+     }
+     throw new ErroApi(404, 'ROTA_INEXISTENTE', 'Rota inexistente.');
+   }
+diff --git a/test/app.test.js b/test/app.test.js
+index bf8fe0d..6aacdcf 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -105,6 +105,24 @@ test('filtros, busca e cancelamento', async () => {
+   fechar();
+ });
+ 
++test('confirmação', async () => {
++  const { req, fechar } = await iniciar();
++  const a = await req('POST', '/consultas', nova());
++  const ok = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(ok.status, 200);
++  assert.equal(ok.corpo.status, 'confirmada');
++  const repetida = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(repetida.status, 409);
++  assert.equal(repetida.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  const b = await req('POST', '/consultas', nova({ inicio: '2026-12-10T12:00:00-03:00' }));
++  await req('POST', `/consultas/${b.corpo.id}/cancelamento`);
++  const c = await req('POST', `/consultas/${b.corpo.id}/confirmacao`);
++  assert.equal(c.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await req('POST', '/consultas/x/confirmacao')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
++  assert.equal((await req('POST', `/consultas/${a.corpo.id}/cancelamento`)).corpo.status, 'cancelada');
++  fechar();
++});
++
+ test('rota inexistente', async () => {
+   const { req, fechar } = await iniciar();
+   const r = await req('GET', '/nada');

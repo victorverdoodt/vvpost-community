@@ -1,0 +1,10 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
+  "id": "agenda",
+  "name": "Agenda",
+  "version": "0.1.0",
+  "description": "API da Agenda de consultas da clínica",
+  "config": {
+    "baseUrl": "{{AGENDA_URL}}"
+  }
+}

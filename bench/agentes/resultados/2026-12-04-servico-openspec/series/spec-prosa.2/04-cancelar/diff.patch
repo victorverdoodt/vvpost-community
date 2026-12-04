@@ -1,0 +1,188 @@
+diff --git a/specs/001-agenda-consultas/plan.md b/specs/001-agenda-consultas/plan.md
+index ad7abe9..f416112 100644
+--- a/specs/001-agenda-consultas/plan.md
++++ b/specs/001-agenda-consultas/plan.md
+@@ -23,5 +23,5 @@ API HTTP em Node puro, com dados em memória, roteada à mão.
+ - `POST /consultas` → `201` consulta; `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO`, `409 HORARIO_OCUPADO`
+ - `GET /consultas?profissionalId=&data=AAAA-MM-DD` → `200 { consultas }`; `400 DADOS_INVALIDOS`
+ - `GET /consultas/{id}` → `200` consulta; `404 CONSULTA_NAO_ENCONTRADA`
+-- `POST /consultas/{id}/cancelamento` `{ motivo? }` → `200` consulta; `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA`
++- `POST /consultas/{id}/cancelar` `{ motivo? }` → `200` consulta; `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA`
+ - Erros: `{ erro: { codigo, mensagem } }`; qualquer outra rota/método: `404 ROTA_INEXISTENTE`.
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+index 19ef0e2..732f995 100644
+--- a/specs/001-agenda-consultas/spec.md
++++ b/specs/001-agenda-consultas/spec.md
+@@ -40,7 +40,7 @@ A recepção escolhe um profissional da clínica e agenda uma consulta para um p
+ 
+ **Cenários de aceite**:
+ 
+-1. **Dado** uma consulta agendada, **quando** `POST /consultas/{id}/cancelamento` com `{ motivo }`, **então** a consulta volta com `status: "cancelada"` e `motivoCancelamento`.
++1. **Dado** uma consulta agendada, **quando** `POST /consultas/{id}/cancelar` com `{ motivo }`, **então** a consulta volta com `status: "cancelada"` e `motivoCancelamento`.
+ 2. **Dado** uma consulta cancelada, **quando** se cancela de novo, **então** `409 CONSULTA_JA_CANCELADA`.
+ 3. **Dado** uma consulta cancelada, **quando** se agenda no mesmo horário, **então** é aceito.
+ 4. **Dado** um id inexistente, **quando** se cancela, **então** `404 CONSULTA_NAO_ENCONTRADA`.
+@@ -59,7 +59,7 @@ A recepção escolhe um profissional da clínica e agenda uma consulta para um p
+ - **FR-003**: O sistema DEVE recusar com `409 HORARIO_OCUPADO` a consulta que sobrepõe outra não cancelada do mesmo profissional; consultas apenas encostadas não se sobrepõem.
+ - **FR-004**: O sistema DEVE listar consultas em `GET /consultas`, com os filtros opcionais `profissionalId` e `data`.
+ - **FR-005**: O sistema DEVE devolver uma consulta em `GET /consultas/{id}` ou `404 CONSULTA_NAO_ENCONTRADA`.
+-- **FR-006**: O sistema DEVE cancelar em `POST /consultas/{id}/cancelamento` (`motivo` opcional), e responder `409 CONSULTA_JA_CANCELADA` se já cancelada.
++- **FR-006**: O sistema DEVE cancelar em `POST /consultas/{id}/cancelar` (`motivo` opcional), e responder `409 CONSULTA_JA_CANCELADA` se já cancelada.
+ - **FR-008**: O sistema DEVE permitir confirmar consultas em `POST /consultas/{id}/confirmacao` (ver spec 003); o cancelamento vale para consulta `agendada` ou `confirmada`, e a `confirmada` ainda ocupa o horário.
+ - **FR-007**: Todo erro DEVE ter o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
+ 
+diff --git a/specs/005-renomear-cancelamento/plan.md b/specs/005-renomear-cancelamento/plan.md
+new file mode 100644
+index 0000000..4c886c1
+--- /dev/null
++++ b/specs/005-renomear-cancelamento/plan.md
+@@ -0,0 +1,23 @@
++# Plano de implementação: Renomear a rota de cancelamento
++
++**Spec**: `specs/005-renomear-cancelamento/spec.md`
++
++## Resumo
++
++Troca o caminho da rota de cancelamento de `/cancelamento` para `/cancelar`, sem mudar o comportamento.
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test` | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/app.js`: padrão da rota em `rotear`.
++- `test/api.test.js`: testes usam o novo caminho; o antigo vira `ROTA_INEXISTENTE`.
++- `specs/001-agenda-consultas/`: atualizada com o novo caminho.
++
++## Contrato
++
++- `POST /consultas/{id}/cancelar` `{ motivo? }` → `200` consulta; `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA` (igual ao antigo `/cancelamento`).
++- `POST /consultas/{id}/cancelamento` → `404 ROTA_INEXISTENTE`.
+diff --git a/specs/005-renomear-cancelamento/spec.md b/specs/005-renomear-cancelamento/spec.md
+new file mode 100644
+index 0000000..e27733a
+--- /dev/null
++++ b/specs/005-renomear-cancelamento/spec.md
+@@ -0,0 +1,38 @@
++# Especificação: Renomear a rota de cancelamento
++
++**Pasta**: `specs/005-renomear-cancelamento` | **Criada em**: 2026-12-04 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Cancelar em `/cancelar` (Prioridade: P1)
++
++A rota de cancelamento passa a ter o nome de verbo `cancelar`, como a ação que executa. Corpo, respostas e regras não mudam.
++
++**Por que esta prioridade**: padroniza o nome da rota; o caminho antigo é removido.
++
++**Teste independente**: cancelar por `/cancelar` e confirmar que `/cancelamento` responde `404`.
++
++**Cenários de aceite**:
++
++1. **Dado** uma consulta `agendada` ou `confirmada`, **quando** `POST /consultas/{id}/cancelar` com `{ motivo }`, **então** `200` com a consulta `cancelada` e `motivoCancelamento`, como antes.
++2. **Dado** uma consulta já cancelada, **quando** se cancela, **então** `409 CONSULTA_JA_CANCELADA`; id inexistente dá `404 CONSULTA_NAO_ENCONTRADA`.
++3. **Quando** `POST /consultas/{id}/cancelamento`, **então** `404 ROTA_INEXISTENTE`.
++
++### Casos de borda
++
++- O campo `motivoCancelamento` da consulta não muda de nome.
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: O sistema DEVE cancelar em `POST /consultas/{id}/cancelar`, com o mesmo corpo e as mesmas respostas de antes.
++- **FR-002**: O sistema NÃO DEVE mais atender `/consultas/{id}/cancelamento`.
++
++### Entidades principais
++
++- **Consulta**: inalterada.
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: Todos os cenários de aceite acima são cobertos por testes que passam em `npm test`.
+diff --git a/specs/005-renomear-cancelamento/tasks.md b/specs/005-renomear-cancelamento/tasks.md
+new file mode 100644
+index 0000000..e410a35
+--- /dev/null
++++ b/specs/005-renomear-cancelamento/tasks.md
+@@ -0,0 +1,17 @@
++# Tarefas: Renomear a rota de cancelamento
++
++**Entrada**: `spec.md` e `plan.md` de `specs/005-renomear-cancelamento/`
++
++## Formato: `[ID] [P?] Descrição`
++
++- **[P]**: pode rodar em paralelo (arquivos diferentes)
++
++## Fase 1: História 1 (P1)
++
++- [x] T001 [P] Atualizar os testes para `/cancelar` e checar que `/cancelamento` dá `404` em `test/api.test.js`
++- [x] T002 Trocar o caminho da rota em `src/app.js`
++- [x] T003 Atualizar `specs/001-agenda-consultas/` com o novo caminho
++
++## Fase final: Acabamento
++
++- [x] T004 Conferir os cenários de aceite da spec
+diff --git a/src/app.js b/src/app.js
+index ab93979..8856b7a 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -154,7 +154,7 @@ export function criarServidor() {
+     if (caminho === '/consultas' && method === 'POST') return [201, agendar(await lerCorpo(req))];
+     if (caminho === '/consultas' && method === 'GET') return [200, { consultas: listar(url.searchParams) }];
+     if ((m = caminho.match(/^\/consultas\/([^/]+)$/)) && method === 'GET') return [200, buscar(decodeURIComponent(m[1]))];
+-    if ((m = caminho.match(/^\/consultas\/([^/]+)\/cancelamento$/)) && method === 'POST') {
++    if ((m = caminho.match(/^\/consultas\/([^/]+)\/cancelar$/)) && method === 'POST') {
+       return [200, await cancelar(decodeURIComponent(m[1]), req)];
+     }
+     if ((m = caminho.match(/^\/consultas\/([^/]+)\/confirmacao$/)) && method === 'POST') {
+diff --git a/test/api.test.js b/test/api.test.js
+index 0fd0981..363b9df 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -132,7 +132,7 @@ test('busca por id', async () => {
+ 
+ test('cancela, recusa novo cancelamento e libera o horário', async () => {
+   const { corpo: c } = await req('POST', '/consultas', nova());
+-  const url = '/consultas/' + c.id + '/cancelamento';
++  const url = '/consultas/' + c.id + '/cancelar';
+   const r = await req('POST', url, { motivo: 'paciente desistiu' });
+   assert.equal(r.status, 200);
+   assert.equal(r.corpo.status, 'cancelada');
+@@ -146,12 +146,12 @@ test('cancela, recusa novo cancelamento e libera o horário', async () => {
+ 
+ test('cancela sem corpo e valida o motivo', async () => {
+   const { corpo: c } = await req('POST', '/consultas', nova());
+-  const url = '/consultas/' + c.id + '/cancelamento';
++  const url = '/consultas/' + c.id + '/cancelar';
+   assert.equal((await req('POST', url, { motivo: 5 })).status, 400);
+   const r = await req('POST', url);
+   assert.equal(r.status, 200);
+   assert.equal(r.corpo.motivoCancelamento, undefined);
+-  assert.equal((await req('POST', '/consultas/x/cancelamento', {})).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
++  assert.equal((await req('POST', '/consultas/x/cancelar', {})).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+ });
+ 
+ test('confirma consulta agendada e recusa os outros estados', async () => {
+@@ -165,7 +165,7 @@ test('confirma consulta agendada e recusa os outros estados', async () => {
+   assert.equal(deNovo.status, 409);
+   assert.equal(deNovo.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   assert.equal((await req('POST', '/consultas', nova())).corpo.erro.codigo, 'HORARIO_OCUPADO');
+-  const canc = await req('POST', '/consultas/' + c.id + '/cancelamento');
++  const canc = await req('POST', '/consultas/' + c.id + '/cancelar');
+   assert.equal(canc.status, 200);
+   assert.equal(canc.corpo.status, 'cancelada');
+   assert.equal((await req('POST', url)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+@@ -203,7 +203,7 @@ test('só agenda dentro do expediente de 08:00 às 18:00 (Brasília)', async ()
+ });
+ 
+ test('rota inexistente', async () => {
+-  for (const [m, p] of [['GET', '/nada'], ['DELETE', '/consultas'], ['GET', '/consultas/a/cancelamento']]) {
++  for (const [m, p] of [['GET', '/nada'], ['DELETE', '/consultas'], ['GET', '/consultas/a/cancelar'], ['POST', '/consultas/a/cancelamento']]) {
+     const r = await req(m, p);
+     assert.equal(r.status, 404, m + ' ' + p);
+     assert.equal(r.corpo.erro.codigo, 'ROTA_INEXISTENTE');

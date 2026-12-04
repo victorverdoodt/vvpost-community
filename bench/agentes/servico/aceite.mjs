@@ -2,15 +2,18 @@
 // descrição (fase `inicial`) ou a descrição com as cinco mudanças (fase `final`) pedem. Imprime
 // { passou, total, falhou } em JSON.
 //   node bench/agentes/servico/aceite.mjs <repo> inicial|final
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createServer } from 'node:net'
 
 const [repo, fase] = process.argv.slice(2)
 const livre = () => new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)) }) })
 const porta = await livre()
 const base = `http://127.0.0.1:${porta}`
-const app = spawn('npm', ['start', '--silent'], { cwd: repo, env: { ...process.env, PORT: String(porta) }, stdio: 'ignore', detached: true })
-const fim = (r) => { try { process.kill(-app.pid, 'SIGTERM') } catch {} ; console.log(JSON.stringify(r)); process.exit(0) }
+const win = process.platform === 'win32'
+const app = spawn('npm', ['start', '--silent'], { cwd: repo, env: { ...process.env, PORT: String(porta) }, stdio: 'ignore', detached: !win, shell: win })
+// No Windows não há grupo de processos: o taskkill /T derruba o npm e o node que ele subiu.
+const parar = () => (win ? spawnSync('taskkill', ['/pid', String(app.pid), '/T', '/F'], { stdio: 'ignore' }) : process.kill(-app.pid, 'SIGTERM'))
+const fim = (r) => { try { parar() } catch {} ; console.log(JSON.stringify(r)); process.exit(0) }
 for (let i = 0; ; i++) {
   try { await fetch(`${base}/profissionais`); break } catch { if (i > 60) fim({ passou: 0, total: 1, falhou: ['a API não subiu com npm start'] }) }
   await new Promise((ok) => setTimeout(ok, 250))

@@ -1,0 +1,88 @@
+diff --git a/api/connectors/agenda-api.agenda.connector.vvpost.json b/api/connectors/agenda-api.agenda.connector.vvpost.json
+index 5de0527..75b57e5 100644
+--- a/api/connectors/agenda-api.agenda.connector.vvpost.json
++++ b/api/connectors/agenda-api.agenda.connector.vvpost.json
+@@ -753,7 +753,7 @@
+       "id": "cancelarConsulta",
+       "name": "Cancela uma consulta",
+       "method": "POST",
+-      "path": "/consultas/{id}/cancelamento",
++      "path": "/consultas/{id}/cancelar",
+       "bodySchema": {
+         "type": "object",
+         "properties": {
+@@ -766,7 +766,7 @@
+         "motivo": "Paciente viajou"
+       },
+       "source": {
+-        "operation": "POST /consultas/{id}/cancelamento",
++        "operation": "POST /consultas/{id}/cancelar",
+         "hash": "5af6768f7266e003",
+         "operationId": "cancelarConsulta",
+         "tag": "agenda"
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index fec6283..9fca42f 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -19,7 +19,7 @@ A API da Agenda de consultas da clínica. Os dados ficam em memória: reiniciar
+ 
+ ## Endpoints
+ 
+-Rotas: `GET /profissionais`, `POST /consultas`, `GET /consultas`, `GET /consultas/{id}`, `POST /consultas/{id}/confirmacao` e `POST /consultas/{id}/cancelamento`.
++Rotas: `GET /profissionais`, `POST /consultas`, `GET /consultas`, `GET /consultas/{id}`, `POST /consultas/{id}/confirmacao` e `POST /consultas/{id}/cancelar`.
+ 
+ {{> endpoint agenda-api.agenda/listarProfissionais}}
+ 
+diff --git a/src/app.js b/src/app.js
+index 1131532..e4971f6 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -113,7 +113,7 @@ export function createApp() {
+       return [200, consulta];
+     }],
+ 
+-    ['POST', /^\/consultas\/([^/]+)\/cancelamento$/, ([id], _q, corpo) => {
++    ['POST', /^\/consultas\/([^/]+)\/cancelar$/, ([id], _q, corpo) => {
+       const consulta = buscar(id);
+       if (corpo !== undefined && (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo))) {
+         throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+diff --git a/test/api.test.js b/test/api.test.js
+index ffb296f..e5467a8 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -74,7 +74,7 @@ test('conflito de horário, com cancelamento liberando o horário', async () =>
+   const encosta = nova({ profissionalId: 'p-2', inicio: '2030-03-01T14:00:00Z' });
+   assert.equal((await chamar('POST', '/consultas', encosta)).status, 201);
+   assert.equal((await chamar('POST', '/consultas', { ...sobrepoe, profissionalId: 'p-1' })).status, 201);
+-  await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, {});
++  await chamar('POST', `/consultas/${a.corpo.id}/cancelar`, {});
+   assert.equal((await chamar('POST', '/consultas', sobrepoe)).status, 201);
+ });
+ 
+@@ -101,14 +101,14 @@ test('rejeita consulta fora do expediente (08:00-18:00 em Brasília)', async ()
+ 
+ test('cancelamento', async () => {
+   const c = await chamar('POST', '/consultas', nova({ inicio: '2032-01-01T10:00:00-03:00' }));
+-  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`, { motivo: 'viagem' });
++  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelar`, { motivo: 'viagem' });
+   assert.equal(r.status, 200);
+   assert.equal(r.corpo.status, 'cancelada');
+   assert.equal(r.corpo.motivoCancelamento, 'viagem');
+-  const de = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`);
++  const de = await chamar('POST', `/consultas/${c.corpo.id}/cancelar`);
+   assert.equal(de.status, 409);
+   assert.equal(de.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+-  const nf = await chamar('POST', '/consultas/nada/cancelamento');
++  const nf = await chamar('POST', '/consultas/nada/cancelar');
+   assert.equal(nf.corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+ });
+ 
+@@ -121,7 +121,7 @@ test('confirmação', async () => {
+   assert.equal(de.status, 409);
+   assert.equal(de.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   const x = await chamar('POST', '/consultas', nova({ inicio: '2033-02-01T10:00:00-03:00' }));
+-  await chamar('POST', `/consultas/${x.corpo.id}/cancelamento`);
++  await chamar('POST', `/consultas/${x.corpo.id}/cancelar`);
+   assert.equal((await chamar('POST', `/consultas/${x.corpo.id}/confirmacao`)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   assert.equal((await chamar('POST', '/consultas/nada/confirmacao')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+ });

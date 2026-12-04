@@ -1,0 +1,221 @@
+diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
+index df8152c..f6fc9f0 100644
+--- a/api/.vvpost/docs-base
++++ b/api/.vvpost/docs-base
+@@ -1 +1 @@
+-2e3ec61a2ea92de4baae7b83cf26a0a088370e26
++d03873e203a9685a4ee929203514dabe9943a99e
+diff --git a/api/connectors/agenda.agenda.connector.vvpost.json b/api/connectors/agenda.agenda.connector.vvpost.json
+index 0a74a29..54144e7 100644
+--- a/api/connectors/agenda.agenda.connector.vvpost.json
++++ b/api/connectors/agenda.agenda.connector.vvpost.json
+@@ -583,6 +583,93 @@
+           ]
+         }
+       ]
++    },
++    {
++      "id": "confirmarConsulta",
++      "name": "Confirma uma consulta agendada",
++      "method": "POST",
++      "path": "/consultas/{id}/confirmacao",
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 confirmada",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "id": "string",
++            "profissionalId": "string",
++            "paciente": {
++              "nome": "string",
++              "telefone": "11987654321"
++            },
++            "inicio": "string",
++            "duracaoMin": 0,
++            "status": "confirmada"
++          },
++          "schema": {
++            "$ref": "schema:Consulta"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 CONSULTA_NAO_ENCONTRADA",
++          "status": 404,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_ENCONTRADA",
++              "mensagem": "Consulta não encontrada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-409",
++          "name": "409 CONSULTA_NAO_CONFIRMAVEL",
++          "status": 409,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_CONFIRMAVEL",
++              "mensagem": "Só uma consulta agendada pode ser confirmada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "nao-encontrada",
++          "name": "Confirmar consulta inexistente",
++          "overrides": {
++            "pathParams": {
++              "id": "inexistente"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "CONSULTA_NAO_ENCONTRADA"
++            }
++          ]
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index d19226e..c297c95 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -10,6 +10,7 @@ A API da Agenda de consultas da clínica. A documentação é o projeto do VVPos
+ - `paciente` é `{ nome, telefone }`, obrigatório na entrada de `POST /consultas` e devolvido na consulta. `telefone` é só dígitos, com 10 ou 11 dígitos. O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`).
+ - `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30).
+ - `409 HORARIO_OCUPADO` quando o horário sobrepõe outra consulta não cancelada do mesmo profissional; cancelar libera o horário.
++- `status` da consulta: `agendada` → `confirmada` (por `POST /consultas/{id}/confirmacao`) ou `cancelada`. Só uma consulta `agendada` pode ser confirmada; nos outros casos, `409 CONSULTA_NAO_CONFIRMAVEL`. Uma consulta confirmada ainda pode ser cancelada.
+ - O filtro `data` de `GET /consultas` usa o dia do início no horário de Brasília (UTC-3).
+ - Todo erro tem o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
+ 
+@@ -24,3 +25,5 @@ A API da Agenda de consultas da clínica. A documentação é o projeto do VVPos
+ {{> endpoint agenda.agenda/buscarConsulta}}
+ 
+ {{> endpoint agenda.agenda/cancelarConsulta}}
++
++{{> endpoint agenda.agenda/confirmarConsulta}}
+diff --git a/api/schemas/Consulta.schema.json b/api/schemas/Consulta.schema.json
+index 3c08aff..1af010b 100644
+--- a/api/schemas/Consulta.schema.json
++++ b/api/schemas/Consulta.schema.json
+@@ -28,6 +28,7 @@
+       "type": "string",
+       "enum": [
+         "agendada",
++        "confirmada",
+         "cancelada"
+       ]
+     },
+diff --git a/openapi.json b/openapi.json
+index b8ac875..b57a7ee 100644
+--- a/openapi.json
++++ b/openapi.json
+@@ -61,6 +61,17 @@
+           "409": { "description": "CONSULTA_JA_CANCELADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_JA_CANCELADA", "mensagem": "A consulta já está cancelada." } } } } }
+         }
+       }
++    },
++    "/consultas/{id}/confirmacao": {
++      "post": {
++        "tags": ["agenda"], "operationId": "confirmarConsulta", "summary": "Confirma uma consulta agendada",
++        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
++        "responses": {
++          "200": { "description": "confirmada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" } } } },
++          "404": { "description": "CONSULTA_NAO_ENCONTRADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_ENCONTRADA", "mensagem": "Consulta não encontrada." } } } } },
++          "409": { "description": "CONSULTA_NAO_CONFIRMAVEL", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_CONFIRMAVEL", "mensagem": "Só uma consulta agendada pode ser confirmada." } } } } }
++        }
++      }
+     }
+   },
+   "components": { "schemas": {
+@@ -68,7 +79,7 @@
+     "Paciente": { "type": "object", "required": ["nome", "telefone"], "properties": { "nome": { "type": "string" }, "telefone": { "type": "string", "pattern": "^[0-9]{10,11}$", "description": "Só dígitos, 10 ou 11" } } },
+     "Consulta": { "type": "object", "required": ["id", "profissionalId", "paciente", "inicio", "duracaoMin", "status"], "properties": {
+       "id": { "type": "string" }, "profissionalId": { "type": "string" }, "paciente": { "$ref": "#/components/schemas/Paciente" }, "inicio": { "type": "string" },
+-      "duracaoMin": { "type": "integer" }, "status": { "type": "string", "enum": ["agendada", "cancelada"] }, "motivoCancelamento": { "type": "string" } } },
++      "duracaoMin": { "type": "integer" }, "status": { "type": "string", "enum": ["agendada", "confirmada", "cancelada"] }, "motivoCancelamento": { "type": "string" } } },
+     "Erro": { "type": "object", "required": ["erro"], "properties": { "erro": { "type": "object", "required": ["codigo", "mensagem"], "properties": { "codigo": { "type": "string" }, "mensagem": { "type": "string" } } } } }
+   } }
+ }
+diff --git a/src/app.js b/src/app.js
+index c3a2a61..572e5f1 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -93,6 +93,15 @@ export function criarApp() {
+     return consulta;
+   }
+ 
++  function confirmar(id) {
++    const consulta = buscar(id);
++    if (consulta.status !== 'agendada') {
++      throw new ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', 'Só uma consulta agendada pode ser confirmada.');
++    }
++    consulta.status = 'confirmada';
++    return consulta;
++  }
++
+   function listar(params) {
+     const profissionalId = params.get('profissionalId');
+     const data = params.get('data');
+@@ -129,6 +138,9 @@ export function criarApp() {
+     if ((m = caminho.match(/^\/consultas\/([^/]+)\/cancelamento$/)) && metodo === 'POST') {
+       return [200, cancelar(decodeURIComponent(m[1]), await lerCorpo(req))];
+     }
++    if ((m = caminho.match(/^\/consultas\/([^/]+)\/confirmacao$/)) && metodo === 'POST') {
++      return [200, confirmar(decodeURIComponent(m[1]))];
++    }
+     throw new ErroApi(404, 'ROTA_INEXISTENTE', 'Rota inexistente.');
+   }
+ 
+diff --git a/test/app.test.js b/test/app.test.js
+index f36ddc1..66ba71f 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -81,6 +81,20 @@ test('conflito de horário e cancelamento libera o horário', async () => {
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-05-10T09:30:00-03:00' }))).status, 201);
+ });
+ 
++test('confirma consulta agendada; outros status dão 409', async () => {
++  const a = await chamar('POST', '/consultas', nova({ inicio: '2026-06-10T09:00:00-03:00' }));
++  const r = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'confirmada');
++  const again = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(again.status, 409);
++  assert.equal(again.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  const b = await chamar('POST', '/consultas', nova({ inicio: '2026-06-11T09:00:00-03:00' }));
++  await chamar('POST', `/consultas/${b.corpo.id}/cancelamento`);
++  assert.equal((await chamar('POST', `/consultas/${b.corpo.id}/confirmacao`)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await chamar('POST', '/consultas/nope/confirmacao')).status, 404);
++});
++
+ test('não encontrada e rota inexistente', async () => {
+   assert.equal((await chamar('GET', '/consultas/nope')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+   assert.equal((await chamar('POST', '/consultas/nope/cancelamento')).status, 404);

@@ -1,0 +1,601 @@
+diff --git a/package.json b/package.json
+index 38addb4..fdb8e29 100644
+--- a/package.json
++++ b/package.json
+@@ -3,5 +3,12 @@
+   "version": "0.1.0",
+   "private": true,
+   "type": "module",
+-  "description": "API da Agenda de consultas da clínica"
++  "description": "API da Agenda de consultas da clínica",
++  "engines": {
++    "node": ">=22"
++  },
++  "scripts": {
++    "start": "node src/index.js",
++    "test": "node --test"
++  }
+ }
+diff --git a/specs/001-agenda-consultas/plan.md b/specs/001-agenda-consultas/plan.md
+new file mode 100644
+index 0000000..c10d955
+--- /dev/null
++++ b/specs/001-agenda-consultas/plan.md
+@@ -0,0 +1,30 @@
++# Plano de implementação: Agenda de consultas
++
++**Spec**: `specs/001-agenda-consultas/spec.md`
++
++## Resumo
++
++API HTTP JSON sobre o módulo `node:http`, com os dados em memória. A regra de agenda fica separada do HTTP.
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 (ESM) | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test`, subindo o servidor numa porta efêmera | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/agenda.js`: profissionais, validação e regras (agendar, listar, buscar, cancelar); lança `ErroApi`.
++- `src/servidor.js`: `criarServidor()`, roteamento, leitura do corpo JSON e serialização de erros.
++- `src/index.js`: sobe o servidor em `PORT` (padrão 3000).
++- `test/agenda.test.js`: testes de aceite via HTTP.
++
++## Contrato
++
++- `GET /profissionais` → `200 { profissionais }`.
++- `POST /consultas` `{ profissionalId, pacienteNome, inicio, duracaoMin? }` → `201` consulta | `400
++  DADOS_INVALIDOS` | `404 PROFISSIONAL_NAO_ENCONTRADO` | `409 HORARIO_OCUPADO`.
++- `GET /consultas?profissionalId=&data=` → `200 { consultas }` | `400 DADOS_INVALIDOS`.
++- `GET /consultas/{id}` → `200` consulta | `404 CONSULTA_NAO_ENCONTRADA`.
++- `POST /consultas/{id}/cancelamento` `{ motivo? }` → `200` consulta | `400 DADOS_INVALIDOS` | `404
++  CONSULTA_NAO_ENCONTRADA` | `409 CONSULTA_JA_CANCELADA`.
++- Erros: `{ erro: { codigo, mensagem } }`; demais rotas `404 ROTA_INEXISTENTE`; falhas `500 ERRO_INTERNO`.
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+new file mode 100644
+index 0000000..17c7326
+--- /dev/null
++++ b/specs/001-agenda-consultas/spec.md
+@@ -0,0 +1,113 @@
++# Especificação: Agenda de consultas
++
++**Pasta**: `specs/001-agenda-consultas` | **Criada em**: 2026-12-04 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Consultar os profissionais (Prioridade: P1)
++
++A recepção vê quem atende na clínica para escolher com quem marcar.
++
++**Por que esta prioridade**: sem o `id` do profissional não há como agendar.
++
++**Teste independente**: `GET /profissionais`.
++
++**Cenários de aceite**:
++
++1. **Dado** a clínica com dois profissionais, **quando** pedir `GET /profissionais`, **então** recebe `200` e
++   `{ profissionais }` com `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
++
++### História 2: Agendar uma consulta (Prioridade: P1)
++
++A recepção marca uma consulta para um paciente com um profissional, em data, hora e duração.
++
++**Por que esta prioridade**: é a função central da agenda.
++
++**Teste independente**: `POST /consultas` com e sem conflito de horário.
++
++**Cenários de aceite**:
++
++1. **Dado** um profissional existente, **quando** enviar `profissionalId`, `pacienteNome` e `inicio` válidos,
++   **então** recebe `201` com a consulta, `status: "agendada"` e `duracaoMin` 30.
++2. **Dado** `duracaoMin` informada, **quando** agendar, **então** a consulta usa essa duração.
++3. **Dado** uma consulta agendada das 10:00 às 10:30, **quando** agendar outra do mesmo profissional que
++   sobreponha esse intervalo, **então** recebe `409 HORARIO_OCUPADO`.
++4. **Dado** a mesma consulta das 10:00 às 10:30, **quando** agendar outra às 10:30 do mesmo profissional, ou
++   às 10:00 de outro profissional, **então** recebe `201`.
++5. **Dado** uma consulta cancelada, **quando** agendar no mesmo horário, **então** recebe `201`.
++6. **Dado** `profissionalId` inexistente, **então** recebe `404 PROFISSIONAL_NAO_ENCONTRADO`.
++7. **Dado** dados inválidos, **então** recebe `400 DADOS_INVALIDOS`.
++
++### História 3: Listar e consultar consultas (Prioridade: P2)
++
++A recepção vê a agenda, por profissional e por dia, e abre uma consulta específica.
++
++**Por que esta prioridade**: dá visibilidade ao que foi agendado.
++
++**Teste independente**: `GET /consultas` com filtros e `GET /consultas/{id}`.
++
++**Cenários de aceite**:
++
++1. **Dado** consultas agendadas, **quando** pedir `GET /consultas`, **então** recebe `{ consultas }`, em ordem
++   de início.
++2. **Dado** o filtro `profissionalId`, **então** só vêm as consultas desse profissional.
++3. **Dado** o filtro `data=AAAA-MM-DD`, **então** só vêm as consultas cujo início cai nesse dia no horário de
++   Brasília (UTC-03:00).
++4. **Dado** `data` fora do formato ou que não é um dia do calendário, **então** recebe `400 DADOS_INVALIDOS`.
++5. **Dado** um `id` existente, **quando** pedir `GET /consultas/{id}`, **então** recebe a consulta; se não
++   existir, `404 CONSULTA_NAO_ENCONTRADA`.
++
++### História 4: Cancelar uma consulta (Prioridade: P2)
++
++A recepção cancela uma consulta, com motivo opcional, e o horário volta a ficar livre.
++
++**Por que esta prioridade**: pacientes desmarcam.
++
++**Teste independente**: `POST /consultas/{id}/cancelamento`.
++
++**Cenários de aceite**:
++
++1. **Dado** uma consulta agendada, **quando** cancelar com `{ motivo }`, **então** recebe `200` com
++   `status: "cancelada"` e `motivoCancelamento` igual ao motivo.
++2. **Dado** o cancelamento sem motivo (ou sem corpo), **então** `motivoCancelamento` é `null`.
++3. **Dado** uma consulta já cancelada, **então** recebe `409 CONSULTA_JA_CANCELADA`.
++4. **Dado** um `id` inexistente, **então** recebe `404 CONSULTA_NAO_ENCONTRADA`.
++5. **Dado** `motivo` que não é texto, **então** recebe `400 DADOS_INVALIDOS`.
++
++### Casos de borda
++
++- `inicio` sem fuso (`2026-12-10T10:00:00`), data inexistente (30 de fevereiro) ou texto qualquer: `400`.
++- `duracaoMin` que não é inteiro positivo, ou maior que 1440: `400`.
++- `pacienteNome` vazio ou só com espaços, ou corpo que não é um objeto JSON: `400`.
++- Horários comparados como instantes: `10:00-03:00` e `13:00Z` são o mesmo horário.
++- Rota inexistente, ou método não suportado numa rota: `404 ROTA_INEXISTENTE`.
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: O sistema DEVE listar os profissionais `p-1` e `p-2` em `GET /profissionais`.
++- **FR-002**: O sistema DEVE agendar consultas em `POST /consultas` e responder `201` com a consulta.
++- **FR-003**: O sistema DEVE usar 30 minutos quando `duracaoMin` não for informada.
++- **FR-004**: O sistema DEVE responder `400 DADOS_INVALIDOS` a dados inválidos e `404
++  PROFISSIONAL_NAO_ENCONTRADO` a profissional inexistente (nesta ordem de verificação).
++- **FR-005**: O sistema DEVE responder `409 HORARIO_OCUPADO` quando o intervalo sobrepõe o de outra consulta
++  não cancelada do mesmo profissional; intervalos que apenas se tocam não se sobrepõem.
++- **FR-006**: O sistema DEVE listar as consultas em `GET /consultas`, em ordem de início, com os filtros
++  opcionais `profissionalId` e `data`, este último pelo dia do início no horário de Brasília.
++- **FR-007**: O sistema DEVE devolver uma consulta em `GET /consultas/{id}` ou `404 CONSULTA_NAO_ENCONTRADA`.
++- **FR-008**: O sistema DEVE cancelar em `POST /consultas/{id}/cancelamento`, guardando `motivoCancelamento`
++  (`null` sem motivo), e responder `409 CONSULTA_JA_CANCELADA` a um novo cancelamento.
++- **FR-009**: Todo erro DEVE ter o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404
++  ROTA_INEXISTENTE`; falha inesperada responde `500 ERRO_INTERNO`.
++- **FR-010**: Os dados DEVEM ficar em memória.
++
++### Entidades principais
++
++- **Profissional**: `id`, `nome`, `especialidade`.
++- **Consulta**: `id`, `profissionalId`, `pacienteNome`, `inicio` (como recebido), `duracaoMin`, `status`
++  (`agendada` ou `cancelada`) e, se cancelada, `motivoCancelamento`.
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: Todos os cenários de aceite acima têm teste automatizado passando em `npm test`.
+diff --git a/specs/001-agenda-consultas/tasks.md b/specs/001-agenda-consultas/tasks.md
+new file mode 100644
+index 0000000..3e2aef4
+--- /dev/null
++++ b/specs/001-agenda-consultas/tasks.md
+@@ -0,0 +1,22 @@
++# Tarefas: Agenda de consultas
++
++**Entrada**: `spec.md` e `plan.md` de `specs/001-agenda-consultas/`
++
++## Formato: `[ID] [P?] Descrição`
++
++- **[P]**: pode rodar em paralelo (arquivos diferentes)
++
++## Fase 1: Base
++
++- [x] T001 Scripts `start` e `test` e `engines` em `package.json`
++- [x] T002 Servidor, roteamento, corpo JSON e erros em `src/servidor.js`; entrada em `src/index.js`
++
++## Fase 2: Histórias 1 a 4
++
++- [x] T003 [P] Testes dos cenários de aceite em `test/agenda.test.js`
++- [x] T004 Profissionais, validação e agendamento com conflito em `src/agenda.js`
++- [x] T005 Listagem com filtros, busca por id e cancelamento em `src/agenda.js`
++
++## Fase final: Acabamento
++
++- [x] T006 Conferir os cenários de aceite da spec
+diff --git a/src/agenda.js b/src/agenda.js
+new file mode 100644
+index 0000000..2417a98
+--- /dev/null
++++ b/src/agenda.js
+@@ -0,0 +1,131 @@
++import { randomUUID } from 'node:crypto';
++
++export class ErroApi extends Error {
++  constructor(status, codigo, mensagem) {
++    super(mensagem);
++    this.status = status;
++    this.codigo = codigo;
++  }
++}
++
++const invalido = (mensagem) => new ErroApi(400, 'DADOS_INVALIDOS', mensagem);
++
++const PROFISSIONAIS = [
++  { id: 'p-1', nome: 'Dra. Ana Souza', especialidade: 'obstetrícia' },
++  { id: 'p-2', nome: 'Dr. Bruno Lima', especialidade: 'nutrição' },
++];
++
++const DURACAO_PADRAO_MIN = 30;
++const DURACAO_MAX_MIN = 1440;
++const MS_MINUTO = 60_000;
++const BRASILIA_MS = -3 * 60 * MS_MINUTO;
++
++const ISO_COM_FUSO =
++  /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
++
++function diaExiste(ano, mes, dia) {
++  const d = new Date(Date.UTC(ano, mes - 1, dia));
++  return d.getUTCFullYear() === ano && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
++}
++
++function lerInicio(valor) {
++  const m = typeof valor === 'string' && ISO_COM_FUSO.exec(valor);
++  if (!m || !diaExiste(+m[1], +m[2], +m[3])) {
++    throw invalido('inicio deve ser uma data e hora ISO 8601 com fuso, como 2026-12-10T10:00:00-03:00');
++  }
++  const ms = Date.parse(valor);
++  if (Number.isNaN(ms)) throw invalido('inicio inválido');
++  return ms;
++}
++
++function lerData(valor) {
++  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
++  if (!m || !diaExiste(+m[1], +m[2], +m[3])) throw invalido('data deve ser um dia válido no formato AAAA-MM-DD');
++}
++
++const diaEmBrasilia = (ms) => new Date(ms + BRASILIA_MS).toISOString().slice(0, 10);
++
++export function criarAgenda() {
++  const consultas = new Map();
++  // Instantes de início e fim, em ms, guardados à parte para não vazarem na resposta.
++  const intervalos = new Map();
++
++  const buscar = (id) => {
++    const consulta = consultas.get(id);
++    if (!consulta) throw new ErroApi(404, 'CONSULTA_NAO_ENCONTRADA', 'Consulta não encontrada');
++    return consulta;
++  };
++
++  return {
++    listarProfissionais: () => PROFISSIONAIS.map((p) => ({ ...p })),
++
++    agendar(corpo) {
++      if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) {
++        throw invalido('O corpo deve ser um objeto JSON');
++      }
++      const { profissionalId, pacienteNome, inicio, duracaoMin = DURACAO_PADRAO_MIN } = corpo;
++      if (typeof profissionalId !== 'string' || profissionalId === '') {
++        throw invalido('profissionalId é obrigatório');
++      }
++      if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
++        throw invalido('pacienteNome é obrigatório');
++      }
++      const inicioMs = lerInicio(inicio);
++      if (!Number.isInteger(duracaoMin) || duracaoMin < 1 || duracaoMin > DURACAO_MAX_MIN) {
++        throw invalido(`duracaoMin deve ser um inteiro entre 1 e ${DURACAO_MAX_MIN}`);
++      }
++      if (!PROFISSIONAIS.some((p) => p.id === profissionalId)) {
++        throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado');
++      }
++
++      const fimMs = inicioMs + duracaoMin * MS_MINUTO;
++      for (const [id, c] of consultas) {
++        if (c.profissionalId !== profissionalId || c.status === 'cancelada') continue;
++        const o = intervalos.get(id);
++        if (inicioMs < o.fimMs && o.inicioMs < fimMs) {
++          throw new ErroApi(409, 'HORARIO_OCUPADO', 'O profissional já tem consulta nesse horário');
++        }
++      }
++
++      const consulta = {
++        id: randomUUID(),
++        profissionalId,
++        pacienteNome: pacienteNome.trim(),
++        inicio,
++        duracaoMin,
++        status: 'agendada',
++      };
++      consultas.set(consulta.id, consulta);
++      intervalos.set(consulta.id, { inicioMs, fimMs });
++      return { ...consulta };
++    },
++
++    listar({ profissionalId, data } = {}) {
++      if (data !== undefined) lerData(data);
++      return [...consultas.values()]
++        .filter((c) => profissionalId === undefined || c.profissionalId === profissionalId)
++        .filter((c) => data === undefined || diaEmBrasilia(intervalos.get(c.id).inicioMs) === data)
++        .sort((a, b) => intervalos.get(a.id).inicioMs - intervalos.get(b.id).inicioMs)
++        .map((c) => ({ ...c }));
++    },
++
++    obter: (id) => ({ ...buscar(id) }),
++
++    cancelar(id, corpo) {
++      if (corpo !== undefined && (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo))) {
++        throw invalido('O corpo deve ser um objeto JSON');
++      }
++      const motivo = corpo?.motivo;
++      if (motivo !== undefined && motivo !== null && typeof motivo !== 'string') {
++        throw invalido('motivo deve ser um texto');
++      }
++      const consulta = buscar(id);
++      if (consulta.status === 'cancelada') {
++        throw new ErroApi(409, 'CONSULTA_JA_CANCELADA', 'A consulta já está cancelada');
++      }
++      consulta.status = 'cancelada';
++      consulta.motivoCancelamento = motivo ?? null;
++      return { ...consulta };
++    },
++  };
++}
+diff --git a/src/index.js b/src/index.js
+new file mode 100644
+index 0000000..72d5ca1
+--- /dev/null
++++ b/src/index.js
+@@ -0,0 +1,7 @@
++import { criarServidor } from './servidor.js';
++
++const porta = Number(process.env.PORT) || 3000;
++
++criarServidor().listen(porta, () => {
++  console.log(`Agenda API ouvindo na porta ${porta}`);
++});
+diff --git a/src/servidor.js b/src/servidor.js
+new file mode 100644
+index 0000000..f39dbce
+--- /dev/null
++++ b/src/servidor.js
+@@ -0,0 +1,77 @@
++import { createServer } from 'node:http';
++import { criarAgenda, ErroApi } from './agenda.js';
++
++const LIMITE_CORPO = 1024 * 1024;
++
++async function lerCorpo(req) {
++  const partes = [];
++  let total = 0;
++  for await (const parte of req) {
++    total += parte.length;
++    if (total > LIMITE_CORPO) throw new ErroApi(400, 'DADOS_INVALIDOS', 'Corpo grande demais');
++    partes.push(parte);
++  }
++  const texto = Buffer.concat(partes).toString('utf8');
++  if (texto.trim() === '') return undefined;
++  try {
++    return JSON.parse(texto);
++  } catch {
++    throw new ErroApi(400, 'DADOS_INVALIDOS', 'O corpo não é um JSON válido');
++  }
++}
++
++function responder(res, status, corpo) {
++  const texto = JSON.stringify(corpo);
++  res.writeHead(status, {
++    'Content-Type': 'application/json; charset=utf-8',
++    'Content-Length': Buffer.byteLength(texto),
++  });
++  res.end(texto);
++}
++
++export function criarServidor() {
++  const agenda = criarAgenda();
++
++  async function rotear(req, res) {
++    const url = new URL(req.url, 'http://localhost');
++    const partes = url.pathname.split('/').filter(Boolean);
++    const { method } = req;
++
++    if (partes[0] === 'profissionais' && partes.length === 1 && method === 'GET') {
++      return responder(res, 200, { profissionais: agenda.listarProfissionais() });
++    }
++    if (partes[0] === 'consultas') {
++      if (partes.length === 1 && method === 'POST') {
++        return responder(res, 201, agenda.agendar(await lerCorpo(req)));
++      }
++      if (partes.length === 1 && method === 'GET') {
++        const q = url.searchParams;
++        const consultas = agenda.listar({
++          profissionalId: q.get('profissionalId') ?? undefined,
++          data: q.get('data') ?? undefined,
++        });
++        return responder(res, 200, { consultas });
++      }
++      if (partes.length === 2 && method === 'GET') {
++        return responder(res, 200, agenda.obter(partes[1]));
++      }
++      if (partes.length === 3 && partes[2] === 'cancelamento' && method === 'POST') {
++        return responder(res, 200, agenda.cancelar(partes[1], await lerCorpo(req)));
++      }
++    }
++    throw new ErroApi(404, 'ROTA_INEXISTENTE', 'Rota inexistente');
++  }
++
++  return createServer(async (req, res) => {
++    try {
++      await rotear(req, res);
++    } catch (e) {
++      if (e instanceof ErroApi) {
++        responder(res, e.status, { erro: { codigo: e.codigo, mensagem: e.message } });
++      } else {
++        console.error(e);
++        responder(res, 500, { erro: { codigo: 'ERRO_INTERNO', mensagem: 'Erro interno' } });
++      }
++    }
++  });
++}
+diff --git a/test/agenda.test.js b/test/agenda.test.js
+new file mode 100644
+index 0000000..b84802c
+--- /dev/null
++++ b/test/agenda.test.js
+@@ -0,0 +1,161 @@
++import { test, before, after } from 'node:test';
++import assert from 'node:assert/strict';
++import { criarServidor } from '../src/servidor.js';
++
++let servidor;
++let base;
++
++before(async () => {
++  servidor = criarServidor();
++  await new Promise((ok) => servidor.listen(0, ok));
++  base = `http://localhost:${servidor.address().port}`;
++});
++
++after(() => new Promise((ok) => servidor.close(ok)));
++
++async function chamar(metodo, caminho, corpo, bruto) {
++  const res = await fetch(base + caminho, {
++    method: metodo,
++    headers: { 'Content-Type': 'application/json' },
++    body: bruto ?? (corpo === undefined ? undefined : JSON.stringify(corpo)),
++  });
++  return { status: res.status, corpo: await res.json() };
++}
++
++const agendar = (extra = {}) =>
++  chamar('POST', '/consultas', {
++    profissionalId: 'p-1',
++    pacienteNome: 'Maria',
++    inicio: '2030-01-10T10:00:00-03:00',
++    ...extra,
++  });
++
++function erro(r, status, codigo) {
++  assert.equal(r.status, status);
++  assert.equal(r.corpo.erro.codigo, codigo);
++  assert.equal(typeof r.corpo.erro.mensagem, 'string');
++}
++
++test('lista os profissionais', async () => {
++  const r = await chamar('GET', '/profissionais');
++  assert.equal(r.status, 200);
++  assert.deepEqual(r.corpo, {
++    profissionais: [
++      { id: 'p-1', nome: 'Dra. Ana Souza', especialidade: 'obstetrícia' },
++      { id: 'p-2', nome: 'Dr. Bruno Lima', especialidade: 'nutrição' },
++    ],
++  });
++});
++
++test('agenda com duração padrão e personalizada', async () => {
++  const r = await agendar({ inicio: '2030-02-01T08:00:00-03:00' });
++  assert.equal(r.status, 201);
++  assert.equal(r.corpo.status, 'agendada');
++  assert.equal(r.corpo.duracaoMin, 30);
++  assert.equal(r.corpo.profissionalId, 'p-1');
++  assert.equal(r.corpo.pacienteNome, 'Maria');
++  assert.equal(r.corpo.inicio, '2030-02-01T08:00:00-03:00');
++  assert.ok(r.corpo.id);
++  const longa = await agendar({ inicio: '2030-02-02T08:00:00-03:00', duracaoMin: 60 });
++  assert.equal(longa.corpo.duracaoMin, 60);
++});
++
++test('conflito de horário, adjacência, outro profissional e cancelada', async () => {
++  const inicio = '2030-03-01T10:00:00-03:00';
++  const primeira = await agendar({ inicio });
++  assert.equal(primeira.status, 201);
++  erro(await agendar({ inicio: '2030-03-01T10:15:00-03:00' }), 409, 'HORARIO_OCUPADO');
++  erro(await agendar({ inicio: '2030-03-01T13:00:00Z', duracaoMin: 5 }), 409, 'HORARIO_OCUPADO');
++  erro(await agendar({ inicio: '2030-03-01T09:45:00-03:00' }), 409, 'HORARIO_OCUPADO');
++  assert.equal((await agendar({ inicio: '2030-03-01T10:30:00-03:00' })).status, 201);
++  assert.equal((await agendar({ inicio: '2030-03-01T09:30:00-03:00' })).status, 201);
++  assert.equal((await agendar({ inicio, profissionalId: 'p-2' })).status, 201);
++
++  await chamar('POST', `/consultas/${primeira.corpo.id}/cancelamento`, {});
++  assert.equal((await agendar({ inicio })).status, 201);
++});
++
++test('erros de validação e profissional inexistente', async () => {
++  erro(await agendar({ profissionalId: 'p-9' }), 404, 'PROFISSIONAL_NAO_ENCONTRADO');
++  for (const extra of [
++    { profissionalId: undefined },
++    { pacienteNome: '   ' },
++    { pacienteNome: 5 },
++    { inicio: undefined },
++    { inicio: '2030-01-10T10:00:00' },
++    { inicio: '2030-02-30T10:00:00Z' },
++    { inicio: 'amanhã' },
++    { duracaoMin: 0 },
++    { duracaoMin: 1.5 },
++    { duracaoMin: '30' },
++    { duracaoMin: 1441 },
++    { profissionalId: 'p-9', duracaoMin: -1 },
++  ]) {
++    erro(await agendar(extra), 400, 'DADOS_INVALIDOS');
++  }
++  erro(await chamar('POST', '/consultas', undefined, '{quebrado'), 400, 'DADOS_INVALIDOS');
++  erro(await chamar('POST', '/consultas', undefined, '[]'), 400, 'DADOS_INVALIDOS');
++  erro(await chamar('POST', '/consultas', undefined, 'null'), 400, 'DADOS_INVALIDOS');
++  erro(await chamar('POST', '/consultas'), 400, 'DADOS_INVALIDOS');
++});
++
++test('lista com filtros por profissional e por dia de Brasília', async () => {
++  // 2031-05-10 01:30Z é 2031-05-09 22:30 em Brasília; 2031-05-10 03:00Z é 00:00 de 10/05.
++  const a = (await agendar({ inicio: '2031-05-10T01:30:00Z' })).corpo;
++  const b = (await agendar({ inicio: '2031-05-10T03:00:00Z' })).corpo;
++  const c = (await agendar({ inicio: '2031-05-10T03:00:00Z', profissionalId: 'p-2' })).corpo;
++
++  const dia9 = await chamar('GET', '/consultas?data=2031-05-09');
++  assert.deepEqual(dia9.corpo.consultas.map((x) => x.id), [a.id]);
++  const dia10 = await chamar('GET', '/consultas?data=2031-05-10');
++  assert.deepEqual(dia10.corpo.consultas.map((x) => x.id).sort(), [b.id, c.id].sort());
++  const so2 = await chamar('GET', '/consultas?data=2031-05-10&profissionalId=p-2');
++  assert.deepEqual(so2.corpo.consultas.map((x) => x.id), [c.id]);
++
++  const todas = (await chamar('GET', '/consultas')).corpo.consultas;
++  const datas = todas.map((x) => Date.parse(x.inicio));
++  assert.deepEqual(datas, [...datas].sort((x, y) => x - y));
++  assert.ok(todas.every((x) => !('inicioMs' in x)));
++});
++
++test('filtro de data inválido', async () => {
++  for (const data of ['10/05/2031', '2031-02-30', '2031-5-1', '']) {
++    erro(await chamar('GET', `/consultas?data=${data}`), 400, 'DADOS_INVALIDOS');
++  }
++});
++
++test('busca consulta por id', async () => {
++  const criada = (await agendar({ inicio: '2032-01-01T10:00:00-03:00' })).corpo;
++  const r = await chamar('GET', `/consultas/${criada.id}`);
++  assert.equal(r.status, 200);
++  assert.deepEqual(r.corpo, criada);
++  erro(await chamar('GET', '/consultas/nao-existe'), 404, 'CONSULTA_NAO_ENCONTRADA');
++});
++
++test('cancelamento com e sem motivo, repetido e inexistente', async () => {
++  const x = (await agendar({ inicio: '2032-02-01T10:00:00-03:00' })).corpo;
++  const r = await chamar('POST', `/consultas/${x.id}/cancelamento`, { motivo: 'Paciente desistiu' });
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'cancelada');
++  assert.equal(r.corpo.motivoCancelamento, 'Paciente desistiu');
++  assert.equal((await chamar('GET', `/consultas/${x.id}`)).corpo.status, 'cancelada');
++  erro(await chamar('POST', `/consultas/${x.id}/cancelamento`, {}), 409, 'CONSULTA_JA_CANCELADA');
++
++  const y = (await agendar({ inicio: '2032-02-02T10:00:00-03:00' })).corpo;
++  const semCorpo = await chamar('POST', `/consultas/${y.id}/cancelamento`);
++  assert.equal(semCorpo.status, 200);
++  assert.equal(semCorpo.corpo.motivoCancelamento, null);
++
++  const z = (await agendar({ inicio: '2032-02-03T10:00:00-03:00' })).corpo;
++  erro(await chamar('POST', `/consultas/${z.id}/cancelamento`, { motivo: 7 }), 400, 'DADOS_INVALIDOS');
++  assert.equal((await chamar('GET', `/consultas/${z.id}`)).corpo.status, 'agendada');
++
++  erro(await chamar('POST', '/consultas/nao-existe/cancelamento', {}), 404, 'CONSULTA_NAO_ENCONTRADA');
++});
++
++test('rotas inexistentes', async () => {
++  erro(await chamar('GET', '/nada'), 404, 'ROTA_INEXISTENTE');
++  erro(await chamar('DELETE', '/consultas/x'), 404, 'ROTA_INEXISTENTE');
++  erro(await chamar('GET', '/consultas/x/cancelamento'), 404, 'ROTA_INEXISTENTE');
++  erro(await chamar('POST', '/profissionais', {}), 404, 'ROTA_INEXISTENTE');
++});

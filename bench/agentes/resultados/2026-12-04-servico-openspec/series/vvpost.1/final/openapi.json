@@ -1,0 +1,86 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Agenda", "version": "0.1.0", "description": "API da Agenda de consultas da clínica" },
+  "servers": [{ "url": "{{AGENDA_URL}}" }],
+  "paths": {
+    "/profissionais": {
+      "get": {
+        "tags": ["agenda"], "operationId": "listarProfissionais", "summary": "Lista os profissionais",
+        "responses": { "200": { "description": "ok", "content": { "application/json": {
+          "schema": { "type": "object", "required": ["profissionais"], "properties": { "profissionais": { "type": "array", "items": { "$ref": "#/components/schemas/Profissional" } } } },
+          "example": { "profissionais": [ { "id": "p-1", "nome": "Dra. Ana Souza", "especialidade": "obstetrícia" }, { "id": "p-2", "nome": "Dr. Bruno Lima", "especialidade": "nutrição" } ] } } } } }
+      }
+    },
+    "/consultas": {
+      "post": {
+        "tags": ["agenda"], "operationId": "criarConsulta", "summary": "Agenda uma consulta",
+        "requestBody": { "required": true, "content": { "application/json": {
+          "schema": { "type": "object", "required": ["profissionalId", "paciente", "inicio"], "properties": {
+            "profissionalId": { "type": "string" }, "paciente": { "$ref": "#/components/schemas/Paciente" },
+            "inicio": { "type": "string", "format": "date-time", "description": "ISO 8601 com fuso" },
+            "duracaoMinutos": { "type": "integer", "enum": [15, 30, 60], "default": 30 } } },
+          "example": { "profissionalId": "p-1", "paciente": { "nome": "Maria Silva", "telefone": "11987654321" }, "inicio": "2026-03-10T10:00:00-03:00", "duracaoMinutos": 30 } } } },
+        "responses": {
+          "201": { "description": "criada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" },
+            "example": { "id": "c1", "profissionalId": "p-1", "paciente": { "nome": "Maria Silva", "telefone": "11987654321" }, "inicio": "2026-03-10T10:00:00-03:00", "duracaoMinutos": 30, "status": "agendada" } } } },
+          "400": { "description": "DADOS_INVALIDOS ou DURACAO_INVALIDA (duracaoMinutos fora de 15, 30, 60)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "DADOS_INVALIDOS", "mensagem": "inicio deve ser uma data ISO 8601 com fuso." } } } } },
+          "404": { "description": "PROFISSIONAL_NAO_ENCONTRADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "PROFISSIONAL_NAO_ENCONTRADO", "mensagem": "Profissional não encontrado." } } } } },
+          "409": { "description": "HORARIO_OCUPADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "HORARIO_OCUPADO", "mensagem": "O profissional já tem consulta nesse horário." } } } } },
+          "422": { "description": "FORA_DO_EXPEDIENTE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "FORA_DO_EXPEDIENTE", "mensagem": "A consulta deve caber entre 08:00 e 18:00 (horário de Brasília)." } } } } }
+        }
+      },
+      "get": {
+        "tags": ["agenda"], "operationId": "listarConsultas", "summary": "Lista as consultas",
+        "parameters": [
+          { "name": "profissionalId", "in": "query", "schema": { "type": "string" } },
+          { "name": "data", "in": "query", "description": "AAAA-MM-DD, dia do início no horário de Brasília", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "type": "object", "required": ["consultas"], "properties": { "consultas": { "type": "array", "items": { "$ref": "#/components/schemas/Consulta" } } } } } } },
+          "400": { "description": "DADOS_INVALIDOS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "DADOS_INVALIDOS", "mensagem": "data deve estar no formato AAAA-MM-DD." } } } } }
+        }
+      }
+    },
+    "/consultas/{id}": {
+      "get": {
+        "tags": ["agenda"], "operationId": "buscarConsulta", "summary": "Busca uma consulta",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": {
+          "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" } } } },
+          "404": { "description": "CONSULTA_NAO_ENCONTRADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_ENCONTRADA", "mensagem": "Consulta não encontrada." } } } } }
+        }
+      }
+    },
+    "/consultas/{id}/cancelar": {
+      "post": {
+        "tags": ["agenda"], "operationId": "cancelarConsulta", "summary": "Cancela uma consulta",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "motivo": { "type": "string" } } }, "example": { "motivo": "Imprevisto" } } } },
+        "responses": {
+          "200": { "description": "cancelada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" } } } },
+          "404": { "description": "CONSULTA_NAO_ENCONTRADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_ENCONTRADA", "mensagem": "Consulta não encontrada." } } } } },
+          "409": { "description": "CONSULTA_JA_CANCELADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_JA_CANCELADA", "mensagem": "A consulta já está cancelada." } } } } }
+        }
+      }
+    },
+    "/consultas/{id}/confirmacao": {
+      "post": {
+        "tags": ["agenda"], "operationId": "confirmarConsulta", "summary": "Confirma uma consulta agendada",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "responses": {
+          "200": { "description": "confirmada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" } } } },
+          "404": { "description": "CONSULTA_NAO_ENCONTRADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_ENCONTRADA", "mensagem": "Consulta não encontrada." } } } } },
+          "409": { "description": "CONSULTA_NAO_CONFIRMAVEL", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_CONFIRMAVEL", "mensagem": "Só uma consulta agendada pode ser confirmada." } } } } }
+        }
+      }
+    }
+  },
+  "components": { "schemas": {
+    "Profissional": { "type": "object", "required": ["id", "nome", "especialidade"], "properties": { "id": { "type": "string" }, "nome": { "type": "string" }, "especialidade": { "type": "string" } } },
+    "Paciente": { "type": "object", "required": ["nome", "telefone"], "properties": { "nome": { "type": "string" }, "telefone": { "type": "string", "pattern": "^[0-9]{10,11}$", "description": "Só dígitos, 10 ou 11" } } },
+    "Consulta": { "type": "object", "required": ["id", "profissionalId", "paciente", "inicio", "duracaoMinutos", "status"], "properties": {
+      "id": { "type": "string" }, "profissionalId": { "type": "string" }, "paciente": { "$ref": "#/components/schemas/Paciente" }, "inicio": { "type": "string" },
+      "duracaoMinutos": { "type": "integer" }, "status": { "type": "string", "enum": ["agendada", "confirmada", "cancelada"] }, "motivoCancelamento": { "type": "string" } } },
+    "Erro": { "type": "object", "required": ["erro"], "properties": { "erro": { "type": "object", "required": ["codigo", "mensagem"], "properties": { "codigo": { "type": "string" }, "mensagem": { "type": "string" } } } } }
+  } }
+}

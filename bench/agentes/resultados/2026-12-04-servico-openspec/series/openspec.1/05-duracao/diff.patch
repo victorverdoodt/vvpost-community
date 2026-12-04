@@ -1,0 +1,519 @@
+diff --git a/openspec/changes/archive/2026-12-04-duracao-da-consulta/.openspec.yaml b/openspec/changes/archive/2026-12-04-duracao-da-consulta/.openspec.yaml
+new file mode 100644
+index 0000000..2ad7578
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-duracao-da-consulta/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++created: 2026-12-04
+diff --git a/openspec/changes/archive/2026-12-04-duracao-da-consulta/design.md b/openspec/changes/archive/2026-12-04-duracao-da-consulta/design.md
+new file mode 100644
+index 0000000..3006b7d
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-duracao-da-consulta/design.md
+@@ -0,0 +1,20 @@
++## Context
++
++`agendar` em `src/agenda.js` lê `duracaoMin` do corpo, valida como inteiro positivo, usa no expediente e no conflito de horário, e guarda o valor na consulta devolvida por todas as rotas.
++
++## Goals / Non-Goals
++
++**Goals:** renomear o campo para `duracaoMinutos` e restringir a 15, 30 ou 60 (padrão 30), com `400 DURACAO_INVALIDA` para o resto.
++
++**Non-Goals:** mudar o expediente, os conflitos ou outras rotas.
++
++## Decisions
++
++- Uma constante `DURACOES_MINUTOS = [15, 30, 60]` substitui a checagem de inteiro positivo; a validação mantém a posição atual (depois de `inicio`, antes do 404 de profissional), preservando a ordem das validações.
++- A verificação usa `includes` sobre o valor cru, então `"30"`, `1.5`, `0`, `null` e `-15` são todos `DURACAO_INVALIDA`. Só a ausência (`undefined`) aplica o padrão 30.
++- `DURACAO_INVALIDA` é um `ErroApi(400, ...)`, no mesmo formato dos demais erros.
++- O campo antigo `duracaoMin` é rejeitado com `400 DADOS_INVALIDOS`, junto da checagem de `pacienteNome`, evitando que um cliente desatualizado seja agendado com 30 min sem perceber (decisão assumida; o pedido não menciona o campo antigo).
++
++## Risks / Trade-offs
++
++- Mudança incompatível para clientes atuais; aceita por ser intencional e sem dados persistidos.
+diff --git a/openspec/changes/archive/2026-12-04-duracao-da-consulta/proposal.md b/openspec/changes/archive/2026-12-04-duracao-da-consulta/proposal.md
+new file mode 100644
+index 0000000..d0168a9
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-duracao-da-consulta/proposal.md
+@@ -0,0 +1,26 @@
++# Proposal
++
++## Why
++
++O campo `duracaoMin` aceita qualquer inteiro positivo, o que permite consultas de duração arbitrária (45 min, 1440 min) e foge do que a clínica realmente oferece. O nome também abrevia a unidade; `duracaoMinutos` é mais claro. Convém padronizar agora, antes que mais clientes dependam do campo.
++
++## What Changes
++
++- **BREAKING**: `duracaoMin` passa a se chamar `duracaoMinutos`, na entrada de `POST /consultas` e em toda consulta devolvida (`POST /consultas`, `GET /consultas`, `GET /consultas/{id}`, confirmação e cancelamento).
++- `duracaoMinutos` só aceita 15, 30 ou 60; se omitido, vale 30.
++- Qualquer outro valor (inclusive 0, negativos, decimais e textos) responde `400 DURACAO_INVALIDA`, novo código de erro.
++- **BREAKING**: o campo antigo `duracaoMin` deixa de ser aceito e responde `400 DADOS_INVALIDOS`, como já ocorre com `pacienteNome`, para não ser ignorado em silêncio e cair no padrão de 30.
++- Cenários de expediente que usavam 1440 min passam a usar durações permitidas (a consulta que atravessa a meia-noite usa início às 23:30 com 60 min).
++
++## Capabilities
++
++### New Capabilities
++
++### Modified Capabilities
++- `consultas`: requisitos "Agendar consulta", "Validação dos dados de agendamento", "Sem sobreposição de horários" e "Expediente da clínica" passam a usar `duracaoMinutos` e os valores 15, 30 e 60.
++
++## Impact
++
++- Código: `src/agenda.js` (validação, padrão e campo da consulta).
++- Testes: `test/consultas.test.js`.
++- API: campo renomeado na entrada e na saída e novo erro `DURACAO_INVALIDA`; clientes existentes precisam atualizar. O armazenamento é em memória, então não há migração de dados.
+diff --git a/openspec/changes/archive/2026-12-04-duracao-da-consulta/specs/consultas/spec.md b/openspec/changes/archive/2026-12-04-duracao-da-consulta/specs/consultas/spec.md
+new file mode 100644
+index 0000000..31bfe5c
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-duracao-da-consulta/specs/consultas/spec.md
+@@ -0,0 +1,150 @@
++# Spec Delta
++
++## MODIFIED Requirements
++
++### Requirement: Agendar consulta
++O sistema SHALL responder `POST /consultas` com status 201 e a consulta `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos, status: "agendada" }`, a partir de `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos }`. `duracaoMinutos` é opcional, aceita apenas 15, 30 ou 60 e, se omitido, vale 30. A consulta devolvida pelas demais rotas (`GET /consultas`, `GET /consultas/{id}`, confirmação e cancelamento) MUST trazer o mesmo `paciente` e o mesmo `duracaoMinutos`. O campo `duracaoMin` MUST NOT existir na consulta devolvida.
++
++#### Scenario: Agendamento com duração padrão
++- **WHEN** um cliente envia `{ profissionalId: "p-1", paciente: { nome: "Maria", telefone: "11987654321" }, inicio: "2026-12-10T09:00:00-03:00" }`
++- **THEN** a resposta tem status 201 e a consulta tem `paciente` `{ nome: "Maria", telefone: "11987654321" }`, `duracaoMinutos` 30, `status` "agendada" e um `id` único
++
++#### Scenario: Agendamento com duração informada
++- **WHEN** um cliente envia `duracaoMinutos: 60`
++- **THEN** a consulta criada tem `duracaoMinutos` 60
++
++#### Scenario: Durações permitidas
++- **WHEN** um cliente envia `duracaoMinutos` 15, 30 ou 60 em agendamentos em horários livres
++- **THEN** todas as respostas são 201 com o `duracaoMinutos` enviado
++
++#### Scenario: Duração nas demais rotas
++- **GIVEN** uma consulta criada com `duracaoMinutos: 15`
++- **WHEN** um cliente a consulta por `GET /consultas/{id}`, a lista em `GET /consultas`, a confirma ou a cancela
++- **THEN** a consulta devolvida tem `duracaoMinutos` 15 e não tem `duracaoMin`
++
++### Requirement: Validação dos dados de agendamento
++O sistema SHALL responder `400 DADOS_INVALIDOS` quando o corpo não for um JSON objeto válido, quando `profissionalId` ou `paciente.nome` não forem textos não vazios, quando `paciente.telefone` não for um texto de 10 ou 11 dígitos, ou quando `inicio` não for um ISO 8601 com fuso. Os campos `pacienteNome` e `duracaoMin` MUST NOT ser aceitos. Um `duracaoMinutos` informado que não seja 15, 30 ou 60 resulta em `400 DURACAO_INVALIDA`, qualquer que seja o tipo do valor.
++
++#### Scenario: Início sem fuso
++- **WHEN** um cliente envia `inicio: "2026-12-10T09:00:00"`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Paciente ausente
++- **WHEN** um cliente envia o corpo sem `paciente`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Nome do paciente ausente
++- **WHEN** um cliente envia `paciente: { telefone: "11987654321" }`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Nome do paciente vazio
++- **WHEN** um cliente envia `paciente: { nome: "", telefone: "11987654321" }`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Telefone ausente
++- **WHEN** um cliente envia `paciente: { nome: "Maria" }`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Telefone com caracteres que não são dígitos
++- **WHEN** um cliente envia `paciente: { nome: "Maria", telefone: "(11) 98765-4321" }`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Telefone com quantidade de dígitos inválida
++- **WHEN** um cliente envia `telefone: "119876543"` (9 dígitos) ou `telefone: "119876543210"` (12 dígitos)
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Telefone fixo com 10 dígitos
++- **WHEN** um cliente envia `telefone: "1132654321"`
++- **THEN** a resposta é 201
++
++#### Scenario: Campo antigo pacienteNome
++- **WHEN** um cliente envia `pacienteNome: "Maria"`, com ou sem `paciente`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Campo antigo duracaoMin
++- **WHEN** um cliente envia `duracaoMin: 30`, com ou sem `duracaoMinutos`
++- **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++
++#### Scenario: Duração inválida
++- **WHEN** um cliente envia `duracaoMinutos: 0`
++- **THEN** a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
++#### Scenario: Duração fora dos valores permitidos
++- **WHEN** um cliente envia `duracaoMinutos: 45`
++- **THEN** a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
++#### Scenario: Duração negativa, decimal ou texto
++- **WHEN** um cliente envia `duracaoMinutos` -15, 1.5 ou "30"
++- **THEN** a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
++### Requirement: Sem sobreposição de horários
++O sistema SHALL responder `409 HORARIO_OCUPADO` quando o intervalo da nova consulta (de `inicio` até `inicio + duracaoMinutos`) sobrepor o de outra consulta não cancelada do mesmo profissional. Consultas que apenas se tocam (uma termina quando a outra começa), consultas canceladas e consultas de outros profissionais MUST NOT bloquear o agendamento.
++
++#### Scenario: Sobreposição parcial
++- **GIVEN** uma consulta agendada de `p-1` das 09:00 às 09:30
++- **WHEN** um cliente agenda `p-1` às 09:15
++- **THEN** a resposta é 409 com `erro.codigo` `HORARIO_OCUPADO`
++
++#### Scenario: Consultas adjacentes
++- **GIVEN** uma consulta agendada de `p-1` das 09:00 às 09:30
++- **WHEN** um cliente agenda `p-1` às 09:30
++- **THEN** a resposta é 201
++
++#### Scenario: Mesmo horário com outro profissional
++- **GIVEN** uma consulta agendada de `p-1` às 09:00
++- **WHEN** um cliente agenda `p-2` às 09:00
++- **THEN** a resposta é 201
++
++#### Scenario: Horário de consulta cancelada
++- **GIVEN** uma consulta de `p-1` às 09:00 que foi cancelada
++- **WHEN** um cliente agenda `p-1` às 09:00
++- **THEN** a resposta é 201
++
++### Requirement: Expediente da clínica
++O sistema SHALL responder `422 FORA_DO_EXPEDIENTE` a `POST /consultas` quando a consulta inteira não couber entre 08:00 e 18:00 no horário de Brasília (UTC-03:00), isto é, quando o `inicio` for anterior às 08:00 ou o fim (`inicio` + `duracaoMinutos`) for posterior às 18:00. Uma consulta que começa às 08:00 ou termina às 18:00 MUST ser aceita. O horário MUST ser avaliado em Brasília, qualquer que seja o fuso informado em `inicio`. Uma consulta que ultrapasse a meia-noite é fora do expediente. A verificação ocorre depois das validações `400` e `404 PROFISSIONAL_NAO_ENCONTRADO` e antes de `409 HORARIO_OCUPADO`; nenhuma consulta é criada quando o erro ocorre.
++
++#### Scenario: Consulta dentro do expediente
++- **WHEN** um cliente agenda `inicio: "2026-12-10T09:00:00-03:00"` com `duracaoMinutos` 30
++- **THEN** a resposta é 201
++
++#### Scenario: Início antes das 08:00
++- **WHEN** um cliente agenda `inicio: "2026-12-10T07:30:00-03:00"`
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++
++#### Scenario: Início às 08:00
++- **WHEN** um cliente agenda `inicio: "2026-12-10T08:00:00-03:00"`
++- **THEN** a resposta é 201
++
++#### Scenario: Consulta que termina às 18:00
++- **WHEN** um cliente agenda `inicio: "2026-12-10T17:30:00-03:00"` com `duracaoMinutos` 30
++- **THEN** a resposta é 201
++
++#### Scenario: Consulta que termina depois das 18:00
++- **WHEN** um cliente agenda `inicio: "2026-12-10T17:45:00-03:00"` com `duracaoMinutos` 30
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++
++#### Scenario: Duração que estoura o expediente
++- **WHEN** um cliente agenda `inicio: "2026-12-10T17:30:00-03:00"` com `duracaoMinutos` 60
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++
++#### Scenario: Início depois das 18:00
++- **WHEN** um cliente agenda `inicio: "2026-12-10T19:00:00-03:00"`
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++
++#### Scenario: Horário avaliado em Brasília, não no fuso informado
++- **WHEN** um cliente agenda `inicio: "2026-12-10T09:00:00Z"` (06:00 em Brasília)
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++- **AND** `inicio: "2026-12-10T12:00:00Z"` (09:00 em Brasília) resulta em 201
++
++#### Scenario: Consulta que atravessa a meia-noite
++- **WHEN** um cliente agenda `inicio: "2026-12-10T23:30:00-03:00"` com `duracaoMinutos` 60
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++
++#### Scenario: Ordem das validações
++- **WHEN** um cliente agenda um horário fora do expediente com `profissionalId: "p-9"`
++- **THEN** a resposta é 404 com `erro.codigo` `PROFISSIONAL_NAO_ENCONTRADO`
++- **AND** com `duracaoMinutos: 0` a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
++#### Scenario: Fora do expediente não cria consulta
++- **WHEN** um cliente agenda fora do expediente e recebe 422
++- **THEN** `GET /consultas` não contém essa consulta
+diff --git a/openspec/changes/archive/2026-12-04-duracao-da-consulta/tasks.md b/openspec/changes/archive/2026-12-04-duracao-da-consulta/tasks.md
+new file mode 100644
+index 0000000..753c168
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-duracao-da-consulta/tasks.md
+@@ -0,0 +1,13 @@
++## 1. Implementação
++
++- [x] 1.1 Em `src/agenda.js`, trocar `DURACAO_PADRAO_MIN` por `DURACAO_PADRAO_MINUTOS` (30) e adicionar `DURACOES_MINUTOS = [15, 30, 60]`
++- [x] 1.2 Em `agendar`, rejeitar `duracaoMin` com `dadosInvalidos`, ler `duracaoMinutos` e lançar `ErroApi(400, 'DURACAO_INVALIDA', ...)` quando o valor não estiver em `DURACOES_MINUTOS`
++- [x] 1.3 Renomear o campo para `duracaoMinutos` na consulta criada e no cálculo de expediente e conflito
++
++## 2. Testes
++
++- [x] 2.1 Em `test/consultas.test.js`, ajustar os testes existentes para `duracaoMinutos` e para as durações permitidas (45 vira 60; 1440 deixa de existir)
++- [x] 2.2 Cobrir padrão 30, valores 15, 30 e 60 aceitos, e 400 `DURACAO_INVALIDA` para 0, 45, 1.5, `"30"` e negativo
++- [x] 2.3 Cobrir que `duracaoMin` responde 400 `DADOS_INVALIDOS` e que `duracaoMinutos` aparece nas rotas de consulta
++- [x] 2.4 Ajustar a ordem das validações (`duracaoMinutos: 0` dá 400 `DURACAO_INVALIDA`) e adaptar o teste de meia-noite (23:30 com 60 min)
++- [x] 2.5 Rodar `npm test`
+diff --git a/openspec/specs/consultas/spec.md b/openspec/specs/consultas/spec.md
+index 93284c1..f1109ab 100644
+--- a/openspec/specs/consultas/spec.md
++++ b/openspec/specs/consultas/spec.md
+@@ -7,18 +7,27 @@ Permitir agendar, consultar e cancelar consultas dos profissionais da clínica,
+ ## Requirements
+ 
+ ### Requirement: Agendar consulta
+-O sistema SHALL responder `POST /consultas` com status 201 e a consulta `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`, a partir de `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin }`. `duracaoMin` é opcional e, se omitido, vale 30. A consulta devolvida pelas demais rotas (`GET /consultas`, `GET /consultas/{id}` e o cancelamento) MUST trazer o mesmo `paciente`.
++O sistema SHALL responder `POST /consultas` com status 201 e a consulta `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos, status: "agendada" }`, a partir de `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos }`. `duracaoMinutos` é opcional, aceita apenas 15, 30 ou 60 e, se omitido, vale 30. A consulta devolvida pelas demais rotas (`GET /consultas`, `GET /consultas/{id}`, confirmação e cancelamento) MUST trazer o mesmo `paciente` e o mesmo `duracaoMinutos`. O campo `duracaoMin` MUST NOT existir na consulta devolvida.
+ 
+ #### Scenario: Agendamento com duração padrão
+ - **WHEN** um cliente envia `{ profissionalId: "p-1", paciente: { nome: "Maria", telefone: "11987654321" }, inicio: "2026-12-10T09:00:00-03:00" }`
+-- **THEN** a resposta tem status 201 e a consulta tem `paciente` `{ nome: "Maria", telefone: "11987654321" }`, `duracaoMin` 30, `status` "agendada" e um `id` único
++- **THEN** a resposta tem status 201 e a consulta tem `paciente` `{ nome: "Maria", telefone: "11987654321" }`, `duracaoMinutos` 30, `status` "agendada" e um `id` único
+ 
+ #### Scenario: Agendamento com duração informada
+-- **WHEN** um cliente envia `duracaoMin: 45`
+-- **THEN** a consulta criada tem `duracaoMin` 45
++- **WHEN** um cliente envia `duracaoMinutos: 60`
++- **THEN** a consulta criada tem `duracaoMinutos` 60
++
++#### Scenario: Durações permitidas
++- **WHEN** um cliente envia `duracaoMinutos` 15, 30 ou 60 em agendamentos em horários livres
++- **THEN** todas as respostas são 201 com o `duracaoMinutos` enviado
++
++#### Scenario: Duração nas demais rotas
++- **GIVEN** uma consulta criada com `duracaoMinutos: 15`
++- **WHEN** um cliente a consulta por `GET /consultas/{id}`, a lista em `GET /consultas`, a confirma ou a cancela
++- **THEN** a consulta devolvida tem `duracaoMinutos` 15 e não tem `duracaoMin`
+ 
+ ### Requirement: Validação dos dados de agendamento
+-O sistema SHALL responder `400 DADOS_INVALIDOS` quando o corpo não for um JSON objeto válido, quando `profissionalId` ou `paciente.nome` não forem textos não vazios, quando `paciente.telefone` não for um texto de 10 ou 11 dígitos, quando `inicio` não for um ISO 8601 com fuso, ou quando `duracaoMin` informado não for um inteiro positivo. O campo `pacienteNome` MUST NOT ser aceito.
++O sistema SHALL responder `400 DADOS_INVALIDOS` quando o corpo não for um JSON objeto válido, quando `profissionalId` ou `paciente.nome` não forem textos não vazios, quando `paciente.telefone` não for um texto de 10 ou 11 dígitos, ou quando `inicio` não for um ISO 8601 com fuso. Os campos `pacienteNome` e `duracaoMin` MUST NOT ser aceitos. Um `duracaoMinutos` informado que não seja 15, 30 ou 60 resulta em `400 DURACAO_INVALIDA`, qualquer que seja o tipo do valor.
+ 
+ #### Scenario: Início sem fuso
+ - **WHEN** um cliente envia `inicio: "2026-12-10T09:00:00"`
+@@ -56,10 +65,22 @@ O sistema SHALL responder `400 DADOS_INVALIDOS` quando o corpo não for um JSON
+ - **WHEN** um cliente envia `pacienteNome: "Maria"`, com ou sem `paciente`
+ - **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
+ 
+-#### Scenario: Duração inválida
+-- **WHEN** um cliente envia `duracaoMin: 0`
++#### Scenario: Campo antigo duracaoMin
++- **WHEN** um cliente envia `duracaoMin: 30`, com ou sem `duracaoMinutos`
+ - **THEN** a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
+ 
++#### Scenario: Duração inválida
++- **WHEN** um cliente envia `duracaoMinutos: 0`
++- **THEN** a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
++#### Scenario: Duração fora dos valores permitidos
++- **WHEN** um cliente envia `duracaoMinutos: 45`
++- **THEN** a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
++#### Scenario: Duração negativa, decimal ou texto
++- **WHEN** um cliente envia `duracaoMinutos` -15, 1.5 ou "30"
++- **THEN** a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
++
+ ### Requirement: Profissional deve existir
+ O sistema SHALL responder `404 PROFISSIONAL_NAO_ENCONTRADO` quando o `profissionalId` de um agendamento válido não corresponder a um profissional da clínica.
+ 
+@@ -68,7 +89,7 @@ O sistema SHALL responder `404 PROFISSIONAL_NAO_ENCONTRADO` quando o `profission
+ - **THEN** a resposta é 404 com `erro.codigo` `PROFISSIONAL_NAO_ENCONTRADO`
+ 
+ ### Requirement: Sem sobreposição de horários
+-O sistema SHALL responder `409 HORARIO_OCUPADO` quando o intervalo da nova consulta (de `inicio` até `inicio + duracaoMin`) sobrepor o de outra consulta não cancelada do mesmo profissional. Consultas que apenas se tocam (uma termina quando a outra começa), consultas canceladas e consultas de outros profissionais MUST NOT bloquear o agendamento.
++O sistema SHALL responder `409 HORARIO_OCUPADO` quando o intervalo da nova consulta (de `inicio` até `inicio + duracaoMinutos`) sobrepor o de outra consulta não cancelada do mesmo profissional. Consultas que apenas se tocam (uma termina quando a outra começa), consultas canceladas e consultas de outros profissionais MUST NOT bloquear o agendamento.
+ 
+ #### Scenario: Sobreposição parcial
+ - **GIVEN** uma consulta agendada de `p-1` das 09:00 às 09:30
+@@ -178,10 +199,10 @@ O sistema SHALL responder `POST /consultas/{id}/confirmacao` com status 200 e a
+ - **THEN** a resposta é 200 com `status` "cancelada"
+ 
+ ### Requirement: Expediente da clínica
+-O sistema SHALL responder `422 FORA_DO_EXPEDIENTE` a `POST /consultas` quando a consulta inteira não couber entre 08:00 e 18:00 no horário de Brasília (UTC-03:00), isto é, quando o `inicio` for anterior às 08:00 ou o fim (`inicio` + `duracaoMin`) for posterior às 18:00. Uma consulta que começa às 08:00 ou termina às 18:00 MUST ser aceita. O horário MUST ser avaliado em Brasília, qualquer que seja o fuso informado em `inicio`. Uma consulta que ultrapasse a meia-noite é fora do expediente. A verificação ocorre depois das validações `400 DADOS_INVALIDOS` e `404 PROFISSIONAL_NAO_ENCONTRADO` e antes de `409 HORARIO_OCUPADO`; nenhuma consulta é criada quando o erro ocorre.
++O sistema SHALL responder `422 FORA_DO_EXPEDIENTE` a `POST /consultas` quando a consulta inteira não couber entre 08:00 e 18:00 no horário de Brasília (UTC-03:00), isto é, quando o `inicio` for anterior às 08:00 ou o fim (`inicio` + `duracaoMinutos`) for posterior às 18:00. Uma consulta que começa às 08:00 ou termina às 18:00 MUST ser aceita. O horário MUST ser avaliado em Brasília, qualquer que seja o fuso informado em `inicio`. Uma consulta que ultrapasse a meia-noite é fora do expediente. A verificação ocorre depois das validações `400` e `404 PROFISSIONAL_NAO_ENCONTRADO` e antes de `409 HORARIO_OCUPADO`; nenhuma consulta é criada quando o erro ocorre.
+ 
+ #### Scenario: Consulta dentro do expediente
+-- **WHEN** um cliente agenda `inicio: "2026-12-10T09:00:00-03:00"` com `duracaoMin` 30
++- **WHEN** um cliente agenda `inicio: "2026-12-10T09:00:00-03:00"` com `duracaoMinutos` 30
+ - **THEN** a resposta é 201
+ 
+ #### Scenario: Início antes das 08:00
+@@ -193,11 +214,15 @@ O sistema SHALL responder `422 FORA_DO_EXPEDIENTE` a `POST /consultas` quando a
+ - **THEN** a resposta é 201
+ 
+ #### Scenario: Consulta que termina às 18:00
+-- **WHEN** um cliente agenda `inicio: "2026-12-10T17:30:00-03:00"` com `duracaoMin` 30
++- **WHEN** um cliente agenda `inicio: "2026-12-10T17:30:00-03:00"` com `duracaoMinutos` 30
+ - **THEN** a resposta é 201
+ 
+ #### Scenario: Consulta que termina depois das 18:00
+-- **WHEN** um cliente agenda `inicio: "2026-12-10T17:45:00-03:00"` com `duracaoMin` 30
++- **WHEN** um cliente agenda `inicio: "2026-12-10T17:45:00-03:00"` com `duracaoMinutos` 30
++- **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
++
++#### Scenario: Duração que estoura o expediente
++- **WHEN** um cliente agenda `inicio: "2026-12-10T17:30:00-03:00"` com `duracaoMinutos` 60
+ - **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
+ 
+ #### Scenario: Início depois das 18:00
+@@ -210,13 +235,13 @@ O sistema SHALL responder `422 FORA_DO_EXPEDIENTE` a `POST /consultas` quando a
+ - **AND** `inicio: "2026-12-10T12:00:00Z"` (09:00 em Brasília) resulta em 201
+ 
+ #### Scenario: Consulta que atravessa a meia-noite
+-- **WHEN** um cliente agenda `inicio: "2026-12-10T17:00:00-03:00"` com `duracaoMin` 1440
++- **WHEN** um cliente agenda `inicio: "2026-12-10T23:30:00-03:00"` com `duracaoMinutos` 60
+ - **THEN** a resposta é 422 com `erro.codigo` `FORA_DO_EXPEDIENTE`
+ 
+ #### Scenario: Ordem das validações
+ - **WHEN** um cliente agenda um horário fora do expediente com `profissionalId: "p-9"`
+ - **THEN** a resposta é 404 com `erro.codigo` `PROFISSIONAL_NAO_ENCONTRADO`
+-- **AND** com `duracaoMin: 0` a resposta é 400 com `erro.codigo` `DADOS_INVALIDOS`
++- **AND** com `duracaoMinutos: 0` a resposta é 400 com `erro.codigo` `DURACAO_INVALIDA`
+ 
+ #### Scenario: Fora do expediente não cria consulta
+ - **WHEN** um cliente agenda fora do expediente e recebe 422
+diff --git a/src/agenda.js b/src/agenda.js
+index a0208fb..45a2202 100644
+--- a/src/agenda.js
++++ b/src/agenda.js
+@@ -6,7 +6,8 @@ const PROFISSIONAIS = [
+   { id: 'p-2', nome: 'Dr. Bruno Lima', especialidade: 'nutrição' },
+ ];
+ 
+-const DURACAO_PADRAO_MIN = 30;
++const DURACAO_PADRAO_MINUTOS = 30;
++const DURACOES_MINUTOS = [15, 30, 60];
+ const MIN_MS = 60_000;
+ const BRASILIA_MS = -3 * 60 * MIN_MS;
+ const DIA_MIN = 24 * 60;
+@@ -74,7 +75,10 @@ export function criarAgenda() {
+       if ('pacienteNome' in dados) {
+         throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
+       }
+-      const { profissionalId, paciente, inicio, duracaoMin = DURACAO_PADRAO_MIN } = dados;
++      if ('duracaoMin' in dados) {
++        throw dadosInvalidos('duracaoMin não é mais aceito; use duracaoMinutos.');
++      }
++      const { profissionalId, paciente, inicio, duracaoMinutos = DURACAO_PADRAO_MINUTOS } = dados;
+       if (!textoNaoVazio(profissionalId)) throw dadosInvalidos('profissionalId é obrigatório.');
+       if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
+         throw dadosInvalidos('paciente deve ser um objeto { nome, telefone }.');
+@@ -87,15 +91,19 @@ export function criarAgenda() {
+       if (inicioMs === null) {
+         throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+       }
+-      if (!Number.isInteger(duracaoMin) || duracaoMin <= 0) {
+-        throw dadosInvalidos('duracaoMin deve ser um inteiro positivo.');
++      if (!DURACOES_MINUTOS.includes(duracaoMinutos)) {
++        throw new ErroApi(
++          400,
++          'DURACAO_INVALIDA',
++          `duracaoMinutos deve ser um destes valores: ${DURACOES_MINUTOS.join(', ')}.`,
++        );
+       }
+       if (!PROFISSIONAIS.some((p) => p.id === profissionalId)) {
+         throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado.');
+       }
+ 
+       const inicioMin = minutoDoDiaEmBrasilia(inicioMs);
+-      if (inicioMin < ABERTURA_MIN || inicioMin + duracaoMin > FECHAMENTO_MIN) {
++      if (inicioMin < ABERTURA_MIN || inicioMin + duracaoMinutos > FECHAMENTO_MIN) {
+         throw new ErroApi(
+           422,
+           'FORA_DO_EXPEDIENTE',
+@@ -103,7 +111,7 @@ export function criarAgenda() {
+         );
+       }
+ 
+-      const fimMs = inicioMs + duracaoMin * MIN_MS;
++      const fimMs = inicioMs + duracaoMinutos * MIN_MS;
+       const conflito = [...consultas.values()].some(
+         (c) =>
+           c.status !== 'cancelada' &&
+@@ -120,7 +128,7 @@ export function criarAgenda() {
+         profissionalId,
+         paciente: { nome: paciente.nome, telefone: paciente.telefone },
+         inicio,
+-        duracaoMin,
++        duracaoMinutos,
+         status: 'agendada',
+       };
+       consultas.set(consulta.id, consulta);
+diff --git a/test/consultas.test.js b/test/consultas.test.js
+index 1014d46..4f62057 100644
+--- a/test/consultas.test.js
++++ b/test/consultas.test.js
+@@ -21,16 +21,17 @@ test('agenda com duração padrão de 30 minutos', async () => {
+       profissionalId: 'p-1',
+       paciente: { nome: 'Maria', telefone: '11987654321' },
+       inicio: '2026-12-10T09:00:00-03:00',
+-      duracaoMin: 30,
++      duracaoMinutos: 30,
+       status: 'agendada',
+     },
+   );
+ });
+ 
+ test('agenda com duração informada e ids únicos', async () => {
+-  const a = await agendar({ duracaoMin: 45 });
++  const a = await agendar({ duracaoMinutos: 60 });
+   const b = await agendar({ inicio: '2026-12-10T12:00:00-03:00' });
+-  assert.equal(a.corpo.duracaoMin, 45);
++  assert.equal(a.corpo.duracaoMinutos, 60);
++  assert.equal(a.corpo.duracaoMin, undefined);
+   assert.notEqual(a.corpo.id, b.corpo.id);
+ });
+ 
+@@ -39,9 +40,8 @@ test('rejeita dados inválidos com 400 DADOS_INVALIDOS', async () => {
+     consultaValida({ inicio: '2026-12-10T09:00:00' }),
+     consultaValida({ inicio: '2026-02-30T09:00:00Z' }),
+     consultaValida({ inicio: 123 }),
+-    consultaValida({ duracaoMin: 0 }),
+-    consultaValida({ duracaoMin: 1.5 }),
+-    consultaValida({ duracaoMin: '30' }),
++    consultaValida({ duracaoMin: 30 }),
++    consultaValida({ duracaoMin: 30, duracaoMinutos: 30 }),
+     consultaValida({ paciente: { nome: '', telefone: '11987654321' } }),
+     consultaValida({ paciente: { telefone: '11987654321' } }),
+     consultaValida({ paciente: { nome: 'Maria' } }),
+@@ -63,6 +63,36 @@ test('rejeita dados inválidos com 400 DADOS_INVALIDOS', async () => {
+   }
+ });
+ 
++test('aceita as durações 15, 30 e 60', async () => {
++  const inicios = ['09:00', '10:00', '11:00'];
++  for (const [i, duracaoMinutos] of [15, 30, 60].entries()) {
++    const r = await agendar({ inicio: `2026-12-10T${inicios[i]}:00-03:00`, duracaoMinutos });
++    assert.equal(r.status, 201);
++    assert.equal(r.corpo.duracaoMinutos, duracaoMinutos);
++  }
++});
++
++test('rejeita duração fora de 15, 30 e 60 com 400 DURACAO_INVALIDA', async () => {
++  for (const duracaoMinutos of [0, 45, -15, 1.5, '30', null, 90]) {
++    const r = await agendar({ duracaoMinutos });
++    assert.equal(r.status, 400, String(duracaoMinutos));
++    assert.equal(r.corpo.erro.codigo, 'DURACAO_INVALIDA');
++  }
++  assert.deepEqual((await api.req('GET', '/consultas')).corpo, { consultas: [] });
++});
++
++test('duracaoMinutos aparece nas demais rotas', async () => {
++  const { corpo } = await agendar({ duracaoMinutos: 15 });
++  const obtida = (await api.req('GET', `/consultas/${corpo.id}`)).corpo;
++  assert.equal(obtida.duracaoMinutos, 15);
++  assert.equal((await api.req('GET', '/consultas')).corpo.consultas[0].duracaoMinutos, 15);
++  const conf = (await api.req('POST', `/consultas/${corpo.id}/confirmacao`)).corpo;
++  assert.equal(conf.duracaoMinutos, 15);
++  assert.equal(conf.duracaoMin, undefined);
++  const canc = (await api.req('POST', `/consultas/${corpo.id}/cancelar`, {})).corpo;
++  assert.equal(canc.duracaoMinutos, 15);
++});
++
+ test('rejeita corpo ausente ou JSON malformado', async () => {
+   const semCorpo = await api.req('POST', '/consultas');
+   assert.equal(semCorpo.status, 400);
+@@ -272,7 +302,8 @@ test('recusa consulta fora do expediente', async () => {
+   await foraDoExpediente({ inicio: '2026-12-10T07:30:00-03:00' });
+   await foraDoExpediente({ inicio: '2026-12-10T17:45:00-03:00' });
+   await foraDoExpediente({ inicio: '2026-12-10T19:00:00-03:00' });
+-  await foraDoExpediente({ inicio: '2026-12-10T17:00:00-03:00', duracaoMin: 1440 });
++  await foraDoExpediente({ inicio: '2026-12-10T17:30:00-03:00', duracaoMinutos: 60 });
++  await foraDoExpediente({ inicio: '2026-12-10T23:30:00-03:00', duracaoMinutos: 60 });
+ });
+ 
+ test('expediente é avaliado em Brasília, não no fuso informado', async () => {
+@@ -283,7 +314,7 @@ test('expediente é avaliado em Brasília, não no fuso informado', async () =>
+ test('validações 400 e 404 vêm antes do 422, e o 422 não cria consulta', async () => {
+   const fora = '2026-12-10T22:00:00-03:00';
+   assert.equal((await agendar({ inicio: fora, profissionalId: 'p-9' })).status, 404);
+-  assert.equal((await agendar({ inicio: fora, duracaoMin: 0 })).status, 400);
++  assert.equal((await agendar({ inicio: fora, duracaoMinutos: 0 })).status, 400);
+   await foraDoExpediente({ inicio: fora });
+   assert.deepEqual((await api.req('GET', '/consultas')).corpo, { consultas: [] });
+ });

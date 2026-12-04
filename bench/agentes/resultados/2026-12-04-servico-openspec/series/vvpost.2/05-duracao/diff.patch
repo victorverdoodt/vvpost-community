@@ -1,0 +1,954 @@
+diff --git a/api/connectors/agenda-api.agenda.connector.vvpost.json b/api/connectors/agenda-api.agenda.connector.vvpost.json
+index 75b57e5..2650d22 100644
+--- a/api/connectors/agenda-api.agenda.connector.vvpost.json
++++ b/api/connectors/agenda-api.agenda.connector.vvpost.json
+@@ -47,7 +47,28 @@
+               "profissionais": {
+                 "type": "array",
+                 "items": {
+-                  "$ref": "schema:Profissional"
++                  "$ref": "#/$defs/Profissional"
++                }
++              }
++            },
++            "$defs": {
++              "Profissional": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "nome",
++                  "especialidade"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "nome": {
++                    "type": "string"
++                  },
++                  "especialidade": {
++                    "type": "string"
++                  }
+                 }
+               }
+             }
+@@ -118,7 +139,63 @@
+               "consultas": {
+                 "type": "array",
+                 "items": {
+-                  "$ref": "schema:Consulta"
++                  "$ref": "#/$defs/Consulta"
++                }
++              }
++            },
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "inicio",
++                  "duracaoMinutos",
++                  "status",
++                  "paciente"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMinutos": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "type": "object",
++                    "description": "Paciente da consulta",
++                    "properties": {
++                      "nome": {
++                        "type": "string"
++                      },
++                      "telefone": {
++                        "type": "string",
++                        "description": "Só dígitos, 10 ou 11",
++                        "pattern": "^\\d{10,11}$"
++                      }
++                    },
++                    "required": [
++                      "nome",
++                      "telefone"
++                    ]
++                  }
+                 }
+               }
+             }
+@@ -138,7 +215,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+@@ -193,7 +295,7 @@
+           "telefone": "11987654321"
+         },
+         "inicio": "2030-01-10T10:00:00-03:00",
+-        "duracaoMin": 30
++        "duracaoMinutos": 30
+       },
+       "scenarios": [
+         {
+@@ -224,7 +326,7 @@
+                 "telefone": "11987654321"
+               },
+               "inicio": "2030-01-10T10:00:00-03:00",
+-              "duracaoMin": 30
++              "duracaoMinutos": 30
+             }
+           },
+           "assertions": [
+@@ -272,7 +374,7 @@
+                 "telefone": "11912345678"
+               },
+               "inicio": "2030-02-01T10:00:00-03:00",
+-              "duracaoMin": 60
++              "duracaoMinutos": 60
+             }
+           },
+           "assertions": [
+@@ -383,6 +485,33 @@
+               "expected": "FORA_DO_EXPEDIENTE"
+             }
+           ]
++        },
++        {
++          "id": "duracao-invalida-400",
++          "name": "400 DURACAO_INVALIDA",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "11987654321"
++              },
++              "inicio": "2030-01-10T10:00:00-03:00",
++              "duracaoMinutos": 45
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DURACAO_INVALIDA"
++            }
++          ]
+         }
+       ],
+       "examples": [
+@@ -401,11 +530,67 @@
+               "telefone": "11987654321"
+             },
+             "inicio": "2030-01-10T10:00:00-03:00",
+-            "duracaoMin": 30,
++            "duracaoMinutos": 30,
+             "status": "agendada"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "inicio",
++                  "duracaoMinutos",
++                  "status",
++                  "paciente"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMinutos": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "type": "object",
++                    "description": "Paciente da consulta",
++                    "properties": {
++                      "nome": {
++                        "type": "string"
++                      },
++                      "telefone": {
++                        "type": "string",
++                        "description": "Só dígitos, 10 ou 11",
++                        "pattern": "^\\d{10,11}$"
++                      }
++                    },
++                    "required": [
++                      "nome",
++                      "telefone"
++                    ]
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -422,7 +607,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -439,7 +649,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -456,7 +691,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -473,7 +733,46 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
++          }
++        },
++        {
++          "id": "erro-400-duracao",
++          "name": "400 DURACAO_INVALIDA",
++          "status": 400,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "DURACAO_INVALIDA",
++              "mensagem": "duracaoMinutos deve ser 15, 30 ou 60."
++            }
+           }
+         }
+       ],
+@@ -504,8 +803,14 @@
+             "type": "string",
+             "description": "ISO 8601 com fuso"
+           },
+-          "duracaoMin": {
++          "duracaoMinutos": {
+             "type": "integer",
++            "description": "Duração em minutos: 15, 30 ou 60",
++            "enum": [
++              15,
++              30,
++              60
++            ],
+             "default": 30
+           }
+         },
+@@ -543,12 +848,68 @@
+               "telefone": "11987654321"
+             },
+             "inicio": "string",
+-            "duracaoMin": 0,
++            "duracaoMinutos": 0,
+             "status": "agendada",
+             "motivoCancelamento": "string"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "inicio",
++                  "duracaoMinutos",
++                  "status",
++                  "paciente"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMinutos": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "type": "object",
++                    "description": "Paciente da consulta",
++                    "properties": {
++                      "nome": {
++                        "type": "string"
++                      },
++                      "telefone": {
++                        "type": "string",
++                        "description": "Só dígitos, 10 ou 11",
++                        "pattern": "^\\d{10,11}$"
++                      }
++                    },
++                    "required": [
++                      "nome",
++                      "telefone"
++                    ]
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -565,7 +926,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+@@ -636,11 +1022,67 @@
+               "telefone": "11987654321"
+             },
+             "inicio": "string",
+-            "duracaoMin": 0,
++            "duracaoMinutos": 0,
+             "status": "confirmada"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "inicio",
++                  "duracaoMinutos",
++                  "status",
++                  "paciente"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMinutos": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "type": "object",
++                    "description": "Paciente da consulta",
++                    "properties": {
++                      "nome": {
++                        "type": "string"
++                      },
++                      "telefone": {
++                        "type": "string",
++                        "description": "Só dígitos, 10 ou 11",
++                        "pattern": "^\\d{10,11}$"
++                      }
++                    },
++                    "required": [
++                      "nome",
++                      "telefone"
++                    ]
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -657,7 +1099,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -674,7 +1141,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+@@ -787,12 +1279,68 @@
+               "telefone": "11987654321"
+             },
+             "inicio": "string",
+-            "duracaoMin": 0,
++            "duracaoMinutos": 0,
+             "status": "agendada",
+             "motivoCancelamento": "string"
+           },
+           "schema": {
+-            "$ref": "schema:Consulta"
++            "$ref": "#/$defs/Consulta",
++            "$defs": {
++              "Consulta": {
++                "type": "object",
++                "required": [
++                  "id",
++                  "profissionalId",
++                  "inicio",
++                  "duracaoMinutos",
++                  "status",
++                  "paciente"
++                ],
++                "properties": {
++                  "id": {
++                    "type": "string"
++                  },
++                  "profissionalId": {
++                    "type": "string"
++                  },
++                  "inicio": {
++                    "type": "string"
++                  },
++                  "duracaoMinutos": {
++                    "type": "integer"
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "agendada",
++                      "confirmada",
++                      "cancelada"
++                    ]
++                  },
++                  "motivoCancelamento": {
++                    "type": "string"
++                  },
++                  "paciente": {
++                    "type": "object",
++                    "description": "Paciente da consulta",
++                    "properties": {
++                      "nome": {
++                        "type": "string"
++                      },
++                      "telefone": {
++                        "type": "string",
++                        "description": "Só dígitos, 10 ou 11",
++                        "pattern": "^\\d{10,11}$"
++                      }
++                    },
++                    "required": [
++                      "nome",
++                      "telefone"
++                    ]
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -809,7 +1357,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         },
+         {
+@@ -826,7 +1399,32 @@
+             }
+           },
+           "schema": {
+-            "$ref": "schema:Erro"
++            "$ref": "#/$defs/Erro",
++            "$defs": {
++              "Erro": {
++                "type": "object",
++                "required": [
++                  "erro"
++                ],
++                "properties": {
++                  "erro": {
++                    "type": "object",
++                    "required": [
++                      "codigo",
++                      "mensagem"
++                    ],
++                    "properties": {
++                      "codigo": {
++                        "type": "string"
++                      },
++                      "mensagem": {
++                        "type": "string"
++                      }
++                    }
++                  }
++                }
++              }
++            }
+           }
+         }
+       ],
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 9fca42f..8d5014b 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -5,9 +5,9 @@ A API da Agenda de consultas da clínica. Os dados ficam em memória: reiniciar
+ ## Regras de negócio
+ 
+ - Há dois profissionais fixos: `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+-- `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30 minutos).
++- `inicio` é ISO 8601 com fuso; `duracaoMinutos` é opcional (padrão 30) e só aceita 15, 30 ou 60; qualquer outro valor responde `400 DURACAO_INVALIDA`. A consulta devolvida também traz `duracaoMinutos`.
+ - Duas consultas do mesmo profissional não podem se sobrepor (encostar no fim da outra é permitido). Consultas canceladas não ocupam horário (`409 HORARIO_OCUPADO`).
+-- A clínica só atende das 08:00 às 18:00 (horário de Brasília): a consulta inteira (início + `duracaoMin`) precisa caber nesse intervalo; terminar às 18:00 em ponto é permitido. Fora dele, `POST /consultas` responde `422 FORA_DO_EXPEDIENTE`.
++- A clínica só atende das 08:00 às 18:00 (horário de Brasília): a consulta inteira (início + `duracaoMinutos`) precisa caber nesse intervalo; terminar às 18:00 em ponto é permitido. Fora dele, `POST /consultas` responde `422 FORA_DO_EXPEDIENTE`.
+ - `POST /consultas/{id}/confirmacao` muda o status de `agendada` para `confirmada`; consulta em qualquer outro status responde `409 CONSULTA_NAO_CONFIRMAVEL`.
+ - O filtro `data` de `GET /consultas` usa o dia do início no horário de Brasília (UTC-3).
+ - Todo erro tem o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
+diff --git a/api/schemas/Consulta.schema.json b/api/schemas/Consulta.schema.json
+index a74bcdc..6833a91 100644
+--- a/api/schemas/Consulta.schema.json
++++ b/api/schemas/Consulta.schema.json
+@@ -4,7 +4,7 @@
+     "id",
+     "profissionalId",
+     "inicio",
+-    "duracaoMin",
++    "duracaoMinutos",
+     "status",
+     "paciente"
+   ],
+@@ -18,7 +18,7 @@
+     "inicio": {
+       "type": "string"
+     },
+-    "duracaoMin": {
++    "duracaoMinutos": {
+       "type": "integer"
+     },
+     "status": {
+diff --git a/src/app.js b/src/app.js
+index e4971f6..6381b30 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -6,6 +6,7 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const DURACAO_PADRAO = 30;
++const DURACOES_VALIDAS = [15, 30, 60];
+ const DIA_MS = 24 * 60 * 60 * 1000;
+ const ABERTURA_MS = 8 * 60 * 60 * 1000;
+ const FECHAMENTO_MS = 18 * 60 * 60 * 1000;
+@@ -32,7 +33,7 @@ function validarNovaConsulta(corpo) {
+   if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) {
+     throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+   }
+-  const { profissionalId, paciente, inicio, duracaoMin = DURACAO_PADRAO } = corpo;
++  const { profissionalId, paciente, inicio, duracaoMinutos = DURACAO_PADRAO } = corpo;
+   if (typeof profissionalId !== 'string' || profissionalId === '') {
+     throw dadosInvalidos('profissionalId é obrigatório.');
+   }
+@@ -51,15 +52,15 @@ function validarNovaConsulta(corpo) {
+   if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+     throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+   }
+-  if (!Number.isInteger(duracaoMin) || duracaoMin <= 0) {
+-    throw dadosInvalidos('duracaoMin deve ser um inteiro positivo.');
++  if (!DURACOES_VALIDAS.includes(duracaoMinutos)) {
++    throw new ErroApi(400, 'DURACAO_INVALIDA', 'duracaoMinutos deve ser 15, 30 ou 60.');
+   }
+-  return { profissionalId, paciente: { nome: paciente.nome.trim(), telefone: paciente.telefone }, inicio, duracaoMin };
++  return { profissionalId, paciente: { nome: paciente.nome.trim(), telefone: paciente.telefone }, inicio, duracaoMinutos };
+ }
+ 
+ export function createApp() {
+   const consultas = [];
+-  const fim = (c) => Date.parse(c.inicio) + c.duracaoMin * 60_000;
++  const fim = (c) => Date.parse(c.inicio) + c.duracaoMinutos * 60_000;
+ 
+   function buscar(id) {
+     const consulta = consultas.find((c) => c.id === id);
+@@ -76,9 +77,9 @@ export function createApp() {
+         throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado.');
+       }
+       const inicio = Date.parse(dados.inicio);
+-      const termino = inicio + dados.duracaoMin * 60_000;
++      const termino = inicio + dados.duracaoMinutos * 60_000;
+       const msDoDia = ((inicio + BRASILIA_OFFSET_MS) % DIA_MS + DIA_MS) % DIA_MS;
+-      if (msDoDia < ABERTURA_MS || msDoDia + dados.duracaoMin * 60_000 > FECHAMENTO_MS) {
++      if (msDoDia < ABERTURA_MS || msDoDia + dados.duracaoMinutos * 60_000 > FECHAMENTO_MS) {
+         throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber inteira entre 08:00 e 18:00 (horário de Brasília).');
+       }
+       const ocupado = consultas.some((c) => c.profissionalId === dados.profissionalId
+diff --git a/test/api.test.js b/test/api.test.js
+index e5467a8..ffbc59a 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -35,7 +35,7 @@ test('lista os profissionais', async () => {
+ test('agenda consulta com duração padrão e busca por id', async () => {
+   const { status, corpo } = await chamar('POST', '/consultas', nova({ inicio: '2030-02-01T09:00:00-03:00' }));
+   assert.equal(status, 201);
+-  assert.equal(corpo.duracaoMin, 30);
++  assert.equal(corpo.duracaoMinutos, 30);
+   assert.equal(corpo.status, 'agendada');
+   const get = await chamar('GET', `/consultas/${corpo.id}`);
+   assert.deepEqual(get.corpo, corpo);
+@@ -47,12 +47,18 @@ test('valida os dados', async () => {
+     { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } },
+     { paciente: { nome: 'Maria', telefone: '119876543210' } }, { paciente: 'Maria' },
+     { pacienteNome: 'Maria' }, { inicio: '2030-01-10T10:00:00' }, { inicio: 'x' },
+-    { duracaoMin: 0 }, { duracaoMin: 1.5 }, { profissionalId: 1 }];
++    { profissionalId: 1 }];
+   for (const extra of invalidos) {
+     const r = await chamar('POST', '/consultas', nova(extra));
+     assert.equal(r.status, 400, JSON.stringify(extra));
+     assert.equal(r.corpo.erro.codigo, 'DADOS_INVALIDOS');
+   }
++  for (const duracaoMinutos of [0, 1.5, 45, 90, '30', null]) {
++    const r = await chamar('POST', '/consultas', nova({ duracaoMinutos }));
++    assert.equal(r.status, 400, String(duracaoMinutos));
++    assert.equal(r.corpo.erro.codigo, 'DURACAO_INVALIDA');
++  }
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2035-01-10T09:00:00-03:00', duracaoMinutos: 15 }))).status, 201);
+   assert.equal((await chamar('POST', '/consultas', '{ruim')).status, 400);
+ });
+ 
+@@ -63,7 +69,7 @@ test('profissional inexistente', async () => {
+ });
+ 
+ test('conflito de horário, com cancelamento liberando o horário', async () => {
+-  const primeira = nova({ profissionalId: 'p-2', inicio: '2030-03-01T10:00:00-03:00', duracaoMin: 60 });
++  const primeira = nova({ profissionalId: 'p-2', inicio: '2030-03-01T10:00:00-03:00', duracaoMinutos: 60 });
+   const a = await chamar('POST', '/consultas', primeira);
+   assert.equal(a.status, 201);
+   const sobrepoe = nova({ profissionalId: 'p-2', inicio: '2030-03-01T10:30:00-03:00' });
+@@ -93,7 +99,7 @@ test('rejeita consulta fora do expediente (08:00-18:00 em Brasília)', async ()
+     assert.equal(r.status, 422, inicio);
+     assert.equal(r.corpo.erro.codigo, 'FORA_DO_EXPEDIENTE');
+   }
+-  const longa = await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T17:00:00-03:00', duracaoMin: 90 }));
++  const longa = await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T17:30:00-03:00', duracaoMinutos: 60 }));
+   assert.equal(longa.status, 422);
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T08:00:00-03:00' }))).status, 201);
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T17:30:00-03:00' }))).status, 201);
