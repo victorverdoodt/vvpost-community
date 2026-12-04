@@ -7,7 +7,7 @@
         "en": "Query the API"
       },
       "sem": "2026-12-03-consultar",
-      "com": "2026-12-03-consultar"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "renomear-servico",
@@ -16,7 +16,7 @@
         "en": "Rename a service"
       },
       "sem": "2026-12-03-renomear",
-      "com": "2026-12-03-renomear"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "fluxo-pedido",
@@ -25,7 +25,7 @@
         "en": "Flow test (order lifecycle)"
       },
       "sem": "2026-12-03-fluxo",
-      "com": "2026-12-03-fluxo-2"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "deprecar-endpoint",
@@ -34,7 +34,7 @@
         "en": "Deprecate an endpoint"
       },
       "sem": "2026-12-03-mesmo-dia",
-      "com": "2026-12-03-ideias-3-4"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "corrigir-doc",
@@ -43,7 +43,7 @@
         "en": "Fix a doc that drifted"
       },
       "sem": "2026-12-03-mesmo-dia",
-      "com": "2026-12-03-contexto"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "remover-dependencia",
@@ -52,7 +52,7 @@
         "en": "Remove a dependency"
       },
       "sem": "2026-12-03-longas",
-      "com": "2026-12-03-remover-3"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "mudar-auth",
@@ -61,7 +61,7 @@
         "en": "Change the authentication"
       },
       "sem": "2026-12-03-mesmo-dia",
-      "com": "2026-12-03-contexto"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "quebrar-contrato",
@@ -70,7 +70,7 @@
         "en": "Break the contract"
       },
       "sem": "2026-12-03-curtas",
-      "com": "2026-12-03-postman-formato"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "c4-pagamento",
@@ -79,7 +79,7 @@
         "en": "C4 and docs after a code change"
       },
       "sem": "2026-12-03-c4",
-      "com": "2026-12-03-c4-2"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "novo-endpoint",
@@ -88,7 +88,7 @@
         "en": "New endpoint"
       },
       "sem": "2026-12-03-longas",
-      "com": "2026-12-03-ideias-3-4"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "versao-2",
@@ -97,7 +97,7 @@
         "en": "Version 2.0.0 (three changes together)"
       },
       "sem": "2026-12-03-repeticoes",
-      "com": "2026-12-03-repeticoes"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "setup-openapi",
@@ -106,7 +106,7 @@
         "en": "Setup from OpenAPI"
       },
       "sem": "2026-12-03-repeticoes",
-      "com": "2026-12-03-repeticoes"
+      "com": "2026-12-04-refeito-tarefas"
     },
     {
       "tarefa": "setup-postman",
@@ -115,7 +115,7 @@
         "en": "Setup from Postman"
       },
       "sem": "2026-12-03-postman-hoje",
-      "com": "2026-12-03-postman-formato"
+      "com": "2026-12-04-refeito-tarefas"
     }
   ]
 }

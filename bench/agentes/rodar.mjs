@@ -74,6 +74,20 @@ export const PERMITIDAS = [
 ]
 export const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
 
+// O executável do Claude Code. No Windows o comando global é um claude.cmd, que o spawn sem shell não acha (ENOENT):
+// vale o claude.exe do pacote ao lado dele. CLAUDE_BIN escolhe outro.
+export function claudeBin() {
+  if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN
+  if (process.platform !== 'win32') return 'claude'
+  const onde = spawnSync('where', ['claude'], { encoding: 'utf8' }).stdout ?? ''
+  for (const achado of onde.split(/\r?\n/).filter(Boolean)) {
+    if (/\.exe$/i.test(achado)) return achado
+    const exe = join(dirname(achado), 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe')
+    if (existsSync(exe)) return exe
+  }
+  return 'claude'
+}
+
 // O agente medido recebe só estas variáveis de quem roda o benchmark (rede, certificados e login do
 // Claude Code): nada da sessão que chamou o benchmark, para que ele seja um Claude Code comum.
 export const ENV_PASSA = /^(PATH|Path|USERPROFILE|APPDATA|LOCALAPPDATA|SystemRoot|SYSTEMROOT|ComSpec|PATHEXT|TEMP|TMP|HOMEDRIVE|HOMEPATH|windir|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
@@ -386,7 +400,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   ]
   const inicio = Date.now()
   return new Promise((ok) => {
-    const p = spawn(agente === 'codex' ? 'codex' : 'claude', argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(agente === 'codex' ? 'codex' : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)

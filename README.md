@@ -604,27 +604,27 @@ The chart and the table come from the latest measurement on each side (`bench/ag
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/img/benchmark-dark.svg" />
-  <img src="site/img/benchmark-light.svg" width="920" alt="Bar chart of the average cost per run of 13 tasks, without and with VVPost: on the short tasks VVPost costs up to 15% more, on the larger ones it lands between −11% and +12%, and on setup it comes out 61% and 25% cheaper. With VVPost, 12 tasks got every run right and version 2.0.0 got 9 of 10; without it, version 2.0.0 got 4 of 10. The API key showed up in the agent's transcript in 17 of 18 runs without VVPost and in none with it, and the PDF was checked right in 5 of 5 runs, against 1 of 5." />
+  <img src="site/img/benchmark-light.svg" width="920" alt="Bar chart of the average cost per run of 13 tasks, without and with VVPost: outside setup, VVPost lands between 22% cheaper and 28% more expensive, and on setup it comes out 52% and 26% cheaper. With VVPost, 11 tasks got every run right, and version 2.0.0 and the doc fix got 3 of 5; without it, version 2.0.0 got 4 of 10. The API key showed up in the agent's transcript in 17 of 18 runs without VVPost and in none with it, and the PDF was checked right in 5 of 5 runs, against 1 of 5." />
 </picture>
 
 | Task | Without VVPost | With VVPost | Difference | Correct (without · with) |
 | --- | --- | --- | --- | --- |
-| Set up the project from an OpenAPI spec | US$ 0.40 | US$ 0.16 | −61% | 10/10 · 10/10 |
-| Set up the project from a Postman collection | US$ 0.43 | US$ 0.32 | −25% | 4/4 · 5/5 |
-| Ship version 2.0.0 (three changes together) | US$ 0.41 | US$ 0.40 | −3% | 4/10 · 9/10 |
-| Add an endpoint | US$ 0.32 | US$ 0.29 | −11% | 5/5 · 5/5 |
-| Bring the C4 and docs up to date after a code change | US$ 0.30 | US$ 0.32 | +6% | 5/5 · 5/5 |
-| Break the contract on purpose | US$ 0.25 | US$ 0.28 | +12% | 5/5 · 5/5 |
-| Change the authentication | US$ 0.23 | US$ 0.22 | −2% | 5/5 · 5/5 |
-| Remove a dependency | US$ 0.21 | US$ 0.22 | +3% | 5/5 · 5/5 |
-| Fix a doc that drifted | US$ 0.16 | US$ 0.18 | +15% | 5/5 · 5/5 |
-| Deprecate an endpoint | US$ 0.15 | US$ 0.13 | −11% | 5/5 · 5/5 |
-| Flow test (an order's lifecycle) | US$ 0.14 | US$ 0.16 | +12% | 5/5 · 5/5 |
-| Rename a service | US$ 0.08 | US$ 0.08 | +8% | 5/5 · 5/5 |
-| Query the API | US$ 0.05 | US$ 0.06 | +14% | 5/5 · 5/5 |
+| Set up the project from an OpenAPI spec | US$ 0.40 | US$ 0.19 | −52% | 10/10 · 5/5 |
+| Set up the project from a Postman collection | US$ 0.43 | US$ 0.32 | −26% | 4/4 · 5/5 |
+| Ship version 2.0.0 (three changes together) | US$ 0.41 | US$ 0.37 | −11% | 4/10 · 3/5 |
+| Add an endpoint | US$ 0.32 | US$ 0.26 | −20% | 5/5 · 5/5 |
+| Bring the C4 and docs up to date after a code change | US$ 0.30 | US$ 0.31 | +3% | 5/5 · 5/5 |
+| Break the contract on purpose | US$ 0.25 | US$ 0.29 | +16% | 5/5 · 5/5 |
+| Change the authentication | US$ 0.23 | US$ 0.24 | +8% | 5/5 · 5/5 |
+| Remove a dependency | US$ 0.21 | US$ 0.21 | −1% | 5/5 · 5/5 |
+| Fix a doc that drifted | US$ 0.16 | US$ 0.20 | +28% | 5/5 · 3/5 |
+| Deprecate an endpoint | US$ 0.15 | US$ 0.15 | −3% | 5/5 · 5/5 |
+| Flow test (an order's lifecycle) | US$ 0.14 | US$ 0.11 | −22% | 5/5 · 5/5 |
+| Rename a service | US$ 0.08 | US$ 0.09 | +18% | 5/5 · 5/5 |
+| Query the API | US$ 0.05 | US$ 0.04 | −15% | 5/5 · 5/5 |
 
-With VVPost, twelve tasks got every run right and version 2.0.0 got 9 of 10; without it, version 2.0.0 got 4 of 10
-(broken YAML, the old name left in the pages). In the Postman setup, the missing run without VVPost stopped because of a runner failure, not the agent's. An API key showed up in the agent's transcript in 9 of 40 runs
+With VVPost (December 4 round), eleven tasks got every run right, and version 2.0.0 and the doc fix got 3 of 5, from
+agent mistakes in the code; without it, version 2.0.0 got 4 of 10 (broken YAML, the old name left in the pages). In the Postman setup, the missing run without VVPost stopped because of a runner failure, not the agent's. An API key showed up in the agent's transcript in 9 of 40 runs
 without VVPost and in none with it, on the eight tasks redone on the same day. With one project, one agent and five runs per task, differences up to
 15% are within the noise. On the short tasks VVPost costs a little more because of its fixed cost in the
 session (the rule, the server instructions and the tool definitions); on the long ones that cost is

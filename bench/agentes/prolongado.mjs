@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, binVvpost, mcpConfig, medir, preparar, semChaves } from './rodar.mjs'
+import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, binVvpost, claudeBin, mcpConfig, medir, preparar, semChaves } from './rodar.mjs'
 import { artefatos, deref, operacao, props } from './corrigir.mjs'
 import { sobras } from './manutencao.mjs'
 import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
@@ -260,7 +260,7 @@ export function sessao({ repo, variante, texto, pasta, base, modelo, chaves, per
     '--allowedTools', [...PERMITIDAS, ...permitidas, ...(variante === 'vvpost' ? ['mcp__vvpost'] : [])].join(','),
     '--disallowedTools', BLOQUEADAS.join(','), '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', cfg, '--max-turns', '80']
   return new Promise((ok) => {
-    const p = spawn('claude', argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
     p.stdout.on('data', (d) => (out += d))
