@@ -1,0 +1,84 @@
+{
+  "pergunta": "quem-cancela",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Os papéis `atendente` e `admin` podem cancelar um pedido (o `cliente` não pode). Isso está na página `api/docs/permissoes.md` e no código em `src/permissoes.js`, no mapa `PERMISSOES`, que dá a permissão `pedido:cancelar` a esses dois papéis.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 671
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6073,
+      "leituraCache": 31777,
+      "saida": 268,
+      "total": 38122
+    },
+    "custoUsd": 0.030157700000000003,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.030157700000000003
+    },
+    "duracaoMs": 3193,
+    "terminou": true
+  }
+}

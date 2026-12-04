@@ -1244,6 +1244,26 @@ schemas, que o `grep` vê como JSON) ficaram fora desta medição. Dados em
 [`2026-12-04-busca`](../bench/agentes/resultados/2026-12-04-busca/resumo.md) e
 [`2026-12-04-busca-sempre-carregada`](../bench/agentes/resultados/2026-12-04-busca-sempre-carregada/resumo.md).
 
+**Os fatos do código.** Oito perguntas sobre o backend da Loja (o das [tarefas de backend](#tarefas-de-backend-que-não-são-endpoint):
+migrations, fila, jobs, permissões e configuração, com as páginas que os descrevem), que o código responde: a tabela
+dos itens do pedido, o arquivo da migration dela, o intervalo do job que expira pedidos, o prazo e a variável dele,
+quem pode cancelar, o evento do pagamento, a variável do token de SMS e a página que descreve a tabela `pedidos`.
+`busca.mjs --loja` mede a busca com e sem os fatos (`kinds` sem `fact`):
+
+| Jeito | Caracteres em média | A resposta em 1º | Entre as 3 primeiras |
+| --- | --- | --- | --- |
+| `grep -rnIiE` no repositório com as palavras da pergunta | 11,6 mil | — (acha a linha em 8/8) | — |
+| `search_docs` só com as páginas e o catálogo | 1,5 mil | 4/8 | 6/8 |
+| `search_docs` com os fatos do código | 1,5 mil | 7/8 | 8/8 |
+
+Com os fatos, a migration (`migration:0002_criar_itens_pedido`, que nenhuma página nomeia) passa a ser achada, a
+tabela e o job vêm em 1º com o arquivo e a linha, e `focus: ["table:pedidos"]` leva à seção da página que a descreve.
+Com o agente (48 rodadas, todas certas), o repositório da Loja é pequeno demais para a busca baratear: o modelo acha a
+linha com um `grep` no código de primeira (US$ 0,026 e 1,4 passo em média), e o VVPost custa US$ 0,032 sem a busca e
+US$ 0,037 com ela, porque depois da busca o agente costuma conferir no código com um `grep`. O ganho está na ordem e no
+texto devolvido (7 vezes menos que o `grep`), que pesa em repositórios onde o `grep` devolve muito mais. Dados em
+[`2026-12-04-busca-fatos`](../bench/agentes/resultados/2026-12-04-busca-fatos/resumo.md).
+
 ## O que foi comparado
 
 ### O projeto de exemplo

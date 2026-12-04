@@ -134,7 +134,7 @@ const KIND_WORD: Record<string, string> = {
   dependency: 'uma dependência'
 }
 
-const KIND_TITLE: Record<string, string> = {
+export const KIND_TITLE: Record<string, string> = {
   table: 'Tabela',
   view: 'Visão',
   column: 'Coluna',

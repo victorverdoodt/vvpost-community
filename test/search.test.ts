@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -153,6 +154,28 @@ describe('busca', () => {
   it('sem nada em comum, nada volta', async () => {
     const dir = workspace()
     expect(searchUnits(await workspaceUnits(dir, await loadWorkspace(dir)), 'kubernetes helm').hits).toEqual([])
+  })
+})
+
+describe('fatos do código', () => {
+  it('a tabela da migration e o job entram, ligados à seção que os descreve', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'vvpost-search-code-'))
+    dirs.push(repo)
+    write(repo, {
+      'src/db/migrations/0001_criar_pedidos.sql': 'CREATE TABLE pedidos (id text primary key, status text);\n',
+      'api/connectors/loja.connector.vvpost.json': JSON.stringify(loja),
+      'api/docs/dados.md': '# Dados\n\n## pedidos\n\nUm pedido por linha, com o status.\n\n## Outra\n\nNada.\n'
+    })
+    execFileSync('git', ['init', '-q'], { cwd: repo })
+    const dir = join(repo, 'api')
+    const ws = await loadWorkspace(dir)
+    const r = await searchWorkspace(dir, ws, 'pedidos', { kinds: ['fact'] })
+    expect(r.hits[0]).toMatchObject({ id: 'table:pedidos', kind: 'fact', file: 'src/db/migrations/0001_criar_pedidos.sql', line: 1 })
+    expect(r.hits[0]!.snippet).toContain('src/db/migrations/0001_criar_pedidos.sql:1')
+    const units = await workspaceUnits(dir, ws)
+    expect(mapUnits(units, ['table:pedidos']).map.map((m) => m.id)).toContain('docs/dados.md#pedidos')
+    // Sem o código: só a documentação e o catálogo.
+    expect((await workspaceUnits(dir, ws, [], { code: false })).some((u) => u.kind === 'fact')).toBe(false)
   })
 })
 

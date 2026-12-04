@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "vvpost": {
+      "command": "/opt/node22/bin/node",
+      "args": [
+        "/home/user/vvpost-community/out/main/mcp.js",
+        "--workspace",
+        "/tmp/vvpost-busca-antes-8tfjvl/api",
+        "--stats",
+        "/tmp/claude-0/-home-user/af5577d0-4911-51d9-bd25-079ad948824d/scratchpad/bl/rodadas/token-sms.antes.1/mcp-stats.jsonl",
+        "--tools",
+        "list_projects,get_api_catalog,get_source,find_references,get_docs_project,get_schema"
+      ],
+      "env": {
+        "VVPOST_MCP_HISTORY": "0"
+      }
+    }
+  }
+}

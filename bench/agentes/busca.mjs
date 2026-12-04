@@ -5,13 +5,17 @@
 //   agentes  o Claude Code respondendo as perguntas: sem o VVPost (grep), com o VVPost sem o search_docs (o de antes)
 //            e com ele. Custo, passos e acertos.
 //   node bench/agentes/busca.mjs [--offline] [--agentes --rodadas 2 --variantes grep,antes,busca --modelo <m>] [--saida <pasta>]
+//   loja     as mesmas medidas sobre o backend da Loja (código com migrations, fila, jobs, permissões e configuração,
+//            e as páginas que os descrevem): perguntas que o código responde, para medir os fatos do código na busca.
+//   node bench/agentes/busca.mjs --loja [--agentes ...]
 //   node bench/agentes/busca.mjs --resumir <pasta>
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, medir, respostaFinal } from './rodar.mjs'
+import { TAREFAS_BACKEND, ajustarBackend } from './backend.mjs'
+import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, medir, preparar, respostaFinal } from './rodar.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -47,6 +51,29 @@ export function montar(destino) {
     cpSync(join(RAIZ, 'docs', f), join(destino, 'docs', f.replace('.pt-BR.md', '.md')))
   }
   for (const d of ['flows', 'environments']) cpSync(join(RAIZ, 'examples/demo-workspace', d), join(destino, d), { recursive: true })
+  return destino
+}
+
+// ---- A Loja com o backend: as perguntas que o código responde -----------------------------------------
+// esperado: os ids que respondem (o fato do código ou a seção da página); trecho: a linha que o grep precisa achar.
+
+export const PERGUNTAS_LOJA = [
+  { id: 'tabela-itens', pergunta: 'Qual tabela do banco guarda os itens de cada pedido?', esperado: ['table:itens_pedido', 'docs/dados.md#itens_pedido'], trecho: 'CREATE TABLE itens_pedido', certo: /itens_pedido/ },
+  { id: 'migration-itens', pergunta: 'Em que arquivo está a migration que cria a tabela dos itens do pedido?', esperado: ['migration:0002_criar_itens_pedido', 'table:itens_pedido'], trecho: 'CREATE TABLE itens_pedido', certo: /0002_criar_itens_pedido/ },
+  { id: 'job-intervalo', pergunta: 'De quanto em quanto tempo roda o job que expira os pedidos não pagos?', esperado: ['job:expirar-pedidos', 'docs/jobs.md#jobs-agendados'], trecho: "cron: '0 * * * *'", certo: /a cada hora|de hora em hora|0 \* \* \* \*/i },
+  { id: 'prazo-expirar', pergunta: 'Depois de quantas horas sem pagamento um pedido é cancelado, e que variável muda isso?', esperado: ['config:EXPIRAR_PEDIDOS_HORAS', 'docs/jobs.md#jobs-agendados', 'docs/configuracao.md#configuração'], trecho: 'EXPIRAR_PEDIDOS_HORAS ?? 48', certo: /48[\s\S]*EXPIRAR_PEDIDOS_HORAS|EXPIRAR_PEDIDOS_HORAS[\s\S]*48/ },
+  { id: 'quem-cancela', pergunta: 'Que papéis do backoffice podem cancelar um pedido?', esperado: ['docs/permissoes.md#permissões'], trecho: "atendente: ['pedido:ver', 'pedido:cancelar']", certo: /atendente[\s\S]*admin|admin[\s\S]*atendente/i },
+  { id: 'evento-pagamento', pergunta: 'Qual evento da fila a Loja consome quando o pagamento é confirmado?', esperado: ['docs/eventos.md#eventos'], trecho: "'pagamento.confirmado'", certo: /pagamento\.confirmado/ },
+  { id: 'token-sms', pergunta: 'Que variável de ambiente guarda o token do serviço de SMS?', esperado: ['config:AVISAJA_TOKEN', 'docs/configuracao.md#configuração'], trecho: 'env.AVISAJA_TOKEN', certo: /AVISAJA_TOKEN/ },
+  { id: 'pagina-pedidos', pergunta: 'Que página da documentação descreve as colunas da tabela pedidos?', esperado: ['docs/dados.md#pedidos', 'table:pedidos'], trecho: '## pedidos', certo: /dados/i }
+]
+
+/** A Loja com o backend no formato do VVPost (workspace em api/), num repositório git (os fatos vêm do git). */
+export function montarLoja(destino) {
+  preparar('vvpost', destino)
+  ajustarBackend(TAREFAS_BACKEND[0], 'vvpost', destino)
+  spawnSync('git', ['init', '-q'], { cwd: destino })
+  spawnSync('git', ['add', '-A'], { cwd: destino })
   return destino
 }
 
@@ -147,6 +174,50 @@ export async function offline(saida) {
   return linhas
 }
 
+export async function offlineLoja(saida) {
+  const dir = montarLoja(mkdtempSync(join(tmpdir(), 'vvpost-busca-loja-')))
+  const mcp = clienteMcp(join(dir, 'api'))
+  await mcp.pronto
+  const linhas = []
+  for (const q of PERGUNTAS_LOJA) {
+    const termos = palavras(q.pergunta)
+    const r = spawnSync('grep', ['-rnIiE', termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), '--exclude-dir=.git', '--exclude-dir=node_modules', '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    const todas = r.stdout ?? ''
+    const comFatos = async (kinds) => {
+      const t0 = performance.now()
+      const texto = await mcp.chamar('search_docs', { query: q.pergunta, ...(kinds && { kinds }) })
+      const ms = performance.now() - t0
+      const ids = (JSON.parse(texto).hits ?? []).map((h) => h.id)
+      return { caracteres: texto.length, posicao: ids.findIndex((id) => q.esperado.includes(id)) + 1, ms: Math.round(ms), primeiro: ids[0] }
+    }
+    linhas.push({
+      id: q.id,
+      grepPalavras: { termos, caracteres: todas.length, achou: todas.includes(q.trecho) },
+      semFatos: await comFatos(['section', 'endpoint', 'schema', 'connector', 'flow']),
+      searchDocs: await comFatos()
+    })
+  }
+  mcp.fechar()
+  writeFileSync(join(saida, 'offline-loja.json'), JSON.stringify(linhas, null, 2))
+  return linhas
+}
+
+function tabelaLoja(linhas) {
+  const k = (c) => (c / 1000).toFixed(1).replace('.', ',')
+  const media = (f) => linhas.reduce((a, l) => a + f(l), 0) / linhas.length
+  const pos = (x) => (x.posicao ? `${x.posicao}º` : '✗')
+  const out = ['| Pergunta | grep (palavras da pergunta) | search_docs sem os fatos | search_docs com os fatos | 1º resultado |', '| --- | --- | --- | --- | --- |']
+  for (const l of linhas) out.push(`| \`${l.id}\` | ${k(l.grepPalavras.caracteres)} mil car. ${l.grepPalavras.achou ? '✓' : '✗'} | ${pos(l.semFatos)} | ${pos(l.searchDocs)} | \`${l.searchDocs.primeiro}\` |`)
+  const no = (x, n) => linhas.filter((l) => l[x].posicao && l[x].posicao <= n).length
+  out.push(
+    '',
+    `Média de caracteres: grep ${k(media((l) => l.grepPalavras.caracteres))} mil (acha ${linhas.filter((l) => l.grepPalavras.achou).length}/${linhas.length}), ` +
+      `search_docs ${k(media((l) => l.searchDocs.caracteres))} mil. Resposta em 1º: ${no('semFatos', 1)}/${linhas.length} sem os fatos, ${no('searchDocs', 1)}/${linhas.length} com eles; ` +
+      `entre as 3 primeiras: ${no('semFatos', 3)} e ${no('searchDocs', 3)}. Tempo: ${Math.round(media((l) => l.searchDocs.ms))} ms em média.`
+  )
+  return out.join('\n')
+}
+
 function tabelaOffline(linhas) {
   const k = (c) => (c / 1000).toFixed(1).replace('.', ',')
   const media = (f) => linhas.reduce((a, l) => a + f(l), 0) / linhas.length
@@ -176,13 +247,13 @@ function tabelaOffline(linhas) {
 const VARIANTES = ['grep', 'antes', 'busca']
 const SEM_BUSCA = 'list_projects,get_api_catalog,get_source,find_references,get_docs_project,get_schema'
 
-function sessaoBusca({ dir, variante, pergunta, pasta, modelo }) {
+function sessaoBusca({ dir, ws = dir, variante, pergunta, pasta, modelo, sobre = 'o manual do VVPost' }) {
   const cfg = join(pasta, 'mcp.json')
-  const mcp = variante === 'grep' ? {} : { vvpost: { command: process.execPath, args: [MCP, '--workspace', dir, '--stats', join(pasta, 'mcp-stats.jsonl'), ...(variante === 'antes' ? ['--tools', SEM_BUSCA] : ['--tools', `${SEM_BUSCA},search_docs`])], env: { VVPOST_MCP_HISTORY: '0' } } }
+  const mcp = variante === 'grep' ? {} : { vvpost: { command: process.execPath, args: [MCP, '--workspace', ws, '--stats', join(pasta, 'mcp-stats.jsonl'), ...(variante === 'antes' ? ['--tools', SEM_BUSCA] : ['--tools', `${SEM_BUSCA},search_docs`])], env: { VVPOST_MCP_HISTORY: '0' } } }
   writeFileSync(cfg, JSON.stringify({ mcpServers: mcp }, null, 2))
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k)))
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
-  const prompt = `Responda com base na documentação deste repositório (o manual do VVPost), sem perguntar nada: ${pergunta}\nResponda em uma ou duas frases e diga em que página está.`
+  const prompt = `Responda com base na documentação deste repositório (${sobre}), sem perguntar nada: ${pergunta}\nResponda em uma ou duas frases e diga em que página ou arquivo está.`
   const argv = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits',
     '--allowedTools', [...PERMITIDAS, ...(variante === 'grep' ? [] : ['mcp__vvpost'])].join(','), '--disallowedTools', BLOQUEADAS.join(','),
     '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', cfg, '--max-turns', '30']
@@ -200,25 +271,31 @@ function sessaoBusca({ dir, variante, pergunta, pasta, modelo }) {
 }
 
 /** A regra do VVPost no CLAUDE.md da variante: a do `vvpost connect` (com a linha da busca só na variante busca). */
-function regra(dir, variante) {
-  if (variante === 'grep') return
-  const r = spawnSync(process.execPath, [CLI, 'docs', 'agents', '--workspace', dir], { cwd: dir, encoding: 'utf8' })
+function regra(dir, variante, ws = dir) {
+  if (variante === 'grep') {
+    // A Loja vem com o CLAUDE.md da variante VVPost; sem o VVPost, sem a regra dele.
+    if (ws !== dir) writeFileSync(join(dir, 'CLAUDE.md'), '')
+    return
+  }
+  const r = spawnSync(process.execPath, [CLI, 'docs', 'agents', '--workspace', ws], { cwd: dir, encoding: 'utf8' })
   let texto = r.stdout || ''
   if (variante === 'antes') texto = texto.replace(/^- Achar algo na documentação[^\n]*\n(?: {2}[^\n]*\n)*/m, '')
   writeFileSync(join(dir, 'CLAUDE.md'), texto)
 }
 
-export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, modelo = 'claude-sonnet-5-5', perguntas = PERGUNTAS } = {}) {
+export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, modelo = 'claude-sonnet-5-5', perguntas = PERGUNTAS, loja = false } = {}) {
   for (let r = 1; r <= rodadas; r++) {
     for (const q of perguntas) {
       for (const variante of variantes) {
         const pasta = join(saida, 'rodadas', `${q.id}.${variante}.${r}`)
         if (existsSync(join(pasta, 'resultado.json'))) continue
         mkdirSync(pasta, { recursive: true })
-        const dir = montar(mkdtempSync(join(tmpdir(), `vvpost-busca-${variante}-`)))
-        spawnSync('git', ['init', '-q'], { cwd: dir })
-        regra(dir, variante)
-        const { metricas, resposta } = await sessaoBusca({ dir, variante, pergunta: q.pergunta, pasta, modelo })
+        const tmp = mkdtempSync(join(tmpdir(), `vvpost-busca-${variante}-`))
+        const dir = loja ? montarLoja(tmp) : montar(tmp)
+        if (!loja) spawnSync('git', ['init', '-q'], { cwd: dir })
+        const ws = loja ? join(dir, 'api') : dir
+        regra(dir, variante, ws)
+        const { metricas, resposta } = await sessaoBusca({ dir, ws, variante, pergunta: q.pergunta, pasta, modelo, ...(loja && { sobre: 'a Loja: o código e as páginas em api/docs' }) })
         const ok = q.certo.test(resposta)
         writeFileSync(join(pasta, 'resultado.json'), JSON.stringify({ pergunta: q.id, variante, rodada: r, ok, resposta, metricas }, null, 2))
         console.log(`${q.id} ${variante} ${r}: ${ok ? 'certa' : 'ERRADA'} US$ ${metricas.custoUsd?.toFixed(3)} ${metricas.passos} passos`)
@@ -229,6 +306,7 @@ export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, model
 
 export function resumir(saida) {
   const partes = []
+  if (existsSync(join(saida, 'offline-loja.json'))) partes.push('## Sem modelo, no backend da Loja', '', tabelaLoja(JSON.parse(readFileSync(join(saida, 'offline-loja.json'), 'utf8'))), '')
   if (existsSync(join(saida, 'offline.json'))) partes.push('## Sem modelo', '', tabelaOffline(JSON.parse(readFileSync(join(saida, 'offline.json'), 'utf8'))), '')
   const pasta = join(saida, 'rodadas')
   if (existsSync(pasta)) {
@@ -240,7 +318,7 @@ export function resumir(saida) {
     }
     const vs = VARIANTES.filter((v) => rs.some((x) => x.variante === v))
     partes.push('## Agentes', '', `| Pergunta | ${vs.map((v) => nomes[v]).join(' | ')} |`, `| --- | ${vs.map(() => '---').join(' | ')} |`)
-    for (const q of PERGUNTAS.filter((q) => rs.some((x) => x.pergunta === q.id))) {
+    for (const q of [...PERGUNTAS, ...PERGUNTAS_LOJA].filter((q) => rs.some((x) => x.pergunta === q.id))) {
       partes.push(`| \`${q.id}\` | ${vs.map((v) => { const xs = rs.filter((x) => x.pergunta === q.id && x.variante === v); return xs.length ? fmt(xs) : '—' }).join(' | ')} |`)
     }
     partes.push(`| **Todas** | ${vs.map((v) => fmt(rs.filter((x) => x.variante === v))).join(' | ')} |`, '')
@@ -263,13 +341,17 @@ if (process.argv[1] && basename(process.argv[1]) === 'busca.mjs') {
     if (!existsSync(CLI)) throw new Error('rode npm run build antes')
     const saida = resolve(arg('saida', join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-busca`)))
     mkdirSync(saida, { recursive: true })
-    if (!process.argv.includes('--agentes') || process.argv.includes('--offline')) await offline(saida)
+    const loja = process.argv.includes('--loja')
+    const lista = loja ? PERGUNTAS_LOJA : PERGUNTAS
+    if (!process.argv.includes('--agentes') || process.argv.includes('--offline')) await (loja ? offlineLoja(saida) : offline(saida))
     if (process.argv.includes('--agentes')) {
       await agentes(saida, {
+        loja,
+        perguntas: lista,
         rodadas: Number(arg('rodadas', 2)),
         variantes: arg('variantes', VARIANTES.join(',')).split(','),
         modelo: arg('modelo', 'claude-sonnet-5-5'),
-        ...(arg('perguntas') && { perguntas: PERGUNTAS.filter((q) => arg('perguntas').split(',').includes(q.id)) })
+        ...(arg('perguntas') && { perguntas: lista.filter((q) => arg('perguntas').split(',').includes(q.id)) })
       })
     }
     console.log(resumir(saida))
