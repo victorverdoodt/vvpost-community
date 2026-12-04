@@ -157,6 +157,105 @@ describe.skipIf(!PG)('driver Postgres', () => {
     expect(linha?.output).toMatchObject({ data: { rows: [{ nome: 'P250', host: new URL(PG!).hostname }] } })
   })
 
+  it('transação de teste: o fluxo grava, confere dentro dela e desfaz tudo no fim, mesmo com nó que falha', async () => {
+    const node = (id: string, name: string, sql: string, extra: Record<string, unknown> = {}): FlowNode =>
+      ({ id, name, type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', config: { sql }, ...extra } }) as FlowNode
+    write('connectors/db.connector.vvpost.json', {
+      ...JSON.parse(readFileSync(join(ws, 'connectors/db.connector.vvpost.json'), 'utf8')),
+      endpoints: [{ id: 'porNome', name: 'Por nome', method: 'GET', path: '/por-nome', plugin: { adapter: 'postgres', config: { sql: `select count(*)::int as n from ${table} where nome = :nome`, params: { nome: 'ninguém' } } } }]
+    })
+    const flow: Flow = {
+      id: 'flow.db.rollback',
+      name: 'Massa de teste',
+      database: { rollback: true },
+      nodes: [
+        node('a', 'Cria', `insert into ${table} (nome, status) values ('massa-${process.pid}', 'teste') returning id`),
+        // Sem aresta: roda junto com o primeiro, na mesma fila da transação.
+        node('c', 'Falha', 'select 1 / 0'),
+        node('b', 'Confere', `select nome from ${table} where id = {{ $nodes.Cria.data.rows[0].id }}`),
+        { id: 'd', name: 'Conta', type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', query: 'porNome', config: { params: { nome: `massa-${process.pid}` } } } } as FlowNode,
+        node('e', 'EscreveNaLeitura', `select ${table}_grava()`)
+      ],
+      edges: [
+        { from: 'a', to: 'b' },
+        { from: 'b', to: 'd' },
+        { from: 'b', to: 'e' }
+      ]
+    }
+    await query(`create or replace function ${table}_grava() returns int language sql as 'update ${table} set status = ''x'' where id < 0 returning 1'`)
+    try {
+      const report = await runFlow({ runId: 'rb', flow, environmentId: 'env.dev' }, { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: await manager.runner() })
+      expect(report.error).toBeUndefined()
+      const by = (name: string) => report.results.find((r) => r.name === name)
+      expect(by('Cria')?.status, JSON.stringify(by('Cria')?.error)).toBe('success')
+      expect(by('Confere')?.output).toMatchObject({ data: { rows: [{ nome: `massa-${process.pid}` }] } })
+      expect(by('Falha')?.error?.message).toMatch(/division by zero|divisão por zero|22012/)
+      // O erro de um nó não derruba a transação: a consulta salva ainda enxerga a linha criada.
+      expect(by('Conta')?.output).toMatchObject({ data: { rows: [{ n: 1 }] } })
+      // O que só lê roda em modo só leitura também dentro da transação.
+      expect(by('EscreveNaLeitura')?.error?.message).toMatch(/read-only transaction|somente leitura|25006/)
+      expect(report.database).toEqual({ rolledBack: ['db.app'] })
+      // Fora do fluxo, nada ficou.
+      expect(data(await query(`select count(*)::int as n from ${table} where nome = :nome`, { nome: `massa-${process.pid}` })).rows).toEqual([{ n: 0 }])
+    } finally {
+      await query(`drop function if exists ${table}_grava()`)
+    }
+  })
+
+  it('transação de teste: escrever continua pedindo allowWrite, e o driver antigo é recusado', async () => {
+    const flow: Flow = {
+      id: 'flow.db.rollback2',
+      name: 'Sem escrita',
+      database: { rollback: true },
+      nodes: [{ id: 'a', name: 'Apaga', type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', config: { sql: `delete from ${table}` } } } as FlowNode]
+    }
+    const report = await runFlow({ runId: 'rb2', flow, environmentId: 'env.hml' }, { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: await manager.runner() })
+    expect(report.results[0]?.error?.code).toBe('POLICY_DENIED')
+    expect(report.database).toEqual({ rolledBack: [] })
+    const runner = await manager.runner()
+    const old = {
+      find: (kind: 'node' | 'adapter', name: string) => {
+        const found = runner.find(kind, name)
+        if (typeof found === 'string' || 'denied' in found) return found
+        const { sessions: _, ...database } = found.contribution.database!
+        return { ...found, contribution: { ...found.contribution, database } }
+      },
+      invoke: runner.invoke.bind(runner)
+    }
+    const read: Flow = { ...flow, nodes: [{ id: 'a', name: 'Le', type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', config: { sql: 'select 1' } } } as FlowNode] }
+    const denied = await runFlow({ runId: 'rb3', flow: read, environmentId: 'env.hml' }, { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: old })
+    expect(denied.results[0]?.error).toMatchObject({ code: 'PLUGIN_UNAVAILABLE', message: expect.stringMatching(/transação de teste/) })
+  })
+
+  it('cenário de consulta: as asserções valem sobre as linhas, com os parâmetros trocados no cenário', async () => {
+    write('connectors/db.connector.vvpost.json', {
+      ...JSON.parse(readFileSync(join(ws, 'connectors/db.connector.vvpost.json'), 'utf8')),
+      endpoints: [
+        {
+          id: 'porNome',
+          name: 'Por nome',
+          method: 'GET',
+          path: '/por-nome',
+          plugin: { adapter: 'postgres', config: { sql: `select count(*)::int as n from ${table} where nome = :nome`, params: { nome: 'ninguém' } } },
+          scenarios: [
+            { id: 'vazio', name: 'Ninguém', assertions: [{ target: 'body.rows[0].n', operator: 'equals', expected: 0 }, { target: 'body.rowCount', operator: 'equals', expected: 1 }] },
+            { id: 'um', name: 'P1', overrides: { config: { params: { nome: 'P1' } } }, assertions: [{ target: 'body.rows[0].n', operator: 'equals', expected: 1 }, { target: 'body.truncated', operator: 'equals', expected: false }] },
+            { id: 'errado', name: 'Esperado errado', assertions: [{ target: 'body.rows[0].n', operator: 'equals', expected: 5 }] }
+          ]
+        }
+      ]
+    })
+    const { runScenarios } = await import('@vvpost/core/scenarios/run')
+    const report = await runScenarios(
+      { runId: 'sc', connectorId: 'db.app', environmentIds: ['env.hml'] },
+      { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: () => manager.runner() }
+    )
+    const by = (id: string) => report.results.find((r) => r.scenarioId === id)
+    expect(by('vazio')?.outcome, JSON.stringify(by('vazio'))).toBe('passed')
+    expect(by('um')?.outcome, JSON.stringify(by('um'))).toBe('passed')
+    expect(by('errado')?.outcome).toBe('failed')
+  })
+
   describe('vvpost db', () => {
     let server: Server
     let mirror: string
@@ -197,17 +296,17 @@ describe.skipIf(!PG)('driver Postgres', () => {
     }
 
     it('baixa o driver na primeira consulta, mostra a tabela e não baixa de novo', async () => {
-      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.1\.0\s+Apache-2\.0\s+não instalado/)
+      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.2\.0\s+Apache-2\.0\s+não instalado/)
       const first = await cli('query', 'db.app', `select id, nome, cpf from ${table} where id <= :max order by id`, '--env', 'env.hml', '-p', 'max=2')
-      expect(first.err).toContain('baixando o driver vvpost-driver-postgres@1.1.0')
+      expect(first.err).toContain('baixando o driver vvpost-driver-postgres@1.2.0')
       expect(first.code, first.err).toBe(0)
       expect(first.out).toBe(
         ['id | nome | cpf', '---+------+-------------------', '1  | P1   | [REDACTED_PII:cpf]', '2  | P2   | [REDACTED_PII:cpf]', '(2 linhas; mascaradas: cpf)', ''].join('\n')
       )
       const json = await cli('query', 'db.app', `select count(*)::int as n from ${table}`, '--env', 'env.hml', '--json')
       expect(JSON.parse(json.out)).toMatchObject({ rows: [{ n: 250 }], truncated: false })
-      expect(downloads).toEqual(['/vvpost-driver-postgres-1.1.0.zip'])
-      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.1\.0\s+Apache-2\.0\s+instalado/)
+      expect(downloads).toEqual(['/vvpost-driver-postgres-1.2.0.zip'])
+      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.2\.0\s+Apache-2\.0\s+instalado/)
     })
 
     it('db export grava o resultado inteiro, além do limite do ambiente, e recusa o que escreve', async () => {
@@ -240,6 +339,9 @@ describe.skipIf(!PG)('driver Postgres', () => {
         const r = await query(ddl)
         if (!r.ok) throw new Error(r.error.message)
       }
+      // A tabela de controle do EF Core dá a última migration aplicada (só se o banco de teste ainda não tem uma).
+      const efHistory = (await query(`create table "__EFMigrationsHistory" ("MigrationId" varchar(150) primary key, "ProductVersion" varchar(32) not null)`)).ok
+      if (efHistory) await query(`insert into "__EFMigrationsHistory" values ('20261101000000_Inicial', '10.0.0'), ('20261201000000_Pedidos', '10.0.0')`)
       try {
         const done = await cli('schema', 'db.app', '--env', 'env.hml')
         expect(done.code, done.err).toBe(0)
@@ -265,7 +367,9 @@ describe.skipIf(!PG)('driver Postgres', () => {
         ])
         const clientes = saved.tables.find((t: { schema: string; name: string }) => t.schema === sch && t.name === cliT)
         expect(clientes).toMatchObject({ comment: 'Quem compra', unique: [['email']] })
+        expect(clientes.columns.find((c: { name: string }) => c.name === 'email')?.pii).toBe('email')
         expect(saved.tables.find((t: { name: string }) => t.name === `vv_pg_${process.pid}`)?.kind).toBe('view')
+        if (efHistory) expect(saved.lastMigration).toBe('20261201000000_Pedidos')
         // A coluna email é estrutura, não dado: o nome não é mascarado no schema.
         expect(readFileSync(file, 'utf8')).not.toContain('REDACTED')
         // Sem mudança, o arquivo fica como está.
@@ -290,6 +394,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
         await query(`drop view if exists vv_pg_${process.pid}`)
         await query(`drop table if exists ${ped}`)
         await query(`drop table if exists ${cliT}`)
+        if (efHistory) await query(`drop table if exists "__EFMigrationsHistory"`)
       }
     })
 

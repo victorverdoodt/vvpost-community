@@ -68,6 +68,15 @@ export interface Flow {
    */
   tags?: import('./connector').TestTags
   /**
+   * Bancos de dados nos nós de consulta do fluxo (docs/databases.md, Transação de teste).
+   */
+  database?: {
+    /**
+     * Transação de teste: os nós de consulta de cada conector de banco rodam numa transação só, que é desfeita no fim do fluxo, mesmo com falha ou cancelamento. Prepara a massa e confere sem sujar o banco. Escrever continua pedindo database.allowWrite no ambiente, e nunca em ambiente protegido.
+     */
+    rollback?: boolean
+  }
+  /**
    * Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).
    */
   cases?: FlowCase[]
@@ -351,6 +360,10 @@ export interface FlowPlugin {
    * Só com adapter: conector cuja herança (baseUrl, headers, auth, mTLS) vale para as requisições do adapter.
    */
   connector?: string
+  /**
+   * Só com o adapter de um banco: a consulta salva do conector (o id do endpoint dela). O SQL vem da consulta, e config.params soma ou troca os parâmetros dela.
+   */
+  query?: string
   /**
    * Valores dos campos que a contribuição declara no manifesto do plugin.
    */

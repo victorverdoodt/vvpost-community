@@ -130,6 +130,10 @@ export interface PluginDatabaseDriver {
    * O driver exporta o resultado inteiro aos poucos: com ctx.database.stream, ele manda os lotes por ctx.emit({ fields }) e ctx.emit({ rows }), com cada linha como lista, e o VVPost grava o arquivo sem segurar o resultado na memória.
    */
   stream?: boolean
+  /**
+   * O driver segura a transação de teste de um fluxo (database.rollback): com ctx.database.session, os comandos do mesmo id rodam numa conexão só, dentro de uma transação, cada um no seu savepoint (o que só lê, em modo só leitura), e session.end desfaz tudo e fecha a conexão.
+   */
+  sessions?: boolean
 }
 /**
  * Extensões do editor de diagramas da documentação: pacotes de ícones (usados como prefixo:nome nos diagramas Mermaid, ex.: aws:lambda) e blocos prontos da paleta. São só dados: nada do plugin roda para isso, e os SVG dos ícones passam pelo DOMPurify antes de entrar no diagrama.

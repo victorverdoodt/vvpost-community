@@ -351,6 +351,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
 | `db-table-missing` | aviso | Tabela que o modelo do código mapeia e que nenhum schema guardado em `databases/` tem: falta a migration no banco, ou o schema guardado está velho. |
 | `db-table-unmapped` | info | Tabela do banco (pelo schema guardado) sem entidade no código; as tabelas das ferramentas de migration ficam de fora. Só com tabela no código. |
+| `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |
+| `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |

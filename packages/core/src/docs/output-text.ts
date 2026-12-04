@@ -142,6 +142,7 @@ const EN: Record<string, string> = {
   Obrigatório: 'Required',
   Descrição: 'Description',
   sim: 'yes',
+  'dado pessoal ({type}), mascarado nos resultados': 'personal data ({type}), masked in results',
   'JSON Schema do corpo': 'Body JSON Schema',
   'Exemplo (corpo padrão):': 'Example (default body):',
   'Validação dos corpos com o schema': 'Body validation against the schema',
