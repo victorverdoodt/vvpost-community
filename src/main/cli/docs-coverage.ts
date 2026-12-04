@@ -13,7 +13,7 @@ configuração, permissões, recursos de IaC, códigos de erro e os tipos que o 
   vvpost docs coverage                      a soma por tipo e os primeiros fatos que nenhuma página cita
   vvpost docs coverage --kind table --limit 50
   vvpost docs coverage --json -             em JSON, com a lista de cada tipo
-Citado: conferido pelo validate (citação <tipo>:<nome>, afeta:, {{> facts}}, {{> schema}}, endpoint do catálogo,
+Citado: conferido pelo validate (citação <tipo>:<nome>, afeta:, {{> facts}}, {{> schema}}, {{> eventos}}, {{> acesso}}, endpoint do catálogo,
 exemplo de resposta). Mencionado: o nome aparece no texto, sem citação. Ausente: nenhuma página nem o catálogo fala dele.
 Opções: --workspace <pasta>, --project <id>, --kind <tipo> (repetível), --limit <n> (padrão 5; 0 só a soma),
 --min <0 a 100> (sai com 1 se a fração citada do total ficar abaixo), --json -.

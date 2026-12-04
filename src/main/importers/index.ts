@@ -15,6 +15,7 @@ import { convertHar, isHar } from './har'
 import { convertInsomnia, isInsomnia } from './insomnia'
 import { EMPTY_PROJECT, planImport, type ImportOp, type ProjectSnapshot } from './plan'
 import { convertOpenApi, isOpenApi } from './openapi'
+import { convertAsyncApi, isAsyncApi } from './asyncapi'
 import { convertPostman, type PostmanSource } from './postman'
 import { convertWsdl, isWsdlText } from './wsdl'
 import { fetchImportUrl, isUrl, readImportFile, readSourceLocation, storedLocation } from './source'
@@ -154,14 +155,15 @@ function convertForeign(sources: ImportSource[]): { postman: PostmanSource[]; fo
 /** O mesmo que `prepareImport`, com o conteúdo já lido (MCP, CLI, testes). */
 export function prepareSources(input: ImportSource[], readErrors: { file: string; message: string }[] = []): PreparedImport {
   const { postman: converted, foreign, rest: sources } = convertForeign(input)
-  const postman = [...sources.filter((s) => !isBundle(s.data) && !isOpenApi(s.data)), ...converted]
+  const spec = (d: unknown) => isBundle(d) || isOpenApi(d) || isAsyncApi(d)
+  const postman = [...sources.filter((s) => !spec(s.data)), ...converted]
   const result: ImportSourceResult = postman.length
     ? { ...convertPostman(postman), flows: [], docs: {} }
     : { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
   relabelForeign(result, foreign)
   for (const s of sources) {
-    if (!isBundle(s.data) && !isOpenApi(s.data)) continue
-    const b = isBundle(s.data) ? convertBundle(s.file, s.data) : convertOpenApi(s.file, s.data, s.location ?? s.file)
+    if (!spec(s.data)) continue
+    const b = isBundle(s.data) ? convertBundle(s.file, s.data) : isAsyncApi(s.data) ? convertAsyncApi(s.file, s.data) : convertOpenApi(s.file, s.data, s.location ?? s.file)
     result.sources.push(...b.sources)
     result.warnings.push(...b.warnings)
     result.errors.push(...b.errors)

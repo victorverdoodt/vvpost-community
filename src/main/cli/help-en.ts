@@ -181,6 +181,8 @@ docs options:
   skills                vvpost docs skills --out <repository>: writes VVPost's recipes to .claude/skills
   coverage              vvpost docs coverage: how much of the backend (routes, tables, queues, jobs, config...) the pages cite;
                         vvpost docs coverage --help for the options
+  asyncapi              vvpost docs asyncapi: the AsyncAPI 3.0 of the queues, producers, consumers and messages read from
+                        the code; vvpost docs asyncapi --help for the options
   --strict              Exit with 1 if the project document has a directive with an error
   --generated           For the project, the generated reference even when there is a project document (vvpost.docs.json)
   --out <file>          Where to write (default: <folder>.docs.md; "-" writes to stdout)

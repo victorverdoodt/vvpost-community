@@ -8,7 +8,8 @@ import { normalizePath, same, type CatalogEndpoint } from '../code-http'
  *
  * - citado: conferido pelo validate. A citação `<tipo>:<nome>` em código inline, o `afeta:` do cabeçalho, o
  *   `{{> facts <tipo> [prefixo]}}`, o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas do banco), o
- *   `{{> c4 conteineres}}` (os bancos), o endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do
+ *   `{{> c4 conteineres}}` (os bancos), o `{{> eventos}}` (filas, publicações, mensagens e webhooks), o `{{> acesso}}`
+ *   (esquemas, papéis e o que as rotas exigem), o endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do
  *   catálogo com o código (códigos de erro);
  * - mencionado: o nome aparece no texto (de uma página ou do catálogo) sem citação, e ninguém confere se continua certo;
  * - ausente: nenhuma página e nenhum objeto do catálogo fala dele.
@@ -28,6 +29,8 @@ export interface BackendCoverageInput {
   kinds?: readonly string[]
   /** As fontes, para a forma da citação de cada tipo (a rota com qualquer nome de parâmetro). */
   sources?: readonly FactSource[]
+  /** Fatos que uma diretiva monta e as páginas não escrevem (`kind:name`): as permissões da matriz do {{> acesso}}. */
+  cited?: Iterable<string>
 }
 
 export interface UncoveredFact {
@@ -89,6 +92,14 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
         const db = (at < 0 ? arg : arg.slice(0, at)).trim()
         if (db) out.schemas.set(db, [...(out.schemas.get(db) ?? []), at < 0 ? '' : arg.slice(at + 1).trim()])
       } else if (kind === 'c4' && /^(conteineres|contêineres|containers)\b/.test(arg)) out.containers = true
+      else if (kind === 'eventos') {
+        // O {{> eventos}} monta os canais (filas, quem publica, mensagens) e os webhooks; com a seção, só a dela.
+        const kinds = !arg ? ['queue', 'publish', 'message', 'webhook'] : arg === 'canais' ? ['queue', 'publish'] : arg === 'mensagens' || arg === 'eventos' ? ['message'] : arg === 'webhooks' ? ['webhook'] : []
+        for (const k of kinds) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+      } else if (kind === 'acesso' && !arg) {
+        // A matriz cita os esquemas de autenticação e os papéis.
+        for (const k of ['auth', 'role']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+      }
     }
   }
   return out
@@ -107,6 +118,7 @@ function inSchema(fact: BackendFact, schemas: Cited['schemas']): boolean {
 export function backendCoverage(input: BackendCoverageInput, options: { limit?: number } = {}): BackendCoverage {
   const kinds = input.kinds ?? [...new Set(input.facts.map((f) => f.kind))]
   const cited = citedByPages(input.pages, kinds)
+  for (const key of input.cited ?? []) cited.facts.add(key)
   const docText = [...input.pages.map((p) => p.text), input.catalogText ?? ''].join('\n')
   const catalog = input.endpoints ?? []
   const routePaths = new Set(input.facts.filter((f) => f.kind === 'route').map((f) => f.name.slice(f.name.indexOf(' ') + 1)))

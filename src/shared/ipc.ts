@@ -1012,7 +1012,7 @@ export interface ImportScenarioSuggestion {
 export interface PostmanImportPreview {
   /** Identifica o import nas chamadas seguintes. */
   id: string
-  sources: { file: string; kind: 'collection' | 'environment' | 'bundle' | 'openapi' | 'insomnia' | 'bruno' | 'har' | 'wsdl'; name: string }[]
+  sources: { file: string; kind: 'collection' | 'environment' | 'bundle' | 'openapi' | 'asyncapi' | 'insomnia' | 'bruno' | 'har' | 'wsdl'; name: string }[]
   /** Projeto de destino; `null` até o usuário escolher (sem workspace aberto). */
   target: { dir: string; isWorkspace: boolean } | null
   /** Árvore depois dos ajustes, pai antes de filho. */

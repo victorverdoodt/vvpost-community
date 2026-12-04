@@ -60,6 +60,33 @@
             }
           }
         },
+        "access": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "Marcadores de acesso do projeto: o que uma rota exige quando a cadeia, os atributos ou o middleware dela casam com a expressão (`.ExigePaciente(Secao.X)` exige `secao:X`). Valem para o {{> acesso}} e o lint de rota sem política (code-route-unprotected).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["regex"],
+            "properties": {
+              "regex": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "Expressão regular (JavaScript) procurada na cadeia da rota, nos atributos ou nas anotações dela e no grupo." },
+              "requires": { "type": "string", "maxLength": 200, "description": "A exigência, `<tipo>:<nome>` com $1, $2 ou $<nome> para os grupos: `secao:$1`, `permission:$1` (a constante vira o código da permissão), `role:Medico`." },
+              "authenticated": { "type": "boolean", "description": "O marcador exige login (sem nome de política)." },
+              "anonymous": { "type": "boolean", "description": "O marcador libera a rota sem login." },
+              "flags": { "type": "string", "pattern": "^[imsu]*$", "description": "Flags da expressão além do g (i, m, s, u)." }
+            }
+          }
+        },
+        "roles": {
+          "type": "object",
+          "maxProperties": 50,
+          "description": "Papéis do projeto para a matriz do {{> acesso}}: cada papel com as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`, `policy:Admin`; * vale qualquer trecho). Os papéis do código (`[Authorize(Roles)]`, `RequireRole`, `hasRole`) entram sozinhos.",
+          "additionalProperties": {
+            "type": "array",
+            "maxItems": 200,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        },
         "exclude": {
           "type": "array",
           "maxItems": 100,

@@ -85,6 +85,42 @@ export interface DocsConfig {
       flags?: string
     }[]
     /**
+     * Marcadores de acesso do projeto: o que uma rota exige quando a cadeia, os atributos ou o middleware dela casam com a expressão (`.ExigePaciente(Secao.X)` exige `secao:X`). Valem para o {{> acesso}} e o lint de rota sem política (code-route-unprotected).
+     *
+     * @maxItems 100
+     */
+    access?: {
+      /**
+       * Expressão regular (JavaScript) procurada na cadeia da rota, nos atributos ou nas anotações dela e no grupo.
+       */
+      regex: string
+      /**
+       * A exigência, `<tipo>:<nome>` com $1, $2 ou $<nome> para os grupos: `secao:$1`, `permission:$1` (a constante vira o código da permissão), `role:Medico`.
+       */
+      requires?: string
+      /**
+       * O marcador exige login (sem nome de política).
+       */
+      authenticated?: boolean
+      /**
+       * O marcador libera a rota sem login.
+       */
+      anonymous?: boolean
+      /**
+       * Flags da expressão além do g (i, m, s, u).
+       */
+      flags?: string
+    }[]
+    /**
+     * Papéis do projeto para a matriz do {{> acesso}}: cada papel com as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`, `policy:Admin`; * vale qualquer trecho). Os papéis do código (`[Authorize(Roles)]`, `RequireRole`, `hasRole`) entram sozinhos.
+     */
+    roles?: {
+      /**
+       * @maxItems 200
+       */
+      [k: string]: string[]
+    }
+    /**
      * Fatos que não são do projeto (uma interface IJob própria lida como job do Quartz): saem da citação, da busca, do sync e da cobertura.
      *
      * @maxItems 100

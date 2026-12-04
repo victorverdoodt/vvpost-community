@@ -14,7 +14,7 @@ import type { ImportedSecret, ImportWarning } from './postman'
 import { t } from '../i18n'
 
 export interface ImportSourceResult extends ImportDocuments {
-  sources: { file: string; kind: 'collection' | 'environment' | 'bundle' | 'openapi' | ForeignFormat; name: string }[]
+  sources: { file: string; kind: 'collection' | 'environment' | 'bundle' | 'openapi' | 'asyncapi' | ForeignFormat; name: string }[]
   warnings: ImportWarning[]
   errors: { file: string; message: string }[]
 }

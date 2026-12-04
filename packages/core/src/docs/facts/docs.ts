@@ -7,6 +7,8 @@ import { similarVariable } from '../../connectors/template'
 import { databaseSchemaSource } from './db-schema'
 import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
+import { accessModel, routeAccessSource, routesFromFacts, type AccessModel } from './access'
+import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
 
 /**
  * Os fatos do backend na documentação: a citação `<tipo>:<nome>` em código inline, que o validate confere contra o
@@ -15,9 +17,9 @@ import { factKey, readBackendFacts, type RepoFacts } from './read'
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'dependency', 'infra', 'error'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
-const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission'])
+const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission', 'message', 'webhook'])
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const INLINE = /`([^`\n]+)`/g
@@ -165,6 +167,11 @@ const KIND_WORD: Record<string, string> = {
   migration: 'uma migration',
   config: 'uma chave de configuração',
   queue: 'uma fila',
+  publish: 'um destino de publicação',
+  message: 'um tipo de mensagem',
+  webhook: 'um webhook emitido',
+  role: 'um papel',
+  auth: 'um esquema de autenticação',
   job: 'um job',
   permission: 'uma permissão',
   database: 'um banco',
@@ -180,6 +187,11 @@ export const KIND_TITLE: Record<string, string> = {
   migration: 'Migration',
   config: 'Chave',
   queue: 'Fila',
+  publish: 'Publica em',
+  message: 'Mensagem',
+  webhook: 'Webhook',
+  role: 'Papel',
+  auth: 'Autenticação',
   job: 'Job',
   permission: 'Permissão',
   database: 'Banco',
@@ -212,4 +224,30 @@ export function factMentions(text: string, fact: Pick<BackendFact, 'kind' | 'nam
     .split('\n')
     .map((l, i) => (re.test(l) ? i + 1 : 0))
     .filter(Boolean)
+}
+
+/**
+ * Os canais de mensagem do repositório (facts/channels.ts) e a declaração de cada tipo de mensagem que passa por
+ * eles, para o `{{> eventos}}` e o `vvpost docs asyncapi`.
+ */
+export async function workspaceMessaging(ws: { dir: string; root?: string }, facts?: RepoFacts & { root: string }): Promise<{ model: MessagingModel; schemas: Map<string, MessageSchema>; root: string }> {
+  const read = facts ?? (await workspaceFacts(ws))
+  const model = messagingModel(read.facts)
+  const names = [...new Set(model.channels.flatMap((c) => c.messages))]
+  if (!names.length) return { model, schemas: new Map(), root: read.root }
+  const inside = resolve(read.root) === resolve(ws.dir)
+  const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], sources: [messageSchemaSource(names)] })
+  return { model, schemas: schemasFromFacts(found.facts), root: read.root }
+}
+
+/**
+ * O acesso por rota do repositório (facts/access.ts): cada rota com o que exige (com os marcadores de `facts.access`),
+ * os papéis (fatos `role` e `facts.roles`) e os esquemas de autenticação, para o `{{> acesso}}` e o lint.
+ */
+export async function workspaceAccess(ws: { dir: string; root?: string }, facts?: RepoFacts & { root: string }): Promise<AccessModel & { root: string }> {
+  const read = facts ?? (await workspaceFacts(ws))
+  const project = await workspaceFactSources(ws.dir)
+  const inside = resolve(read.root) === resolve(ws.dir)
+  const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], sources: [routeAccessSource(project.access)] })
+  return { ...accessModel(routesFromFacts(found.facts), read.facts, project.roles), root: read.root }
 }

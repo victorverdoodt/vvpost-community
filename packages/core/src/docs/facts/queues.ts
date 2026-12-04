@@ -5,6 +5,8 @@ import { citeByName, CODE, DOTNET, lineOf, scan } from './shared'
 const CONSUMER_CLASS = /\bclass\s+(\w+)[^{;]{0,300}?:\s*[^{;]{0,300}?\bI\w*(?:Trabalho|Consumer|Handler|Worker|Processor)\w*\b[^{]*\{/g
 const CONSUMER_NAME = /\b(?:const\s+string|static\s+readonly\s+string|string)\s+(?:Nome|Name|Tipo|Type|Fila|Queue|Topico|Topic)\s*(?:=>|=)\s*"([^"]+)"|\b(?:Nome|Name|Tipo|Type|Fila|Queue|Topico|Topic)\s*=>\s*"([^"]+)"/
 
+const TYPED_CONSUMER = /\b(?:IConsumer|IHandleMessages|IMessageHandler|IIntegrationEventHandler)\s*<\s*([A-Z]\w*)\s*>/
+
 /**
  * Filas e tópicos com quem os consome: consumidores .NET com o nome da fila (`class TrabalhoEmail : ITrabalho` com
  * `Nome = "email"`), RabbitMQ (`QueueDeclare`, `@RabbitListener`, `assertQueue`), Kafka (`@KafkaListener`,
@@ -20,8 +22,10 @@ export const queuesSource: FactSource = {
     for (const m of DOTNET.test(file) ? text.matchAll(CONSUMER_CLASS) : []) {
       const body = text.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 3000)
       const name = CONSUMER_NAME.exec(body)
-      if (!name) continue
-      out.push({ kind: 'queue', id: m[1]!, name: (name[1] ?? name[2])!, file, line: lineOf(text, m.index ?? 0), detail: `consumida por ${m[1]}` })
+      // Sem a constante do nome, o tipo consumido é o canal (MassTransit, NServiceBus: o exchange tem o nome do tipo).
+      const typed = name ? undefined : TYPED_CONSUMER.exec(m[0])
+      if (!name && !typed) continue
+      out.push({ kind: 'queue', id: m[1]!, name: name ? (name[1] ?? name[2])! : typed![1]!, file, line: lineOf(text, m.index ?? 0), detail: `consumida por ${m[1]}` })
     }
     out.push(
       ...scan(file, text, 'queue', [
