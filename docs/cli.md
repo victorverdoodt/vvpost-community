@@ -333,6 +333,10 @@ the ones above it and the text line that matches best; a superseded item says by
 many (default 8), `--budget` the size of the `--focus` map (default 3000 characters) and `--json -` returns JSON.
 Exits with 0 when it finds something, 1 when nothing matches and 2 on a usage error.
 
+[Meaning search](mcp.md#search-the-documentation-and-the-catalog) is optional and stays off until `vvpost search --install-semantic`
+(about 700 MB, checksummed, into the user's folder or `VVPOST_SEMANTIC_DIR`). Once installed, `search` and MCP use it
+on their own; `--no-semantic` searches without it and `--uninstall-semantic` deletes it.
+
 ### `vvpost db`
 
 Queries against a connector's database, with the password from the vault and the driver downloaded on the first

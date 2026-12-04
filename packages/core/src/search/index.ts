@@ -68,8 +68,9 @@ export const FUSION = {
   floor: 0.3,
   /** Quantas unidades a lista do sentido traz. */
   pool: 100,
-  lexical: { section: 1, fact: 1, endpoint: 1, schema: 1, connector: 1, flow: 1 } as Record<UnitKind, number>,
-  semantic: { section: 1, fact: 1, endpoint: 1, schema: 1, connector: 1, flow: 1 } as Record<UnitKind, number>
+  /** Pesos por tipo (medida do Porto: a página manda no léxico, o resto no sentido). */
+  lexical: { section: 1, fact: 0.5, endpoint: 0.5, schema: 0.5, connector: 0.5, flow: 0.5 } as Record<UnitKind, number>,
+  semantic: { section: 0.5, fact: 1, endpoint: 1, schema: 1, connector: 1, flow: 1 } as Record<UnitKind, number>
 }
 
 interface Indexed extends Unit {
