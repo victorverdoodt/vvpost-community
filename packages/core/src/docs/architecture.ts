@@ -98,6 +98,8 @@ export type DriftCode =
   | 'db-snapshot-stale'
   | 'doc-extends-orphan'
   | 'doc-template-unfilled'
+  | 'doc-supersedes'
+  | 'doc-affects-missing'
   | 'doc-req-unproven'
   | 'doc-req-missing'
   | 'hint-doc-missing'

@@ -179,6 +179,8 @@ const vvpostRules = () => ({
   ...drift('db-table-unmapped', t('Tabela do banco com entidade no código'), 'info'),
   ...drift('doc-req-unproven', t('Requisito (página com `tipo: requisito`) provado por um cenário ou fluxo (`requirements: [id]`)'), 'warn'),
   ...drift('doc-req-missing', t('Citação de requisito ({{> req id}} ou `requirements` de um teste) com um id que existe e é único'), 'error'),
+  ...drift('doc-supersedes', t('Página que substitui outra (`substitui:`) com o id que existe, e a substituída com o status que diz isso'), 'warn'),
+  ...drift('doc-affects-missing', t('O que a página diz afetar (`afeta:` no cabeçalho) existe no catálogo e no código'), 'warn'),
   ...drift('doc-template-unfilled', t('Seção que a página-base exige (`exige:` no cabeçalho dela) reescrita na página que herda'), 'warn'),
   ...drift('doc-extends-orphan', t('Seção que sobrescreve uma seção que existe na página-base (extends)'), 'warn'),
   ...drift('hint-doc-missing', t('Dica (hints) que aponta para uma página e uma seção que existem em docs/'), 'warn'),
