@@ -174,6 +174,8 @@ const vvpostRules = () => ({
   ...drift('doc-fact-missing', t('Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem'), 'error'),
   ...drift('doc-fact-copied', t('Nome de tabela, chave, fila, job ou permissão citado (`table:x`) em vez de escrito à mão'), 'info'),
   ...drift('db-table-missing', t('Tabela mapeada no código que o banco tem (pelo schema guardado em databases/)'), 'warn'),
+  ...drift('db-column-drift', t('Coluna do modelo do EF Core (snapshot das migrations) que o banco tem, com o mesmo tipo'), 'warn'),
+  ...drift('db-snapshot-stale', t('Schema guardado do banco em dia com a migration mais nova do código'), 'warn'),
   ...drift('db-table-unmapped', t('Tabela do banco com entidade no código'), 'info'),
   ...drift('doc-extends-orphan', t('Seção que sobrescreve uma seção que existe na página-base (extends)'), 'warn'),
   ...drift('hint-doc-missing', t('Dica (hints) que aponta para uma página e uma seção que existem em docs/'), 'warn'),

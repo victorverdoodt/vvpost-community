@@ -192,7 +192,15 @@ In the diagram, a nullable foreign key shows as optional (`|o--o{`).
 The saved schema also becomes citable facts: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` and
 `` `column:pedidos.status` `` on a page are checked against it, and `{{> facts column pedidos.}}` lists the columns.
 The lint crosses code and database: `db-table-missing` when the code model maps a table the database doesn't have,
-and `db-table-unmapped` (info) when the database has a table with no entity in the code.
+and `db-table-unmapped` (info) when the database has a table with no entity in the code. With EF Core, the
+migrations' model snapshot (`*ModelSnapshot.cs`) is compared column by column: `db-column-drift` when a column of
+the model is missing in the database or has another type. Reading the schema also records the last migration the
+database applied (from `__EFMigrationsHistory`, `knex_migrations`, `schema_migrations`, `_prisma_migrations` or
+`alembic_version`), and `db-snapshot-stale` warns when the code already has a newer migration than the saved schema:
+apply it and refresh the schema.
+
+In `{{> c4}}`, a database connector shows as the system's database (`SystemDb`), with the number of tables of the
+saved schema, in place of the database found in the code for the same engine.
 
 ## From the agent (MCP)
 

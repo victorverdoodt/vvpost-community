@@ -68,7 +68,9 @@ export async function generateDocumentation(
   flows = { ...flows, flows: plainFlows(flows, ws.flowSources) }
   const [registry, nativeLang] = await Promise.all([buildRegistry(ws, options.lang ? { lang: options.lang } : {}), projectDocsLanguage(ws.dir)])
   // Bancos e filas do código do repositório, para o {{> c4}}: só no projeto, e o que não der para ler fica de fora.
-  const stores = scope.kind === 'project' ? await codeStores(ws) : []
+  const databases = scope.kind === 'project' ? await connectorDatabases(ws) : []
+  const stores = scope.kind === 'project' ? mergeStores(databases, await codeStores(ws)) : []
+  const dbIds = new Set(databases.map((d) => d.id))
   // Daqui até o fim é síncrono: o texto do documento sai no idioma pedido ou no nativo.
   const lang = options.lang ?? options.textLang ?? nativeLang
   T = docText(lang)
@@ -181,7 +183,8 @@ export async function generateDocumentation(
         }, T),
         c4: c4Context({
           projectName,
-          connectors: registry.connectors.map((c) => {
+          // O conector de banco entra como banco (SystemDb), não como API externa.
+          connectors: registry.connectors.filter((c) => !dbIds.has(c.id)).map((c) => {
             const description = ws.connectors.get(c.id)?.description
             return {
               id: c.id,
@@ -474,6 +477,46 @@ function flowConnectors(flow: Flow): Set<string> {
     if (n.type === 'plugin' && n.plugin.connector) out.add(n.plugin.connector)
   }
   return out
+}
+
+/**
+ * Os conectores de banco do projeto (baseUrl postgres://...), com o número de tabelas do schema guardado em
+ * databases/ quando há: no {{> c4}} eles são o banco do sistema, não uma API externa.
+ */
+async function connectorDatabases(ws: LoadedWorkspace): Promise<{ id: string; name: string; engine: string; tables?: number }[]> {
+  const { databaseScheme } = await import('../database/url')
+  const { readSchemaSnapshot } = await import('../database/schema')
+  const out: { id: string; name: string; engine: string; tables?: number }[] = []
+  for (const c of ws.connectors.values()) {
+    let base: string | undefined
+    try {
+      base = resolveConnector(c.id, ws.connectors).baseUrl
+    } catch {
+      continue
+    }
+    const scheme = databaseScheme(base)
+    if (!scheme) continue
+    const schema = await readSchemaSnapshot(ws.dir, c.id).catch(() => undefined)
+    const tables = schema?.tables.filter((t) => t.kind === 'table').length
+    out.push({ id: c.id, name: c.name, engine: scheme === 'postgresql' ? 'postgres' : scheme, ...(tables && { tables }) })
+  }
+  return out
+}
+
+/** O banco do conector substitui o banco do mesmo motor lido do código (o nome do conector, as tabelas do schema guardado ou as do código). */
+function mergeStores(
+  databases: { name: string; engine: string; tables?: number }[],
+  code: { kind: 'database' | 'queue'; name: string; detail?: string; tables?: number }[]
+): { kind: 'database' | 'queue'; name: string; detail?: string; tables?: number }[] {
+  const engines = new Set(databases.map((d) => d.engine))
+  const fromCode = new Map(code.filter((s) => s.kind === 'database').map((s) => [s.name, s]))
+  return [
+    ...databases.map((d) => {
+      const tables = d.tables ?? fromCode.get(d.engine)?.tables
+      return { kind: 'database' as const, name: fromCode.get(d.engine)?.detail ?? d.engine, detail: d.name, ...(tables && { tables }) }
+    }),
+    ...code.filter((s) => s.kind !== 'database' || !engines.has(s.name))
+  ]
 }
 
 /** Os bancos (com o número de tabelas) e as filas que o código do repositório do workspace usa. */

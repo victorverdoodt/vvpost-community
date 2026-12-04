@@ -119,6 +119,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await httpDrift(ws, root, connectorFile)),
     ...(await backendFactsDrift(ws, docs)),
     ...(await (await import('../docs/facts/db-drift')).databaseDrift(ws)),
+    ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
     ...(await extendsDrift(ws.dir, docs))
   ]
   const auth = connectorAuth(connectors, ws.connectors)

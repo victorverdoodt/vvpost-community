@@ -352,6 +352,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
 | `db-table-missing` | warning | A table the code model maps that no schema saved in `databases/` has: the migration is missing in the database, or the saved schema is old. |
 | `db-table-unmapped` | info | A database table (from the saved schema) with no entity in the code; the migration tools' own tables are left out. Only when the code has tables. |
+| `db-column-drift` | warning | A column of the EF Core model (the migrations' snapshot) that the database doesn't have, or has with another type. |
+| `db-snapshot-stale` | warning | The saved schema of a database is older than the newest migration in the code (by the database's migrations table): apply it and refresh the schema. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |

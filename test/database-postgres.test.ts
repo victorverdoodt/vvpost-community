@@ -240,6 +240,9 @@ describe.skipIf(!PG)('driver Postgres', () => {
         const r = await query(ddl)
         if (!r.ok) throw new Error(r.error.message)
       }
+      // A tabela de controle do EF Core dá a última migration aplicada (só se o banco de teste ainda não tem uma).
+      const efHistory = (await query(`create table "__EFMigrationsHistory" ("MigrationId" varchar(150) primary key, "ProductVersion" varchar(32) not null)`)).ok
+      if (efHistory) await query(`insert into "__EFMigrationsHistory" values ('20261101000000_Inicial', '10.0.0'), ('20261201000000_Pedidos', '10.0.0')`)
       try {
         const done = await cli('schema', 'db.app', '--env', 'env.hml')
         expect(done.code, done.err).toBe(0)
@@ -266,6 +269,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
         const clientes = saved.tables.find((t: { schema: string; name: string }) => t.schema === sch && t.name === cliT)
         expect(clientes).toMatchObject({ comment: 'Quem compra', unique: [['email']] })
         expect(saved.tables.find((t: { name: string }) => t.name === `vv_pg_${process.pid}`)?.kind).toBe('view')
+        if (efHistory) expect(saved.lastMigration).toBe('20261201000000_Pedidos')
         // A coluna email é estrutura, não dado: o nome não é mascarado no schema.
         expect(readFileSync(file, 'utf8')).not.toContain('REDACTED')
         // Sem mudança, o arquivo fica como está.
@@ -290,6 +294,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
         await query(`drop view if exists vv_pg_${process.pid}`)
         await query(`drop table if exists ${ped}`)
         await query(`drop table if exists ${cliT}`)
+        if (efHistory) await query(`drop table if exists "__EFMigrationsHistory"`)
       }
     })
 
