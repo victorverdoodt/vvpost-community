@@ -213,3 +213,17 @@ describe("Open Backend: notação", () => {
     expect(texto.length).toBeLessThan(json.length);
   });
 });
+
+describe('Open Backend: visão do catálogo do VVPost', () => {
+  it('o workspace do bench vira o contrato sem perda e sem valor de variável', async () => {
+    const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
+    const { fromCatalog } = await import('@vvpost/core/open-backend/catalog')
+    const ws = await loadWorkspace(join(__dirname, '..', 'bench', 'agentes', 'vvpost', 'api'))
+    const texto = ida(fromCatalog(ws, 'loja'))
+    expect(texto).toContain('connector loja-api "Loja API" base="{{LOJA_URL}}" auth=apiKey')
+    expect(texto).toContain('    body NovoPedido')
+    expect(texto).toContain('env homolog LOJA_URL LOJA_API_KEY*')
+    expect(texto).not.toContain('x-vvpost')
+    expect(texto).not.toContain('__REQUIRED_SECRET__')
+  })
+})

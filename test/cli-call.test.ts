@@ -177,6 +177,19 @@ describe('os mesmos ganhos pelo MCP', () => {
     expect(r.protectedEnvironments).toEqual(['producao'])
   })
 
+  it('get_api_catalog { view: "ob" } devolve o contrato em texto puro, sem segredo, e um conector com connectorId', async () => {
+    const dir = repo()
+    const r = await mcp(dir, 'get_api_catalog', { view: 'ob' })
+    expect(r.isError, r.text).toBe(false)
+    expect(r.text.startsWith('openbackend 0 ')).toBe(true)
+    expect(r.text).toContain('  GET /pedidos listarPedidos')
+    expect(r.text).not.toContain('REQUIRED_SECRET')
+    const um = await mcp(dir, 'get_api_catalog', { view: 'ob', connectorId: 'loja' })
+    expect(um.text).toContain('connector loja')
+    const nada = await mcp(dir, 'get_api_catalog', { view: 'ob', connectorId: 'nao-existe' })
+    expect(nada.isError).toBe(true)
+  })
+
   it('execute_dry_run aceita "<conector>.<endpoint>" ou o id único, sem connectorId', async () => {
     const dir = repo()
     const a = await mcp(dir, 'execute_dry_run', { environmentIds: ['homolog'], request: { endpointId: 'loja.listarPedidos', overrides: { query: { status: 'cancelado' } }, aggregate: { from: 'pedidos[]', sum: ['totalCentavos'] } } })

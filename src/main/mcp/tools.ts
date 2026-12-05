@@ -13,6 +13,9 @@ import { rootSchemaName } from '@vvpost/core/connectors/shared-schemas'
 import { describeAuth } from '@vvpost/core/connectors/summary'
 import { interpolate, type VariableScope } from '@vvpost/core/connectors/template'
 import { environmentValues, loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
+import { fromCatalog, pickConnector } from '@vvpost/core/open-backend/catalog'
+import { emitOpenBackend } from '@vvpost/core/open-backend/notation'
+import { MAX_RESPONSE_CHARS } from './budget'
 import { protectWorkspace } from '@vvpost/core/protect'
 import { isCredentialHeader } from '@vvpost/core/secrets'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
@@ -139,6 +142,8 @@ export interface ToolErrorDetails {
  * a ferramenta põe a lista nesta chave do objeto que devolve. Símbolo: não entra no JSON nem no corte de tamanho.
  */
 export const TOOL_IMAGES = Symbol('vvpost.toolImages')
+/** Resposta em texto puro (sem JSON em volta): a visão `ob` do catálogo, que já é texto feito para ler. */
+export const TOOL_TEXT = Symbol('vvpost.toolText')
 export interface ToolImage {
   data: string
   mimeType: string
@@ -256,6 +261,22 @@ function sharedSchemas(ws: LoadedWorkspace) {
 /** Até quantos endpoints o resumo traz as rotas (acima disso, só a contagem por conector). */
 const SUMMARY_ROUTES_MAX = 40
 
+/**
+ * O catálogo na notação do Open Backend (texto, sem JSON em volta): conectores, endpoints, schemas e ambientes, uma
+ * linha por objeto. Grande demais, corta por linha inteira e diz como pedir só um conector.
+ */
+function obView(ws: LoadedWorkspace, connectorId: string | undefined) {
+  const all = fromCatalog(ws, ws.project?.id ?? 'catalogo')
+  const ob = connectorId ? pickConnector(all, connectorId) : all
+  if (!ob) throw new ToolError(`conector "${connectorId}" não existe`, { code: 'NOT_FOUND', hint: 'get_api_catalog { view: "ob" } sem connectorId lista todos' })
+  let text = emitOpenBackend(ob)
+  if (text.length > MAX_RESPONSE_CHARS) {
+    const cut = text.lastIndexOf('\n', MAX_RESPONSE_CHARS - 200)
+    text = `${text.slice(0, cut + 1)}# cortado em ${cut + 1} de ${text.length} caracteres: peça um conector com connectorId\n`
+  }
+  return { [TOOL_TEXT]: text }
+}
+
 const getApiCatalog: McpTool = {
   name: 'get_api_catalog',
   alwaysLoad: true,
@@ -268,9 +289,9 @@ const getApiCatalog: McpTool = {
     properties: {
       connectorId: { type: 'string', description: 'Id do conector para o detalhe completo.' },
       view: {
-        enum: ['full', 'summary', 'issues'],
+        enum: ['full', 'summary', 'issues', 'ob'],
         description:
-          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints e as rotas) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens.'
+          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints e as rotas) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens; ob, o contrato em texto (uma linha por endpoint e schema), também com connectorId.'
       }
     }
   },
@@ -279,6 +300,7 @@ const getApiCatalog: McpTool = {
     const ws = await load(ctx)
     const registry = await buildRegistry(ws)
     const connectorId = typeof args['connectorId'] === 'string' ? args['connectorId'] : undefined
+    if (args['view'] === 'ob') return obView(ws, connectorId)
     const view = !connectorId && (args['view'] === 'summary' || args['view'] === 'issues') ? args['view'] : 'full'
     if (view !== 'full') {
       const flows = await loadFlows(ctx.workspaceDir)

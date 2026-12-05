@@ -12,7 +12,7 @@ import { generateData } from './generate-data'
 import { warmSearch } from './search-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
-import { load, TOOL_IMAGES, TOOLS, ToolError, type McpDatabases, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
+import { load, TOOL_IMAGES, TOOL_TEXT, TOOLS, ToolError, type McpDatabases, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
 import { WEBHOOK_TOOLS } from './webhook-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { DATABASE_TOOLS } from './database-tools'
@@ -478,7 +478,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       // Sanitiza a estrutura e de novo o texto serializado: o que a IA recebe é exatamente este texto.
       // JSON sem indentação: a resposta é lida por um modelo, e o espaço em branco só custa tokens.
       // Resposta grande demais é cortada aqui, por item inteiro e com a dica, e não no meio do texto pelo cliente.
-      const text = sanitizer.text(JSON.stringify(sanitizer.sanitize(fitPayload(payload))))
+      const plain = !isError && payload && typeof payload === 'object' ? (payload as { [TOOL_TEXT]?: string })[TOOL_TEXT] : undefined
+      const text = plain !== undefined ? sanitizer.text(plain) : sanitizer.text(JSON.stringify(sanitizer.sanitize(fitPayload(payload))))
       options.stats?.({
         tool: tool.name,
         ...(typeof args['project'] === 'string' && { project: args['project'] }),
@@ -493,7 +494,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       const images = !isError && payload && typeof payload === 'object' ? (payload as { [TOOL_IMAGES]?: ToolImage[] })[TOOL_IMAGES] : undefined
       return {
         content: [{ type: 'text', text }, ...(images ?? []).map((i) => ({ type: 'image', data: i.data, mimeType: i.mimeType }))],
-        ...(!isError && { structuredContent: JSON.parse(text) as unknown }),
+        ...(!isError && plain === undefined && { structuredContent: JSON.parse(text) as unknown }),
         isError
       }
     }
