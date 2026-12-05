@@ -198,6 +198,9 @@ export async function clearReviewMarks(dir: string, ids?: string[]): Promise<str
     const { flows } = await loadFlows(dir)
     await recordReviewedFlows(dir, flows.map((f) => f.flow).filter((f) => flowIds.has(f.id)))
   }
+  // Revisar um conector é aprovar os destinos que ele tem agora para os segredos do cofre.
+  const connectors = cleared.filter((k) => !k.startsWith('flow:'))
+  if (connectors.length) await (await import('./destinations')).approveDestinationsIn(dir, { connectors })
   return cleared
 }
 

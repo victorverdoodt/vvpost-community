@@ -2318,7 +2318,11 @@ export function saveConnector(connector: Connector, file?: string, expected?: st
       async () => (await saveConnectorInFormat(dir, connector, file)) ?? (await (await getConnectors()).saveConnector(dir, connector, file))
     )
     // Salvar no editor é a revisão do usuário das mudanças que a IA fez nesse conector (sem a revisão central).
-    if (!(await centralReview(dir))) await (await import('./project/review')).clearReviewMarks(dir, [connector.id])
+    if (!(await centralReview(dir))) {
+      await (await import('./project/review')).clearReviewMarks(dir, [connector.id])
+      // Salvar no editor também aprova o destino de agora para a chave (mesmo sem marca: a pessoa mudou o baseUrl).
+      await (await import('./project/destinations')).approveDestinationsIn(dir, { connectors: [connector.id] })
+    }
     invalidateCatalog()
     // A auth pode ter mudado: o token em cache não vale mais.
     auth?.clear(connector.id)

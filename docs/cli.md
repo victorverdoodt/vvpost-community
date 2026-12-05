@@ -47,7 +47,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost docs templates` | Lists the documentation templates. |
 | `vvpost docs export` | Writes the documentation as a static HTML site (or in a plugin exporter's format, such as MkDocs) to the target folder from `vvpost.publish.json`, with the Changes page; `--target`, `--out`, `--label`, `--force`. Guide in [publish.md](publish.md#in-ci-vvpost-docs-export). |
 | `vvpost connect [repository]` | Connects a code repository to VVPost in one step ([below](#vvpost-connect)): registers the MCP server with the AI clients and writes the VVPost rule into the repository's `CLAUDE.md`/`AGENTS.md`. |
-| `vvpost secrets list \| set \| rm` | The values of secret variables in the [local vault](security-model.md#local-vault), without the app ([below](#vvpost-secrets)). |
+| `vvpost secrets list \| set \| rm \| approve` | The values of secret variables in the [local vault](security-model.md#local-vault), without the app ([below](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registers the organization by its Control Plane address, confirms the host and checks the login ([below](#vvpost-login)). |
 | `vvpost docs agents` | Shows the `CLAUDE.md`/`AGENTS.md` snippet that tells the AI to document in VVPost; with `--out <file>`, appends it to the file once. |
 | `vvpost docs skills --out <repository>` | Writes VVPost's recipes (set up the project, rename an integration, deprecate an endpoint, test with a data set) to the repository's `.claude/skills`; Claude Code lists name and description and loads a recipe when the task matches. `vvpost connect` and `install_agent_rules` write them too. |
@@ -354,6 +354,7 @@ it), the same one the app and `vvpost run` read. No command ever shows a value.
 | `vvpost secrets list` | Each secret variable per environment, `configurado` (set) or `pendente` (pending). `--json -` for JSON. |
 | `vvpost secrets set <environment> <VAR>` | Stores the value. In a terminal, it asks for the value without echoing what you type; in a pipe, it reads all of stdin (without the trailing newline). Only accepts a variable declared with `"isSecret": true` in the environment. |
 | `vvpost secrets rm <environment> <VAR>` | Deletes the value from the vault. |
+| `vvpost secrets approve <environment> <connector>` | Approves the connector's current destinations for the vault secrets it uses: shows each secret and the new host and asks for confirmation in the terminal (without a terminal, exits with 3). `call`, `run` and the MCP refuse to send a secret to a destination that wasn't approved ([security model](security-model.md#secret-leak-guarantees)). |
 
 The value never goes on the command line, which ends up in the shell history and the process list.
 

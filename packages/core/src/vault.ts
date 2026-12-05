@@ -180,8 +180,69 @@ async function migrateLegacy(dir: string, file: string, env: NodeJS.ProcessEnv):
   await unlink(legacy)
 }
 
+/**
+ * Seção do cofre com os destinos aprovados de cada segredo: "<ambiente>\n<VAR>" → origens em JSON
+ * (["https://api.loja.com"]). Fica cifrada junto com os valores: quem só escreve na pasta do projeto
+ * não muda para onde a chave pode ir. "#" não cabe num id de ambiente, então não colide com nenhum.
+ */
+export const DESTINATIONS_SCOPE = '#destinos'
+
+/** "<ambiente>\n<VAR>" → origens para onde o valor do segredo pode ir. */
+export type Destinations = Record<string, string[]>
+
+export const destinationKey = (environmentId: string, variable: string): string => `${environmentId}\n${variable}`
+
+function parseDestinations(section: Record<string, string> | undefined): Destinations {
+  const out: Destinations = {}
+  for (const [key, text] of Object.entries(section ?? {})) {
+    try {
+      const list: unknown = JSON.parse(text)
+      if (Array.isArray(list)) out[key] = list.filter((o): o is string => typeof o === 'string')
+    } catch {
+      // Entrada ilegível: o segredo fica como se nunca tivesse destino aprovado.
+    }
+  }
+  return out
+}
+
 /** Os valores do cofre da pasta (migrando o arquivo antigo, se houver). Sem cofre, {}. */
 export async function readVault(dir: string, env: NodeJS.ProcessEnv = process.env): Promise<SecretsStore> {
+  const store = await readRaw(dir, env)
+  delete store[DESTINATIONS_SCOPE]
+  return store
+}
+
+/** Os valores e os destinos aprovados de cada segredo, numa leitura só. */
+export async function readVaultDestinations(dir: string, env: NodeJS.ProcessEnv = process.env): Promise<{ secrets: SecretsStore; destinations: Destinations }> {
+  const store = await readRaw(dir, env)
+  const destinations = parseDestinations(store[DESTINATIONS_SCOPE])
+  delete store[DESTINATIONS_SCOPE]
+  return { secrets: store, destinations }
+}
+
+/** Muda os destinos aprovados no cofre da pasta e devolve o que ficou gravado. */
+export async function updateVaultDestinations(
+  dir: string,
+  change: (destinations: Destinations) => void,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<Destinations> {
+  let next: Destinations = {}
+  await updateVault(
+    dir,
+    (store) => {
+      next = parseDestinations(store[DESTINATIONS_SCOPE])
+      change(next)
+      const section: Record<string, string> = {}
+      for (const [key, list] of Object.entries(next)) if (!UNSAFE_KEYS.has(key)) section[key] = JSON.stringify([...new Set(list)].sort())
+      if (Object.keys(section).length) store[DESTINATIONS_SCOPE] = section
+      else delete store[DESTINATIONS_SCOPE]
+    },
+    env
+  )
+  return next
+}
+
+async function readRaw(dir: string, env: NodeJS.ProcessEnv): Promise<SecretsStore> {
   const file = await vaultFile(dir, env)
   // Sem o arquivo antigo, a leitura não espera a fila: carregar o workspace fica rápido.
   const legacy = await stat(join(dir, LEGACY_SECRETS_FILE)).catch(() => null)

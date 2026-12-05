@@ -4,6 +4,16 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  '"{connector}" mandaria {secret} ({env}) para {origins}, fora dos destinos aprovados para esse segredo ({approved}). O destino mudou fora da revisão (arquivo editado no disco?). Se foi a pessoa, ela aprova no app (salvar o conector no Catálogo) ou no terminal: vvpost secrets approve {env} {connector}':
+    '"{connector}" would send {secret} ({env}) to {origins}, outside the destinations approved for that secret ({approved}). The destination changed outside review (file edited on disk?). If it was you, approve it in the app (save the connector in the Catalog) or in the terminal: vvpost secrets approve {env} {connector}',
+  'ação desconhecida "{action}" (use list, set, rm ou approve)': 'unknown action "{action}" (use list, set, rm or approve)',
+  'use vvpost secrets approve <ambiente> <conector>': 'use vvpost secrets approve <environment> <connector>',
+  'Nada a aprovar: {connector} em {env} já só vai para destinos aprovados.': 'Nothing to approve: {connector} in {env} already only goes to approved destinations.',
+  'Aprovar esses destinos para os segredos de {env}? [s/N] ': 'Approve these destinations for the secrets of {env}? [y/N] ',
+  'precisa de um terminal para confirmar (a aprovação é da pessoa, não de um script)': 'needs a terminal to confirm (approval is a person\'s, not a script\'s)',
+  'conector "{id}" não existe ({available})': 'connector "{id}" doesn\'t exist ({available})',
+  'Nada foi aprovado.': 'Nothing was approved.',
+  '{connector} em {env}: destinos aprovados.': '{connector} in {env}: destinations approved.',
   'requisição direta falhou: {message}': 'direct request failed: {message}',
   'Falha ao medir o Secret Engine: {stack}\n': 'Failed to measure the Secret Engine: {stack}\n',
   'Falha ao medir o overhead de disparo: {stack}\n': 'Failed to measure dispatch overhead: {stack}\n',
@@ -904,7 +914,6 @@ const messages: Catalog = {
   'Túnel temporário': 'Temporary tunnel',
   'Tráfego no Dev Tunnels: {url}': 'Traffic in Dev Tunnels: {url}',
   'o túnel caiu (devtunnel saiu com código {code}); o servidor local continua': 'the tunnel dropped (devtunnel exited with code {code}); the local server keeps running',
-  'ação desconhecida "{action}" (use list, set ou rm)': 'unknown action "{action}" (use list, set or rm)',
   'use vvpost secrets {action} <ambiente> <VAR>': 'use vvpost secrets {action} <environment> <VAR>',
   '(o valor não vai na linha de comando: digite no prompt ou mande pelo stdin)': '(the value doesn\'t go on the command line: type it at the prompt or send it through stdin)',
   'Nenhuma variável secreta nos ambientes do workspace.': 'No secret variables in the workspace\'s environments.',

@@ -26,6 +26,7 @@ import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import { runScenarios } from '@vvpost/core/scenarios/run'
 import { applyFilter, compileFilter, filterFlowRows, scenarioItem, TestFilterError, type CompiledFilter, type TestFilter, type TestItem } from '@vvpost/core/scenarios/filter'
 import { clearReviewMarks, codeFingerprint, flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
+import { destinationGate } from '../project/destinations'
 import { findProfile, mergeTestFilters, ProfileError, profileTestFilter } from '@vvpost/core/scenarios/profiles'
 import type { FlowCatalog } from '@vvpost/core/types'
 import { loadProfiles, profileSummary, withProfileVars } from '../profiles'
@@ -938,6 +939,10 @@ const executeDryRun: McpTool = {
           (ctx.centralReview ? `: ${CENTRAL_REVIEW}` : ' pelo usuário: até ele salvar o conector no editor do Catálogo do app, só plan: true é aceito')
       )
     }
+    // A chave só vai para os destinos que a pessoa aprovou (o cofre guarda a lista): trocar o baseUrl
+    // no disco, sem passar pela revisão, não leva o segredo para outro host.
+    const offTarget = plan ? null : await destinationGate(ws, connectorId, environmentIds)
+    if (offTarget) throw new ToolError(offTarget, { code: 'POLICY_DENIED' })
     // Um endpoint que é um fluxo de requisição segue a marca do fluxo (ex.: insecureTls ligado pela IA).
     const flowFiles = new Set(jobs.map((j) => ws.flowSources?.get(`${connectorId}/${j.endpoint.id}`)).filter((f): f is string => !!f))
     if (flowFiles.size && Object.keys(marks).some((k) => k.startsWith('flow:'))) {

@@ -35,6 +35,18 @@ async function readSecret(prompt: string): Promise<string> {
   }
 }
 
+/** Sim/não de `vvpost secrets approve`: só no terminal; num pipe, null (ninguém confirmou). */
+async function confirm(prompt: string): Promise<boolean | null> {
+  if (!process.stdin.isTTY || !process.stderr.isTTY) return null
+  const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: true })
+  try {
+    const answer = await new Promise<string>((done) => rl.question(prompt, done))
+    return /^\s*(s|sim|y|yes)\s*$/i.test(answer)
+  } finally {
+    rl.close()
+  }
+}
+
 const controller = new AbortController()
 process.on('SIGINT', () => {
   if (controller.signal.aborted) process.exit(130)
@@ -51,7 +63,8 @@ main(process.argv.slice(2), {
   appDir: appDir(resolve(__dirname, '..', '..')),
   self: [process.execPath, resolve(__dirname, 'cli.js')],
   signal: controller.signal,
-  readSecret
+  readSecret,
+  confirm
 }).then(
   (code) => {
     process.exitCode = code

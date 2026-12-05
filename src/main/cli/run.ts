@@ -273,8 +273,15 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     canceled: false
   }
 
+  const { destinationGate } = await import('../project/destinations')
   for (const job of plan.scenarios) {
     if (signal?.aborted) break
+    // A chave do cofre só vai para os destinos aprovados: um baseUrl trocado no disco não roda.
+    const offTarget = await destinationGate(ws, job.connectorId, plan.environments)
+    if (offTarget) {
+      result.scenarios.push({ runId: `cli:${job.connectorId}`, connectorId: job.connectorId, startedAt: Date.now(), durationMs: 0, results: [], totals: { passed: 0, failed: 0, error: 0 }, canceled: false, error: offTarget })
+      continue
+    }
     const report = await core.runScenarios(
       {
         runId: `cli:${job.connectorId}`,
