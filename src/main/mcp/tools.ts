@@ -291,7 +291,7 @@ const getApiCatalog: McpTool = {
       view: {
         enum: ['full', 'summary', 'issues', 'ob'],
         description:
-          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints e as rotas) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens; ob, o contrato em texto (uma linha por endpoint e schema), também com connectorId.'
+          'Sem connectorId: full traz tudo; summary, uma linha por conector (extends, baseUrl, auth, endpoints e rotas) e os ids de ambientes e fluxos; issues, só os avisos e as contagens; ob, contrato em texto.'
       }
     }
   },
@@ -778,14 +778,10 @@ const executeDryRun: McpTool = {
       profile: profileSchema,
       baseline: baselineSchema,
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint ($sem-credencial: o gate de acesso, 401/403 sem credencial).' },
-      request: {
-        $ref: '#/$defs/req',
-        description:
-          'Requisição avulsa: {endpointId: "<conector>.<endpoint>", overrides?: {body, headers, query, pathParams, rawPathParams}, assertions?: [{target, operator, expected?}], select?: ["campo", "itens[].id"], aggregate?: {from: "itens[]", filter?, groupBy?, sum?, min?, max?, avg?, distinct?}}.'
-      },
+      request: { $ref: '#/$defs/req', description: 'Requisição avulsa.' },
       requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
       data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON): roda por linha, com {{coluna}}.' },
-      where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Só volta o que bate (resposta mascarada): [{target, operator, expected?}].' },
+      where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Só volta o que bate (resposta mascarada).' },
       concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
       stopOnFailure: { type: 'boolean' },
       detail: { type: ['boolean', 'array'], items: { type: 'string' }, description: 'true ou ["<endpoint>/<cenário>"].' },

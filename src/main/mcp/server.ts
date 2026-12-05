@@ -60,8 +60,11 @@ const INSTRUCTIONS_DETAIL =
  * (eram 3.400 caracteres a mais em toda sessão), e ficam só o que a regra não diz.
  */
 const INSTRUCTIONS_WITH_RULE =
-  'Regra no CLAUDE.md ou AGENTS.md (vale o que ela diz); receitas em .claude/skills e em skill://. Chame as ferramentas direto (argumento errado: o erro traz o formato); se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
-  'Chamar: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides, select, aggregate } }. Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops } ({ help: ["<op>"] } dá os campos). PROJETOSCom CONFLICT nada foi gravado.'
+  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). Mudou o código: sync_code no fim. ' +
+  'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
+  'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }; conta (soma, quantos, por grupo) no aggregate, sem somar de cabeça. ' +
+  'Ler: get_api_catalog { view: "summary" } (rotas, query, resposta e campos), get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
 
 /**
  * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
@@ -247,27 +250,6 @@ export function leanTool(t: McpTool): { name: string; description: string; input
   const properties = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v && 'type' in v ? { type: v['type'] } : {}]))
   const required = schema['required']
   return { name: t.name, description, inputSchema: { type: 'object', properties, ...(Array.isArray(required) && required.length && { required }) } }
-}
-
-/**
- * O anúncio de uma ferramenta sempre carregada (alwaysLoad): ela vai no prefixo de toda requisição do agente, então
- * só o primeiro nível, com tipo, enum e descrição; os formatos aninhados ($defs, items, properties) ficam na descrição
- * de cada argumento e no erro de validação, que traz o inputSchema inteiro. O servidor valida pelo schema inteiro.
- */
-export function compactSchema(schema: Record<string, unknown>): Record<string, unknown> {
-  const props = (schema['properties'] ?? {}) as Record<string, Record<string, unknown>>
-  const keep = (v: Record<string, unknown>): Record<string, unknown> => {
-    const out: Record<string, unknown> = {}
-    const type = v['type'] ?? (v['$ref'] ? 'object' : undefined)
-    if (type !== undefined) out['type'] = type
-    for (const k of ['enum', 'description', 'default']) if (v[k] !== undefined) out[k] = v[k]
-    // Lista de texto ou de valores fixos fica inteira (é curta e é o formato que o agente erra).
-    const items = v['items'] as Record<string, unknown> | undefined
-    if (out['type'] === 'array' && items && typeof items === 'object' && (items['type'] === 'string' || items['enum'])) out['items'] = { ...(items['type'] !== undefined && { type: items['type'] }), ...(items['enum'] !== undefined && { enum: items['enum'] }) }
-    return out
-  }
-  const required = schema['required']
-  return { type: 'object', properties: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v && typeof v === 'object' ? keep(v) : {}])), ...(Array.isArray(required) && required.length && { required }) }
 }
 
 /** Pedidos que não são ferramentas mas leem o workspace ou o guia: entram no log do agente no app. */
@@ -509,8 +491,6 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       return toolResult(
         gate
           ? { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, inputSchema: tool.inputSchema }
-          : tool.alwaysLoad
-          ? { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, inputSchema: withProject(tool.inputSchema) }
           : { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, hint: `confira o inputSchema de ${tool.name} em ${options.enxuto ? 'describe_tool' : 'tools/list'}` },
         true
       )
@@ -725,7 +705,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           tools: tools.map((t) => ({
             ...(options.enxuto && t.name !== 'describe_tool'
               ? leanTool(t)
-              : { name: t.name, title: t.title, description: fullDescription(t), inputSchema: t.alwaysLoad ? compactSchema(withProject(t.inputSchema)) : withProject(t.inputSchema) }),
+              : { name: t.name, title: t.title, description: fullDescription(t), inputSchema: withProject(t.inputSchema) }),
             // No enxuto, das anotações só o que o cliente usa para pedir confirmação (leitura ou destrutiva).
             ...(t.annotations &&
               (options.enxuto

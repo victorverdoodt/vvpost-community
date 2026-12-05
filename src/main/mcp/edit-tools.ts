@@ -680,6 +680,14 @@ async function editWithPages(
     }
     rest = converted
   }
+  // A troca de texto já pôs o nome novo no extends dos fluxos do conector renomeado, antes do moveConnector do lote:
+  // o fluxo deixaria de ser endpoint do conector até ele mudar de nome, e as ops seguintes ("deleteEndpoint" no id
+  // novo) não o achariam. O extends volta ao id de antes, e o moveConnector o leva junto com o resto.
+  const newIds = new Map(moved.map((m) => [m.newId!, m.id]))
+  for (const o of replaced.values()) {
+    const flow = o.op === 'upsertFlow' ? (o.flow as { extends?: unknown }) : undefined
+    if (flow && typeof flow.extends === 'string' && newIds.has(flow.extends)) flow.extends = newIds.get(flow.extends)
+  }
   const ops = [...replaced.values(), ...rest]
   const from = [...[...replaced.keys()].map((k) => origin.get(k)!), ...restOrigin]
   const batchReport = (result: ProjectApplyResult) =>
