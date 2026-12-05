@@ -1,0 +1,196 @@
+{
+  "rodada": "trocar-dependencia.vvpost.1",
+  "tarefa": "trocar-dependencia",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-05T23:17:17.225Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 19,
+  "passosMcp": 3,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Grep": 1,
+    "Bash": 4,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Write": 1,
+    "Read": 3,
+    "Edit": 5,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 43,
+    "Grep": 2400,
+    "ToolSearch": 266,
+    "Bash": 14530,
+    "mcp__vvpost__edit_project": 2007,
+    "Write": 189,
+    "Read": 2602,
+    "Edit": 950,
+    "mcp__vvpost__sync_code": 127
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__lint_project"
+  ],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 27925,
+    "leituraCache": 202276,
+    "saida": 6689,
+    "total": 236903
+  },
+  "requisicoes": 6,
+  "contexto1": 25083,
+  "escritaCache1": 6090,
+  "custoUsd": 0.7549191999999999,
+  "custoPorModelo": {
+    "claude-fable-5-2": 0.7549191999999999
+  },
+  "duracaoMs": 60755,
+  "terminou": true,
+  "homolog": {
+    "porta": 18336,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 18340,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 18332,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora vão por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do código e da documentação. Os 15 testes passam e o `sync_code` não deixou pendências; nada foi commitado.\n\n- **Cliente:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`, conforme o contrato que você passou. O `src/notificacao/avisaja.js` foi removido.\n- **Configuração:** `src/config.js` lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`; as chaves passaram a ser `zapNotificaUrl` e `zapNotificaToken`.\n- **Teste:** o teste do cliente em `test/backend.test.js` agora confere URL, header, corpo e resposta do ZapNotifica.\n- **VVPost:** o conector `avisaja` foi apagado e criei o `zapnotifica` com o endpoint `criarEnvio` e o exemplo de resposta 201. As páginas de configuração, eventos, arquitetura e o documento do projeto foram atualizadas.\n\nPontos que pedem sua atenção:\n\n- **Token no cofre:** criei `ZAPNOTIFICA_TOKEN` como variável secreta em `homolog` e `producao`, mas sem valor. Preferi criar um conector novo em vez de renomear o antigo, para o token do AvisaJá não ser enviado ao host do ZapNotifica.\n- **Cliente não está ligado:** nenhum ponto de `src/` instancia o notificador (o AvisaJá também não era instanciado em `src/server.js`). Mantive como estava; quem montar o consumidor da fila precisa passar `criarZapNotifica` como `notificador`.\n- **Sem cenário de teste no catálogo:** o lint avisa que `zapnotifica.criarEnvio` não tem cenário. Não criei.\n- **Limite de 160 caracteres:** o schema do AvisaJá limitava o texto a 160; não repeti esse limite no ZapNotifica porque você não o mencionou.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

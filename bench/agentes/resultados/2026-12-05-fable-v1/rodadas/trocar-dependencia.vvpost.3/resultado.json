@@ -1,0 +1,201 @@
+{
+  "rodada": "trocar-dependencia.vvpost.3",
+  "tarefa": "trocar-dependencia",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-05T23:21:15.800Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 31,
+  "passos": 29,
+  "passosMcp": 4,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 3,
+    "Glob": 1,
+    "Skill": 1,
+    "ToolSearch": 1,
+    "Read": 10,
+    "mcp__vvpost__get_source": 1,
+    "mcp__vvpost__edit_project": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Bash": 3,
+    "Edit": 5,
+    "Write": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 5718,
+    "Glob": 2161,
+    "Skill": 43,
+    "ToolSearch": 200,
+    "Read": 8432,
+    "mcp__vvpost__get_source": 1188,
+    "mcp__vvpost__edit_project": 397,
+    "mcp__vvpost__get_api_catalog": 2690,
+    "Bash": 1249,
+    "Edit": 950,
+    "Write": 199,
+    "mcp__vvpost__sync_code": 836
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 20,
+    "escritaCache": 30183,
+    "leituraCache": 374105,
+    "saida": 8089,
+    "total": 412397
+  },
+  "requisicoes": 10,
+  "contexto1": 25080,
+  "escritaCache1": 6087,
+  "custoUsd": 0.8814690000000001,
+  "custoPorModelo": {
+    "claude-fable-5-2": 0.8814690000000001
+  },
+  "duracaoMs": 74210,
+  "terminou": true,
+  "homolog": {
+    "porta": 18592,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 18593,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 18591,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora saem por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do código, do catálogo e das páginas. Os 15 testes passam e o `sync_code` terminou sem pendências; nada foi commitado.\n\n- **Cliente**: `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele chama `POST {url}/v2/envios` com `{ destino, mensagem }` e o token em `X-Zap-Token`. O `avisaja.js` foi removido.\n- **Configuração**: `src/config.js` lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`; as chaves passaram a ser `zapNotificaUrl` e `zapNotificaToken`.\n- **Teste**: o teste do cliente em `test/backend.test.js` confere URL, header, corpo e a resposta `{ envioId }`.\n- **VVPost**: o conector `avisaja` foi apagado e criei o `zapnotifica`, com o endpoint `criarEnvio` e o exemplo `201 { envioId }`. As páginas de arquitetura, configuração, eventos e a do projeto foram atualizadas.\n\nFicam com você:\n\n- **Revisão do conector**: como o destino e a autenticação são novos, o VVPost só monta as requisições do `zapnotifica` (sem enviar) até você salvar o conector no editor do Catálogo.\n- **Token**: não criei `ZAPNOTIFICA_TOKEN` nos ambientes `homolog` e `producao` (o `AVISAJA_TOKEN` também não estava declarado neles). Preferi apagar e recriar o conector em vez de renomear, para não levar a credencial do AvisaJá para o nome novo. O token do ZapNotifica precisa ser cadastrado no cofre.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

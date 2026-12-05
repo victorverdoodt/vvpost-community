@@ -1,0 +1,8 @@
+{"at":"2026-12-05T23:33:03.061Z","tool":"search_docs","ms":540,"inChars":50,"outChars":1586}
+{"at":"2026-12-05T23:33:06.804Z","tool":"get_source","ms":43,"inChars":61,"outChars":2070}
+{"at":"2026-12-05T23:33:28.773Z","tool":"sync_code","ms":3046,"inChars":990,"outChars":350}
+{"at":"2026-12-05T23:34:02.246Z","tool":"sync_code","ms":1727,"inChars":3303,"outChars":1361}
+{"at":"2026-12-05T23:34:07.416Z","tool":"edit_project","ms":1264,"inChars":489,"outChars":248}
+{"at":"2026-12-05T23:34:09.813Z","tool":"execute_dry_run","ms":36,"inChars":117,"outChars":74,"error":"INVALID_ARGUMENT"}
+{"at":"2026-12-05T23:34:13.707Z","tool":"execute_dry_run","ms":2427,"inChars":83,"outChars":942}
+{"at":"2026-12-05T23:34:18.194Z","tool":"execute_dry_run","ms":2359,"inChars":112,"outChars":364,"error":"POLICY_DENIED"}

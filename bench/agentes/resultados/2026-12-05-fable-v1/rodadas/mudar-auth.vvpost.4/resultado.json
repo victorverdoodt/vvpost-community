@@ -1,0 +1,203 @@
+{
+  "rodada": "mudar-auth.vvpost.4",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-05T23:25:30.420Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 31,
+  "passos": 29,
+  "passosMcp": 8,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "PowerShell",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [
+    "Bash",
+    "PowerShell"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 5,
+    "mcp__vvpost__get_api_catalog": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 4,
+    "Read": 5,
+    "Edit": 8,
+    "PowerShell": 1,
+    "mcp__vvpost__sync_code": 2,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 28181,
+    "mcp__vvpost__get_api_catalog": 2506,
+    "ToolSearch": 131,
+    "mcp__vvpost__edit_project": 3713,
+    "Read": 3918,
+    "Edit": 1326,
+    "PowerShell": 100,
+    "mcp__vvpost__sync_code": 254,
+    "mcp__vvpost__execute_dry_run": 219
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 22,
+    "escritaCache": 40003,
+    "leituraCache": 418102,
+    "saida": 11323,
+    "total": 469450
+  },
+  "requisicoes": 10,
+  "contexto1": 25008,
+  "escritaCache1": 6015,
+  "custoUsd": 1.1767644,
+  "custoPorModelo": {
+    "claude-fable-5-2": 1.1767644
+  },
+  "duracaoMs": 102168,
+  "terminou": true,
+  "homolog": {
+    "porta": 18824,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 18825,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 18823,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere o `Authorization: Bearer <token>` em toda rota, com o token de `LOJA_API_TOKEN`. Sem o header, ou com o token errado, responde 401 `NAO_AUTENTICADO` no formato de erro das outras. O `npm test` passa (16 de 16), mas os cenários novos do VVPost não rodaram contra o servidor HTTP: o VVPost só libera a execução depois que você revisar e salvar o conector `loja-api` no editor do Catálogo.\n\n## Código\n- **`src/app.js`**: a conferência acontece antes do roteamento, então até rota inexistente devolve 401 sem credencial. O `X-Api-Key` é ignorado.\n- **`src/server.js`**: passa os headers da requisição para o `handle()`.\n- **Sem `LOJA_API_TOKEN` definido, a API recusa tudo com 401.** Foi escolha minha, para não subir aberta por engano; quem sobe a API precisa definir a variável.\n\n## Testes\n- Os testes de pedidos existentes passaram a mandar o Bearer.\n- Há cinco testes novos em `test/pedidos.test.js`: 401 sem header nas cinco rotas, token errado ou fora do esquema Bearer, `X-Api-Key` sozinho, token certo, e servidor sem token configurado.\n\n## Documentação (VVPost)\n- **Conector `loja-api`**: a auth passou de API key em `X-Api-Key` para Bearer com `{{LOJA_API_TOKEN}}`.\n- **Variável**: `LOJA_API_KEY` foi renomeada para `LOJA_API_TOKEN` em `homolog` e `producao`.\n- **Endpoints**: os cinco ganharam o exemplo de 401 e um cenário `sem-token-401`; `listarProdutos` ganhou também o `com-token-200`.\n- **Páginas**: o guia de integração tem uma seção nova de autenticação, e a tabela de componentes da arquitetura cita a conferência do token.\n- O `sync_code` terminou sem pendências.\n\n## O que falta do seu lado\n- **Valor no cofre**: a renomeação levou junto o valor antigo da chave. Se o token novo for outro valor, atualize `LOJA_API_TOKEN` no cofre dos dois ambientes.\n- **Revisão do conector**: depois de salvar o `loja-api` no Catálogo, rode os cenários contra a API do repositório.\n\nNada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

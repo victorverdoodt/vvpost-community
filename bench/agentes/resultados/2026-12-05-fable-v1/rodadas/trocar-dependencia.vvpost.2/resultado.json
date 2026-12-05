@@ -1,0 +1,197 @@
+{
+  "rodada": "trocar-dependencia.vvpost.2",
+  "tarefa": "trocar-dependencia",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-05T23:19:13.731Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 24,
+  "passos": 22,
+  "passosMcp": 6,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 3,
+    "Skill": 1,
+    "ToolSearch": 1,
+    "Read": 2,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__find_references": 1,
+    "Glob": 1,
+    "Write": 1,
+    "Bash": 2,
+    "Edit": 5,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 4200,
+    "Skill": 43,
+    "ToolSearch": 200,
+    "Read": 2414,
+    "mcp__vvpost__get_source": 2670,
+    "mcp__vvpost__find_references": 2945,
+    "Glob": 112,
+    "Write": 189,
+    "Bash": 2044,
+    "Edit": 818,
+    "mcp__vvpost__edit_project": 2293,
+    "mcp__vvpost__sync_code": 127
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 24606,
+    "leituraCache": 191757,
+    "saida": 6023,
+    "total": 222399
+  },
+  "requisicoes": 6,
+  "contexto1": 25079,
+  "escritaCache1": 6086,
+  "custoUsd": 0.6730713999999999,
+  "custoPorModelo": {
+    "claude-fable-5-2": 0.6730713999999999
+  },
+  "duracaoMs": 57436,
+  "terminou": true,
+  "homolog": {
+    "porta": 18459,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 18460,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 18458,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora vão por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do código e da documentação. Os 15 testes passam e o `sync_code` terminou sem pendências.\n\n- **Cliente**: `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o token no header `X-Zap-Token`; `src/notificacao/avisaja.js` foi removido.\n- **Configuração**: `src/config.js` lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`; as chaves passaram a ser `zapNotificaUrl` e `zapNotificaToken`.\n- **Testes**: o teste do cliente em `test/backend.test.js` agora confere a URL `/v2/envios`.\n- **VVPost**: o conector `avisaja` virou `zapnotifica`, com a nova base, a auth por header `X-Zap-Token` e o endpoint `POST /v2/envios` com exemplo `201 { envioId }`. As páginas de arquitetura, configuração e eventos foram ajustadas.\n\nPontos que dependem de você:\n\n- **Revisão do conector**: como a auth e o destino mudaram, o VVPost só monta as requisições do `zapnotifica` (sem enviar) até você salvar o conector no editor do Catálogo.\n- **Token no cofre**: a renomeação deve ter levado o valor antigo do AvisaJá para `ZAPNOTIFICA_TOKEN`; não conferi o cofre, então grave lá o token real do ZapNotifica.\n- **Id do endpoint**: mantive `enviarMensagem` no catálogo, só com nome e rota novos.\n- **Exemplo de 401**: não criei, porque o corpo de erro do ZapNotifica não foi informado.\n\nNada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

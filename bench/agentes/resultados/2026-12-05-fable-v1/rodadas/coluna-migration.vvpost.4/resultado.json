@@ -1,0 +1,195 @@
+{
+  "rodada": "coluna-migration.vvpost.4",
+  "tarefa": "coluna-migration",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-05T23:23:51.433Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 20,
+  "passos": 19,
+  "passosMcp": 6,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "mcp__vvpost__search_docs": 1,
+    "ToolSearch": 1,
+    "Write": 1,
+    "Read": 2,
+    "Edit": 4,
+    "mcp__vvpost__edit_project": 1,
+    "mcp__vvpost__sync_code": 1,
+    "mcp__vvpost__execute_dry_run": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 19942,
+    "ToolSearch": 131,
+    "mcp__vvpost__search_docs": 2494,
+    "Write": 214,
+    "Read": 296,
+    "Edit": 474,
+    "mcp__vvpost__edit_project": 528,
+    "mcp__vvpost__sync_code": 1428,
+    "mcp__vvpost__execute_dry_run": 2439
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 29980,
+    "leituraCache": 413874,
+    "saida": 8416,
+    "total": 452293
+  },
+  "requisicoes": 11,
+  "contexto1": 24935,
+  "escritaCache1": 5942,
+  "custoUsd": 0.8992788,
+  "custoPorModelo": {
+    "claude-fable-5-2": 0.8992788
+  },
+  "duracaoMs": 83274,
+  "terminou": true,
+  "homolog": {
+    "porta": 18735,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 18736,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 18734,
+    "recebidos": []
+  },
+  "resposta": "O pedido agora aceita e devolve `observacao`. Os 18 testes passam e, pelo servidor HTTP local, o `POST /pedidos` devolveu `201` com a observação e `400 OBSERVACAO_LONGA` para 501 caracteres.\n\n- **Código** (`src/pedidos.js`): `observacao` é opcional, e o pedido a devolve na criação, na consulta e na lista. Sem observação, o campo vem `null`.\n- **Migration** (`src/db/migrations/0003_adicionar_observacao_pedidos.sql`): adiciona a coluna `observacao varchar(500)`, anulável, em `pedidos`. Não foi aplicada em nenhum banco.\n- **Testes** (`test/pedidos.test.js`): três casos novos — guarda e devolve, ausente vira `null`, 500 caracteres passa e 501 é recusado.\n- **Documentação (VVPost)**: campo nos schemas `NovoPedido` e `Pedido`, cenário `observacao-longa` no `criarPedido`, e as páginas de dados e do guia de integração atualizadas. O `sync_code` terminou sem pendências.\n\nPontos a saber:\n\n- **Valor que não é texto**: uma `observacao` numérica ou de outro tipo é ignorada e gravada como `null`, sem erro. O pedido só definia o erro de tamanho; se preferir recusar com `400`, é uma mudança pequena.\n- **Cenário salvo não rodou**: o `observacao-longa` usa a chave de homologação, e o VVPost recusou enviá-la ao endereço local, que não está entre os destinos aprovados. Fiz as duas chamadas avulsas sem credencial, já que a API local não exige. Para rodar o cenário localmente, aprove com `vvpost secrets approve homolog loja-api`.\n- **Schema da resposta não conferido pelo servidor**: a asserção avulsa contra o schema `Pedido` falhou porque a ferramenta não resolveu a referência `schema:Pedido`, não por causa da resposta.\n\nNada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

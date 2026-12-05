@@ -1,0 +1,212 @@
+{
+  "rodada": "mudar-auth.vvpost.4",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-05T23:36:57.981Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 37,
+  "passos": 35,
+  "passosMcp": 10,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "PowerShell",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [
+    "Bash",
+    "PowerShell"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Glob": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "ToolSearch": 1,
+    "Read": 9,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__find_references": 1,
+    "Grep": 2,
+    "mcp__vvpost__edit_project": 4,
+    "Edit": 8,
+    "Bash": 2,
+    "PowerShell": 1,
+    "mcp__vvpost__sync_code": 1,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Glob": 4085,
+    "mcp__vvpost__get_api_catalog": 2506,
+    "ToolSearch": 200,
+    "Read": 10086,
+    "mcp__vvpost__get_source": 6310,
+    "Grep": 557,
+    "mcp__vvpost__find_references": 756,
+    "mcp__vvpost__edit_project": 4745,
+    "Edit": 1454,
+    "Bash": 5316,
+    "PowerShell": 100,
+    "mcp__vvpost__sync_code": 127,
+    "mcp__vvpost__execute_dry_run": 219
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 38990,
+    "leituraCache": 456307,
+    "saida": 11036,
+    "total": 506354
+  },
+  "requisicoes": 11,
+  "contexto1": 24004,
+  "escritaCache1": 5897,
+  "custoUsd": 1.1567094,
+  "custoPorModelo": {
+    "claude-fable-5-2": 1.1567094
+  },
+  "duracaoMs": 102982,
+  "terminou": true,
+  "homolog": {
+    "porta": 20104,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 20105,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 20103,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere `Authorization: Bearer <token>` em toda rota, contra `LOJA_API_TOKEN`. Os 17 testes unitários passam, mas não rodei nada contra o servidor HTTP: o VVPost bloqueia chamadas do conector `loja-api` até você revisar e salvar a auth nova no editor do Catálogo.\n\n**Código**\n- `src/app.js`: sem o header, com token errado ou só com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO` no formato `{ erro: { codigo, mensagem } }`. A conferência vem antes do roteamento, então rota inexistente sem token também dá 401, não 404.\n- `src/server.js`: repassa os headers ao `handle()`. JSON inválido sem token agora responde 401 em vez de 400.\n- Sem `LOJA_API_TOKEN` definido, a API recusa toda chamada com 401. Foi escolha minha, para não subir aberta por descuido.\n\n**Testes**\n- `test/pedidos.test.js`: os testes existentes passam a mandar o token, e há seis novos de autenticação.\n\n**Documentação (VVPost)**\n- O conector `loja-api` passou de API key em `X-Api-Key` para Bearer com `{{LOJA_API_TOKEN}}`.\n- A variável `LOJA_API_KEY` foi renomeada para `LOJA_API_TOKEN` em `homolog` e `producao`.\n- Os cinco endpoints ganharam o exemplo `401 NAO_AUTENTICADO`.\n- As páginas `guia-de-integracao.md` (seção nova \"Autenticação\"), `frete.md` (tabela de configuração) e `arquitetura.md` foram atualizadas, e o `README.md` também.\n- O `sync_code` terminou sem pendências.\n\n**O que fica com você**\n- **Valor no cofre:** a renomeação levou junto o valor antigo da chave. Se o token novo for outro valor, troque-o no cofre nos dois ambientes.\n- **Cenários de 401:** não ficaram no catálogo, porque o VVPost recusa um `Authorization` literal em cenário, mesmo com token falso. Só gravei o cenário `token-certo-200` em `listarProdutos`.\n- **Depois de salvar o conector:** rode `execute_dry_run` em `loja-api` com `homolog` e com `scenarioIds: [\"$sem-credencial\"]` para conferir o 200 e o 401 no servidor de verdade.\n\nNada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
