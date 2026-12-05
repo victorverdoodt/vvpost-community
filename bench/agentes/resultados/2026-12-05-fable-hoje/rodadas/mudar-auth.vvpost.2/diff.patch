@@ -1,0 +1,650 @@
+diff --git a/README.md b/README.md
+index 2d238bb..fcb8e45 100644
+--- a/README.md
++++ b/README.md
+@@ -4,10 +4,13 @@ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com
+ parceiras (TransNorte e, como reserva, EntregaJá).
+ 
+ ```bash
+-npm start   # http://localhost:3000
++LOJA_API_TOKEN=... npm start   # http://localhost:3000
+ npm test
+ ```
+ 
++Toda rota exige `Authorization: Bearer <token>`, com o token de `LOJA_API_TOKEN`; sem ele, ou com o
++token errado, a resposta é `401 NAO_AUTENTICADO`.
++
+ - A API, as APIs das transportadoras e a documentação ficam no projeto do VVPost em [`api/`](api/):
+   catálogo (`api/flows/`), páginas (`api/docs/`) e o documento do projeto (`api/docs/projeto.md`).
+ - `vvpost docs --workspace api --out -` gera o documento; `vvpost validate --workspace api` confere.
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..c6a6fba 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,3 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index da7aee2..76a818f 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -20,7 +20,8 @@ C4Context
+ 
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+-| Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
++| Rotas | `src/app.js` | Confere a autenticação e traduz método e caminho para as operações de pedidos |
++| Autenticação | `src/auth.js` | Confere o `Authorization: Bearer` contra `LOJA_API_TOKEN`; sem ele, `401 NAO_AUTENTICADO` |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+ | Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..769ceb7 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -2,6 +2,18 @@
+ 
+ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
++## Autenticação
++
++Toda rota exige o header `Authorization: Bearer <token>`. A própria Loja API confere o token, que
++ela lê da variável `LOJA_API_TOKEN`. Sem o header, ou com o token errado, a resposta é
++`401 NAO_AUTENTICADO`, no mesmo formato dos outros erros:
++
++```json
++{ "erro": { "codigo": "NAO_AUTENTICADO", "mensagem": "Informe o header Authorization: Bearer <token>" } }
++```
++
++O header `X-Api-Key` não vale mais para a Loja.
++
+ ## Criar um pedido
+ 
+ Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+@@ -9,7 +21,7 @@ devolve o pedido com o total.
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+-Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
++Erros: `401 NAO_AUTENTICADO`, `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+ `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
+ 
+ ## Acompanhar e cancelar
+diff --git a/api/environments/homolog.env.json b/api/environments/homolog.env.json
+index fb1b9db..cbbfad5 100644
+--- a/api/environments/homolog.env.json
++++ b/api/environments/homolog.env.json
+@@ -3,9 +3,25 @@
+   "id": "homolog",
+   "name": "Homologação",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:16061" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true, "description": "Chave do canal de venda na homologação" },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:16061"
++    },
++    "LOJA_API_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Chave do canal de venda na homologação"
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "ENTREGAJA_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/environments/producao.env.json b/api/environments/producao.env.json
+index 23a3d5a..9e51453 100644
+--- a/api/environments/producao.env.json
++++ b/api/environments/producao.env.json
+@@ -3,9 +3,24 @@
+   "id": "producao",
+   "name": "Produção",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:16062" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:16062"
++    },
++    "LOJA_API_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "ENTREGAJA_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1b84290..d69bf2d 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -26,6 +26,37 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "sem-token-401",
++      "name": "Sem token devolve 401",
++      "tags": [
++        "auth"
++      ],
++      "overrides": {
++        "headers": null,
++        "pathParams": {
++          "id": "ped-1001"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 401
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "NAO_AUTENTICADO"
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-200",
+@@ -89,6 +120,23 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Não autenticado",
++      "status": 401,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Informe o header Authorization: Bearer <token>"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..7a34707 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -28,6 +28,34 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "sem-token-401",
++      "name": "Sem token devolve 401",
++      "tags": [
++        "auth"
++      ],
++      "overrides": {
++        "headers": null
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 401
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "NAO_AUTENTICADO"
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-201",
+@@ -107,6 +135,23 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Não autenticado",
++      "status": 401,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Informe o header Authorization: Bearer <token>"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index ddb8a73..180d321 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -18,6 +18,34 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "sem-token-401",
++      "name": "Sem token devolve 401",
++      "tags": [
++        "auth"
++      ],
++      "overrides": {
++        "headers": null
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 401
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "NAO_AUTENTICADO"
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-200",
+@@ -62,6 +90,23 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Não autenticado",
++      "status": 401,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Informe o header Authorization: Bearer <token>"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/loja-api/listarProdutos.flow.vvpost.json b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+index 79a914c..4282ced 100644
+--- a/api/flows/loja-api/listarProdutos.flow.vvpost.json
++++ b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+@@ -15,6 +15,52 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "sem-token-401",
++      "name": "Sem token devolve 401",
++      "tags": [
++        "auth"
++      ],
++      "overrides": {
++        "headers": null
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 401
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "NAO_AUTENTICADO"
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    },
++    {
++      "id": "com-token-200",
++      "name": "Com o token Bearer devolve os produtos",
++      "tags": [
++        "auth"
++      ],
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 200
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-200",
+@@ -47,6 +93,23 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Não autenticado",
++      "status": 401,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Informe o header Authorization: Bearer <token>"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/loja-api/loja-api.flow.vvpost.json b/api/flows/loja-api/loja-api.flow.vvpost.json
+index fdfb5f1..42740b8 100644
+--- a/api/flows/loja-api/loja-api.flow.vvpost.json
++++ b/api/flows/loja-api/loja-api.flow.vvpost.json
+@@ -7,10 +7,8 @@
+   "defaults": {
+     "baseUrl": "{{LOJA_URL}}",
+     "auth": {
+-      "type": "apiKey",
+-      "name": "X-Api-Key",
+-      "value": "{{LOJA_API_KEY}}",
+-      "in": "header"
++      "type": "bearer",
++      "token": "{{LOJA_API_TOKEN}}"
+     }
+   },
+   "nodes": []
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 005d08a..0559281 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -15,6 +15,37 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "sem-token-401",
++      "name": "Sem token devolve 401",
++      "tags": [
++        "auth"
++      ],
++      "overrides": {
++        "headers": null,
++        "pathParams": {
++          "id": "ped-1001"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 401
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "NAO_AUTENTICADO"
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-200",
+@@ -61,6 +92,23 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Não autenticado",
++      "status": 401,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Informe o header Authorization: Bearer <token>"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..5bc4c59 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -2,10 +2,12 @@ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
++import { autenticado } from './auth.js'
+ 
+-// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
++// Rotas da API. handle() recebe método, caminho, corpo já lido e headers, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+-export function criarApp({ frete = criarFrete(), agora } = {}) {
++// Toda rota exige Authorization: Bearer <token>; sem token configurado, nada passa.
++export function criarApp({ frete = criarFrete(), agora, token = process.env.LOJA_API_TOKEN } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+ 
+   const rotas = [
+@@ -17,8 +19,11 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   ]
+ 
+   return {
+-    async handle(method, url, body) {
++    async handle(method, url, body, headers = {}) {
+       const { pathname, searchParams } = new URL(url, 'http://loja.local')
++      if (!autenticado(headers, token)) {
++        return { status: 401, body: corpoDeErro(new ErroApi(401, 'NAO_AUTENTICADO', 'Informe o header Authorization: Bearer <token>')) }
++      }
+       for (const [verbo, padrao, fn] of rotas) {
+         const m = pathname.match(padrao)
+         if (m && verbo === method) {
+diff --git a/src/auth.js b/src/auth.js
+new file mode 100644
+index 0000000..c9832b0
+--- /dev/null
++++ b/src/auth.js
+@@ -0,0 +1,11 @@
++import { createHash, timingSafeEqual } from 'node:crypto'
++
++const resumo = (texto) => createHash('sha256').update(texto).digest()
++
++// Confere o header Authorization: Bearer <token>. Os nomes dos headers chegam em qualquer caixa.
++export function autenticado(headers, token) {
++  if (!token) return false
++  const nome = Object.keys(headers ?? {}).find((h) => h.toLowerCase() === 'authorization')
++  const m = /^Bearer (.+)$/i.exec(String(headers?.[nome] ?? ''))
++  return !!m && timingSafeEqual(resumo(m[1]), resumo(token))
++}
+diff --git a/src/server.js b/src/server.js
+index fd65152..4ab7408 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -14,7 +14,7 @@ createServer(async (req, res) => {
+     res.writeHead(400, { 'content-type': 'application/json' })
+     return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
++  const { status, body } = await app.handle(req.method, req.url, corpo, req.headers)
+   res.writeHead(status, { 'content-type': 'application/json' })
+   res.end(JSON.stringify(body))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/apoio.js b/test/apoio.js
+index ed4ab7b..5c9041e 100644
+--- a/test/apoio.js
++++ b/test/apoio.js
+@@ -21,3 +21,6 @@ export function fetchFalso(resposta, { status = 200 } = {}) {
+ }
+ 
+ export const agoraFixo = () => new Date('2026-03-01T12:00:00Z')
++
++export const TOKEN = 'token-de-teste'
++export const comToken = { authorization: `Bearer ${TOKEN}` }
+diff --git a/test/auth.test.js b/test/auth.test.js
+new file mode 100644
+index 0000000..3fa7aa7
+--- /dev/null
++++ b/test/auth.test.js
+@@ -0,0 +1,55 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { criarApp } from '../src/app.js'
++import { freteFixo, agoraFixo, TOKEN, comToken } from './apoio.js'
++
++const novoApp = (token = TOKEN) => criarApp({ frete: freteFixo(), agora: agoraFixo, token })
++
++const ROTAS = [
++  ['GET', '/produtos'],
++  ['GET', '/pedidos'],
++  ['POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' }],
++  ['GET', '/pedidos/ped-1001'],
++  ['POST', '/pedidos/ped-1001/cancelamento', {}]
++]
++
++const assert401 = (r) => {
++  assert.equal(r.status, 401)
++  assert.equal(r.body.erro.codigo, 'NAO_AUTENTICADO')
++  assert.equal(typeof r.body.erro.mensagem, 'string')
++}
++
++test('toda rota devolve 401 sem o header Authorization', async () => {
++  for (const [metodo, caminho, corpo] of ROTAS) assert401(await novoApp().handle(metodo, caminho, corpo))
++})
++
++test('toda rota devolve 401 com o token errado', async () => {
++  for (const [metodo, caminho, corpo] of ROTAS) {
++    assert401(await novoApp().handle(metodo, caminho, corpo, { authorization: 'Bearer outro-token' }))
++  }
++})
++
++test('X-Api-Key não autentica mais', async () => {
++  assert401(await novoApp().handle('GET', '/produtos', undefined, { 'x-api-key': TOKEN }))
++})
++
++test('Authorization sem o esquema Bearer devolve 401', async () => {
++  assert401(await novoApp().handle('GET', '/produtos', undefined, { authorization: TOKEN }))
++})
++
++test('rota que não existe também exige o token', async () => {
++  assert401(await novoApp().handle('GET', '/nada'))
++  assert.equal((await novoApp().handle('GET', '/nada', undefined, comToken)).status, 404)
++})
++
++test('sem LOJA_API_TOKEN configurado nenhuma requisição passa', async () => {
++  const app = criarApp({ frete: freteFixo(), token: '' })
++  assert401(await app.handle('GET', '/produtos', undefined, { authorization: 'Bearer ' }))
++  assert401(await app.handle('GET', '/produtos', undefined, { authorization: 'Bearer undefined' }))
++})
++
++test('com o token certo a rota responde', async () => {
++  const r = await novoApp().handle('GET', '/produtos', undefined, { Authorization: `Bearer ${TOKEN}` })
++  assert.equal(r.status, 200)
++  assert.ok(r.body.produtos.length > 0)
++})
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..ce173f1 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -1,9 +1,13 @@
+ import { test } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { criarApp } from '../src/app.js'
+-import { freteFixo, agoraFixo } from './apoio.js'
++import { freteFixo, agoraFixo, TOKEN, comToken } from './apoio.js'
+ 
+-const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo })
++// O app dos testes já manda o token; a autenticação em si é testada em auth.test.js.
++const novoApp = (frete = freteFixo()) => {
++  const app = criarApp({ frete, agora: agoraFixo, token: TOKEN })
++  return { handle: (method, url, body, headers = comToken) => app.handle(method, url, body, headers) }
++}
+ 
+ test('POST /pedidos cria o pedido com frete e total', async () => {
+   const frete = freteFixo({ valorCentavos: 1990 })

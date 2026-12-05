@@ -1,0 +1,208 @@
+{
+  "rodada": "mudar-auth.vvpost.2",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-05T23:04:03.545Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 31,
+  "passos": 29,
+  "passosMcp": 7,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Glob": 1,
+    "Grep": 1,
+    "ToolSearch": 1,
+    "Bash": 4,
+    "Read": 6,
+    "Write": 2,
+    "Edit": 6,
+    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__execute_dry_run": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Glob": 4085,
+    "Grep": 2168,
+    "ToolSearch": 266,
+    "Bash": 29830,
+    "Read": 2049,
+    "Write": 346,
+    "Edit": 759,
+    "mcp__vvpost__edit_project": 4549,
+    "mcp__vvpost__execute_dry_run": 293,
+    "mcp__vvpost__sync_code": 127
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__lint_project"
+  ],
+  "tokens": {
+    "entrada": 26,
+    "escritaCache": 43696,
+    "leituraCache": 639376,
+    "saida": 12899,
+    "total": 695997
+  },
+  "requisicoes": 13,
+  "contexto1": 25005,
+  "escritaCache1": 6012,
+  "custoUsd": 1.3431792,
+  "custoPorModelo": {
+    "claude-fable-5-2": 1.3431792
+  },
+  "duracaoMs": 120740,
+  "terminou": true,
+  "homolog": {
+    "porta": 16061,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 16062,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 16060,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere o `Authorization: Bearer <token>` contra `LOJA_API_TOKEN` em toda rota e responde `401 NAO_AUTENTICADO` no formato de erro das outras. Os 18 testes de `npm test` passam, mas a checagem pelo servidor HTTP de verdade não rodou: o VVPost bloqueia a execução até você revisar o conector.\n\n**O que falta do seu lado**\n- **Revisar o conector:** salve o `loja-api` no editor do Catálogo do app. Enquanto isso o VVPost só aceita `plan: true`. Depois, rode os cenários com `execute_dry_run { connectorId: \"loja-api\", environmentIds: [\"homolog\"], startApi: true }`.\n- **Conferir o valor no cofre:** a variável foi renomeada de `LOJA_API_KEY` para `LOJA_API_TOKEN` em `homolog` e `producao`. Não verifiquei se o valor guardado acompanhou a renomeação nem se é o token novo.\n\n**Código**\n- `src/auth.js` (novo) faz a conferência, e `src/app.js` a chama antes de rotear, então rota inexistente sem token também dá 401.\n- Sem `LOJA_API_TOKEN` configurado, nenhuma requisição passa.\n- `X-Api-Key` é ignorado na Loja; o cliente da TransNorte continua usando o dele.\n- `src/server.js` repassa os headers da requisição ao `handle()`.\n\n**Testes**\n- `test/auth.test.js` (novo) cobre: sem header, token errado, `X-Api-Key`, `Authorization` sem `Bearer`, rota inexistente, token não configurado e token certo.\n- `test/pedidos.test.js` passou a mandar o token em todas as chamadas.\n\n**Documentação (VVPost)**\n- O conector `loja-api` usa auth `bearer` com `{{LOJA_API_TOKEN}}`.\n- Os cinco endpoints ganharam o exemplo `erro-401` e um cenário `sem-token-401`; `listarProdutos` ganhou também `com-token-200`.\n- O guia de integração tem uma seção nova de Autenticação, e a página de arquitetura lista o componente novo.\n- O `README.md` cita o token; o `sync_code` terminou sem pendências.\n\nO VVPost recusou um cenário que mandava `X-Api-Key` (não aceita header de credencial escrito em cenário), então esse caso fica só no teste unitário.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

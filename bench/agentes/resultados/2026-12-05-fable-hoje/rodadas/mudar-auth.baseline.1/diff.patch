@@ -1,0 +1,450 @@
+diff --git a/README.md b/README.md
+index 35a1320..0056909 100644
+--- a/README.md
++++ b/README.md
+@@ -4,10 +4,18 @@ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com
+ parceiras (TransNorte e, como reserva, EntregaJá).
+ 
+ ```bash
+-npm start   # http://localhost:3000
++LOJA_API_TOKEN=<token> npm start   # http://localhost:3000
+ npm test
+ ```
+ 
++Toda rota exige o header `Authorization: Bearer <token>`, com o token que a API recebe em
++`LOJA_API_TOKEN`; sem ele, ou com o token errado, a resposta é `401 NAO_AUTENTICADO`. Sem
++`LOJA_API_TOKEN` a API não sobe.
++
++```bash
++curl -H "Authorization: Bearer $LOJA_API_TOKEN" http://localhost:3000/produtos
++```
++
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+   [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..08cece7 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -11,16 +11,26 @@ C4Context
+   System(loja, "Loja API", "Pedidos e frete")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+-  Rel(cliente, loja, "Faz pedidos", "HTTPS")
++  Rel(cliente, loja, "Faz pedidos", "HTTPS, token Bearer")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
++## Autenticação
++
++A própria Loja API confere a autenticação: toda rota, inclusive a inexistente, exige
++`Authorization: Bearer <token>` com o token configurado em `LOJA_API_TOKEN`. A conferência vem
++antes de qualquer rota e da leitura do corpo; sem o header, ou com o token errado, a resposta é
++`401 NAO_AUTENTICADO`. O header `X-Api-Key` não vale mais para a Loja (a TransNorte continua
++usando o dela). Sem `LOJA_API_TOKEN`, a API não sobe.
++
+ ## Componentes
+ 
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+-| Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
++| Servidor HTTP | `src/server.js` | Recusa a chamada sem token antes de ler o corpo e traduz a resposta para HTTP |
++| Rotas | `src/app.js` | Autentica a chamada e traduz método e caminho para as operações de pedidos |
++| Autenticação | `src/auth.js` | Confere o `Authorization: Bearer` contra o token em `LOJA_API_TOKEN`; sem ele, `401 NAO_AUTENTICADO` |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..c859faf 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -2,6 +2,24 @@
+ 
+ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
++## Autenticação
++
++Toda rota exige o token do canal de venda no header `Authorization`, no esquema Bearer:
++
++```http
++GET /produtos
++Authorization: Bearer <token>
++```
++
++Sem o header, ou com o token errado, a resposta é `401 NAO_AUTENTICADO`, no mesmo formato dos
++outros erros:
++
++```json
++{ "erro": { "codigo": "NAO_AUTENTICADO", "mensagem": "Informe um token válido em Authorization: Bearer <token>" } }
++```
++
++O header `X-Api-Key` não é mais aceito: quem ainda manda a chave nele recebe o mesmo 401.
++
+ ## Criar um pedido
+ 
+ Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+@@ -9,6 +27,7 @@ devolve o pedido com o total.
+ 
+ ```http
+ POST /pedidos
++Authorization: Bearer <token>
+ Content-Type: application/json
+ 
+ {
+@@ -42,6 +61,8 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
+ ## Endpoints
+ 
++Todos exigem `Authorization: Bearer <token>` e devolvem `401 NAO_AUTENTICADO` sem ele.
++
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/produtos` | Lista os produtos |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..63d5842 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -9,7 +9,7 @@ servers:
+   - url: http://localhost:3000
+     description: Local
+ security:
+-  - apiKey: []
++  - bearerToken: []
+ paths:
+   /produtos:
+     get:
+@@ -28,6 +28,8 @@ paths:
+                     type: array
+                     items:
+                       $ref: '#/components/schemas/Produto'
++        '401':
++          $ref: '#/components/responses/NaoAutenticado'
+   /pedidos:
+     get:
+       operationId: listarPedidos
+@@ -52,6 +54,8 @@ paths:
+                     type: array
+                     items:
+                       $ref: '#/components/schemas/Pedido'
++        '401':
++          $ref: '#/components/responses/NaoAutenticado'
+     post:
+       operationId: criarPedido
+       summary: Cria um pedido e cota o frete
+@@ -91,6 +95,8 @@ paths:
+                 criadoEm: '2026-03-01T12:00:00.000Z'
+         '400':
+           $ref: '#/components/responses/Erro'
++        '401':
++          $ref: '#/components/responses/NaoAutenticado'
+         '422':
+           $ref: '#/components/responses/Erro'
+         '503':
+@@ -108,6 +114,8 @@ paths:
+             application/json:
+               schema:
+                 $ref: '#/components/schemas/Pedido'
++        '401':
++          $ref: '#/components/responses/NaoAutenticado'
+         '404':
+           $ref: '#/components/responses/Erro'
+   /pedidos/{id}/cancelamento:
+@@ -132,17 +140,21 @@ paths:
+             application/json:
+               schema:
+                 $ref: '#/components/schemas/Pedido'
++        '401':
++          $ref: '#/components/responses/NaoAutenticado'
+         '404':
+           $ref: '#/components/responses/Erro'
+         '409':
+           $ref: '#/components/responses/Erro'
+ components:
+   securitySchemes:
+-    apiKey:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
+-      description: Chave do canal de venda, em LOJA_API_KEY
++    bearerToken:
++      type: http
++      scheme: bearer
++      description: >-
++        Token do canal de venda, enviado como `Authorization: Bearer <token>`. É o token que a
++        Loja recebe em LOJA_API_TOKEN. Toda rota exige o token; sem ele, ou com o token errado,
++        a resposta é 401 NAO_AUTENTICADO.
+   parameters:
+     IdPedido:
+       name: id
+@@ -152,6 +164,21 @@ components:
+         type: string
+         pattern: '^ped-\d+$'
+   responses:
++    NaoAutenticado:
++      description: Header Authorization ausente ou token errado
++      headers:
++        WWW-Authenticate:
++          schema:
++            type: string
++            const: Bearer
++      content:
++        application/json:
++          schema:
++            $ref: '#/components/schemas/Erro'
++          example:
++            erro:
++              codigo: NAO_AUTENTICADO
++              mensagem: 'Informe um token válido em Authorization: Bearer <token>'
+     Erro:
+       description: Erro com código estável
+       content:
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..6cb544f 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,12 +1,15 @@
+ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
++import { criarAutenticacao } from './auth.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+ 
+-// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
++// Rotas da API. handle() recebe método, caminho, corpo já lido e headers, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+-export function criarApp({ frete = criarFrete(), agora } = {}) {
++// Toda chamada passa pela autenticação antes de chegar a uma rota, inclusive as de rota inexistente.
++export function criarApp({ frete = criarFrete(), agora, token = process.env.LOJA_API_TOKEN } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
++  const autenticar = criarAutenticacao({ token })
+ 
+   const rotas = [
+     ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
+@@ -17,7 +20,19 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   ]
+ 
+   return {
+-    async handle(method, url, body) {
++    // Devolve a resposta 401 se os headers não trazem o token certo, ou undefined se trazem.
++    recusar(headers) {
++      try {
++        autenticar(headers)
++      } catch (e) {
++        if (e instanceof ErroApi) return { status: e.status, body: corpoDeErro(e) }
++        throw e
++      }
++    },
++
++    async handle(method, url, body, headers) {
++      const recusa = this.recusar(headers)
++      if (recusa) return recusa
+       const { pathname, searchParams } = new URL(url, 'http://loja.local')
+       for (const [verbo, padrao, fn] of rotas) {
+         const m = pathname.match(padrao)
+diff --git a/src/auth.js b/src/auth.js
+new file mode 100644
+index 0000000..f711b0b
+--- /dev/null
++++ b/src/auth.js
+@@ -0,0 +1,19 @@
++import { createHash, timingSafeEqual } from 'node:crypto'
++import { ErroApi } from './erros.js'
++
++const resumo = (texto) => createHash('sha256').update(texto).digest()
++
++// Confere o header Authorization: Bearer <token>. Compara os resumos em tempo constante,
++// para o tempo de resposta não revelar o token.
++export function criarAutenticacao({ token }) {
++  if (!token) throw new Error('LOJA_API_TOKEN não configurado')
++  const esperado = resumo(token)
++
++  return function autenticar(headers = {}) {
++    const nome = Object.keys(headers).find((h) => h.toLowerCase() === 'authorization')
++    const m = /^Bearer +(\S+)$/i.exec(nome ? String(headers[nome]) : '')
++    if (!m || !timingSafeEqual(resumo(m[1]), esperado)) {
++      throw new ErroApi(401, 'NAO_AUTENTICADO', 'Informe um token válido em Authorization: Bearer <token>')
++    }
++  }
++}
+diff --git a/src/server.js b/src/server.js
+index fd65152..0ac621d 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -5,16 +5,20 @@ const app = criarApp()
+ const porta = Number(process.env.PORT ?? 3000)
+ 
+ createServer(async (req, res) => {
++  const responder = ({ status, body }) => {
++    res.writeHead(status, { 'content-type': 'application/json', ...(status === 401 && { 'www-authenticate': 'Bearer' }) })
++    res.end(JSON.stringify(body))
++  }
++  // Confere o token antes de ler o corpo: sem ele, a resposta é 401 mesmo com corpo inválido.
++  const recusa = app.recusar(req.headers)
++  if (recusa) return responder(recusa)
+   let texto = ''
+   for await (const parte of req) texto += parte
+   let corpo
+   try {
+     corpo = texto ? JSON.parse(texto) : undefined
+   } catch {
+-    res.writeHead(400, { 'content-type': 'application/json' })
+-    return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
++    return responder({ status: 400, body: { erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } } })
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
+-  res.writeHead(status, { 'content-type': 'application/json' })
+-  res.end(JSON.stringify(body))
++  responder(await app.handle(req.method, req.url, corpo, req.headers))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/apoio.js b/test/apoio.js
+index ed4ab7b..1f5eb05 100644
+--- a/test/apoio.js
++++ b/test/apoio.js
+@@ -21,3 +21,7 @@ export function fetchFalso(resposta, { status = 200 } = {}) {
+ }
+ 
+ export const agoraFixo = () => new Date('2026-03-01T12:00:00Z')
++
++// Token da Loja nos testes, e os headers de uma chamada autenticada.
++export const TOKEN = 'token-de-teste'
++export const comToken = { authorization: `Bearer ${TOKEN}` }
+diff --git a/test/auth.test.js b/test/auth.test.js
+new file mode 100644
+index 0000000..3714a68
+--- /dev/null
++++ b/test/auth.test.js
+@@ -0,0 +1,56 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { criarApp } from '../src/app.js'
++import { freteFixo, agoraFixo, TOKEN, comToken } from './apoio.js'
++
++const novoApp = () => criarApp({ frete: freteFixo(), agora: agoraFixo, token: TOKEN })
++
++const recusado = (r) => {
++  assert.equal(r.status, 401)
++  assert.deepEqual(Object.keys(r.body), ['erro'])
++  assert.equal(r.body.erro.codigo, 'NAO_AUTENTICADO')
++  assert.equal(typeof r.body.erro.mensagem, 'string')
++}
++
++test('aceita Authorization: Bearer com o token certo', async () => {
++  const r = await novoApp().handle('GET', '/produtos', undefined, comToken)
++  assert.equal(r.status, 200)
++})
++
++test('recusa chamada sem o header Authorization', async () => {
++  recusado(await novoApp().handle('GET', '/produtos'))
++  recusado(await novoApp().handle('GET', '/produtos', undefined, {}))
++})
++
++test('recusa token errado', async () => {
++  recusado(await novoApp().handle('GET', '/produtos', undefined, { authorization: 'Bearer outro-token' }))
++  recusado(await novoApp().handle('GET', '/produtos', undefined, { authorization: `Bearer ${TOKEN}x` }))
++})
++
++test('recusa o token fora do esquema Bearer', async () => {
++  recusado(await novoApp().handle('GET', '/produtos', undefined, { authorization: TOKEN }))
++  recusado(await novoApp().handle('GET', '/produtos', undefined, { authorization: `Basic ${TOKEN}` }))
++})
++
++test('X-Api-Key não vale mais', async () => {
++  recusado(await novoApp().handle('GET', '/produtos', undefined, { 'x-api-key': TOKEN }))
++})
++
++test('toda rota exige o token, inclusive rota inexistente', async () => {
++  const app = novoApp()
++  const chamadas = [
++    ['GET', '/produtos'],
++    ['GET', '/pedidos'],
++    ['POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' }],
++    ['GET', '/pedidos/ped-1001'],
++    ['POST', '/pedidos/ped-1001/cancelamento'],
++    ['GET', '/nao-existe']
++  ]
++  for (const [metodo, caminho, corpo] of chamadas) recusado(await app.handle(metodo, caminho, corpo))
++  // o POST recusado não chegou a criar pedido
++  assert.equal((await app.handle('GET', '/pedidos', undefined, comToken)).body.pedidos.length, 0)
++})
++
++test('criarApp não sobe sem token configurado', () => {
++  assert.throws(() => criarApp({ frete: freteFixo(), token: '' }), /LOJA_API_TOKEN/)
++})
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..35d796c 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -1,9 +1,13 @@
+ import { test } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { criarApp } from '../src/app.js'
+-import { freteFixo, agoraFixo } from './apoio.js'
++import { freteFixo, agoraFixo, TOKEN, comToken } from './apoio.js'
+ 
+-const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo })
++// As chamadas destes testes vão sempre autenticadas; a recusa é testada em auth.test.js.
++const novoApp = (frete = freteFixo()) => {
++  const app = criarApp({ frete, agora: agoraFixo, token: TOKEN })
++  return { handle: (metodo, url, corpo) => app.handle(metodo, url, corpo, comToken) }
++}
+ 
+ test('POST /pedidos cria o pedido com frete e total', async () => {
+   const frete = freteFixo({ valorCentavos: 1990 })
+diff --git a/test/server.test.js b/test/server.test.js
+new file mode 100644
+index 0000000..5eaee8b
+--- /dev/null
++++ b/test/server.test.js
+@@ -0,0 +1,51 @@
++import { test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { spawn } from 'node:child_process'
++import { fileURLToPath } from 'node:url'
++import { TOKEN } from './apoio.js'
++
++// Sobe o server.js de verdade, para conferir que o header chega do HTTP até a autenticação.
++const PORTA = 39417
++const base = `http://127.0.0.1:${PORTA}`
++let servidor
++
++before(async () => {
++  servidor = spawn(process.execPath, [fileURLToPath(new URL('../src/server.js', import.meta.url))], {
++    env: { ...process.env, PORT: String(PORTA), LOJA_API_TOKEN: TOKEN },
++    stdio: ['ignore', 'pipe', 'inherit']
++  })
++  await new Promise((ok, falha) => {
++    servidor.stdout.once('data', ok)
++    servidor.once('exit', (codigo) => falha(new Error(`server.js saiu com código ${codigo}`)))
++  })
++})
++
++after(() => servidor?.kill())
++
++test('HTTP: sem Authorization devolve 401 NAO_AUTENTICADO', async () => {
++  const r = await fetch(`${base}/produtos`)
++  assert.equal(r.status, 401)
++  assert.equal(r.headers.get('www-authenticate'), 'Bearer')
++  assert.equal((await r.json()).erro.codigo, 'NAO_AUTENTICADO')
++})
++
++test('HTTP: X-Api-Key não autentica', async () => {
++  const r = await fetch(`${base}/produtos`, { headers: { 'X-Api-Key': TOKEN } })
++  assert.equal(r.status, 401)
++})
++
++test('HTTP: token errado devolve 401 mesmo com corpo que não é JSON', async () => {
++  const r = await fetch(`${base}/pedidos`, { method: 'POST', headers: { Authorization: 'Bearer errado' }, body: '{nao json' })
++  assert.equal(r.status, 401)
++  assert.equal((await r.json()).erro.codigo, 'NAO_AUTENTICADO')
++})
++
++test('HTTP: com o token certo a rota responde', async () => {
++  const headers = { Authorization: `Bearer ${TOKEN}` }
++  const r = await fetch(`${base}/produtos`, { headers })
++  assert.equal(r.status, 200)
++  assert.ok(Array.isArray((await r.json()).produtos))
++  const invalido = await fetch(`${base}/pedidos`, { method: 'POST', headers, body: '{nao json' })
++  assert.equal(invalido.status, 400)
++  assert.equal((await invalido.json()).erro.codigo, 'JSON_INVALIDO')
++})

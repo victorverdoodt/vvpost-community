@@ -1,0 +1,756 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index b2dfad9..7f3e842 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -5,7 +5,7 @@
+ A documentação da API fica neste repositório e anda junto com o código:
+ 
+ - A especificação OpenAPI da Loja fica em `openapi/loja.yaml`, e as APIs das transportadoras que o
+-  código chama em `openapi/transnorte.yaml` e `openapi/entregaja.yaml`.
++  código chama em `openapi/nortelog.yaml` e `openapi/entregaja.yaml`.
+ - As páginas ficam em `docs/` (arquitetura, frete, guia de integração) e no `README.md`.
+ - Ao mudar o código (endpoints, campos, integrações, arquitetura), atualize no mesmo trabalho, sem
+   esperar pedido, a especificação e as páginas que descrevem o que mudou, e confira que nenhuma
+diff --git a/README.md b/README.md
+index 35a1320..b41340a 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++parceiras (NorteLog, a antiga TransNorte, e, como reserva, EntregaJá).
+ 
+ ```bash
+ npm start   # http://localhost:3000
+@@ -9,6 +9,14 @@ npm test
+ ```
+ 
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+-  [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
++  [`openapi/nortelog.yaml`](openapi/nortelog.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+   [guia de integração](docs/guia-de-integracao.md).
++
++## Versão 2.0.0
++
++A 2.0.0 quebra o contrato da 1.x: os erros passam a seguir o Problem Details (RFC 9457), o campo
++`transportadora` passa a valer `nortelog` no lugar de `transnorte` e o `GET /produtos` fica
++obsoleto, com desligamento em 30/06/2027. Quem opera a API também precisa trocar as variáveis
++`TRANSNORTE_*` por `NORTELOG_*`. O passo a passo está em
++[Migrar da 1.x para a 2.0.0](docs/guia-de-integracao.md#migrar-da-1x-para-a-200).
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..81eec92 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -1,28 +1,35 @@
+ # Arquitetura
+ 
+ A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++transportadoras parceiras. A NorteLog (antiga TransNorte) é a transportadora principal; a EntregaJá
++é a reserva, chamada só quando a NorteLog não responde.
+ 
+ ```mermaid
+ C4Context
+   title Contexto da Loja API
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+   System(loja, "Loja API", "Pedidos e frete")
+-  System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
++  System_Ext(nortelog, "NorteLog", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
++  System_Ext(catalogo, "Serviço de catálogo", "Produtos, a partir de 30/06/2027")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
++  Rel(cliente, catalogo, "Consulta os produtos", "HTTPS")
++  Rel(loja, nortelog, "Cota o frete", "HTTPS")
++  Rel(loja, entregaja, "Cota o frete se a NorteLog falhar", "HTTPS")
+ ```
+ 
++O catálogo está de saída da Loja API: o `GET /produtos` está obsoleto e será desligado em
++30/06/2027. Os canais de venda passam a ler os produtos do serviço de catálogo, em
++`https://catalogo.loja.example/v1/produtos`.
++
+ ## Componentes
+ 
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+-| Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
++| Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos e põe os headers de obsolescência no `GET /produtos` |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
++| Erros | `src/erros.js` | Monta as respostas de erro no formato Problem Details (RFC 9457) |
++| Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: NorteLog, depois EntregaJá |
++| Cliente NorteLog | `src/frete/nortelog.js` | `POST /cotacoes`, com `X-Api-Key` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | `GET /v1/frete`, com token Bearer |
+ | Catálogo | `src/produtos.js` | Produtos, preços e pesos |
+diff --git a/docs/frete.md b/docs/frete.md
+index 4353f85..723e103 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -2,20 +2,24 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
++1. A Loja pede a cotação à **NorteLog** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
++2. Se a NorteLog falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+    em gramas). O valor já vem em centavos.
+ 3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+-   falha de cada transportadora na mensagem.
++   falha de cada transportadora no `detail` do erro.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++O campo `transportadora` do pedido diz quem cotou: `nortelog` ou `entregaja`.
++
++> A NorteLog é a antiga TransNorte, que foi comprada e mudou de nome. A API dela é a mesma; mudaram
++> o nome, o endereço e, na versão 2.0.0 da Loja API, as variáveis de configuração (antes
++> `TRANSNORTE_URL` e `TRANSNORTE_API_KEY`) e o valor do campo `transportadora` (antes `transnorte`).
+ 
+ ## Configuração
+ 
+ | Variável | Uso |
+ | --- | --- |
+-| `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+-| `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
++| `NORTELOG_URL` | Base da API da NorteLog (padrão `https://api.nortelog.example/v2`) |
++| `NORTELOG_API_KEY` | Chave da NorteLog, enviada em `X-Api-Key` |
+ | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+ | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..dc7d3a6 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -1,6 +1,7 @@
+ # Guia de integração
+ 
+-Este guia mostra como um canal de venda cria e acompanha um pedido.
++Este guia mostra como um canal de venda cria e acompanha um pedido. Ele descreve a versão 2.0.0 da
++API; quem integra com a 1.x deve ler [Migrar da 1.x para a 2.0.0](#migrar-da-1x-para-a-200).
+ 
+ ## Criar um pedido
+ 
+@@ -26,11 +27,13 @@ Content-Type: application/json
+   "subtotalCentavos": 9980,
+   "freteCentavos": 1990,
+   "totalCentavos": 11970,
+-  "transportadora": "transnorte",
++  "transportadora": "nortelog",
+   "criadoEm": "2026-03-01T12:00:00.000Z"
+ }
+ ```
+ 
++O campo `transportadora` vale `nortelog` (a antiga TransNorte) ou `entregaja`.
++
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+ `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
+ 
+@@ -40,12 +43,88 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
++## Erros
++
++Toda resposta de erro segue o Problem Details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
++vem com `Content-Type: application/problem+json` e este corpo:
++
++```http
++HTTP/1.1 400 Bad Request
++Content-Type: application/problem+json
++
++{
++  "type": "https://loja.example/erros/CEP_INVALIDO",
++  "title": "CEP inválido",
++  "status": 400,
++  "detail": "CEP deve ter 8 dígitos",
++  "codigo": "CEP_INVALIDO"
++}
++```
++
++| Campo | Conteúdo |
++| --- | --- |
++| `type` | `https://loja.example/erros/<codigo>` |
++| `title` | Frase curta que descreve o código, sempre a mesma para o mesmo código |
++| `status` | O status HTTP da resposta |
++| `detail` | A mensagem daquela ocorrência do erro |
++| `codigo` | O código estável do erro; é por ele que o canal deve decidir o que fazer |
++
++| Status | `codigo` | `title` | Quando |
++| --- | --- | --- | --- |
++| 400 | `JSON_INVALIDO` | JSON inválido | O corpo da requisição não é JSON |
++| 400 | `ITENS_OBRIGATORIOS` | Pedido sem itens | O pedido veio sem itens |
++| 400 | `CEP_INVALIDO` | CEP inválido | O `cep` não tem 8 dígitos |
++| 404 | `PEDIDO_NAO_ENCONTRADO` | Pedido não encontrado | Não há pedido com aquele `id` |
++| 404 | `ROTA_INEXISTENTE` | Rota inexistente | O método e o caminho não formam um endpoint |
++| 409 | `PEDIDO_JA_ENVIADO` | Pedido já enviado | Tentativa de cancelar um pedido enviado |
++| 422 | `PRODUTO_INEXISTENTE` | Produto inexistente | Um item aponta para um produto que não existe |
++| 503 | `FRETE_INDISPONIVEL` | Frete indisponível | Nenhuma transportadora cotou o frete |
++
+ ## Endpoints
+ 
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+-| GET | `/produtos` | Lista os produtos |
++| GET | `/produtos` | Lista os produtos. **Obsoleto**: sai do ar em 30/06/2027 |
+ | GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
++
++### GET /produtos está obsoleto
++
++O `GET /produtos` será desligado em **30/06/2027**. O catálogo passa para o serviço de catálogo:
++migre a leitura dos produtos para `https://catalogo.loja.example/v1/produtos`.
++
++Até o desligamento o endpoint continua funcionando como antes, mas toda resposta dele traz estes
++headers, que servem para o canal detectar a obsolescência:
++
++```http
++Deprecation: true
++Sunset: Wed, 30 Jun 2027 23:59:59 GMT
++Link: <https://catalogo.loja.example/v1/produtos>; rel="successor-version"
++```
++
++## Migrar da 1.x para a 2.0.0
++
++A 2.0.0 quebra o contrato da 1.x de propósito. O que cada canal de venda precisa ajustar:
++
++1. **Formato dos erros (quebra de contrato).** O corpo `{ "erro": { "codigo", "mensagem" } }`
++   deixou de existir. Os erros agora seguem o Problem Details, descrito em [Erros](#erros), e vêm
++   com `Content-Type: application/problem+json` no lugar de `application/json`.
++
++   | Na 1.x | Na 2.0.0 |
++   | --- | --- |
++   | `erro.codigo` | `codigo` (os códigos são os mesmos) |
++   | `erro.mensagem` | `detail` |
++   | — | `type`, `title` e `status`, novos |
++
++   Os status HTTP e os códigos não mudaram. Quem confere o `Content-Type` antes de ler o corpo
++   precisa aceitar `application/problem+json`.
++
++2. **Valor do campo `transportadora` (quebra de contrato).** A TransNorte foi comprada e virou
++   NorteLog. Onde o pedido trazia `"transportadora": "transnorte"`, agora traz `"nortelog"`. O
++   valor `entregaja` não mudou.
++
++3. **`GET /produtos` obsoleto.** Nada quebra agora, mas o endpoint sai do ar em 30/06/2027. Migre
++   até lá para `https://catalogo.loja.example/v1/produtos`, como descrito em
++   [GET /produtos está obsoleto](#get-produtos-está-obsoleto).
+diff --git a/openapi/entregaja.yaml b/openapi/entregaja.yaml
+index dd8d331..3d898bd 100644
+--- a/openapi/entregaja.yaml
++++ b/openapi/entregaja.yaml
+@@ -2,7 +2,7 @@ openapi: 3.1.0
+ info:
+   title: EntregaJá
+   version: '1.0'
+-  description: Transportadora reserva da Loja, usada quando a TransNorte não responde.
++  description: Transportadora reserva da Loja, usada quando a NorteLog não responde.
+ servers:
+   - url: https://frete.entregaja.example
+ paths:
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..3b9f253 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -1,8 +1,20 @@
+ openapi: 3.1.0
+ info:
+   title: Loja API
+-  version: 1.3.0
+-  description: API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++  version: 2.0.0
++  description: |-
++    API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++
++    Mudanças da 2.0.0 em relação à 1.x:
++
++    - **Erros no formato Problem Details (RFC 9457), quebra de contrato.** Toda resposta de erro vem
++      com `Content-Type: application/problem+json` e o corpo `{ type, title, status, detail, codigo }`.
++      O formato antigo `{ erro: { codigo, mensagem } }` deixou de existir: `erro.codigo` virou `codigo`
++      e `erro.mensagem` virou `detail`. Os status HTTP e os códigos são os mesmos.
++    - **`transportadora` vale `nortelog` no lugar de `transnorte`, quebra de contrato.** A TransNorte
++      foi comprada e passou a se chamar NorteLog.
++    - **`GET /produtos` obsoleto.** Será desligado em 30/06/2027; o catálogo passa para
++      `https://catalogo.loja.example/v1/produtos`.
+ servers:
+   - url: https://api.loja.example
+     description: Produção
+@@ -14,10 +26,25 @@ paths:
+   /produtos:
+     get:
+       operationId: listarProdutos
+-      summary: Lista os produtos à venda
++      summary: Lista os produtos à venda (obsoleto)
++      deprecated: true
++      description: >-
++        Obsoleto: será desligado em 30/06/2027. O catálogo passa para o serviço de catálogo; migre
++        para `https://catalogo.loja.example/v1/produtos`. Até o desligamento o endpoint continua
++        funcionando, e toda resposta dele traz os headers `Deprecation`, `Sunset` e `Link`.
+       responses:
+         '200':
+           description: Produtos
++          headers:
++            Deprecation:
++              description: Avisa que o endpoint está obsoleto
++              schema: { type: string, const: 'true' }
++            Sunset:
++              description: Data em que o endpoint sai do ar
++              schema: { type: string, const: 'Wed, 30 Jun 2027 23:59:59 GMT' }
++            Link:
++              description: Endpoint que substitui este, no serviço de catálogo
++              schema: { type: string, const: '<https://catalogo.loja.example/v1/produtos>; rel="successor-version"' }
+           content:
+             application/json:
+               schema:
+@@ -56,7 +83,7 @@ paths:
+       operationId: criarPedido
+       summary: Cria um pedido e cota o frete
+       description: >-
+-        Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá.
++        Soma os itens, cota o frete com a NorteLog e, se ela não responder, com a EntregaJá.
+         Sem nenhuma cotação, devolve 503.
+       requestBody:
+         required: true
+@@ -87,7 +114,7 @@ paths:
+                 subtotalCentavos: 9980
+                 freteCentavos: 1990
+                 totalCentavos: 11970
+-                transportadora: transnorte
++                transportadora: nortelog
+                 criadoEm: '2026-03-01T12:00:00.000Z'
+         '400':
+           $ref: '#/components/responses/Erro'
+@@ -153,11 +180,17 @@ components:
+         pattern: '^ped-\d+$'
+   responses:
+     Erro:
+-      description: Erro com código estável
++      description: Erro com código estável, no formato Problem Details (RFC 9457)
+       content:
+-        application/json:
++        application/problem+json:
+           schema:
+             $ref: '#/components/schemas/Erro'
++          example:
++            type: https://loja.example/erros/CEP_INVALIDO
++            title: CEP inválido
++            status: 400
++            detail: CEP deve ter 8 dígitos
++            codigo: CEP_INVALIDO
+   schemas:
+     Produto:
+       type: object
+@@ -207,16 +240,31 @@ components:
+         totalCentavos: { type: integer }
+         transportadora:
+           type: string
+-          enum: [transnorte, entregaja]
++          enum: [nortelog, entregaja]
++          description: Quem cotou o frete. `nortelog` é a antiga TransNorte (`transnorte` na 1.x)
+         criadoEm: { type: string, format: date-time }
+         motivoCancelamento: { type: [string, 'null'] }
+     Erro:
+       type: object
+-      required: [erro]
++      description: Erro no formato Problem Details (RFC 9457)
++      required: [type, title, status, detail, codigo]
+       properties:
+-        erro:
+-          type: object
+-          required: [codigo, mensagem]
+-          properties:
+-            codigo: { type: string }
+-            mensagem: { type: string }
++        type:
++          type: string
++          format: uri
++          description: '`https://loja.example/erros/<codigo>`'
++        title: { type: string, description: Frase curta que descreve o código }
++        status: { type: integer, description: O status HTTP da resposta }
++        detail: { type: string, description: Mensagem desta ocorrência do erro }
++        codigo:
++          type: string
++          description: Código estável do erro
++          enum:
++            - JSON_INVALIDO
++            - ITENS_OBRIGATORIOS
++            - CEP_INVALIDO
++            - PRODUTO_INEXISTENTE
++            - FRETE_INDISPONIVEL
++            - PEDIDO_NAO_ENCONTRADO
++            - PEDIDO_JA_ENVIADO
++            - ROTA_INEXISTENTE
+diff --git a/openapi/transnorte.yaml b/openapi/nortelog.yaml
+similarity index 96%
+rename from openapi/transnorte.yaml
+rename to openapi/nortelog.yaml
+index db72be2..d75472f 100644
+--- a/openapi/transnorte.yaml
++++ b/openapi/nortelog.yaml
+@@ -1,10 +1,10 @@
+ openapi: 3.1.0
+ info:
+-  title: TransNorte
++  title: NorteLog
+   version: '2.0'
+-  description: Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
++  description: Transportadora principal da Loja (antiga TransNorte). A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
+ servers:
+-  - url: https://api.transnorte.example/v2
++  - url: https://api.nortelog.example/v2
+ paths:
+   /cotacoes:
+     post:
+@@ -239,4 +239,4 @@ components:
+       type: apiKey
+       in: header
+       name: X-Api-Key
+-      description: Chave em TRANSNORTE_API_KEY
++      description: Chave em NORTELOG_API_KEY
+diff --git a/package.json b/package.json
+index 27d9967..87c9792 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "loja-api",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "private": true,
+   "type": "module",
+   "description": "API de pedidos da Loja de exemplo",
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..9189174 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,15 +1,23 @@
+ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+-import { ErroApi, corpoDeErro } from './erros.js'
++import { ErroApi, respostaDeErro } from './erros.js'
+ 
+-// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
+-// o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
++// GET /produtos está obsoleto: sai do ar em 30/06/2027, quando o catálogo passa para o serviço de catálogo.
++const PRODUTOS_OBSOLETO = {
++  deprecation: 'true',
++  sunset: 'Wed, 30 Jun 2027 23:59:59 GMT',
++  link: '<https://catalogo.loja.example/v1/produtos>; rel="successor-version"'
++}
++
++// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body } e,
++// quando a resposta tem headers próprios, headers: o server.js só traduz isso para HTTP, e os
++// testes chamam handle() direto.
+ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+ 
+   const rotas = [
+-    ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
++    ['GET', /^\/produtos$/, () => ({ status: 200, headers: { ...PRODUTOS_OBSOLETO }, body: { produtos: listarProdutos() } })],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+@@ -25,12 +33,12 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+           try {
+             return await fn(m, body, searchParams)
+           } catch (e) {
+-            if (e instanceof ErroApi) return { status: e.status, body: corpoDeErro(e) }
++            if (e instanceof ErroApi) return respostaDeErro(e)
+             throw e
+           }
+         }
+       }
+-      return { status: 404, body: corpoDeErro(new ErroApi(404, 'ROTA_INEXISTENTE', `${method} ${pathname} não existe`)) }
++      return respostaDeErro(new ErroApi(404, 'ROTA_INEXISTENTE', `${method} ${pathname} não existe`))
+     }
+   }
+ }
+diff --git a/src/erros.js b/src/erros.js
+index db56172..ccf9a1e 100644
+--- a/src/erros.js
++++ b/src/erros.js
+@@ -6,6 +6,29 @@ export class ErroApi extends Error {
+   }
+ }
+ 
++// Frase curta de cada código, que vai no title do erro.
++const TITULOS = {
++  ITENS_OBRIGATORIOS: 'Pedido sem itens',
++  CEP_INVALIDO: 'CEP inválido',
++  PRODUTO_INEXISTENTE: 'Produto inexistente',
++  FRETE_INDISPONIVEL: 'Frete indisponível',
++  PEDIDO_NAO_ENCONTRADO: 'Pedido não encontrado',
++  PEDIDO_JA_ENVIADO: 'Pedido já enviado',
++  ROTA_INEXISTENTE: 'Rota inexistente',
++  JSON_INVALIDO: 'JSON inválido'
++}
++
++// Corpo de erro no formato Problem Details (RFC 9457).
+ export function corpoDeErro(e) {
+-  return { erro: { codigo: e.codigo, mensagem: e.message } }
++  return {
++    type: `https://loja.example/erros/${e.codigo}`,
++    title: TITULOS[e.codigo] ?? e.codigo,
++    status: e.status,
++    detail: e.message,
++    codigo: e.codigo
++  }
++}
++
++export function respostaDeErro(e) {
++  return { status: e.status, headers: { 'content-type': 'application/problem+json' }, body: corpoDeErro(e) }
+ }
+diff --git a/src/frete/entregaja.js b/src/frete/entregaja.js
+index a1aba7d..23ce3fc 100644
+--- a/src/frete/entregaja.js
++++ b/src/frete/entregaja.js
+@@ -1,4 +1,4 @@
+-// Cliente da EntregaJá, usada quando a TransNorte não responde. Documentação em openapi/entregaja.yaml.
++// Cliente da EntregaJá, usada quando a NorteLog não responde. Documentação em openapi/entregaja.yaml.
+ const BASE = process.env.ENTREGAJA_URL ?? 'https://frete.entregaja.example'
+ 
+ export function criarEntregaJa({ fetch = globalThis.fetch, token = process.env.ENTREGAJA_TOKEN } = {}) {
+diff --git a/src/frete/index.js b/src/frete/index.js
+index c6c9806..0cc260c 100644
+--- a/src/frete/index.js
++++ b/src/frete/index.js
+@@ -1,9 +1,9 @@
+-import { criarTransNorte } from './transnorte.js'
++import { criarNorteLog } from './nortelog.js'
+ import { criarEntregaJa } from './entregaja.js'
+ 
+-// Cota com a TransNorte e, se ela falhar, com a EntregaJá.
++// Cota com a NorteLog e, se ela falhar, com a EntregaJá.
+ export function criarFrete({ provedores } = {}) {
+-  const lista = provedores ?? [criarTransNorte(), criarEntregaJa()]
++  const lista = provedores ?? [criarNorteLog(), criarEntregaJa()]
+   return {
+     async cotar(pedido) {
+       const falhas = []
+diff --git a/src/frete/nortelog.js b/src/frete/nortelog.js
+new file mode 100644
+index 0000000..b01683e
+--- /dev/null
++++ b/src/frete/nortelog.js
+@@ -0,0 +1,18 @@
++// Cliente da NorteLog, a antiga TransNorte (cotação de frete). Documentação da API em openapi/nortelog.yaml.
++const BASE = process.env.NORTELOG_URL ?? 'https://api.nortelog.example/v2'
++
++export function criarNorteLog({ fetch = globalThis.fetch, apiKey = process.env.NORTELOG_API_KEY } = {}) {
++  return {
++    nome: 'nortelog',
++    async cotar({ cepDestino, pesoGramas }) {
++      const res = await fetch(`${BASE}/cotacoes`, {
++        method: 'POST',
++        headers: { 'content-type': 'application/json', 'x-api-key': apiKey ?? '' },
++        body: JSON.stringify({ cepDestino, pesoKg: pesoGramas / 1000 })
++      })
++      if (!res.ok) throw new Error(`NorteLog respondeu ${res.status}`)
++      const data = await res.json()
++      return { valorCentavos: Math.round(data.valor * 100), prazoDias: data.prazoDiasUteis, transportadora: 'nortelog' }
++    }
++  }
++}
+diff --git a/src/frete/transnorte.js b/src/frete/transnorte.js
+deleted file mode 100644
+index 7be3a23..0000000
+--- a/src/frete/transnorte.js
++++ /dev/null
+@@ -1,18 +0,0 @@
+-// Cliente da TransNorte (cotação de frete). Documentação da API em openapi/transnorte.yaml.
+-const BASE = process.env.TRANSNORTE_URL ?? 'https://api.transnorte.example/v2'
+-
+-export function criarTransNorte({ fetch = globalThis.fetch, apiKey = process.env.TRANSNORTE_API_KEY } = {}) {
+-  return {
+-    nome: 'transnorte',
+-    async cotar({ cepDestino, pesoGramas }) {
+-      const res = await fetch(`${BASE}/cotacoes`, {
+-        method: 'POST',
+-        headers: { 'content-type': 'application/json', 'x-api-key': apiKey ?? '' },
+-        body: JSON.stringify({ cepDestino, pesoKg: pesoGramas / 1000 })
+-      })
+-      if (!res.ok) throw new Error(`TransNorte respondeu ${res.status}`)
+-      const data = await res.json()
+-      return { valorCentavos: Math.round(data.valor * 100), prazoDias: data.prazoDiasUteis, transportadora: 'transnorte' }
+-    }
+-  }
+-}
+diff --git a/src/server.js b/src/server.js
+index fd65152..a6d52e7 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,5 +1,6 @@
+ import { createServer } from 'node:http'
+ import { criarApp } from './app.js'
++import { ErroApi, respostaDeErro } from './erros.js'
+ 
+ const app = criarApp()
+ const porta = Number(process.env.PORT ?? 3000)
+@@ -8,13 +9,13 @@ createServer(async (req, res) => {
+   let texto = ''
+   for await (const parte of req) texto += parte
+   let corpo
++  let resposta
+   try {
+     corpo = texto ? JSON.parse(texto) : undefined
+   } catch {
+-    res.writeHead(400, { 'content-type': 'application/json' })
+-    return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
++    resposta = respostaDeErro(new ErroApi(400, 'JSON_INVALIDO', 'Corpo não é JSON'))
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
+-  res.writeHead(status, { 'content-type': 'application/json' })
++  const { status, headers, body } = resposta ?? (await app.handle(req.method, req.url, corpo))
++  res.writeHead(status, { 'content-type': 'application/json', ...headers })
+   res.end(JSON.stringify(body))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/apoio.js b/test/apoio.js
+index ed4ab7b..4dbd08a 100644
+--- a/test/apoio.js
++++ b/test/apoio.js
+@@ -1,5 +1,5 @@
+ // Frete falso para os testes: cota sempre o mesmo valor, sem rede.
+-export function freteFixo({ valorCentavos = 2500, prazoDias = 4, transportadora = 'transnorte' } = {}) {
++export function freteFixo({ valorCentavos = 2500, prazoDias = 4, transportadora = 'nortelog' } = {}) {
+   const chamadas = []
+   return {
+     chamadas,
+diff --git a/test/frete.test.js b/test/frete.test.js
+index d1cae3d..7277cb2 100644
+--- a/test/frete.test.js
++++ b/test/frete.test.js
+@@ -1,19 +1,24 @@
+ import { test } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { criarFrete } from '../src/frete/index.js'
+-import { criarTransNorte } from '../src/frete/transnorte.js'
++import { criarNorteLog } from '../src/frete/nortelog.js'
+ import { criarEntregaJa } from '../src/frete/entregaja.js'
+ import { fetchFalso } from './apoio.js'
+ 
+-test('TransNorte cota em reais e converte para centavos', async () => {
++test('NorteLog cota em reais e converte para centavos', async () => {
+   const fetch = fetchFalso({ valor: 23.5, prazoDiasUteis: 3 })
+-  const r = await criarTransNorte({ fetch, apiKey: 'k' }).cotar({ cepDestino: '01310100', pesoGramas: 1500 })
+-  assert.deepEqual(r, { valorCentavos: 2350, prazoDias: 3, transportadora: 'transnorte' })
+-  assert.match(fetch.chamadas[0].url, /\/cotacoes$/)
++  const r = await criarNorteLog({ fetch, apiKey: 'k' }).cotar({ cepDestino: '01310100', pesoGramas: 1500 })
++  assert.deepEqual(r, { valorCentavos: 2350, prazoDias: 3, transportadora: 'nortelog' })
++  assert.equal(fetch.chamadas[0].url, 'https://api.nortelog.example/v2/cotacoes')
+   assert.equal(JSON.parse(fetch.chamadas[0].init.body).pesoKg, 1.5)
+   assert.equal(fetch.chamadas[0].init.headers['x-api-key'], 'k')
+ })
+ 
++test('NorteLog falha com o status quando a API responde erro', async () => {
++  const fetch = fetchFalso({}, { status: 500 })
++  await assert.rejects(criarNorteLog({ fetch }).cotar({ cepDestino: '01310100', pesoGramas: 100 }), /NorteLog respondeu 500/)
++})
++
+ test('EntregaJá cota por query string', async () => {
+   const fetch = fetchFalso({ precoCentavos: 1800, prazo: 5 })
+   const r = await criarEntregaJa({ fetch, token: 't' }).cotar({ cepDestino: '01310100', pesoGramas: 700 })
+@@ -21,8 +26,8 @@ test('EntregaJá cota por query string', async () => {
+   assert.match(fetch.chamadas[0].url, /\/v1\/frete\?cep=01310100&peso=700$/)
+ })
+ 
+-test('frete usa a EntregaJá quando a TransNorte falha', async () => {
+-  const falha = { nome: 'transnorte', cotar: async () => { throw new Error('timeout') } }
++test('frete usa a EntregaJá quando a NorteLog falha', async () => {
++  const falha = { nome: 'nortelog', cotar: async () => { throw new Error('timeout') } }
+   const ok = { nome: 'entregaja', cotar: async () => ({ valorCentavos: 1000, prazoDias: 6, transportadora: 'entregaja' }) }
+   const r = await criarFrete({ provedores: [falha, ok] }).cotar({ cepDestino: '01310100', pesoGramas: 100 })
+   assert.equal(r.transportadora, 'entregaja')
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..e2d6fef 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -5,6 +5,13 @@ import { freteFixo, agoraFixo } from './apoio.js'
+ 
+ const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo })
+ 
++// Confere o erro inteiro no formato Problem Details (RFC 9457).
++function assertProblema(r, status, codigo, title, detail) {
++  assert.equal(r.status, status)
++  assert.equal(r.headers['content-type'], 'application/problem+json')
++  assert.deepEqual(r.body, { type: `https://loja.example/erros/${codigo}`, title, status, detail, codigo })
++}
++
+ test('POST /pedidos cria o pedido com frete e total', async () => {
+   const frete = freteFixo({ valorCentavos: 1990 })
+   const app = novoApp(frete)
+@@ -15,24 +22,23 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+   assert.equal(r.body.totalCentavos, 11970)
+   assert.equal(r.body.cep, '01310100')
+   assert.equal(r.body.status, 'aguardando_pagamento')
++  assert.equal(r.body.transportadora, 'nortelog')
+   assert.deepEqual(frete.chamadas[0], { cepDestino: '01310100', pesoGramas: 700 })
+ })
+ 
+ test('POST /pedidos recusa CEP inválido', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '123' })
+-  assert.equal(r.status, 400)
+-  assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
++  assertProblema(r, 400, 'CEP_INVALIDO', 'CEP inválido', 'CEP deve ter 8 dígitos')
+ })
+ 
+ test('POST /pedidos recusa pedido sem itens', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
+-  assert.equal(r.status, 400)
+-  assert.equal(r.body.erro.codigo, 'ITENS_OBRIGATORIOS')
++  assertProblema(r, 400, 'ITENS_OBRIGATORIOS', 'Pedido sem itens', 'Informe ao menos um item')
+ })
+ 
+ test('POST /pedidos recusa produto inexistente', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-999' }], cep: '01310100' })
+-  assert.equal(r.status, 422)
++  assertProblema(r, 422, 'PRODUTO_INEXISTENTE', 'Produto inexistente', 'Produto p-999 não existe')
+ })
+ 
+ test('GET /pedidos filtra por status', async () => {
+@@ -47,13 +53,35 @@ test('GET /pedidos filtra por status', async () => {
+ 
+ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+   const r = await novoApp().handle('GET', '/pedidos/ped-1')
+-  assert.equal(r.status, 404)
+-  assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
++  assertProblema(r, 404, 'PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado', 'Pedido ped-1 não existe')
++})
++
++test('POST /pedidos/{id}/cancelamento devolve 409 para pedido já enviado', async () => {
++  const app = novoApp()
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  a.body.status = 'enviado'
++  const r = await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`)
++  assertProblema(r, 409, 'PEDIDO_JA_ENVIADO', 'Pedido já enviado', 'Pedido já enviado não pode ser cancelado')
+ })
+ 
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+   const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+-  assert.equal(r.status, 503)
+-  assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
++  assertProblema(r, 503, 'FRETE_INDISPONIVEL', 'Frete indisponível', 'fora do ar')
++})
++
++test('rota que não existe devolve 404 no formato de erro', async () => {
++  const r = await novoApp().handle('GET', '/nada')
++  assertProblema(r, 404, 'ROTA_INEXISTENTE', 'Rota inexistente', 'GET /nada não existe')
++})
++
++test('GET /produtos lista os produtos e avisa que está obsoleto', async () => {
++  const r = await novoApp().handle('GET', '/produtos')
++  assert.equal(r.status, 200)
++  assert.equal(r.body.produtos.length, 4)
++  assert.deepEqual(r.headers, {
++    deprecation: 'true',
++    sunset: 'Wed, 30 Jun 2027 23:59:59 GMT',
++    link: '<https://catalogo.loja.example/v1/produtos>; rel="successor-version"'
++  })
+ })
