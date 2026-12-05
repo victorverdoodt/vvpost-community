@@ -31,6 +31,10 @@ import {
 } from './vault'
 import { t } from '../i18n'
 
+/** Primeiro valor de um segredo: aprova o destino de agora dos conectores que o citam (project/destinations.ts). */
+const approveNewSecrets = async (dir: string, values: readonly { environmentId: string; variable: string }[]) =>
+  (await import('../project/destinations')).approveNewSecrets(dir, values)
+
 export { GitError, repoNameFromUrl } from './git'
 
 /** Arquivos maiores que isso não são comparados no visualizador de diff. */
@@ -210,7 +214,10 @@ export async function saveSecrets(dir: string, values: SecretValue[], root = dir
     const target = (await secretVaultDir(dir, v.environmentId, v.variable)) ?? dir
     byVault.set(target, [...(byVault.get(target) ?? []), v])
   }
-  for (const [target, list] of byVault) await mergeSecrets(target, list)
+  for (const [target, list] of byVault) {
+    await mergeSecrets(target, list)
+    await approveNewSecrets(target, list)
+  }
   return readState(root)
 }
 
@@ -231,6 +238,7 @@ export async function replaceSecret(dir: string, input: SecretValue, root = dir)
   if (!declared.variables.some((v) => v.name === variable && v.isSecret)) throw new Error(t('{variable} não é um segredo de {name}.', { variable, name: declared.name }))
   const target = (await secretVaultDir(dir, environmentId, variable)) ?? dir
   await mergeSecrets(target, [{ environmentId, variable, value }])
+  await approveNewSecrets(target, [{ environmentId, variable }])
   return readState(root)
 }
 
@@ -273,6 +281,7 @@ export async function setEnvironmentVariable(
   await writeFile(join(dir, file), `${JSON.stringify(doc, null, 2)}\n`)
   if (secret) {
     await mergeSecrets(dir, [{ environmentId: input.environmentId, variable: input.name, value: String(input.value) }])
+    await approveNewSecrets(dir, [{ environmentId: input.environmentId, variable: input.name }])
   }
   return { file, secret }
 }

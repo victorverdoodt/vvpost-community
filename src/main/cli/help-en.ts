@@ -277,13 +277,17 @@ docs' field table), without writing JSON Schema by hand. With no options, lists 
   --json -                Write the resulting JSON Schema to stdout
 `
 
-export const SECRETS_HELP_EN = `Usage: vvpost secrets <list | set | rm> [options]
+export const SECRETS_HELP_EN = `Usage: vvpost secrets <list | set | rm | approve> [options]
 
   vvpost secrets list                  Each secret variable per environment: configured or missing
   vvpost secrets set <environment> <VAR>  Save the value in the local vault. In a terminal, asks for the value
                                        without showing it; in a pipe, reads stdin (e.g. pass show api | vvpost
                                        secrets set dev API_TOKEN)
   vvpost secrets rm <environment> <VAR>   Delete the value from the local vault
+  vvpost secrets approve <environment> <connector>
+                                       Approve the connector's current destinations for the vault
+                                       secrets it uses (asks for confirmation in the terminal). call, run
+                                       and the MCP refuse to send a secret to a destination not approved
 
 Options:
   --workspace <folder>  VVPost workspace (default: $VVPOST_WORKSPACE or the current folder)

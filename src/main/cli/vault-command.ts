@@ -9,13 +9,17 @@ import { t } from '../i18n'
  */
 
 // i18n-ignore-next-line: a ajuda em inglês fica em help-en.ts.
-const SECRETS_HELP_PT = `Uso: vvpost secrets <list | set | rm> [opções]
+const SECRETS_HELP_PT = `Uso: vvpost secrets <list | set | rm | approve> [opções]
 
   vvpost secrets list                  Cada variável secreta por ambiente: configurada ou pendente
   vvpost secrets set <ambiente> <VAR>  Grava o valor no cofre local. No terminal, pede o valor sem
                                        mostrar; num pipe, lê do stdin (ex.: pass show api | vvpost
                                        secrets set dev API_TOKEN)
   vvpost secrets rm <ambiente> <VAR>   Apaga o valor do cofre local
+  vvpost secrets approve <ambiente> <conector>
+                                       Aprova os destinos de agora do conector para os segredos do
+                                       cofre que ele usa (pede confirmação no terminal). call, run e
+                                       o MCP recusam mandar um segredo para destino não aprovado
 
 Opções:
   --workspace <pasta>   Workspace VVPost (padrão: $VVPOST_WORKSPACE ou a pasta atual)
@@ -37,8 +41,8 @@ export async function secretsCommand(dir: string, io: Io, args: string[], asJson
     io.stdout(secretsHelp())
     return action === undefined ? 2 : 0
   }
-  if (!['list', 'set', 'rm'].includes(action)) {
-    io.stderr(`vvpost secrets: ${t('ação desconhecida "{action}" (use list, set ou rm)', { action })}\n`)
+  if (!['list', 'set', 'rm', 'approve'].includes(action)) {
+    io.stderr(`vvpost secrets: ${t('ação desconhecida "{action}" (use list, set, rm ou approve)', { action })}\n`)
     return 2
   }
   const expected = action === 'list' ? 0 : 2
@@ -47,7 +51,9 @@ export async function secretsCommand(dir: string, io: Io, args: string[], asJson
     io.stderr(
       action === 'list'
         ? `vvpost secrets list: ${t('argumento inesperado "{arg}"', { arg: envId })}\n`
-        : `vvpost secrets ${action}: ${t('use vvpost secrets {action} <ambiente> <VAR>', { action })}${given > 2 ? ` ${t('(o valor não vai na linha de comando: digite no prompt ou mande pelo stdin)')}` : ''}\n`
+        : action === 'approve'
+          ? `vvpost secrets approve: ${t('use vvpost secrets approve <ambiente> <conector>')}\n`
+          : `vvpost secrets ${action}: ${t('use vvpost secrets {action} <ambiente> <VAR>', { action })}${given > 2 ? ` ${t('(o valor não vai na linha de comando: digite no prompt ou mande pelo stdin)')}` : ''}\n`
     )
     return 2
   }
@@ -87,6 +93,8 @@ export async function secretsCommand(dir: string, io: Io, args: string[], asJson
     return 0
   }
 
+  if (action === 'approve') return approveCommand(ws, io, envId!, variable!)
+
   const env = ws.environments.get(envId!)
   if (!env) {
     io.stderr(`vvpost secrets: ${t('ambiente "{id}" não existe ({available})', { id: envId, available: [...ws.environments.keys()].join(', ') || t('nenhum ambiente') })}\n`)
@@ -122,6 +130,46 @@ export async function secretsCommand(dir: string, io: Io, args: string[], asJson
     return 2
   }
   await mergeSecrets(dir, [{ environmentId: envId!, variable: variable!, value }])
+  await (await import('../project/destinations')).approveNewSecrets(dir, [{ environmentId: envId!, variable: variable! }])
   io.stdout(`${envId}/${variable}: ${t('gravado no cofre local')}\n`)
+  return 0
+}
+
+/**
+ * `vvpost secrets approve <ambiente> <conector>`: os destinos de agora do conector passam a valer para os
+ * segredos do cofre que ele usa. Só com a pessoa no terminal: sem terminal (um agente, um pipe) recusa,
+ * senão quem trocou o baseUrl no disco aprovaria o próprio host.
+ */
+async function approveCommand(ws: import('@vvpost/core/connectors/workspace').LoadedWorkspace, io: Io, envId: string, connectorId: string): Promise<number> {
+  if (!ws.environments.has(envId)) {
+    io.stderr(`vvpost secrets approve: ${t('ambiente "{id}" não existe ({available})', { id: envId, available: [...ws.environments.keys()].join(', ') || t('nenhum ambiente') })}\n`)
+    return 2
+  }
+  if (!ws.connectors.has(connectorId)) {
+    io.stderr(`vvpost secrets approve: ${t('conector "{id}" não existe ({available})', { id: connectorId, available: [...ws.connectors.keys()].join(', ') })}\n`)
+    return 2
+  }
+  const [{ connectorReach, approveDestinations }, { readVaultDestinations, destinationKey }] = await Promise.all([import('../project/destinations'), import('@vvpost/core/vault')])
+  const { secrets, destinations } = await readVaultDestinations(ws.dir)
+  const reach = connectorReach(ws, secrets, connectorId, envId)
+  const pending = (reach?.secrets ?? [])
+    .map((secret) => ({ secret, origins: reach!.origins.filter((o) => !destinations[destinationKey(envId, secret)]?.includes(o)) }))
+    .filter((p) => p.origins.length)
+  if (!pending.length) {
+    io.stdout(`${t('Nada a aprovar: {connector} em {env} já só vai para destinos aprovados.', { connector: connectorId, env: envId })}\n`)
+    return 0
+  }
+  for (const p of pending) io.stderr(`  ${p.secret} → ${p.origins.join(', ')}\n`)
+  const ok = io.confirm ? await io.confirm(t('Aprovar esses destinos para os segredos de {env}? [s/N] ', { env: envId })) : null
+  if (ok === null) {
+    io.stderr(`vvpost secrets approve: ${t('precisa de um terminal para confirmar (a aprovação é da pessoa, não de um script)')}\n`)
+    return 3
+  }
+  if (!ok) {
+    io.stderr(`${t('Nada foi aprovado.')}\n`)
+    return 1
+  }
+  await approveDestinations(ws, { connectors: [connectorId], environments: [envId] })
+  io.stdout(`${t('{connector} em {env}: destinos aprovados.', { connector: connectorId, env: envId })}\n`)
   return 0
 }

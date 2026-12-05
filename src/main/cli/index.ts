@@ -302,6 +302,8 @@ export interface Io {
   signal?: AbortSignal
   /** Lê um valor secreto: no terminal, sem eco; num pipe, o stdin inteiro (sem a quebra final). */
   readSecret?: (prompt: string) => Promise<string>
+  /** Pergunta sim/não à pessoa no terminal; null sem terminal (pipe, agente): a resposta não vale. */
+  confirm?: (prompt: string) => Promise<boolean | null>
   /** Para testes: abre a URL de login no lugar do navegador padrão. */
   openExternal?: (url: string) => Promise<void>
   /** Para testes: dispatcher no lugar do Undici. */

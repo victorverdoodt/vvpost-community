@@ -47,7 +47,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost docs templates` | Lista os modelos de documentação. |
 | `vvpost docs export` | Grava a documentação como site HTML estático (ou no formato de um exportador de plugin, como o MkDocs) na pasta do destino do `vvpost.publish.json`, com a página Mudanças; `--target`, `--out`, `--label`, `--force`. Guia em [publish.md](publish.pt-BR.md#no-ci-vvpost-docs-export). |
 | `vvpost connect [repositório]` | Liga um repositório de código ao VVPost num passo ([abaixo](#vvpost-connect)): registra o servidor MCP nos clientes de IA e grava a regra do VVPost no `CLAUDE.md`/`AGENTS.md` dele. |
-| `vvpost secrets list \| set \| rm` | Os valores das variáveis secretas no [cofre local](security-model.pt-BR.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
+| `vvpost secrets list \| set \| rm \| approve` | Os valores das variáveis secretas no [cofre local](security-model.pt-BR.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registra a organização pelo endereço do Control Plane, confirma o host e confere o login ([abaixo](#vvpost-login)). |
 | `vvpost docs agents` | Mostra o trecho de `CLAUDE.md`/`AGENTS.md` que manda a IA documentar no VVPost; com `--out <arquivo>`, acrescenta ao arquivo uma vez só. |
 | `vvpost docs skills --out <repositório>` | Grava as receitas do VVPost (montar o projeto, renomear uma integração, deprecar um endpoint, testar com massa) em `.claude/skills` do repositório; o Claude Code lista nome e descrição e carrega a receita quando a tarefa bate. O `vvpost connect` e o `install_agent_rules` também gravam. |
@@ -354,6 +354,7 @@ dele), o mesmo que o app e o `vvpost run` leem. Nenhum comando mostra um valor.
 | `vvpost secrets list` | Cada variável secreta por ambiente, `configurado` ou `pendente`. `--json -` em JSON. |
 | `vvpost secrets set <ambiente> <VAR>` | Grava o valor. No terminal, pede o valor sem mostrar o que é digitado; num pipe, lê o stdin inteiro (sem a quebra de linha final). Só aceita variável declarada com `"isSecret": true` no ambiente. |
 | `vvpost secrets rm <ambiente> <VAR>` | Apaga o valor do cofre. |
+| `vvpost secrets approve <ambiente> <conector>` | Aprova os destinos de agora do conector para os segredos do cofre que ele usa: mostra cada segredo e o host novo e pede confirmação no terminal (sem terminal, sai com 3). `call`, `run` e o MCP recusam mandar um segredo para destino não aprovado ([modelo de segurança](security-model.pt-BR.md#garantias-contra-vazamento-de-segredos)). |
 
 O valor nunca vai na linha de comando, que fica no histórico do shell e na lista de processos.
 
