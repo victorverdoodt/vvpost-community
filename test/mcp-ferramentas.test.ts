@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
-import { createMcpServer, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
+import { createMcpServer, serverInstructions, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
 import { usageReport } from '../src/main/mcp/usage'
 import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection, type McpToolProfile } from '../src/shared/mcp-tools'
 
@@ -59,6 +59,21 @@ describe('perfis de ferramentas (--tools)', () => {
       expect(chars, profile).toBeLessThanOrEqual(budget.profiles[profile])
       expect(chars, profile).toBeLessThan(all)
     }
+  })
+})
+
+describe('prefixo da sessão (mcpSessionPrefixChars)', () => {
+  // O que o Claude Code põe em toda requisição antes de qualquer chamada: as instruções (repositório com a regra), as
+  // definições das ferramentas sempre carregadas e o nome das adiadas. Bench de 05/12: +4.546 tokens por requisição
+  // contra o agente sem o VVPost, relidos em cada uma das ~10 requisições de uma tarefa.
+  it('cabe no teto de perf-budgets.json', async () => {
+    const budget = (JSON.parse(readFileSync(join(__dirname, '..', 'perf-budgets.json'), 'utf8')) as Record<string, any>)['mcpSessionPrefixChars']
+    const tools = (await listed(serverWith())).tools as { name: string; _meta?: Record<string, unknown> }[]
+    const always = tools.filter((t) => t._meta?.['anthropic/alwaysLoad'])
+    const deferred = tools.filter((t) => !t._meta?.['anthropic/alwaysLoad']).map((t) => `mcp__vvpost__${t.name}`).join('\n')
+    const chars = serverInstructions(undefined, true, false).length + modelChars(always) + deferred.length
+    expect(budget.enforce).toBe(true)
+    expect(chars).toBeLessThanOrEqual(budget.max)
   })
 })
 
