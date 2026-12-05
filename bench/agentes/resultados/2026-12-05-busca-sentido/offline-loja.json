@@ -1,0 +1,265 @@
+[
+  {
+    "id": "tabela-itens",
+    "grepPalavras": {
+      "termos": [
+        "tabela",
+        "banco",
+        "guarda",
+        "itens",
+        "pedido"
+      ],
+      "caracteres": 15398,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1541,
+      "posicao": 2,
+      "ms": 100,
+      "primeiro": "docs/dados.md#migrations"
+    },
+    "searchDocs": {
+      "caracteres": 1499,
+      "posicao": 1,
+      "ms": 41,
+      "primeiro": "table:itens_pedido"
+    },
+    "sentido": {
+      "caracteres": 1583,
+      "posicao": 1,
+      "ms": 345,
+      "primeiro": "table:itens_pedido"
+    }
+  },
+  {
+    "id": "migration-itens",
+    "grepPalavras": {
+      "termos": [
+        "arquivo",
+        "está",
+        "migration",
+        "cria",
+        "tabela",
+        "itens",
+        "pedido"
+      ],
+      "caracteres": 18550,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1625,
+      "posicao": 0,
+      "ms": 42,
+      "primeiro": "docs/dados.md#migrations"
+    },
+    "searchDocs": {
+      "caracteres": 1638,
+      "posicao": 1,
+      "ms": 51,
+      "primeiro": "migration:0002_criar_itens_pedido"
+    },
+    "sentido": {
+      "caracteres": 1719,
+      "posicao": 1,
+      "ms": 2038,
+      "primeiro": "migration:0002_criar_itens_pedido"
+    }
+  },
+  {
+    "id": "job-intervalo",
+    "grepPalavras": {
+      "termos": [
+        "quanto",
+        "tempo",
+        "roda",
+        "expira",
+        "pedidos",
+        "pagos"
+      ],
+      "caracteres": 8388,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1540,
+      "posicao": 1,
+      "ms": 41,
+      "primeiro": "docs/jobs.md#jobs-agendados"
+    },
+    "searchDocs": {
+      "caracteres": 1551,
+      "posicao": 1,
+      "ms": 33,
+      "primeiro": "docs/jobs.md#jobs-agendados"
+    },
+    "sentido": {
+      "caracteres": 1657,
+      "posicao": 1,
+      "ms": 531,
+      "primeiro": "docs/jobs.md#jobs-agendados"
+    }
+  },
+  {
+    "id": "prazo-expirar",
+    "grepPalavras": {
+      "termos": [
+        "quantas",
+        "horas",
+        "pagamento",
+        "pedido",
+        "cancelado",
+        "variável",
+        "muda"
+      ],
+      "caracteres": 14717,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1767,
+      "posicao": 2,
+      "ms": 59,
+      "primeiro": "schema:StatusPedido"
+    },
+    "searchDocs": {
+      "caracteres": 1710,
+      "posicao": 2,
+      "ms": 41,
+      "primeiro": "schema:StatusPedido"
+    },
+    "sentido": {
+      "caracteres": 1695,
+      "posicao": 3,
+      "ms": 520,
+      "primeiro": "schema:StatusPedido"
+    }
+  },
+  {
+    "id": "quem-cancela",
+    "grepPalavras": {
+      "termos": [
+        "papéis",
+        "backoffice",
+        "podem",
+        "cancelar",
+        "pedido"
+      ],
+      "caracteres": 13353,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1468,
+      "posicao": 1,
+      "ms": 31,
+      "primeiro": "docs/permissoes.md#permissões"
+    },
+    "searchDocs": {
+      "caracteres": 1468,
+      "posicao": 1,
+      "ms": 27,
+      "primeiro": "docs/permissoes.md#permissões"
+    },
+    "sentido": {
+      "caracteres": 1420,
+      "posicao": 1,
+      "ms": 496,
+      "primeiro": "docs/permissoes.md#permissões"
+    }
+  },
+  {
+    "id": "evento-pagamento",
+    "grepPalavras": {
+      "termos": [
+        "evento",
+        "fila",
+        "Loja",
+        "consome",
+        "pagamento",
+        "confirmado"
+      ],
+      "caracteres": 8683,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1626,
+      "posicao": 1,
+      "ms": 30,
+      "primeiro": "docs/eventos.md#eventos"
+    },
+    "searchDocs": {
+      "caracteres": 1618,
+      "posicao": 1,
+      "ms": 36,
+      "primeiro": "docs/eventos.md#eventos"
+    },
+    "sentido": {
+      "caracteres": 1775,
+      "posicao": 1,
+      "ms": 609,
+      "primeiro": "docs/eventos.md#eventos"
+    }
+  },
+  {
+    "id": "token-sms",
+    "grepPalavras": {
+      "termos": [
+        "variável",
+        "ambiente",
+        "guarda",
+        "token",
+        "serviço"
+      ],
+      "caracteres": 4421,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1550,
+      "posicao": 1,
+      "ms": 36,
+      "primeiro": "docs/configuracao.md#configuração"
+    },
+    "searchDocs": {
+      "caracteres": 1545,
+      "posicao": 1,
+      "ms": 33,
+      "primeiro": "config:AVISAJA_TOKEN"
+    },
+    "sentido": {
+      "caracteres": 1480,
+      "posicao": 2,
+      "ms": 546,
+      "primeiro": "config:ENTREGAJA_TOKEN"
+    }
+  },
+  {
+    "id": "pagina-pedidos",
+    "grepPalavras": {
+      "termos": [
+        "página",
+        "documentação",
+        "descreve",
+        "colunas",
+        "tabela",
+        "pedidos"
+      ],
+      "caracteres": 10115,
+      "achou": true
+    },
+    "semFatos": {
+      "caracteres": 1447,
+      "posicao": 4,
+      "ms": 44,
+      "primeiro": "docs/dados.md#migrations"
+    },
+    "searchDocs": {
+      "caracteres": 1431,
+      "posicao": 1,
+      "ms": 39,
+      "primeiro": "table:pedidos"
+    },
+    "sentido": {
+      "caracteres": 1435,
+      "posicao": 1,
+      "ms": 557,
+      "primeiro": "table:pedidos"
+    }
+  }
+]

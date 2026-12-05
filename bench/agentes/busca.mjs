@@ -12,6 +12,8 @@
 //   node bench/agentes/busca.mjs --gitlab <clone> [--agentes ...]
 //   node bench/agentes/busca.mjs --repo <cópia> --ws <pasta das páginas> --perguntas-json <arquivo> --nome <x> [--agentes ...]
 //            um repositório privado: as perguntas e os resultados ficam fora do repositório do VVPost.
+//   --sentido  com a busca por sentido instalada (vvpost search --install-semantic): a coluna dela no offline; nos
+//            agentes, a variante `sentido` (as outras rodam com VVPOST_SEMANTIC=0).
 //   node bench/agentes/busca.mjs --resumir <pasta>
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -188,9 +190,20 @@ function grep(dir, termos) {
 }
 const achouNoGrep = (saida, alvo) => alvo.some((a) => saida.includes(`${a.file}:${a.linha}:`))
 
+// A busca por sentido (vvpost search --install-semantic): desligada por padrão aqui, para a medição não depender do que
+// está instalado na máquina; a variante `sentido` (e a coluna dela no offline) liga, com os vetores montados antes.
+const semSentido = { VVPOST_SEMANTIC: '0' }
+const sentidoInstalado = () => process.argv.includes('--sentido')
+
+/** Monta o índice com os vetores da busca por sentido antes da primeira busca (no MCP, ela indexaria em segundo plano). */
+function indexar(ws) {
+  const r = spawnSync(process.execPath, [CLI, 'search', '--index', '--workspace', ws], { cwd: ws, encoding: 'utf8', env: { ...process.env } })
+  if (r.status !== 0) throw new Error(`vvpost search --index: ${r.stdout}${r.stderr}`)
+}
+
 /** Um cliente MCP mínimo por stdio: initialize e chamadas de ferramenta, uma por vez. */
-function clienteMcp(dir, extra = []) {
-  const p = spawn(process.execPath, [MCP, '--workspace', dir, ...extra], { cwd: dir, env: { ...process.env, VVPOST_MCP_HISTORY: '0' }, stdio: ['pipe', 'pipe', 'ignore'] })
+function clienteMcp(dir, extra = [], { sentido = false } = {}) {
+  const p = spawn(process.execPath, [MCP, '--workspace', dir, ...extra], { cwd: dir, env: { ...process.env, VVPOST_MCP_HISTORY: '0', ...(!sentido && semSentido) }, stdio: ['pipe', 'pipe', 'ignore'] })
   let buf = ''
   const esperando = new Map()
   p.stdout.on('data', (d) => {
@@ -226,6 +239,10 @@ export async function offline(saida) {
   const dir = montar(mkdtempSync(join(tmpdir(), 'vvpost-busca-')))
   const mcp = clienteMcp(dir)
   await mcp.pronto
+  const sentido = sentidoInstalado()
+  if (sentido) indexar(dir)
+  const mcpS = sentido ? clienteMcp(dir, [], { sentido: true }) : null
+  if (mcpS) await mcpS.pronto
   const linhas = []
   for (const q of PERGUNTAS) {
     const alvo = alvos(dir, q.trecho)
@@ -243,7 +260,17 @@ export async function offline(saida) {
     const busca = await mcp.chamar('search_docs', { query: q.pergunta })
     const msBusca = performance.now() - t0
     const hits = (JSON.parse(busca).hits ?? []).map((h) => h.id)
-    const posicao = hits.findIndex((id) => alvo.some((a) => id.startsWith(`${a.file}`) && (JSON.parse(busca).hits.find((h) => h.id === id).line ?? 1) === a.titulo)) + 1
+    const posicaoEm = (texto) => {
+      const hs = JSON.parse(texto).hits ?? []
+      return hs.findIndex((h) => alvo.some((a) => h.id.startsWith(`${a.file}`) && (h.line ?? 1) === a.titulo)) + 1
+    }
+    const posicao = posicaoEm(busca)
+    let sentidoDocs
+    if (mcpS) {
+      const t1 = performance.now()
+      const texto = await mcpS.chamar('search_docs', { query: q.pergunta })
+      sentidoDocs = { caracteres: texto.length, posicao: posicaoEm(texto), ms: Math.round(performance.now() - t1) }
+    }
     // Ler a seção achada (o passo seguinte do agente), para comparar com abrir a página inteira.
     const secao = posicao ? await mcp.chamar('get_source', { kind: 'page', id: hits[posicao - 1] }) : ''
     const pagina = readFileSync(join(dir, alvo[0].file), 'utf8')
@@ -253,10 +280,12 @@ export async function offline(saida) {
       grepMelhor: porPalavra[0] ? { termo: porPalavra[0].t, caracteres: porPalavra[0].s.length, achou: true } : { achou: false },
       findReferences: { caracteres: refs.length, achou: refsAchou, ms: Math.round(msRefs) },
       searchDocs: { caracteres: busca.length, posicao, ms: Math.round(msBusca) },
+      ...(sentidoDocs && { sentido: sentidoDocs }),
       leitura: { secao: secao.length, pagina: pagina.length }
     })
   }
   mcp.fechar()
+  mcpS?.fechar()
   writeFileSync(join(saida, 'offline.json'), JSON.stringify(linhas, null, 2))
   return linhas
 }
@@ -265,14 +294,18 @@ export async function offlineLoja(saida) {
   const dir = montarLoja(mkdtempSync(join(tmpdir(), 'vvpost-busca-loja-')))
   const mcp = clienteMcp(join(dir, 'api'))
   await mcp.pronto
+  const sentido = sentidoInstalado()
+  if (sentido) indexar(join(dir, 'api'))
+  const mcpS = sentido ? clienteMcp(join(dir, 'api'), [], { sentido: true }) : null
+  if (mcpS) await mcpS.pronto
   const linhas = []
   for (const q of PERGUNTAS_LOJA) {
     const termos = palavras(q.pergunta)
     const r = spawnSync('grep', ['-rnIiE', termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), '--exclude-dir=.git', '--exclude-dir=node_modules', '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     const todas = r.stdout ?? ''
-    const comFatos = async (kinds) => {
+    const comFatos = async (kinds, cliente = mcp) => {
       const t0 = performance.now()
-      const texto = await mcp.chamar('search_docs', { query: q.pergunta, ...(kinds && { kinds }) })
+      const texto = await cliente.chamar('search_docs', { query: q.pergunta, ...(kinds && { kinds }) })
       const ms = performance.now() - t0
       const ids = (JSON.parse(texto).hits ?? []).map((h) => h.id)
       return { caracteres: texto.length, posicao: ids.findIndex((id) => q.esperado.includes(id)) + 1, ms: Math.round(ms), primeiro: ids[0] }
@@ -281,10 +314,12 @@ export async function offlineLoja(saida) {
       id: q.id,
       grepPalavras: { termos, caracteres: todas.length, achou: todas.includes(q.trecho) },
       semFatos: await comFatos(['section', 'endpoint', 'schema', 'connector', 'flow']),
-      searchDocs: await comFatos()
+      searchDocs: await comFatos(),
+      ...(mcpS && { sentido: await comFatos(undefined, mcpS) })
     })
   }
   mcp.fechar()
+  mcpS?.fechar()
   writeFileSync(join(saida, 'offline-loja.json'), JSON.stringify(linhas, null, 2))
   return linhas
 }
@@ -293,14 +328,16 @@ function tabelaLoja(linhas) {
   const k = (c) => (c / 1000).toFixed(1).replace('.', ',')
   const media = (f) => linhas.reduce((a, l) => a + f(l), 0) / linhas.length
   const pos = (x) => (x.posicao ? `${x.posicao}º` : '✗')
-  const out = ['| Pergunta | grep (palavras da pergunta) | search_docs sem os fatos | search_docs com os fatos | 1º resultado |', '| --- | --- | --- | --- | --- |']
-  for (const l of linhas) out.push(`| \`${l.id}\` | ${k(l.grepPalavras.caracteres)} mil car. ${l.grepPalavras.achou ? '✓' : '✗'} | ${pos(l.semFatos)} | ${pos(l.searchDocs)} | \`${l.searchDocs.primeiro}\` |`)
+  const s = linhas.some((l) => l.sentido)
+  const out = [`| Pergunta | grep (palavras da pergunta) | search_docs sem os fatos | search_docs com os fatos |${s ? ' com os fatos e o sentido |' : ''} 1º resultado |`, `| --- | --- | --- | --- |${s ? ' --- |' : ''} --- |`]
+  for (const l of linhas) out.push(`| \`${l.id}\` | ${k(l.grepPalavras.caracteres)} mil car. ${l.grepPalavras.achou ? '✓' : '✗'} | ${pos(l.semFatos)} | ${pos(l.searchDocs)} |${s ? ` ${l.sentido ? pos(l.sentido) : '—'} |` : ''} \`${l.searchDocs.primeiro}\` |`)
   const no = (x, n) => linhas.filter((l) => l[x].posicao && l[x].posicao <= n).length
   out.push(
     '',
     `Média de caracteres: grep ${k(media((l) => l.grepPalavras.caracteres))} mil (acha ${linhas.filter((l) => l.grepPalavras.achou).length}/${linhas.length}), ` +
       `search_docs ${k(media((l) => l.searchDocs.caracteres))} mil. Resposta em 1º: ${no('semFatos', 1)}/${linhas.length} sem os fatos, ${no('searchDocs', 1)}/${linhas.length} com eles; ` +
-      `entre as 3 primeiras: ${no('semFatos', 3)} e ${no('searchDocs', 3)}. Tempo: ${Math.round(media((l) => l.searchDocs.ms))} ms em média.`
+      `entre as 3 primeiras: ${no('semFatos', 3)} e ${no('searchDocs', 3)}. Tempo: ${Math.round(media((l) => l.searchDocs.ms))} ms em média.` +
+      (s ? ` Com o sentido: ${no('sentido', 1)}/${linhas.length} em 1º, ${no('sentido', 3)} entre as 3 primeiras, ${Math.round(media((l) => l.sentido?.ms ?? 0))} ms em média.` : '')
   )
   return out.join('\n')
 }
@@ -309,12 +346,14 @@ function tabelaOffline(linhas) {
   const k = (c) => (c / 1000).toFixed(1).replace('.', ',')
   const media = (f) => linhas.reduce((a, l) => a + f(l), 0) / linhas.length
   const out = [
-    '| Pergunta | grep (palavras da pergunta) | grep (a melhor palavra) | find_references | search_docs | Ler a seção × a página |',
-    '| --- | --- | --- | --- | --- | --- |'
+    `| Pergunta | grep (palavras da pergunta) | grep (a melhor palavra) | find_references | search_docs |${linhas.some((l) => l.sentido) ? ' search_docs com o sentido |' : ''} Ler a seção × a página |`,
+    `| --- | --- | --- | --- | --- |${linhas.some((l) => l.sentido) ? ' --- |' : ''} --- |`
   ]
+  const s = linhas.some((l) => l.sentido)
+  const lugar = (x) => (x?.posicao ? `${x.posicao}º` : '✗')
   for (const l of linhas) {
     out.push(
-      `| \`${l.id}\` | ${k(l.grepPalavras.caracteres)} mil car. ${l.grepPalavras.achou ? '✓' : '✗'} | ${l.grepMelhor.achou ? `${k(l.grepMelhor.caracteres)} mil (\`${l.grepMelhor.termo}\`)` : '✗'} | ${k(l.findReferences.caracteres)} mil ${l.findReferences.achou ? '✓' : '✗'} | ${k(l.searchDocs.caracteres)} mil, ${l.searchDocs.posicao ? `${l.searchDocs.posicao}º` : '✗'} | ${k(l.leitura.secao)} × ${k(l.leitura.pagina)} mil |`
+      `| \`${l.id}\` | ${k(l.grepPalavras.caracteres)} mil car. ${l.grepPalavras.achou ? '✓' : '✗'} | ${l.grepMelhor.achou ? `${k(l.grepMelhor.caracteres)} mil (\`${l.grepMelhor.termo}\`)` : '✗'} | ${k(l.findReferences.caracteres)} mil ${l.findReferences.achou ? '✓' : '✗'} | ${k(l.searchDocs.caracteres)} mil, ${lugar(l.searchDocs)} |${s ? ` ${l.sentido ? `${k(l.sentido.caracteres)} mil, ${lugar(l.sentido)}` : '—'} |` : ''} ${k(l.leitura.secao)} × ${k(l.leitura.pagina)} mil |`
     )
   }
   const no = (n) => linhas.filter((l) => l.searchDocs.posicao && l.searchDocs.posicao <= n).length
@@ -324,19 +363,21 @@ function tabelaOffline(linhas) {
       `find_references ${k(media((l) => l.findReferences.caracteres))} mil (acha ${linhas.filter((l) => l.findReferences.achou).length}/${linhas.length}), ` +
       `search_docs ${k(media((l) => l.searchDocs.caracteres))} mil (a seção certa em 1º: ${no(1)}/${linhas.length}, entre as 3 primeiras: ${no(3)}/${linhas.length}, entre as 8: ${no(8)}/${linhas.length}). ` +
       `Ler a seção: ${k(media((l) => l.leitura.secao))} mil; a página inteira: ${k(media((l) => l.leitura.pagina))} mil. ` +
-      `Tempo do search_docs: ${Math.round(media((l) => l.searchDocs.ms))} ms em média (${CARACTERES_POR_TOKEN} caracteres por token).`
+      `Tempo do search_docs: ${Math.round(media((l) => l.searchDocs.ms))} ms em média (${CARACTERES_POR_TOKEN} caracteres por token).` +
+      (s ? ` Com o sentido: a seção certa em 1º em ${linhas.filter((l) => l.sentido?.posicao === 1).length}/${linhas.length}, entre as 3 primeiras em ${linhas.filter((l) => l.sentido?.posicao && l.sentido.posicao <= 3).length}/${linhas.length}, ${Math.round(media((l) => l.sentido?.ms ?? 0))} ms em média.` : '')
   )
   return out.join('\n')
 }
 
 // ---- Agentes ---------------------------------------------------------------------------------------
 
-const VARIANTES = ['grep', 'antes', 'busca']
+const VARIANTES = ['grep', 'antes', 'busca', 'sentido']
+const VARIANTES_PADRAO = ['grep', 'antes', 'busca']
 const SEM_BUSCA = 'list_projects,get_api_catalog,get_source,find_references,get_docs_project,get_schema'
 
 function sessaoBusca({ dir, ws = dir, variante, pergunta, pasta, modelo, sobre = 'o manual do VVPost' }) {
   const cfg = join(pasta, 'mcp.json')
-  const mcp = variante === 'grep' ? {} : { vvpost: { command: process.execPath, args: [MCP, '--workspace', ws, '--stats', join(pasta, 'mcp-stats.jsonl'), ...(variante === 'antes' ? ['--tools', SEM_BUSCA] : ['--tools', `${SEM_BUSCA},search_docs`])], env: { VVPOST_MCP_HISTORY: '0' } } }
+  const mcp = variante === 'grep' ? {} : { vvpost: { command: process.execPath, args: [MCP, '--workspace', ws, '--stats', join(pasta, 'mcp-stats.jsonl'), ...(variante === 'antes' ? ['--tools', SEM_BUSCA] : ['--tools', `${SEM_BUSCA},search_docs`])], env: { VVPOST_MCP_HISTORY: '0', ...(variante !== 'sentido' && semSentido), ...(variante === 'sentido' && process.env.VVPOST_SEMANTIC_DIR && { VVPOST_SEMANTIC_DIR: process.env.VVPOST_SEMANTIC_DIR }) } } }
   writeFileSync(cfg, JSON.stringify({ mcpServers: mcp }, null, 2))
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k)))
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
@@ -371,7 +412,7 @@ function regra(dir, variante, ws = dir) {
   writeFileSync(join(dir, 'CLAUDE.md'), texto)
 }
 
-export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, modelo = 'claude-sonnet-5-5', perguntas = PERGUNTAS, loja = false, repo = null } = {}) {
+export async function agentes(saida, { rodadas = 2, variantes = VARIANTES_PADRAO, modelo = 'claude-sonnet-5-5', perguntas = PERGUNTAS, loja = false, repo = null } = {}) {
   // Um repositório de fora (o GitLab, um privado) é uma cópia só, que o agente só lê: a regra da variante entra no
   // CLAUDE.md dele e sai no fim (o arquivo volta como estava, ou some se não existia).
   const claudeMd = repo ? join(repo.raiz, 'CLAUDE.md') : ''
@@ -402,6 +443,7 @@ export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, model
           ws = loja ? join(dir, 'api') : dir
           regra(dir, variante, ws)
         }
+        if (variante === 'sentido') indexar(ws)
         const sobre = repo ? repo.sobre : loja ? 'a Loja: o código e as páginas em api/docs' : undefined
         const { metricas, resposta } = await sessaoBusca({ dir, ws, variante, pergunta: q.pergunta, pasta, modelo, ...(sobre && { sobre }) })
         const ok = q.certo.test(resposta)
@@ -428,7 +470,7 @@ export function resumir(saida, extras = []) {
   const pasta = join(saida, 'rodadas')
   if (existsSync(pasta)) {
     const rs = readdirSync(pasta).map((d) => join(pasta, d, 'resultado.json')).filter(existsSync).map((f) => JSON.parse(readFileSync(f, 'utf8')))
-    const nomes = { grep: 'Sem o VVPost (grep)', antes: 'VVPost sem o search_docs', busca: 'VVPost com o search_docs' }
+    const nomes = { grep: 'Sem o VVPost (grep)', antes: 'VVPost sem o search_docs', busca: 'VVPost com o search_docs', sentido: 'VVPost com o search_docs e o sentido' }
     const fmt = (xs) => {
       const m = (f) => xs.reduce((a, x) => a + f(x), 0) / xs.length
       return `US$ ${m((x) => x.metricas.custoUsd ?? 0).toFixed(3).replace('.', ',')} · ${m((x) => x.metricas.passos).toFixed(1).replace('.', ',')} passos · ${m((x) => x.metricas.tokens.total / 1000).toFixed(0)} mil tokens · ${xs.filter((x) => x.ok).length}/${xs.length}`
@@ -474,7 +516,7 @@ if (process.argv[1] && basename(process.argv[1]) === 'busca.mjs') {
         repo,
         perguntas: lista,
         rodadas: Number(arg('rodadas', 2)),
-        variantes: arg('variantes', VARIANTES.join(',')).split(','),
+        variantes: arg('variantes', VARIANTES_PADRAO.join(',')).split(','),
         modelo: arg('modelo', 'claude-sonnet-5-5'),
         ...(arg('perguntas') && { perguntas: lista.filter((q) => arg('perguntas').split(',').includes(q.id)) })
       })

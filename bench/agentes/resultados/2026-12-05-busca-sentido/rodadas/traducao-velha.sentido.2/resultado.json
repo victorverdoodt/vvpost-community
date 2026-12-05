@@ -1,0 +1,85 @@
+{
+  "pergunta": "traducao-velha",
+  "variante": "sentido",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A regra é `doc-translation-stale`, um aviso. Ela dispara quando a página nativa mudou depois da tradução (`pagina.<idioma>.md` ou `diagrama.<idioma>.mmd`), ou seja, quando o hash da marca `vvpost:translation-of` não bate mais. Ela está na tabela de regras de `docs/lint.md` (ruleset `vvpost:recommended`) e também é citada em `docs/documentation.md`, na seção sobre documentação em mais de um idioma.",
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 2982
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6738,
+      "leituraCache": 38859,
+      "saida": 268,
+      "total": 45869
+    },
+    "custoUsd": 0.0335259,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0335259
+    },
+    "duracaoMs": 4001,
+    "terminou": true
+  }
+}
