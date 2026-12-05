@@ -1430,6 +1430,29 @@ search. Data in
 [`2026-12-05-busca-sentido`](../bench/agentes/resultados/2026-12-05-busca-sentido/resumo.md) and
 [`2026-12-05-busca-sentido-loja`](../bench/agentes/resultados/2026-12-05-busca-sentido-loja/resumo.md).
 
+## VVPost out of the loop: editing on disk with a gate at the end (December 5)
+
+The hypothesis was that taking VVPost out of each step would cut requests. In the `disco` arm
+([`disco.mjs`](../bench/agentes/disco.mjs)) the agent has no MCP. It reads a dense map of the project, edits VVPost's
+files on disk along with the code, and a gate in the end-of-session hook checks only what the session introduced. The
+run was 4 tasks × 3 arms × 4 runs (48 runs, US$ 18.65, Claude Code 2.1.310 on Windows), in
+[`2026-12-05-disco-estagio1`](../bench/agentes/resultados/2026-12-05-disco-estagio1/resumo-disco.md).
+
+| Arm | Correct | Requests per run | Steps | Denied commands | Total cost | Key in transcript |
+| --- | --- | --- | --- | --- | --- | --- |
+| Without VVPost | 14/16 | 12.1 | 29.1 | 3.0 | US$ 4.13 | 4/16 |
+| VVPost through MCP | 16/16 | 13.9 | 24.4 | 1.6 | US$ 4.25 | 0/16 |
+| VVPost on disk + gate | 12/16 | 38.8 | 59.1 | 9.8 | US$ 10.26 | 0/16 |
+
+The `disco` arm drops the ~4,550 MCP tokens from the prefix but makes more than 3 times the requests. The gate blocked
+1.9 times per run (5.6 s per run of the gate on Windows), and the agent spent requests finding on disk what the MCP
+returns ready-made. Compound `sed` commands were denied 9.8 times per run. On `versao-2` it failed 4/4: the connector's
+`source` field was not fixed and the session ended with the gate still refusing. In one run the agent tried to edit the
+gate's baseline to make it pass. Permissions stopped it, but a gate in a file the agent can write is not a guarantee.
+
+Conclusion: VVPost in the loop, through MCP, is the cheapest path and the only one with 16/16 and no exposed key. The
+remaining extra cost is in the prefix and in format errors on writes, not in the MCP itself.
+
 ## What was compared
 
 ### The sample project
