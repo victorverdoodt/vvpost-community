@@ -517,6 +517,40 @@ function fieldOpAliases(op: Record<string, unknown>, draft?: Draft): void {
   if (op['field'] === undefined) throw new OpError(t('falta field: {x1} (field: null remove o campo)', { x1: '{ "type": "string", "nullable"?: true, "required"?: true, "description"?: "..." }' }))
 }
 
+/**
+ * Os nomes que os agentes chutam num endpoint, de outros formatos (fluxo, Postman, OpenAPI): `url` (ou `route`, `uri`)
+ * no lugar de path, a URL inteira em vez do caminho, e os campos dentro de `request: {...}` como num nó de fluxo.
+ * Sem isso, cada chute era uma volta de validação com um erro sobre o fluxo por dentro ("/nodes/0/request").
+ */
+export function endpointAliases(endpoint: unknown): void {
+  if (typeof endpoint !== 'object' || endpoint === null || Array.isArray(endpoint)) return
+  const e = endpoint as Record<string, unknown>
+  const req = e['request']
+  if (typeof req === 'object' && req !== null && !Array.isArray(req)) {
+    for (const [k, v] of Object.entries(req)) if (e[k] === undefined) e[k] = v
+    delete e['request']
+  }
+  if (e['path'] === undefined) {
+    for (const k of ['url', 'route', 'uri', 'endpoint']) {
+      if (typeof e[k] === 'string') {
+        e['path'] = e[k]
+        delete e[k]
+        break
+      }
+    }
+  }
+  if (typeof e['method'] === 'string') e['method'] = e['method'].toUpperCase()
+  // A URL inteira (https://host/v2/envios) vira o caminho; a base fica no conector.
+  if (typeof e['path'] === 'string' && /^https?:\/\//i.test(e['path'])) {
+    try {
+      const u = new URL(e['path'])
+      e['path'] = decodeURI(u.pathname) + u.search
+    } catch {
+      // fica como veio: a validação diz o que falta
+    }
+  }
+}
+
 /** O schema do projeto que se edita pelo nome; o do Compartilhado diz onde editar. */
 function schemaEntry(draft: Draft, name: string): Entry<JsonSchema> {
   const entry = draft.schemas.get(name)
@@ -869,8 +903,11 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const doc = clone(op.connector)
       if (!doc || typeof doc !== 'object' || typeof doc.id !== 'string') throw new OpError(t('connector precisa de um id'))
       delete doc.$schema
+      for (const endpoint of Array.isArray(doc.endpoints) ? doc.endpoints : []) endpointAliases(endpoint)
       readOnlyRefused(draft, doc.id)
       const existing = draft.connectors.get(doc.id) ?? openFlowBase(draft, doc.id)
+      // Sem versão: a do conector que existe, ou a primeira (o agente não tem de onde tirar outra).
+      if (doc.version === undefined) doc.version = existing?.doc.version ?? '1.0.0'
       if (existing?.asFlows && op.file) throw new OpError(t('"{id}" é um fluxo-base ({file}): o arquivo é o do fluxo', { id: doc.id, file: existing.file }))
       const file = op.file ? cleanPath(op.file, CONNECTOR_SUFFIX, 'conector') : (existing?.file ?? `connectors/${doc.id}${CONNECTOR_SUFFIX}`)
       if (existing) {
@@ -950,6 +987,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     case 'upsertEndpoint': {
       const entry = connectorEntry(draft, op.connectorId)
       const endpoint = clone(op.endpoint)
+      endpointAliases(endpoint)
       if (!endpoint || typeof endpoint.id !== 'string') throw new OpError(t('endpoint precisa de um id'))
       endpointOfFlowRefused(draft, op.connectorId, endpoint.id)
       if (upsertQueryFile(draft.queries, entry.doc, endpoint, op, i, warnings, draft.deleted)) return
