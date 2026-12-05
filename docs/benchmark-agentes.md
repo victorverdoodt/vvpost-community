@@ -1423,7 +1423,10 @@ similarity to BM25. `busca.mjs --sentido` measures both side by side, on the sam
 
 A tie: with Portuguese questions about Portuguese pages, the words already lead to the section, and the code facts do
 the rest. The semantic gain showed up in a private measurement, with Portuguese questions against English code names;
-that is why it stays off by default. Data in
+that is why it stays off by default. With agents, on that private measurement's 60 questions (half about the code,
+1 run per side), it also tied: 1.8 steps and about 63 thousand tokens on both sides, 58/60 right without semantic and
+57/60 with it, and `search_docs` used in every run; the agent finds the English name by reading the code after the
+search. Data in
 [`2026-12-05-busca-sentido`](../bench/agentes/resultados/2026-12-05-busca-sentido/resumo.md) and
 [`2026-12-05-busca-sentido-loja`](../bench/agentes/resultados/2026-12-05-busca-sentido-loja/resumo.md).
 

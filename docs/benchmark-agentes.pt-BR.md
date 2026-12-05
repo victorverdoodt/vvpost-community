@@ -1411,7 +1411,10 @@ semelhança de sentido ao BM25. `busca.mjs --sentido` mede os dois jeitos lado a
 
 Empate: com perguntas em português sobre páginas em português, as palavras já levam à seção, e os fatos do código fazem
 o resto. O ganho do sentido apareceu numa medida privada, com perguntas em português contra nomes do código em inglês;
-por isso ele fica desligado por padrão. Dados em
+por isso ele fica desligado por padrão. Com agentes, nas 60 perguntas dessa medida privada (metade sobre o código,
+1 rodada por lado), também empatou: 1,8 passo e cerca de 63 mil tokens nos dois lados, 58/60 certas sem o sentido e
+57/60 com ele, e o `search_docs` usado em todas as rodadas; o agente acha o nome em inglês lendo o código depois da
+busca. Dados em
 [`2026-12-05-busca-sentido`](../bench/agentes/resultados/2026-12-05-busca-sentido/resumo.md) e
 [`2026-12-05-busca-sentido-loja`](../bench/agentes/resultados/2026-12-05-busca-sentido-loja/resumo.md).
 
