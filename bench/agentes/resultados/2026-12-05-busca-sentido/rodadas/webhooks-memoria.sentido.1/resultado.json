@@ -1,0 +1,85 @@
+{
+  "pergunta": "webhooks-memoria",
+  "variante": "sentido",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O servidor de webhooks guarda só os últimos 200 eventos recebidos. Eles ficam apenas em memória e somem quando o servidor é desligado. Isso está na seção \"Ligar\" de `docs/webhooks.md`, por volta da linha 11.",
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 2089
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6359,
+      "leituraCache": 38859,
+      "saida": 187,
+      "total": 45409
+    },
+    "custoUsd": 0.031199900000000003,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.031199900000000003
+    },
+    "duracaoMs": 9611,
+    "terminou": true
+  }
+}

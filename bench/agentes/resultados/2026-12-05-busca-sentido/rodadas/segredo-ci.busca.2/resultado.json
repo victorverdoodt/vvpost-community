@@ -1,0 +1,89 @@
+{
+  "pergunta": "segredo-ci",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Sem o cofre, o `vvpost run` recebe o valor da variável secreta (`isSecret`) só em memória. Isso pode ser pela variável de ambiente `VVPOST_SECRET_<VAR>` (por exemplo, a partir dos secrets do GitHub Actions ou do GitLab), por `--secrets <arquivo>` ou por `--var NOME=valor`. Se nenhum desses preencher o segredo, o cenário que o usar termina com `CONFIG_ERROR` e o CLI sai com código 1.\n\nEstá em `docs/cli.md`, na seção \"Segredos no CI\" (por volta da linha 401).",
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 1791,
+      "Grep": 1043,
+      "Read": 867
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7585,
+      "leituraCache": 85791,
+      "saida": 645,
+      "total": 94029
+    },
+    "custoUsd": 0.04538510000000001,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.04538510000000001
+    },
+    "duracaoMs": 7623,
+    "terminou": true
+  }
+}

@@ -1398,6 +1398,23 @@ não sabe o nome; num repositório que o modelo já leu no treino, ele quase sem
 [`2026-12-04-busca-gitlab`](../bench/agentes/resultados/2026-12-04-busca-gitlab/resumo.md) (sem as transcrições, que
 trazem trechos do código do GitLab).
 
+**A busca por sentido (EmbeddingGemma, opcional).** Com `vvpost search --install-semantic`, um modelo local junta a
+semelhança de sentido ao BM25. `busca.mjs --sentido` mede os dois jeitos lado a lado, os dois no mesmo dia:
+
+| Medida | Sem o sentido | Com o sentido |
+| --- | --- | --- |
+| Manual do VVPost, a seção certa em 1º (entre as 3 primeiras) | 6/12 (8/12) | 7/12 (8/12) |
+| Backend da Loja, a resposta em 1º (entre as 3 primeiras) | 7/8 (8/8) | 6/8 (8/8) |
+| Tempo por busca | cerca de 40 ms | 600 a 700 ms |
+| Agentes no manual (24 rodadas por lado) | US$ 0,038, 1,6 passo, 24/24 | US$ 0,036, 1,5 passo, 24/24 |
+| Agentes na Loja (16 rodadas por lado) | US$ 0,032, 1,6 passo, 16/16 | US$ 0,032, 1,5 passo, 16/16 |
+
+Empate: com perguntas em português sobre páginas em português, as palavras já levam à seção, e os fatos do código fazem
+o resto. O ganho do sentido apareceu numa medida privada, com perguntas em português contra nomes do código em inglês;
+por isso ele fica desligado por padrão. Dados em
+[`2026-12-05-busca-sentido`](../bench/agentes/resultados/2026-12-05-busca-sentido/resumo.md) e
+[`2026-12-05-busca-sentido-loja`](../bench/agentes/resultados/2026-12-05-busca-sentido-loja/resumo.md).
+
 ## O que foi comparado
 
 ### O projeto de exemplo

@@ -1,0 +1,87 @@
+{
+  "pergunta": "token-sms",
+  "variante": "sentido",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "O token do serviço de SMS (AvisaJá) fica na variável de ambiente `AVISAJA_TOKEN`. Ela é enviada como `Authorization: Bearer`.\n\nEstá documentada em `api/docs/configuracao.md` e é lida em `src/config.js:5`.",
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2152,
+      "mcp__vvpost__search_docs": 1629
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7624,
+      "leituraCache": 63057,
+      "saida": 374,
+      "total": 71061
+    },
+    "custoUsd": 0.0405537,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0405537
+    },
+    "duracaoMs": 4788,
+    "terminou": true
+  }
+}

@@ -1410,6 +1410,23 @@ know the name; in a repository the model has read in training, it almost always 
 [`2026-12-04-busca-gitlab`](../bench/agentes/resultados/2026-12-04-busca-gitlab/resumo.md) (without the transcripts,
 which carry excerpts of GitLab's code).
 
+**Semantic search (EmbeddingGemma, optional).** With `vvpost search --install-semantic`, a local model adds meaning
+similarity to BM25. `busca.mjs --sentido` measures both side by side, on the same day:
+
+| Measure | Without semantic | With semantic |
+| --- | --- | --- |
+| VVPost manual, right section first (in the top 3) | 6/12 (8/12) | 7/12 (8/12) |
+| Loja backend, answer first (in the top 3) | 7/8 (8/8) | 6/8 (8/8) |
+| Time per search | about 40 ms | 600 to 700 ms |
+| Agents on the manual (24 runs per side) | US$ 0.038, 1.6 steps, 24/24 | US$ 0.036, 1.5 steps, 24/24 |
+| Agents on the Loja (16 runs per side) | US$ 0.032, 1.6 steps, 16/16 | US$ 0.032, 1.5 steps, 16/16 |
+
+A tie: with Portuguese questions about Portuguese pages, the words already lead to the section, and the code facts do
+the rest. The semantic gain showed up in a private measurement, with Portuguese questions against English code names;
+that is why it stays off by default. Data in
+[`2026-12-05-busca-sentido`](../bench/agentes/resultados/2026-12-05-busca-sentido/resumo.md) and
+[`2026-12-05-busca-sentido-loja`](../bench/agentes/resultados/2026-12-05-busca-sentido-loja/resumo.md).
+
 ## What was compared
 
 ### The sample project
