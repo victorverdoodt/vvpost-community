@@ -27,6 +27,7 @@ import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
 import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
+import { medirRequisicoes } from './requisicoes.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -301,7 +302,9 @@ export function medir(linhas) {
     custoUsd: fim?.total_cost_usd ?? null,
     custoPorModelo: Object.fromEntries(Object.entries(fim?.modelUsage ?? {}).map(([m, x]) => [m, x.costUSD])),
     duracaoMs: fim?.duration_ms ?? null,
-    terminou: fim?.subtype === 'success' && !fim?.is_error
+    terminou: fim?.subtype === 'success' && !fim?.is_error,
+    // Requisições ao modelo, contexto da 1ª e ferramentas por requisição (requisicoes.mjs).
+    ...(medirRequisicoes(ev) ?? {})
   }
 }
 

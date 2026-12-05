@@ -2,11 +2,19 @@
 //   node bench/agentes/resumir.mjs bench/agentes/resultados/<data> [outra pasta...]
 // As outras pastas completam o que falta nesta: uma rodada nova só com o VVPost compara com o
 // baseline de antes. Só entram tarefas que estão aqui, e não a tarefa e variante que já está aqui.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { custoPorAcerto, medirRequisicoes } from './requisicoes.mjs'
 
 const saida = resolve(process.argv[2])
-const ler = (pasta) => readFileSync(join(resolve(pasta), 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+// Rodadas gravadas antes de o rodar.mjs medir as requisições ao modelo: a medida sai da transcrição salva ao lado.
+const comTranscricao = (pasta) => (r) => {
+  if (typeof r.requisicoes === 'number') return r
+  const arq = join(pasta, 'rodadas', r.rodada ?? '', 'transcricao.jsonl')
+  const m = r.rodada && existsSync(arq) ? medirRequisicoes(readFileSync(arq, 'utf8').split('\n').filter(Boolean)) : null
+  return m ? { ...r, ...m } : r
+}
+const ler = (pasta) => readFileSync(join(resolve(pasta), 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).map(comTranscricao(resolve(pasta)))
 const rodadas = ler(saida)
 const proprias = new Set(rodadas.map((r) => `${r.tarefa}.${r.variante}`))
 const daqui = new Set(rodadas.map((r) => r.tarefa))
@@ -55,6 +63,11 @@ const METRICAS = {
   turnos: (r) => r.turnos,
   tokens: (r) => r.tokens.total,
   tokensSaida: (r) => r.tokens.saida,
+  // A unidade que se paga: cada requisição ao modelo relê o contexto inteiro (requisicoes.mjs).
+  requisicoes: (r) => r.requisicoes,
+  ferramentasPorRequisicao: (r) => r.ferramentasPorRequisicao,
+  contexto1Turno: (r) => r.contexto1Turno,
+  escritaCache: (r) => r.tokens.escritaCache,
   custoUsd: (r) => r.custoUsd,
   semCacheUsd: (r) => (r.tokens.entrada + r.tokens.escritaCache + r.tokens.leituraCache) * PRECO.entrada + r.tokens.saida * PRECO.saida,
   duracaoS: (r) => r.duracaoMs / 1000,
@@ -76,12 +89,14 @@ function grupo(rs) {
   for (const [k, f] of Object.entries(METRICAS)) {
     if (k === 'custoUsd' && !comCusto) continue
     if (['escritaUsd', 'leituraUsd', 'saidaUsd'].includes(k) && !comDivisao) continue
+    if (['requisicoes', 'ferramentasPorRequisicao', 'contexto1Turno'].includes(k) && !comRequisicoes) continue
     const xs = rs.map(f)
     out[k] = { media: media(xs), dp: dp(xs), mediana: mediana(xs), min: Math.min(...xs), max: Math.max(...xs) }
   }
   const falhas = {}
   for (const r of rs) for (const [c, v] of Object.entries(r.qualidade.criterios ?? {})) if (!v.ok && c !== 'credencial') falhas[c] = (falhas[c] ?? 0) + 1
   out.criteriosReprovados = falhas
+  if (comCusto) out.custoPorAcerto = custoPorAcerto(rs)
   // O que a tarefa registra além da nota (observacoes do corretor): números viram média, sim/não vira contagem.
   const obs = {}
   for (const r of rs) {
@@ -106,6 +121,7 @@ const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente 
 const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number')
 const comDivisao = comCusto && rodadas.every(precoBate)
 const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
+const comRequisicoes = rodadas.every((r) => typeof r.requisicoes === 'number')
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
@@ -113,7 +129,7 @@ for (const t of blocos) {
   const vv = rs.filter((r) => r.variante === 'vvpost')
   if (!base.length || !vv.length) continue
   const comparacao = {}
-  for (const k of ['passos', 'turnos', 'tokens', ...(comCusto ? ['custoUsd'] : []), 'duracaoS']) {
+  for (const k of ['passos', 'turnos', ...(comRequisicoes ? ['requisicoes'] : []), 'tokens', 'escritaCache', ...(comCusto ? ['custoUsd'] : []), 'duracaoS']) {
     const a = base.map(METRICAS[k])
     const b = vv.map(METRICAS[k])
     const [lo, hi] = bootstrap(a, b)
@@ -121,7 +137,14 @@ for (const t of blocos) {
   }
   // A meta do custo: no máximo 1 turno a mais que o lado sem o VVPost (cada turno relê o contexto inteiro).
   comparacao.turnosAMais = media(vv.map(METRICAS.turnos)) - media(base.map(METRICAS.turnos))
-  resumo.tarefas[t] = { baseline: grupo(base), vvpost: grupo(vv), comparacao }
+  // O que de fato se paga: requisições a mais e o prefixo maior (Δ do 1º turno), relido em cada requisição.
+  if (comRequisicoes) {
+    comparacao.requisicoesAMais = media(vv.map(METRICAS.requisicoes)) - media(base.map(METRICAS.requisicoes))
+    comparacao.contexto1TurnoAMais = media(vv.map(METRICAS.contexto1Turno)) - media(base.map(METRICAS.contexto1Turno))
+  }
+  const [gb, gv] = [grupo(base), grupo(vv)]
+  if (gb.custoPorAcerto && gv.custoPorAcerto) comparacao.custoPorAcerto = { diferencaPct: (gv.custoPorAcerto / gb.custoPorAcerto - 1) * 100 }
+  resumo.tarefas[t] = { baseline: gb, vvpost: gv, comparacao }
 }
 writeFileSync(join(saida, `resumo${process.env.RESUMO_SEM ? `-${SEM}` : ''}.json`), JSON.stringify(resumo, null, 2) + '\n')
 
@@ -155,8 +178,21 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   row('Passos (chamadas de ferramenta)', 'passos', (n) => fmt(n, 1))
   row('Turnos', 'turnos', (n) => fmt(n, 1))
   linhas.push(`| Turnos a mais com o VVPost (meta: até 1) | | | ${c.turnosAMais > 0 ? '+' : ''}${fmt(c.turnosAMais, 1)} | |`)
+  const mais = (x, d = 1) => `${x > 0 ? '+' : ''}${fmt(x, d)}`
+  const mil = (n) => fmt(n / 1000, 1) + ' mil'
+  if (comRequisicoes) {
+    row('Requisições ao modelo', 'requisicoes', (n) => fmt(n, 1))
+    linhas.push(`| Requisições a mais com o VVPost | | | ${mais(c.requisicoesAMais)} | |`)
+    linhas.push(`| Ferramentas por requisição | ${fmt(b.ferramentasPorRequisicao.media, 2)} | ${fmt(v.ferramentasPorRequisicao.media, 2)} | | |`)
+    linhas.push(`| Contexto da 1ª requisição (prefixo relido em cada uma) | ${mil(b.contexto1Turno.media)} | ${mil(v.contexto1Turno.media)} | Δ ${mais(c.contexto1TurnoAMais / 1000)} mil | |`)
+  }
   row('Tokens (entrada, cache e saída)', 'tokens', (n) => fmt(n / 1000, 0) + ' mil', (n) => fmt(n / 1000, 0) + ' mil')
+  row('Cache escrito (tokens)', 'escritaCache', mil, mil)
   if (comCusto) row('Custo', 'custoUsd', usd, usd)
+  if (comCusto) {
+    const pa = (x) => (x == null ? '— (nenhuma correta)' : usd(x))
+    linhas.push(`| Custo por rodada correta | ${pa(b.custoPorAcerto)} | ${pa(v.custoPorAcerto)} | ${c.custoPorAcerto ? pct(c.custoPorAcerto.diferencaPct) : ''} | |`)
+  }
   // O custo se o agente não usasse cache: todo token de contexto pelo preço de entrada (agentes e provedores sem cache).
   if (comCusto) row('Custo sem cache (todo contexto como entrada)', 'semCacheUsd', usd, usd)
   if (comDivisao) {

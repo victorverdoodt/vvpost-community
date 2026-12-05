@@ -1515,6 +1515,7 @@ Em [`bench/agentes/resultados/2026-10-26-mcp-atual/`](../bench/agentes/resultado
 | --- | --- |
 | `rodadas.jsonl` | Uma linha por rodada: versão do Claude Code, modelo, ferramentas disponíveis, passos por ferramenta, erros, comandos negados, tokens, custo, duração e a correção critério a critério |
 | `resumo.md`, `resumo.json` | As médias, os mínimos e máximos, o desvio padrão e os intervalos, gerados por `resumir.mjs` |
+| `requisicoes.md`, `requisicoes.json` (em `resultados/`) | Requisições ao modelo, contexto da 1ª requisição, cache escrito e custo por rodada correta de todas as pastas de resultados, recalculados das transcrições salvas por `recalcular-requisicoes.mjs` |
 | `rodadas/<tarefa>.<variante>.<n>/transcricao.jsonl` | A transcrição inteira do Claude Code |
 | `rodadas/<…>/diff.patch` | Tudo o que o agente mudou no repositório |
 | `rodadas/<…>/mcp-stats.jsonl` | Na variante com o VVPost, uma linha por chamada ao MCP (ferramenta, tempo e tamanho da entrada e da saída) |
