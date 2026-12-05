@@ -1483,6 +1483,8 @@ não favoreçam uma variante.
 | --- | --- |
 | Passo | Uma chamada de ferramenta do agente (`tool_use` na transcrição): ler, editar, rodar um comando, chamar o MCP. Um comando de terminal que faz várias coisas conta como um passo, por isso passos sozinhos não bastam e o benchmark mede também tokens e custo |
 | Turno | `num_turns` do resultado do Claude Code |
+| Requisição | Uma requisição ao modelo: mensagens do assistente com `message.id` distinto (`requisicoes.mjs`). Cada uma relê o prefixo fixo (regras e definições das ferramentas) e o contexto até ali, e é isso que a rodada paga. Várias chamadas de ferramenta numa requisição contam uma; uma chamada ao MCP sozinha é uma requisição inteira. A meta do resumo é no máximo 1 requisição a mais por tarefa |
+| Prefixo | O contexto da 1ª requisição (entrada e cache): o que toda requisição paga de novo. O `recontar.mjs` reconta requisições e prefixo de todos os resultados salvos em `resultados/requisicoes.md` |
 | Tokens | Soma do `usage` do resultado: entrada, escrita de cache, leitura de cache e saída |
 | Custo | `total_cost_usd` do Claude Code: preço de tabela por token, de todos os modelos usados na rodada. Não é a fatura de um plano |
 | Erro de ferramenta | Resultado de ferramenta com `is_error`, sem contar os comandos negados pela permissão, que aparecem à parte |

@@ -1496,6 +1496,8 @@ variants, then run 2, and so on), so time of day and machine load don't favor ei
 | --- | --- |
 | Step | One agent tool call (`tool_use` in the transcript): reading, editing, running a command, calling MCP. A terminal command that does several things counts as one step, which is why steps alone aren't enough and the benchmark also measures tokens and cost |
 | Turn | `num_turns` from the Claude Code result |
+| Request | A request to the model: assistant messages with a distinct `message.id` (`requisicoes.mjs`). Each one rereads the fixed prefix (rules, tool definitions) and the context so far, so it is what the run pays for. Several tool calls in one request are one request; an MCP call on its own is a whole request. The summary's target is at most 1 extra request per task |
+| Prefix | The context of the first request (input and cache): what every request pays again. `recontar.mjs` recounts requests and prefix for all saved results in `resultados/requisicoes.md` |
 | Tokens | Sum of the result's `usage`: input, cache write, cache read and output |
 | Cost | Claude Code's `total_cost_usd`: list price per token, for every model used in the run. It isn't a plan's bill |
 | Tool error | A tool result with `is_error`, not counting commands denied by permissions, which are reported separately |
