@@ -35,3 +35,23 @@ Média de caracteres: grep 11,7 mil (acha 8/8), search_docs 1,6 mil. Resposta em
 | `csv-excel` | 70,8 mil car. ✓ | 0,3 mil (`Excel`) | 5,3 mil ✗ | 1,9 mil, 1º | 1,9 mil, 1º | 1,4 × 30,3 mil |
 
 Média de caracteres: grep com as palavras 114,7 mil (acha 10/12), find_references 6,9 mil (acha 2/12), search_docs 2,6 mil (a seção certa em 1º: 6/12, entre as 3 primeiras: 8/12, entre as 8: 11/12). Ler a seção: 9,7 mil; a página inteira: 33,0 mil. Tempo do search_docs: 42 ms em média (2.3 caracteres por token). Com o sentido: a seção certa em 1º em 7/12, entre as 3 primeiras em 8/12, 598 ms em média.
+
+## Agentes
+
+| Pergunta | VVPost com o search_docs | VVPost com o search_docs e o sentido |
+| --- | --- | --- |
+| `mcp-so-leitura` | US$ 0,064 · 1,0 passos · 45 mil tokens · 2/2 | US$ 0,031 · 1,0 passos · 45 mil tokens · 2/2 |
+| `ruleset` | US$ 0,040 · 2,0 passos · 69 mil tokens · 2/2 | US$ 0,040 · 2,0 passos · 70 mil tokens · 2/2 |
+| `pre-commit` | US$ 0,031 · 1,0 passos · 45 mil tokens · 2/2 | US$ 0,032 · 1,0 passos · 46 mil tokens · 2/2 |
+| `mock-404` | US$ 0,040 · 2,0 passos · 70 mil tokens · 2/2 | US$ 0,039 · 2,0 passos · 70 mil tokens · 2/2 |
+| `cold-start` | US$ 0,041 · 2,5 passos · 81 mil tokens · 2/2 | US$ 0,037 · 2,0 passos · 69 mil tokens · 2/2 |
+| `obsoletos` | US$ 0,034 · 1,0 passos · 46 mil tokens · 2/2 | US$ 0,034 · 1,0 passos · 46 mil tokens · 2/2 |
+| `segredo-ci` | US$ 0,043 · 2,5 passos · 82 mil tokens · 2/2 | US$ 0,053 · 3,5 passos · 97 mil tokens · 2/2 |
+| `webhooks-memoria` | US$ 0,035 · 2,0 passos · 68 mil tokens · 2/2 | US$ 0,031 · 1,0 passos · 45 mil tokens · 2/2 |
+| `plugin-assinatura` | US$ 0,031 · 1,0 passos · 45 mil tokens · 2/2 | US$ 0,032 · 1,0 passos · 46 mil tokens · 2/2 |
+| `mock-conector` | US$ 0,031 · 1,0 passos · 45 mil tokens · 2/2 | US$ 0,033 · 1,0 passos · 46 mil tokens · 2/2 |
+| `traducao-velha` | US$ 0,037 · 2,0 passos · 58 mil tokens · 2/2 | US$ 0,034 · 1,0 passos · 46 mil tokens · 2/2 |
+| `csv-excel` | US$ 0,032 · 1,0 passos · 46 mil tokens · 2/2 | US$ 0,031 · 1,0 passos · 45 mil tokens · 2/2 |
+| **Todas** | US$ 0,038 · 1,6 passos · 58 mil tokens · 24/24 | US$ 0,036 · 1,5 passos · 56 mil tokens · 24/24 |
+
+Modelo `claude-sonnet-5-5`, 48 rodadas.

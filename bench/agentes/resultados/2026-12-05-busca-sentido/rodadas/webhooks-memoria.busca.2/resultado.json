@@ -1,0 +1,87 @@
+{
+  "pergunta": "webhooks-memoria",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "O servidor de webhooks guarda os últimos 200 eventos recebidos. Eles ficam só em memória e somem quando o servidor é encerrado. O limite é configurável em `maxEvents` (padrão 200). Está em `docs/webhooks.md`, na seção \"Servidor local de webhooks\" (linha 24) e na tabela de configuração (linha 71).",
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 1363,
+      "Grep": 412
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6383,
+      "leituraCache": 61647,
+      "saida": 401,
+      "total": 68437
+    },
+    "custoUsd": 0.0357187,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0357187
+    },
+    "duracaoMs": 5381,
+    "terminou": true
+  }
+}

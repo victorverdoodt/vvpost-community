@@ -1,0 +1,87 @@
+{
+  "pergunta": "evento-pagamento",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A Loja consome o evento `pagamento.confirmado`. O gateway de pagamento publica esse evento com `{ pedidoId, telefone }`, e a Loja marca o pedido como `pago` e avisa o cliente por SMS pela AvisaJá.\n\nEle está documentado em `api/docs/eventos.md`. No código, o consumidor é `pagamentoConfirmado` em `src/fila/pagamento-confirmado.js`, registrado em `src/fila/index.js`.",
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 1218,
+      "Grep": 560
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6637,
+      "leituraCache": 61705,
+      "saida": 538,
+      "total": 68886
+    },
+    "custoUsd": 0.0381105,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0381105
+    },
+    "duracaoMs": 6572,
+    "terminou": true
+  }
+}
