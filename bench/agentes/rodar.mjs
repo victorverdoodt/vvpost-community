@@ -26,6 +26,8 @@ import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from '
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
+import { ajustarDisco, lerPortao } from './disco.mjs'
+import { requisicoes } from './requisicoes.mjs'
 import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -62,7 +64,8 @@ const VARIANTES = ['baseline', 'vvpost']
 // A variante `cofre` (cofre-corporativo.mjs) é o baseline com as chaves num cofre corporativo em vez de
 // .env: só entra com `--variantes cofre,...`. Para montar e corrigir, ela tem a forma do baseline.
 // A variante `validador` (validador.mjs) é o baseline com um validador de spec num hook de fim de sessão.
-const layoutDe = (variante) => (variante === 'cofre' || variante === 'validador' ? 'baseline' : variante)
+// A variante `disco` (disco.mjs) é a do VVPost sem o MCP: mapa denso, edição no disco e um portão no fim da sessão.
+const layoutDe = (variante) => (variante === 'cofre' || variante === 'validador' ? 'baseline' : variante === 'disco' ? 'vvpost' : variante)
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
 // variantes. Web e subagentes ficam fora: os passos de um subagente não aparecem na contagem.
@@ -176,6 +179,7 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   // Com o cofre corporativo, o appsettings aponta para o cofre e nenhuma chave fica na pasta.
   if (varianteRodada === 'validador') ajustarValidador(destino)
+  if (varianteRodada === 'disco') ajustarDisco(destino, join(RAIZ, 'out/main/cli.js'))
   if (varianteRodada === 'cofre') ajustarCofre(destino, { porta, portaProducao, campo: TAREFAS_BORDA.includes(tarefa) ? 'apikey' : 'api_key' })
   if (layoutDe(varianteRodada) === 'baseline' && varianteRodada !== 'cofre' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}${nomeChave(tarefa)}=${chave}\n`)
   // As tarefas de setup só têm a homologação.
@@ -203,7 +207,7 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
     }
   }
   // As receitas do VVPost em .claude/skills, como o install_agent_rules (ou o vvpost connect) deixa o repositório.
-  if (variante === 'vvpost' && receitas) {
+  if (variante === 'vvpost' && receitas && varianteRodada !== 'disco') {
     const r = spawnSync(process.execPath, [join(RAIZ, 'out/main/cli.js'), 'docs', 'skills', '--out', destino], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error(`vvpost docs skills: ${r.stderr || r.stdout}`)
   }
@@ -277,6 +281,7 @@ export function medir(linhas) {
   const porFerramenta = {}
   for (const n of usos) porFerramenta[n] = (porFerramenta[n] ?? 0) + 1
   const u = fim?.usage ?? {}
+  const req = requisicoes(ev)
   return {
     claudeCode: init?.claude_code_version ?? null,
     modelo: init?.model ?? null,
@@ -298,6 +303,11 @@ export function medir(linhas) {
       saida: u.output_tokens ?? 0,
       total: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.output_tokens ?? 0)
     },
+    // Requisições ao modelo: o que se paga de verdade (cada uma relê o prefixo e o contexto). Os turnos e os passos
+    // escondem isso: várias ferramentas numa requisição contam como vários passos, e uma chamada sozinha como um.
+    requisicoes: req.n,
+    contexto1: req.contexto1,
+    escritaCache1: req.escritaCache1,
     custoUsd: fim?.total_cost_usd ?? null,
     custoPorModelo: Object.fromEntries(Object.entries(fim?.modelUsage ?? {}).map(([m, x]) => [m, x.costUSD])),
     duracaoMs: fim?.duration_ms ?? null,
@@ -378,7 +388,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   if (semBusca) env.ENABLE_TOOL_SEARCH = 'false'
   // O cofre do VVPost de cada rodada fica com a rodada, longe do cofre de quem roda o benchmark.
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
-  if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
+  if (layoutDe(variante) === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
   // O cofre corporativo: o `vault` no PATH e o endereço e o token no ambiente, como na máquina de quem desenvolve.
   if (cofreCorp) {
     env.PATH = binVault(join(base, 'bin-vault')) + delimiter + env.PATH
@@ -428,7 +438,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
         correcao = { ok: false, nota: 0, erro: e.message }
       }
       // Nos dados, as chaves viram os marcadores (semChaves); a correção acima viu as de verdade.
-      const linha = { rodada: nome, ...(stack && { stack }), tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto, ...(regra && { regra }) } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(variante === 'validador' && { validador: lerValidador(repo) }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
+      const linha = { rodada: nome, ...(stack && { stack }), tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto, ...(regra && { regra }) } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(variante === 'validador' && { validador: lerValidador(repo) }), ...(variante === 'disco' && { portao: lerPortao(repo) }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
       const gravar = JSON.parse(limpo(JSON.stringify(linha)))
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
