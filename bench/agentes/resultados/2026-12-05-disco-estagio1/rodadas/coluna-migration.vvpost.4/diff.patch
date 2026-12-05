@@ -1,0 +1,116 @@
+diff --git a/api/docs/dados.md b/api/docs/dados.md
+index f47b2fd..824b5c0 100644
+--- a/api/docs/dados.md
++++ b/api/docs/dados.md
+@@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
+ | `transportadora` | text | Quem cotou o frete |
+ | `criado_em` | timestamptz | Quando o pedido foi criado |
+ | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
++| `observacao` | varchar(500), opcional | Observação do cliente no pedido (migration `0003_pedidos_observacao.sql`) |
+ 
+ ## itens_pedido
+ 
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..d57e25b 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -9,7 +9,9 @@ devolve o pedido com o total.
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+-Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
++O pedido aceita uma `observacao` opcional (texto de até 500 caracteres), devolvida no pedido.
++
++Erros: `400 ITENS_OBRIGATORIOS`, `400 CEP_INVALIDO`, `400 OBSERVACAO_LONGA` (mais de 500 caracteres) ou `400 OBSERVACAO_INVALIDA` (não é texto), `422 PRODUTO_INEXISTENTE` e
+ `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
+ 
+ ## Acompanhar e cancelar
+diff --git a/api/schemas/NovoPedido.schema.json b/api/schemas/NovoPedido.schema.json
+index 00901c6..ac47836 100644
+--- a/api/schemas/NovoPedido.schema.json
++++ b/api/schemas/NovoPedido.schema.json
+@@ -29,6 +29,11 @@
+       "type": "string",
+       "pattern": "^\\d{5}-?\\d{3}$",
+       "description": "CEP de entrega, com ou sem hífen"
++    },
++    "observacao": {
++      "type": "string",
++      "description": "Observação opcional do pedido; acima de 500 caracteres, 400 OBSERVACAO_LONGA",
++      "maxLength": 500
+     }
+   },
+   "x-vvpost": {
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..f60fb24 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -64,6 +64,13 @@
+         "string",
+         "null"
+       ]
++    },
++    "observacao": {
++      "type": [
++        "string",
++        "null"
++      ],
++      "maxLength": 500
+     }
+   },
+   "x-vvpost": {
+diff --git a/src/db/migrations/0003_pedidos_observacao.sql b/src/db/migrations/0003_pedidos_observacao.sql
+new file mode 100644
+index 0000000..da2e50c
+--- /dev/null
++++ b/src/db/migrations/0003_pedidos_observacao.sql
+@@ -0,0 +1,2 @@
++-- Observação livre do cliente no pedido (até 500 caracteres, opcional).
++ALTER TABLE pedidos ADD COLUMN observacao varchar(500);
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 5fa4990..f79bbc8 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -15,6 +15,13 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       if (typeof entrada.cep !== 'string' || !CEP.test(entrada.cep)) {
+         throw new ErroApi(400, 'CEP_INVALIDO', 'CEP deve ter 8 dígitos')
+       }
++      const observacao = entrada.observacao ?? null
++      if (observacao !== null && typeof observacao !== 'string') {
++        throw new ErroApi(400, 'OBSERVACAO_INVALIDA', 'Observação deve ser um texto')
++      }
++      if (observacao !== null && observacao.length > 500) {
++        throw new ErroApi(400, 'OBSERVACAO_LONGA', 'Observação deve ter no máximo 500 caracteres')
++      }
+       let subtotal = 0
+       let peso = 0
+       const itens = entrada.itens.map((i) => {
+@@ -42,6 +49,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         freteCentavos: cotacao.valorCentavos,
+         totalCentavos: subtotal + cotacao.valorCentavos,
+         transportadora: cotacao.transportadora,
++        observacao,
+         criadoEm: agora().toISOString()
+       }
+       pedidos.set(id, pedido)
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..5222442 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -57,3 +57,16 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
+   assert.equal(r.status, 503)
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })
++
++test('POST /pedidos guarda e devolve a observação', async () => {
++  const app = novoApp()
++  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'Deixar na portaria' })
++  assert.equal(r.status, 201)
++  assert.equal(r.body.observacao, 'Deixar na portaria')
++})
++
++test('POST /pedidos recusa observação com mais de 500 caracteres', async () => {
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'x'.repeat(501) })
++  assert.equal(r.status, 400)
++  assert.equal(r.body.erro.codigo, 'OBSERVACAO_LONGA')
++})

@@ -1,0 +1,153 @@
+{
+  "rodada": "trocar-dependencia.disco.1",
+  "tarefa": "trocar-dependencia",
+  "variante": "disco",
+  "n": 1,
+  "inicio": "2026-12-05T21:37:04.717Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 47,
+  "passos": 45,
+  "passosMcp": 0,
+  "errosDeFerramenta": 6,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 26,
+    "Write": 5,
+    "Grep": 11,
+    "Read": 2,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 50382,
+    "Write": 1004,
+    "Grep": 30435,
+    "Read": 7771,
+    "Edit": 222
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 77,
+    "escritaCache": 64115,
+    "leituraCache": 2137539,
+    "saida": 16205,
+    "total": 2217936
+  },
+  "requisicoes": 40,
+  "contexto1": 20356,
+  "escritaCache1": 4371,
+  "custoUsd": 0.6324179000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.6324179000000001
+  },
+  "duracaoMs": 185032,
+  "terminou": true,
+  "homolog": {
+    "porta": 10893,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 10896,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 10890,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 2,
+    "bloqueios": 1,
+    "falhas": 1,
+    "caracteres": 1131,
+    "ms": 10070
+  },
+  "resposta": "Corrigi o que o portão apontou. `vvpost sync --code --check` agora diz \"Nada pendente na documentação\", e `vvpost validate --lint` não acusa mais nada do ZapNotifica nem pendência doc-code. `npm test` continua com 15 de 15 passando. Não rodei o portão completo (`.claude/portao.cjs`), só esses dois comandos.\n\n- **Causa das pendências:** o portão roda na raiz do repositório, e lá o `vvpost` só lê o `README.md` e o `CLAUDE.md`. As páginas em `api/docs/` só entram com `--workspace api`, e com essa opção já não sobrava nada pendente.\n- **Correção das pendências:** acrescentei ao `README.md` a seção \"Avisos ao cliente\". Ela cita `src/notificacao/zapnotifica.js`, `POST /v2/envios`, `X-Zap-Token`, `ZAPNOTIFICA_URL` e `ZAPNOTIFICA_TOKEN`.\n- **Aviso de cenário de teste:** o endpoint `zapnotifica.enviarMensagem` agora tem o cenário `envio-criado`. Ele confere status 201 e a presença de `body.envioId`. Não rodei o cenário contra a API, porque exigiria o `ZAPNOTIFICA_TOKEN` real.\n\nO `.vvpost/MAPA.txt` não foi regenerado e ainda lista o AvisaJá. Também continuam os 16 erros de schemas ausentes que o `validate` já mostrava antes da tarefa. Não commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

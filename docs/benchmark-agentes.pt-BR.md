@@ -1418,6 +1418,30 @@ busca. Dados em
 [`2026-12-05-busca-sentido`](../bench/agentes/resultados/2026-12-05-busca-sentido/resumo.md) e
 [`2026-12-05-busca-sentido-loja`](../bench/agentes/resultados/2026-12-05-busca-sentido-loja/resumo.md).
 
+## O VVPost fora do laço: edição no disco e portão no fim (5 de dezembro)
+
+A hipótese era tirar o VVPost do caminho de cada passo para reduzir as requisições. No braço `disco`
+([`disco.mjs`](../bench/agentes/disco.mjs)) o agente não tem o MCP. Ele lê um mapa denso do projeto, edita os arquivos
+do VVPost no disco junto com o código, e um portão no hook de fim de sessão confere só o que a sessão introduziu. Foram
+4 tarefas × 3 braços × 4 rodadas (48 rodadas, US$ 18,65, Claude Code 2.1.310 no Windows), em
+[`2026-12-05-disco-estagio1`](../bench/agentes/resultados/2026-12-05-disco-estagio1/resumo-disco.md).
+
+| Braço | Corretas | Requisições por rodada | Passos | Comandos negados | Custo total | Chave na transcrição |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sem o VVPost | 14/16 | 12,1 | 29,1 | 3,0 | US$ 4,13 | 4/16 |
+| VVPost pelo MCP | 16/16 | 13,9 | 24,4 | 1,6 | US$ 4,25 | 0/16 |
+| VVPost no disco + portão | 12/16 | 38,8 | 59,1 | 9,8 | US$ 10,26 | 0/16 |
+
+O braço `disco` tira os ~4.550 tokens do MCP do prefixo, mas faz mais de 3 vezes as requisições. O portão bloqueou
+1,9 vez por rodada (5,6 s por execução no Windows), e o agente gastou requisições para descobrir no disco o que o MCP
+devolve pronto. Os comandos compostos de `sed` foram negados pela permissão 9,8 vezes por rodada. Na `versao-2` ele
+errou 4/4: o campo `source` do conector não foi corrigido e a sessão terminou com o portão ainda recusando. Numa rodada,
+o agente tentou editar a base do portão para fazê-lo passar. A permissão barrou, mas fica claro que um portão em arquivo
+que o agente grava não é garantia.
+
+Conclusão: o VVPost no laço, pelo MCP, é o caminho mais barato e o único com 16/16 e nenhuma chave exposta. O custo
+a mais que sobra está no prefixo e nos erros de formato das escritas, não no MCP em si.
+
 ## O que foi comparado
 
 ### O projeto de exemplo
@@ -1483,6 +1507,8 @@ não favoreçam uma variante.
 | --- | --- |
 | Passo | Uma chamada de ferramenta do agente (`tool_use` na transcrição): ler, editar, rodar um comando, chamar o MCP. Um comando de terminal que faz várias coisas conta como um passo, por isso passos sozinhos não bastam e o benchmark mede também tokens e custo |
 | Turno | `num_turns` do resultado do Claude Code |
+| Requisição | Uma requisição ao modelo: mensagens do assistente com `message.id` distinto (`requisicoes.mjs`). Cada uma relê o prefixo fixo (regras e definições das ferramentas) e o contexto até ali, e é isso que a rodada paga. Várias chamadas de ferramenta numa requisição contam uma; uma chamada ao MCP sozinha é uma requisição inteira. A meta do resumo é no máximo 1 requisição a mais por tarefa |
+| Prefixo | O contexto da 1ª requisição (entrada e cache): o que toda requisição paga de novo. O `recontar.mjs` reconta requisições e prefixo de todos os resultados salvos em `resultados/requisicoes.md` |
 | Tokens | Soma do `usage` do resultado: entrada, escrita de cache, leitura de cache e saída |
 | Custo | `total_cost_usd` do Claude Code: preço de tabela por token, de todos os modelos usados na rodada. Não é a fatura de um plano |
 | Erro de ferramenta | Resultado de ferramenta com `is_error`, sem contar os comandos negados pela permissão, que aparecem à parte |

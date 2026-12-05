@@ -1,0 +1,155 @@
+{
+  "rodada": "mudar-auth.disco.1",
+  "tarefa": "mudar-auth",
+  "variante": "disco",
+  "n": 1,
+  "inicio": "2026-12-05T21:42:56.465Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 59,
+  "passos": 57,
+  "passosMcp": 0,
+  "errosDeFerramenta": 6,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 22,
+    "Write": 1,
+    "Grep": 10,
+    "Edit": 24
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 34738,
+    "Write": 141,
+    "Grep": 20291,
+    "Edit": 3282
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 60,
+    "escritaCache": 52962,
+    "leituraCache": 1470599,
+    "saida": 17782,
+    "total": 1541403
+  },
+  "requisicoes": 32,
+  "contexto1": 20279,
+  "escritaCache1": 4294,
+  "custoUsd": 0.5368479,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5368479
+  },
+  "duracaoMs": 183481,
+  "terminou": true,
+  "homolog": {
+    "porta": 11122,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 11123,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 11121,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 2,
+    "bloqueios": 1,
+    "falhas": 1,
+    "caracteres": 1490,
+    "ms": 10752
+  },
+  "resposta": "Corrigi o que o portão apontou. `vvpost sync --code --check`, rodado da raiz como o portão faz, agora diz que não há pendência. O lint da raiz não mostra mais nada sobre o 401, `NAO_AUTENTICADO` ou `LOJA_API_TOKEN`. `vvpost validate` em `api/` continua ok. Não rodei o portão inteiro, nem o `vvpost guard`.\n\n- **Schema do 401:** da raiz, o lint não achava `schema:Erro`. Nos cinco exemplos `erro-401` coloquei o schema do erro inline, com `erro.codigo` e `erro.mensagem`, igual ao `schema/Erro`.\n- **Pendências do sync:** da raiz, ele só lê `README.md` e `CLAUDE.md` como páginas. Por isso o `README.md` agora cita `LOJA_API_TOKEN` e `NAO_AUTENTICADO` e explica a autenticação Bearer. A documentação em `api/docs/` continua como estava.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

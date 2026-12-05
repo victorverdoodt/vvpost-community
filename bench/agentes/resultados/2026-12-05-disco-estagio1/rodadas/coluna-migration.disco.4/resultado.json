@@ -1,0 +1,154 @@
+{
+  "rodada": "coluna-migration.disco.4",
+  "tarefa": "coluna-migration",
+  "variante": "disco",
+  "n": 4,
+  "inicio": "2026-12-05T22:05:08.464Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 53,
+  "passos": 51,
+  "passosMcp": 0,
+  "errosDeFerramenta": 8,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 27,
+    "Read": 7,
+    "Edit": 15,
+    "Write": 1,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 73842,
+    "Read": 599,
+    "Edit": 1948,
+    "Write": 214,
+    "Grep": 2895
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 57,
+    "escritaCache": 55386,
+    "leituraCache": 1468098,
+    "saida": 12756,
+    "total": 1536297
+  },
+  "requisicoes": 30,
+  "contexto1": 20212,
+  "escritaCache1": 4227,
+  "custoUsd": 0.4960278000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.4960278000000001
+  },
+  "duracaoMs": 139698,
+  "terminou": true,
+  "homolog": {
+    "porta": 13353,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 13354,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 13352,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 2,
+    "bloqueios": 1,
+    "falhas": 1,
+    "caracteres": 855,
+    "ms": 9446
+  },
+  "resposta": "Corrigi o que o portão apontou: `vvpost sync --code --check --since ae11fa8` rodado da raiz agora diz \"Nada pendente na documentação\".\n\nO portão roda da raiz do repositório, e dali o `vvpost` não lê as páginas de `api/docs/`. As citações que eu tinha posto em `dados.md` e no guia só valiam rodando de dentro de `api/`. Por isso o `sync` seguia reclamando de `OBSERVACAO_LONGA` e da migration 0003. Acrescentei uma linha no `README.md` com `error:OBSERVACAO_LONGA` e `migration:0003_adicionar_observacao_pedidos`, e o `sync` da raiz parou de reclamar. As citações em `api/docs/` continuam, e valem para o `vvpost` rodado em `api/`.\n\nRodei `vvpost validate --lint --strict` da raiz: os dois avisos `doc-code-pending` sumiram. Sobraram os avisos antigos de descrição e cenário, e 16 erros de \"schema não existe\" (`Pedido`, `Erro`, `NovoPedido` e outros). Esses erros aparecem porque, da raiz, ele não enxerga `api/schemas/`. Eles já estavam no `.claude/portao-base.txt`, então o portão não os conta como novos. Não rodei o portão inteiro, só os dois comandos que ele usa.\n\nOs testes continuam passando, e não mexi em mais nada. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

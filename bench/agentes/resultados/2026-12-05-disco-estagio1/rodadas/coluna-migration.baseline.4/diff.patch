@@ -1,0 +1,167 @@
+diff --git a/docs/dados.md b/docs/dados.md
+index f47b2fd..7b23d69 100644
+--- a/docs/dados.md
++++ b/docs/dados.md
+@@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
+ | `transportadora` | text | Quem cotou o frete |
+ | `criado_em` | timestamptz | Quando o pedido foi criado |
+ | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
++| `observacao` | varchar(500), opcional | Observação livre informada na criação do pedido |
+ 
+ ## itens_pedido
+ 
+@@ -32,3 +33,4 @@ aplicadas em ordem pelo número do arquivo.
+ | --- | --- |
+ | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
+ | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
++| `0003_adicionar_observacao_pedidos.sql` | Adiciona a coluna `observacao` em `pedidos` |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..cc2dbe2 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -4,7 +4,8 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
++Mande os itens e o `cep` de entrega (com ou sem hífen) e, se quiser, uma `observacao` (texto de até
++500 caracteres, devolvido no pedido; `null` quando não enviada). A API soma os itens, cota o frete e
+ devolve o pedido com o total.
+ 
+ ```http
+@@ -13,7 +14,8 @@ Content-Type: application/json
+ 
+ {
+   "itens": [{ "produtoId": "p-100", "quantidade": 2 }],
+-  "cep": "01310-100"
++  "cep": "01310-100",
++  "observacao": "Entregar na portaria"
+ }
+ ```
+ 
+@@ -23,6 +25,7 @@ Content-Type: application/json
+   "status": "aguardando_pagamento",
+   "itens": [{ "produtoId": "p-100", "quantidade": 2, "precoCentavos": 4990 }],
+   "cep": "01310100",
++  "observacao": "Entregar na portaria",
+   "subtotalCentavos": 9980,
+   "freteCentavos": 1990,
+   "totalCentavos": 11970,
+@@ -31,7 +34,7 @@ Content-Type: application/json
+ }
+ ```
+ 
+-Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
++Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `400 OBSERVACAO_LONGA` (mais de 500 caracteres), `400 OBSERVACAO_INVALIDA` (não é texto), `422 PRODUTO_INEXISTENTE` e
+ `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
+ 
+ ## Acompanhar e cancelar
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..7cc2443 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -69,6 +69,7 @@ paths:
+                 - produtoId: p-100
+                   quantidade: 2
+               cep: 01310-100
++              observacao: Entregar na portaria
+       responses:
+         '201':
+           description: Pedido criado
+@@ -84,6 +85,7 @@ paths:
+                     quantidade: 2
+                     precoCentavos: 4990
+                 cep: '01310100'
++                observacao: Entregar na portaria
+                 subtotalCentavos: 9980
+                 freteCentavos: 1990
+                 totalCentavos: 11970
+@@ -187,6 +189,10 @@ components:
+           type: string
+           pattern: '^\d{5}-?\d{3}$'
+           description: CEP de entrega, com ou sem hífen
++        observacao:
++          type: string
++          maxLength: 500
++          description: Observação opcional. Acima de 500 caracteres devolve 400 OBSERVACAO_LONGA
+     Pedido:
+       type: object
+       required: [id, status, itens, cep, subtotalCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]
+@@ -202,6 +208,7 @@ components:
+               quantidade: { type: integer }
+               precoCentavos: { type: integer }
+         cep: { type: string, description: CEP de entrega só com dígitos }
++        observacao: { type: [string, 'null'], maxLength: 500 }
+         subtotalCentavos: { type: integer }
+         freteCentavos: { type: integer }
+         totalCentavos: { type: integer }
+diff --git a/src/db/migrations/0003_adicionar_observacao_pedidos.sql b/src/db/migrations/0003_adicionar_observacao_pedidos.sql
+new file mode 100644
+index 0000000..d8534b2
+--- /dev/null
++++ b/src/db/migrations/0003_adicionar_observacao_pedidos.sql
+@@ -0,0 +1 @@
++ALTER TABLE pedidos ADD COLUMN observacao varchar(500);
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 5fa4990..404ee27 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -2,6 +2,7 @@ import { obterProduto } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+ const CEP = /^\d{5}-?\d{3}$/
++const OBSERVACAO_MAX = 500
+ 
+ export function criarPedidos({ frete, agora = () => new Date() }) {
+   const pedidos = new Map()
+@@ -15,6 +16,13 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       if (typeof entrada.cep !== 'string' || !CEP.test(entrada.cep)) {
+         throw new ErroApi(400, 'CEP_INVALIDO', 'CEP deve ter 8 dígitos')
+       }
++      const observacao = entrada.observacao ?? null
++      if (observacao !== null && typeof observacao !== 'string') {
++        throw new ErroApi(400, 'OBSERVACAO_INVALIDA', 'Observação deve ser um texto')
++      }
++      if (observacao !== null && observacao.length > OBSERVACAO_MAX) {
++        throw new ErroApi(400, 'OBSERVACAO_LONGA', `Observação deve ter no máximo ${OBSERVACAO_MAX} caracteres`)
++      }
+       let subtotal = 0
+       let peso = 0
+       const itens = entrada.itens.map((i) => {
+@@ -38,6 +46,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         status: 'aguardando_pagamento',
+         itens,
+         cep: cepDestino,
++        observacao,
+         subtotalCentavos: subtotal,
+         freteCentavos: cotacao.valorCentavos,
+         totalCentavos: subtotal + cotacao.valorCentavos,
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..f295de3 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -24,6 +24,24 @@ test('POST /pedidos recusa CEP inválido', async () => {
+   assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
+ })
+ 
++test('POST /pedidos guarda e devolve a observação', async () => {
++  const app = novoApp()
++  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'Portaria' })
++  assert.equal(r.status, 201)
++  assert.equal(r.body.observacao, 'Portaria')
++  const sem = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  assert.equal(sem.body.observacao, null)
++})
++
++test('POST /pedidos aceita observação de 500 e recusa 501 caracteres', async () => {
++  const app = novoApp()
++  const corpo = (n) => ({ itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'a'.repeat(n) })
++  assert.equal((await app.handle('POST', '/pedidos', corpo(500))).status, 201)
++  const r = await app.handle('POST', '/pedidos', corpo(501))
++  assert.equal(r.status, 400)
++  assert.equal(r.body.erro.codigo, 'OBSERVACAO_LONGA')
++})
++
+ test('POST /pedidos recusa pedido sem itens', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
+   assert.equal(r.status, 400)
