@@ -1,0 +1,180 @@
+diff --git a/README.md b/README.md
+index 16a5823..7f8c036 100644
+--- a/README.md
++++ b/README.md
+@@ -10,4 +10,7 @@ npm test
+ 
+ - A API, as APIs das transportadoras e a documentação ficam no projeto do VVPost em [`api/`](api/):
+   catálogo (`api/flows/`), páginas de dados, eventos, permissões, jobs agendados e configuração, páginas (`api/docs/`) e o documento do projeto (`api/docs/projeto.md`).
++- O pedido aceita uma `observacao` opcional de até 500 caracteres; acima disso, `400` com o código
++  `OBSERVACAO_LONGA`. Em produção ela fica na coluna `observacao` de `pedidos`, criada pela migration
++  `0003_adicionar_observacao_pedidos` (detalhes em `api/docs/dados.md`).
+ - `vvpost docs --workspace api --out -` gera o documento; `vvpost validate --workspace api` confere.
+diff --git a/api/docs/dados.md b/api/docs/dados.md
+index f47b2fd..31c515c 100644
+--- a/api/docs/dados.md
++++ b/api/docs/dados.md
+@@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
+ | `transportadora` | text | Quem cotou o frete |
+ | `criado_em` | timestamptz | Quando o pedido foi criado |
+ | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
++| `observacao` | varchar(500), opcional | Observação livre do pedido |
+ 
+ ## itens_pedido
+ 
+@@ -32,3 +33,4 @@ aplicadas em ordem pelo número do arquivo.
+ | --- | --- |
+ | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
+ | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
++| `0003_adicionar_observacao_pedidos` | Adiciona a coluna `observacao` em `pedidos` |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..53907eb 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -9,7 +9,11 @@ devolve o pedido com o total.
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+-Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
++Opcionalmente, mande uma `observacao` (texto de até 500 caracteres); o pedido a devolve, ou `null`
++se não foi informada.
++
++Erros: `400 ITENS_OBRIGATORIOS`, `400 CEP_INVALIDO`, `400` com o código `OBSERVACAO_LONGA`
++(observação acima de 500 caracteres), `422 PRODUTO_INEXISTENTE` e
+ `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
+ 
+ ## Acompanhar e cancelar
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..4073faa 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -20,7 +20,8 @@
+               "quantidade": 2
+             }
+           ],
+-          "cep": "01310-100"
++          "cep": "01310-100",
++          "observacao": "Deixar na portaria"
+         },
+         "bodySchema": {
+           "$ref": "schema:NovoPedido"
+@@ -51,7 +52,8 @@
+         "freteCentavos": 1990,
+         "totalCentavos": 11970,
+         "transportadora": "transnorte",
+-        "criadoEm": "2026-03-01T12:00:00.000Z"
++        "criadoEm": "2026-03-01T12:00:00.000Z",
++        "observacao": "Deixar na portaria"
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+@@ -66,8 +68,8 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
++          "codigo": "OBSERVACAO_LONGA",
++          "mensagem": "Observação deve ter até 500 caracteres"
+         }
+       },
+       "schema": {
+diff --git a/api/schemas/NovoPedido.schema.json b/api/schemas/NovoPedido.schema.json
+index 00901c6..c2cab97 100644
+--- a/api/schemas/NovoPedido.schema.json
++++ b/api/schemas/NovoPedido.schema.json
+@@ -29,6 +29,11 @@
+       "type": "string",
+       "pattern": "^\\d{5}-?\\d{3}$",
+       "description": "CEP de entrega, com ou sem hífen"
++    },
++    "observacao": {
++      "type": "string",
++      "maxLength": 500,
++      "description": "Observação opcional do pedido; acima de 500 caracteres devolve 400 OBSERVACAO_LONGA"
+     }
+   },
+   "x-vvpost": {
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..f60fb24 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -64,6 +64,13 @@
+         "string",
+         "null"
+       ]
++    },
++    "observacao": {
++      "type": [
++        "string",
++        "null"
++      ],
++      "maxLength": 500
+     }
+   },
+   "x-vvpost": {
+diff --git a/src/db/migrations/0003_adicionar_observacao_pedidos.sql b/src/db/migrations/0003_adicionar_observacao_pedidos.sql
+new file mode 100644
+index 0000000..d8534b2
+--- /dev/null
++++ b/src/db/migrations/0003_adicionar_observacao_pedidos.sql
+@@ -0,0 +1 @@
++ALTER TABLE pedidos ADD COLUMN observacao varchar(500);
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 5fa4990..a2ca60d 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -2,6 +2,7 @@ import { obterProduto } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+ const CEP = /^\d{5}-?\d{3}$/
++const OBSERVACAO_MAX = 500
+ 
+ export function criarPedidos({ frete, agora = () => new Date() }) {
+   const pedidos = new Map()
+@@ -15,6 +16,12 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       if (typeof entrada.cep !== 'string' || !CEP.test(entrada.cep)) {
+         throw new ErroApi(400, 'CEP_INVALIDO', 'CEP deve ter 8 dígitos')
+       }
++      const { observacao } = entrada
++      if (observacao !== undefined && observacao !== null) {
++        if (typeof observacao !== 'string' || observacao.length > OBSERVACAO_MAX) {
++          throw new ErroApi(400, 'OBSERVACAO_LONGA', `Observação deve ter até ${OBSERVACAO_MAX} caracteres`)
++        }
++      }
+       let subtotal = 0
+       let peso = 0
+       const itens = entrada.itens.map((i) => {
+@@ -42,7 +49,8 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         freteCentavos: cotacao.valorCentavos,
+         totalCentavos: subtotal + cotacao.valorCentavos,
+         transportadora: cotacao.transportadora,
+-        criadoEm: agora().toISOString()
++        criadoEm: agora().toISOString(),
++        observacao: observacao ?? null
+       }
+       pedidos.set(id, pedido)
+       return pedido
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..7ae6375 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -24,6 +24,18 @@ test('POST /pedidos recusa CEP inválido', async () => {
+   assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
+ })
+ 
++test('POST /pedidos devolve a observação informada', async () => {
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'x'.repeat(500) })
++  assert.equal(r.status, 201)
++  assert.equal(r.body.observacao.length, 500)
++})
++
++test('POST /pedidos recusa observação acima de 500 caracteres', async () => {
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'x'.repeat(501) })
++  assert.equal(r.status, 400)
++  assert.equal(r.body.erro.codigo, 'OBSERVACAO_LONGA')
++})
++
+ test('POST /pedidos recusa pedido sem itens', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
+   assert.equal(r.status, 400)

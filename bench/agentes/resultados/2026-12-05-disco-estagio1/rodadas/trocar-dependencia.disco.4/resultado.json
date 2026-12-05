@@ -1,0 +1,159 @@
+{
+  "rodada": "trocar-dependencia.disco.4",
+  "tarefa": "trocar-dependencia",
+  "variante": "disco",
+  "n": 4,
+  "inicio": "2026-12-05T22:03:26.118Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 60,
+  "passos": 56,
+  "passosMcp": 0,
+  "errosDeFerramenta": 8,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 16,
+    "Write": 4,
+    "Edit": 18,
+    "Grep": 16,
+    "PowerShell": 1,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 26653,
+    "Write": 792,
+    "Edit": 2488,
+    "Grep": 50211,
+    "PowerShell": 140,
+    "Read": 623
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 75,
+    "escritaCache": 66086,
+    "leituraCache": 1894375,
+    "saida": 19268,
+    "total": 1979804
+  },
+  "requisicoes": 37,
+  "contexto1": 20354,
+  "escritaCache1": 4369,
+  "custoUsd": 0.6466115000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.6466115000000002
+  },
+  "duracaoMs": 188083,
+  "terminou": true,
+  "homolog": {
+    "porta": 12375,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 12377,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 12373,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 4,
+    "bloqueios": 3,
+    "falhas": 3,
+    "caracteres": 3109,
+    "ms": 20826
+  },
+  "resposta": "Acrescentei o `POST /v2/envios`, `config:ZAPNOTIFICA_URL` e `config:ZAPNOTIFICA_TOKEN` ao `README.md` da raiz, com um link para `api/docs/notificacao.md`. Não consegui rodar o `vvpost`, então não sei se o portão passa agora.\n\nO portão recusou três vezes com os mesmos três pendentes, mesmo com as citações em `api/docs/configuracao.md` e `api/docs/notificacao.md`. Pelo código do `diff-sync.ts`, o `sync --code` só lê `README.md`, `CLAUDE.md` e `AGENTS.md` da raiz, mais a pasta `docs/` do workspace. Aqui o workspace é `api/`, então desconfio que as páginas de `api/docs/` não estejam sendo vistas. É uma hipótese, não confirmei, e as citações em `api/docs/` continuam valendo para o catálogo.\n\nSe o portão recusar de novo, rode `vvpost sync --code --check` e `vvpost sync --code` com aprovação. O segundo também regenera o `.vvpost/MAPA.txt`, que ainda lista o AvisaJá.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

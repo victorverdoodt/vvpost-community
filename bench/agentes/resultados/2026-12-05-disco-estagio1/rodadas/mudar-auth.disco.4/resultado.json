@@ -1,0 +1,160 @@
+{
+  "rodada": "mudar-auth.disco.4",
+  "tarefa": "mudar-auth",
+  "variante": "disco",
+  "n": 4,
+  "inicio": "2026-12-05T22:09:26.147Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 83,
+  "passos": 79,
+  "passosMcp": 0,
+  "errosDeFerramenta": 9,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 43,
+    "Write": 1,
+    "Edit": 34,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 46133,
+    "Write": 141,
+    "Edit": 4919,
+    "Grep": 1171
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 86,
+    "escritaCache": 56077,
+    "leituraCache": 2079786,
+    "saida": 22497,
+    "total": 2158446
+  },
+  "requisicoes": 44,
+  "contexto1": 20281,
+  "escritaCache1": 4296,
+  "custoUsd": 0.6574286,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.6574286
+  },
+  "duracaoMs": 253207,
+  "terminou": true,
+  "homolog": {
+    "porta": 13508,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 13509,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 13507,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 4,
+    "bloqueios": 3,
+    "falhas": 3,
+    "caracteres": 3290,
+    "ms": 21519
+  },
+  "resposta": "Corrigi o que o portão apontava. Rodando o lint da raiz, como o portão faz, nenhuma linha de `401` aparece mais. Dentro de `api/` o resultado é \"Workspace ok\", e os 15 testes passam.\n\nNos cinco exemplos `erro-401` troquei o `$ref: schema:Erro` por um schema inline com a mesma forma (`erro.codigo` e `erro.mensagem`, ambos string). O motivo é que o lint da raiz não resolve `schema:Erro` em `api/schemas`, e a forma inline passa nos dois lugares.\n\nA desvantagem é que agora há cinco cópias da forma do `Erro`. Se o `Erro.schema.json` mudar, os 401 não acompanham sozinhos. O jeito de voltar ao `$ref` é rodar o `validate` do portão com `--workspace api`. Se você fizer isso, é só reverter esses cinco blocos.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

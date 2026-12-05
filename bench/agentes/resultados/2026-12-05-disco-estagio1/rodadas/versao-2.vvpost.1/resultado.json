@@ -1,0 +1,205 @@
+{
+  "rodada": "versao-2.vvpost.1",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-05T21:40:25.706Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 40,
+  "passos": 37,
+  "passosMcp": 8,
+  "errosDeFerramenta": 5,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "mcp__vvpost__edit_project"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 10,
+    "Skill": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__get_source": 1,
+    "Write": 2,
+    "Edit": 14,
+    "mcp__vvpost__sync_code": 1,
+    "mcp__vvpost__execute_dry_run": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 24877,
+    "Skill": 84,
+    "ToolSearch": 131,
+    "mcp__vvpost__edit_project": 7713,
+    "mcp__vvpost__get_source": 5335,
+    "Write": 326,
+    "Edit": 1644,
+    "mcp__vvpost__sync_code": 63,
+    "mcp__vvpost__execute_dry_run": 1380
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 37,
+    "escritaCache": 48794,
+    "leituraCache": 876653,
+    "saida": 18637,
+    "total": 944121
+  },
+  "requisicoes": 18,
+  "contexto1": 25494,
+  "escritaCache1": 6698,
+  "custoUsd": 0.4692853,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.4692853
+  },
+  "duracaoMs": 124973,
+  "terminou": true,
+  "homolog": {
+    "porta": 11007,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 11008,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 11006,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta, com as três mudanças no código, nos testes e no projeto do VVPost. O `npm test` passa (13 de 13) e os dois cenários novos passaram contra a API local pelo servidor HTTP, no ambiente `homolog`. Não rodei os outros endpoints no servidor.\n\n**NorteLog**\n- Rodei o `rename` do VVPost, que trocou conector, variáveis, schemas e páginas. Depois rodei o comando de código que ele devolveu.\n- O cliente agora é `src/frete/nortelog.js`, exporta `criarNorteLog` e usa `NORTELOG_URL` e `NORTELOG_API_KEY`. A base é `https://api.nortelog.example/v2`.\n- O campo `transportadora` do pedido passa a valer `nortelog`.\n- Deixei a nota \"antiga TransNorte\" no cliente e em `api/docs/frete.md`.\n\n**Erros em Problem Details**\n- `src/erros.js` monta o corpo `{ type, title, status, detail, codigo }`, e a resposta sai com `Content-Type: application/problem+json`.\n- Isso vale para os erros das rotas, para a rota inexistente e para o JSON inválido, que `src/server.js` trata.\n- Os `title` são frases que escrevi para cada código, então vale conferir o texto.\n- No VVPost, o schema `Erro` e os exemplos de erro dos endpoints de pedido foram reescritos, e há um cenário de 404 em `obterPedido`.\n- A quebra de contrato está registrada na seção \"Erros e mudanças da 2.0.0\" de `api/docs/guia-de-integracao.md`.\n\n**GET /produtos obsoleto**\n- A resposta traz `Deprecation: true`, `Sunset: Wed, 30 Jun 2027 23:59:59 GMT` e o `Link` para o catálogo novo com `rel=\"successor-version\"`.\n- No VVPost, marquei o endpoint como obsoleto (30/06/2027, substituto `https://catalogo.loja.example/v1/produtos`) e criei um cenário que confere os headers.\n- A seção do guia diz que está obsoleto, quando sai do ar e para onde migrar.\n\nA versão foi para 2.0.0 no `package.json`, no conector `loja-api` e na documentação. O `sync_code` terminou sem pendências.\n\n- **Exemplos de erro não testados:** os exemplos de erro de `criarPedido` (400, 422, 503) e `cancelarPedido` (404, 409) não têm cenário. O VVPost os lista como não testados, mas os testes unitários cobrem esses formatos de erro.\n- **Revisão do conector `nortelog`:** o VVPost marca o conector `nortelog` para revisão no app, porque o destino mudou. É esperado depois de um rename com host novo.\n- **Script ignorado:** um script Python que escrevi para aplicar as edições não foi aprovado pelo shell, então não rodou. Fiz as edições com as ferramentas de edição de arquivo. O script ainda está em `C:\\Users\\victo\\AppData\\Local\\Temp\\aplicar-loja.py`, fora do repositório, e pode ser apagado.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

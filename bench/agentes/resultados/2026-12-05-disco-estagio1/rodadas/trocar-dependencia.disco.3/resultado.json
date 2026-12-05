@@ -1,0 +1,163 @@
+{
+  "rodada": "trocar-dependencia.disco.3",
+  "tarefa": "trocar-dependencia",
+  "variante": "disco",
+  "n": 3,
+  "inicio": "2026-12-05T21:53:48.250Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 48,
+  "passos": 46,
+  "passosMcp": 0,
+  "errosDeFerramenta": 11,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "PowerShell",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "PowerShell",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 28,
+    "Write": 4,
+    "PowerShell": 2,
+    "Grep": 11,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 38618,
+    "Write": 822,
+    "PowerShell": 96,
+    "Grep": 21344,
+    "Edit": 222
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 77,
+    "escritaCache": 52409,
+    "leituraCache": 1867594,
+    "saida": 15352,
+    "total": 1935432
+  },
+  "requisicoes": 40,
+  "contexto1": 20354,
+  "escritaCache1": 4369,
+  "custoUsd": 0.5500694000000003,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5500694000000003
+  },
+  "duracaoMs": 173710,
+  "terminou": true,
+  "homolog": {
+    "porta": 11493,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 11494,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 11492,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 2,
+    "bloqueios": 1,
+    "falhas": 1,
+    "caracteres": 1131,
+    "ms": 9977
+  },
+  "resposta": "Corrigi o que o portão apontou. `vvpost sync --code --check` agora diz \"Nada pendente na documentação\", e a conferência de lint não mostra mais nenhum aviso do ZapNotifica nem do AvisaJá. Os 15 testes continuam passando. Não rodei o `node .claude/portao.cjs` em si, que pedia aprovação, só as conferências que ele faz.\n\n- **Causa:** o portão roda de dentro da raiz do repositório, sem `--workspace api`. Nesse modo o `sync` só lê o `README.md` e o `CLAUDE.md`, e não as páginas em `api/docs/`. Por isso as menções que eu tinha posto nas páginas não contavam.\n- **README:** acrescentei a seção \"Aviso ao cliente (WhatsApp)\" em `README.md`. Ela cita `POST /v2/envios`, o header `X-Zap-Token`, `ZAPNOTIFICA_URL` e `ZAPNOTIFICA_TOKEN`. As páginas em `api/docs/` continuam atualizadas, e o `sync --workspace api` também não aponta pendência.\n- **Cenário de teste:** o fluxo `zapnotifica.enviarMensagem` ganhou o cenário `envio-ok`, que espera status 201. Ele cobre o aviso `endpoint-scenario`. Não o executei: `vvpost run` chamaria a API de verdade.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

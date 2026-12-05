@@ -1,0 +1,172 @@
+{
+  "rodada": "mudar-auth.disco.3",
+  "tarefa": "mudar-auth",
+  "variante": "disco",
+  "n": 3,
+  "inicio": "2026-12-05T22:00:23.427Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 76,
+  "passos": 74,
+  "passosMcp": 0,
+  "errosDeFerramenta": 16,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "PowerShell",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "PowerShell",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 40,
+    "Edit": 28,
+    "Write": 1,
+    "Read": 2,
+    "Grep": 1,
+    "PowerShell": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 85860,
+    "Edit": 3823,
+    "Write": 138,
+    "Read": 3966,
+    "Grep": 16,
+    "PowerShell": 70
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 89,
+    "escritaCache": 74588,
+    "leituraCache": 2693762,
+    "saida": 23595,
+    "total": 2792034
+  },
+  "requisicoes": 47,
+  "contexto1": 20278,
+  "escritaCache1": 4293,
+  "custoUsd": 0.8038561999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.8038561999999998
+  },
+  "duracaoMs": 267013,
+  "terminou": true,
+  "homolog": {
+    "porta": 11678,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 11679,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 11677,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 2,
+    "bloqueios": 1,
+    "falhas": 1,
+    "caracteres": 1490,
+    "ms": 10305
+  },
+  "resposta": "O portão deve passar agora. Rodei os dois comandos que ele roda, da raiz do repositório:\n\n- `vvpost sync --code --check --since 9781691` agora diz \"Nada pendente na documentação\".\n- `vvpost validate --lint` não aponta mais nada dos arquivos novos. O que sobrou já existia antes (schemas `Erro`, `Pedido` etc. \"não existem\" quando o lint roda da raiz, e avisos de endpoint sem descrição ou cenário). Não rodei o `portao.cjs` em si porque o comando foi bloqueado.\n\n**O que corrigi:**\n- **Pendência do sync:** o portão roda da raiz, onde o `sync` não enxerga as páginas de `api/docs/`. Por isso as citações no guia não valiam para ele. Adicionei no `README.md` uma frase sobre o Bearer, com `config:LOJA_API_TOKEN` e `error:NAO_AUTENTICADO`.\n- **Erro de schema:** nos cinco exemplos `401`, troquei `$ref: schema:Erro` pelo schema do erro escrito inline, para o lint da raiz não reclamar de schema inexistente. Os outros exemplos continuam com `$ref`, como antes.\n\nFicam as duas pendências do resumo anterior: `.vvpost/MAPA.txt` ainda mostra a auth antiga (é gerado, não consegui regenerar) e a versão da API continua em 1.3.0. Não commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

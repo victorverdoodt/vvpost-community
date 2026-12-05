@@ -1,0 +1,151 @@
+{
+  "rodada": "trocar-dependencia.disco.2",
+  "tarefa": "trocar-dependencia",
+  "variante": "disco",
+  "n": 2,
+  "inicio": "2026-12-05T21:45:09.322Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 59,
+  "passos": 57,
+  "passosMcp": 0,
+  "errosDeFerramenta": 5,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 30,
+    "Write": 4,
+    "Edit": 10,
+    "Grep": 12,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 44558,
+    "Write": 809,
+    "Edit": 1365,
+    "Grep": 36487,
+    "Read": 1254
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 81,
+    "escritaCache": 66498,
+    "leituraCache": 2244290,
+    "saida": 18127,
+    "total": 2328996
+  },
+  "requisicoes": 42,
+  "contexto1": 20354,
+  "escritaCache1": 4369,
+  "custoUsd": 0.671853,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.671853
+  },
+  "duracaoMs": 199475,
+  "terminou": true,
+  "homolog": {
+    "porta": 11185,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 11186,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 11184,
+    "recebidos": []
+  },
+  "portao": {
+    "execucoes": 2,
+    "bloqueios": 1,
+    "falhas": 1,
+    "caracteres": 1125,
+    "ms": 9967
+  },
+  "resposta": "Corrigi o que o portão apontou. Rodei `vvpost validate --lint` e `vvpost sync --code --check` da raiz e nenhum acusa mais o ZapNotifica. `npm test` passa, 15 de 15. Não rodei o `portao.cjs` em si.\n\n- **Pendências do `sync`:** o portão roda da raiz, e de lá o VVPost só lê o `README.md` e o `CLAUDE.md` como páginas. As páginas de `api/docs/` ficam de fora. Adicionei uma seção \"Avisos ao cliente\" no `README.md` que cita `config:ZAPNOTIFICA_URL`, `config:ZAPNOTIFICA_TOKEN` e `POST /v2/envios`. Em `api/docs/configuracao.md`, as duas variáveis também estão com a citação `config:`.\n- **Cenário de teste:** o endpoint `zapnotifica.enviarEnvio` agora tem o cenário `envio_ok`, que espera status 201 e `body.envioId`.\n- **Resto do AvisaJá/SMS:** achei menções que o grep anterior perdeu por causa do \"á\". Troquei por WhatsApp em `api/docs/eventos.md`, no comentário de `src/fila/pagamento-confirmado.js` e no nome do teste em `test/backend.test.js`.\n\nSobrou uma coisa que eu fiz sem querer: rodei `vvpost sync --code --done` antes de entender o problema, e isso criou o `.vvpost/docs-base`. Ele está sem rastreio no git e aponta para o commit atual, que é onde estava a base de qualquer jeito.\n\nEm `api/docs/arquitetura.md` deixei `call:POST /v2/envios`, um chute meu de sintaxe de citação. Não sei se o `validate` aceita esse prefixo. Como o `lint` não reclamou, vou deixar assim.\n\nOs 16 erros antigos de \"schema não existe\" e as menções ao AvisaJá no `.vvpost/MAPA.txt` e no `.claude/portao-base.txt` continuam, como antes. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
