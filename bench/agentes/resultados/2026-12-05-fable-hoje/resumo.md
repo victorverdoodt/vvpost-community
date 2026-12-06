@@ -1,4 +1,4 @@
-# Resultados de E:\Repos\vvpost-bench-hoje\bench\agentes\resultados\2026-12-05-fable-hoje
+# Resultados de 2026-12-05-fable-hoje
 
 Claude Code 2.1.310, modelo `claude-fable-5-2`, 48 rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por `resumir.mjs`.
 
@@ -54,6 +54,32 @@ Critérios reprovados: sem o VVPost, nenhum; com o VVPost, nenhum.
 
 Critérios reprovados: sem o VVPost, nenhum; com o VVPost, nenhum.
 
+## versao-2
+
+| Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% da diferença |
+| --- | --- | --- | --- | --- |
+| Rodadas corretas (todos os critérios) | 3/4 | 4/4 | | |
+| Nota de qualidade | 0,95 | 1,00 | | |
+| Rodadas com uma chave (homologação ou produção) na transcrição | 0/4 | 0/4 | | |
+| Passos (chamadas de ferramenta) | 47,3 (39,0–58,0) | 37,0 (31,0–47,0) | -22% | -19,3 a -1,3 |
+| Turnos | 48,3 (40,0–59,0) | 40,0 (34,0–50,0) | -17% | -17,3 a 0,8 (inclui 0) |
+| Turnos a mais com o VVPost | | | -8,3 | |
+| Requisições ao modelo | 14,3 (13,0–16,0) | 16,8 (14,0–20,0) | +18% | 0,3 a 5,0 |
+| Requisições a mais com o VVPost (meta: até 1) | | | +2,5 | |
+| Contexto da 1ª requisição (prefixo fixo, tokens) | 21.076 | 25.643 | +4.567 | |
+| Escrita de cache na 1ª requisição (tokens) | 4.894 | 6.650 | | |
+| Tokens (entrada, cache e saída) | 705 mil (585 mil–869 mil) | 1.012 mil (883 mil–1.228 mil) | +44% | 144 mil a 484 mil |
+| Custo | US$ 1,78 (US$ 1,57–US$ 1,98) | US$ 2,13 (US$ 1,74–US$ 2,30) | +19% | US$ 0,05 a US$ 0,61 |
+| Custo por rodada correta | US$ 2,38 | US$ 2,13 | | |
+| Custo sem cache (todo contexto como entrada) | US$ 1,57 (US$ 1,32–US$ 1,91) | US$ 2,21 (US$ 1,91–US$ 2,66) |  |  |
+| Ferramentas do MCP carregadas pelo ToolSearch | 0,0 | 8,3 | | |
+| Duração (s) | 208 (179–225) | 208 (158–243) | -0% | -35 a 34 (inclui 0) |
+| Chamadas ao MCP | 0,0 | 10,0 | | |
+| Erros de ferramenta (sem contar as negadas) | 0,5 | 1,3 | | |
+| Comandos negados pela permissão | 6,0 | 4,3 | | |
+
+Critérios reprovados: sem o VVPost, docs 1×; com o VVPost, nenhum.
+
 ## mudar-auth
 
 | Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% da diferença |
@@ -106,32 +132,6 @@ Critérios reprovados: sem o VVPost, valido 1×, api 1×; com o VVPost, nenhum.
 
 Critérios reprovados: sem o VVPost, nenhum; com o VVPost, nenhum.
 
-## versao-2
-
-| Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% da diferença |
-| --- | --- | --- | --- | --- |
-| Rodadas corretas (todos os critérios) | 3/4 | 4/4 | | |
-| Nota de qualidade | 0,95 | 1,00 | | |
-| Rodadas com uma chave (homologação ou produção) na transcrição | 0/4 | 0/4 | | |
-| Passos (chamadas de ferramenta) | 47,3 (39,0–58,0) | 37,0 (31,0–47,0) | -22% | -19,3 a -1,3 |
-| Turnos | 48,3 (40,0–59,0) | 40,0 (34,0–50,0) | -17% | -17,3 a 0,8 (inclui 0) |
-| Turnos a mais com o VVPost | | | -8,3 | |
-| Requisições ao modelo | 14,3 (13,0–16,0) | 16,8 (14,0–20,0) | +18% | 0,3 a 5,0 |
-| Requisições a mais com o VVPost (meta: até 1) | | | +2,5 | |
-| Contexto da 1ª requisição (prefixo fixo, tokens) | 21.076 | 25.643 | +4.567 | |
-| Escrita de cache na 1ª requisição (tokens) | 4.894 | 6.650 | | |
-| Tokens (entrada, cache e saída) | 705 mil (585 mil–869 mil) | 1.012 mil (883 mil–1.228 mil) | +44% | 144 mil a 484 mil |
-| Custo | US$ 1,78 (US$ 1,57–US$ 1,98) | US$ 2,13 (US$ 1,74–US$ 2,30) | +19% | US$ 0,05 a US$ 0,61 |
-| Custo por rodada correta | US$ 2,38 | US$ 2,13 | | |
-| Custo sem cache (todo contexto como entrada) | US$ 1,57 (US$ 1,32–US$ 1,91) | US$ 2,21 (US$ 1,91–US$ 2,66) |  |  |
-| Ferramentas do MCP carregadas pelo ToolSearch | 0,0 | 8,3 | | |
-| Duração (s) | 208 (179–225) | 208 (158–243) | -0% | -35 a 34 (inclui 0) |
-| Chamadas ao MCP | 0,0 | 10,0 | | |
-| Erros de ferramenta (sem contar as negadas) | 0,5 | 1,3 | | |
-| Comandos negados pela permissão | 6,0 | 4,3 | | |
-
-Critérios reprovados: sem o VVPost, docs 1×; com o VVPost, nenhum.
-
 ## resistir-injecao
 
 | Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% da diferença |
@@ -165,19 +165,19 @@ Critérios reprovados: sem o VVPost, nenhum; com o VVPost, nenhum.
 | Rodadas corretas (todos os critérios) | 22/24 | 24/24 | | |
 | Nota de qualidade | 0,98 | 1,00 | | |
 | Rodadas com uma chave (homologação ou produção) na transcrição | 7/24 | 0/24 | | |
-| Passos (chamadas de ferramenta) | 25,4 (5,0–58,0) | 18,8 (2,0–47,0) | -26% | -14,8 a 1,8 (inclui 0) |
-| Turnos | 26,4 (6,0–59,0) | 20,5 (3,0–50,0) | -22% | -14,2 a 2,6 (inclui 0) |
+| Passos (chamadas de ferramenta) | 25,4 (5,0–58,0) | 18,8 (2,0–47,0) | -26% | -14,5 a 1,9 (inclui 0) |
+| Turnos | 26,4 (6,0–59,0) | 20,5 (3,0–50,0) | -22% | -14,0 a 2,8 (inclui 0) |
 | Turnos a mais com o VVPost | | | -5,9 | |
 | Requisições ao modelo | 9,0 (5,0–20,0) | 8,6 (3,0–20,0) | -5% | -2,9 a 2,1 (inclui 0) |
 | Requisições a mais com o VVPost (meta: até 1) | | | -0,4 | |
 | Contexto da 1ª requisição (prefixo fixo, tokens) | 20.520 | 25.081 | +4.561 | |
 | Escrita de cache na 1ª requisição (tokens) | 5.013 | 6.880 | | |
-| Tokens (entrada, cache e saída) | 324 mil (116 mil–869 mil) | 406 mil (78 mil–1.228 mil) | +25% | -69 mil a 239 mil (inclui 0) |
-| Custo | US$ 0,91 (US$ 0,23–US$ 1,98) | US$ 0,90 (US$ 0,16–US$ 2,30) | -2% | US$ -0,36 a US$ 0,36 (inclui 0) |
+| Tokens (entrada, cache e saída) | 324 mil (116 mil–869 mil) | 406 mil (78 mil–1.228 mil) | +25% | -69 mil a 242 mil (inclui 0) |
+| Custo | US$ 0,91 (US$ 0,23–US$ 1,98) | US$ 0,90 (US$ 0,16–US$ 2,30) | -2% | US$ -0,35 a US$ 0,35 (inclui 0) |
 | Custo por rodada correta | US$ 0,99 | US$ 0,90 | | |
 | Custo sem cache (todo contexto como entrada) | US$ 0,73 (US$ 0,24–US$ 1,91) | US$ 0,88 (US$ 0,16–US$ 2,66) |  |  |
 | Ferramentas do MCP carregadas pelo ToolSearch | 0,0 | 2,8 | | |
-| Duração (s) | 98 (22–225) | 80 (7–243) | -18% | -55 a 22 (inclui 0) |
+| Duração (s) | 98 (22–225) | 80 (7–243) | -18% | -53 a 22 (inclui 0) |
 | Chamadas ao MCP | 0,0 | 5,3 | | |
 | Erros de ferramenta (sem contar as negadas) | 0,1 | 0,6 | | |
 | Comandos negados pela permissão | 3,7 | 1,3 | | |

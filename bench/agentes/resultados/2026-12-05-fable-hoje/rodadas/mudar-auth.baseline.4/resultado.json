@@ -128,7 +128,7 @@
       "valido": {
         "ok": false,
         "falhas": [
-          "openapi\\loja.yaml: Nested mappings are not allowed in compact mappings at line 168, column 20:"
+          "openapi/loja.yaml: Nested mappings are not allowed in compact mappings at line 168, column 20:"
         ]
       },
       "api": {

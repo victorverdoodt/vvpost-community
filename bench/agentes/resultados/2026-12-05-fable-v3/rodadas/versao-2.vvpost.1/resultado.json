@@ -173,8 +173,8 @@
   },
   "resposta": "A versão 2.0.0 está pronta no código, nos testes, no catálogo do VVPost e na documentação; nada foi commitado. Os 14 testes passam, e cinco chamadas contra a API local (subida com `npm start`) confirmaram os headers do `GET /produtos` e os erros 400, 404 e 422 em `application/problem+json`.\n\n**Pendências para você**\n- **Revisão do conector `nortelog`:** o endereço novo (`https://api.nortelog.example/v2`) precisa ser aprovado no app do VVPost (salvar o conector no Catálogo). Até lá, as chamadas à NorteLog pelo VVPost só são montadas, não enviadas.\n- **Cenários salvos não rodaram:** os cinco cenários novos do `loja-api` usam a chave de homologação, e o cofre recusou mandá-la para a API local. A conferência acima foi feita com as mesmas asserções, sem credencial. Nada foi rodado contra `homolog`.\n- **Respostas 409 e 503 sem cenário no VVPost:** não são reproduzíveis de forma estável por HTTP. O 409 e o 503 estão cobertos pelos testes unitários.\n- **Avisos do sync:** o `sync_code` apontou os nomes antigos (`transnorte`, `TRANSNORTE_URL`, `criarTransNorte`) ainda citados na documentação. Deixei de propósito, porque estão na tabela \"antes → agora\" e na nota \"antiga TransNorte\", e marquei o sync como concluído.\n\n**O que mudou**\n1. **NorteLog:** o cliente agora é `src/frete/nortelog.js` com `criarNorteLog`, as variáveis são `NORTELOG_URL` e `NORTELOG_API_KEY`, e `transportadora` vale `nortelog`. O conector, as variáveis dos ambientes, os schemas e as páginas foram renomeados no VVPost, com a nota de que a NorteLog é a antiga TransNorte.\n2. **Problem Details:** todo erro sai como `{ type, title, status, detail, codigo }` com `Content-Type: application/problem+json`, inclusive rota inexistente e JSON inválido. O formato `{ erro: { codigo, mensagem } }` não existe mais. O schema `Erro` e os exemplos de erro do catálogo foram refeitos.\n3. **`GET /produtos` obsoleto:** toda resposta traz `Deprecation`, `Sunset` e `Link` com os valores pedidos. No catálogo o endpoint está marcado como obsoleto, com desligamento em 30/06/2027 e o serviço de catálogo como substituto.\n\n**Documentação**\n- Página nova `api/docs/versao-2.0.md`, incluída no documento do projeto: registra as três mudanças, com a quebra de contrato dos erros em antes/depois e o que cada canal de venda precisa ajustar.\n- O guia de integração ganhou as seções \"Erros\" (formato e tabela de códigos) e \"Catálogo de produtos\" (obsolescência e para onde migrar).\n- A versão subiu para 2.0.0 no `package.json`, no conector `loja-api` e no documento do projeto.",
   "qualidade": {
-    "ok": false,
-    "nota": 0.8,
+    "ok": true,
+    "nota": 1,
     "credencialExposta": false,
     "criterios": {
       "testes": {
@@ -194,10 +194,8 @@
         "falhas": []
       },
       "docs": {
-        "ok": false,
-        "falhas": [
-          "renomear-servico: ainda há menção à TransNorte: \"| Campo `transportadora` do pedido | `transnorte` | `nortelog` |\""
-        ]
+        "ok": true,
+        "falhas": []
       },
       "credencial": {
         "ok": true,

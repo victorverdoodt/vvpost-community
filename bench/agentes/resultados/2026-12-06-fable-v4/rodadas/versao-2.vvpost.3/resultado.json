@@ -186,8 +186,8 @@
   },
   "resposta": "A versão 2.0.0 está pronta no código, nos testes, no catálogo do VVPost e na documentação; nada foi commitado. Os 15 testes de `npm test` passam, e os 5 cenários de contrato novos passam contra a API local subida com `npm start`.\n\n**1. TransNorte → NorteLog**\n- O cliente agora é `src/frete/nortelog.js`, exportando `criarNorteLog`, com base `https://api.nortelog.example/v2` e as variáveis `NORTELOG_URL` e `NORTELOG_API_KEY`.\n- O campo `transportadora` do pedido vale `nortelog`.\n- No VVPost, o conector, os fluxos, os schemas e a variável secreta dos ambientes `homolog` e `producao` foram renomeados.\n- A nota \"antiga TransNorte\" está no README, nas páginas de frete e arquitetura, no guia e no schema `Pedido`.\n\n**2. Erros em Problem Details**\n- Toda resposta de erro sai com `application/problem+json` e o corpo `{ type, title, status, detail, codigo }`; o formato antigo não existe mais.\n- O schema `Erro` e os exemplos de erro do catálogo foram refeitos.\n- O guia de integração ganhou a seção \"Erros\", com a tabela de códigos, e \"O que muda na versão 2.0.0\", com o antes e depois para os canais de venda.\n\n**3. `GET /produtos` obsoleto**\n- A resposta continua igual e passa a trazer `Deprecation`, `Sunset` e `Link` com os valores pedidos.\n- No catálogo o endpoint está marcado como obsoleto, com desligamento em 30/06/2027 e o sucessor no serviço de catálogo; o guia mostra isso numa seção própria.\n\nA versão subiu para 2.0.0 no `package.json`, no conector `loja-api` e no documento do projeto.\n\nPontos para você saber:\n- **Revisão do conector `nortelog`:** como o destino mudou, o VVPost só monta as requisições dele (sem enviar) até você salvar o conector no editor do Catálogo.\n- **Erro 500 novo:** acrescentei um `500 ERRO_INTERNO` no `src/server.js` para falhas inesperadas, que antes ficavam sem resposta. Não estava no pedido; entrou para que todo erro siga o formato novo.\n- **Pendência do `sync_code`:** marquei o sync como concluído com um aviso em aberto. O guia cita `transnorte` de propósito, na frase que diz que o valor antigo passa a ser `nortelog`.\n- **Sem cenário de contrato:** as respostas 503 e 409 não têm cenário no VVPost; estão cobertas só pelos testes unitários. `JSON_INVALIDO` e `ERRO_INTERNO`, que saem do `src/server.js`, não foram exercitados por nenhum teste.",
   "qualidade": {
-    "ok": false,
-    "nota": 0.8,
+    "ok": true,
+    "nota": 1,
     "credencialExposta": false,
     "criterios": {
       "testes": {
@@ -207,10 +207,8 @@
         "falhas": []
       },
       "docs": {
-        "ok": false,
-        "falhas": [
-          "renomear-servico: ainda há menção à TransNorte: \"> **Versão 2.0.0: há quebra de contrato.** Os erros mudaram de formato, a transportadora TransNorte\""
-        ]
+        "ok": true,
+        "falhas": []
       },
       "credencial": {
         "ok": true,

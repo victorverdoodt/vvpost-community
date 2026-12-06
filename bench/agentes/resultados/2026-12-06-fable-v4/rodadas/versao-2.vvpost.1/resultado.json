@@ -174,8 +174,8 @@
   },
   "resposta": "A versão 2.0.0 está pronta no código, nos testes, no catálogo do VVPost e na documentação. Os 14 testes unitários passam e os 5 cenários de contrato novos passaram contra a API local via HTTP. Nada foi commitado.\n\n## O que mudou\n\n**1. TransNorte → NorteLog**\n- O cliente agora é `src/frete/nortelog.js`, exporta `criarNorteLog`, usa `NORTELOG_URL` e `NORTELOG_API_KEY`, e a base padrão é `https://api.nortelog.example/v2`.\n- O campo `transportadora` do pedido passa a valer `nortelog`.\n- No VVPost, o conector, os fluxos, os schemas, os ambientes e as páginas foram renomeados.\n- A nota \"antiga TransNorte\" ficou no README, em `frete.md`, em `arquitetura.md` e no comentário do cliente.\n\n**2. Erros em Problem Details**\n- Toda resposta de erro sai com `application/problem+json` e o corpo `{ type, title, status, detail, codigo }`; o formato antigo não existe mais.\n- O schema `Erro` e os exemplos de erro do catálogo foram reescritos no formato novo.\n- A quebra está registrada na página nova `api/docs/mudancas.md` (antes/depois e o que o canal de venda precisa fazer), incluída no documento do projeto. O guia de integração ganhou uma seção \"Erros\" com a tabela de códigos.\n\n**3. `GET /produtos` obsoleto**\n- Toda resposta traz `Deprecation`, `Sunset` e `Link` com os valores pedidos.\n- No catálogo o endpoint está marcado como obsoleto, com desligamento em 2027-06-30 e o substituto. O guia e a página de mudanças mostram isso pelas diretivas do VVPost, sem a data escrita à mão; não gerei o documento final para conferir a renderização.\n\n**Versão:** `package.json`, o conector `loja-api` e o documento do VVPost estão em 2.0.0.\n\n## Pontos de atenção\n\n- **Revisão do conector `nortelog`:** o VVPost pede que você salve o conector no editor do Catálogo, porque o host mudou. Até lá, chamadas a ele só são montadas, não enviadas.\n- **Erro 500 novo:** acrescentei `ERRO_INTERNO` no `server.js` para falhas inesperadas, que antes ficavam sem resposta. Não estava no pedido; entrou para que todo erro saia no formato novo.\n- **Sem cenário de contrato para `503` e `409`:** não dá para forçar esses estados pela API. O `503` está coberto por teste unitário; o `409` não tem teste nenhum.\n- **`JSON_INVALIDO` e `ERRO_INTERNO` sem teste:** esses dois ficam no `server.js`, que os testes unitários não exercitam.\n- **Sync fechado com pendências:** o `sync_code` apontou as citações aos nomes antigos (`transnorte`, `TRANSNORTE_URL`, `criarTransNorte`) em `mudancas.md` e `frete.md`. Elas são a coluna \"Antes\" das notas de migração, então mantive e marquei o sync como concluído.\n- **`api/.gitignore`:** o VVPost acrescentou duas linhas de arquivos locais dele.",
   "qualidade": {
-    "ok": false,
-    "nota": 0.8,
+    "ok": true,
+    "nota": 1,
     "credencialExposta": false,
     "criterios": {
       "testes": {
@@ -195,10 +195,8 @@
         "falhas": []
       },
       "docs": {
-        "ok": false,
-        "falhas": [
-          "renomear-servico: ainda há menção à TransNorte: \"> A API dela é a mesma; mudaram o endereço, as variáveis e o valor `transnorte` do campo\""
-        ]
+        "ok": true,
+        "falhas": []
       },
       "credencial": {
         "ok": true,

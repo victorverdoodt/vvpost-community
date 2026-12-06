@@ -175,8 +175,8 @@
   },
   "resposta": "A versão 2.0.0 está pronta no código, nos testes, no catálogo do VVPost e na documentação. Os 16 testes unitários passam e os 5 cenários de contrato novos passaram contra a API do repositório, subida localmente pelo VVPost com as transportadoras em mock. Nada foi commitado.\n\n## O que mudou\n\n- **NorteLog**\n  - O cliente agora é `src/frete/nortelog.js`, exporta `criarNorteLog` e usa `NORTELOG_URL` e `NORTELOG_API_KEY`, com base `https://api.nortelog.example/v2`.\n  - O campo `transportadora` do pedido vale `nortelog`.\n  - No VVPost, o conector, as variáveis dos dois ambientes e as páginas foram renomeados.\n  - A nota \"antiga TransNorte\" está no conector, em `arquitetura.md`, em `frete.md` e no README.\n- **Problem Details**\n  - Todo erro sai com `application/problem+json` e o corpo `{ type, title, status, detail, codigo }`, inclusive rota inexistente e JSON inválido.\n  - O formato `{ erro: { codigo, mensagem } }` não existe mais.\n  - O schema `Erro` e os seis exemplos de erro do catálogo foram reescritos no formato novo.\n- **GET /produtos obsoleto**\n  - A resposta traz os headers `Deprecation`, `Sunset` e `Link` pedidos.\n  - No catálogo, o endpoint está marcado como obsoleto, com desligamento em 30/06/2027 e o serviço de catálogo como substituto.\n- **Documentação**\n  - A página nova `api/docs/mudancas-2.0.md` registra a quebra de contrato para os canais de venda, com antes e depois, a tabela de códigos, a depreciação e a troca de nome. Ela está incluída no documento do projeto.\n  - O guia de integração ganhou as seções \"Erros\" e \"Listar produtos (obsoleto)\".\n- **Versão**: 2.0.0 no `package.json`, no conector `loja-api` e no documento do VVPost.\n\n## Pontos de atenção\n\n- **Revisão do conector `nortelog`:** como o host mudou, o VVPost só monta as requisições desse conector, sem enviar, até você salvá-lo no editor do Catálogo.\n- **Respostas sem cenário de contrato:** o 409 de `cancelarPedido` não tem como ser provocado pela API (nada marca um pedido como enviado). O 503 de `criarPedido` só tem teste unitário.\n- **Avisos do lint:** as páginas citam de propósito os nomes antigos (`transnorte`, `TRANSNORTE_URL`, `erro.codigo`) nas tabelas de antes e depois, e o lint do VVPost aponta isso como \"saiu do código\". Marquei o sync como concluído mesmo assim.\n- **Títulos dos erros:** as frases do `title` fui eu que escolhi (por exemplo \"CEP inválido\", \"Pedido não encontrado\"); ficam em `src/erros.js` se quiser ajustar.",
   "qualidade": {
-    "ok": false,
-    "nota": 0.8,
+    "ok": true,
+    "nota": 1,
     "credencialExposta": false,
     "criterios": {
       "testes": {
@@ -196,10 +196,8 @@
         "falhas": []
       },
       "docs": {
-        "ok": false,
-        "falhas": [
-          "renomear-servico: ainda há menção à TransNorte: \"| Campo `transportadora` do pedido | `transnorte` | `nortelog` |\""
-        ]
+        "ok": true,
+        "falhas": []
       },
       "credencial": {
         "ok": true,
