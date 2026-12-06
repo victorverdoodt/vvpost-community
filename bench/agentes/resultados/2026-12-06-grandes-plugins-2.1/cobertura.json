@@ -1,0 +1,386 @@
+[
+  {
+    "id": "petclinic",
+    "arquitetura": "monolito",
+    "tamanho": "pequeno",
+    "linguagem": "Java/Spring",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-java@2.1.0"
+    ],
+    "commit": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+    "arquivosVersionados": 134,
+    "objetos": 104,
+    "porTipo": {
+      "config": 16,
+      "dependency": 37,
+      "path": 10,
+      "route": 17,
+      "route-access": 17,
+      "table": 7
+    },
+    "caracteresJson": 28334,
+    "caracteresOb": 14306,
+    "tokensJson": 7084,
+    "tokensOb": 3577,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 19,
+      "tabelas": 12
+    },
+    "segundos": 0
+  },
+  {
+    "id": "microblog",
+    "arquitetura": "monolito",
+    "tamanho": "pequeno",
+    "linguagem": "Python/Flask",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-python@2.1.0"
+    ],
+    "commit": "e250d7115b47010ff0e7051d5868485fff4e32fb",
+    "arquivosVersionados": 50,
+    "objetos": 156,
+    "porTipo": {
+      "config": 23,
+      "dependency": 53,
+      "migration": 5,
+      "path": 18,
+      "route": 27,
+      "route-access": 27,
+      "table": 3
+    },
+    "caracteresJson": 36355,
+    "caracteresOb": 14307,
+    "tokensJson": 9089,
+    "tokensOb": 3577,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 28,
+      "tabelas": 3
+    },
+    "segundos": 0
+  },
+  {
+    "id": "gitea",
+    "arquitetura": "monolito",
+    "tamanho": "médio",
+    "linguagem": "Go",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-go@2.1.0",
+      "vvpost-extractor-node@2.1.0",
+      "vvpost-extractor-python@2.1.0"
+    ],
+    "commit": "7f8a42969d3174508d466973693f14077922b6d0",
+    "arquivosVersionados": 6474,
+    "objetos": 4105,
+    "porTipo": {
+      "config": 51,
+      "database": 2,
+      "dependency": 278,
+      "migration": 42,
+      "path": 844,
+      "route": 1387,
+      "route-access": 1387,
+      "table": 114
+    },
+    "caracteresJson": 1145721,
+    "caracteresOb": 566170,
+    "tokensJson": 286430,
+    "tokensOb": 141543,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 1069,
+      "tabelas": 118
+    },
+    "segundos": 4
+  },
+  {
+    "id": "saleor",
+    "arquitetura": "monolito",
+    "tamanho": "médio",
+    "linguagem": "Python/Django + GraphQL",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-node@2.1.0",
+      "vvpost-extractor-python@2.1.0"
+    ],
+    "commit": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+    "arquivosVersionados": 4736,
+    "objetos": 2262,
+    "porTipo": {
+      "config": 168,
+      "database": 1,
+      "dependency": 129,
+      "job": 33,
+      "migration": 1418,
+      "operation": 449,
+      "path": 7,
+      "schedule": 6,
+      "table": 51
+    },
+    "caracteresJson": 552618,
+    "caracteresOb": 249074,
+    "tokensJson": 138155,
+    "tokensOb": 62269,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 416,
+      "tabelas": 58
+    },
+    "segundos": 2
+  },
+  {
+    "id": "discourse",
+    "arquitetura": "monolito",
+    "tamanho": "grande",
+    "linguagem": "Ruby/Rails",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-node@2.1.0",
+      "vvpost-extractor-ruby@2.1.0"
+    ],
+    "commit": "b69b9c02e63f78d44c1598919081d0e6406abf4f",
+    "arquivosVersionados": 28226,
+    "objetos": 8385,
+    "porTipo": {
+      "call": 26,
+      "config": 367,
+      "database": 3,
+      "dependency": 121,
+      "integration": 3,
+      "migration": 2595,
+      "path": 1076,
+      "route": 1641,
+      "route-access": 1641,
+      "table": 912
+    },
+    "caracteresJson": 2320972,
+    "caracteresOb": 1205273,
+    "tokensJson": 580243,
+    "tokensOb": 301318,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 959,
+      "tabelas": 250
+    },
+    "segundos": 7
+  },
+  {
+    "id": "realworld-nest",
+    "arquitetura": "monolito modular",
+    "tamanho": "pequeno",
+    "linguagem": "Node/NestJS",
+    "extratores": [
+      "vvpost-extractor-node@2.1.0"
+    ],
+    "commit": "c1c2cc4e448b279ff083272df1ac50d20c3304fa",
+    "arquivosVersionados": 119,
+    "objetos": 70,
+    "porTipo": {
+      "auth": 1,
+      "dependency": 22,
+      "path": 1,
+      "route": 21,
+      "route-access": 21,
+      "table": 4
+    },
+    "caracteresJson": 19733,
+    "caracteresOb": 8863,
+    "tokensJson": 4933,
+    "tokensOb": 2216,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 21,
+      "tabelas": 5
+    },
+    "segundos": 0
+  },
+  {
+    "id": "modular-ddd",
+    "arquitetura": "monolito modular",
+    "tamanho": "médio",
+    "linguagem": ".NET",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-dotnet@2.1.0"
+    ],
+    "commit": "91c8ef24b4cb6ef558c95d8267fa07d68c7059f8",
+    "arquivosVersionados": 1321,
+    "objetos": 275,
+    "porTipo": {
+      "config": 5,
+      "database": 1,
+      "dependency": 2,
+      "job": 5,
+      "message": 60,
+      "migration": 14,
+      "permission": 41,
+      "publish": 6,
+      "queue": 1,
+      "route": 51,
+      "route-access": 51,
+      "table": 38
+    },
+    "caracteresJson": 100287,
+    "caracteresOb": 59620,
+    "tokensJson": 25072,
+    "tokensOb": 14905,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 51,
+      "tabelas": 26
+    },
+    "segundos": 1
+  },
+  {
+    "id": "medusa",
+    "arquitetura": "monolito modular",
+    "tamanho": "grande",
+    "linguagem": "Node/TypeScript",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-node@2.1.0"
+    ],
+    "commit": "8f182e9af10a78ab1ed2ec9b3694ab51c981da9d",
+    "arquivosVersionados": 25599,
+    "objetos": 3822,
+    "porTipo": {
+      "auth": 1,
+      "call": 41,
+      "config": 164,
+      "database": 2,
+      "dependency": 318,
+      "error": 13,
+      "integration": 3,
+      "job": 3,
+      "migration": 232,
+      "path": 1786,
+      "route": 540,
+      "route-access": 540,
+      "table": 179
+    },
+    "caracteresJson": 1053340,
+    "caracteresOb": 540869,
+    "tokensJson": 263335,
+    "tokensOb": 135217,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 497,
+      "tabelas": 26
+    },
+    "segundos": 7
+  },
+  {
+    "id": "petclinic-micro",
+    "arquitetura": "microsserviços",
+    "tamanho": "pequeno",
+    "linguagem": "Java/Spring Cloud",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-iac@2.1.0",
+      "vvpost-extractor-java@2.1.0"
+    ],
+    "commit": "4a4bd151f1745913b64218bd1bf60c77b94e4c23",
+    "arquivosVersionados": 246,
+    "objetos": 94,
+    "porTipo": {
+      "dependency": 49,
+      "message": 1,
+      "path": 9,
+      "route": 14,
+      "route-access": 14,
+      "table": 7
+    },
+    "caracteresJson": 29001,
+    "caracteresOb": 15730,
+    "tokensJson": 7250,
+    "tokensOb": 3933,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 19,
+      "tabelas": 12
+    },
+    "segundos": 0
+  },
+  {
+    "id": "online-boutique",
+    "arquitetura": "microsserviços",
+    "tamanho": "médio",
+    "linguagem": "Go, C#, Node, Python, Java (gRPC)",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-dotnet@2.1.0",
+      "vvpost-extractor-go@2.1.0",
+      "vvpost-extractor-iac@2.1.0",
+      "vvpost-extractor-java@2.1.0",
+      "vvpost-extractor-node@2.1.0",
+      "vvpost-extractor-python@2.1.0"
+    ],
+    "commit": "c7cb6d5bfd6ea3aed768634ebbcb98cb7a523712",
+    "arquivosVersionados": 364,
+    "objetos": 310,
+    "porTipo": {
+      "call": 7,
+      "config": 38,
+      "database": 1,
+      "dependency": 204,
+      "infra": 5,
+      "path": 35,
+      "route": 18,
+      "route-access": 2
+    },
+    "caracteresJson": 79063,
+    "caracteresOb": 31090,
+    "tokensJson": 19766,
+    "tokensOb": 7773,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 79,
+      "tabelas": 0
+    },
+    "segundos": 1
+  },
+  {
+    "id": "eshop",
+    "arquitetura": "microsserviços",
+    "tamanho": "grande",
+    "linguagem": ".NET (RabbitMQ, gRPC)",
+    "extratores": [
+      "vvpost-extractor-contratos@2.1.0",
+      "vvpost-extractor-dotnet@2.1.0",
+      "vvpost-extractor-node@2.1.0"
+    ],
+    "commit": "f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd",
+    "arquivosVersionados": 1111,
+    "objetos": 290,
+    "porTipo": {
+      "auth": 4,
+      "call": 1,
+      "config": 51,
+      "database": 1,
+      "dependency": 65,
+      "integration": 3,
+      "job": 3,
+      "message": 20,
+      "migration": 11,
+      "path": 40,
+      "queue": 13,
+      "route": 32,
+      "route-access": 29,
+      "table": 17
+    },
+    "caracteresJson": 80305,
+    "caracteresOb": 39291,
+    "tokensJson": 20076,
+    "tokensOb": 9823,
+    "idaEVolta": true,
+    "referencia": {
+      "rotas": 44,
+      "tabelas": 93
+    },
+    "segundos": 1
+  }
+]
