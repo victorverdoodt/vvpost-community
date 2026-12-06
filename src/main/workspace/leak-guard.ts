@@ -1,6 +1,7 @@
 import { validateConnector, validateFlow } from '@vvpost/schemas'
 import { literalSecrets } from '@vvpost/core/connectors/edit'
 import { literalFlowSecrets } from '@vvpost/core/flows/workspace'
+import { parseProjectFile, projectFileKind } from '@vvpost/core/open-backend/files'
 import { readSecretsStore, type SecretsStore } from './vault'
 import { t } from '../i18n'
 
@@ -11,8 +12,6 @@ import { t } from '../i18n'
 export const MIN_KNOWN_SECRET_LENGTH = 6
 /** Arquivo maior que isto não é conferido (não é configuração, é dado). */
 const MAX_SCAN_BYTES = 5 * 1024 * 1024
-const CONNECTOR_SUFFIX = '.connector.vvpost.json'
-const FLOW_SUFFIX = '.flow.vvpost.json'
 
 const connectorFields = (doc: unknown) => {
   const r = validateConnector(doc)
@@ -73,14 +72,15 @@ export async function findSecretLeaks(
       if (k.forms.some((f) => content.includes(f))) leaks.push({ file: path, reason: k.label })
     }
     if (PRIVATE_KEY.test(content)) leaks.push({ file: path, reason: t('uma chave privada PEM') })
-    if (path.endsWith(CONNECTOR_SUFFIX) || path.endsWith(FLOW_SUFFIX)) {
+    const kind = projectFileKind(path)?.kind
+    if (kind === 'connector' || kind === 'flow') {
       let doc: unknown
       try {
-        doc = JSON.parse(content)
+        doc = parseProjectFile(path, content)
       } catch {
         continue
       }
-      const fields = path.endsWith(FLOW_SUFFIX) ? flowFields(doc) : connectorFields(doc)
+      const fields = kind === 'flow' ? flowFields(doc) : connectorFields(doc)
       for (const field of fields) leaks.push({ file: path, reason: t('credencial literal em {field}', { field }) })
     }
   }

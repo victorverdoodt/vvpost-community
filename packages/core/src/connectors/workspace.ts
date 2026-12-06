@@ -25,9 +25,12 @@ import { scenarioRefIssues } from './scenario-refs'
 import { sharedConnectorsProvider, type SharedConnector } from './shared'
 import { resolveConnectorSchemas, SCHEMA_NAME, SCHEMA_SUFFIX, SCHEMAS_DIR, schemaFile, type SharedSchema } from './shared-schemas'
 import { t } from '../i18n'
+import { isObkFile, parseProjectFile, PROJECT_FILE_KINDS, twinFile, type ProjectFileKind } from '../open-backend/files'
 
-const CONNECTOR_SUFFIX = '.connector.vvpost.json'
-const ENV_SUFFIX = '.env.json'
+const kindOf = (kind: string): ProjectFileKind => PROJECT_FILE_KINDS.find((k) => k.kind === kind)!
+const CONNECTOR_KIND = kindOf('connector')
+const ENV_KIND = kindOf('environment')
+const SCHEMA_KIND = kindOf('schema')
 /** Pastas que nunca têm conectores e podem ser enormes. */
 const SKIP_DIRS = new Set(['node_modules', 'out', 'dist', 'build'])
 const MAX_DEPTH = 6
@@ -203,7 +206,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     }
   }
 
-  for (const path of await findFiles(dir, CONNECTOR_SUFFIX)) {
+  for (const path of await findProjectFiles(dir, CONNECTOR_KIND, ws.issues)) {
     const doc = await readJson(path, ws, rel(path))
     if (doc === undefined) continue
     const result = validateConnector(doc)
@@ -249,8 +252,8 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
   resolveSchemas(ws)
 
   const envDir = join(dir, 'environments')
-  for (const name of (await listDir(envDir)).filter((n) => n.endsWith(ENV_SUFFIX)).sort()) {
-    const path = join(envDir, name)
+  const envNames = (await listDir(envDir)).filter((n) => n.endsWith(ENV_KIND.json) || n.endsWith(ENV_KIND.obk)).sort()
+  for (const path of dropShadowed(envNames.map((n) => join(envDir, n)), dir, ws.issues)) {
     const doc = await readJson(path, ws, rel(path))
     if (doc === undefined) continue
     const result = validateEnvironment(doc)
@@ -337,9 +340,10 @@ async function loadQueryFiles(dir: string, ws: LoadedWorkspace, rel: (path: stri
 async function loadSchemas(dir: string, ws: LoadedWorkspace, rel: (path: string) => string): Promise<SharedSchema[]> {
   const out: SharedSchema[] = []
   const folder = join(dir, SCHEMAS_DIR)
-  for (const name of (await listDir(folder)).filter((n) => n.endsWith(SCHEMA_SUFFIX)).sort()) {
-    const path = join(folder, name)
-    const schemaName = name.slice(0, -SCHEMA_SUFFIX.length)
+  const names = (await listDir(folder)).filter((n) => n.endsWith(SCHEMA_KIND.json) || n.endsWith(SCHEMA_KIND.obk)).sort()
+  for (const path of dropShadowed(names.map((n) => join(folder, n)), dir, ws.issues)) {
+    const name = path.slice(folder.length + 1)
+    const schemaName = name.slice(0, -(name.endsWith(SCHEMA_KIND.obk) ? SCHEMA_KIND.obk : SCHEMA_SUFFIX).length)
     if (!SCHEMA_NAME.test(schemaName)) {
       ws.issues.push({ file: rel(path), message: t('nome de schema inválido: "{schemaName}" (letras, números, _, . e -, começando por letra ou _)', { schemaName }) })
       continue
@@ -350,7 +354,7 @@ async function loadSchemas(dir: string, ws: LoadedWorkspace, rel: (path: string)
       ws.issues.push({ file: rel(path), message: t('o schema precisa ser um objeto JSON Schema') })
       continue
     }
-    out.push({ name: schemaName, file: schemaFile(schemaName), schema: doc })
+    out.push({ name: schemaName, file: name.endsWith(SCHEMA_KIND.obk) ? `${SCHEMAS_DIR}/${name}` : schemaFile(schemaName), schema: doc })
   }
   return out
 }
@@ -437,7 +441,8 @@ export function variableEnvironments(ws: Pick<LoadedWorkspace, 'environments'>):
   return out
 }
 
-export async function findFiles(dir: string, suffix: string, depth = 0): Promise<string[]> {
+export async function findFiles(dir: string, suffix: string | readonly string[], depth = 0): Promise<string[]> {
+  const suffixes = typeof suffix === 'string' ? [suffix] : suffix
   if (depth > MAX_DEPTH) return []
   let entries
   try {
@@ -453,11 +458,30 @@ export async function findFiles(dir: string, suffix: string, depth = 0): Promise
       if (!e.name.startsWith('.') && !SKIP_DIRS.has(e.name) && !(await isFile(join(dir, e.name, PROJECT_FILE)))) {
         found.push(...(await findFiles(join(dir, e.name), suffix, depth + 1)))
       }
-    } else if (e.isFile() && e.name.endsWith(suffix)) {
+    } else if (e.isFile() && suffixes.some((x) => e.name.endsWith(x))) {
       found.push(join(dir, e.name))
     }
   }
   return found
+}
+
+/**
+ * Os arquivos de um tipo do projeto nos dois formatos (open-backend/files.ts). O JSON com par `.obk` fica de fora e
+ * vira aviso em `issues`: vale o `.obk`.
+ */
+export async function findProjectFiles(dir: string, kind: ProjectFileKind, issues?: WorkspaceIssue[]): Promise<string[]> {
+  return dropShadowed(await findFiles(dir, [kind.json, kind.obk]), dir, issues)
+}
+
+/** Tira da lista o JSON que tem par `.obk` na mesma pasta. */
+export function dropShadowed(paths: string[], dir: string, issues?: WorkspaceIssue[]): string[] {
+  const all = new Set(paths)
+  return paths.filter((path) => {
+    const twin = isObkFile(path) ? undefined : twinFile(path)
+    if (!twin || !all.has(twin)) return true
+    issues?.push({ file: relative(dir, path).split(sep).join('/'), message: t('ignorado: vale o {obk}', { obk: twin.split(/[\\/]/).pop()! }) })
+    return false
+  })
 }
 
 async function listDir(dir: string): Promise<string[]> {
@@ -484,9 +508,9 @@ async function readJson(
     return undefined
   }
   try {
-    return JSON.parse(text)
+    return parseProjectFile(path, text)
   } catch (err) {
-    ws.issues.push({ file, message: t('JSON inválido ({message})', { message: (err as Error).message }) })
+    ws.issues.push({ file, message: isObkFile(path) ? (err as Error).message : t('JSON inválido ({message})', { message: (err as Error).message }) })
     return undefined
   }
 }

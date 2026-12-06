@@ -4,28 +4,30 @@ import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path'
 import { SchemaId, validateFlow, type Connector, type Flow } from '@vvpost/schemas'
 import type { FlowCatalog } from '../types'
 import { recordWrite } from '../write-ledger'
-import { findFiles } from '../connectors/workspace'
+import { findProjectFiles } from '../connectors/workspace'
+import { isObkFile, parseProjectFile, PROJECT_FILE_KINDS, projectFileText } from '../open-backend/files'
 import { isSensitiveName } from '../secrets'
 import { literalSecrets } from '../connectors/literal-secrets'
 import { t } from '../i18n'
 
 export const FLOW_SUFFIX = '.flow.vvpost.json'
+const FLOW_OBK = '.flow.obk'
 const FLOWS_DIR = 'flows'
 
 /** Todo *.flow.vvpost.json do workspace (mesma busca dos conectores). Arquivo inválido vira issue. */
 export async function loadFlows(dir: string): Promise<FlowCatalog> {
   const catalog: FlowCatalog = { dir, flows: [], issues: [] }
   const seen = new Map<string, string>()
-  for (const path of await findFiles(dir, FLOW_SUFFIX)) {
+  for (const path of await findProjectFiles(dir, PROJECT_FILE_KINDS.find((k) => k.kind === 'flow')!, catalog.issues)) {
     const file = relative(dir, path).split(sep).join('/')
     let doc: unknown
     try {
       // Leitura síncrona de propósito: com uma requisição por arquivo, um projeto tem centenas
       // de fluxos, e o readFile assíncrono (um salto pelo pool de threads por arquivo) leva ~10x
       // mais que ler todos de uma vez. Mil arquivos pequenos são poucos ms de bloqueio.
-      doc = JSON.parse(readFileSync(path, 'utf8'))
+      doc = parseProjectFile(path, readFileSync(path, 'utf8'))
     } catch (err) {
-      catalog.issues.push({ file, message: err instanceof SyntaxError ? t('JSON inválido ({message})', { message: err.message }) : (err as Error).message })
+      catalog.issues.push({ file, message: err instanceof SyntaxError && !isObkFile(path) ? t('JSON inválido ({message})', { message: err.message }) : (err as Error).message })
       continue
     }
     const result = validateFlow(doc)
@@ -56,7 +58,7 @@ export async function saveFlow(dir: string, flow: Flow, file?: string): Promise<
   }
   const target = file ?? `${FLOWS_DIR}/${flow.id}${FLOW_SUFFIX}`
   const clean = normalize(target)
-  if (isAbsolute(target) || clean.startsWith('..') || !clean.endsWith(FLOW_SUFFIX)) {
+  if (isAbsolute(target) || clean.startsWith('..') || !(clean.endsWith(FLOW_SUFFIX) || clean.endsWith(FLOW_OBK))) {
     throw new Error(t('caminho de fluxo inválido: {target}', { target }))
   }
   const rel = clean.split(sep).join('/')
@@ -70,7 +72,8 @@ export async function saveFlow(dir: string, flow: Flow, file?: string): Promise<
   // "$schema" primeiro, como nos outros arquivos do workspace (autocomplete nos editores).
   const { $schema: _, ...rest } = result.value
   await mkdir(dirname(path), { recursive: true })
-  const text = `${JSON.stringify({ $schema: SchemaId.Flow, ...rest }, null, 2)}\n`
+  // No .obk o $schema não vai: o tipo do arquivo já diz o que ele é.
+  const text = isObkFile(clean) ? projectFileText(clean, rest) : `${JSON.stringify({ $schema: SchemaId.Flow, ...rest }, null, 2)}\n`
   recordWrite(path, text)
   await writeFile(path, text)
   return { file: rel }
