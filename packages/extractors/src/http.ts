@@ -1,5 +1,6 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { normalizePath, type CodeRoute, type HttpMethod } from '../../core/src/docs/code-http'
+import { frameworkRoutes } from './http-frameworks'
 
 /**
  * As rotas HTTP que o código declara e as chamadas HTTP que ele faz para fora, lidas do texto, sem rodar nada: os fatos
@@ -13,20 +14,19 @@ import { normalizePath, type CodeRoute, type HttpMethod } from '../../core/src/d
  * `got`, `HttpClient` (`GetAsync`, `PostAsJsonAsync`), `requests`, `http.Get`.
  */
 
-const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php)$/i
+const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php|proto)$/i
 const METHODS = 'get|post|put|patch|delete|head|options'
 
 const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path: (m: RegExpExecArray) => string; skip?: (m: RegExpExecArray) => boolean }[] = [
   // Express, Fastify, Koa, Hono, Gin e afins: app.get('/x', ...), router.post(`/x`), fastify.delete("/x"), r.GET("/x", h).
   // `api.GET('/x')` em maiúsculas é o cliente do openapi-fetch chamando a API, não uma rota: vai para CALL_PATTERNS.
-  { re: new RegExp(`\\b(app|router|server|api|fastify|routes?|r|hono|v\\d)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\3`, 'gi'), method: (m) => m[2]!, path: (m) => m[4]!, skip: (m) => m[1] === 'api' && m[2] === m[2]!.toUpperCase() },
+  { re: new RegExp(`\\b(app|router|server|api|fastify|routes?|r|hono|v\\d|m|e|g|group|mux)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\3`, 'gi'), method: (m) => m[2]!, path: (m) => m[4]!, skip: (m) => m[1] === 'api' && m[2] === m[2]!.toUpperCase() },
   // Tabela de rotas: ['GET', '/x'] ou ['GET', /^\/x$/]
   { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:[^/\n]|\\\/)*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
   // ASP.NET Minimal API: MapGet("/x"), MapPost("x")
   { re: /\bMap(Get|Post|Put|Patch|Delete)\s*\(\s*@?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
   // ASP.NET MVC ([HttpGet("x")] com o [Route] do controller): mvcRoutes, que precisa da classe.
-  // Spring: @GetMapping("/x"), @PostMapping(value = "/x")
-  { re: /@(Get|Post|Put|Patch|Delete)Mapping\s*\(\s*(?:(?:value|path)\s*=\s*)?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
+  // Spring (@GetMapping com o @RequestMapping da classe), NestJS, Rails, Next/Medusa, gRPC e grupos: http-frameworks.ts.
   // FastAPI, Flask (2+), Starlette: @app.get("/x"), @router.post("/x")
   { re: new RegExp(`@\\w+\\.(${METHODS})\\(\\s*(['"])(/[^'"]*)\\2`, 'g'), method: (m) => m[1]!, path: (m) => m[3]! },
   // Flask: @app.route("/x", methods=["POST"]) (sem methods, GET)
@@ -68,16 +68,28 @@ function callPath(url: string): string | null {
   return rest.length > 1 ? rest : null
 }
 
+/** A rota lida do código; `prefixed` quando o caminho já tem o prefixo do grupo ou da classe (http-frameworks.ts). */
+export interface HttpRoute extends CodeRoute {
+  prefixed?: boolean
+}
+
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
 /** As rotas e as chamadas HTTP de um arquivo de código já lido (o sync pelo diff compara o antes e o depois). */
-export function httpInText(file: string, text: string): { routes: CodeRoute[]; calls: CodeRoute[] } {
-  const routes: CodeRoute[] = []
+export function httpInText(file: string, text: string): { routes: HttpRoute[]; calls: CodeRoute[] } {
+  const routes: HttpRoute[] = []
   const calls: CodeRoute[] = []
   if (/\.cs$/i.test(file)) routes.push(...mvcRoutes(file, text))
+  // A rota que o framework prefixou (grupo, classe) vale mais que a mesma linha lida sem o prefixo.
+  const prefixed = new Set<number>()
+  for (const r of frameworkRoutes(file, text)) {
+    routes.push({ method: r.method as HttpMethod, path: normalizePath(r.path), file, line: r.line, prefixed: true })
+    prefixed.add(r.line)
+  }
   for (const p of ROUTE_PATTERNS) {
     for (const m of text.matchAll(p.re)) {
       if (p.skip?.(m as RegExpExecArray)) continue
+      if (prefixed.has(lineAt(text, m.index ?? 0))) continue
       const raw = p.path(m as RegExpExecArray)
       routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
     }

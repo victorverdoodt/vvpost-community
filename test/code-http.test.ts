@@ -59,6 +59,44 @@ describe('rotas e chamadas HTTP do código', () => {
     expect(calls(h)).toEqual(['GET /rastreio/{}', 'POST /cobrancas', 'POST /cotacoes'])
   })
 
+  it('frameworks com prefixo em outra linha: NestJS, Spring, Rails, rota por arquivo, gRPC e grupos (Go, MapGroup)', async () => {
+    const dir = repo({
+      'src/articles.controller.ts': "@Controller('articles')\nexport class ArticlesController {\n  @Get()\n  list() {}\n  @Post(':slug/comments')\n  comment() {}\n}\n",
+      'src/main/java/OwnerController.java': '@RestController\n@RequestMapping("/owners")\nclass OwnerController {\n  @GetMapping\n  List<Owner> all() {}\n  @PostMapping("/{ownerId}/pets")\n  Pet add() {}\n}\n',
+      'config/routes.rb': "Rails.application.routes.draw do\n  get '/about', to: 'pages#about'\n  resources :posts, only: [:index, :show] do\n    resources :comments, only: [:create]\n  end\n  namespace :admin do\n    post 'reindex', to: 'search#reindex'\n  end\nend\n",
+      'packages/medusa/src/api/admin/products/[id]/route.ts': 'export const GET = async () => {}\nexport async function DELETE() {}\n',
+      'web/app/(loja)/api/carrinho/route.ts': 'export async function POST() {}\n',
+      'protos/demo.proto': 'syntax = "proto3";\npackage hipstershop;\nservice CartService {\n  rpc AddItem(AddItemRequest) returns (Empty) {}\n  rpc GetCart(GetCartRequest) returns (Cart) {}\n}\nmessage Empty {}\n',
+      'routers/web.go':
+        'm.Get("/explore/repos", explore.Repos)\nm.Post("/user/login", auth.SignInPost)\nm.Group("/repos/{owner}", func() {\n\tm.Get("/issues", h)\n\tm.Group("/settings", func() {\n\t\tm.Combo("/hooks").Get(h).Post(bind(f{}), h)\n\t}, reqAdmin)\n})\nm.Get("/fim", h)\n',
+      'Catalog/Api.cs': 'var api = app.MapGroup("api/catalog");\nvar v2 = api.MapGroup("v2");\napi.MapGet("/items/{id:int}", h);\nv2.MapDelete("/items/{id}", h);\n'
+    })
+    expect(routes(await readCodeHttp(dir))).toEqual([
+      'DELETE /admin/products/{}',
+      'DELETE /api/catalog/v2/items/{}',
+      'GET /about',
+      'GET /admin/products/{}',
+      'GET /api/catalog/items/{}',
+      'GET /articles',
+      'GET /explore/repos',
+      'GET /fim',
+      'GET /owners',
+      'GET /posts',
+      'GET /posts/{}',
+      'GET /repos/{}/issues',
+      'GET /repos/{}/settings/hooks',
+      'POST /admin/reindex',
+      'POST /api/carrinho',
+      'POST /articles/{}/comments',
+      'POST /hipstershop.cartservice/additem',
+      'POST /hipstershop.cartservice/getcart',
+      'POST /owners/{}/pets',
+      'POST /posts/{}/comments',
+      'POST /repos/{}/settings/hooks',
+      'POST /user/login'
+    ])
+  })
+
   it('openapi-fetch (api.GET em maiúsculas) é chamada, não rota; Gin (r.GET) continua rota', async () => {
     const dir = repo({
       'src/tela.tsx': "await ok(api.DELETE('/contas/certificado'))\nconst r = api.GET('/pacientes/{pacienteId}', { params })\nawait meuClient.POST('/anexos')\n",

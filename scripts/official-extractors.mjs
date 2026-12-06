@@ -10,7 +10,7 @@ const WHAT = 'rotas e chamadas HTTP, tabelas e migrations, configuração, filas
 const code = (ecosystem, name, title, frameworks, files, detect) => ({
   id: `vvpost-extractor-${ecosystem}`,
   name: `Extrator ${name}`,
-  version: '2.0.0',
+  version: '2.1.0',
   title: `${name}: o backend lido do código`,
   description: `Lê o código ${title} para a documentação do backend: ${WHAT}${frameworks ? ` (${frameworks})` : ''}.`.slice(0, 300),
   extractor: ecosystem,
@@ -30,7 +30,7 @@ export const OFFICIAL_EXTRACTOR_PACKAGES = [
   {
     id: 'vvpost-extractor-iac',
     name: 'Extrator IaC',
-    version: '2.0.0',
+    version: '2.1.0',
     title: 'IaC: recursos e agendamento',
     description: 'Lê a infraestrutura como código para a documentação do backend: os recursos do Terraform e do CloudFormation/SAM (para o C4) e as agendas do EventBridge, Cloud Scheduler e CronJob do Kubernetes, com a expressão, o fuso e o alvo.',
     extractor: 'iac',
@@ -41,12 +41,12 @@ export const OFFICIAL_EXTRACTOR_PACKAGES = [
   {
     id: 'vvpost-extractor-contratos',
     name: 'Extrator de contratos',
-    version: '2.0.0',
-    title: 'Contratos: SQL, Prisma e .env.example',
-    description: 'Lê o que não é de uma linguagem para a documentação do backend: as tabelas e migrations em SQL, o schema do Prisma e as variáveis do .env.example.',
+    version: '2.1.0',
+    title: 'Contratos: SQL, Prisma, gRPC, GraphQL e .env.example',
+    description: 'Lê o que não é de uma linguagem para a documentação do backend: as tabelas e migrations em SQL, o schema do Prisma, os serviços gRPC do .proto, as operações do schema GraphQL e as variáveis do .env.example.',
     extractor: 'contratos',
-    kinds: ['table', 'migration', 'config', 'database'],
-    files: ['**/*.{sql,prisma}', '**/.env.example'],
-    detect: ['*.sql', '*.prisma', '.env.example']
+    kinds: ['table', 'migration', 'config', 'database', 'route', 'operation'],
+    files: ['**/*.{sql,prisma,proto,graphql,graphqls,gql}', '**/.env.example'],
+    detect: ['*.sql', '*.prisma', '*.proto', '*.graphql', '*.graphqls', '.env.example']
   }
 ]

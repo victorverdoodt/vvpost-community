@@ -38,6 +38,22 @@ const PERMISSOES = `public static class Permissoes
 }`
 
 describe('fontes de fatos do backend', () => {
+  it('operações GraphQL do SDL: Query, Mutation, Subscription e extend type, com descrições e argumentos em várias linhas', () => {
+    const sdl = 'type Query {\n  """Lista os produtos."""\n  products(\n    first: Int\n    filter: ProductFilter\n  ): ProductConnection\n  me: User # quem chama\n}\ntype Mutation {\n  checkoutCreate(input: CheckoutInput!): Checkout\n}\nextend type Query { shop: Shop }\ntype Product { id: ID! }\n'
+    expect(facts('saleor/graphql/schema.graphql', sdl)).toEqual([
+      'operation query products (Query) :3',
+      'operation query me (Query) :7',
+      'operation mutation checkoutCreate (Mutation) :10',
+      'operation query shop (Query) :12'
+    ])
+  })
+
+  it('Django sem db_table (app_modelo, sem abstrato nem proxy) e xorm pelo RegisterModel', () => {
+    const models = 'from django.db import models\nclass Pedido(models.Model):\n    total = models.IntegerField()\nclass Base(models.Model):\n    class Meta:\n        abstract = True\nclass Item(models.Model):\n    class Meta:\n        db_table = "itens"\n'
+    expect(facts('saleor/order/models.py', models)).toEqual(['table itens :9', 'table order_pedido [Pedido] (Pedido) :2'])
+    expect(facts('models/auth/token.go', 'func init() {\n\tdb.RegisterModel(new(AccessToken))\n}\n')).toEqual(['table access_token [AccessToken] (AccessToken) :2'])
+  })
+
   it('.NET: tabela pela entidade, fila com o consumidor, job, configuração sem repetir e permissões com o rótulo', () => {
     expect(facts('src/Infra/Fila.cs', FILA)).toEqual([
       'table fila [ItemFila] (ItemFila) :3',

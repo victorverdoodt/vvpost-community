@@ -3,7 +3,7 @@
 // cada um. Sem custo de modelo: só clona e extrai.
 //   node bench/agentes/grandes/cobertura.mjs [--repos gitea,eshop] [--saida bench/agentes/resultados/<data>-grandes]
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,6 +35,13 @@ const saida = resolve(arg('--saida') ?? join(RAIZ, 'bench/agentes/resultados', `
 const cache = resolve(arg('--cache') ?? join(tmpdir(), 'vvpost-grandes'))
 mkdirSync(saida, { recursive: true })
 mkdirSync(cache, { recursive: true })
+// --locais: os extratores desta árvore (scripts/build-official-extractors.mjs) no lugar dos do catálogo, para medir uma
+// versão antes de publicá-la. O install --detect continua escolhendo quais entram.
+const locais = process.argv.includes('--locais') ? join(cache, 'oficiais-locais') : undefined
+if (locais) {
+  rmSync(locais, { recursive: true, force: true })
+  execFileSync(process.execPath, [join(RAIZ, 'scripts/build-official-extractors.mjs'), locais], { stdio: 'inherit' })
+}
 const fixados = existsSync(join(saida, 'commits.json')) ? JSON.parse(readFileSync(join(saida, 'commits.json'), 'utf8')) : {}
 
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }).trim()
@@ -72,6 +79,12 @@ for (const r of GRANDES.filter((x) => !filtro || filtro.includes(x.id))) {
   const userData = join(cache, 'userdata', r.id)
   mkdirSync(userData, { recursive: true })
   execFileSync(process.execPath, [CLI, 'plugin', 'install', '--detect', dir, '--yes', '--json', '-'], { env: { ...process.env, VVPOST_USER_DATA: userData }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+  if (locais) {
+    for (const id of readdirSync(join(userData, 'plugins')).filter((x) => x.startsWith('vvpost-extractor-'))) {
+      rmSync(join(userData, 'plugins', id), { recursive: true, force: true })
+      cpSync(join(locais, id), join(userData, 'plugins', id), { recursive: true })
+    }
+  }
   const manager = new PluginManager(pluginLocations(RAIZ, userData))
   const instalados = (await manager.catalog()).plugins.filter((p) => p.id.startsWith('vvpost-extractor-')).map((p) => `${p.id}@${p.version}`).sort()
   for (const issue of registerPluginExtractors(await manager.extractors())) console.warn(`${r.id}: ${issue}`)
