@@ -188,6 +188,48 @@ describe('cenários contra a API local', () => {
     expect(coberto.data.review.runAgainstCode.untested).toBeUndefined()
   })
 
+  it('baseUrl local com a chave do cofre: o destino aprovado é o do catálogo, não a porta local', async () => {
+    // Da bateria do Fable (versao-2): o startApi sobe numa porta livre e a trava de destinos recusava a chave, porque
+    // a origem conferida era a da API local (outra porta a cada vez), em 4 de 4 rodadas. Decisão do Victor (06/12):
+    // a chave vai para a API local; a trava contra o baseUrl trocado no disco continua.
+    const { root, project } = repo()
+    write(project, {
+      'connectors/loja.connector.vvpost.json': {
+        id: 'loja',
+        name: 'Loja',
+        version: '1.0.0',
+        config: { baseUrl: 'https://loja.example', auth: { type: 'apiKey', in: 'header', name: 'X-Api-Key', value: '{{LOJA_API_KEY}}' } },
+        endpoints: [{ id: 'listar', name: 'Listar', method: 'GET', path: '/pedidos' }]
+      },
+      'environments/local.env.json': { id: 'local', name: 'Local', variables: { LOJA_API_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } } }
+    })
+    const { updateVault } = await import('@vvpost/core/vault')
+    await updateVault(project, (store) => {
+      store['local'] = { LOJA_API_KEY: 'chave-local' }
+    })
+    const { approveDestinationsIn } = await import('../src/main/project/destinations')
+    await approveDestinationsIn(project)
+    const http = fakeApi()
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http, auth: createAuthEngine() })
+    for (const port of [3000, 4123]) {
+      const ok = await call(s, 'execute_dry_run', { connectorId: 'loja', environmentIds: ['local'], request: { endpointId: 'listar' }, baseUrl: `http://127.0.0.1:${port}` })
+      expect(ok.isError, ok.text).toBe(false)
+    }
+    expect(http.sent.map((r) => new URL(r.url).port)).toEqual(['3000', '4123'])
+    // O baseUrl trocado no disco continua recusado.
+    write(project, {
+      'connectors/loja.connector.vvpost.json': {
+        id: 'loja',
+        name: 'Loja',
+        version: '1.0.0',
+        config: { baseUrl: 'https://outro.example', auth: { type: 'apiKey', in: 'header', name: 'X-Api-Key', value: '{{LOJA_API_KEY}}' } },
+        endpoints: [{ id: 'listar', name: 'Listar', method: 'GET', path: '/pedidos' }]
+      }
+    })
+    const fora = await call(s, 'execute_dry_run', { connectorId: 'loja', environmentIds: ['local'], request: { endpointId: 'listar' }, baseUrl: 'http://127.0.0.1:3000' })
+    expect(fora.data.code).toBe('POLICY_DENIED')
+  })
+
   it('auth mudada pela IA no mesmo lote: o review não manda rodar o que o execute_dry_run vai recusar', async () => {
     // Da bateria do Fable (mudar-auth): o review pedia startApi e o execute_dry_run recusava por falta da revisão da
     // pessoa, em 4 de 4 rodadas; o agente ainda tentava subir a API à mão.
