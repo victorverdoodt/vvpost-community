@@ -1,0 +1,97 @@
+openbackend 0 petclinic-micro
+
+dependency assertj-core origin=extracted @spring-petclinic-customers-service/pom.xml:110
+dependency bootstrap detail=${webjars-bootstrap.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:115
+dependency cache-api origin=extracted @spring-petclinic-genai-service/pom.xml:79
+dependency caffeine origin=extracted @spring-petclinic-admin-server/pom.xml:57
+dependency chaos-monkey-spring-boot detail=${chaos-monkey-spring-boot.version} origin=extracted @pom.xml:77
+dependency context-propagation origin=extracted @spring-petclinic-api-gateway/pom.xml:96
+dependency datasource-micrometer-spring-boot detail=${datasource-micrometer.version} origin=extracted @pom.xml:87
+dependency dompurify detail=${webjars-dompurify.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:139
+dependency font-awesome detail=${webjars-font-awesome.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:110
+dependency hsqldb origin=extracted @spring-petclinic-customers-service/pom.xml:69
+dependency jakarta.xml.bind-api origin=extracted @spring-petclinic-genai-service/pom.xml:83
+dependency jaxb-runtime origin=extracted @spring-petclinic-discovery-server/pom.xml:41
+dependency jolokia-core detail=${jolokia-core.version} origin=extracted @pom.xml:82
+dependency junit-jupiter-api origin=extracted @spring-petclinic-api-gateway/pom.xml:146
+dependency junit-jupiter-engine origin=extracted @spring-petclinic-api-gateway/pom.xml:151
+dependency marked detail=${webjars-marked.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:124
+dependency micrometer-registry-prometheus origin=extracted @spring-petclinic-api-gateway/pom.xml:88
+dependency mockwebserver3-junit5 detail=${squareup-okhttp3.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:162
+dependency mysql-connector-j origin=extracted @spring-petclinic-customers-service/pom.xml:64
+dependency okhttp detail=${squareup-okhttp3.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:156
+dependency resilience4j-micrometer origin=extracted @spring-petclinic-api-gateway/pom.xml:92
+dependency spring-ai-bom detail=${spring-ai.version} origin=extracted @spring-petclinic-genai-service/pom.xml:141
+dependency spring-ai-starter-model-openai origin=extracted @spring-petclinic-genai-service/pom.xml:25
+dependency spring-ai-vector-store origin=extracted @spring-petclinic-genai-service/pom.xml:29
+dependency spring-boot-admin-server-ui detail=${spring-boot-admin.version} origin=extracted @pom.xml:72
+dependency spring-boot-admin-starter-client detail=${spring-boot-admin.version} origin=extracted @pom.xml:62
+dependency spring-boot-admin-starter-server detail=${spring-boot-admin.version} origin=extracted @pom.xml:67
+dependency spring-boot-configuration-processor origin=extracted @spring-petclinic-api-gateway/pom.xml:37
+dependency spring-boot-devtools origin=extracted @spring-petclinic-api-gateway/pom.xml:32
+dependency spring-boot-starter origin=extracted @spring-petclinic-admin-server/pom.xml:25
+dependency spring-boot-starter-actuator origin=extracted @spring-petclinic-api-gateway/pom.xml:42
+dependency spring-boot-starter-cache origin=extracted @spring-petclinic-admin-server/pom.xml:37
+dependency spring-boot-starter-data-jpa origin=extracted @spring-petclinic-customers-service/pom.xml:29
+dependency spring-boot-starter-restclient origin=extracted @spring-petclinic-customers-service/pom.xml:90
+dependency spring-boot-starter-test origin=extracted @spring-petclinic-api-gateway/pom.xml:50
+dependency spring-boot-starter-webflux-test origin=extracted @spring-petclinic-api-gateway/pom.xml:55
+dependency spring-boot-starter-webmvc origin=extracted @spring-petclinic-customers-service/pom.xml:38
+dependency spring-boot-starter-webmvc-test origin=extracted @spring-petclinic-customers-service/pom.xml:42
+dependency spring-boot-starter-zipkin origin=extracted @spring-petclinic-api-gateway/pom.xml:60
+dependency spring-cloud-config-server origin=extracted @spring-petclinic-config-server/pom.xml:35
+dependency spring-cloud-dependencies detail=${spring-cloud.version} origin=extracted @pom.xml:55
+dependency spring-cloud-starter-circuitbreaker-reactor-resilience4j origin=extracted @spring-petclinic-api-gateway/pom.xml:66
+dependency spring-cloud-starter-config origin=extracted @spring-petclinic-admin-server/pom.xml:29
+dependency spring-cloud-starter-gateway-server-webflux origin=extracted @spring-petclinic-api-gateway/pom.xml:78
+dependency spring-cloud-starter-netflix-eureka-client origin=extracted @spring-petclinic-admin-server/pom.xml:33
+dependency spring-cloud-starter-netflix-eureka-server origin=extracted @spring-petclinic-discovery-server/pom.xml:31
+dependency vue detail="3.5.17" origin=extracted @spring-petclinic-api-gateway/pom.xml:129
+dependency vue-router detail=${webjars-vue-router.version} origin=extracted @spring-petclinic-api-gateway/pom.xml:134
+dependency webjars-locator-lite origin=extracted @spring-petclinic-api-gateway/pom.xml:120
+message ApplicationStartedEvent detail="evento de domínio" origin=extracted @spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/VectorStoreController.java:49
+path /{} origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java:67
+path /api/customer/owners origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerFormPage.js:49
+path /api/customer/pettypes origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/PetFormPage.js:25
+path /api/gateway origin=extracted @spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/boundary/web/ApiGatewayController.java:37
+path /api/genai/chatclient origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/components/ChatBox.js:47
+path /api/vet/vets origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/VetsPage.js:10
+path /chatclient origin=extracted @spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/PetclinicChatClient.java:57
+path /edit origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js:41
+path /fallback origin=extracted @spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/ApiGatewayApplication.java:68
+path /new-pet origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js:46
+path /owners origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/components/AppNavigation.js:12
+path /owners/{}/edit origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js:33
+path /owners/{}/new-pet origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js:36
+path /owners/{}/pets origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java:55
+path /owners/{}/pets/{} origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js:39
+path /owners/{}/pets/{}/visits origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js:42
+path /owners/details origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnersPage.js:55
+path /owners/details/{} origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js:30
+path /owners/new origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/components/AppNavigation.js:13
+path /pets origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js:61
+path /pettypes origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java:50
+path /vets origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/components/AppNavigation.js:14
+path /visits origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js:88
+path /welcome origin=extracted @spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js:18
+route "GET /api/gateway/owners/{}" origin=extracted @spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/boundary/web/ApiGatewayController.java:54
+route "GET /owners" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java:75
+route "GET /owners/{}" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java:67
+route "GET /owners/*/pets/{}" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java:89
+route "GET /owners/*/pets/{}/visits" origin=extracted @spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:67
+route "GET /pets/visits" origin=extracted @spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:72
+route "GET /pettypes" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java:50
+route "GET /vets" origin=extracted @spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/web/VetResource.java:44
+route "POST /chatclient" origin=extracted @spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/PetclinicChatClient.java:57
+route "POST /owners" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java:57
+route "POST /owners/{}/pets" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java:55
+route "POST /owners/*/pets/{}/visits" origin=extracted @spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:56
+route "PUT /owners/{}" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java:83
+route "PUT /owners/*/pets/{}" origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java:69
+table owners detail=Owner origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/Owner.java:38
+table pets detail=Pet origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/Pet.java:35
+table specialties detail=Specialty origin=extracted @spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/model/Specialty.java:28
+table types detail=PetType origin=extracted @spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/PetType.java:26
+table vet_specialties origin=extracted @spring-petclinic-vets-service/src/main/resources/db/hsqldb/schema.sql:18
+table vets detail=Vet origin=extracted @spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/model/Vet.java:37
+table visits detail=Visit origin=extracted @spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/model/Visit.java:32

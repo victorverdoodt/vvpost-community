@@ -1,0 +1,939 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "objects": {
+    "dependency": {
+      "assertj-core": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 110
+          }
+        ],
+        "origin": "extracted"
+      },
+      "bootstrap": {
+        "attributes": {
+          "detail": "${webjars-bootstrap.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 115
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cache-api": {
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/pom.xml",
+            "line": 79
+          }
+        ],
+        "origin": "extracted"
+      },
+      "caffeine": {
+        "source": [
+          {
+            "file": "spring-petclinic-admin-server/pom.xml",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "chaos-monkey-spring-boot": {
+        "attributes": {
+          "detail": "${chaos-monkey-spring-boot.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 77
+          }
+        ],
+        "origin": "extracted"
+      },
+      "context-propagation": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 96
+          }
+        ],
+        "origin": "extracted"
+      },
+      "datasource-micrometer-spring-boot": {
+        "attributes": {
+          "detail": "${datasource-micrometer.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 87
+          }
+        ],
+        "origin": "extracted"
+      },
+      "dompurify": {
+        "attributes": {
+          "detail": "${webjars-dompurify.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 139
+          }
+        ],
+        "origin": "extracted"
+      },
+      "font-awesome": {
+        "attributes": {
+          "detail": "${webjars-font-awesome.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 110
+          }
+        ],
+        "origin": "extracted"
+      },
+      "hsqldb": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 69
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jakarta.xml.bind-api": {
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/pom.xml",
+            "line": 83
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jaxb-runtime": {
+        "source": [
+          {
+            "file": "spring-petclinic-discovery-server/pom.xml",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jolokia-core": {
+        "attributes": {
+          "detail": "${jolokia-core.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 82
+          }
+        ],
+        "origin": "extracted"
+      },
+      "junit-jupiter-api": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 146
+          }
+        ],
+        "origin": "extracted"
+      },
+      "junit-jupiter-engine": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 151
+          }
+        ],
+        "origin": "extracted"
+      },
+      "marked": {
+        "attributes": {
+          "detail": "${webjars-marked.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 124
+          }
+        ],
+        "origin": "extracted"
+      },
+      "micrometer-registry-prometheus": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 88
+          }
+        ],
+        "origin": "extracted"
+      },
+      "mockwebserver3-junit5": {
+        "attributes": {
+          "detail": "${squareup-okhttp3.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 162
+          }
+        ],
+        "origin": "extracted"
+      },
+      "mysql-connector-j": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 64
+          }
+        ],
+        "origin": "extracted"
+      },
+      "okhttp": {
+        "attributes": {
+          "detail": "${squareup-okhttp3.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 156
+          }
+        ],
+        "origin": "extracted"
+      },
+      "resilience4j-micrometer": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 92
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-ai-bom": {
+        "attributes": {
+          "detail": "${spring-ai.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/pom.xml",
+            "line": 141
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-ai-starter-model-openai": {
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/pom.xml",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-ai-vector-store": {
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/pom.xml",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-admin-server-ui": {
+        "attributes": {
+          "detail": "${spring-boot-admin.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-admin-starter-client": {
+        "attributes": {
+          "detail": "${spring-boot-admin.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 62
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-admin-starter-server": {
+        "attributes": {
+          "detail": "${spring-boot-admin.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-configuration-processor": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-devtools": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter": {
+        "source": [
+          {
+            "file": "spring-petclinic-admin-server/pom.xml",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-actuator": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-cache": {
+        "source": [
+          {
+            "file": "spring-petclinic-admin-server/pom.xml",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-data-jpa": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-restclient": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 90
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-test": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-webflux-test": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 55
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-webmvc": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-webmvc-test": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/pom.xml",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-zipkin": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 60
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-config-server": {
+        "source": [
+          {
+            "file": "spring-petclinic-config-server/pom.xml",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-dependencies": {
+        "attributes": {
+          "detail": "${spring-cloud.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 55
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-starter-circuitbreaker-reactor-resilience4j": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 66
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-starter-config": {
+        "source": [
+          {
+            "file": "spring-petclinic-admin-server/pom.xml",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-starter-gateway-server-webflux": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 78
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-starter-netflix-eureka-client": {
+        "source": [
+          {
+            "file": "spring-petclinic-admin-server/pom.xml",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-cloud-starter-netflix-eureka-server": {
+        "source": [
+          {
+            "file": "spring-petclinic-discovery-server/pom.xml",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "vue": {
+        "attributes": {
+          "detail": "3.5.17"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 129
+          }
+        ],
+        "origin": "extracted"
+      },
+      "vue-router": {
+        "attributes": {
+          "detail": "${webjars-vue-router.version}"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 134
+          }
+        ],
+        "origin": "extracted"
+      },
+      "webjars-locator-lite": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/pom.xml",
+            "line": 120
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "message": {
+      "ApplicationStartedEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/VectorStoreController.java",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "path": {
+      "/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/customer/owners": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerFormPage.js",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/customer/pettypes": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/PetFormPage.js",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/gateway": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/boundary/web/ApiGatewayController.java",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/genai/chatclient": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/components/ChatBox.js",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/vet/vets": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/VetsPage.js",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/chatclient": {
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/PetclinicChatClient.java",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/edit": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/fallback": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/ApiGatewayApplication.java",
+            "line": 68
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/new-pet": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/components/AppNavigation.js",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/edit": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/new-pet": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/pets": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java",
+            "line": 55
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/pets/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/pets/{}/visits": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/details": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnersPage.js",
+            "line": 55
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/details/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/new": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/components/AppNavigation.js",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/pets": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js",
+            "line": 61
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/pettypes": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/vets": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/components/AppNavigation.js",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/visits": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/pages/OwnerDetailsPage.js",
+            "line": 88
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/welcome": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/resources/static/scripts/router.js",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "route": {
+      "GET /api/gateway/owners/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-api-gateway/src/main/java/org/springframework/samples/petclinic/api/boundary/web/ApiGatewayController.java",
+            "line": 54
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java",
+            "line": 75
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/*/pets/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java",
+            "line": 89
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/*/pets/{}/visits": {
+        "source": [
+          {
+            "file": "spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /pets/visits": {
+        "source": [
+          {
+            "file": "spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /pettypes": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /vets": {
+        "source": [
+          {
+            "file": "spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/web/VetResource.java",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /chatclient": {
+        "source": [
+          {
+            "file": "spring-petclinic-genai-service/src/main/java/org/springframework/samples/petclinic/genai/PetclinicChatClient.java",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/{}/pets": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java",
+            "line": 55
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/*/pets/{}/visits": {
+        "source": [
+          {
+            "file": "spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java",
+            "line": 56
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /owners/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/OwnerResource.java",
+            "line": 83
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /owners/*/pets/{}": {
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/web/PetResource.java",
+            "line": 69
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "table": {
+      "owners": {
+        "attributes": {
+          "detail": "Owner"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/Owner.java",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pets": {
+        "attributes": {
+          "detail": "Pet"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/Pet.java",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "specialties": {
+        "attributes": {
+          "detail": "Specialty"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/model/Specialty.java",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "types": {
+        "attributes": {
+          "detail": "PetType"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-customers-service/src/main/java/org/springframework/samples/petclinic/customers/model/PetType.java",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "vet_specialties": {
+        "source": [
+          {
+            "file": "spring-petclinic-vets-service/src/main/resources/db/hsqldb/schema.sql",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "vets": {
+        "attributes": {
+          "detail": "Vet"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-vets-service/src/main/java/org/springframework/samples/petclinic/vets/model/Vet.java",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "visits": {
+        "attributes": {
+          "detail": "Visit"
+        },
+        "source": [
+          {
+            "file": "spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/model/Visit.java",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      }
+    }
+  }
+}

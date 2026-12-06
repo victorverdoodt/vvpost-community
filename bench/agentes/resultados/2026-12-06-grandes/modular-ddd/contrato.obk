@@ -1,0 +1,226 @@
+openbackend 0 modular-ddd
+
+config EmailsConfiguration:FromEmail origin=extracted @src/API/CompanyName.MyMeetings.API/Startup.cs:146
+config Logging:LogLevel:Default origin=extracted @src/API/CompanyName.MyMeetings.API/appsettings.Development.json:4
+config Logging:LogLevel:Microsoft origin=extracted @src/API/CompanyName.MyMeetings.API/appsettings.Development.json:6
+config Logging:LogLevel:System origin=extracted @src/API/CompanyName.MyMeetings.API/appsettings.Development.json:5
+config Security:TextEncryptionKey origin=extracted @src/API/CompanyName.MyMeetings.API/Startup.cs:166
+database sqlserver detail="SQL Server" origin=extracted @src/Modules/Administration/Infrastructure/Configuration/DataAccess/DataAccessModule.cs:32
+dependency IdentityServer4 detail="4.1.2" origin=extracted @src/Modules/UserAccess/Infrastructure/CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.csproj:3
+dependency IdentityServer4.AccessTokenValidation detail="3.0.1" origin=extracted @src/API/CompanyName.MyMeetings.API/CompanyName.MyMeetings.API.csproj:13
+job ExpireSubscriptionPaymentsJob detail=Quartz origin=extracted @src/Modules/Payments/Infrastructure/Configuration/Quartz/Jobs/ExpireSubscriptionPaymentsJob.cs:7
+job ExpireSubscriptionsJob detail=Quartz origin=extracted @src/Modules/Payments/Infrastructure/Configuration/Quartz/Jobs/ExpireSubscriptionsJob.cs:7
+job ProcessInboxJob detail=Quartz origin=extracted @src/Modules/Administration/Infrastructure/Configuration/Processing/Inbox/ProcessInboxJob.cs:6
+job ProcessInternalCommandsJob detail=Quartz origin=extracted @src/Modules/Administration/Infrastructure/Configuration/Processing/InternalCommands/ProcessInternalCommandsJob.cs:6
+job ProcessOutboxJob detail=Quartz origin=extracted @src/Modules/Administration/Infrastructure/Configuration/Processing/Outbox/ProcessOutboxJob.cs:6
+message MeetingAttendeeAddedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs:80
+message MeetingAttendeeAddedIntegrationEvent detail="publicada em MeetingAttendeeAddedIntegrationEvent" origin=extracted @src/Modules/Meetings/Application/Meetings/SendMeetingAttendeeAddedEmail/MeetingAttendeeAddedPublishEventNotificationHandler.cs:18
+message MeetingAttendeeAddedNotification detail="evento de domínio, tratado por MeetingAttendeeAddedNotificationHandler" origin=extracted @src/Modules/Meetings/Application/Meetings/SendMeetingAttendeeAddedEmail/MeetingAttendeeAddedNotificationHandler.cs:6
+message MeetingAttendeeChangedDecisionDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs:95
+message MeetingAttendeeFeePaidDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs:149
+message MeetingAttendeeRemovedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs:142
+message MeetingCanceledDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/Meeting.cs:288
+message MeetingCommentAddedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs:63
+message MeetingCommentEditedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs:87
+message MeetingCommentingConfigurationCreatedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingCommentingConfigurations/MeetingCommentingConfiguration.cs:24
+message MeetingCommentingDisabledDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingCommentingConfigurations/MeetingCommentingConfiguration.cs:50
+message MeetingCommentingEnabledDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingCommentingConfigurations/MeetingCommentingConfiguration.cs:39
+message MeetingCommentLikedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingMemberCommentLikes/MeetingMemberCommentLike.cs:27
+message MeetingCommentLikedNotification detail="evento de domínio, tratado por MeetingCommentLikedNotificationHandler" origin=extracted @src/Modules/Meetings/Application/MeetingComments/MeetingCommentLikedNotificationHandler.cs:7
+message MeetingCommentRemovedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs:98
+message MeetingCommentUnlikedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingMemberCommentLikes/MeetingMemberCommentLike.cs:32
+message MeetingCommentUnlikedNotification detail="evento de domínio, tratado por MeetingCommentUnlikeNotificationHandler" origin=extracted @src/Modules/Meetings/Application/MeetingComments/MeetingCommentUnlikeNotificationHandler.cs:7
+message MeetingCreatedDomainEvent detail="evento de domínio, tratado por MeetingCreatedEventHandler" origin=extracted @src/Modules/Meetings/Application/MeetingCommentingConfigurations/MeetingCreatedEventHandler.cs:8
+message MeetingFeePaidIntegrationEvent detail="evento de domínio, tratado por MeetingFeePaidIntegrationEventHandler" origin=extracted @src/Modules/Meetings/Application/Meetings/MeetingFeePaidIntegrationEventHandler.cs:7
+message MeetingFeePaidNotification detail="evento de domínio, tratado por MeetingFeePaidNotificationHandler" origin=extracted @src/Modules/Payments/Application/MeetingFees/MarkMeetingFeeAsPaid/MeetingFeePaidNotificationHandler.cs:9
+message MeetingFeePaymentPaidNotification detail="evento de domínio, tratado por MeetingFeePaymentPaidNotificationHandler" origin=extracted @src/Modules/Payments/Application/MeetingFees/MarkMeetingFeePaymentAsPaid/MeetingFeePaymentPaidNotificationHandler.cs:9
+message MeetingGroupCreatedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingGroups/MeetingGroup.cs:53
+message MeetingGroupCreatedNotification detail="evento de domínio, tratado por MeetingGroupCreatedSendEmailHandler" origin=extracted @src/Modules/Meetings/Application/MeetingGroups/MeetingGroupCreatedSendEmailHandler.cs:7
+message MeetingGroupGeneralAttributesEditedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingGroups/MeetingGroup.cs:64
+message MeetingGroupMemberLeftGroupDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingGroups/MeetingGroupMember.cs:54
+message MeetingGroupPaymentInfoUpdatedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingGroups/MeetingGroup.cs:87
+message MeetingGroupProposalAcceptedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Administration/Domain/MeetingGroupProposals/MeetingGroupProposal.cs:60
+message MeetingGroupProposalAcceptedIntegrationEvent detail="publicada em MeetingGroupProposalAcceptedIntegrationEvent" origin=extracted @src/Modules/Administration/Application/MeetingGroupProposals/AcceptMeetingGroupProposal/MeetingGroupProposalAcceptedNotificationHandler.cs:18
+message MeetingGroupProposalAcceptedNotification detail="evento de domínio, tratado por MeetingGroupProposalAcceptedNotificationHandler" origin=extracted @src/Modules/Administration/Application/MeetingGroupProposals/AcceptMeetingGroupProposal/MeetingGroupProposalAcceptedNotificationHandler.cs:7
+message MeetingGroupProposalRejectedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Administration/Domain/MeetingGroupProposals/MeetingGroupProposal.cs:72
+message MeetingGroupProposalVerificationRequestedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Administration/Domain/MeetingGroupProposals/MeetingGroupProposal.cs:42
+message MeetingGroupProposedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingGroupProposals/MeetingGroupProposal.cs:50
+message MeetingGroupProposedIntegrationEvent detail="evento de domínio, tratado por MeetingGroupProposedIntegrationEventHandler" origin=extracted @src/Modules/Administration/Application/MeetingGroupProposals/MeetingGroupProposedIntegrationEventHandler.cs:8
+message MeetingGroupProposedNotification detail="evento de domínio, tratado por MeetingGroupProposedNotificationHandler" origin=extracted @src/Modules/Meetings/Application/MeetingGroupProposals/MeetingGroupProposedNotificationHandler.cs:7
+message MeetingMainAttributesChangedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/Meeting.cs:153
+message MeetingNotAttendeeAddedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingNotAttendee.cs:31
+message MeetingNotAttendeeChangedDecisionDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingNotAttendee.cs:49
+message MeetingWaitlistMemberAddedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingWaitlistMember.cs:35
+message MemberCreatedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Administration/Domain/Members/Member.cs:37
+message MemberCreatedNotification detail="evento de domínio, tratado por MemberCratedNotificationHandler" origin=extracted @src/Modules/Meetings/Application/Members/CreateMember/MemberCratedNotificationHandler.cs:5
+message MemberSetAsAttendeeDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs:130
+message MemberSignedOffFromMeetingWaitlistDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingWaitlistMember.cs:64
+message MemberSubscriptionExpirationDateChangedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Members/MemberSubscriptions/MemberSubscription.cs:22
+message MemberSubscriptionExpirationDateChangedNotification detail="evento de domínio, tratado por MemberSubscriptionExpirationDateChangedNotificationHandler" origin=extracted @src/Modules/Meetings/Application/MemberSubscriptions/MemberSubscriptionExpirationDateChangedNotificationHandler.cs:11
+message NewMeetingGroupMemberJoinedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingGroups/MeetingGroupMember.cs:38
+message NewMeetingHostSetDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs:122
+message NewUserRegisteredDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Registrations/Domain/UserRegistrations/UserRegistration.cs:67
+message NewUserRegisteredIntegrationEvent detail="evento de domínio, tratado por NewUserRegisteredIntegrationEventHandler" origin=extracted @src/Modules/Administration/Application/Members/NewUserRegisteredIntegrationEventHandler.cs:8
+message NewUserRegisteredNotification detail="evento de domínio, tratado por NewUserRegisteredEnqueueEmailConfirmationHandler" origin=extracted @src/Modules/Registrations/Application/UserRegistrations/RegisterNewUser/NewUserRegisteredEnqueueEmailConfirmationHandler.cs:7
+message ReplyToMeetingCommentAddedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs:67
+message SubscriptionCreatedNotification detail="evento de domínio, tratado por SubscriptionCreatedEnqueueEmailConfirmationHandler" origin=extracted @src/Modules/Payments/Application/Subscriptions/CreateSubscription/SubscriptionCreatedEnqueueEmailConfirmationHandler.cs:10
+message SubscriptionExpirationDateChangedIntegrationEvent detail="evento de domínio, tratado por SubscriptionExpirationDateChangedIntegrationEventHandler" origin=extracted @src/Modules/Meetings/Application/MemberSubscriptions/SubscriptionExpirationDateChangedIntegrationEventHandler.cs:9
+message SubscriptionPaymentPaidNotification detail="evento de domínio, tratado por SubscriptionPaymentPaidNotificationHandler" origin=extracted @src/Modules/Payments/Application/Subscriptions/MarkSubscriptionPaymentAsPaid/SubscriptionPaymentPaidNotificationHandler.cs:7
+message SubscriptionRenewalPaymentPaidNotification detail="evento de domínio, tratado por SubscriptionRenewalPaymentAsPaidNotificationHandler" origin=extracted @src/Modules/Payments/Application/Subscriptions/MarkSubscriptionRenewalPaymentAsPaid/SubscriptionRenewalPaymentAsPaidNotificationHandler.cs:7
+message SubscriptionRenewedNotification detail="evento de domínio, tratado por SubscriptionRenewedEnqueueEmailConfirmationHandler" origin=extracted @src/Modules/Payments/Application/Subscriptions/RenewSubscription/SubscriptionRenewedEnqueueEmailConfirmationHandler.cs:10
+message T detail="evento de domínio, tratado por DomainEventsDispatcherNotificationHandlerDecorator" origin=extracted @src/BuildingBlocks/Infrastructure/DomainEventsDispatching/DomainEventsDispatcherNotificationHandlerDecorator.cs:5
+message UserCreatedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/UserAccess/Domain/Users/User.cs:93
+message UserRegistrationConfirmedDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Registrations/Domain/UserRegistrations/UserRegistration.cs:86
+message UserRegistrationConfirmedNotification detail="evento de domínio, tratado por UserRegistrationConfirmedNotificationHandler" origin=extracted @src/Modules/Registrations/Application/UserRegistrations/ConfirmUserRegistration/UserRegistrationConfirmedNotificationHandler.cs:7
+message UserRegistrationExpiredDomainEvent detail="evento de domínio" origin=extracted @src/Modules/Registrations/Domain/UserRegistrations/UserRegistration.cs:95
+migration 0001_initial_structure detail="cria administration, meetings, meetings.MeetingComments, payments, users, registrations" origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0001_initial_structure.sql:6
+migration 0002_change_meeting_comments_edit_date_type_and_add_meeting_comments_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0002_change_meeting_comments_edit_date_type_and_add_meeting_comments_view.sql:5
+migration 0003_add_meetings_countries_table detail="cria meetings" origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0003_add_meetings_countries_table.sql:1
+migration 0004_add_meeting_commenting_configurations_table detail="cria meetings.MeetingCommentingConfigurations" origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0004_add_meeting_commenting_configurations_table.sql:1
+migration 0005_add_payer_id_to_subcription_details_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0005_add_payer_id_to_subcription_details_view.sql:1
+migration 0006_add_member_meeting_groups_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0006_add_member_meeting_groups_view.sql:1
+migration 0007_add_meeting_attendees_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0007_add_meeting_attendees_view.sql:1
+migration 0008_add_meeting_details_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0008_add_meeting_details_view.sql:1
+migration 0009_add_mock_emails_table detail="cria app" origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0009_add_mock_emails_table.sql:1
+migration 0010_add_member_meetings_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0010_add_member_meetings_view.sql:1
+migration 0011_add_likes_count_to_meeting_comments_table origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0011_add_likes_count_to_meeting_comments_table.sql:1
+migration 0012_add_likes_count_to_meeting_comments_view origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0012_add_likes_count_to_meeting_comments_view.sql:1
+migration 0013_add_meeting_member_comment_likes_table detail="cria meetings" origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0013_add_meeting_member_comment_likes_table.sql:1
+migration 0014_add_missing_tables_for_registrations detail="cria registrations" origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0014_add_missing_tables_for_registrations.sql:1
+permission AcceptMeetingGroupProposal origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Administration/AdministrationPermissions.cs:5
+permission ActivatePriceListItem origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:9
+permission AddMeetingAttendee origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:9
+permission AddMeetingComment origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:22
+permission AddMeetingCommentReply origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:25
+permission AddNotAttendee origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:11
+permission BuySubscription origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:6
+permission CancelMeeting origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:17
+permission ChangeNotAttendeeDecision origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:12
+permission ChangePriceListItemAttributes origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:11
+permission CreateNewMeeting origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:7
+permission CreatePriceListItem origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:8
+permission DeactivatePriceListItem origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:10
+permission DisableMeetingCommenting origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:29
+permission EditMeeting origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:8
+permission EditMeetingComment origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:23
+permission EditMeetingGroupGeneralAttributes origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:19
+permission EnableMeetingCommenting origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:28
+permission GetAllMeetingGroups origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:18
+permission GetAuthenticatedMemberMeetingGroups origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:30
+permission GetAuthenticatedMemberMeetings origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:33
+permission GetAuthenticatedPayerSubscription origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:12
+permission GetMeetingAttendees origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:34
+permission GetMeetingDetails origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:32
+permission GetMeetingGroupDetails origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:31
+permission GetMeetingGroupProposals origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:5
+permission GetPriceListItem origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:13
+permission HasPermission origin=extracted @src/API/CompanyName.MyMeetings.API/Configuration/Authorization/HasPermissionAttribute.cs:8
+permission JoinToGroup origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:20
+permission LeaveMeetingGroup origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:21
+permission LikeMeetingComment origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:26
+permission ProposeMeetingGroup origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:6
+permission RegisterPayment origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:5
+permission RemoveMeetingAttendee origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:10
+permission RemoveMeetingComment origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:24
+permission RenewSubscription origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs:7
+permission SetMeetingAttendeeRole origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:16
+permission SetMeetingHostRole origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:15
+permission SignOffMemberFromWaitlist origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:14
+permission SignUpMemberToWaitlist origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:13
+permission UnlikeMeetingComment origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs:27
+publish MeetingAttendeeAddedIntegrationEvent detail="barramento, mensagem MeetingAttendeeAddedIntegrationEvent" origin=extracted @src/Modules/Meetings/Application/Meetings/SendMeetingAttendeeAddedEmail/MeetingAttendeeAddedPublishEventNotificationHandler.cs:18
+publish MeetingFeePaidIntegrationEvent detail="barramento, mensagem MeetingFeePaidIntegrationEvent" origin=extracted @src/Modules/Payments/Application/MeetingFees/MarkMeetingFeeAsPaid/MeetingFeePaidNotificationHandler.cs:27
+publish MeetingGroupProposalAcceptedIntegrationEvent detail="barramento, mensagem MeetingGroupProposalAcceptedIntegrationEvent" origin=extracted @src/Modules/Administration/Application/MeetingGroupProposals/AcceptMeetingGroupProposal/MeetingGroupProposalAcceptedNotificationHandler.cs:18
+publish MeetingGroupProposedIntegrationEvent detail="barramento, mensagem MeetingGroupProposedIntegrationEvent" origin=extracted @src/Modules/Meetings/Application/MeetingGroupProposals/MeetingGroupProposedNotificationHandler.cs:18
+publish NewUserRegisteredIntegrationEvent detail="barramento, mensagem NewUserRegisteredIntegrationEvent" origin=extracted @src/Modules/Registrations/Application/UserRegistrations/RegisterNewUser/NewUserRegisteredPublishEventHandler.cs:18
+publish SubscriptionExpirationDateChangedIntegrationEvent detail="barramento, mensagem SubscriptionExpirationDateChangedIntegrationEvent" origin=extracted @src/Modules/Payments/Application/Subscriptions/CreateSubscription/SubscriptionCreatedNotificationHandler.cs:18
+queue T detail="consumida por IntegrationEventGenericHandler" origin=extracted @src/Modules/Administration/Infrastructure/Configuration/EventsBus/IntegrationEventGenericHandler.cs:10
+route "DELETE /api/meetings/meetingcomments/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs:51
+route "DELETE /api/meetings/meetingcomments/{}/likes" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs:83
+route "DELETE /api/meetings/meetinggroups/{}/members" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs:83
+route "DELETE /api/meetings/meetings/{}/attendees/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:129
+route "DELETE /api/meetings/meetings/{}/notattendees" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:153
+route "DELETE /api/meetings/meetings/{}/waitlistmembers" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:173
+route "GET /api/administration/meetinggroupproposals" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Administration/MeetingGroupProposals/MeetingGroupProposalsController.cs:21
+route "GET /api/meetings/countries" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Countries/CountriesController.cs:19
+route "GET /api/meetings/meetinggroupproposals" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroupProposals/MeetingGroupProposalsController.cs:22
+route "GET /api/meetings/meetinggroupproposals/all" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroupProposals/MeetingGroupProposalsController.cs:33
+route "GET /api/meetings/meetinggroups" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs:24
+route "GET /api/meetings/meetinggroups/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs:35
+route "GET /api/meetings/meetinggroups/all" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs:46
+route "GET /api/meetings/meetings" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:32
+route "GET /api/meetings/meetings/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:42
+route "GET /api/meetings/meetings/{}/attendees" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:105
+route "GET /api/payments/payers/authenticated/subscription" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/Payers/PayersController.cs:20
+route "GET /api/payments/pricelistitems" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs:23
+route "GET /api/useraccess/authenticateduser" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs:23
+route "GET /api/useraccess/authenticateduser/permissions" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs:33
+route "GET /api/useraccess/emails" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/UserAccess/EmailsController.cs:22
+route "PATCH /api/administration/meetinggroupproposals/{}/accept" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Administration/MeetingGroupProposals/MeetingGroupProposalsController.cs:32
+route "PATCH /api/meetings/meetings/{}/cancel" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:203
+route "PATCH /api/meetings/meetings/{}/configuration/commenting/disable" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingCommentingConfiguration/MeetingCommentingConfigurationController.cs:20
+route "PATCH /api/meetings/meetings/{}/configuration/commenting/enable" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingCommentingConfiguration/MeetingCommentingConfigurationController.cs:29
+route "PATCH /api/payments/pricelistitems/{}/activate" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs:51
+route "PATCH /api/payments/pricelistitems/{}/deactivate" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs:61
+route "PATCH /useraccess/userregistrations/{}/confirm" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/UserAccess/UserRegistrationsController.cs:41
+route "POST /api/meetings/meetingcomments" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs:24
+route "POST /api/meetings/meetingcomments/{}/likes" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs:72
+route "POST /api/meetings/meetingcomments/{}/replies" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs:62
+route "POST /api/meetings/meetinggroupproposals" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroupProposals/MeetingGroupProposalsController.cs:44
+route "POST /api/meetings/meetinggroups/{}/members" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs:73
+route "POST /api/meetings/meetings" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:52
+route "POST /api/meetings/meetings/{}/attendees" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:115
+route "POST /api/meetings/meetings/{}/attendees/attendeerole" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:193
+route "POST /api/meetings/meetings/{}/hosts" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:183
+route "POST /api/meetings/meetings/{}/notattendees" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:143
+route "POST /api/meetings/meetings/{}/waitlistmembers" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:163
+route "POST /api/payments/meetingfeepayments" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/MeetingFees/MeetingFeePaymentsController.cs:20
+route "POST /api/payments/pricelistitems" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs:36
+route "POST /api/payments/subscriptionpayments" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/Subscriptions/SubscriptionPaymentsController.cs:19
+route "POST /api/payments/subscriptionrenewals" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/SubscriptionRenewalsController.cs:19
+route "POST /api/payments/subscriptions" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/Subscriptions/SubscriptionsController.cs:20
+route "POST /api/payments/subscriptions/{}/renewals" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/Subscriptions/SubscriptionsController.cs:34
+route "POST /useraccess/userregistrations" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/UserAccess/UserRegistrationsController.cs:24
+route "PUT /api/meetings/meetingcomments/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs:37
+route "PUT /api/meetings/meetinggroups/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs:56
+route "PUT /api/meetings/meetings/{}" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs:78
+route "PUT /api/payments/meetingfeepayments/{}/purchased" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/MeetingFees/MeetingFeePaymentsController.cs:30
+route "PUT /api/payments/pricelistitems" origin=extracted @src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs:71
+table administration origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql:66
+table app origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0009_add_mock_emails_table.sql:1
+table InternalCommands detail=InternalCommand origin=extracted @src/Modules/Administration/Infrastructure/InternalCommands/InternalCommandEntityTypeConfiguration.cs:11
+table MeetingAttendees detail=Meeting origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs:57
+table MeetingCommentingConfigurations detail=MeetingCommentingConfiguration origin=extracted @src/Modules/Meetings/Infrastructure/Domain/MeetingCommentingConfigurations/MeetingCommentingConfigurationEntityTypeConfiguration.cs:12
+table MeetingComments detail=MeetingComment origin=extracted @src/Modules/Meetings/Infrastructure/Domain/MeetingComments/MeetingCommentEntityTypeConfiguration.cs:13
+table MeetingGroupMembers detail=MeetingGroup origin=extracted @src/Modules/Meetings/Infrastructure/Domain/MeetingGroups/MeetingGroupsEntityTypeConfiguration.cs:31
+table MeetingGroupProposals detail=MeetingGroupProposal origin=extracted @src/Modules/Administration/Infrastructure/Domain/MeetingGroupProposals/MeetingGroupProposalEntityTypeConfiguration.cs:12
+table MeetingGroups detail=MeetingGroup origin=extracted @src/Modules/Meetings/Infrastructure/Domain/MeetingGroups/MeetingGroupsEntityTypeConfiguration.cs:12
+table MeetingMemberCommentLikes detail=MeetingMemberCommentLike origin=extracted @src/Modules/Meetings/Infrastructure/Domain/MeetingMemberCommentLikes/MeetingMemberCommentLikeEntityTypeConfiguration.cs:13
+table MeetingNotAttendees detail=Meeting origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs:86
+table meetings origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql:150
+table Meetings detail=Meeting origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs:13
+table meetings.MeetingAttendees origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingAttendees.sql:1
+table meetings.MeetingCommentingConfigurations origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0004_add_meeting_commenting_configurations_table.sql:1
+table meetings.MeetingComments origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql:365
+table meetings.MeetingGroupMembers origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingGroupMembers.sql:1
+table meetings.MeetingGroups origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingGroups.sql:1
+table meetings.MeetingNotAttendees origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingNotAttendees.sql:1
+table meetings.Meetings origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/Meetings.sql:1
+table meetings.MeetingWaitlistMembers origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingWaitlistMembers.sql:1
+table MeetingWaitlistMembers detail=Meeting origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs:98
+table Members detail=Member origin=extracted @src/Modules/Administration/Infrastructure/Domain/Members/MemberEntityTypeConfiguration.cs:11
+table MemberSubscriptions detail=MemberSubscription origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Members/MemberSubscriptions/MemberSubscriptionEntityTypeConfiguration.cs:11
+table OutboxMessages detail=OutboxMessage origin=extracted @src/Modules/Administration/Infrastructure/Outbox/OutboxMessageEntityTypeConfiguration.cs:11
+table payments origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql:399
+table payments. origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/Messages.sql:1
+table payments.Messages origin=extracted @src/Database/InitializeDatabase.sql:693
+table payments.PriceListItems origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/PriceListItems.sql:1
+table payments.Streams origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/Streams.sql:1
+table payments.SubscriptionCheckpoints origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/SubscriptionCheckpoints.sql:1
+table payments.SubscriptionDetails origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/SubscriptionDetails.sql:1
+table payments.SubscriptionPayments origin=extracted @src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/SubscriptionPayments.sql:1
+table registrations origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql:628
+table UserRegistrations detail=UserRegistration origin=extracted @src/Modules/Registrations/Infrastructure/Domain/UserRegistrations/UserRegistrationEntityTypeConfiguration.cs:11
+table UserRoles detail=User origin=extracted @src/Modules/UserAccess/Infrastructure/Domain/Users/UserEntityTypeConfiguration.cs:26
+table users origin=extracted @src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql:615
+table Users detail=User origin=extracted @src/Modules/UserAccess/Infrastructure/Domain/Users/UserEntityTypeConfiguration.cs:11

@@ -1,0 +1,259 @@
+openbackend 0 eshop
+
+auth Cookie detail=cookie origin=extracted @src/WebApp/Extensions/Extensions.cs:71
+auth Identity detail="ASP.NET Identity" origin=extracted @src/Identity.API/Program.cs:14
+auth JwtBearer detail=JWT origin=extracted @src/eShop.ServiceDefaults/AuthenticationExtensions.cs:33
+auth OpenIdConnect detail=OIDC origin=extracted @src/WebApp/Extensions/Extensions.cs:72
+call "POST /api/webhooks" origin=extracted @src/WebhookClient/Services/WebHooksClient.cs:7
+config AllowedHosts origin=extracted @src/Ordering.API/appsettings.json:8
+config BackgroundTaskOptions:CheckUpdateTime origin=extracted @src/OrderProcessor/appsettings.json:16
+config BackgroundTaskOptions:GracePeriodTime origin=extracted @src/OrderProcessor/appsettings.json:15
+config BasketApiClient origin=extracted @src/Identity.API/Configuration/Config.cs:151
+config CatalogOptions:UseCustomizationData origin=extracted @src/Catalog.API/appsettings.json:25
+config CI origin=extracted @playwright.config.ts:15
+config ConnectionStrings:CatalogDB origin=extracted @src/Catalog.API/appsettings.Development.json:3
+config ConnectionStrings:chatModel origin=extracted @src/WebApp/Extensions/Extensions.cs:102
+config ConnectionStrings:EventBus origin=extracted @src/Basket.API/appsettings.json:15
+config ConnectionStrings:IdentityDB origin=extracted @src/Identity.API/appsettings.Development.json:3
+config ConnectionStrings:orderingdb origin=extracted @src/Ordering.API/Extensions/Extensions.cs:17
+config ConnectionStrings:OrderingDB origin=extracted @src/Ordering.API/appsettings.Development.json:3
+config ConnectionStrings:postgres origin=extracted @src/OrderProcessor/appsettings.Development.json:10
+config ConnectionStrings:Redis origin=extracted @src/Basket.API/appsettings.json:14
+config ConnectionStrings:textEmbeddingModel origin=extracted @src/Catalog.API/Extensions/Extensions.cs:43
+config ConnectionStrings:WebHooksDB origin=extracted @src/Webhooks.API/appsettings.Development.json:10
+config EventBus:SubscriptionClientName origin=extracted @src/Basket.API/appsettings.json:21
+config Identity detail=seção origin=extracted @src/eShop.ServiceDefaults/AuthenticationExtensions.cs:22
+config Identity:Audience origin=extracted @src/Basket.API/appsettings.json:18
+config Identity:Scopes:orders origin=extracted @src/Ordering.API/appsettings.json:30
+config Identity:Scopes:webhooks origin=extracted @src/Webhooks.API/appsettings.json:31
+config Identity:Url origin=extracted @src/Webhooks.API/appsettings.json:30
+config Kestrel:EndpointDefaults:Protocols origin=extracted @src/Basket.API/appsettings.json:10
+config Logging:Console:IncludeScopes origin=extracted @src/PaymentProcessor/appsettings.Development.json:4
+config Logging:LogLevel:Aspire.Hosting.Dcp origin=extracted @src/eShop.AppHost/appsettings.json:6
+config Logging:LogLevel:Default origin=extracted @src/Basket.API/appsettings.json:4
+config Logging:LogLevel:Microsoft origin=extracted @src/OrderProcessor/appsettings.Development.json:6
+config Logging:LogLevel:Microsoft.AspNetCore origin=extracted @src/Basket.API/appsettings.json:5
+config Logging:LogLevel:System origin=extracted @src/OrderProcessor/appsettings.Development.json:5
+config MauiCallback origin=extracted @src/Identity.API/Configuration/Config.cs:54
+config OllamaEnabled origin=extracted @src/Catalog.API/Extensions/Extensions.cs:38
+config OpenApi detail=seção origin=extracted @src/eShop.ServiceDefaults/OpenApi.Extensions.cs:17
+config OpenApi:Auth:AppName origin=extracted @src/Ordering.API/appsettings.json:20
+config OpenApi:Auth:ClientId origin=extracted @src/Ordering.API/appsettings.json:19
+config OpenApi:Document:Description origin=extracted @src/Catalog.API/appsettings.json:13
+config OpenApi:Document:Title origin=extracted @src/Catalog.API/appsettings.json:14
+config OpenApi:Document:Version origin=extracted @src/Catalog.API/appsettings.json:15
+config OpenApi:Endpoint:Name origin=extracted @src/Catalog.API/appsettings.json:10
+config OrderingApiClient origin=extracted @src/Identity.API/Configuration/Config.cs:166
+config OTEL_EXPORTER_OTLP_ENDPOINT origin=extracted @src/eShop.ServiceDefaults/Extensions.cs:87
+config PaymentOptions:PaymentSucceeded origin=extracted @src/PaymentProcessor/appsettings.json:15
+config PermanentTokenLifetimeDays origin=extracted @src/Identity.API/appsettings.json:11
+config SessionCookieLifetimeMinutes origin=extracted @src/WebApp/Extensions/Extensions.cs:62
+config TokenLifetimeMinutes origin=extracted @src/Identity.API/appsettings.json:10
+config UseCustomizationData origin=extracted @src/Identity.API/appsettings.json:9
+config UseFoundry origin=extracted @src/eShop.AppHost/Extensions.cs:15
+config ValidateToken origin=extracted @src/WebhookClient/Endpoints/WebhookEndpoints.cs:13
+config WebAppClient origin=extracted @src/Identity.API/Configuration/Config.cs:84
+config WebhookClientOptions:Token origin=extracted @src/WebhookClient/Endpoints/WebhookEndpoints.cs:14
+config WebhooksApiClient origin=extracted @src/Identity.API/Configuration/Config.cs:181
+config WebhooksWebClient origin=extracted @src/Identity.API/Configuration/Config.cs:120
+database postgres detail=PostgreSQL origin=extracted @src/Catalog.API/Extensions/Extensions.cs:17
+dependency Asp.Versioning.Http origin=extracted @src/Catalog.API/Catalog.API.csproj:19
+dependency Asp.Versioning.Http.Client origin=extracted @src/WebApp/WebApp.csproj:20
+dependency Asp.Versioning.Mvc.ApiExplorer origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:13
+dependency Asp.Versioning.OpenApi origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:14
+dependency Aspire.Azure.AI.Extensions.OpenAI origin=extracted @src/Catalog.API/Catalog.API.csproj:34
+dependency Aspire.Hosting.AppHost origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:12
+dependency Aspire.Hosting.Azure.AppContainers origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:14
+dependency Aspire.Hosting.Dotnet origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:13
+dependency Aspire.Hosting.Foundry origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:18
+dependency Aspire.Hosting.PostgreSQL origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:17
+dependency Aspire.Hosting.RabbitMQ origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:15
+dependency Aspire.Hosting.Redis origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:16
+dependency Aspire.Hosting.Yarp origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:19
+dependency Aspire.Npgsql origin=extracted @src/OrderProcessor/OrderProcessor.csproj:10
+dependency Aspire.Npgsql.EntityFrameworkCore.PostgreSQL origin=extracted @src/Catalog.API/Catalog.API.csproj:20
+dependency Aspire.RabbitMQ.Client origin=extracted @src/EventBusRabbitMQ/EventBusRabbitMQ.csproj:15
+dependency Aspire.StackExchange.Redis origin=extracted @src/Basket.API/Basket.API.csproj:8
+dependency CommunityToolkit.Aspire.Hosting.Ollama origin=extracted @src/eShop.AppHost/eShop.AppHost.csproj:20
+dependency CommunityToolkit.Aspire.OllamaSharp origin=extracted @src/Catalog.API/Catalog.API.csproj:21
+dependency CommunityToolkit.Maui detail="17.0.0" origin=extracted @src/ClientApp/ClientApp.csproj:74
+dependency CommunityToolkit.Mvvm detail="8.4.2" origin=extracted @src/ClientApp/ClientApp.csproj:76
+dependency Duende.IdentityServer origin=extracted @src/Identity.API/Identity.API.csproj:12
+dependency Duende.IdentityServer.AspNetIdentity origin=extracted @src/Identity.API/Identity.API.csproj:9
+dependency Duende.IdentityServer.EntityFramework origin=extracted @src/Identity.API/Identity.API.csproj:10
+dependency Duende.IdentityServer.Storage origin=extracted @src/Identity.API/Identity.API.csproj:11
+dependency FluentValidation origin=extracted @src/Ordering.API/Ordering.API.csproj:29
+dependency FluentValidation.DependencyInjectionExtensions origin=extracted @src/Ordering.API/Ordering.API.csproj:30
+dependency Google.Protobuf detail="3.36.2" origin=extracted @src/ClientApp/ClientApp.csproj:64
+dependency Grpc.AspNetCore origin=extracted @src/Basket.API/Basket.API.csproj:9
+dependency Grpc.Net.Client detail="2.85.0" origin=extracted @src/ClientApp/ClientApp.csproj:65
+dependency Grpc.Net.ClientFactory origin=extracted @src/WebApp/WebApp.csproj:26
+dependency Grpc.Tools detail="2.85.0" origin=extracted @src/ClientApp/ClientApp.csproj:66
+dependency IdentityModel detail="7.0.0" origin=extracted @src/ClientApp/ClientApp.csproj:75
+dependency IdentityModel.OidcClient detail="6.0.0" origin=extracted @src/ClientApp/ClientApp.csproj:70
+dependency MediatR origin=extracted @src/Ordering.Domain/Ordering.Domain.csproj:8
+dependency Microsoft.AspNetCore.Authentication.JwtBearer origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:18
+dependency Microsoft.AspNetCore.Authentication.OpenIdConnect origin=extracted @src/WebApp/WebApp.csproj:24
+dependency Microsoft.AspNetCore.Components.QuickGrid origin=extracted @src/WebhookClient/WebhookClient.csproj:14
+dependency Microsoft.AspNetCore.Components.Web origin=extracted @src/WebAppComponents/WebAppComponents.csproj:16
+dependency Microsoft.AspNetCore.Components.WebView.Maui detail="11.0.10" origin=extracted @src/HybridApp/HybridApp.csproj:66
+dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore origin=extracted @src/Identity.API/Identity.API.csproj:13
+dependency Microsoft.AspNetCore.Identity.UI origin=extracted @src/Identity.API/Identity.API.csproj:14
+dependency Microsoft.AspNetCore.OpenApi origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:15
+dependency Microsoft.EntityFrameworkCore.Design origin=extracted @src/Identity.API/Identity.API.csproj:19
+dependency Microsoft.EntityFrameworkCore.Tools origin=extracted @src/Catalog.API/Catalog.API.csproj:22
+dependency Microsoft.Extensions.ApiDescription.Server origin=extracted @src/Catalog.API/Catalog.API.csproj:26
+dependency Microsoft.Extensions.Http detail="11.0.0" origin=extracted @src/HybridApp/HybridApp.csproj:68
+dependency Microsoft.Extensions.Http.Resilience origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:19
+dependency Microsoft.Extensions.Logging.Debug detail="11.0.0" origin=extracted @src/ClientApp/ClientApp.csproj:73
+dependency Microsoft.Extensions.ServiceDiscovery origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:20
+dependency Microsoft.Extensions.ServiceDiscovery.Yarp origin=extracted @src/WebApp/WebApp.csproj:23
+dependency Microsoft.Maui.Controls detail="11.0.10" origin=extracted @src/ClientApp/ClientApp.csproj:71
+dependency Microsoft.Maui.Controls.Maps detail="11.0.10" origin=extracted @src/ClientApp/ClientApp.csproj:72
+dependency Microsoft.OpenApi origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:16
+dependency Microsoft.Web.LibraryManager.Build origin=extracted @src/Identity.API/Identity.API.csproj:24
+dependency Npgsql.EntityFrameworkCore.PostgreSQL origin=extracted @src/IntegrationEventLogEF/IntegrationEventLogEF.csproj:10
+dependency OpenTelemetry.Exporter.OpenTelemetryProtocol origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:21
+dependency OpenTelemetry.Extensions.Hosting origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:22
+dependency OpenTelemetry.Instrumentation.AspNetCore origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:23
+dependency OpenTelemetry.Instrumentation.GrpcNetClient origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:24
+dependency OpenTelemetry.Instrumentation.Http origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:25
+dependency OpenTelemetry.Instrumentation.Runtime origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:26
+dependency Pgvector origin=extracted @src/Catalog.API/Catalog.API.csproj:35
+dependency Pgvector.EntityFrameworkCore origin=extracted @src/Catalog.API/Catalog.API.csproj:36
+dependency Scalar.AspNetCore origin=extracted @src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj:17
+integration CatalogService technology=HttpClient origin=extracted @src/HybridApp/MauiProgram.cs:30
+integration OrderingService technology=HttpClient origin=extracted @src/WebApp/Extensions/Extensions.cs:38
+integration WebhooksClient technology=HttpClient origin=extracted @src/WebhookClient/Extensions/Extensions.cs:19
+job GracePeriodManagerService detail=BackgroundService origin=extracted @src/OrderProcessor/Services/GracePeriodManagerService.cs:7
+job MigrationHostedService detail=BackgroundService origin=extracted @src/Shared/MigrateDbContextExtensions.cs:76
+job RabbitMQEventBus detail=IHostedService origin=extracted @src/EventBusRabbitMQ/RabbitMQEventBus.cs:13
+message BuyerAndPaymentMethodVerifiedDomainEvent detail="evento de domínio, tratado por UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler.cs:3
+message GracePeriodConfirmedIntegrationEvent detail="consumida por GracePeriodConfirmedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/GracePeriodConfirmedIntegrationEventHandler.cs:3
+message OrderCancelledDomainEvent detail="evento de domínio, tratado por OrderCancelledDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/OrderCancelledDomainEventHandler.cs:3
+message OrderPaymentFailedIntegrationEvent detail="consumida por OrderPaymentFailedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentFailedIntegrationEventHandler.cs:3
+message OrderPaymentSucceededIntegrationEvent detail="consumida por OrderPaymentSucceededIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentSucceededIntegrationEventHandler.cs:3
+message OrderShippedDomainEvent detail="evento de domínio, tratado por OrderShippedDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/OrderShippedDomainEventHandler.cs:3
+message OrderStartedDomainEvent detail="evento de domínio, tratado por ValidateOrAddBuyerAggregateWhenOrderStartedDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/ValidateOrAddBuyerAggregateWhenOrderStartedDomainEventHandler.cs:3
+message OrderStartedIntegrationEvent detail="consumida por OrderStartedIntegrationEventHandler" origin=extracted @src/Basket.API/IntegrationEvents/EventHandling/OrderStartedIntegrationEventHandler.cs:6
+message OrderStatusChangedToAwaitingValidationDomainEvent detail="evento de domínio, tratado por OrderStatusChangedToAwaitingValidationDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/OrderStatusChangedToAwaitingValidationDomainEventHandler.cs:3
+message OrderStatusChangedToAwaitingValidationIntegrationEvent detail="consumida por OrderStatusChangedToAwaitingValidationIntegrationEventHandler" origin=extracted @src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToAwaitingValidationIntegrationEventHandler.cs:3
+message OrderStatusChangedToCancelledIntegrationEvent detail="consumida por OrderStatusChangedToCancelledIntegrationEventHandler" origin=extracted @src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToCancelledIntegrationEventHandler.cs:5
+message OrderStatusChangedToPaidDomainEvent detail="evento de domínio, tratado por OrderStatusChangedToPaidDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/OrderStatusChangedToPaidDomainEventHandler.cs:3
+message OrderStatusChangedToPaidIntegrationEvent detail="consumida por OrderStatusChangedToPaidIntegrationEventHandler" origin=extracted @src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToPaidIntegrationEventHandler.cs:3
+message OrderStatusChangedToShippedIntegrationEvent detail="consumida por OrderStatusChangedToShippedIntegrationEventHandler" origin=extracted @src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToShippedIntegrationEventHandler.cs:5
+message OrderStatusChangedToStockConfirmedDomainEvent detail="evento de domínio, tratado por OrderStatusChangedToStockConfirmedDomainEventHandler" origin=extracted @src/Ordering.API/Application/DomainEventHandlers/OrderStatusChangedToStockConfirmedDomainEventHandler.cs:3
+message OrderStatusChangedToStockConfirmedIntegrationEvent detail="consumida por OrderStatusChangedToStockConfirmedIntegrationEventHandler" origin=extracted @src/PaymentProcessor/IntegrationEvents/EventHandling/OrderStatusChangedToStockConfirmedIntegrationEventHandler.cs:3
+message OrderStatusChangedToSubmittedIntegrationEvent detail="consumida por OrderStatusChangedToSubmittedIntegrationEventHandler" origin=extracted @src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToSubmittedIntegrationEventHandler.cs:5
+message OrderStockConfirmedIntegrationEvent detail="consumida por OrderStockConfirmedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockConfirmedIntegrationEventHandler.cs:3
+message OrderStockRejectedIntegrationEvent detail="consumida por OrderStockRejectedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockRejectedIntegrationEventHandler.cs:2
+message ProductPriceChangedIntegrationEvent detail="consumida por ProductPriceChangedIntegrationEventHandler" origin=extracted @src/Webhooks.API/IntegrationEvents/ProductPriceChangedIntegrationEventHandler.cs:3
+migration 20230925222426_Initial detail="cria buyers, cardtypes, orderstatus, requests, paymentmethods, orders, orderItems" origin=extracted @src/Ordering.Infrastructure/Migrations/20230925222426_Initial.cs:9
+migration 20230925222606_Initial detail="cria Subscriptions" origin=extracted @src/Webhooks.API/Migrations/20230925222606_Initial.cs:10
+migration 20230925223402_InitialMigration detail="cria AspNetRoles, AspNetUsers, AspNetRoleClaims, AspNetUserClaims, AspNetUserLogins, AspNetUserRoles, AspNetUserTokens" origin=extracted @src/Identity.API/Data/Migrations/20230925223402_InitialMigration.cs:10
+migration 20231009153249_Initial detail="cria CatalogBrand, CatalogType, Catalog" origin=extracted @src/Catalog.API/Infrastructure/Migrations/20231009153249_Initial.cs:9
+migration 20231018163051_RemoveHiLoAndIndexCatalogName origin=extracted @src/Catalog.API/Infrastructure/Migrations/20231018163051_RemoveHiLoAndIndexCatalogName.cs:9
+migration 20231021004633_FixOrderitemseqSchema origin=extracted @src/Ordering.Infrastructure/Migrations/20231021004633_FixOrderitemseqSchema.cs:8
+migration 20231026091055_Outbox detail="cria IntegrationEventLog" origin=extracted @src/Ordering.Infrastructure/Migrations/20231026091055_Outbox.cs:9
+migration 20231026091140_Outbox detail="cria IntegrationEventLog" origin=extracted @src/Catalog.API/Infrastructure/Migrations/20231026091140_Outbox.cs:9
+migration 20240106121712_UseEnumForOrderStatus detail="cria orderstatus" origin=extracted @src/Ordering.Infrastructure/Migrations/20240106121712_UseEnumForOrderStatus.cs:8
+migration 20261117125859_RemoveSensitiveCardProfileData origin=extracted @src/Identity.API/Data/Migrations/20261117125859_RemoveSensitiveCardProfileData.cs:8
+migration 20261118154013_RemoveSensitivePaymentMethodData detail="cria cardtypes" origin=extracted @src/Ordering.Infrastructure/Migrations/20261118154013_RemoveSensitivePaymentMethodData.cs:9
+path /{} origin=extracted @src/Webhooks.API/Apis/WebHooksApi.cs:20
+path /alive origin=extracted @src/eShop.ServiceDefaults/Extensions.cs:121
+path /api/catalog/items/{} origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:411
+path /api/catalog/items/{}/pic origin=extracted @src/WebApp/Program.cs:32
+path /api/orders origin=extracted @src/WebApp/Services/OrderingService.cs:5
+path /api/webhooks origin=extracted @src/WebhookClient/Services/WebHooksClient.cs:7
+path /api/webhooks/{} origin=extracted @src/Webhooks.API/Apis/WebHooksApi.cs:57
+path /basket origin=extracted @src/Basket.API/Repositories/RedisBasketRepository.cs:13
+path /cancel origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:10
+path /catalog-api origin=extracted @src/eShop.AppHost/Extensions.cs:108
+path /catalog-api/api/catalog/catalogbrands origin=extracted @src/eShop.AppHost/Extensions.cs:142
+path /catalog-api/api/catalog/catalogtypes origin=extracted @src/eShop.AppHost/Extensions.cs:138
+path /catalog-api/api/catalog/items origin=extracted @src/eShop.AppHost/Extensions.cs:106
+path /catalog-api/api/catalog/items/{} origin=extracted @src/eShop.AppHost/Extensions.cs:114
+path /catalog-api/api/catalog/items/{}/pic origin=extracted @src/eShop.AppHost/Extensions.cs:146
+path /catalog-api/api/catalog/items/by origin=extracted @src/eShop.AppHost/Extensions.cs:110
+path /catalog-api/api/catalog/items/by/{} origin=extracted @src/eShop.AppHost/Extensions.cs:118
+path /catalog-api/api/catalog/items/withsemanticrelevance origin=extracted @src/eShop.AppHost/Extensions.cs:126
+path /catalog-api/api/catalog/items/withsemanticrelevance/{} origin=extracted @src/eShop.AppHost/Extensions.cs:122
+path /catalogbrands origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:91
+path /catalogtypes origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:84
+path /check origin=extracted @src/WebhookClient/Endpoints/WebhookEndpoints.cs:16
+path /draft origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:14
+path /error origin=extracted @src/WebApp/Program.cs:19
+path /health origin=extracted @src/eShop.AppHost/AppHost.cs:27
+path /identity origin=extracted @src/eShop.AppHost/Extensions.cs:160
+path /items origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:22
+path /items/{} origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:37
+path /items/{}/pic origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:47
+path /items/by origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:32
+path /items/facets origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:53
+path /items/withsemanticrelevance origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:67
+path /login origin=extracted @src/ClientApp/Services/Navigation/MauiNavigationService.cs:19
+path /logout origin=extracted @src/WebhookClient/Endpoints/AuthenticationEndpoints.cs:12
+path /main/catalog origin=extracted @src/ClientApp/Services/Navigation/MauiNavigationService.cs:19
+path /main/profile origin=extracted @src/ClientApp/App.xaml.cs:163
+path /product-images/{} origin=extracted @src/WebApp/Program.cs:32
+path /scalar/{} origin=extracted @src/eShop.ServiceDefaults/OpenApi.Extensions.cs:41
+path /ship origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:11
+path /webhook-received origin=extracted @src/WebhookClient/Endpoints/WebhookEndpoints.cs:31
+queue GracePeriodConfirmedIntegrationEvent detail="consumida por GracePeriodConfirmedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/GracePeriodConfirmedIntegrationEventHandler.cs:3
+queue OrderPaymentFailedIntegrationEvent detail="consumida por OrderPaymentFailedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentFailedIntegrationEventHandler.cs:3
+queue OrderPaymentSucceededIntegrationEvent detail="consumida por OrderPaymentSucceededIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentSucceededIntegrationEventHandler.cs:3
+queue OrderStartedIntegrationEvent detail="consumida por OrderStartedIntegrationEventHandler" origin=extracted @src/Basket.API/IntegrationEvents/EventHandling/OrderStartedIntegrationEventHandler.cs:6
+queue OrderStatusChangedToAwaitingValidationIntegrationEvent detail="consumida por OrderStatusChangedToAwaitingValidationIntegrationEventHandler" origin=extracted @src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToAwaitingValidationIntegrationEventHandler.cs:3
+queue OrderStatusChangedToCancelledIntegrationEvent detail="consumida por OrderStatusChangedToCancelledIntegrationEventHandler" origin=extracted @src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToCancelledIntegrationEventHandler.cs:5
+queue OrderStatusChangedToPaidIntegrationEvent detail="consumida por OrderStatusChangedToPaidIntegrationEventHandler" origin=extracted @src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToPaidIntegrationEventHandler.cs:3
+queue OrderStatusChangedToShippedIntegrationEvent detail="consumida por OrderStatusChangedToShippedIntegrationEventHandler" origin=extracted @src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToShippedIntegrationEventHandler.cs:5
+queue OrderStatusChangedToStockConfirmedIntegrationEvent detail="consumida por OrderStatusChangedToStockConfirmedIntegrationEventHandler" origin=extracted @src/PaymentProcessor/IntegrationEvents/EventHandling/OrderStatusChangedToStockConfirmedIntegrationEventHandler.cs:3
+queue OrderStatusChangedToSubmittedIntegrationEvent detail="consumida por OrderStatusChangedToSubmittedIntegrationEventHandler" origin=extracted @src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToSubmittedIntegrationEventHandler.cs:5
+queue OrderStockConfirmedIntegrationEvent detail="consumida por OrderStockConfirmedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockConfirmedIntegrationEventHandler.cs:3
+queue OrderStockRejectedIntegrationEvent detail="consumida por OrderStockRejectedIntegrationEventHandler" origin=extracted @src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockRejectedIntegrationEventHandler.cs:2
+queue ProductPriceChangedIntegrationEvent detail="consumida por ProductPriceChangedIntegrationEventHandler" origin=extracted @src/Webhooks.API/IntegrationEvents/ProductPriceChangedIntegrationEventHandler.cs:3
+route "DELETE /{}" origin=extracted @src/Webhooks.API/Apis/WebHooksApi.cs:66
+route "DELETE /items/{}" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:114
+route "GET /" origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:13
+route "GET /{}" origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:12
+route "GET /catalogbrands" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:91
+route "GET /catalogtypes" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:84
+route "GET /items" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:22
+route "GET /items/{}" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:37
+route "GET /items/{}/pic" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:47
+route "GET /items/by" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:32
+route "GET /items/by/{}" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:42
+route "GET /items/facets" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:53
+route "GET /items/type/{}/brand/{brandid" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:74
+route "GET /items/type/all/brand/{brandid{}" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:79
+route "GET /items/withsemanticrelevance" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:67
+route "GET /items/withsemanticrelevance/{}" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:60
+route "POST /" origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:15
+route "POST /basketapi.basket/deletebasket" origin=extracted @src/Basket.API/Proto/basket.proto:10
+route "POST /basketapi.basket/getbasket" origin=extracted @src/Basket.API/Proto/basket.proto:8
+route "POST /basketapi.basket/updatebasket" origin=extracted @src/Basket.API/Proto/basket.proto:9
+route "POST /draft" origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:14
+route "POST /items" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:110
+route "POST /logout" origin=extracted @src/WebhookClient/Endpoints/AuthenticationEndpoints.cs:12
+route "POST /webhook-received" origin=extracted @src/WebhookClient/Endpoints/WebhookEndpoints.cs:31
+route "PUT /cancel" origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:10
+route "PUT /items" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:100
+route "PUT /items/{}" origin=extracted @src/Catalog.API/Apis/CatalogApi.cs:105
+route "PUT /ship" origin=extracted @src/Ordering.API/Apis/OrdersApi.cs:11
+table AspNetRoleClaims detail=IdentityRole origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:78
+table AspNetRoles detail=IdentityRole origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:53
+table AspNetUserClaims detail=IdentityRole origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:103
+table AspNetUserLogins detail=IdentityRole origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:125
+table AspNetUserRoles detail=IdentityRole origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:140
+table AspNetUsers detail=ApplicationUser origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:251
+table AspNetUserTokens detail=IdentityRole origin=extracted @src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs:159
+table buyers detail=Buyer origin=extracted @src/Ordering.Infrastructure/EntityConfigurations/BuyerEntityTypeConfiguration.cs:8
+table Catalog detail=CatalogItem origin=extracted @src/Catalog.API/Infrastructure/EntityConfigurations/CatalogItemEntityTypeConfiguration.cs:8
+table CatalogBrand detail=CatalogBrand origin=extracted @src/Catalog.API/Infrastructure/EntityConfigurations/CatalogBrandEntityTypeConfiguration.cs:8
+table CatalogType detail=CatalogType origin=extracted @src/Catalog.API/Infrastructure/EntityConfigurations/CatalogTypeEntityTypeConfiguration.cs:8
+table IntegrationEventLog detail=IntegrationEventLogEntry origin=extracted @src/Catalog.API/Infrastructure/Migrations/CatalogContextModelSnapshot.cs:145
+table orderItems detail=OrderItem origin=extracted @src/Ordering.Infrastructure/EntityConfigurations/OrderItemEntityTypeConfiguration.cs:8
+table orders detail=Order origin=extracted @src/Ordering.Infrastructure/EntityConfigurations/OrderEntityTypeConfiguration.cs:7
+table paymentmethods detail=PaymentMethod origin=extracted @src/Ordering.Infrastructure/EntityConfigurations/PaymentMethodEntityTypeConfiguration.cs:8
+table requests detail=ClientRequest origin=extracted @src/Ordering.Infrastructure/EntityConfigurations/ClientRequestEntityTypeConfiguration.cs:8
+table Subscriptions detail=WebhookSubscription origin=extracted @src/Webhooks.API/Migrations/WebhooksContextModelSnapshot.cs:56

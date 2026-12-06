@@ -1,0 +1,2593 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "objects": {
+    "auth": {
+      "Cookie": {
+        "attributes": {
+          "detail": "cookie"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Extensions/Extensions.cs",
+            "line": 71
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Identity": {
+        "attributes": {
+          "detail": "ASP.NET Identity"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Program.cs",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "JwtBearer": {
+        "attributes": {
+          "detail": "JWT"
+        },
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/AuthenticationExtensions.cs",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenIdConnect": {
+        "attributes": {
+          "detail": "OIDC"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Extensions/Extensions.cs",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "call": {
+      "POST /api/webhooks": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Services/WebHooksClient.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "config": {
+      "AllowedHosts": {
+        "source": [
+          {
+            "file": "src/Ordering.API/appsettings.json",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "BackgroundTaskOptions:CheckUpdateTime": {
+        "source": [
+          {
+            "file": "src/OrderProcessor/appsettings.json",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "BackgroundTaskOptions:GracePeriodTime": {
+        "source": [
+          {
+            "file": "src/OrderProcessor/appsettings.json",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "BasketApiClient": {
+        "source": [
+          {
+            "file": "src/Identity.API/Configuration/Config.cs",
+            "line": 151
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CatalogOptions:UseCustomizationData": {
+        "source": [
+          {
+            "file": "src/Catalog.API/appsettings.json",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CI": {
+        "source": [
+          {
+            "file": "playwright.config.ts",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:CatalogDB": {
+        "source": [
+          {
+            "file": "src/Catalog.API/appsettings.Development.json",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:chatModel": {
+        "source": [
+          {
+            "file": "src/WebApp/Extensions/Extensions.cs",
+            "line": 102
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:EventBus": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:IdentityDB": {
+        "source": [
+          {
+            "file": "src/Identity.API/appsettings.Development.json",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:orderingdb": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Extensions/Extensions.cs",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:OrderingDB": {
+        "source": [
+          {
+            "file": "src/Ordering.API/appsettings.Development.json",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:postgres": {
+        "source": [
+          {
+            "file": "src/OrderProcessor/appsettings.Development.json",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:Redis": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:textEmbeddingModel": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Extensions/Extensions.cs",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ConnectionStrings:WebHooksDB": {
+        "source": [
+          {
+            "file": "src/Webhooks.API/appsettings.Development.json",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "EventBus:SubscriptionClientName": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Identity": {
+        "attributes": {
+          "detail": "seção"
+        },
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/AuthenticationExtensions.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Identity:Audience": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Identity:Scopes:orders": {
+        "source": [
+          {
+            "file": "src/Ordering.API/appsettings.json",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Identity:Scopes:webhooks": {
+        "source": [
+          {
+            "file": "src/Webhooks.API/appsettings.json",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Identity:Url": {
+        "source": [
+          {
+            "file": "src/Webhooks.API/appsettings.json",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Kestrel:EndpointDefaults:Protocols": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:Console:IncludeScopes": {
+        "source": [
+          {
+            "file": "src/PaymentProcessor/appsettings.Development.json",
+            "line": 4
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Aspire.Hosting.Dcp": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/appsettings.json",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Default": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 4
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Microsoft": {
+        "source": [
+          {
+            "file": "src/OrderProcessor/appsettings.Development.json",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Microsoft.AspNetCore": {
+        "source": [
+          {
+            "file": "src/Basket.API/appsettings.json",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:System": {
+        "source": [
+          {
+            "file": "src/OrderProcessor/appsettings.Development.json",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MauiCallback": {
+        "source": [
+          {
+            "file": "src/Identity.API/Configuration/Config.cs",
+            "line": 54
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OllamaEnabled": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Extensions/Extensions.cs",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi": {
+        "attributes": {
+          "detail": "seção"
+        },
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/OpenApi.Extensions.cs",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi:Auth:AppName": {
+        "source": [
+          {
+            "file": "src/Ordering.API/appsettings.json",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi:Auth:ClientId": {
+        "source": [
+          {
+            "file": "src/Ordering.API/appsettings.json",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi:Document:Description": {
+        "source": [
+          {
+            "file": "src/Catalog.API/appsettings.json",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi:Document:Title": {
+        "source": [
+          {
+            "file": "src/Catalog.API/appsettings.json",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi:Document:Version": {
+        "source": [
+          {
+            "file": "src/Catalog.API/appsettings.json",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenApi:Endpoint:Name": {
+        "source": [
+          {
+            "file": "src/Catalog.API/appsettings.json",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderingApiClient": {
+        "source": [
+          {
+            "file": "src/Identity.API/Configuration/Config.cs",
+            "line": 166
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OTEL_EXPORTER_OTLP_ENDPOINT": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/Extensions.cs",
+            "line": 87
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PaymentOptions:PaymentSucceeded": {
+        "source": [
+          {
+            "file": "src/PaymentProcessor/appsettings.json",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PermanentTokenLifetimeDays": {
+        "source": [
+          {
+            "file": "src/Identity.API/appsettings.json",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SessionCookieLifetimeMinutes": {
+        "source": [
+          {
+            "file": "src/WebApp/Extensions/Extensions.cs",
+            "line": 62
+          }
+        ],
+        "origin": "extracted"
+      },
+      "TokenLifetimeMinutes": {
+        "source": [
+          {
+            "file": "src/Identity.API/appsettings.json",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UseCustomizationData": {
+        "source": [
+          {
+            "file": "src/Identity.API/appsettings.json",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UseFoundry": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ValidateToken": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/WebhookEndpoints.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "WebAppClient": {
+        "source": [
+          {
+            "file": "src/Identity.API/Configuration/Config.cs",
+            "line": 84
+          }
+        ],
+        "origin": "extracted"
+      },
+      "WebhookClientOptions:Token": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/WebhookEndpoints.cs",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "WebhooksApiClient": {
+        "source": [
+          {
+            "file": "src/Identity.API/Configuration/Config.cs",
+            "line": 181
+          }
+        ],
+        "origin": "extracted"
+      },
+      "WebhooksWebClient": {
+        "source": [
+          {
+            "file": "src/Identity.API/Configuration/Config.cs",
+            "line": 120
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "database": {
+      "postgres": {
+        "attributes": {
+          "detail": "PostgreSQL"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Extensions/Extensions.cs",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "dependency": {
+      "Asp.Versioning.Http": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Asp.Versioning.Http.Client": {
+        "source": [
+          {
+            "file": "src/WebApp/WebApp.csproj",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Asp.Versioning.Mvc.ApiExplorer": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Asp.Versioning.OpenApi": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Azure.AI.Extensions.OpenAI": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.AppHost": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.Azure.AppContainers": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.Dotnet": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.Foundry": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.PostgreSQL": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.RabbitMQ": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.Redis": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Hosting.Yarp": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Npgsql": {
+        "source": [
+          {
+            "file": "src/OrderProcessor/OrderProcessor.csproj",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.RabbitMQ.Client": {
+        "source": [
+          {
+            "file": "src/EventBusRabbitMQ/EventBusRabbitMQ.csproj",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Aspire.StackExchange.Redis": {
+        "source": [
+          {
+            "file": "src/Basket.API/Basket.API.csproj",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CommunityToolkit.Aspire.Hosting.Ollama": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/eShop.AppHost.csproj",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CommunityToolkit.Aspire.OllamaSharp": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CommunityToolkit.Maui": {
+        "attributes": {
+          "detail": "17.0.0"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 74
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CommunityToolkit.Mvvm": {
+        "attributes": {
+          "detail": "8.4.2"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 76
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Duende.IdentityServer": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Duende.IdentityServer.AspNetIdentity": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Duende.IdentityServer.EntityFramework": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Duende.IdentityServer.Storage": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "FluentValidation": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Ordering.API.csproj",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "FluentValidation.DependencyInjectionExtensions": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Ordering.API.csproj",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Google.Protobuf": {
+        "attributes": {
+          "detail": "3.36.2"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 64
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Grpc.AspNetCore": {
+        "source": [
+          {
+            "file": "src/Basket.API/Basket.API.csproj",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Grpc.Net.Client": {
+        "attributes": {
+          "detail": "2.85.0"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 65
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Grpc.Net.ClientFactory": {
+        "source": [
+          {
+            "file": "src/WebApp/WebApp.csproj",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Grpc.Tools": {
+        "attributes": {
+          "detail": "2.85.0"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 66
+          }
+        ],
+        "origin": "extracted"
+      },
+      "IdentityModel": {
+        "attributes": {
+          "detail": "7.0.0"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 75
+          }
+        ],
+        "origin": "extracted"
+      },
+      "IdentityModel.OidcClient": {
+        "attributes": {
+          "detail": "6.0.0"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 70
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MediatR": {
+        "source": [
+          {
+            "file": "src/Ordering.Domain/Ordering.Domain.csproj",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Authentication.JwtBearer": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
+        "source": [
+          {
+            "file": "src/WebApp/WebApp.csproj",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Components.QuickGrid": {
+        "source": [
+          {
+            "file": "src/WebhookClient/WebhookClient.csproj",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Components.Web": {
+        "source": [
+          {
+            "file": "src/WebAppComponents/WebAppComponents.csproj",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Components.WebView.Maui": {
+        "attributes": {
+          "detail": "11.0.10"
+        },
+        "source": [
+          {
+            "file": "src/HybridApp/HybridApp.csproj",
+            "line": 66
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.Identity.UI": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.AspNetCore.OpenApi": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.EntityFrameworkCore.Design": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.EntityFrameworkCore.Tools": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.ApiDescription.Server": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.Http": {
+        "attributes": {
+          "detail": "11.0.0"
+        },
+        "source": [
+          {
+            "file": "src/HybridApp/HybridApp.csproj",
+            "line": 68
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.Http.Resilience": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.Logging.Debug": {
+        "attributes": {
+          "detail": "11.0.0"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 73
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.ServiceDiscovery": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.ServiceDiscovery.Yarp": {
+        "source": [
+          {
+            "file": "src/WebApp/WebApp.csproj",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Maui.Controls": {
+        "attributes": {
+          "detail": "11.0.10"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 71
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Maui.Controls.Maps": {
+        "attributes": {
+          "detail": "11.0.10"
+        },
+        "source": [
+          {
+            "file": "src/ClientApp/ClientApp.csproj",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.OpenApi": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Web.LibraryManager.Build": {
+        "source": [
+          {
+            "file": "src/Identity.API/Identity.API.csproj",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Npgsql.EntityFrameworkCore.PostgreSQL": {
+        "source": [
+          {
+            "file": "src/IntegrationEventLogEF/IntegrationEventLogEF.csproj",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenTelemetry.Extensions.Hosting": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenTelemetry.Instrumentation.AspNetCore": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenTelemetry.Instrumentation.GrpcNetClient": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenTelemetry.Instrumentation.Http": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OpenTelemetry.Instrumentation.Runtime": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Pgvector": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Pgvector.EntityFrameworkCore": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Catalog.API.csproj",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Scalar.AspNetCore": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "integration": {
+      "CatalogService": {
+        "attributes": {
+          "technology": "HttpClient"
+        },
+        "source": [
+          {
+            "file": "src/HybridApp/MauiProgram.cs",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderingService": {
+        "attributes": {
+          "technology": "HttpClient"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Extensions/Extensions.cs",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "WebhooksClient": {
+        "attributes": {
+          "technology": "HttpClient"
+        },
+        "source": [
+          {
+            "file": "src/WebhookClient/Extensions/Extensions.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "job": {
+      "GracePeriodManagerService": {
+        "attributes": {
+          "detail": "BackgroundService"
+        },
+        "source": [
+          {
+            "file": "src/OrderProcessor/Services/GracePeriodManagerService.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MigrationHostedService": {
+        "attributes": {
+          "detail": "BackgroundService"
+        },
+        "source": [
+          {
+            "file": "src/Shared/MigrateDbContextExtensions.cs",
+            "line": 76
+          }
+        ],
+        "origin": "extracted"
+      },
+      "RabbitMQEventBus": {
+        "attributes": {
+          "detail": "IHostedService"
+        },
+        "source": [
+          {
+            "file": "src/EventBusRabbitMQ/RabbitMQEventBus.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "message": {
+      "BuyerAndPaymentMethodVerifiedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/UpdateOrderWhenBuyerAndPaymentMethodVerifiedDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GracePeriodConfirmedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por GracePeriodConfirmedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/GracePeriodConfirmedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderCancelledDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por OrderCancelledDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/OrderCancelledDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderPaymentFailedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderPaymentFailedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentFailedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderPaymentSucceededIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderPaymentSucceededIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentSucceededIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderShippedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por OrderShippedDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/OrderShippedDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStartedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por ValidateOrAddBuyerAggregateWhenOrderStartedDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/ValidateOrAddBuyerAggregateWhenOrderStartedDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStartedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStartedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Basket.API/IntegrationEvents/EventHandling/OrderStartedIntegrationEventHandler.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToAwaitingValidationDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por OrderStatusChangedToAwaitingValidationDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/OrderStatusChangedToAwaitingValidationDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToAwaitingValidationIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToAwaitingValidationIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToAwaitingValidationIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToCancelledIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToCancelledIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToCancelledIntegrationEventHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToPaidDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por OrderStatusChangedToPaidDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/OrderStatusChangedToPaidDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToPaidIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToPaidIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToPaidIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToShippedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToShippedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToShippedIntegrationEventHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToStockConfirmedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por OrderStatusChangedToStockConfirmedDomainEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/DomainEventHandlers/OrderStatusChangedToStockConfirmedDomainEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToStockConfirmedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToStockConfirmedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/PaymentProcessor/IntegrationEvents/EventHandling/OrderStatusChangedToStockConfirmedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToSubmittedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToSubmittedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToSubmittedIntegrationEventHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStockConfirmedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStockConfirmedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockConfirmedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStockRejectedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStockRejectedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockRejectedIntegrationEventHandler.cs",
+            "line": 2
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ProductPriceChangedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por ProductPriceChangedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Webhooks.API/IntegrationEvents/ProductPriceChangedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "migration": {
+      "20230925222426_Initial": {
+        "attributes": {
+          "detail": "cria buyers, cardtypes, orderstatus, requests, paymentmethods, orders, orderItems"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/Migrations/20230925222426_Initial.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20230925222606_Initial": {
+        "attributes": {
+          "detail": "cria Subscriptions"
+        },
+        "source": [
+          {
+            "file": "src/Webhooks.API/Migrations/20230925222606_Initial.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20230925223402_InitialMigration": {
+        "attributes": {
+          "detail": "cria AspNetRoles, AspNetUsers, AspNetRoleClaims, AspNetUserClaims, AspNetUserLogins, AspNetUserRoles, AspNetUserTokens"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/20230925223402_InitialMigration.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20231009153249_Initial": {
+        "attributes": {
+          "detail": "cria CatalogBrand, CatalogType, Catalog"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/Migrations/20231009153249_Initial.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20231018163051_RemoveHiLoAndIndexCatalogName": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/Migrations/20231018163051_RemoveHiLoAndIndexCatalogName.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20231021004633_FixOrderitemseqSchema": {
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/Migrations/20231021004633_FixOrderitemseqSchema.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20231026091055_Outbox": {
+        "attributes": {
+          "detail": "cria IntegrationEventLog"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/Migrations/20231026091055_Outbox.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20231026091140_Outbox": {
+        "attributes": {
+          "detail": "cria IntegrationEventLog"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/Migrations/20231026091140_Outbox.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20240106121712_UseEnumForOrderStatus": {
+        "attributes": {
+          "detail": "cria orderstatus"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/Migrations/20240106121712_UseEnumForOrderStatus.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20261117125859_RemoveSensitiveCardProfileData": {
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/20261117125859_RemoveSensitiveCardProfileData.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "20261118154013_RemoveSensitivePaymentMethodData": {
+        "attributes": {
+          "detail": "cria cardtypes"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/Migrations/20261118154013_RemoveSensitivePaymentMethodData.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "path": {
+      "/{}": {
+        "source": [
+          {
+            "file": "src/Webhooks.API/Apis/WebHooksApi.cs",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/alive": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/Extensions.cs",
+            "line": 121
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/catalog/items/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 411
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/catalog/items/{}/pic": {
+        "source": [
+          {
+            "file": "src/WebApp/Program.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/orders": {
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderingService.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/webhooks": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Services/WebHooksClient.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/api/webhooks/{}": {
+        "source": [
+          {
+            "file": "src/Webhooks.API/Apis/WebHooksApi.cs",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/basket": {
+        "source": [
+          {
+            "file": "src/Basket.API/Repositories/RedisBasketRepository.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/cancel": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 108
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/catalogbrands": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 142
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/catalogtypes": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 138
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 106
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items/{}": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 114
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items/{}/pic": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 146
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items/by": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 110
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items/by/{}": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 118
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items/withsemanticrelevance": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 126
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalog-api/api/catalog/items/withsemanticrelevance/{}": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 122
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalogbrands": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 91
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/catalogtypes": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 84
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/check": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/WebhookEndpoints.cs",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/draft": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/error": {
+        "source": [
+          {
+            "file": "src/WebApp/Program.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/health": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/AppHost.cs",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/identity": {
+        "source": [
+          {
+            "file": "src/eShop.AppHost/Extensions.cs",
+            "line": 160
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/items": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/items/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/items/{}/pic": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/items/by": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/items/facets": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 53
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/items/withsemanticrelevance": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/login": {
+        "source": [
+          {
+            "file": "src/ClientApp/Services/Navigation/MauiNavigationService.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/logout": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/AuthenticationEndpoints.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/main/catalog": {
+        "source": [
+          {
+            "file": "src/ClientApp/Services/Navigation/MauiNavigationService.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/main/profile": {
+        "source": [
+          {
+            "file": "src/ClientApp/App.xaml.cs",
+            "line": 163
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product-images/{}": {
+        "source": [
+          {
+            "file": "src/WebApp/Program.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/scalar/{}": {
+        "source": [
+          {
+            "file": "src/eShop.ServiceDefaults/OpenApi.Extensions.cs",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/ship": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/webhook-received": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/WebhookEndpoints.cs",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "queue": {
+      "GracePeriodConfirmedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por GracePeriodConfirmedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/GracePeriodConfirmedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderPaymentFailedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderPaymentFailedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentFailedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderPaymentSucceededIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderPaymentSucceededIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderPaymentSucceededIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStartedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStartedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Basket.API/IntegrationEvents/EventHandling/OrderStartedIntegrationEventHandler.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToAwaitingValidationIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToAwaitingValidationIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToAwaitingValidationIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToCancelledIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToCancelledIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToCancelledIntegrationEventHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToPaidIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToPaidIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/IntegrationEvents/EventHandling/OrderStatusChangedToPaidIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToShippedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToShippedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToShippedIntegrationEventHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToStockConfirmedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToStockConfirmedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/PaymentProcessor/IntegrationEvents/EventHandling/OrderStatusChangedToStockConfirmedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStatusChangedToSubmittedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStatusChangedToSubmittedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/WebApp/Services/OrderStatus/IntegrationEvents/EventHandling/OrderStatusChangedToSubmittedIntegrationEventHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStockConfirmedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStockConfirmedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockConfirmedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OrderStockRejectedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por OrderStockRejectedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.API/Application/IntegrationEvents/EventHandling/OrderStockRejectedIntegrationEventHandler.cs",
+            "line": 2
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ProductPriceChangedIntegrationEvent": {
+        "attributes": {
+          "detail": "consumida por ProductPriceChangedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Webhooks.API/IntegrationEvents/ProductPriceChangedIntegrationEventHandler.cs",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "route": {
+      "DELETE /{}": {
+        "source": [
+          {
+            "file": "src/Webhooks.API/Apis/WebHooksApi.cs",
+            "line": 66
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /items/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 114
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /{}": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /catalogbrands": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 91
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /catalogtypes": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 84
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/{}/pic": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/by": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/by/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/facets": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 53
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/type/{}/brand/{brandid": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 74
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/type/all/brand/{brandid{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 79
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/withsemanticrelevance": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /items/withsemanticrelevance/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 60
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /basketapi.basket/deletebasket": {
+        "source": [
+          {
+            "file": "src/Basket.API/Proto/basket.proto",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /basketapi.basket/getbasket": {
+        "source": [
+          {
+            "file": "src/Basket.API/Proto/basket.proto",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /basketapi.basket/updatebasket": {
+        "source": [
+          {
+            "file": "src/Basket.API/Proto/basket.proto",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /draft": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /items": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 110
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /logout": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/AuthenticationEndpoints.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /webhook-received": {
+        "source": [
+          {
+            "file": "src/WebhookClient/Endpoints/WebhookEndpoints.cs",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /cancel": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /items": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 100
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /items/{}": {
+        "source": [
+          {
+            "file": "src/Catalog.API/Apis/CatalogApi.cs",
+            "line": 105
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /ship": {
+        "source": [
+          {
+            "file": "src/Ordering.API/Apis/OrdersApi.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "table": {
+      "AspNetRoleClaims": {
+        "attributes": {
+          "detail": "IdentityRole"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 78
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AspNetRoles": {
+        "attributes": {
+          "detail": "IdentityRole"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 53
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AspNetUserClaims": {
+        "attributes": {
+          "detail": "IdentityRole"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 103
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AspNetUserLogins": {
+        "attributes": {
+          "detail": "IdentityRole"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 125
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AspNetUserRoles": {
+        "attributes": {
+          "detail": "IdentityRole"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 140
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AspNetUsers": {
+        "attributes": {
+          "detail": "ApplicationUser"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 251
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AspNetUserTokens": {
+        "attributes": {
+          "detail": "IdentityRole"
+        },
+        "source": [
+          {
+            "file": "src/Identity.API/Data/Migrations/ApplicationDbContextModelSnapshot.cs",
+            "line": 159
+          }
+        ],
+        "origin": "extracted"
+      },
+      "buyers": {
+        "attributes": {
+          "detail": "Buyer"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/EntityConfigurations/BuyerEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Catalog": {
+        "attributes": {
+          "detail": "CatalogItem"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/EntityConfigurations/CatalogItemEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CatalogBrand": {
+        "attributes": {
+          "detail": "CatalogBrand"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/EntityConfigurations/CatalogBrandEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CatalogType": {
+        "attributes": {
+          "detail": "CatalogType"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/EntityConfigurations/CatalogTypeEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "IntegrationEventLog": {
+        "attributes": {
+          "detail": "IntegrationEventLogEntry"
+        },
+        "source": [
+          {
+            "file": "src/Catalog.API/Infrastructure/Migrations/CatalogContextModelSnapshot.cs",
+            "line": 145
+          }
+        ],
+        "origin": "extracted"
+      },
+      "orderItems": {
+        "attributes": {
+          "detail": "OrderItem"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/EntityConfigurations/OrderItemEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "orders": {
+        "attributes": {
+          "detail": "Order"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/EntityConfigurations/OrderEntityTypeConfiguration.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "paymentmethods": {
+        "attributes": {
+          "detail": "PaymentMethod"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/EntityConfigurations/PaymentMethodEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "requests": {
+        "attributes": {
+          "detail": "ClientRequest"
+        },
+        "source": [
+          {
+            "file": "src/Ordering.Infrastructure/EntityConfigurations/ClientRequestEntityTypeConfiguration.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Subscriptions": {
+        "attributes": {
+          "detail": "WebhookSubscription"
+        },
+        "source": [
+          {
+            "file": "src/Webhooks.API/Migrations/WebhooksContextModelSnapshot.cs",
+            "line": 56
+          }
+        ],
+        "origin": "extracted"
+      }
+    }
+  }
+}

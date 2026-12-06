@@ -1,0 +1,3421 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "objects": {
+    "call": {
+      "GET /cart": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /logout": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 75
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /product": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /cart": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 51
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /cart/checkout": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 61
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /cart/empty": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 56
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /setcurrency": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "config": {
+      "AllowedHosts": {
+        "source": [
+          {
+            "file": "src/cartservice/src/appsettings.json",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ALLOYDB_CLUSTER_NAME": {
+        "source": [
+          {
+            "file": "src/productcatalogservice/catalog_loader.go",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ALLOYDB_DATABASE_NAME": {
+        "source": [
+          {
+            "file": "src/cartservice/src/cartstore/AlloyDBCartStore.cs",
+            "line": 45
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ALLOYDB_INSTANCE_NAME": {
+        "source": [
+          {
+            "file": "src/productcatalogservice/catalog_loader.go",
+            "line": 91
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ALLOYDB_PRIMARY_IP": {
+        "source": [
+          {
+            "file": "src/cartservice/src/Startup.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ALLOYDB_SECRET_NAME": {
+        "source": [
+          {
+            "file": "src/cartservice/src/cartstore/AlloyDBCartStore.cs",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ALLOYDB_TABLE_NAME": {
+        "source": [
+          {
+            "file": "src/cartservice/src/cartstore/AlloyDBCartStore.cs",
+            "line": 58
+          }
+        ],
+        "origin": "extracted"
+      },
+      "BANNER_COLOR": {
+        "source": [
+          {
+            "file": "src/frontend/handlers.go",
+            "line": 115
+          }
+        ],
+        "origin": "extracted"
+      },
+      "BASE_URL": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 111
+          }
+        ],
+        "origin": "extracted"
+      },
+      "COLLECTOR_SERVICE_ADDR": {
+        "source": [
+          {
+            "file": "src/currencyservice/server.js",
+            "line": 61
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CYMBAL_BRANDING": {
+        "source": [
+          {
+            "file": "src/frontend/handlers.go",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DISABLE_PROFILER": {
+        "source": [
+          {
+            "file": "src/currencyservice/server.js",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DISABLE_STATS": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 196
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DISABLE_TRACING": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 210
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ENABLE_ASSISTANT": {
+        "source": [
+          {
+            "file": "src/frontend/handlers.go",
+            "line": 48
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ENABLE_PROFILER": {
+        "source": [
+          {
+            "file": "src/checkoutservice/main.go",
+            "line": 98
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ENABLE_SINGLE_SHARED_SESSION": {
+        "source": [
+          {
+            "file": "src/frontend/middleware.go",
+            "line": 90
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ENABLE_TRACING": {
+        "source": [
+          {
+            "file": "src/checkoutservice/main.go",
+            "line": 90
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ENV_PLATFORM": {
+        "source": [
+          {
+            "file": "src/frontend/handlers.go",
+            "line": 93
+          }
+        ],
+        "origin": "extracted"
+      },
+      "EXTRA_LATENCY": {
+        "source": [
+          {
+            "file": "src/productcatalogservice/server.go",
+            "line": 88
+          }
+        ],
+        "origin": "extracted"
+      },
+      "FRONTEND_MESSAGE": {
+        "source": [
+          {
+            "file": "src/frontend/handlers.go",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GCP_PROJECT_ID": {
+        "source": [
+          {
+            "file": "src/emailservice/email_server.py",
+            "line": 142
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Kestrel:EndpointDefaults:Protocols": {
+        "source": [
+          {
+            "file": "src/cartservice/src/appsettings.json",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "LISTEN_ADDR": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 131
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Default": {
+        "source": [
+          {
+            "file": "src/cartservice/src/appsettings.json",
+            "line": 4
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Microsoft": {
+        "source": [
+          {
+            "file": "src/cartservice/src/appsettings.json",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Microsoft.Hosting.Lifetime": {
+        "source": [
+          {
+            "file": "src/cartservice/src/appsettings.json",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OTEL_SERVICE_NAME": {
+        "source": [
+          {
+            "file": "src/currencyservice/server.js",
+            "line": 65
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PACKAGING_SERVICE_URL": {
+        "source": [
+          {
+            "file": "src/frontend/packaging_info.go",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PORT": {
+        "source": [
+          {
+            "file": "src/checkoutservice/main.go",
+            "line": 106
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PRODUCT_CATALOG_SERVICE_ADDR": {
+        "source": [
+          {
+            "file": "src/recommendationservice/recommendation_server.py",
+            "line": 131
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PROJECT_ID": {
+        "source": [
+          {
+            "file": "src/cartservice/src/cartstore/AlloyDBCartStore.cs",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "REDIS_ADDR": {
+        "source": [
+          {
+            "file": "src/cartservice/src/Startup.cs",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "REGION": {
+        "source": [
+          {
+            "file": "src/productcatalogservice/catalog_loader.go",
+            "line": 89
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SPANNER_CONNECTION_STRING": {
+        "source": [
+          {
+            "file": "src/cartservice/src/Startup.cs",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SPANNER_DATABASE": {
+        "source": [
+          {
+            "file": "src/cartservice/src/cartstore/SpannerCartStore.cs",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SPANNER_INSTANCE": {
+        "source": [
+          {
+            "file": "src/cartservice/src/cartstore/SpannerCartStore.cs",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SPANNER_PROJECT": {
+        "source": [
+          {
+            "file": "src/cartservice/src/Startup.cs",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "database": {
+      "redis": {
+        "attributes": {
+          "detail": "Redis"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/Startup.cs",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "dependency": {
+      "@google-cloud/profiler": {
+        "attributes": {
+          "detail": "8.0.1"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@google-cloud/trace-agent": {
+        "attributes": {
+          "detail": "8.0.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@grpc/grpc-js": {
+        "attributes": {
+          "detail": "1.14.4"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@grpc/proto-loader": {
+        "attributes": {
+          "detail": "0.8.1"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/api": {
+        "attributes": {
+          "detail": "1.9.1"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/exporter-otlp-grpc": {
+        "attributes": {
+          "detail": "0.26.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/instrumentation-grpc": {
+        "attributes": {
+          "detail": "0.222.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/resources": {
+        "attributes": {
+          "detail": "2.11.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/sdk-node": {
+        "attributes": {
+          "detail": "0.222.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/sdk-trace-base": {
+        "attributes": {
+          "detail": "2.11.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@opentelemetry/semantic-conventions": {
+        "attributes": {
+          "detail": "1.43.0"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "aiofiles": {
+        "attributes": {
+          "detail": "==24.1.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "annotated-types": {
+        "attributes": {
+          "detail": "==0.7.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "anyio": {
+        "attributes": {
+          "detail": "==4.10.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "async": {
+        "attributes": {
+          "detail": "3.2.6"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "asyncpg": {
+        "attributes": {
+          "detail": "==0.30.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "bidict": {
+        "attributes": {
+          "detail": "==0.23.1"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "blinker": {
+        "attributes": {
+          "detail": "==1.9.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "brotli": {
+        "attributes": {
+          "detail": "==1.2.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cachetools": {
+        "attributes": {
+          "detail": "==5.3.2"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "certifi": {
+        "attributes": {
+          "detail": "==2024.7.4"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cffi": {
+        "attributes": {
+          "detail": "==2.0.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "charset-normalizer": {
+        "attributes": {
+          "detail": "==3.3.2"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "click": {
+        "attributes": {
+          "detail": "==8.3.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go": {
+        "attributes": {
+          "detail": "v0.123.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/alloydb": {
+        "attributes": {
+          "detail": "v1.26.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/alloydbconn": {
+        "attributes": {
+          "detail": "v1.19.1"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/auth": {
+        "attributes": {
+          "detail": "v0.19.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/auth/oauth2adapt": {
+        "attributes": {
+          "detail": "v0.2.8"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/compute/metadata": {
+        "attributes": {
+          "detail": "v0.9.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/iam": {
+        "attributes": {
+          "detail": "v1.11.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/longrunning": {
+        "attributes": {
+          "detail": "v0.9.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/monitoring": {
+        "attributes": {
+          "detail": "v1.29.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/profiler": {
+        "attributes": {
+          "detail": "v0.6.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cloud.google.com/go/secretmanager": {
+        "attributes": {
+          "detail": "v1.21.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "com.google.api.grpc:proto-google-common-protos": {
+        "attributes": {
+          "detail": "2.76.0"
+        },
+        "source": [
+          {
+            "file": "src/adservice/build.gradle",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "configargparse": {
+        "attributes": {
+          "detail": "==1.7.1"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cryptography": {
+        "attributes": {
+          "detail": "==50.0.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "distro": {
+        "attributes": {
+          "detail": "==1.9.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "faker": {
+        "attributes": {
+          "detail": "==40.1.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "filetype": {
+        "attributes": {
+          "detail": "==1.2.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "flask": {
+        "attributes": {
+          "detail": "==3.1.3"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "flask-cors": {
+        "attributes": {
+          "detail": "==6.0.1"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "flask-login": {
+        "attributes": {
+          "detail": "==0.6.3"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "gevent": {
+        "attributes": {
+          "detail": "==25.9.1"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "geventhttpclient": {
+        "attributes": {
+          "detail": "==2.3.4"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/cenkalti/backoff/v5": {
+        "attributes": {
+          "detail": "v5.0.3"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/cespare/xxhash/v2": {
+        "attributes": {
+          "detail": "v2.3.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/felixge/httpsnoop": {
+        "attributes": {
+          "detail": "v1.1.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/gabriel-vasile/mimetype": {
+        "attributes": {
+          "detail": "v1.4.15"
+        },
+        "source": [
+          {
+            "file": "src/frontend/go.mod",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/go-logr/logr": {
+        "attributes": {
+          "detail": "v1.4.4"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/go-logr/stdr": {
+        "attributes": {
+          "detail": "v1.2.2"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/go-playground/locales": {
+        "attributes": {
+          "detail": "v0.14.1"
+        },
+        "source": [
+          {
+            "file": "src/frontend/go.mod",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/go-playground/universal-translator": {
+        "attributes": {
+          "detail": "v0.18.1"
+        },
+        "source": [
+          {
+            "file": "src/frontend/go.mod",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/go-playground/validator/v10": {
+        "attributes": {
+          "detail": "v10.30.4"
+        },
+        "source": [
+          {
+            "file": "src/frontend/go.mod",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/golang/groupcache": {
+        "attributes": {
+          "detail": "v0.0.0-20241129210726-2c02b8208cf8"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/golang/protobuf": {
+        "attributes": {
+          "detail": "v1.5.4"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/google/pprof": {
+        "attributes": {
+          "detail": "v0.0.0-20260402051712-545e8a4df936"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/google/s2a-go": {
+        "attributes": {
+          "detail": "v0.1.9"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/google/uuid": {
+        "attributes": {
+          "detail": "v1.6.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/googleapis/enterprise-certificate-proxy": {
+        "attributes": {
+          "detail": "v0.3.14"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/googleapis/gax-go/v2": {
+        "attributes": {
+          "detail": "v2.21.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric": {
+        "attributes": {
+          "detail": "v0.56.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping": {
+        "attributes": {
+          "detail": "v0.56.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/gorilla/mux": {
+        "attributes": {
+          "detail": "v1.8.1"
+        },
+        "source": [
+          {
+            "file": "src/frontend/go.mod",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/grpc-ecosystem/grpc-gateway/v2": {
+        "attributes": {
+          "detail": "v2.30.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/jackc/pgpassfile": {
+        "attributes": {
+          "detail": "v1.0.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/jackc/pgservicefile": {
+        "attributes": {
+          "detail": "v0.0.0-20240606120523-5a60cdf6a761"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/jackc/pgx/v5": {
+        "attributes": {
+          "detail": "v5.11.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/jackc/puddle/v2": {
+        "attributes": {
+          "detail": "v2.2.2"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 48
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/leodido/go-urn": {
+        "attributes": {
+          "detail": "v1.5.0"
+        },
+        "source": [
+          {
+            "file": "src/frontend/go.mod",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/pkg/errors": {
+        "attributes": {
+          "detail": "v0.9.1"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "github.com/sirupsen/logrus": {
+        "attributes": {
+          "detail": "v1.10.2"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/auto/sdk": {
+        "attributes": {
+          "detail": "v1.2.1"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc": {
+        "attributes": {
+          "detail": "v0.71.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp": {
+        "attributes": {
+          "detail": "v0.70.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel/metric": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel/sdk": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel/sdk/metric": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/productcatalogservice/go.mod",
+            "line": 54
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/otel/trace": {
+        "attributes": {
+          "detail": "v1.46.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      },
+      "go.opentelemetry.io/proto/otlp": {
+        "attributes": {
+          "detail": "v1.11.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 40
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/crypto": {
+        "attributes": {
+          "detail": "v0.55.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/net": {
+        "attributes": {
+          "detail": "v0.58.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/oauth2": {
+        "attributes": {
+          "detail": "v0.36.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/sync": {
+        "attributes": {
+          "detail": "v0.22.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/sys": {
+        "attributes": {
+          "detail": "v0.47.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 45
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/text": {
+        "attributes": {
+          "detail": "v0.41.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "golang.org/x/time": {
+        "attributes": {
+          "detail": "v0.15.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-api-core": {
+        "attributes": {
+          "detail": "==2.28.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-auth": {
+        "attributes": {
+          "detail": "==2.23.4"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-cloud-alloydb": {
+        "attributes": {
+          "detail": "==0.4.9"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 54
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-cloud-alloydb-connector": {
+        "attributes": {
+          "detail": "==1.9.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 56
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-cloud-core": {
+        "attributes": {
+          "detail": "==2.4.3"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 58
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-cloud-secret-manager": {
+        "attributes": {
+          "detail": "==2.26.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 60
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-cloud-storage": {
+        "attributes": {
+          "detail": "==3.4.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 62
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-cloud-trace": {
+        "attributes": {
+          "detail": "==1.17.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-crc32c": {
+        "attributes": {
+          "detail": "==1.7.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 64
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-genai": {
+        "attributes": {
+          "detail": "==1.56.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 68
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-protobuf": {
+        "attributes": {
+          "detail": "4.0.2"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google-resumable-media": {
+        "attributes": {
+          "detail": "==2.7.2"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 70
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Google.Cloud.SecretManager.V1": {
+        "attributes": {
+          "detail": "2.8.0"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/cartservice.csproj",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Google.Cloud.Spanner.Data": {
+        "attributes": {
+          "detail": "5.12.0"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/cartservice.csproj",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google.golang.org/api": {
+        "attributes": {
+          "detail": "v0.274.0"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 48
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google.golang.org/genproto": {
+        "attributes": {
+          "detail": "v0.0.0-20260319201613-d00831a3d3e7"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google.golang.org/genproto/googleapis/api": {
+        "attributes": {
+          "detail": "v0.0.0-20260819154853-08b0e4226688"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google.golang.org/genproto/googleapis/rpc": {
+        "attributes": {
+          "detail": "v0.0.0-20260825221802-da73d73af1c5"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 51
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google.golang.org/grpc": {
+        "attributes": {
+          "detail": "v1.83.2"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google.golang.org/protobuf": {
+        "attributes": {
+          "detail": "v1.36.12"
+        },
+        "source": [
+          {
+            "file": "src/checkoutservice/go.mod",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "googleapis-common-protos": {
+        "attributes": {
+          "detail": "==1.72.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "greenlet": {
+        "attributes": {
+          "detail": "==3.2.4"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "grpc-google-iam-v1": {
+        "attributes": {
+          "detail": "==0.14.2"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 79
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Grpc.AspNetCore": {
+        "attributes": {
+          "detail": "2.83.0"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/cartservice.csproj",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Grpc.HealthCheck": {
+        "attributes": {
+          "detail": "2.83.0"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/cartservice.csproj",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "grpcio": {
+        "attributes": {
+          "detail": "==1.76.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "grpcio-health-checking": {
+        "attributes": {
+          "detail": "==1.76.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "grpcio-status": {
+        "attributes": {
+          "detail": "==1.76.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "h11": {
+        "attributes": {
+          "detail": "==0.16.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "httpcore": {
+        "attributes": {
+          "detail": "==1.0.9"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 94
+          }
+        ],
+        "origin": "extracted"
+      },
+      "httpx": {
+        "attributes": {
+          "detail": "==0.28.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 96
+          }
+        ],
+        "origin": "extracted"
+      },
+      "idna": {
+        "attributes": {
+          "detail": "==3.7"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "importlib-metadata": {
+        "attributes": {
+          "detail": "==6.8.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "iniconfig": {
+        "attributes": {
+          "detail": "==2.1.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "itsdangerous": {
+        "attributes": {
+          "detail": "==2.2.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jinja2": {
+        "attributes": {
+          "detail": "==3.1.6"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 40
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jsonpatch": {
+        "attributes": {
+          "detail": "==1.33"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 110
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jsonpointer": {
+        "attributes": {
+          "detail": "==3.0.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 112
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langchain": {
+        "attributes": {
+          "detail": "==1.2.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 114
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langchain-core": {
+        "attributes": {
+          "detail": "==1.2.11"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 116
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langchain-google-alloydb-pg": {
+        "attributes": {
+          "detail": "==0.13.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 124
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langchain-google-genai": {
+        "attributes": {
+          "detail": "==4.1.2"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 126
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langchain-postgres": {
+        "attributes": {
+          "detail": "==0.0.16"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 128
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langgraph": {
+        "attributes": {
+          "detail": "==1.0.10rc1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 130
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langgraph-checkpoint": {
+        "attributes": {
+          "detail": "==3.0.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 132
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langgraph-prebuilt": {
+        "attributes": {
+          "detail": "==1.0.8"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 136
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langgraph-sdk": {
+        "attributes": {
+          "detail": "==0.3.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 138
+          }
+        ],
+        "origin": "extracted"
+      },
+      "langsmith": {
+        "attributes": {
+          "detail": "==0.6.3"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 140
+          }
+        ],
+        "origin": "extracted"
+      },
+      "locust": {
+        "attributes": {
+          "detail": "==2.43.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 48
+          }
+        ],
+        "origin": "extracted"
+      },
+      "markupsafe": {
+        "attributes": {
+          "detail": "==2.1.3"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Microsoft.Extensions.Caching.StackExchangeRedis": {
+        "attributes": {
+          "detail": "10.0.11"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/cartservice.csproj",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "msgpack": {
+        "attributes": {
+          "detail": "==1.1.1"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 55
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Npgsql": {
+        "attributes": {
+          "detail": "10.0.3"
+        },
+        "source": [
+          {
+            "file": "src/cartservice/src/cartservice.csproj",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "numpy": {
+        "attributes": {
+          "detail": "==2.3.3"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 147
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-api": {
+        "attributes": {
+          "detail": "==1.39.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-distro": {
+        "attributes": {
+          "detail": "==0.60b1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 52
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-exporter-otlp-proto-common": {
+        "attributes": {
+          "detail": "==1.39.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 54
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-exporter-otlp-proto-grpc": {
+        "attributes": {
+          "detail": "==1.39.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 56
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-instrumentation": {
+        "attributes": {
+          "detail": "==0.60b1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 58
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-instrumentation-grpc": {
+        "attributes": {
+          "detail": "==0.60b1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 62
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-proto": {
+        "attributes": {
+          "detail": "==1.39.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 64
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-sdk": {
+        "attributes": {
+          "detail": "==1.39.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 68
+          }
+        ],
+        "origin": "extracted"
+      },
+      "opentelemetry-semantic-conventions": {
+        "attributes": {
+          "detail": "==0.60b1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "orjson": {
+        "attributes": {
+          "detail": "==3.11.6"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 152
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ormsgpack": {
+        "attributes": {
+          "detail": "==1.12.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 156
+          }
+        ],
+        "origin": "extracted"
+      },
+      "packaging": {
+        "attributes": {
+          "detail": "==25.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 77
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pgvector": {
+        "attributes": {
+          "detail": "==0.3.6"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 162
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pillow": {
+        "attributes": {
+          "detail": "==12.3.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 164
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pino": {
+        "attributes": {
+          "detail": "10.3.1"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pluggy": {
+        "attributes": {
+          "detail": "==1.6.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 59
+          }
+        ],
+        "origin": "extracted"
+      },
+      "proto-plus": {
+        "attributes": {
+          "detail": "==1.27.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 79
+          }
+        ],
+        "origin": "extracted"
+      },
+      "protobuf": {
+        "attributes": {
+          "detail": "==6.33.5"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 83
+          }
+        ],
+        "origin": "extracted"
+      },
+      "psutil": {
+        "attributes": {
+          "detail": "==7.1.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 61
+          }
+        ],
+        "origin": "extracted"
+      },
+      "psycopg": {
+        "attributes": {
+          "detail": "==3.2.10"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 181
+          }
+        ],
+        "origin": "extracted"
+      },
+      "psycopg-binary": {
+        "attributes": {
+          "detail": "==3.2.10"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 183
+          }
+        ],
+        "origin": "extracted"
+      },
+      "psycopg-pool": {
+        "attributes": {
+          "detail": "==3.2.6"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 185
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pyasn1": {
+        "attributes": {
+          "detail": "==0.5.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 92
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pyasn1-modules": {
+        "attributes": {
+          "detail": "==0.3.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 96
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pycparser": {
+        "attributes": {
+          "detail": "==2.23"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 193
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pydantic": {
+        "attributes": {
+          "detail": "==2.12.5"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 195
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pydantic-core": {
+        "attributes": {
+          "detail": "==2.41.5"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 203
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pygments": {
+        "attributes": {
+          "detail": "==2.19.2"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 63
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pytest": {
+        "attributes": {
+          "detail": "==8.4.2"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 65
+          }
+        ],
+        "origin": "extracted"
+      },
+      "python-engineio": {
+        "attributes": {
+          "detail": "==4.12.2"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "python-json-logger": {
+        "attributes": {
+          "detail": "==4.0.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 98
+          }
+        ],
+        "origin": "extracted"
+      },
+      "python-socketio": {
+        "attributes": {
+          "detail": "==5.13.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 71
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pyyaml": {
+        "attributes": {
+          "detail": "==6.0.2"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 205
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pyzmq": {
+        "attributes": {
+          "detail": "==27.1.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 73
+          }
+        ],
+        "origin": "extracted"
+      },
+      "requests": {
+        "attributes": {
+          "detail": "==2.32.5"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 100
+          }
+        ],
+        "origin": "extracted"
+      },
+      "requests-toolbelt": {
+        "attributes": {
+          "detail": "==1.0.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 216
+          }
+        ],
+        "origin": "extracted"
+      },
+      "rsa": {
+        "attributes": {
+          "detail": "==4.9"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 104
+          }
+        ],
+        "origin": "extracted"
+      },
+      "simple-card-validator": {
+        "attributes": {
+          "detail": "^1.1.0"
+        },
+        "source": [
+          {
+            "file": "src/paymentservice/package.json",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "simple-websocket": {
+        "attributes": {
+          "detail": "==1.1.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 79
+          }
+        ],
+        "origin": "extracted"
+      },
+      "sniffio": {
+        "attributes": {
+          "detail": "==1.3.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 220
+          }
+        ],
+        "origin": "extracted"
+      },
+      "sqlalchemy": {
+        "attributes": {
+          "detail": "==2.0.43"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 224
+          }
+        ],
+        "origin": "extracted"
+      },
+      "tenacity": {
+        "attributes": {
+          "detail": "==9.1.2"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 226
+          }
+        ],
+        "origin": "extracted"
+      },
+      "typing-extensions": {
+        "attributes": {
+          "detail": "==4.15.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 106
+          }
+        ],
+        "origin": "extracted"
+      },
+      "typing-inspection": {
+        "attributes": {
+          "detail": "==0.4.2"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 240
+          }
+        ],
+        "origin": "extracted"
+      },
+      "tzdata": {
+        "attributes": {
+          "detail": "==2025.2"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 81
+          }
+        ],
+        "origin": "extracted"
+      },
+      "urllib3": {
+        "attributes": {
+          "detail": "==2.6.3"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 113
+          }
+        ],
+        "origin": "extracted"
+      },
+      "uuid": {
+        "attributes": {
+          "detail": "^14.0.0"
+        },
+        "source": [
+          {
+            "file": "src/paymentservice/package.json",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "uuid-utils": {
+        "attributes": {
+          "detail": "==0.12.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 244
+          }
+        ],
+        "origin": "extracted"
+      },
+      "websocket-client": {
+        "attributes": {
+          "detail": "==1.8.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 87
+          }
+        ],
+        "origin": "extracted"
+      },
+      "websockets": {
+        "attributes": {
+          "detail": "==15.0.1"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 248
+          }
+        ],
+        "origin": "extracted"
+      },
+      "werkzeug": {
+        "attributes": {
+          "detail": "==3.1.6"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 89
+          }
+        ],
+        "origin": "extracted"
+      },
+      "wrapt": {
+        "attributes": {
+          "detail": "==1.16.0"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 115
+          }
+        ],
+        "origin": "extracted"
+      },
+      "wsproto": {
+        "attributes": {
+          "detail": "==1.2.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 95
+          }
+        ],
+        "origin": "extracted"
+      },
+      "xml2js": {
+        "attributes": {
+          "detail": "0.6.2"
+        },
+        "source": [
+          {
+            "file": "src/currencyservice/package.json",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "xxhash": {
+        "attributes": {
+          "detail": "==3.6.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 252
+          }
+        ],
+        "origin": "extracted"
+      },
+      "zipp": {
+        "attributes": {
+          "detail": "==3.19.1"
+        },
+        "source": [
+          {
+            "file": "src/emailservice/requirements.txt",
+            "line": 119
+          }
+        ],
+        "origin": "extracted"
+      },
+      "zope-event": {
+        "attributes": {
+          "detail": "==6.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 97
+          }
+        ],
+        "origin": "extracted"
+      },
+      "zope-interface": {
+        "attributes": {
+          "detail": "==8.0"
+        },
+        "source": [
+          {
+            "file": "src/loadgenerator/requirements.txt",
+            "line": 99
+          }
+        ],
+        "origin": "extracted"
+      },
+      "zstandard": {
+        "attributes": {
+          "detail": "==0.25.0"
+        },
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/requirements.txt",
+            "line": 254
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "infra": {
+      "google_container_cluster.my_cluster": {
+        "attributes": {
+          "detail": "google_container_cluster"
+        },
+        "source": [
+          {
+            "file": "terraform/main.tf",
+            "line": 40
+          }
+        ],
+        "origin": "extracted"
+      },
+      "google_redis_instance.redis-cart": {
+        "attributes": {
+          "detail": "google_redis_instance"
+        },
+        "source": [
+          {
+            "file": "terraform/memorystore.tf",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "null_resource.apply_deployment": {
+        "attributes": {
+          "detail": "null_resource"
+        },
+        "source": [
+          {
+            "file": "terraform/main.tf",
+            "line": 76
+          }
+        ],
+        "origin": "extracted"
+      },
+      "null_resource.kustomization-update": {
+        "attributes": {
+          "detail": "null_resource"
+        },
+        "source": [
+          {
+            "file": "terraform/memorystore.tf",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "null_resource.wait_conditions": {
+        "attributes": {
+          "detail": "null_resource"
+        },
+        "source": [
+          {
+            "file": "terraform/main.tf",
+            "line": 88
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "path": {
+      "/_healthz": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 161
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/assistant": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 158
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/bot": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 163
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/cart": {
+        "source": [
+          {
+            "file": "src/frontend/handlers.go",
+            "line": 235
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/cart/checkout": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 157
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/cart/empty": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 154
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.adservice/getads": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 1080
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.cartservice/additem": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.cartservice/emptycart": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.cartservice/getcart": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.checkoutservice/placeorder": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 978
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.currencyservice/convert": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 635
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.currencyservice/getsupportedcurrencies": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 634
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.emailservice/sendorderconfirmation": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 876
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.paymentservice/charge": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 774
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.productcatalogservice/getproduct": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 317
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.productcatalogservice/listproducts": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 316
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.productcatalogservice/searchproducts": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 318
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.recommendationservice/listrecommendations": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 214
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.shippingservice/getquote": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 494
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/hipstershop.shippingservice/shiporder": {
+        "source": [
+          {
+            "file": "src/checkoutservice/genproto/demo_grpc.pb.go",
+            "line": 495
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/logout": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 156
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product": {
+        "source": [
+          {
+            "file": "src/loadgenerator/locustfile.py",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product-meta/{}": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 162
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/{}": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 151
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/0puk6v6ev0": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 162
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/1ymwwn1n4o": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 172
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/2zyfj3gm2n": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 152
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/66vchsjnup": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 157
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/6e92zmyyfz": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 177
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/9siqt8tojo": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 167
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/product/l9ecav7kim": {
+        "source": [
+          {
+            "file": "src/adservice/src/main/java/hipstershop/AdService.java",
+            "line": 182
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/proto": {
+        "source": [
+          {
+            "file": "src/paymentservice/index.js",
+            "line": 71
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/setcurrency": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 155
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/static": {
+        "source": [
+          {
+            "file": "src/frontend/main.go",
+            "line": 159
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "route": {
+      "GET /": {
+        "source": [
+          {
+            "file": "src/cartservice/src/Startup.cs",
+            "line": 77
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /": {
+        "source": [
+          {
+            "file": "src/shoppingassistantservice/shoppingassistantservice.py",
+            "line": 65
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /grpc.health.v1.health/check": {
+        "source": [
+          {
+            "file": "protos/grpc/health/v1/health.proto",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.adservice/getads": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 244
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.cartservice/additem": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.cartservice/emptycart": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.cartservice/getcart": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.checkoutservice/placeorder": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 225
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.currencyservice/convert": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 142
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.currencyservice/getsupportedcurrencies": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 141
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.emailservice/sendorderconfirmation": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 200
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.paymentservice/charge": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 178
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.productcatalogservice/getproduct": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 73
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.productcatalogservice/listproducts": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.productcatalogservice/searchproducts": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 74
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.recommendationservice/listrecommendations": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.shippingservice/getquote": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 108
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /hipstershop.shippingservice/shiporder": {
+        "source": [
+          {
+            "file": "protos/demo.proto",
+            "line": 109
+          }
+        ],
+        "origin": "extracted"
+      }
+    }
+  }
+}

@@ -1,0 +1,2337 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "objects": {
+    "config": {
+      "EmailsConfiguration:FromEmail": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Startup.cs",
+            "line": 146
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Default": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/appsettings.Development.json",
+            "line": 4
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:Microsoft": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/appsettings.Development.json",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Logging:LogLevel:System": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/appsettings.Development.json",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Security:TextEncryptionKey": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Startup.cs",
+            "line": 166
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "database": {
+      "sqlserver": {
+        "attributes": {
+          "detail": "SQL Server"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Configuration/DataAccess/DataAccessModule.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "dependency": {
+      "IdentityServer4": {
+        "attributes": {
+          "detail": "4.1.2"
+        },
+        "source": [
+          {
+            "file": "src/Modules/UserAccess/Infrastructure/CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.csproj",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "IdentityServer4.AccessTokenValidation": {
+        "attributes": {
+          "detail": "3.0.1"
+        },
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/CompanyName.MyMeetings.API.csproj",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "job": {
+      "ExpireSubscriptionPaymentsJob": {
+        "attributes": {
+          "detail": "Quartz"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Infrastructure/Configuration/Quartz/Jobs/ExpireSubscriptionPaymentsJob.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ExpireSubscriptionsJob": {
+        "attributes": {
+          "detail": "Quartz"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Infrastructure/Configuration/Quartz/Jobs/ExpireSubscriptionsJob.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ProcessInboxJob": {
+        "attributes": {
+          "detail": "Quartz"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Configuration/Processing/Inbox/ProcessInboxJob.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ProcessInternalCommandsJob": {
+        "attributes": {
+          "detail": "Quartz"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Configuration/Processing/InternalCommands/ProcessInternalCommandsJob.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ProcessOutboxJob": {
+        "attributes": {
+          "detail": "Quartz"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Configuration/Processing/Outbox/ProcessOutboxJob.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "message": {
+      "MeetingAttendeeAddedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs",
+            "line": 80
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingAttendeeAddedIntegrationEvent": {
+        "attributes": {
+          "detail": "publicada em MeetingAttendeeAddedIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/Meetings/SendMeetingAttendeeAddedEmail/MeetingAttendeeAddedPublishEventNotificationHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingAttendeeAddedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingAttendeeAddedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/Meetings/SendMeetingAttendeeAddedEmail/MeetingAttendeeAddedNotificationHandler.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingAttendeeChangedDecisionDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs",
+            "line": 95
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingAttendeeFeePaidDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs",
+            "line": 149
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingAttendeeRemovedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs",
+            "line": 142
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCanceledDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/Meeting.cs",
+            "line": 288
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentAddedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs",
+            "line": 63
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentEditedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs",
+            "line": 87
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentingConfigurationCreatedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingCommentingConfigurations/MeetingCommentingConfiguration.cs",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentingDisabledDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingCommentingConfigurations/MeetingCommentingConfiguration.cs",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentingEnabledDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingCommentingConfigurations/MeetingCommentingConfiguration.cs",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentLikedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingMemberCommentLikes/MeetingMemberCommentLike.cs",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentLikedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingCommentLikedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MeetingComments/MeetingCommentLikedNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentRemovedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs",
+            "line": 98
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentUnlikedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingMemberCommentLikes/MeetingMemberCommentLike.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentUnlikedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingCommentUnlikeNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MeetingComments/MeetingCommentUnlikeNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCreatedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingCreatedEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MeetingCommentingConfigurations/MeetingCreatedEventHandler.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingFeePaidIntegrationEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingFeePaidIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/Meetings/MeetingFeePaidIntegrationEventHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingFeePaidNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingFeePaidNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/MeetingFees/MarkMeetingFeeAsPaid/MeetingFeePaidNotificationHandler.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingFeePaymentPaidNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingFeePaymentPaidNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/MeetingFees/MarkMeetingFeePaymentAsPaid/MeetingFeePaymentPaidNotificationHandler.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupCreatedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingGroups/MeetingGroup.cs",
+            "line": 53
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupCreatedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingGroupCreatedSendEmailHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MeetingGroups/MeetingGroupCreatedSendEmailHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupGeneralAttributesEditedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingGroups/MeetingGroup.cs",
+            "line": 64
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupMemberLeftGroupDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingGroups/MeetingGroupMember.cs",
+            "line": 54
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupPaymentInfoUpdatedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingGroups/MeetingGroup.cs",
+            "line": 87
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposalAcceptedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Domain/MeetingGroupProposals/MeetingGroupProposal.cs",
+            "line": 60
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposalAcceptedIntegrationEvent": {
+        "attributes": {
+          "detail": "publicada em MeetingGroupProposalAcceptedIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Application/MeetingGroupProposals/AcceptMeetingGroupProposal/MeetingGroupProposalAcceptedNotificationHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposalAcceptedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingGroupProposalAcceptedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Application/MeetingGroupProposals/AcceptMeetingGroupProposal/MeetingGroupProposalAcceptedNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposalRejectedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Domain/MeetingGroupProposals/MeetingGroupProposal.cs",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposalVerificationRequestedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Domain/MeetingGroupProposals/MeetingGroupProposal.cs",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingGroupProposals/MeetingGroupProposal.cs",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposedIntegrationEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingGroupProposedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Application/MeetingGroupProposals/MeetingGroupProposedIntegrationEventHandler.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MeetingGroupProposedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MeetingGroupProposals/MeetingGroupProposedNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingMainAttributesChangedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/Meeting.cs",
+            "line": 153
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingNotAttendeeAddedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingNotAttendee.cs",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingNotAttendeeChangedDecisionDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingNotAttendee.cs",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingWaitlistMemberAddedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingWaitlistMember.cs",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberCreatedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Domain/Members/Member.cs",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberCreatedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MemberCratedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/Members/CreateMember/MemberCratedNotificationHandler.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberSetAsAttendeeDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs",
+            "line": 130
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberSignedOffFromMeetingWaitlistDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingWaitlistMember.cs",
+            "line": 64
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberSubscriptionExpirationDateChangedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Members/MemberSubscriptions/MemberSubscription.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberSubscriptionExpirationDateChangedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por MemberSubscriptionExpirationDateChangedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MemberSubscriptions/MemberSubscriptionExpirationDateChangedNotificationHandler.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "NewMeetingGroupMemberJoinedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingGroups/MeetingGroupMember.cs",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "NewMeetingHostSetDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/Meetings/MeetingAttendee.cs",
+            "line": 122
+          }
+        ],
+        "origin": "extracted"
+      },
+      "NewUserRegisteredDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Domain/UserRegistrations/UserRegistration.cs",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "NewUserRegisteredIntegrationEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por NewUserRegisteredIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Application/Members/NewUserRegisteredIntegrationEventHandler.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "NewUserRegisteredNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por NewUserRegisteredEnqueueEmailConfirmationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Application/UserRegistrations/RegisterNewUser/NewUserRegisteredEnqueueEmailConfirmationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ReplyToMeetingCommentAddedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Domain/MeetingComments/MeetingComment.cs",
+            "line": 67
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SubscriptionCreatedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por SubscriptionCreatedEnqueueEmailConfirmationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/Subscriptions/CreateSubscription/SubscriptionCreatedEnqueueEmailConfirmationHandler.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SubscriptionExpirationDateChangedIntegrationEvent": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por SubscriptionExpirationDateChangedIntegrationEventHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MemberSubscriptions/SubscriptionExpirationDateChangedIntegrationEventHandler.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SubscriptionPaymentPaidNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por SubscriptionPaymentPaidNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/Subscriptions/MarkSubscriptionPaymentAsPaid/SubscriptionPaymentPaidNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SubscriptionRenewalPaymentPaidNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por SubscriptionRenewalPaymentAsPaidNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/Subscriptions/MarkSubscriptionRenewalPaymentAsPaid/SubscriptionRenewalPaymentAsPaidNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SubscriptionRenewedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por SubscriptionRenewedEnqueueEmailConfirmationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/Subscriptions/RenewSubscription/SubscriptionRenewedEnqueueEmailConfirmationHandler.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "T": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por DomainEventsDispatcherNotificationHandlerDecorator"
+        },
+        "source": [
+          {
+            "file": "src/BuildingBlocks/Infrastructure/DomainEventsDispatching/DomainEventsDispatcherNotificationHandlerDecorator.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UserCreatedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/UserAccess/Domain/Users/User.cs",
+            "line": 93
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UserRegistrationConfirmedDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Domain/UserRegistrations/UserRegistration.cs",
+            "line": 86
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UserRegistrationConfirmedNotification": {
+        "attributes": {
+          "detail": "evento de domínio, tratado por UserRegistrationConfirmedNotificationHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Application/UserRegistrations/ConfirmUserRegistration/UserRegistrationConfirmedNotificationHandler.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UserRegistrationExpiredDomainEvent": {
+        "attributes": {
+          "detail": "evento de domínio"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Domain/UserRegistrations/UserRegistration.cs",
+            "line": 95
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "migration": {
+      "0001_initial_structure": {
+        "attributes": {
+          "detail": "cria administration, meetings, meetings.MeetingComments, payments, users, registrations"
+        },
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0001_initial_structure.sql",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0002_change_meeting_comments_edit_date_type_and_add_meeting_comments_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0002_change_meeting_comments_edit_date_type_and_add_meeting_comments_view.sql",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0003_add_meetings_countries_table": {
+        "attributes": {
+          "detail": "cria meetings"
+        },
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0003_add_meetings_countries_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0004_add_meeting_commenting_configurations_table": {
+        "attributes": {
+          "detail": "cria meetings.MeetingCommentingConfigurations"
+        },
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0004_add_meeting_commenting_configurations_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0005_add_payer_id_to_subcription_details_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0005_add_payer_id_to_subcription_details_view.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0006_add_member_meeting_groups_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0006_add_member_meeting_groups_view.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0007_add_meeting_attendees_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0007_add_meeting_attendees_view.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0008_add_meeting_details_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0008_add_meeting_details_view.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0009_add_mock_emails_table": {
+        "attributes": {
+          "detail": "cria app"
+        },
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0009_add_mock_emails_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0010_add_member_meetings_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0010_add_member_meetings_view.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0011_add_likes_count_to_meeting_comments_table": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0011_add_likes_count_to_meeting_comments_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0012_add_likes_count_to_meeting_comments_view": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0012_add_likes_count_to_meeting_comments_view.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0013_add_meeting_member_comment_likes_table": {
+        "attributes": {
+          "detail": "cria meetings"
+        },
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0013_add_meeting_member_comment_likes_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "0014_add_missing_tables_for_registrations": {
+        "attributes": {
+          "detail": "cria registrations"
+        },
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0014_add_missing_tables_for_registrations.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "permission": {
+      "AcceptMeetingGroupProposal": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Administration/AdministrationPermissions.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ActivatePriceListItem": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AddMeetingAttendee": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 9
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AddMeetingComment": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AddMeetingCommentReply": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "AddNotAttendee": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "BuySubscription": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CancelMeeting": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ChangeNotAttendeeDecision": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ChangePriceListItemAttributes": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CreateNewMeeting": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "CreatePriceListItem": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DeactivatePriceListItem": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DisableMeetingCommenting": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "EditMeeting": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "EditMeetingComment": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "EditMeetingGroupGeneralAttributes": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "EnableMeetingCommenting": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetAllMeetingGroups": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetAuthenticatedMemberMeetingGroups": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetAuthenticatedMemberMeetings": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetAuthenticatedPayerSubscription": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetMeetingAttendees": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetMeetingDetails": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetMeetingGroupDetails": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetMeetingGroupProposals": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GetPriceListItem": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "HasPermission": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Configuration/Authorization/HasPermissionAttribute.cs",
+            "line": 8
+          }
+        ],
+        "origin": "extracted"
+      },
+      "JoinToGroup": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "LeaveMeetingGroup": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "LikeMeetingComment": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "ProposeMeetingGroup": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      },
+      "RegisterPayment": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "RemoveMeetingAttendee": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "RemoveMeetingComment": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "RenewSubscription": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PaymentsPermissions.cs",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SetMeetingAttendeeRole": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SetMeetingHostRole": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 15
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SignOffMemberFromWaitlist": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 14
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SignUpMemberToWaitlist": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UnlikeMeetingComment": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingsPermissions.cs",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "publish": {
+      "MeetingAttendeeAddedIntegrationEvent": {
+        "attributes": {
+          "detail": "barramento, mensagem MeetingAttendeeAddedIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/Meetings/SendMeetingAttendeeAddedEmail/MeetingAttendeeAddedPublishEventNotificationHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingFeePaidIntegrationEvent": {
+        "attributes": {
+          "detail": "barramento, mensagem MeetingFeePaidIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/MeetingFees/MarkMeetingFeeAsPaid/MeetingFeePaidNotificationHandler.cs",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposalAcceptedIntegrationEvent": {
+        "attributes": {
+          "detail": "barramento, mensagem MeetingGroupProposalAcceptedIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Application/MeetingGroupProposals/AcceptMeetingGroupProposal/MeetingGroupProposalAcceptedNotificationHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposedIntegrationEvent": {
+        "attributes": {
+          "detail": "barramento, mensagem MeetingGroupProposedIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Application/MeetingGroupProposals/MeetingGroupProposedNotificationHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "NewUserRegisteredIntegrationEvent": {
+        "attributes": {
+          "detail": "barramento, mensagem NewUserRegisteredIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Application/UserRegistrations/RegisterNewUser/NewUserRegisteredPublishEventHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "SubscriptionExpirationDateChangedIntegrationEvent": {
+        "attributes": {
+          "detail": "barramento, mensagem SubscriptionExpirationDateChangedIntegrationEvent"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Payments/Application/Subscriptions/CreateSubscription/SubscriptionCreatedNotificationHandler.cs",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "queue": {
+      "T": {
+        "attributes": {
+          "detail": "consumida por IntegrationEventGenericHandler"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Configuration/EventsBus/IntegrationEventGenericHandler.cs",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "route": {
+      "DELETE /api/meetings/meetingcomments/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs",
+            "line": 51
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /api/meetings/meetingcomments/{}/likes": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs",
+            "line": 83
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /api/meetings/meetinggroups/{}/members": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs",
+            "line": 83
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /api/meetings/meetings/{}/attendees/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 129
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /api/meetings/meetings/{}/notattendees": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 153
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /api/meetings/meetings/{}/waitlistmembers": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 173
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/administration/meetinggroupproposals": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Administration/MeetingGroupProposals/MeetingGroupProposalsController.cs",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/countries": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Countries/CountriesController.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetinggroupproposals": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroupProposals/MeetingGroupProposalsController.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetinggroupproposals/all": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroupProposals/MeetingGroupProposalsController.cs",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetinggroups": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetinggroups/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetinggroups/all": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetings": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetings/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/meetings/meetings/{}/attendees": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 105
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/payments/payers/authenticated/subscription": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/Payers/PayersController.cs",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/payments/pricelistitems": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/useraccess/authenticateduser": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/useraccess/authenticateduser/permissions": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /api/useraccess/emails": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/EmailsController.cs",
+            "line": 22
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /api/administration/meetinggroupproposals/{}/accept": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Administration/MeetingGroupProposals/MeetingGroupProposalsController.cs",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /api/meetings/meetings/{}/cancel": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 203
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /api/meetings/meetings/{}/configuration/commenting/disable": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingCommentingConfiguration/MeetingCommentingConfigurationController.cs",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /api/meetings/meetings/{}/configuration/commenting/enable": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingCommentingConfiguration/MeetingCommentingConfigurationController.cs",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /api/payments/pricelistitems/{}/activate": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs",
+            "line": 51
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /api/payments/pricelistitems/{}/deactivate": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs",
+            "line": 61
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PATCH /useraccess/userregistrations/{}/confirm": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/UserRegistrationsController.cs",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetingcomments": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetingcomments/{}/likes": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetingcomments/{}/replies": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs",
+            "line": 62
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetinggroupproposals": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroupProposals/MeetingGroupProposalsController.cs",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetinggroups/{}/members": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs",
+            "line": 73
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetings": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 52
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetings/{}/attendees": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 115
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetings/{}/attendees/attendeerole": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 193
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetings/{}/hosts": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 183
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetings/{}/notattendees": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 143
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/meetings/meetings/{}/waitlistmembers": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 163
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/payments/meetingfeepayments": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/MeetingFees/MeetingFeePaymentsController.cs",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/payments/pricelistitems": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/payments/subscriptionpayments": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/Subscriptions/SubscriptionPaymentsController.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/payments/subscriptionrenewals": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/SubscriptionRenewalsController.cs",
+            "line": 19
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/payments/subscriptions": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/Subscriptions/SubscriptionsController.cs",
+            "line": 20
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /api/payments/subscriptions/{}/renewals": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/Subscriptions/SubscriptionsController.cs",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /useraccess/userregistrations": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/UserRegistrationsController.cs",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /api/meetings/meetingcomments/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingComments/MeetingCommentsController.cs",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /api/meetings/meetinggroups/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/MeetingGroups/MeetingGroupsController.cs",
+            "line": 56
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /api/meetings/meetings/{}": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Meetings/Meetings/MeetingsController.cs",
+            "line": 78
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /api/payments/meetingfeepayments/{}/purchased": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/MeetingFees/MeetingFeePaymentsController.cs",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /api/payments/pricelistitems": {
+        "source": [
+          {
+            "file": "src/API/CompanyName.MyMeetings.API/Modules/Payments/PriceListItems/PriceListItemsController.cs",
+            "line": 71
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "table": {
+      "administration": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql",
+            "line": 66
+          }
+        ],
+        "origin": "extracted"
+      },
+      "app": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0009_add_mock_emails_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "InternalCommands": {
+        "attributes": {
+          "detail": "InternalCommand"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/InternalCommands/InternalCommandEntityTypeConfiguration.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingAttendees": {
+        "attributes": {
+          "detail": "Meeting"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingCommentingConfigurations": {
+        "attributes": {
+          "detail": "MeetingCommentingConfiguration"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/MeetingCommentingConfigurations/MeetingCommentingConfigurationEntityTypeConfiguration.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingComments": {
+        "attributes": {
+          "detail": "MeetingComment"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/MeetingComments/MeetingCommentEntityTypeConfiguration.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupMembers": {
+        "attributes": {
+          "detail": "MeetingGroup"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/MeetingGroups/MeetingGroupsEntityTypeConfiguration.cs",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroupProposals": {
+        "attributes": {
+          "detail": "MeetingGroupProposal"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Domain/MeetingGroupProposals/MeetingGroupProposalEntityTypeConfiguration.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingGroups": {
+        "attributes": {
+          "detail": "MeetingGroup"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/MeetingGroups/MeetingGroupsEntityTypeConfiguration.cs",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingMemberCommentLikes": {
+        "attributes": {
+          "detail": "MeetingMemberCommentLike"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/MeetingMemberCommentLikes/MeetingMemberCommentLikeEntityTypeConfiguration.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingNotAttendees": {
+        "attributes": {
+          "detail": "Meeting"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs",
+            "line": 86
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql",
+            "line": 150
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Meetings": {
+        "attributes": {
+          "detail": "Meeting"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingAttendees": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingAttendees.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingCommentingConfigurations": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations/1_0_0_0/0004_add_meeting_commenting_configurations_table.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingComments": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql",
+            "line": 365
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingGroupMembers": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingGroupMembers.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingGroups": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingGroups.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingNotAttendees": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingNotAttendees.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.Meetings": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/Meetings.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "meetings.MeetingWaitlistMembers": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/meetings/Tables/MeetingWaitlistMembers.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MeetingWaitlistMembers": {
+        "attributes": {
+          "detail": "Meeting"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/Meetings/MeetingEntityTypeConfiguration.cs",
+            "line": 98
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Members": {
+        "attributes": {
+          "detail": "Member"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Domain/Members/MemberEntityTypeConfiguration.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "MemberSubscriptions": {
+        "attributes": {
+          "detail": "MemberSubscription"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Meetings/Infrastructure/Domain/Members/MemberSubscriptions/MemberSubscriptionEntityTypeConfiguration.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "OutboxMessages": {
+        "attributes": {
+          "detail": "OutboxMessage"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Administration/Infrastructure/Outbox/OutboxMessageEntityTypeConfiguration.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql",
+            "line": 399
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/Messages.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.Messages": {
+        "source": [
+          {
+            "file": "src/Database/InitializeDatabase.sql",
+            "line": 693
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.PriceListItems": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/PriceListItems.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.Streams": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/Streams.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.SubscriptionCheckpoints": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/SubscriptionCheckpoints.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.SubscriptionDetails": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/SubscriptionDetails.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "payments.SubscriptionPayments": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Structure/payments/Tables/SubscriptionPayments.sql",
+            "line": 1
+          }
+        ],
+        "origin": "extracted"
+      },
+      "registrations": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql",
+            "line": 628
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UserRegistrations": {
+        "attributes": {
+          "detail": "UserRegistration"
+        },
+        "source": [
+          {
+            "file": "src/Modules/Registrations/Infrastructure/Domain/UserRegistrations/UserRegistrationEntityTypeConfiguration.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "UserRoles": {
+        "attributes": {
+          "detail": "User"
+        },
+        "source": [
+          {
+            "file": "src/Modules/UserAccess/Infrastructure/Domain/Users/UserEntityTypeConfiguration.cs",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "users": {
+        "source": [
+          {
+            "file": "src/Database/CompanyName.MyMeetings.Database/Scripts/CreateStructure.sql",
+            "line": 615
+          }
+        ],
+        "origin": "extracted"
+      },
+      "Users": {
+        "attributes": {
+          "detail": "User"
+        },
+        "source": [
+          {
+            "file": "src/Modules/UserAccess/Infrastructure/Domain/Users/UserEntityTypeConfiguration.cs",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      }
+    }
+  }
+}

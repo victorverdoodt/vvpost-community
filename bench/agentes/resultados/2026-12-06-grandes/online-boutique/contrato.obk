@@ -1,0 +1,310 @@
+openbackend 0 online-boutique
+
+call "GET /cart" origin=extracted @src/loadgenerator/locustfile.py:46
+call "GET /logout" origin=extracted @src/loadgenerator/locustfile.py:75
+call "GET /product" origin=extracted @src/loadgenerator/locustfile.py:43
+call "POST /cart" origin=extracted @src/loadgenerator/locustfile.py:51
+call "POST /cart/checkout" origin=extracted @src/loadgenerator/locustfile.py:61
+call "POST /cart/empty" origin=extracted @src/loadgenerator/locustfile.py:56
+call "POST /setcurrency" origin=extracted @src/loadgenerator/locustfile.py:39
+config AllowedHosts origin=extracted @src/cartservice/src/appsettings.json:9
+config ALLOYDB_CLUSTER_NAME origin=extracted @src/productcatalogservice/catalog_loader.go:37
+config ALLOYDB_DATABASE_NAME origin=extracted @src/cartservice/src/cartstore/AlloyDBCartStore.cs:45
+config ALLOYDB_INSTANCE_NAME origin=extracted @src/productcatalogservice/catalog_loader.go:91
+config ALLOYDB_PRIMARY_IP origin=extracted @src/cartservice/src/Startup.cs:32
+config ALLOYDB_SECRET_NAME origin=extracted @src/cartservice/src/cartstore/AlloyDBCartStore.cs:35
+config ALLOYDB_TABLE_NAME origin=extracted @src/cartservice/src/cartstore/AlloyDBCartStore.cs:58
+config BANNER_COLOR origin=extracted @src/frontend/handlers.go:115
+config BASE_URL origin=extracted @src/frontend/main.go:111
+config COLLECTOR_SERVICE_ADDR origin=extracted @src/currencyservice/server.js:61
+config CYMBAL_BRANDING origin=extracted @src/frontend/handlers.go:47
+config DISABLE_PROFILER origin=extracted @src/currencyservice/server.js:28
+config DISABLE_STATS origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:196
+config DISABLE_TRACING origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:210
+config ENABLE_ASSISTANT origin=extracted @src/frontend/handlers.go:48
+config ENABLE_PROFILER origin=extracted @src/checkoutservice/main.go:98
+config ENABLE_SINGLE_SHARED_SESSION origin=extracted @src/frontend/middleware.go:90
+config ENABLE_TRACING origin=extracted @src/checkoutservice/main.go:90
+config ENV_PLATFORM origin=extracted @src/frontend/handlers.go:93
+config EXTRA_LATENCY origin=extracted @src/productcatalogservice/server.go:88
+config FRONTEND_MESSAGE origin=extracted @src/frontend/handlers.go:46
+config GCP_PROJECT_ID origin=extracted @src/emailservice/email_server.py:142
+config Kestrel:EndpointDefaults:Protocols origin=extracted @src/cartservice/src/appsettings.json:12
+config LISTEN_ADDR origin=extracted @src/frontend/main.go:131
+config Logging:LogLevel:Default origin=extracted @src/cartservice/src/appsettings.json:4
+config Logging:LogLevel:Microsoft origin=extracted @src/cartservice/src/appsettings.json:5
+config Logging:LogLevel:Microsoft.Hosting.Lifetime origin=extracted @src/cartservice/src/appsettings.json:6
+config OTEL_SERVICE_NAME origin=extracted @src/currencyservice/server.js:65
+config PACKAGING_SERVICE_URL origin=extracted @src/frontend/packaging_info.go:43
+config PORT origin=extracted @src/checkoutservice/main.go:106
+config PRODUCT_CATALOG_SERVICE_ADDR origin=extracted @src/recommendationservice/recommendation_server.py:131
+config PROJECT_ID origin=extracted @src/cartservice/src/cartstore/AlloyDBCartStore.cs:34
+config REDIS_ADDR origin=extracted @src/cartservice/src/Startup.cs:29
+config REGION origin=extracted @src/productcatalogservice/catalog_loader.go:89
+config SPANNER_CONNECTION_STRING origin=extracted @src/cartservice/src/Startup.cs:31
+config SPANNER_DATABASE origin=extracted @src/cartservice/src/cartstore/SpannerCartStore.cs:34
+config SPANNER_INSTANCE origin=extracted @src/cartservice/src/cartstore/SpannerCartStore.cs:33
+config SPANNER_PROJECT origin=extracted @src/cartservice/src/Startup.cs:30
+database redis detail=Redis origin=extracted @src/cartservice/src/Startup.cs:36
+dependency "@google-cloud/profiler" detail="8.0.1" origin=extracted @src/currencyservice/package.json:11
+dependency "@google-cloud/trace-agent" detail="8.0.0" origin=extracted @src/currencyservice/package.json:12
+dependency "@grpc/grpc-js" detail="1.14.4" origin=extracted @src/currencyservice/package.json:13
+dependency "@grpc/proto-loader" detail="0.8.1" origin=extracted @src/currencyservice/package.json:14
+dependency "@opentelemetry/api" detail="1.9.1" origin=extracted @src/currencyservice/package.json:17
+dependency "@opentelemetry/exporter-otlp-grpc" detail="0.26.0" origin=extracted @src/currencyservice/package.json:18
+dependency "@opentelemetry/instrumentation-grpc" detail="0.222.0" origin=extracted @src/currencyservice/package.json:19
+dependency "@opentelemetry/resources" detail="2.11.0" origin=extracted @src/currencyservice/package.json:20
+dependency "@opentelemetry/sdk-node" detail="0.222.0" origin=extracted @src/currencyservice/package.json:23
+dependency "@opentelemetry/sdk-trace-base" detail="2.11.0" origin=extracted @src/currencyservice/package.json:22
+dependency "@opentelemetry/semantic-conventions" detail="1.43.0" origin=extracted @src/currencyservice/package.json:21
+dependency aiofiles detail="==24.1.0" origin=extracted @src/shoppingassistantservice/requirements.txt:3
+dependency annotated-types detail="==0.7.0" origin=extracted @src/shoppingassistantservice/requirements.txt:5
+dependency anyio detail="==4.10.0" origin=extracted @src/shoppingassistantservice/requirements.txt:7
+dependency async detail="3.2.6" origin=extracted @src/currencyservice/package.json:15
+dependency asyncpg detail="==0.30.0" origin=extracted @src/shoppingassistantservice/requirements.txt:11
+dependency bidict detail="==0.23.1" origin=extracted @src/loadgenerator/requirements.txt:3
+dependency blinker detail="==1.9.0" origin=extracted @src/loadgenerator/requirements.txt:5
+dependency brotli detail="==1.2.0" origin=extracted @src/loadgenerator/requirements.txt:7
+dependency cachetools detail="==5.3.2" origin=extracted @src/emailservice/requirements.txt:3
+dependency certifi detail="==2024.7.4" origin=extracted @src/emailservice/requirements.txt:5
+dependency cffi detail="==2.0.0" origin=extracted @src/shoppingassistantservice/requirements.txt:24
+dependency charset-normalizer detail="==3.3.2" origin=extracted @src/emailservice/requirements.txt:7
+dependency click detail="==8.3.0" origin=extracted @src/loadgenerator/requirements.txt:15
+dependency cloud.google.com/go detail=v0.123.0 origin=extracted @src/checkoutservice/go.mod:21
+dependency cloud.google.com/go/alloydb detail=v1.26.0 origin=extracted @src/productcatalogservice/go.mod:25
+dependency cloud.google.com/go/alloydbconn detail=v1.19.1 origin=extracted @src/productcatalogservice/go.mod:8
+dependency cloud.google.com/go/auth detail=v0.19.0 origin=extracted @src/checkoutservice/go.mod:22
+dependency cloud.google.com/go/auth/oauth2adapt detail=v0.2.8 origin=extracted @src/checkoutservice/go.mod:23
+dependency cloud.google.com/go/compute/metadata detail=v0.9.0 origin=extracted @src/checkoutservice/go.mod:24
+dependency cloud.google.com/go/iam detail=v1.11.0 origin=extracted @src/productcatalogservice/go.mod:29
+dependency cloud.google.com/go/longrunning detail=v0.9.0 origin=extracted @src/productcatalogservice/go.mod:30
+dependency cloud.google.com/go/monitoring detail=v1.29.0 origin=extracted @src/productcatalogservice/go.mod:31
+dependency cloud.google.com/go/profiler detail=v0.6.0 origin=extracted @src/checkoutservice/go.mod:8
+dependency cloud.google.com/go/secretmanager detail=v1.21.0 origin=extracted @src/productcatalogservice/go.mod:10
+dependency com.google.api.grpc:proto-google-common-protos detail="2.76.0" origin=extracted @src/adservice/build.gradle:36
+dependency configargparse detail="==1.7.1" origin=extracted @src/loadgenerator/requirements.txt:17
+dependency cryptography detail="==50.0.0" origin=extracted @src/shoppingassistantservice/requirements.txt:30
+dependency distro detail="==1.9.0" origin=extracted @src/shoppingassistantservice/requirements.txt:32
+dependency faker detail="==40.1.0" origin=extracted @src/loadgenerator/requirements.txt:19
+dependency filetype detail="==1.2.0" origin=extracted @src/shoppingassistantservice/requirements.txt:34
+dependency flask detail="==3.1.3" origin=extracted @src/loadgenerator/requirements.txt:21
+dependency flask-cors detail="==6.0.1" origin=extracted @src/loadgenerator/requirements.txt:26
+dependency flask-login detail="==0.6.3" origin=extracted @src/loadgenerator/requirements.txt:28
+dependency gevent detail="==25.9.1" origin=extracted @src/loadgenerator/requirements.txt:30
+dependency geventhttpclient detail="==2.3.4" origin=extracted @src/loadgenerator/requirements.txt:34
+dependency github.com/cenkalti/backoff/v5 detail=v5.0.3 origin=extracted @src/checkoutservice/go.mod:25
+dependency github.com/cespare/xxhash/v2 detail=v2.3.0 origin=extracted @src/checkoutservice/go.mod:26
+dependency github.com/felixge/httpsnoop detail=v1.1.0 origin=extracted @src/checkoutservice/go.mod:27
+dependency github.com/gabriel-vasile/mimetype detail=v1.4.15 origin=extracted @src/frontend/go.mod:31
+dependency github.com/go-logr/logr detail=v1.4.4 origin=extracted @src/checkoutservice/go.mod:28
+dependency github.com/go-logr/stdr detail=v1.2.2 origin=extracted @src/checkoutservice/go.mod:29
+dependency github.com/go-playground/locales detail=v0.14.1 origin=extracted @src/frontend/go.mod:34
+dependency github.com/go-playground/universal-translator detail=v0.18.1 origin=extracted @src/frontend/go.mod:35
+dependency github.com/go-playground/validator/v10 detail=v10.30.4 origin=extracted @src/frontend/go.mod:10
+dependency github.com/golang/groupcache detail=v0.0.0-20241129210726-2c02b8208cf8 origin=extracted @src/productcatalogservice/go.mod:39
+dependency github.com/golang/protobuf detail=v1.5.4 origin=extracted @src/productcatalogservice/go.mod:11
+dependency github.com/google/pprof detail=v0.0.0-20260402051712-545e8a4df936 origin=extracted @src/checkoutservice/go.mod:30
+dependency github.com/google/s2a-go detail=v0.1.9 origin=extracted @src/checkoutservice/go.mod:31
+dependency github.com/google/uuid detail=v1.6.0 origin=extracted @src/checkoutservice/go.mod:9
+dependency github.com/googleapis/enterprise-certificate-proxy detail=v0.3.14 origin=extracted @src/checkoutservice/go.mod:32
+dependency github.com/googleapis/gax-go/v2 detail=v2.21.0 origin=extracted @src/checkoutservice/go.mod:33
+dependency github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric detail=v0.56.0 origin=extracted @src/productcatalogservice/go.mod:32
+dependency github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping detail=v0.56.0 origin=extracted @src/productcatalogservice/go.mod:33
+dependency github.com/gorilla/mux detail=v1.8.1 origin=extracted @src/frontend/go.mod:12
+dependency github.com/grpc-ecosystem/grpc-gateway/v2 detail=v2.30.0 origin=extracted @src/checkoutservice/go.mod:34
+dependency github.com/jackc/pgpassfile detail=v1.0.0 origin=extracted @src/productcatalogservice/go.mod:46
+dependency github.com/jackc/pgservicefile detail=v0.0.0-20240606120523-5a60cdf6a761 origin=extracted @src/productcatalogservice/go.mod:47
+dependency github.com/jackc/pgx/v5 detail=v5.11.0 origin=extracted @src/productcatalogservice/go.mod:12
+dependency github.com/jackc/puddle/v2 detail=v2.2.2 origin=extracted @src/productcatalogservice/go.mod:48
+dependency github.com/leodido/go-urn detail=v1.5.0 origin=extracted @src/frontend/go.mod:41
+dependency github.com/pkg/errors detail=v0.9.1 origin=extracted @src/checkoutservice/go.mod:10
+dependency github.com/sirupsen/logrus detail=v1.10.2 origin=extracted @src/checkoutservice/go.mod:11
+dependency go.opentelemetry.io/auto/sdk detail=v1.2.1 origin=extracted @src/checkoutservice/go.mod:35
+dependency go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc detail=v0.71.0 origin=extracted @src/checkoutservice/go.mod:12
+dependency go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp detail=v0.70.0 origin=extracted @src/checkoutservice/go.mod:36
+dependency go.opentelemetry.io/otel detail=v1.46.0 origin=extracted @src/checkoutservice/go.mod:13
+dependency go.opentelemetry.io/otel/exporters/otlp/otlptrace detail=v1.46.0 origin=extracted @src/checkoutservice/go.mod:37
+dependency go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc detail=v1.46.0 origin=extracted @src/checkoutservice/go.mod:14
+dependency go.opentelemetry.io/otel/metric detail=v1.46.0 origin=extracted @src/checkoutservice/go.mod:38
+dependency go.opentelemetry.io/otel/sdk detail=v1.46.0 origin=extracted @src/checkoutservice/go.mod:15
+dependency go.opentelemetry.io/otel/sdk/metric detail=v1.46.0 origin=extracted @src/productcatalogservice/go.mod:54
+dependency go.opentelemetry.io/otel/trace detail=v1.46.0 origin=extracted @src/checkoutservice/go.mod:39
+dependency go.opentelemetry.io/proto/otlp detail=v1.11.0 origin=extracted @src/checkoutservice/go.mod:40
+dependency golang.org/x/crypto detail=v0.55.0 origin=extracted @src/checkoutservice/go.mod:41
+dependency golang.org/x/net detail=v0.58.0 origin=extracted @src/checkoutservice/go.mod:42
+dependency golang.org/x/oauth2 detail=v0.36.0 origin=extracted @src/checkoutservice/go.mod:43
+dependency golang.org/x/sync detail=v0.22.0 origin=extracted @src/checkoutservice/go.mod:44
+dependency golang.org/x/sys detail=v0.47.0 origin=extracted @src/checkoutservice/go.mod:45
+dependency golang.org/x/text detail=v0.41.0 origin=extracted @src/checkoutservice/go.mod:46
+dependency golang.org/x/time detail=v0.15.0 origin=extracted @src/checkoutservice/go.mod:47
+dependency google-api-core detail="==2.28.1" origin=extracted @src/emailservice/requirements.txt:9
+dependency google-auth detail="==2.23.4" origin=extracted @src/emailservice/requirements.txt:13
+dependency google-cloud-alloydb detail="==0.4.9" origin=extracted @src/shoppingassistantservice/requirements.txt:54
+dependency google-cloud-alloydb-connector detail="==1.9.1" origin=extracted @src/shoppingassistantservice/requirements.txt:56
+dependency google-cloud-core detail="==2.4.3" origin=extracted @src/shoppingassistantservice/requirements.txt:58
+dependency google-cloud-secret-manager detail="==2.26.0" origin=extracted @src/shoppingassistantservice/requirements.txt:60
+dependency google-cloud-storage detail="==3.4.0" origin=extracted @src/shoppingassistantservice/requirements.txt:62
+dependency google-cloud-trace detail="==1.17.0" origin=extracted @src/emailservice/requirements.txt:17
+dependency google-crc32c detail="==1.7.1" origin=extracted @src/shoppingassistantservice/requirements.txt:64
+dependency google-genai detail="==1.56.0" origin=extracted @src/shoppingassistantservice/requirements.txt:68
+dependency google-protobuf detail="4.0.2" origin=extracted @src/currencyservice/package.json:16
+dependency google-resumable-media detail="==2.7.2" origin=extracted @src/shoppingassistantservice/requirements.txt:70
+dependency Google.Cloud.SecretManager.V1 detail="2.8.0" origin=extracted @src/cartservice/src/cartservice.csproj:13
+dependency Google.Cloud.Spanner.Data detail="5.12.0" origin=extracted @src/cartservice/src/cartservice.csproj:11
+dependency google.golang.org/api detail=v0.274.0 origin=extracted @src/checkoutservice/go.mod:48
+dependency google.golang.org/genproto detail=v0.0.0-20260319201613-d00831a3d3e7 origin=extracted @src/checkoutservice/go.mod:49
+dependency google.golang.org/genproto/googleapis/api detail=v0.0.0-20260819154853-08b0e4226688 origin=extracted @src/checkoutservice/go.mod:50
+dependency google.golang.org/genproto/googleapis/rpc detail=v0.0.0-20260825221802-da73d73af1c5 origin=extracted @src/checkoutservice/go.mod:51
+dependency google.golang.org/grpc detail=v1.83.2 origin=extracted @src/checkoutservice/go.mod:16
+dependency google.golang.org/protobuf detail=v1.36.12 origin=extracted @src/checkoutservice/go.mod:17
+dependency googleapis-common-protos detail="==1.72.0" origin=extracted @src/emailservice/requirements.txt:19
+dependency greenlet detail="==3.2.4" origin=extracted @src/loadgenerator/requirements.txt:36
+dependency grpc-google-iam-v1 detail="==0.14.2" origin=extracted @src/shoppingassistantservice/requirements.txt:79
+dependency Grpc.AspNetCore detail="2.83.0" origin=extracted @src/cartservice/src/cartservice.csproj:8
+dependency Grpc.HealthCheck detail="2.83.0" origin=extracted @src/cartservice/src/cartservice.csproj:9
+dependency grpcio detail="==1.76.0" origin=extracted @src/emailservice/requirements.txt:24
+dependency grpcio-health-checking detail="==1.76.0" origin=extracted @src/emailservice/requirements.txt:32
+dependency grpcio-status detail="==1.76.0" origin=extracted @src/emailservice/requirements.txt:34
+dependency h11 detail="==0.16.0" origin=extracted @src/loadgenerator/requirements.txt:38
+dependency httpcore detail="==1.0.9" origin=extracted @src/shoppingassistantservice/requirements.txt:94
+dependency httpx detail="==0.28.1" origin=extracted @src/shoppingassistantservice/requirements.txt:96
+dependency idna detail="==3.7" origin=extracted @src/emailservice/requirements.txt:36
+dependency importlib-metadata detail="==6.8.0" origin=extracted @src/emailservice/requirements.txt:38
+dependency iniconfig detail="==2.1.0" origin=extracted @src/loadgenerator/requirements.txt:42
+dependency itsdangerous detail="==2.2.0" origin=extracted @src/loadgenerator/requirements.txt:44
+dependency jinja2 detail="==3.1.6" origin=extracted @src/emailservice/requirements.txt:40
+dependency jsonpatch detail="==1.33" origin=extracted @src/shoppingassistantservice/requirements.txt:110
+dependency jsonpointer detail="==3.0.0" origin=extracted @src/shoppingassistantservice/requirements.txt:112
+dependency langchain detail="==1.2.0" origin=extracted @src/shoppingassistantservice/requirements.txt:114
+dependency langchain-core detail="==1.2.11" origin=extracted @src/shoppingassistantservice/requirements.txt:116
+dependency langchain-google-alloydb-pg detail="==0.13.0" origin=extracted @src/shoppingassistantservice/requirements.txt:124
+dependency langchain-google-genai detail="==4.1.2" origin=extracted @src/shoppingassistantservice/requirements.txt:126
+dependency langchain-postgres detail="==0.0.16" origin=extracted @src/shoppingassistantservice/requirements.txt:128
+dependency langgraph detail="==1.0.10rc1" origin=extracted @src/shoppingassistantservice/requirements.txt:130
+dependency langgraph-checkpoint detail="==3.0.1" origin=extracted @src/shoppingassistantservice/requirements.txt:132
+dependency langgraph-prebuilt detail="==1.0.8" origin=extracted @src/shoppingassistantservice/requirements.txt:136
+dependency langgraph-sdk detail="==0.3.1" origin=extracted @src/shoppingassistantservice/requirements.txt:138
+dependency langsmith detail="==0.6.3" origin=extracted @src/shoppingassistantservice/requirements.txt:140
+dependency locust detail="==2.43.0" origin=extracted @src/loadgenerator/requirements.txt:48
+dependency markupsafe detail="==2.1.3" origin=extracted @src/emailservice/requirements.txt:42
+dependency Microsoft.Extensions.Caching.StackExchangeRedis detail="10.0.11" origin=extracted @src/cartservice/src/cartservice.csproj:10
+dependency msgpack detail="==1.1.1" origin=extracted @src/loadgenerator/requirements.txt:55
+dependency Npgsql detail="10.0.3" origin=extracted @src/cartservice/src/cartservice.csproj:12
+dependency numpy detail="==2.3.3" origin=extracted @src/shoppingassistantservice/requirements.txt:147
+dependency opentelemetry-api detail="==1.39.1" origin=extracted @src/emailservice/requirements.txt:44
+dependency opentelemetry-distro detail="==0.60b1" origin=extracted @src/emailservice/requirements.txt:52
+dependency opentelemetry-exporter-otlp-proto-common detail="==1.39.1" origin=extracted @src/emailservice/requirements.txt:54
+dependency opentelemetry-exporter-otlp-proto-grpc detail="==1.39.1" origin=extracted @src/emailservice/requirements.txt:56
+dependency opentelemetry-instrumentation detail="==0.60b1" origin=extracted @src/emailservice/requirements.txt:58
+dependency opentelemetry-instrumentation-grpc detail="==0.60b1" origin=extracted @src/emailservice/requirements.txt:62
+dependency opentelemetry-proto detail="==1.39.1" origin=extracted @src/emailservice/requirements.txt:64
+dependency opentelemetry-sdk detail="==1.39.1" origin=extracted @src/emailservice/requirements.txt:68
+dependency opentelemetry-semantic-conventions detail="==0.60b1" origin=extracted @src/emailservice/requirements.txt:72
+dependency orjson detail="==3.11.6" origin=extracted @src/shoppingassistantservice/requirements.txt:152
+dependency ormsgpack detail="==1.12.1" origin=extracted @src/shoppingassistantservice/requirements.txt:156
+dependency packaging detail="==25.0" origin=extracted @src/emailservice/requirements.txt:77
+dependency pgvector detail="==0.3.6" origin=extracted @src/shoppingassistantservice/requirements.txt:162
+dependency pillow detail="==12.3.0" origin=extracted @src/shoppingassistantservice/requirements.txt:164
+dependency pino detail="10.3.1" origin=extracted @src/currencyservice/package.json:24
+dependency pluggy detail="==1.6.0" origin=extracted @src/loadgenerator/requirements.txt:59
+dependency proto-plus detail="==1.27.0" origin=extracted @src/emailservice/requirements.txt:79
+dependency protobuf detail="==6.33.5" origin=extracted @src/emailservice/requirements.txt:83
+dependency psutil detail="==7.1.0" origin=extracted @src/loadgenerator/requirements.txt:61
+dependency psycopg detail="==3.2.10" origin=extracted @src/shoppingassistantservice/requirements.txt:181
+dependency psycopg-binary detail="==3.2.10" origin=extracted @src/shoppingassistantservice/requirements.txt:183
+dependency psycopg-pool detail="==3.2.6" origin=extracted @src/shoppingassistantservice/requirements.txt:185
+dependency pyasn1 detail="==0.5.0" origin=extracted @src/emailservice/requirements.txt:92
+dependency pyasn1-modules detail="==0.3.0" origin=extracted @src/emailservice/requirements.txt:96
+dependency pycparser detail="==2.23" origin=extracted @src/shoppingassistantservice/requirements.txt:193
+dependency pydantic detail="==2.12.5" origin=extracted @src/shoppingassistantservice/requirements.txt:195
+dependency pydantic-core detail="==2.41.5" origin=extracted @src/shoppingassistantservice/requirements.txt:203
+dependency pygments detail="==2.19.2" origin=extracted @src/loadgenerator/requirements.txt:63
+dependency pytest detail="==8.4.2" origin=extracted @src/loadgenerator/requirements.txt:65
+dependency python-engineio detail="==4.12.2" origin=extracted @src/loadgenerator/requirements.txt:67
+dependency python-json-logger detail="==4.0.0" origin=extracted @src/emailservice/requirements.txt:98
+dependency python-socketio detail="==5.13.0" origin=extracted @src/loadgenerator/requirements.txt:71
+dependency pyyaml detail="==6.0.2" origin=extracted @src/shoppingassistantservice/requirements.txt:205
+dependency pyzmq detail="==27.1.0" origin=extracted @src/loadgenerator/requirements.txt:73
+dependency requests detail="==2.32.5" origin=extracted @src/emailservice/requirements.txt:100
+dependency requests-toolbelt detail="==1.0.0" origin=extracted @src/shoppingassistantservice/requirements.txt:216
+dependency rsa detail="==4.9" origin=extracted @src/emailservice/requirements.txt:104
+dependency simple-card-validator detail=^1.1.0 origin=extracted @src/paymentservice/package.json:24
+dependency simple-websocket detail="==1.1.0" origin=extracted @src/loadgenerator/requirements.txt:79
+dependency sniffio detail="==1.3.1" origin=extracted @src/shoppingassistantservice/requirements.txt:220
+dependency sqlalchemy detail="==2.0.43" origin=extracted @src/shoppingassistantservice/requirements.txt:224
+dependency tenacity detail="==9.1.2" origin=extracted @src/shoppingassistantservice/requirements.txt:226
+dependency typing-extensions detail="==4.15.0" origin=extracted @src/emailservice/requirements.txt:106
+dependency typing-inspection detail="==0.4.2" origin=extracted @src/shoppingassistantservice/requirements.txt:240
+dependency tzdata detail="==2025.2" origin=extracted @src/loadgenerator/requirements.txt:81
+dependency urllib3 detail="==2.6.3" origin=extracted @src/emailservice/requirements.txt:113
+dependency uuid detail=^14.0.0 origin=extracted @src/paymentservice/package.json:25
+dependency uuid-utils detail="==0.12.0" origin=extracted @src/shoppingassistantservice/requirements.txt:244
+dependency websocket-client detail="==1.8.0" origin=extracted @src/loadgenerator/requirements.txt:87
+dependency websockets detail="==15.0.1" origin=extracted @src/shoppingassistantservice/requirements.txt:248
+dependency werkzeug detail="==3.1.6" origin=extracted @src/loadgenerator/requirements.txt:89
+dependency wrapt detail="==1.16.0" origin=extracted @src/emailservice/requirements.txt:115
+dependency wsproto detail="==1.2.0" origin=extracted @src/loadgenerator/requirements.txt:95
+dependency xml2js detail="0.6.2" origin=extracted @src/currencyservice/package.json:25
+dependency xxhash detail="==3.6.0" origin=extracted @src/shoppingassistantservice/requirements.txt:252
+dependency zipp detail="==3.19.1" origin=extracted @src/emailservice/requirements.txt:119
+dependency zope-event detail="==6.0" origin=extracted @src/loadgenerator/requirements.txt:97
+dependency zope-interface detail="==8.0" origin=extracted @src/loadgenerator/requirements.txt:99
+dependency zstandard detail="==0.25.0" origin=extracted @src/shoppingassistantservice/requirements.txt:254
+infra google_container_cluster.my_cluster detail=google_container_cluster origin=extracted @terraform/main.tf:40
+infra google_redis_instance.redis-cart detail=google_redis_instance origin=extracted @terraform/memorystore.tf:16
+infra null_resource.apply_deployment detail=null_resource origin=extracted @terraform/main.tf:76
+infra null_resource.kustomization-update detail=null_resource origin=extracted @terraform/memorystore.tf:34
+infra null_resource.wait_conditions detail=null_resource origin=extracted @terraform/main.tf:88
+path /_healthz origin=extracted @src/frontend/main.go:161
+path /assistant origin=extracted @src/frontend/main.go:158
+path /bot origin=extracted @src/frontend/main.go:163
+path /cart origin=extracted @src/frontend/handlers.go:235
+path /cart/checkout origin=extracted @src/frontend/main.go:157
+path /cart/empty origin=extracted @src/frontend/main.go:154
+path /hipstershop.adservice/getads origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:1080
+path /hipstershop.cartservice/additem origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:36
+path /hipstershop.cartservice/emptycart origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:38
+path /hipstershop.cartservice/getcart origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:37
+path /hipstershop.checkoutservice/placeorder origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:978
+path /hipstershop.currencyservice/convert origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:635
+path /hipstershop.currencyservice/getsupportedcurrencies origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:634
+path /hipstershop.emailservice/sendorderconfirmation origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:876
+path /hipstershop.paymentservice/charge origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:774
+path /hipstershop.productcatalogservice/getproduct origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:317
+path /hipstershop.productcatalogservice/listproducts origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:316
+path /hipstershop.productcatalogservice/searchproducts origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:318
+path /hipstershop.recommendationservice/listrecommendations origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:214
+path /hipstershop.shippingservice/getquote origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:494
+path /hipstershop.shippingservice/shiporder origin=extracted @src/checkoutservice/genproto/demo_grpc.pb.go:495
+path /logout origin=extracted @src/frontend/main.go:156
+path /product origin=extracted @src/loadgenerator/locustfile.py:43
+path /product-meta/{} origin=extracted @src/frontend/main.go:162
+path /product/{} origin=extracted @src/frontend/main.go:151
+path /product/0puk6v6ev0 origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:162
+path /product/1ymwwn1n4o origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:172
+path /product/2zyfj3gm2n origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:152
+path /product/66vchsjnup origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:157
+path /product/6e92zmyyfz origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:177
+path /product/9siqt8tojo origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:167
+path /product/l9ecav7kim origin=extracted @src/adservice/src/main/java/hipstershop/AdService.java:182
+path /proto origin=extracted @src/paymentservice/index.js:71
+path /setcurrency origin=extracted @src/frontend/main.go:155
+path /static origin=extracted @src/frontend/main.go:159
+route "GET /" origin=extracted @src/cartservice/src/Startup.cs:77
+route "POST /" origin=extracted @src/shoppingassistantservice/shoppingassistantservice.py:65
+route "POST /grpc.health.v1.health/check" origin=extracted @protos/grpc/health/v1/health.proto:42
+route "POST /hipstershop.adservice/getads" origin=extracted @protos/demo.proto:244
+route "POST /hipstershop.cartservice/additem" origin=extracted @protos/demo.proto:24
+route "POST /hipstershop.cartservice/emptycart" origin=extracted @protos/demo.proto:26
+route "POST /hipstershop.cartservice/getcart" origin=extracted @protos/demo.proto:25
+route "POST /hipstershop.checkoutservice/placeorder" origin=extracted @protos/demo.proto:225
+route "POST /hipstershop.currencyservice/convert" origin=extracted @protos/demo.proto:142
+route "POST /hipstershop.currencyservice/getsupportedcurrencies" origin=extracted @protos/demo.proto:141
+route "POST /hipstershop.emailservice/sendorderconfirmation" origin=extracted @protos/demo.proto:200
+route "POST /hipstershop.paymentservice/charge" origin=extracted @protos/demo.proto:178
+route "POST /hipstershop.productcatalogservice/getproduct" origin=extracted @protos/demo.proto:73
+route "POST /hipstershop.productcatalogservice/listproducts" origin=extracted @protos/demo.proto:72
+route "POST /hipstershop.productcatalogservice/searchproducts" origin=extracted @protos/demo.proto:74
+route "POST /hipstershop.recommendationservice/listrecommendations" origin=extracted @protos/demo.proto:57
+route "POST /hipstershop.shippingservice/getquote" origin=extracted @protos/demo.proto:108
+route "POST /hipstershop.shippingservice/shiporder" origin=extracted @protos/demo.proto:109

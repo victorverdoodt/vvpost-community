@@ -1,0 +1,828 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "objects": {
+    "config": {
+      "database": {
+        "source": [
+          {
+            "file": "src/main/resources/application-mysql.properties",
+            "line": 2
+          }
+        ],
+        "origin": "extracted"
+      },
+      "logging.level.org.springframework": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "management.endpoints.web.exposure.include": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.datasource.password": {
+        "source": [
+          {
+            "file": "src/main/resources/application-mysql.properties",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.datasource.url": {
+        "source": [
+          {
+            "file": "src/main/resources/application-mysql.properties",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.datasource.username": {
+        "source": [
+          {
+            "file": "src/main/resources/application-mysql.properties",
+            "line": 4
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.jpa.hibernate.ddl-auto": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 10
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.jpa.hibernate.naming.physical-strategy": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 12
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.jpa.open-in-view": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 11
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.jpa.properties.hibernate.default_batch_fetch_size": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 13
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.messages.basename": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 16
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.sql.init.data-locations": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 4
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.sql.init.mode": {
+        "source": [
+          {
+            "file": "src/main/resources/application-mysql.properties",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.sql.init.schema-locations": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.thymeleaf.mode": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 7
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring.web.resources.cache.cachecontrol.max-age": {
+        "source": [
+          {
+            "file": "src/main/resources/application.properties",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "dependency": {
+      "bootstrap": {
+        "attributes": {
+          "detail": "${webjars-bootstrap.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 100
+          }
+        ],
+        "origin": "extracted"
+      },
+      "cache-api": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 66
+          }
+        ],
+        "origin": "extracted"
+      },
+      "caffeine": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 80
+          }
+        ],
+        "origin": "extracted"
+      },
+      "checkstyle": {
+        "attributes": {
+          "detail": "${checkstyle.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 191
+          }
+        ],
+        "origin": "extracted"
+      },
+      "com.github.ben-manes.caffeine:caffeine": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      },
+      "com.h2database:h2": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 48
+          }
+        ],
+        "origin": "extracted"
+      },
+      "com.mysql:mysql-connector-j": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      },
+      "font-awesome": {
+        "attributes": {
+          "detail": "${webjars-font-awesome.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 106
+          }
+        ],
+        "origin": "extracted"
+      },
+      "h2": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 75
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jakarta.xml.bind-api": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 70
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jakarta.xml.bind:jakarta.xml.bind-api": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "javax.cache:cache-api": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "mysql-connector-j": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 85
+          }
+        ],
+        "origin": "extracted"
+      },
+      "nohttp-checkstyle": {
+        "attributes": {
+          "detail": "${nohttp-checkstyle.version}"
+        },
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 196
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.postgresql:postgresql": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 50
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.springframework.boot:spring-boot-starter-actuator": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.springframework.boot:spring-boot-starter-cache": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.springframework.boot:spring-boot-starter-data-jpa": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.springframework.boot:spring-boot-starter-thymeleaf": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.springframework.boot:spring-boot-starter-validation": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 40
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.springframework.boot:spring-boot-starter-webmvc": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      },
+      "org.webjars:webjars-locator-lite": {
+        "source": [
+          {
+            "file": "build.gradle",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "postgresql": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 90
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-devtools": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 113
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-docker-compose": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 134
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-actuator": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-cache": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 45
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-data-jpa": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-data-jpa-test": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 119
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-thymeleaf": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 53
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-validation": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 57
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-webmvc": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 61
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-starter-webmvc-test": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 124
+          }
+        ],
+        "origin": "extracted"
+      },
+      "spring-boot-testcontainers": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 129
+          }
+        ],
+        "origin": "extracted"
+      },
+      "testcontainers-junit-jupiter": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 139
+          }
+        ],
+        "origin": "extracted"
+      },
+      "testcontainers-mysql": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 144
+          }
+        ],
+        "origin": "extracted"
+      },
+      "webjars-locator-lite": {
+        "source": [
+          {
+            "file": "pom.xml",
+            "line": 95
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "path": {
+      "/oups": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/system/CrashController.java",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 94
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 178
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/edit": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 148
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/{}/pets/{}/visits/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+            "line": 90
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/find": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 89
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/owners/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/pets/{}/edit": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "line": 139
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/pets/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "line": 100
+          }
+        ],
+        "origin": "extracted"
+      },
+      "/vets": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "route": {
+      "GET /": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/system/WelcomeController.java",
+            "line": 25
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /oups": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/system/CrashController.java",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 94
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/{}": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 178
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/{}/edit": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 148
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/{}/pets/{}/edit": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "line": 139
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/{}/pets/{}/visits/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+            "line": 90
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/{}/pets/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "line": 100
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/find": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 89
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /owners/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /vets": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+            "line": 72
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /vets.html": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+            "line": 45
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/{}/edit": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 153
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/{}/pets/{}/edit": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "line": 144
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/{}/pets/{}/visits/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+            "line": 97
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/{}/pets/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "line": 107
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /owners/new": {
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "line": 77
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "table": {
+      "owners": {
+        "attributes": {
+          "detail": "Owner"
+        },
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+            "line": 49
+          }
+        ],
+        "origin": "extracted"
+      },
+      "pets": {
+        "attributes": {
+          "detail": "Pet"
+        },
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+            "line": 45
+          }
+        ],
+        "origin": "extracted"
+      },
+      "specialties": {
+        "attributes": {
+          "detail": "Specialty"
+        },
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/vet/Specialty.java",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "types": {
+        "attributes": {
+          "detail": "PetType"
+        },
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/PetType.java",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      },
+      "vet_specialties": {
+        "source": [
+          {
+            "file": "src/main/resources/db/h2/schema.sql",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "vets": {
+        "attributes": {
+          "detail": "Vet"
+        },
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "visits": {
+        "attributes": {
+          "detail": "Visit"
+        },
+        "source": [
+          {
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/Visit.java",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      }
+    }
+  }
+}

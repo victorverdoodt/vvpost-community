@@ -1,0 +1,537 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "objects": {
+    "auth": {
+      "jsonwebtoken": {
+        "attributes": {
+          "detail": "JWT"
+        },
+        "source": [
+          {
+            "file": "src/user/user.service.ts",
+            "line": 108
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "dependency": {
+      "@nestjs/common": {
+        "attributes": {
+          "detail": "^7.0.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/core": {
+        "attributes": {
+          "detail": "^7.0.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 27
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/microservices": {
+        "attributes": {
+          "detail": "^7.0.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/platform-express": {
+        "attributes": {
+          "detail": "^7.0.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 29
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/swagger": {
+        "attributes": {
+          "detail": "^4.4.0"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 30
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/testing": {
+        "attributes": {
+          "detail": "^7.0.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 31
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/typeorm": {
+        "attributes": {
+          "detail": "^7.0.0"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "@nestjs/websockets": {
+        "attributes": {
+          "detail": "^7.0.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "argon2": {
+        "attributes": {
+          "detail": "^0.26.2"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 34
+          }
+        ],
+        "origin": "extracted"
+      },
+      "class-transformer": {
+        "attributes": {
+          "detail": "^0.2.3"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 35
+          }
+        ],
+        "origin": "extracted"
+      },
+      "class-validator": {
+        "attributes": {
+          "detail": "^0.11.1"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 36
+          }
+        ],
+        "origin": "extracted"
+      },
+      "crypto": {
+        "attributes": {
+          "detail": "^1.0.1"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "crypto-js": {
+        "attributes": {
+          "detail": "^4.0.0"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "jsonwebtoken": {
+        "attributes": {
+          "detail": "^8.5.1"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 39
+          }
+        ],
+        "origin": "extracted"
+      },
+      "mysql": {
+        "attributes": {
+          "detail": "^2.18.1"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 40
+          }
+        ],
+        "origin": "extracted"
+      },
+      "passport-jwt": {
+        "attributes": {
+          "detail": "^4.0.0"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 41
+          }
+        ],
+        "origin": "extracted"
+      },
+      "reflect-metadata": {
+        "attributes": {
+          "detail": "^0.1.13"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 42
+          }
+        ],
+        "origin": "extracted"
+      },
+      "rxjs": {
+        "attributes": {
+          "detail": "^6.5.5"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "slug": {
+        "attributes": {
+          "detail": "^1.1.0"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 44
+          }
+        ],
+        "origin": "extracted"
+      },
+      "swagger-ui-express": {
+        "attributes": {
+          "detail": "^4.1.4"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 45
+          }
+        ],
+        "origin": "extracted"
+      },
+      "typeorm": {
+        "attributes": {
+          "detail": "^0.2.24"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 46
+          }
+        ],
+        "origin": "extracted"
+      },
+      "typescript": {
+        "attributes": {
+          "detail": "^3.8.3"
+        },
+        "source": [
+          {
+            "file": "package.json",
+            "line": 47
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "path": {
+      "/docs": {
+        "source": [
+          {
+            "file": "src/main.ts",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "route": {
+      "DELETE /articles/{}": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 68
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /articles/{}/comments/{}": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 84
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /articles/{}/favorite": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 101
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /profiles/{}/follow": {
+        "source": [
+          {
+            "file": "src/profile/profile.controller.ts",
+            "line": 28
+          }
+        ],
+        "origin": "extracted"
+      },
+      "DELETE /users/{}": {
+        "source": [
+          {
+            "file": "src/user/user.controller.ts",
+            "line": 37
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /": {
+        "source": [
+          {
+            "file": "src/app.controller.ts",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /articles": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 24
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /articles/{}": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 38
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /articles/{}/comments": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /articles/feed": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 33
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /profiles/{}": {
+        "source": [
+          {
+            "file": "src/profile/profile.controller.ts",
+            "line": 18
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /tags": {
+        "source": [
+          {
+            "file": "src/tag/tag.controller.ts",
+            "line": 17
+          }
+        ],
+        "origin": "extracted"
+      },
+      "GET /user": {
+        "source": [
+          {
+            "file": "src/user/user.controller.ts",
+            "line": 21
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /articles": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 51
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /articles/{}/comments": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 76
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /articles/{}/favorite": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 93
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /profiles/{}/follow": {
+        "source": [
+          {
+            "file": "src/profile/profile.controller.ts",
+            "line": 23
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /users": {
+        "source": [
+          {
+            "file": "src/user/user.controller.ts",
+            "line": 32
+          }
+        ],
+        "origin": "extracted"
+      },
+      "POST /users/login": {
+        "source": [
+          {
+            "file": "src/user/user.controller.ts",
+            "line": 43
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /articles/{}": {
+        "source": [
+          {
+            "file": "src/article/article.controller.ts",
+            "line": 59
+          }
+        ],
+        "origin": "extracted"
+      },
+      "PUT /user": {
+        "source": [
+          {
+            "file": "src/user/user.controller.ts",
+            "line": 26
+          }
+        ],
+        "origin": "extracted"
+      }
+    },
+    "table": {
+      "article": {
+        "attributes": {
+          "detail": "ArticleEntity"
+        },
+        "source": [
+          {
+            "file": "src/article/article.entity.ts",
+            "line": 5
+          }
+        ],
+        "origin": "extracted"
+      },
+      "follows": {
+        "attributes": {
+          "detail": "FollowsEntity"
+        },
+        "source": [
+          {
+            "file": "src/profile/follows.entity.ts",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "tag": {
+        "attributes": {
+          "detail": "TagEntity"
+        },
+        "source": [
+          {
+            "file": "src/tag/tag.entity.ts",
+            "line": 3
+          }
+        ],
+        "origin": "extracted"
+      },
+      "user": {
+        "attributes": {
+          "detail": "UserEntity"
+        },
+        "source": [
+          {
+            "file": "src/user/user.entity.ts",
+            "line": 6
+          }
+        ],
+        "origin": "extracted"
+      }
+    }
+  }
+}

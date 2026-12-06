@@ -1,0 +1,131 @@
+openbackend 0 microblog
+
+config ACCESS_TOKEN_MINUTES origin=extracted @config.py:23
+config DATABASE_URL origin=extracted @config.py:16
+config DISABLE_AUTH origin=extracted @.env.example:4
+config DOCS_UI origin=extracted @config.py:67
+config GITHUB_CLIENT_ID origin=extracted @config.py:50
+config GITHUB_CLIENT_SECRET origin=extracted @config.py:51
+config GOOGLE_CLIENT_ID origin=extracted @config.py:37
+config GOOGLE_CLIENT_SECRET origin=extracted @config.py:38
+config MAIL_DEFAULT_SENDER origin=extracted @.env.example:24
+config MAIL_PASSWORD origin=extracted @.env.example:21
+config MAIL_PORT origin=extracted @.env.example:10
+config MAIL_SERVER origin=extracted @.env.example:7
+config MAIL_USE_TLS origin=extracted @.env.example:13
+config MAIL_USERNAME origin=extracted @.env.example:17
+config OAUTH2_REDIRECT_URI origin=extracted @config.py:61
+config PASSWORD_RESET_URL origin=extracted @config.py:29
+config REFRESH_TOKEN_DAYS origin=extracted @config.py:24
+config REFRESH_TOKEN_IN_BODY origin=extracted @config.py:27
+config REFRESH_TOKEN_IN_COOKIE origin=extracted @config.py:25
+config RESET_TOKEN_MINUTES origin=extracted @config.py:28
+config SECRET_KEY origin=extracted @config.py:21
+config SQL_ECHO origin=extracted @config.py:18
+config USE_CORS origin=extracted @config.py:31
+dependency alchemical origin=extracted @pyproject.toml:11
+dependency alembic origin=extracted @pyproject.toml:12
+dependency apifairy origin=extracted @pyproject.toml:13
+dependency apispec detail="==6.6.1" origin=extracted @requirements-dev.txt:13
+dependency blinker detail="==1.8.2" origin=extracted @requirements-dev.txt:15
+dependency cachetools detail="==5.3.3" origin=extracted @requirements-dev.txt:19
+dependency certifi detail="==2024.7.4" origin=extracted @requirements-dev.txt:21
+dependency chardet detail="==5.2.0" origin=extracted @requirements-dev.txt:23
+dependency charset-normalizer detail="==3.3.2" origin=extracted @requirements-dev.txt:25
+dependency click detail="==8.1.7" origin=extracted @requirements-dev.txt:27
+dependency colorama detail="==0.4.6" origin=extracted @requirements-dev.txt:29
+dependency coverage detail="==7.5.4" origin=extracted @requirements-dev.txt:31
+dependency distlib detail="==0.3.8" origin=extracted @requirements-dev.txt:33
+dependency faker origin=extracted @pyproject.toml:14
+dependency filelock detail="==3.15.4" origin=extracted @requirements-dev.txt:37
+dependency flake8 origin=extracted @pyproject.toml:30
+dependency flask origin=extracted @pyproject.toml:15
+dependency flask-cors origin=extracted @pyproject.toml:16
+dependency flask-httpauth origin=extracted @pyproject.toml:17
+dependency flask-mail origin=extracted @pyproject.toml:18
+dependency flask-marshmallow origin=extracted @pyproject.toml:19
+dependency flask-sqlalchemy origin=extracted @pyproject.toml:20
+dependency greenlet detail="==3.0.3" origin=extracted @requirements-dev.txt:66
+dependency gunicorn origin=extracted @pyproject.toml:21
+dependency idna detail="==3.7" origin=extracted @requirements-dev.txt:70
+dependency iniconfig detail="==2.0.0" origin=extracted @requirements-dev.txt:72
+dependency itsdangerous detail="==2.2.0" origin=extracted @requirements-dev.txt:74
+dependency jinja2 detail="==3.1.4" origin=extracted @requirements-dev.txt:76
+dependency mako detail="==1.3.5" origin=extracted @requirements-dev.txt:78
+dependency markupsafe detail="==2.1.5" origin=extracted @requirements-dev.txt:80
+dependency marshmallow detail="==3.21.3" origin=extracted @requirements-dev.txt:85
+dependency marshmallow-sqlalchemy origin=extracted @pyproject.toml:22
+dependency mccabe detail="==0.7.0" origin=extracted @requirements-dev.txt:92
+dependency packaging detail="==24.1" origin=extracted @requirements-dev.txt:94
+dependency platformdirs detail="==4.2.2" origin=extracted @requirements-dev.txt:103
+dependency pluggy detail="==1.5.0" origin=extracted @requirements-dev.txt:107
+dependency pycodestyle detail="==2.12.0" origin=extracted @requirements-dev.txt:111
+dependency pyflakes detail="==3.2.0" origin=extracted @requirements-dev.txt:113
+dependency pyjwt origin=extracted @pyproject.toml:23
+dependency pyproject-api detail="==1.7.1" origin=extracted @requirements-dev.txt:117
+dependency pytest origin=extracted @pyproject.toml:31
+dependency pytest-cov origin=extracted @pyproject.toml:32
+dependency python-dateutil detail="==2.9.0.post0" origin=extracted @requirements-dev.txt:125
+dependency python-dotenv origin=extracted @pyproject.toml:24
+dependency requests origin=extracted @pyproject.toml:25
+dependency six detail="==1.16.0" origin=extracted @requirements-dev.txt:131
+dependency sqlalchemy detail="==2.0.31" origin=extracted @requirements-dev.txt:133
+dependency tox origin=extracted @pyproject.toml:33
+dependency typing-extensions detail="==4.12.2" origin=extracted @requirements-dev.txt:141
+dependency urllib3 detail="==2.2.2" origin=extracted @requirements-dev.txt:145
+dependency virtualenv detail="==20.26.3" origin=extracted @requirements-dev.txt:147
+dependency webargs detail="==8.4.0" origin=extracted @requirements-dev.txt:149
+dependency werkzeug detail="==3.0.3" origin=extracted @requirements-dev.txt:151
+migration 500d744d2668_followers detail="cria followers" origin=extracted @migrations/versions/500d744d2668_followers.py:5
+migration 5adf634a5e8b_make_password_hash_longer_to_work_with_ origin=extracted @migrations/versions/5adf634a5e8b_make_password_hash_longer_to_work_with_.py:5
+migration 8388415d2247_users_and_posts detail="cria users, posts" origin=extracted @migrations/versions/8388415d2247_users_and_posts.py:5
+migration bb11e7501d31_tokens_table detail="cria tokens" origin=extracted @migrations/versions/bb11e7501d31_tokens_table.py:5
+migration c83a60d7583b_fixer_due_to_sqlalchemy_2_0_migration origin=extracted @migrations/versions/c83a60d7583b_fixer_due_to_sqlalchemy_2_0_migration.py:5
+path /api origin=extracted @api/app.py:33
+path /api/tokens origin=extracted @api/__init__.py:67
+path /api/tokens/reset origin=extracted @api/__init__.py:95
+path /feed origin=extracted @api/posts.py:90
+path /me origin=extracted @api/users.py:55
+path /me/followers origin=extracted @api/users.py:87
+path /me/following origin=extracted @api/users.py:78
+path /me/following/{} origin=extracted @api/users.py:96
+path /posts origin=extracted @api/posts.py:17
+path /posts/{} origin=extracted @api/posts.py:30
+path /tokens origin=extracted @api/tokens.py:38
+path /tokens/oauth2/{} origin=extracted @api/tokens.py:130
+path /tokens/reset origin=extracted @api/tokens.py:99
+path /users origin=extracted @api/users.py:17
+path /users/{} origin=extracted @api/users.py:36
+path /users/{}/followers origin=extracted @api/users.py:152
+path /users/{}/following origin=extracted @api/users.py:142
+path /users/{}/posts origin=extracted @api/posts.py:49
+route "DELETE /me/following/{}" origin=extracted @api/users.py:126
+route "DELETE /posts/{}" origin=extracted @api/posts.py:77
+route "DELETE /tokens" origin=extracted @api/tokens.py:84
+route "GET /" origin=extracted @api/app.py:52
+route "GET /feed" origin=extracted @api/posts.py:90
+route "GET /me" origin=extracted @api/users.py:55
+route "GET /me/followers" origin=extracted @api/users.py:87
+route "GET /me/following" origin=extracted @api/users.py:78
+route "GET /me/following/{}" origin=extracted @api/users.py:96
+route "GET /posts" origin=extracted @api/posts.py:39
+route "GET /posts/{}" origin=extracted @api/posts.py:30
+route "GET /tokens/oauth2/{}" origin=extracted @api/tokens.py:130
+route "GET /users" origin=extracted @api/users.py:28
+route "GET /users/{}" origin=extracted @api/users.py:36
+route "GET /users/{}/followers" origin=extracted @api/users.py:152
+route "GET /users/{}/following" origin=extracted @api/users.py:142
+route "GET /users/{}/posts" origin=extracted @api/posts.py:49
+route "POST /me/following/{}" origin=extracted @api/users.py:110
+route "POST /posts" origin=extracted @api/posts.py:17
+route "POST /tokens" origin=extracted @api/tokens.py:38
+route "POST /tokens/oauth2/{}" origin=extracted @api/tokens.py:151
+route "POST /tokens/reset" origin=extracted @api/tokens.py:99
+route "POST /users" origin=extracted @api/users.py:17
+route "PUT /me" origin=extracted @api/users.py:63
+route "PUT /posts/{}" origin=extracted @api/posts.py:61
+route "PUT /tokens" origin=extracted @api/tokens.py:58
+route "PUT /tokens/reset" origin=extracted @api/tokens.py:115
+table posts origin=extracted @api/models.py:218
+table tokens origin=extracted @api/models.py:33
+table users origin=extracted @api/models.py:87

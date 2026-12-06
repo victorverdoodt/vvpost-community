@@ -1,0 +1,89 @@
+openbackend 0 petclinic
+
+config database origin=extracted @src/main/resources/application-mysql.properties:2
+config logging.level.org.springframework origin=extracted @src/main/resources/application.properties:24
+config management.endpoints.web.exposure.include origin=extracted @src/main/resources/application.properties:21
+config spring.datasource.password origin=extracted @src/main/resources/application-mysql.properties:5
+config spring.datasource.url origin=extracted @src/main/resources/application-mysql.properties:3
+config spring.datasource.username origin=extracted @src/main/resources/application-mysql.properties:4
+config spring.jpa.hibernate.ddl-auto origin=extracted @src/main/resources/application.properties:10
+config spring.jpa.hibernate.naming.physical-strategy origin=extracted @src/main/resources/application.properties:12
+config spring.jpa.open-in-view origin=extracted @src/main/resources/application.properties:11
+config spring.jpa.properties.hibernate.default_batch_fetch_size origin=extracted @src/main/resources/application.properties:13
+config spring.messages.basename origin=extracted @src/main/resources/application.properties:16
+config spring.sql.init.data-locations origin=extracted @src/main/resources/application.properties:4
+config spring.sql.init.mode origin=extracted @src/main/resources/application-mysql.properties:7
+config spring.sql.init.schema-locations origin=extracted @src/main/resources/application.properties:3
+config spring.thymeleaf.mode origin=extracted @src/main/resources/application.properties:7
+config spring.web.resources.cache.cachecontrol.max-age origin=extracted @src/main/resources/application.properties:29
+dependency bootstrap detail=${webjars-bootstrap.version} origin=extracted @pom.xml:100
+dependency cache-api origin=extracted @pom.xml:66
+dependency caffeine origin=extracted @pom.xml:80
+dependency checkstyle detail=${checkstyle.version} origin=extracted @pom.xml:191
+dependency com.github.ben-manes.caffeine:caffeine origin=extracted @build.gradle:47
+dependency com.h2database:h2 origin=extracted @build.gradle:48
+dependency com.mysql:mysql-connector-j origin=extracted @build.gradle:49
+dependency font-awesome detail=${webjars-font-awesome.version} origin=extracted @pom.xml:106
+dependency h2 origin=extracted @pom.xml:75
+dependency jakarta.xml.bind-api origin=extracted @pom.xml:70
+dependency jakarta.xml.bind:jakarta.xml.bind-api origin=extracted @build.gradle:42
+dependency javax.cache:cache-api origin=extracted @build.gradle:41
+dependency mysql-connector-j origin=extracted @pom.xml:85
+dependency nohttp-checkstyle detail=${nohttp-checkstyle.version} origin=extracted @pom.xml:196
+dependency org.postgresql:postgresql origin=extracted @build.gradle:50
+dependency org.springframework.boot:spring-boot-starter-actuator origin=extracted @build.gradle:43
+dependency org.springframework.boot:spring-boot-starter-cache origin=extracted @build.gradle:36
+dependency org.springframework.boot:spring-boot-starter-data-jpa origin=extracted @build.gradle:37
+dependency org.springframework.boot:spring-boot-starter-thymeleaf origin=extracted @build.gradle:38
+dependency org.springframework.boot:spring-boot-starter-validation origin=extracted @build.gradle:40
+dependency org.springframework.boot:spring-boot-starter-webmvc origin=extracted @build.gradle:39
+dependency org.webjars:webjars-locator-lite origin=extracted @build.gradle:44
+dependency postgresql origin=extracted @pom.xml:90
+dependency spring-boot-devtools origin=extracted @pom.xml:113
+dependency spring-boot-docker-compose origin=extracted @pom.xml:134
+dependency spring-boot-starter-actuator origin=extracted @pom.xml:41
+dependency spring-boot-starter-cache origin=extracted @pom.xml:45
+dependency spring-boot-starter-data-jpa origin=extracted @pom.xml:49
+dependency spring-boot-starter-data-jpa-test origin=extracted @pom.xml:119
+dependency spring-boot-starter-thymeleaf origin=extracted @pom.xml:53
+dependency spring-boot-starter-validation origin=extracted @pom.xml:57
+dependency spring-boot-starter-webmvc origin=extracted @pom.xml:61
+dependency spring-boot-starter-webmvc-test origin=extracted @pom.xml:124
+dependency spring-boot-testcontainers origin=extracted @pom.xml:129
+dependency testcontainers-junit-jupiter origin=extracted @pom.xml:139
+dependency testcontainers-mysql origin=extracted @pom.xml:144
+dependency webjars-locator-lite origin=extracted @pom.xml:95
+path /oups origin=extracted @src/main/java/org/springframework/samples/petclinic/system/CrashController.java:31
+path /owners origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:94
+path /owners/{} origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:178
+path /owners/{}/edit origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:148
+path /owners/{}/pets/{}/visits/new origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90
+path /owners/find origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:89
+path /owners/new origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:72
+path /pets/{}/edit origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetController.java:139
+path /pets/new origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetController.java:100
+path /vets origin=extracted @src/main/java/org/springframework/samples/petclinic/vet/VetController.java:72
+route "GET /" origin=extracted @src/main/java/org/springframework/samples/petclinic/system/WelcomeController.java:25
+route "GET /oups" origin=extracted @src/main/java/org/springframework/samples/petclinic/system/CrashController.java:31
+route "GET /owners" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:94
+route "GET /owners/{}" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:178
+route "GET /owners/{}/edit" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:148
+route "GET /owners/{}/pets/{}/edit" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetController.java:139
+route "GET /owners/{}/pets/{}/visits/new" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90
+route "GET /owners/{}/pets/new" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetController.java:100
+route "GET /owners/find" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:89
+route "GET /owners/new" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:72
+route "GET /vets" origin=extracted @src/main/java/org/springframework/samples/petclinic/vet/VetController.java:72
+route "GET /vets.html" origin=extracted @src/main/java/org/springframework/samples/petclinic/vet/VetController.java:45
+route "POST /owners/{}/edit" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:153
+route "POST /owners/{}/pets/{}/edit" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetController.java:144
+route "POST /owners/{}/pets/{}/visits/new" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:97
+route "POST /owners/{}/pets/new" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetController.java:107
+route "POST /owners/new" origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:77
+table owners detail=Owner origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/Owner.java:49
+table pets detail=Pet origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/Pet.java:45
+table specialties detail=Specialty origin=extracted @src/main/java/org/springframework/samples/petclinic/vet/Specialty.java:29
+table types detail=PetType origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/PetType.java:27
+table vet_specialties origin=extracted @src/main/resources/db/h2/schema.sql:23
+table vets detail=Vet origin=extracted @src/main/java/org/springframework/samples/petclinic/vet/Vet.java:44
+table visits detail=Visit origin=extracted @src/main/java/org/springframework/samples/petclinic/owner/Visit.java:36

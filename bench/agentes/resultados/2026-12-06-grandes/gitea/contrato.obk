@@ -1,0 +1,1900 @@
+openbackend 0 gitea
+
+config actions.artifacts detail=seção origin=extracted @modules/setting/actions.go:126
+config all_proxy origin=extracted @modules/egress/policies.go:50
+config ALL_PROXY origin=extracted @modules/egress/policies.go:50
+config attachment detail=seção origin=extracted @modules/setting/attachment.go:23
+config channel origin=extracted @services/webhook/general.go:472
+config CI origin=extracted @modules/setting/testenv.go:136
+config color origin=extracted @services/webhook/general.go:475
+config ENABLE_SOURCEMAP origin=extracted @vite.config.ts:21
+config FRONTEND_DEV_SERVER_PORT origin=extracted @vite.config.ts:203
+config GIT_CONFIG_PARAMETERS origin=extracted @services/gitproxy/server.go:111
+config GITEA_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT origin=extracted @modules/setting/setting.go:195
+config GITEA_RUN_MODE origin=extracted @modules/setting/setting.go:172
+config GITEA_RUNNER_REGISTRATION_TOKEN origin=extracted @services/actions/init.go:24
+config GITEA_RUNNER_REGISTRATION_TOKEN_FILE origin=extracted @services/actions/init.go:25
+config GITEA_TEST_CONF origin=extracted @modules/setting/testenv.go:76
+config GITEA_TEST_DATABASE origin=extracted @modules/setting/testenv.go:137
+config GITEA_TEST_E2E origin=extracted @modules/setting/setting.go:62
+config GITEA_TEST_E2E_TIMEOUT_FACTOR origin=extracted @playwright.config.ts:4
+config GITEA_TEST_E2E_URL origin=extracted @playwright.config.ts:20
+config GITEA_TEST_LOG_SQL origin=extracted @models/unittest/testdb.go:226
+config GITEA_TEST_ROOT origin=extracted @modules/setting/testenv.go:57
+config GITHUB_REPOSITORY origin=extracted @tools/ci-tools.ts:105
+config GITHUB_TOKEN origin=extracted @tools/ci-tools.ts:105
+config GNUPGHOME origin=extracted @modules/git/git.go:178
+config GO origin=extracted @tools/lint-go-all.go:91
+config GOLANGCI_LINT_PACKAGE origin=extracted @tools/lint-go-all.go:90
+config HOME origin=extracted @modules/util/path.go:304
+config HOMEDRIVE origin=extracted @modules/util/path.go:301
+config HOMEPATH origin=extracted @modules/util/path.go:301
+config icon_url origin=extracted @services/webhook/general.go:474
+config lfs detail=seção origin=extracted @modules/setting/lfs.go:41
+config LISTEN_FDS origin=extracted @cmd/web.go:266
+config MAKEFILE_VARS origin=extracted @modules/setting/testenv.go:164
+config NODE_ENV origin=extracted @vite.config.ts:13
+config packages detail=seção origin=extracted @modules/setting/packages.go:58
+config PLAYWRIGHT_BROWSERS origin=extracted @vitest.config.ts:25
+config PR_NUMBER origin=extracted @tools/ci-tools.ts:105
+config PR_TITLE origin=extracted @tools/ci-tools.ts:86
+config PR_TITLE_BEFORE origin=extracted @tools/ci-tools.ts:152
+config queue detail=seção origin=extracted @modules/setting/queue.go:57
+config SKIP_MINWINSVC origin=extracted @modules/graceful/manager_windows.go:37
+config SkipLocalTwoFA origin=extracted @modelmigration/v1_24/v320.go:52
+config SNAP origin=extracted @modules/setting/setting.go:187
+config SNAP_NAME origin=extracted @modules/setting/setting.go:187
+config SSH_CONNECTION origin=extracted @modules/private/internal.go:31
+config SSH_ORIGINAL_COMMAND origin=extracted @cmd/hook.go:174
+config TAGS origin=extracted @tools/lint-go-all.go:111
+config USER origin=extracted @modules/user/user.go:30
+config username origin=extracted @services/webhook/general.go:473
+config USERNAME origin=extracted @modules/user/user.go:35
+config USERPROFILE origin=extracted @modules/util/path.go:299
+database mysql detail=MySQL origin=extracted @models/db/conn.go:90
+database sqlite detail=SQLite origin=extracted @cmd/dump.go:55
+dependency "@codemirror/autocomplete" detail="6.20.4" origin=extracted @package.json:9
+dependency "@codemirror/commands" detail="6.11.1" origin=extracted @package.json:10
+dependency "@codemirror/lang-json" detail="6.0.2" origin=extracted @package.json:11
+dependency "@codemirror/lang-markdown" detail="6.5.2" origin=extracted @package.json:12
+dependency "@codemirror/language" detail="6.13.1" origin=extracted @package.json:13
+dependency "@codemirror/language-data" detail="6.5.2" origin=extracted @package.json:14
+dependency "@codemirror/legacy-modes" detail="6.5.5" origin=extracted @package.json:15
+dependency "@codemirror/lint" detail="6.9.8" origin=extracted @package.json:16
+dependency "@codemirror/search" detail="6.7.2" origin=extracted @package.json:17
+dependency "@codemirror/state" detail="6.7.6" origin=extracted @package.json:18
+dependency "@codemirror/view" detail="6.43.15" origin=extracted @package.json:19
+dependency "@deltablot/dropzone" detail="7.4.4" origin=extracted @package.json:20
+dependency "@github/image-crop-element" detail="5.0.0" origin=extracted @package.json:21
+dependency "@github/markdown-toolbar-element" detail="2.2.3" origin=extracted @package.json:22
+dependency "@github/paste-markdown" detail="1.5.3" origin=extracted @package.json:23
+dependency "@github/text-expander-element" detail="2.9.4" origin=extracted @package.json:24
+dependency "@lezer/highlight" detail="1.2.5" origin=extracted @package.json:25
+dependency "@mcaptcha/vanilla-glue" detail=0.1.0-rc2 origin=extracted @package.json:26
+dependency "@primer/octicons" detail="19.43.0" origin=extracted @package.json:27
+dependency "@replit/codemirror-indentation-markers" detail="6.5.3" origin=extracted @package.json:28
+dependency "@replit/codemirror-lang-nix" detail="6.0.1" origin=extracted @package.json:29
+dependency "@replit/codemirror-lang-svelte" detail="6.0.0" origin=extracted @package.json:30
+dependency "@replit/codemirror-vscode-keymap" detail="6.0.2" origin=extracted @package.json:31
+dependency "@resvg/resvg-wasm" detail="2.6.2" origin=extracted @package.json:32
+dependency "@vitejs/plugin-vue" detail="6.0.11" origin=extracted @package.json:33
+dependency asciinema-player detail="3.19.0" origin=extracted @package.json:34
+dependency chart.js detail="4.6.2" origin=extracted @package.json:35
+dependency chartjs-plugin-zoom detail="3.0.2" origin=extracted @package.json:36
+dependency clippie detail="4.3.1" origin=extracted @package.json:37
+dependency cloud.google.com/go/compute/metadata detail=v0.9.0 origin=extracted @go.mod:107
+dependency codemirror-lang-elixir detail="4.0.1" origin=extracted @package.json:38
+dependency colord detail="2.14.0" origin=extracted @package.json:39
+dependency compare-versions detail="6.1.1" origin=extracted @package.json:40
+dependency connectrpc.com/connect/v2 detail=v2.0.2 origin=extracted @go.mod:8
+dependency dayjs detail="1.11.23" origin=extracted @package.json:41
+dependency djlint detail="==1.54.0" origin=extracted @pyproject.toml:8
+dependency easymde detail="2.21.0" origin=extracted @package.json:42
+dependency esbuild detail="0.28.2" origin=extracted @package.json:43
+dependency filippo.io/edwards25519 detail=v1.2.0 origin=extracted @go.mod:108
+dependency gitea.com/lunny/dingtalk_webhook detail=v0.0.0-20171025031554-e3534c89ef96 origin=extracted @go.mod:9
+dependency gitea.com/lunny/levelqueue detail=v0.5.1 origin=extracted @go.mod:10
+dependency gitea.dev/actionslib detail=v1.7.2 origin=extracted @go.mod:11
+dependency gitea.dev/sdk detail=v1.5.2 origin=extracted @go.mod:12
+dependency github.com/42wim/httpsig detail=v1.3.0 origin=extracted @go.mod:13
+dependency github.com/42wim/sshsig detail=v0.0.0-20260317195500-b9f38cf0d432 origin=extracted @go.mod:14
+dependency github.com/alecthomas/chroma/v3 detail=v3.1.0 origin=extracted @go.mod:20
+dependency github.com/andybalholm/brotli detail=v1.2.7 origin=extracted @go.mod:111
+dependency github.com/andybalholm/cascadia detail=v1.3.5 origin=extracted @go.mod:112
+dependency github.com/aymerick/douceur detail=v0.2.0 origin=extracted @go.mod:113
+dependency github.com/Azure/go-ntlmssp detail=v0.1.1 origin=extracted @go.mod:15
+dependency github.com/beorn7/perks detail=v1.0.1 origin=extracted @go.mod:114
+dependency github.com/bits-and-blooms/bitset detail=v1.24.5 origin=extracted @go.mod:115
+dependency github.com/blevesearch/bleve_index_api detail=v1.4.1 origin=extracted @go.mod:116
+dependency github.com/blevesearch/bleve/v2 detail=v2.6.4 origin=extracted @go.mod:21
+dependency github.com/blevesearch/geo detail=v0.2.8 origin=extracted @go.mod:117
+dependency github.com/blevesearch/go-faiss detail=v1.1.5 origin=extracted @go.mod:118
+dependency github.com/blevesearch/go-porterstemmer detail=v1.0.3 origin=extracted @go.mod:119
+dependency github.com/blevesearch/gtreap detail=v0.1.1 origin=extracted @go.mod:120
+dependency github.com/blevesearch/mmap-go detail=v1.2.0 origin=extracted @go.mod:121
+dependency github.com/blevesearch/scorch_segment_api/v2 detail=v2.4.11 origin=extracted @go.mod:122
+dependency github.com/blevesearch/segment detail=v0.9.1 origin=extracted @go.mod:123
+dependency github.com/blevesearch/snowballstem detail=v0.9.0 origin=extracted @go.mod:124
+dependency github.com/blevesearch/upsidedown_store_api detail=v1.0.2 origin=extracted @go.mod:125
+dependency github.com/blevesearch/vellum detail=v1.2.1 origin=extracted @go.mod:126
+dependency github.com/blevesearch/zapx/v11 detail=v11.4.3 origin=extracted @go.mod:127
+dependency github.com/blevesearch/zapx/v12 detail=v12.4.3 origin=extracted @go.mod:128
+dependency github.com/blevesearch/zapx/v13 detail=v13.4.3 origin=extracted @go.mod:129
+dependency github.com/blevesearch/zapx/v14 detail=v14.4.3 origin=extracted @go.mod:130
+dependency github.com/blevesearch/zapx/v15 detail=v15.4.3 origin=extracted @go.mod:131
+dependency github.com/blevesearch/zapx/v16 detail=v16.3.4 origin=extracted @go.mod:132
+dependency github.com/blevesearch/zapx/v17 detail=v17.2.5 origin=extracted @go.mod:133
+dependency github.com/bmatcuk/doublestar/v4 detail=v4.10.7 origin=extracted @go.mod:134
+dependency github.com/bodgit/plumbing detail=v1.3.0 origin=extracted @go.mod:135
+dependency github.com/bodgit/sevenzip detail=v1.6.4 origin=extracted @go.mod:136
+dependency github.com/bodgit/windows detail=v1.0.1 origin=extracted @go.mod:137
+dependency github.com/bohde/codel detail=v0.2.0 origin=extracted @go.mod:22
+dependency github.com/boombuler/barcode detail=v1.1.0 origin=extracted @go.mod:138
+dependency github.com/bradfitz/gomemcache detail=v0.0.0-20260422231931-4d751bb6e37c origin=extracted @go.mod:23
+dependency github.com/buildkite/terminal-to-html/v3 detail=v3.17.3 origin=extracted @go.mod:24
+dependency github.com/caddyserver/certmagic detail=v0.25.6 origin=extracted @go.mod:25
+dependency github.com/caddyserver/zerossl detail=v0.1.6 origin=extracted @go.mod:139
+dependency github.com/cention-sany/utf7 detail=v0.0.0-20170124080048-26cad61bd60a origin=extracted @go.mod:140
+dependency github.com/cespare/xxhash/v2 detail=v2.3.0 origin=extracted @go.mod:141
+dependency github.com/charmbracelet/git-lfs-transfer detail=v0.1.1-0.20260812203852-971c0284dc33 origin=extracted @go.mod:26
+dependency github.com/clipperhouse/displaywidth detail=v0.11.0 origin=extracted @go.mod:142
+dependency github.com/clipperhouse/uax29/v2 detail=v2.7.0 origin=extracted @go.mod:143
+dependency github.com/cloudflare/circl detail=v1.6.3 origin=extracted @go.mod:144
+dependency github.com/coder/websocket detail=v1.8.15 origin=extracted @go.mod:27
+dependency github.com/cpuguy83/go-md2man/v2 detail=v2.0.7 origin=extracted @go.mod:145
+dependency github.com/davecgh/go-spew detail=v1.1.2-0.20180830191138-d8f796af33cc origin=extracted @go.mod:146
+dependency github.com/davidmz/go-pageant detail=v1.1.0 origin=extracted @go.mod:147
+dependency github.com/dlclark/regexp2/v2 detail=v2.13.2 origin=extracted @go.mod:28
+dependency github.com/dsnet/compress detail=v0.0.2-0.20230904184137-39efe44ab707 origin=extracted @go.mod:29
+dependency github.com/dustin/go-humanize detail=v1.1.0 origin=extracted @go.mod:30
+dependency github.com/editorconfig/editorconfig-core-go/v2 detail=v2.6.5 origin=extracted @go.mod:31
+dependency github.com/emersion/go-imap detail=v1.2.1 origin=extracted @go.mod:32
+dependency github.com/emersion/go-sasl detail=v0.0.0-20241020182733-b788ff22d5a6 origin=extracted @go.mod:148
+dependency github.com/fatih/color detail=v1.19.0 origin=extracted @go.mod:149
+dependency github.com/felixge/fgprof detail=v0.9.5 origin=extracted @go.mod:33
+dependency github.com/fsnotify/fsnotify detail=v1.10.1 origin=extracted @go.mod:34
+dependency github.com/fxamacker/cbor/v2 detail=v2.9.4 origin=extracted @go.mod:150
+dependency github.com/getkin/kin-openapi detail=v0.153.0 origin=extracted @go.mod:35
+dependency github.com/git-lfs/pktline detail=v0.0.0-20230103162542-ca444d533ef1 origin=extracted @go.mod:151
+dependency github.com/go-asn1-ber/asn1-ber detail=v1.5.8 origin=extracted @go.mod:152
+dependency github.com/go-chi/chi/v5 detail=v5.5.0 origin=extracted @go.mod:36
+dependency github.com/go-chi/cors detail=v1.2.2 origin=extracted @go.mod:37
+dependency github.com/go-co-op/gocron/v2 detail=v2.23.2 origin=extracted @go.mod:38
+dependency github.com/go-enry/go-enry/v2 detail=v2.9.6 origin=extracted @go.mod:39
+dependency github.com/go-enry/go-oniguruma detail=v1.2.1 origin=extracted @go.mod:153
+dependency github.com/go-jose/go-jose/v4 detail=v4.1.8 origin=extracted @go.mod:154
+dependency github.com/go-ldap/ldap/v3 detail=v3.4.15 origin=extracted @go.mod:40
+dependency github.com/go-openapi/jsonpointer detail=v0.23.1 origin=extracted @go.mod:155
+dependency github.com/go-openapi/swag/jsonname detail=v0.26.1 origin=extracted @go.mod:156
+dependency github.com/go-redsync/redsync/v4 detail=v4.18.1 origin=extracted @go.mod:41
+dependency github.com/go-sql-driver/mysql detail=v1.10.2 origin=extracted @go.mod:42
+dependency github.com/go-viper/mapstructure/v2 detail=v2.5.0 origin=extracted @go.mod:157
+dependency github.com/go-webauthn/webauthn detail=v0.18.2 origin=extracted @go.mod:43
+dependency github.com/go-webauthn/x detail=v0.3.1 origin=extracted @go.mod:158
+dependency github.com/goccy/go-json detail=v0.10.6 origin=extracted @go.mod:159
+dependency github.com/gogs/chardet detail=v0.0.0-20211120154057-b7413eaefb8f origin=extracted @go.mod:44
+dependency github.com/gogs/go-gogs-client detail=v0.0.0-20210131175652-1d7215cd8d85 origin=extracted @go.mod:45
+dependency github.com/golang-jwt/jwt/v5 detail=v5.3.1 origin=extracted @go.mod:46
+dependency github.com/golang-sql/civil detail=v0.0.0-20220223132316-b832511892a9 origin=extracted @go.mod:160
+dependency github.com/golang-sql/sqlexp detail=v0.1.0 origin=extracted @go.mod:161
+dependency github.com/golang/snappy detail=v1.0.0 origin=extracted @go.mod:162
+dependency github.com/google/go-github/v93 detail=v93.0.0 origin=extracted @go.mod:47
+dependency github.com/google/go-querystring detail=v1.2.0 origin=extracted @go.mod:163
+dependency github.com/google/go-tpm detail=v0.9.8 origin=extracted @go.mod:164
+dependency github.com/google/licenseclassifier/v2 detail=v2.0.0 origin=extracted @go.mod:48
+dependency github.com/google/pprof detail=v0.0.0-20261118010117-084b33a85f63 origin=extracted @go.mod:49
+dependency github.com/google/uuid detail=v1.6.0 origin=extracted @go.mod:165
+dependency github.com/gorilla/css detail=v1.0.1 origin=extracted @go.mod:166
+dependency github.com/gorilla/feeds detail=v1.2.0 origin=extracted @go.mod:50
+dependency github.com/gorilla/mux detail=v1.8.1 origin=extracted @go.mod:167
+dependency github.com/gorilla/securecookie detail=v1.1.2 origin=extracted @go.mod:168
+dependency github.com/gorilla/sessions detail=v1.4.0 origin=extracted @go.mod:51
+dependency github.com/hashicorp/go-cleanhttp detail=v0.5.2 origin=extracted @go.mod:169
+dependency github.com/hashicorp/go-retryablehttp detail=v0.7.8 origin=extracted @go.mod:170
+dependency github.com/hashicorp/go-version detail=v1.9.0 origin=extracted @go.mod:52
+dependency github.com/hashicorp/golang-lru/v2 detail=v2.0.7 origin=extracted @go.mod:53
+dependency github.com/huandu/xstrings detail=v1.6.5 origin=extracted @go.mod:54
+dependency github.com/inbucket/html2text detail=v1.0.0 origin=extracted @go.mod:171
+dependency github.com/jhillyerd/enmime/v2 detail=v2.5.0 origin=extracted @go.mod:55
+dependency github.com/jonboulle/clockwork detail=v0.5.0 origin=extracted @go.mod:172
+dependency github.com/json-iterator/go detail=v1.1.12 origin=extracted @go.mod:173
+dependency github.com/kballard/go-shellquote detail=v0.0.0-20180428030007-95032a82bc51 origin=extracted @go.mod:56
+dependency github.com/klauspost/compress detail=v1.20.5 origin=extracted @go.mod:57
+dependency github.com/klauspost/cpuid/v2 detail=v2.4.0 origin=extracted @go.mod:174
+dependency github.com/klauspost/crc32 detail=v1.3.0 origin=extracted @go.mod:175
+dependency github.com/klauspost/pgzip detail=v1.2.6 origin=extracted @go.mod:176
+dependency github.com/letsencrypt/challtestsrv detail=v1.4.2 origin=extracted @go.mod:177
+dependency github.com/letsencrypt/pebble/v2 detail=v2.10.3 origin=extracted @go.mod:58
+dependency github.com/lib/pq detail=v1.12.3 origin=extracted @go.mod:59
+dependency github.com/libdns/libdns detail=v1.1.1 origin=extracted @go.mod:178
+dependency github.com/markbates/going detail=v1.0.3 origin=extracted @go.mod:179
+dependency github.com/markbates/goth detail=v1.82.0 origin=extracted @go.mod:60
+dependency github.com/mattn/go-colorable detail=v0.1.15 origin=extracted @go.mod:180
+dependency github.com/mattn/go-isatty detail=v0.0.24 origin=extracted @go.mod:61
+dependency github.com/mattn/go-runewidth detail=v0.0.24 origin=extracted @go.mod:181
+dependency github.com/mattn/go-sqlite3 detail=v1.14.53 origin=extracted @go.mod:62
+dependency github.com/meilisearch/meilisearch-go detail=v0.37.0 origin=extracted @go.mod:63
+dependency github.com/mholt/acmez/v3 detail=v3.1.7 origin=extracted @go.mod:64
+dependency github.com/mholt/archives detail=v0.1.5 origin=extracted @go.mod:65
+dependency github.com/microcosm-cc/bluemonday detail=v1.0.27 origin=extracted @go.mod:66
+dependency github.com/microsoft/go-mssqldb detail=v1.12.0 origin=extracted @go.mod:67
+dependency github.com/miekg/dns detail=v1.1.73 origin=extracted @go.mod:182
+dependency github.com/mikelolasagasti/xz detail=v1.0.1 origin=extracted @go.mod:183
+dependency github.com/minio/crc64nvme detail=v1.1.1 origin=extracted @go.mod:184
+dependency github.com/minio/md5-simd detail=v1.1.2 origin=extracted @go.mod:185
+dependency github.com/minio/minio-go/v7 detail=v7.4.1 origin=extracted @go.mod:68
+dependency github.com/minio/minlz detail=v1.1.1 origin=extracted @go.mod:186
+dependency github.com/modern-go/concurrent detail=v0.0.0-20180306012644-bacd9c7ef1dd origin=extracted @go.mod:187
+dependency github.com/modern-go/reflect2 detail=v1.0.2 origin=extracted @go.mod:188
+dependency github.com/mrjones/oauth detail=v0.0.0-20190623134757-126b35219450 origin=extracted @go.mod:189
+dependency github.com/mschoch/smat detail=v0.2.0 origin=extracted @go.mod:190
+dependency github.com/msteinert/pam/v2 detail=v2.1.0 origin=extracted @go.mod:69
+dependency github.com/munnerz/goautoneg detail=v0.0.0-20191010083416-a7dc8b61c822 origin=extracted @go.mod:191
+dependency github.com/ncruces/go-strftime detail=v1.1.0 origin=extracted @go.mod:192
+dependency github.com/Necoro/html2text detail=v0.0.0-20250804200300-7bf1ce1c7347 origin=extracted @go.mod:16
+dependency github.com/niklasfasching/go-org detail=v1.9.1 origin=extracted @go.mod:70
+dependency github.com/nwaples/rardecode/v2 detail=v2.2.3 origin=extracted @go.mod:193
+dependency github.com/olekukonko/cat detail=v0.0.0-20250911104152-50322a0618f6 origin=extracted @go.mod:194
+dependency github.com/olekukonko/errors detail=v1.3.0 origin=extracted @go.mod:195
+dependency github.com/olekukonko/ll detail=v0.1.8 origin=extracted @go.mod:196
+dependency github.com/olekukonko/tablewriter detail=v1.1.4 origin=extracted @go.mod:197
+dependency github.com/onsi/ginkgo detail=v1.16.5 origin=extracted @go.mod:198
+dependency github.com/onsi/gomega detail=v1.34.1 origin=extracted @go.mod:199
+dependency github.com/opencontainers/go-digest detail=v1.0.0 origin=extracted @go.mod:71
+dependency github.com/opencontainers/image-spec detail=v1.1.1 origin=extracted @go.mod:72
+dependency github.com/philhofer/fwd detail=v1.2.0 origin=extracted @go.mod:200
+dependency github.com/pierrec/lz4/v4 detail=v4.1.27 origin=extracted @go.mod:201
+dependency github.com/pkg/errors detail=v0.9.1 origin=extracted @go.mod:202
+dependency github.com/pmezard/go-difflib detail=v1.0.1-0.20181226105442-5d4384ee4fb2 origin=extracted @go.mod:203
+dependency github.com/pquerna/otp detail=v1.5.0 origin=extracted @go.mod:73
+dependency github.com/prometheus/client_golang detail=v1.25.0 origin=extracted @go.mod:74
+dependency github.com/prometheus/client_model detail=v0.6.3 origin=extracted @go.mod:204
+dependency github.com/prometheus/common detail=v0.72.0 origin=extracted @go.mod:205
+dependency github.com/prometheus/procfs detail=v0.22.0 origin=extracted @go.mod:206
+dependency github.com/ProtonMail/go-crypto detail=v1.5.2 origin=extracted @go.mod:17
+dependency github.com/PuerkitoBio/goquery detail=v1.14.0 origin=extracted @go.mod:18
+dependency github.com/quasoft/websspi detail=v1.1.2 origin=extracted @go.mod:75
+dependency github.com/redis/go-redis/v9 detail=v9.24.0 origin=extracted @go.mod:76
+dependency github.com/remyoudompheng/bigfft detail=v0.0.0-20230129092748-24d4a6f8daec origin=extracted @go.mod:207
+dependency github.com/RoaringBitmap/roaring/v2 detail=v2.18.2 origin=extracted @go.mod:109
+dependency github.com/robfig/cron/v3 detail=v3.0.1 origin=extracted @go.mod:77
+dependency github.com/rs/xid detail=v1.6.0 origin=extracted @go.mod:208
+dependency github.com/russross/blackfriday/v2 detail=v2.1.0 origin=extracted @go.mod:209
+dependency github.com/santhosh-tekuri/jsonschema/v6 detail=v6.0.3 origin=extracted @go.mod:78
+dependency github.com/SaveTheRbtz/zstd-seekable-format-go/pkg detail=v0.10.0 origin=extracted @go.mod:19
+dependency github.com/sergi/go-diff detail=v1.4.5 origin=extracted @go.mod:79
+dependency github.com/shopspring/decimal detail=v1.4.0 origin=extracted @go.mod:210
+dependency github.com/sorairolake/lzip-go detail=v0.3.8 origin=extracted @go.mod:211
+dependency github.com/spf13/afero detail=v1.15.0 origin=extracted @go.mod:212
+dependency github.com/ssor/bom detail=v0.0.0-20170718123548-6386211fdfcf origin=extracted @go.mod:213
+dependency github.com/stangelandcl/ppmd detail=v0.1.1 origin=extracted @go.mod:214
+dependency github.com/STARRY-S/zip detail=v0.2.3 origin=extracted @go.mod:110
+dependency github.com/stretchr/testify detail=v1.12.1 origin=extracted @go.mod:80
+dependency github.com/syndtr/goleveldb detail=v1.0.0 origin=extracted @go.mod:81
+dependency github.com/tinylib/msgp detail=v1.6.4 origin=extracted @go.mod:215
+dependency github.com/ulikunitz/xz detail=v0.5.17 origin=extracted @go.mod:82
+dependency github.com/urfave/cli-docs/v3 detail=v3.2.0 origin=extracted @go.mod:83
+dependency github.com/urfave/cli/v3 detail=v3.14.0 origin=extracted @go.mod:84
+dependency github.com/wneessen/go-mail detail=v0.8.2 origin=extracted @go.mod:85
+dependency github.com/x448/float16 detail=v0.8.4 origin=extracted @go.mod:216
+dependency github.com/yuin/goldmark detail=v1.8.7 origin=extracted @go.mod:86
+dependency github.com/zeebo/blake3 detail=v0.2.4 origin=extracted @go.mod:217
+dependency github.com/zeebo/xxh3 detail=v1.1.0 origin=extracted @go.mod:218
+dependency gitlab.com/gitlab-org/api/client-go/v3 detail=v3.57.0 origin=extracted @go.mod:87
+dependency go.etcd.io/bbolt detail=v1.4.3 origin=extracted @go.mod:219
+dependency go.uber.org/atomic detail=v1.12.0 origin=extracted @go.mod:220
+dependency go.uber.org/multierr detail=v1.11.0 origin=extracted @go.mod:221
+dependency go.uber.org/zap detail=v1.28.0 origin=extracted @go.mod:222
+dependency go.uber.org/zap/exp detail=v0.3.0 origin=extracted @go.mod:223
+dependency go.yaml.in/yaml/v3 detail=v3.0.6 origin=extracted @go.mod:224
+dependency go.yaml.in/yaml/v4 detail=v4.0.0 origin=extracted @go.mod:88
+dependency golang.org/x/crypto detail=v0.60.0 origin=extracted @go.mod:89
+dependency golang.org/x/exp detail=v0.0.0-20260410095643-746e56fc9e2f origin=extracted @go.mod:226
+dependency golang.org/x/image detail=v0.48.0 origin=extracted @go.mod:90
+dependency golang.org/x/mod detail=v0.43.0 origin=extracted @go.mod:91
+dependency golang.org/x/net detail=v0.63.0 origin=extracted @go.mod:92
+dependency golang.org/x/oauth2 detail=v0.38.0 origin=extracted @go.mod:93
+dependency golang.org/x/sync detail=v0.25.0 origin=extracted @go.mod:94
+dependency golang.org/x/sys detail=v0.50.0 origin=extracted @go.mod:95
+dependency golang.org/x/text detail=v0.44.0 origin=extracted @go.mod:96
+dependency golang.org/x/time detail=v0.16.0 origin=extracted @go.mod:227
+dependency google.golang.org/genproto/googleapis/rpc detail=v0.0.0-20260817212433-ac3dfec99bb1 origin=extracted @go.mod:228
+dependency google.golang.org/grpc detail=v1.85.0 origin=extracted @go.mod:97
+dependency google.golang.org/protobuf detail=v1.36.12 origin=extracted @go.mod:98
+dependency gopkg.in/ini.v1 detail=v1.68.0 origin=extracted @go.mod:99
+dependency idiomorph detail="0.8.0" origin=extracted @package.json:44
+dependency is-network-error detail="1.3.2" origin=extracted @package.json:45
+dependency jquery detail="4.1.0" origin=extracted @package.json:46
+dependency js-yaml detail="5.5.0" origin=extracted @package.json:47
+dependency katex detail="0.19.1" origin=extracted @package.json:48
+dependency mermaid detail="12.3.0" origin=extracted @package.json:49
+dependency modernc.org/libc detail=v1.80.1 origin=extracted @go.mod:229
+dependency modernc.org/mathutil detail=v1.7.1 origin=extracted @go.mod:230
+dependency modernc.org/memory detail=v1.12.1 origin=extracted @go.mod:231
+dependency modernc.org/sqlite detail=v1.63.0 origin=extracted @go.mod:100
+dependency mvdan.cc/xurls/v2 detail=v2.6.0 origin=extracted @go.mod:101
+dependency online-3d-viewer detail="0.18.0" origin=extracted @package.json:50
+dependency pdfobject detail="2.3.1" origin=extracted @package.json:51
+dependency postcss detail="8.5.33" origin=extracted @package.json:52
+dependency rolldown-license-plugin detail="3.0.15" origin=extracted @package.json:53
+dependency sortablejs detail="1.15.7" origin=extracted @package.json:54
+dependency swagger-ui-dist detail="5.36.0" origin=extracted @package.json:55
+dependency tailwindcss detail="3.4.19" origin=extracted @package.json:56
+dependency tippy.js detail="6.3.7" origin=extracted @package.json:57
+dependency toastify-js detail="1.12.0" origin=extracted @package.json:58
+dependency tributejs detail="5.1.3" origin=extracted @package.json:59
+dependency vanilla-colorful detail="0.7.2" origin=extracted @package.json:60
+dependency vite detail="8.3.8" origin=extracted @package.json:61
+dependency vite-string-plugin detail="2.0.7" origin=extracted @package.json:62
+dependency vue detail="3.5.46" origin=extracted @package.json:63
+dependency xorm.io/builder detail=v0.3.13 origin=extracted @go.mod:102
+dependency xorm.io/xorm detail=v1.4.3 origin=extracted @go.mod:103
+dependency yamllint detail="==1.38.0" origin=extracted @pyproject.toml:9
+dependency zizmor detail="==1.33.1" origin=extracted @pyproject.toml:10
+migration bitbucket origin=extracted @services/migrations/bitbucket.go:1
+migration bitbucketserver origin=extracted @services/migrations/bitbucketserver.go:51
+migration codebase origin=extracted @services/migrations/codebase.go:48
+migration codecommit origin=extracted @services/migrations/codecommit.go:1
+migration comment origin=extracted @modules/migration/comment.go:1
+migration common origin=extracted @services/migrations/common.go:23
+migration downloader origin=extracted @modules/migration/downloader.go:29
+migration dump origin=extracted @services/migrations/dump.go:163
+migration error origin=extracted @modules/migration/error.go:1
+migration file_format origin=extracted @modules/migration/file_format.go:1
+migration forgejo origin=extracted @services/migrations/forgejo.go:1
+migration git origin=extracted @services/migrations/git.go:1
+migration gitbucket origin=extracted @services/migrations/gitbucket.go:45
+migration gitea_downloader origin=extracted @services/migrations/gitea_downloader.go:62
+migration gitea_uploader origin=extracted @services/migrations/gitea_uploader.go:693
+migration github origin=extracted @services/migrations/github.go:53
+migration github_graphql origin=extracted @services/migrations/github_graphql.go:1
+migration github_graphql_pr origin=extracted @services/migrations/github_graphql_pr.go:1
+migration github_graphql_timeline origin=extracted @services/migrations/github_graphql_timeline.go:1
+migration github_issue_recovery origin=extracted @services/migrations/github_issue_recovery.go:1
+migration gitlab origin=extracted @services/migrations/gitlab.go:54
+migration gogs origin=extracted @services/migrations/gogs.go:50
+migration http_client origin=extracted @services/migrations/http_client.go:1
+migration issue origin=extracted @modules/migration/issue.go:1
+migration label origin=extracted @modules/migration/label.go:1
+migration messenger origin=extracted @modules/migration/messenger.go:1
+migration migrate origin=extracted @services/migrations/migrate.go:118
+migration milestone origin=extracted @modules/migration/milestone.go:1
+migration null_downloader origin=extracted @modules/migration/null_downloader.go:1
+migration onedev origin=extracted @services/migrations/onedev.go:51
+migration options origin=extracted @modules/migration/options.go:1
+migration pullrequest origin=extracted @modules/migration/pullrequest.go:1
+migration reaction origin=extracted @modules/migration/reaction.go:1
+migration release origin=extracted @modules/migration/release.go:1
+migration repo origin=extracted @modules/migration/repo.go:1
+migration restore origin=extracted @services/migrations/restore.go:1
+migration retry_downloader origin=extracted @modules/migration/retry_downloader.go:1
+migration review origin=extracted @modules/migration/review.go:1
+migration schemas_bindata origin=extracted @modules/migration/schemas_bindata.go:1
+migration schemas_dynamic origin=extracted @modules/migration/schemas_dynamic.go:1
+migration update origin=extracted @services/migrations/update.go:1
+migration uploader origin=extracted @modules/migration/uploader.go:1
+path /_apis/pipelines/workflows/{}/artifacts origin=extracted @routers/api/actions/artifacts.go:90
+path /_apis/pipelines/workflows/{}/jobs/{}/steps/{}/summary origin=extracted @routers/api/actions/job_summary.go:19
+path /_catalog origin=extracted @routers/api/packages/api.go:548
+path /_cherrypick origin=extracted @routers/web/web.go:1719
+path /_new origin=extracted @routers/web/web.go:1452
+path /-/{} origin=extracted @routers/api/packages/api.go:403
+path /-/{}/-rev/{} origin=extracted @routers/api/packages/api.go:401
+path /-/{}/{} origin=extracted @routers/api/packages/api.go:402
+path /-/{}/{}/-rev/{} origin=extracted @routers/api/packages/api.go:400
+path /-/admin origin=extracted @routers/api/v1/admin/hooks.go:74
+path /-/admin/actions origin=extracted @routers/web/shared/actions/scope.go:53
+path /-/admin/applications origin=extracted @routers/web/admin/applications.go:25
+path /-/admin/applications/oauth2 origin=extracted @routers/web/admin/applications.go:26
+path /-/admin/auths origin=extracted @routers/web/admin/auths.go:297
+path /-/admin/badges origin=extracted @routers/web/admin/badges.go:89
+path /-/admin/badges/slug origin=extracted @routers/web/admin/badges.go:82
+path /-/admin/config origin=extracted @routers/web/admin/config.go:42
+path /-/admin/default-hooks origin=extracted @routers/web/admin/hooks.go:51
+path /-/admin/emails origin=extracted @routers/web/admin/emails.go:145
+path /-/admin/hooks origin=extracted @routers/web/admin/hooks.go:40
+path /-/admin/monitor/cron origin=extracted @routers/web/admin/admin.go:190
+path /-/admin/monitor/queue origin=extracted @routers/web/admin/queue.go:56
+path /-/admin/monitor/stacktrace origin=extracted @routers/web/admin/stacktrace.go:52
+path /-/admin/notices origin=extracted @routers/web/admin/notice.go:74
+path /-/admin/packages origin=extracted @routers/web/admin/packages.go:105
+path /-/admin/system-hooks origin=extracted @routers/web/admin/hooks.go:41
+path /-/admin/users origin=extracted @routers/web/admin/users.go:239
+path /-/fetch-redirect origin=extracted @routers/common/maintenancemode.go:21
+path /-/heatmap origin=extracted @routers/web/user/heatmap.go:23
+path /-/markup origin=extracted @modules/templates/util_misc.go:233
+path /-/mentions-in-owner origin=extracted @modules/templates/util_misc.go:236
+path /-/mentions-in-repo origin=extracted @modules/templates/util_misc.go:217
+path /-/migrate/status origin=extracted @services/context/repo.go:722
+path /-/ownername origin=extracted @routers/web/user/home.go:749
+path /-/ownername.atom/{} origin=extracted @routers/web/web.go:899
+path /-/ownername.gpg/{} origin=extracted @routers/web/web.go:896
+path /-/ownername.keys/{} origin=extracted @routers/web/web.go:895
+path /-/ownername.png/{} origin=extracted @routers/web/user/home.go:729
+path /-/ownername.png/username origin=extracted @routers/web/web.go:893
+path /-/ownername.rss/{} origin=extracted @routers/web/user/home.go:734
+path /-/package origin=extracted @routers/api/packages/api.go:410
+path /-/packages origin=extracted @routers/web/user/package.go:493
+path /-/ping origin=extracted @routers/api/packages/api.go:394
+path /-/projects origin=extracted @routers/web/org/projects.go:136
+path /-/terraform/modules/{}/{}/{} origin=extracted @routers/api/packages/api.go:106
+path /-/v1/search origin=extracted @routers/api/packages/api.go:393
+path /-/web-banner/dismiss origin=extracted @routers/web/web.go:550
+path /-/web-theme/apply origin=extracted @routers/install/routes.go:35
+path /-/web-theme/list origin=extracted @routers/install/routes.go:34
+path /-/whoami origin=extracted @routers/api/packages/api.go:395
+path /-/ws origin=extracted @routers/web/web.go:605
+path /-rev/{} origin=extracted @routers/api/packages/api.go:404
+path /.../statuses/{} origin=extracted @routers/api/v1/api.go:1575
+path /.well-known origin=extracted @routers/common/maintenancemode.go:16
+path /.well-known/openid-configuration origin=extracted @routers/api/actions/actions.go:20
+path /{} origin=extracted @modules/markup/html_mention.go:48
+path /{}/- origin=extracted @routers/web/web.go:1083
+path /{}/-/repositories origin=extracted @routers/web/org/home.go:43
+path /{}/{} origin=extracted @routers/api/packages/api.go:121
+path /{}/{}/- origin=extracted @routers/web/web.go:1149
+path /{}/{}/{} origin=extracted @routers/api/packages/api.go:159
+path /{}/{}/{}/{} origin=extracted @routers/api/packages/api.go:198
+path /{}/{}/actions origin=extracted @routers/web/web.go:1539
+path /{}/{}/activity origin=extracted @routers/common/blockexpensive.go:67
+path /{}/{}/archive origin=extracted @routers/common/blockexpensive.go:47
+path /{}/{}/blame origin=extracted @routers/common/blockexpensive.go:48
+path /{}/{}/commit origin=extracted @routers/common/blockexpensive.go:49
+path /{}/{}/commits origin=extracted @routers/common/blockexpensive.go:50
+path /{}/{}/compare origin=extracted @routers/common/blockexpensive.go:51
+path /{}/{}/graph origin=extracted @routers/common/blockexpensive.go:52
+path /{}/{}/info/lfs origin=extracted @routers/common/lfs.go:17
+path /{}/{}/issues origin=extracted @routers/common/blockexpensive.go:58
+path /{}/{}/markup origin=extracted @routers/web/web.go:1271
+path /{}/{}/projects origin=extracted @routers/web/web.go:1517
+path /{}/{}/pulls origin=extracted @routers/common/blockexpensive.go:60
+path /{}/{}/pulls/{} origin=extracted @routers/web/web.go:1658
+path /{}/{}/rss/branch origin=extracted @routers/common/blockexpensive.go:53
+path /{}/{}/settings origin=extracted @routers/web/web.go:1161
+path /{}/{}/src origin=extracted @routers/common/blockexpensive.go:54
+path /{}/{}/wiki origin=extracted @routers/common/blockexpensive.go:64
+path /{}/access_tokens origin=extracted @routers/web/web.go:802
+path /{}/access_tokens/delete origin=extracted @routers/web/web.go:803
+path /{}/access_tokens/regenerate origin=extracted @routers/web/web.go:804
+path /{}/archive origin=extracted @routers/api/packages/api.go:107
+path /{}/avatar origin=extracted @routers/web/web.go:800
+path /{}/avatar/delete origin=extracted @routers/web/web.go:801
+path /{}/callback origin=extracted @routers/web/web.go:750
+path /{}/contrib/{} origin=extracted @routers/api/packages/api.go:293
+path /{}/delete origin=extracted @routers/web/web.go:489
+path /{}/disable origin=extracted @routers/api/v1/api.go:1275
+path /{}/dispatches origin=extracted @routers/api/v1/api.go:1277
+path /{}/download origin=extracted @routers/api/actions/artifacts.go:124
+path /{}/download_url origin=extracted @routers/api/actions/artifacts.go:123
+path /{}/edit origin=extracted @routers/web/web.go:488
+path /{}/enable origin=extracted @routers/api/v1/api.go:1276
+path /{}/impersonate origin=extracted @routers/web/web.go:798
+path /{}/logs origin=extracted @routers/api/v1/api.go:1282
+path /{}/new origin=extracted @routers/web/web.go:456
+path /{}/orgs/{}/remove origin=extracted @routers/web/web.go:805
+path /{}/orgs/remove-all origin=extracted @routers/web/web.go:806
+path /{}/permissions origin=extracted @routers/api/v1/api.go:1752
+path /{}/pull origin=extracted @routers/api/v1/api.go:1509
+path /{}/regenerate_secret origin=extracted @routers/web/web.go:675
+path /{}/rerun origin=extracted @routers/api/v1/api.go:1382
+path /{}/revoke/{} origin=extracted @routers/web/web.go:678
+path /{}/runs origin=extracted @routers/api/v1/api.go:1274
+path /{}/tmp origin=extracted @modules/setting/path.go:217
+path /{}/unlock origin=extracted @routers/common/lfs.go:27
+path /{}/update-runner origin=extracted @routers/web/web.go:506
+path /{}/upload origin=extracted @routers/api/actions/artifacts.go:121
+path /{}/workflows origin=extracted @routers/web/web.go:1119
+path /{}/workflows/{} origin=extracted @routers/web/web.go:1120
+path /1/{} origin=extracted @routers/api/packages/api.go:155
+path /2/{} origin=extracted @routers/api/packages/api.go:156
+path /3/{}/{} origin=extracted @routers/api/packages/api.go:158
+path /accept origin=extracted @routers/api/v1/api.go:1264
+path /access_mode origin=extracted @routers/web/web.go:1171
+path /access_token origin=extracted @routers/web/web.go:622
+path /access_tokens origin=extracted @routers/web/admin/users.go:329
+path /account origin=extracted @routers/web/web.go:636
+path /account_link origin=extracted @routers/web/web.go:667
+path /action/watch/options origin=extracted @routers/web/web.go:1748
+path /actions origin=extracted @models/git/commit_status.go:241
+path /actions_unit origin=extracted @routers/web/web.go:1241
+path /actions/general origin=extracted @routers/web/web.go:1239
+path /actions/generate_actions_runner_token origin=extracted @routers/private/internal.go:100
+path /actions/jobs origin=extracted @routers/api/v1/api.go:1280
+path /actions/runs origin=extracted @modelmigration/v1_26/v326.go:22
+path /actions/workflows origin=extracted @routers/api/v1/api.go:1271
+path /activate origin=extracted @routers/web/web.go:737
+path /activate_email origin=extracted @routers/web/web.go:739
+path /activities origin=extracted @services/migrations/bitbucketserver.go:559
+path /activities/feeds origin=extracted @routers/api/v1/api.go:1086
+path /activity_author_data origin=extracted @routers/web/web.go:1661
+path /add origin=extracted @routers/web/web.go:515
+path /admin origin=extracted @routers/api/v1/api.go:1845
+path /alpine origin=extracted @routers/api/packages/api.go:119
+path /any origin=extracted @web_src/js/external-render-helper.ts:84
+path /anything origin=extracted @modules/templates/helper.go:189
+path /api origin=extracted @routers/api/v1/api.go:1042
+path /api/actions origin=extracted @routers/init.go:199
+path /api/actions_pipeline origin=extracted @routers/init.go:205
+path /api/actions_pipeline/_apis/pipelines/workflows/{}/artifacts/{}/download origin=extracted @routers/api/actions/artifacts.go:52
+path /api/actions_pipeline/_apis/pipelines/workflows/{}/artifacts/{}/path origin=extracted @routers/api/actions/artifacts.go:42
+path /api/actions_pipeline/_apis/pipelines/workflows/{}/artifacts/{}/upload origin=extracted @routers/api/actions/artifacts.go:18
+path /api/actions/runner.v1.runnerservice/fetchtask origin=extracted @modules/web/routing/logger.go:88
+path /api/charts origin=extracted @routers/api/packages/api.go:347
+path /api/graphql origin=extracted @services/migrations/github_graphql.go:150
+path /api/healthz origin=extracted @routers/common/maintenancemode.go:32
+path /api/internal origin=extracted @routers/common/maintenancemode.go:25
+path /api/internal/hook/post-receive/... origin=extracted @services/pull/merge.go:529
+path /api/packages origin=extracted @routers/api/packages/api.go:91
+path /api/packages/-/terraform/modules origin=extracted @routers/api/packages/terraform_module/terraform_module.go:69
+path /api/prov origin=extracted @routers/api/packages/api.go:348
+path /api/siteverify origin=extracted @modules/recaptcha/recaptcha.go:33
+path /api/swagger origin=extracted @routers/api/v1/api.go:1016
+path /api/v1 origin=extracted @routers/api/packages/api.go:162
+path /api/v1/crates origin=extracted @routers/api/packages/api.go:142
+path /api/v1/gems origin=extracted @routers/api/packages/api.go:459
+path /api/v1/orgs origin=extracted @routers/api/v1/org/member.go:174
+path /api/v1/packages origin=extracted @routers/api/packages/api.go:91
+path /api/v1/pow/siteverify origin=extracted @modules/mcaptcha/mcaptcha.go:41
+path /api/v1/repos origin=extracted @models/repo/repo.go:365
+path /api/v3 origin=extracted @models/unittest/mock_http.go:32
+path /appearance origin=extracted @routers/web/web.go:642
+path /applications origin=extracted @routers/api/v1/api.go:1175
+path /approve origin=extracted @routers/api/v1/api.go:1379
+path /approve-all-checks origin=extracted @routers/web/web.go:1546
+path /arch origin=extracted @routers/api/packages/api.go:132
+path /archive origin=extracted @models/repo/release.go:136
+path /archive/{}/{} origin=extracted @routers/api/packages/api.go:288
+path /artifacts origin=extracted @routers/api/v1/api.go:1385
+path /artifacts/{} origin=extracted @routers/api/v1/api.go:1389
+path /artifacts/{}/preview origin=extracted @routers/web/web.go:1574
+path /artifacts/{}/zip origin=extracted @routers/api/v1/api.go:1393
+path /assertion origin=extracted @routers/web/web.go:600
+path /assets origin=extracted @models/repo/release.go:151
+path /assets/css origin=extracted @modules/public/manifest.go:134
+path /assets/img/emoji origin=extracted @modules/markup/html_emoji.go:50
+path /assignee origin=extracted @routers/web/web.go:1374
+path /assignees origin=extracted @routers/api/v1/api.go:1316
+path /assignees/{} origin=extracted @routers/api/v1/api.go:1317
+path /attachment origin=extracted @routers/api/v1/api.go:1043
+path /attachments origin=extracted @models/repo/attachment.go:77
+path /attachments/{} origin=extracted @routers/web/web.go:890
+path /attachments/remove origin=extracted @routers/web/web.go:1368
+path /attempts origin=extracted @routers/web/repo/actions/view_artifact.go:376
+path /attempts/{} origin=extracted @routers/api/v1/api.go:1370
+path /audit_logs origin=extracted @routers/web/web.go:728
+path /audit_logs/export origin=extracted @routers/web/web.go:778
+path /authenticate origin=extracted @routers/api/packages/api.go:193
+path /authorize origin=extracted @routers/web/web.go:609
+path /auths origin=extracted @routers/web/web.go:855
+path /avatar origin=extracted @models/avatars/avatar.go:125
+path /avatar/{} origin=extracted @routers/web/web.go:755
+path /avatar/{}/{} origin=extracted @routers/web/web.go:740
+path /avatar/delete origin=extracted @routers/web/web.go:635
+path /avatars origin=extracted @models/avatars/avatar.go:99
+path /badges origin=extracted @routers/api/v1/api.go:1866
+path /bin origin=extracted @routers/api/packages/api.go:292
+path /blame origin=extracted @routers/web/web.go:1705
+path /blob origin=extracted @modules/storage/azureblob.go:351
+path /blob_excerpt origin=extracted @routers/web/repo/commit.go:284
+path /blob_excerpt/{} origin=extracted @routers/web/web.go:1591
+path /blob/{} origin=extracted @routers/web/web.go:1676
+path /blobs/{} origin=extracted @routers/api/v1/api.go:1519
+path /blocked_users origin=extracted @routers/web/web.go:730
+path /blocks origin=extracted @routers/api/v1/api.go:1225
+path /body origin=extracted @services/mailer/mail_issue_common.go:140
+path /branch_protections origin=extracted @routers/api/v1/api.go:1340
+path /branches origin=extracted @routers/api/v1/api.go:1332
+path /by-hash/{}/{} origin=extracted @routers/api/packages/api.go:305
+path /callback origin=extracted @services/auth/source/oauth2/providers.go:225
+path /cancel origin=extracted @routers/api/v1/api.go:1377
+path /cancel_auto_merge origin=extracted @routers/web/web.go:1641
+path /captcha origin=extracted @routers/common/maintenancemode.go:29
+path /cargo origin=extracted @routers/api/packages/api.go:141
+path /cargo/api/v1/crates origin=extracted @services/packages/cargo/index.go:236
+path /catpcha/... origin=extracted @routers/common/maintenancemode.go:27
+path /change_password origin=extracted @routers/web/web.go:632
+path /change-password origin=extracted @routers/web/web.go:541
+path /check origin=extracted @routers/api/v1/api.go:1669
+path /check_credentials origin=extracted @routers/api/packages/api.go:194
+path /chef origin=extracted @routers/api/packages/api.go:161
+path /chef/api/v1 origin=extracted @routers/api/packages/chef/chef.go:63
+path /chef/api/v1/cookbooks origin=extracted @routers/api/packages/chef/chef.go:127
+path /chef/regenerate_keypair origin=extracted @routers/web/web.go:708
+path /cherry-pick/{} origin=extracted @routers/web/web.go:1719
+path /choose origin=extracted @routers/web/web.go:1330
+path /cleanup origin=extracted @routers/web/repo/issue_view.go:840
+path /code origin=extracted @routers/web/web.go:563
+path /code-frequency origin=extracted @routers/web/web.go:1611
+path /code/search origin=extracted @routers/api/v1/api.go:1326
+path /codecommit/aws4_request origin=extracted @services/migrations/codecommit.go:306
+path /collaboration origin=extracted @routers/web/web.go:1169
+path /collaborative_owner origin=extracted @routers/web/web.go:1249
+path /collaborators origin=extracted @routers/api/v1/api.go:1307
+path /columns origin=extracted @routers/api/v1/api.go:791
+path /columns/{} origin=extracted @routers/api/v1/api.go:792
+path /columns/move origin=extracted @routers/api/v1/api.go:805
+path /columns/new origin=extracted @routers/web/web.go:341
+path /comments origin=extracted @routers/api/v1/api.go:1488
+path /comments/{} origin=extracted @routers/web/web.go:1384
+path /comments/{}/attachments origin=extracted @routers/web/web.go:1310
+path /comments/{}/replies origin=extracted @routers/api/v1/api.go:1497
+path /comments/{}/resolve origin=extracted @routers/api/v1/api.go:1462
+path /comments/{}/unresolve origin=extracted @routers/api/v1/api.go:1463
+path /commit origin=extracted @models/activities/notification.go:284
+path /commits origin=extracted @models/gituser/gituser.go:31
+path /compare origin=extracted @modules/git/commit_submodule_file.go:68
+path /composer origin=extracted @routers/api/packages/api.go:180
+path /conan origin=extracted @routers/api/packages/api.go:189
+path /conans origin=extracted @routers/api/packages/api.go:196
+path /config origin=extracted @routers/web/web.go:768
+path /confirm origin=extracted @routers/web/web.go:613
+path /content origin=extracted @routers/web/web.go:1339
+path /content-history origin=extracted @routers/web/web.go:1298
+path /content-history/soft-delete origin=extracted @routers/web/web.go:1364
+path /contents origin=extracted @routers/api/v1/api.go:1524
+path /contents-ext origin=extracted @routers/api/v1/api.go:1537
+path /contrib origin=extracted @routers/api/packages/api.go:284
+path /contributors origin=extracted @routers/web/web.go:1607
+path /cookbooks origin=extracted @routers/api/packages/api.go:165
+path /cran origin=extracted @routers/api/packages/api.go:282
+path /create origin=extracted @routers/web/web.go:958
+path /cron origin=extracted @routers/api/v1/api.go:1846
+path /dashboard origin=extracted @models/user/user.go:335
+path /dashboard/-/heatmap origin=extracted @routers/web/user/heatmap.go:28
+path /dashboard/-/heatmap/{} origin=extracted @routers/web/web.go:971
+path /dashboard/{} origin=extracted @routers/web/web.go:969
+path /data origin=extracted @modules/setting/server.go:68
+path /deadline origin=extracted @routers/api/v1/api.go:1661
+path /debian origin=extracted @routers/api/packages/api.go:301
+path /debug/fgprof origin=extracted @cmd/web.go:251
+path /debug/pprof origin=extracted @cmd/web.go:246
+path /debug/pprof/cmdline origin=extracted @cmd/web.go:247
+path /debug/pprof/profile origin=extracted @cmd/web.go:248
+path /debug/pprof/symbol origin=extracted @cmd/web.go:249
+path /debug/pprof/trace origin=extracted @cmd/web.go:250
+path /default origin=extracted @routers/api/v1/api.go:809
+path /default-branch origin=extracted @services/migrations/bitbucketserver.go:440
+path /delete origin=extracted @routers/api/packages/api.go:206
+path /delete/{} origin=extracted @routers/web/web.go:1229
+path /deliveries origin=extracted @routers/api/v1/api.go:1301
+path /dependencies origin=extracted @routers/api/v1/api.go:1686
+path /dependency origin=extracted @routers/web/web.go:1345
+path /detail origin=extracted @routers/web/web.go:1301
+path /device origin=extracted @routers/web/web.go:611
+path /device_authorization origin=extracted @routers/web/web.go:621
+path /devtest origin=extracted @routers/web/web.go:1777
+path /devtest/avatar-stack origin=extracted @routers/web/devtest/devtest.go:270
+path /devtest/badge-actions-svg origin=extracted @modules/badge/badge_glyph_width.go:12
+path /devtest/badge-commit-sign origin=extracted @routers/web/devtest/devtest.go:258
+path /devtest/gitea-ui origin=extracted @routers/web/devtest/devtest.go:256
+path /devtest/mail-preview-embed origin=extracted @routers/web/devtest/mail_preview.go:54
+path /devtest/markdown origin=extracted @routers/web/devtest/devtest.go:262
+path /devtest/relative-time origin=extracted @routers/web/devtest/devtest.go:264
+path /devtest/repo-action-view/artifacts origin=extracted @routers/web/devtest/mock_actions.go:67
+path /devtest/repo-action-view/runs origin=extracted @routers/web/devtest/mock_actions.go:133
+path /devtest/repo-action-view/runs/10 origin=extracted @routers/web/devtest/mock_actions.go:632
+path /devtest/toast-and-message origin=extracted @routers/web/devtest/devtest.go:266
+path /devtest/unicode-escape origin=extracted @routers/web/devtest/devtest.go:268
+path /diagnosis origin=extracted @routers/web/web.go:790
+path /diffpatch origin=extracted @routers/api/v1/api.go:1523
+path /digest origin=extracted @routers/api/packages/api.go:202
+path /dingtalk/{} origin=extracted @routers/web/web.go:475
+path /dingtalk/new origin=extracted @routers/web/web.go:461
+path /dir origin=extracted @modules/util/path.go:44
+path /disable origin=extracted @routers/web/web.go:657
+path /discord/{} origin=extracted @routers/web/web.go:474
+path /discord/new origin=extracted @routers/web/web.go:460
+path /dismiss_review origin=extracted @routers/web/web.go:1409
+path /dismissals origin=extracted @routers/api/v1/api.go:1490
+path /dist-tags origin=extracted @routers/api/packages/api.go:410
+path /dists/{} origin=extracted @routers/api/packages/api.go:303
+path /download origin=extracted @routers/api/packages/api.go:147
+path /download_urls origin=extracted @routers/api/packages/api.go:204
+path /dummy origin=extracted @routers/private/internal.go:80
+path /edit origin=extracted @routers/web/web.go:1033
+path /editorconfig/{} origin=extracted @routers/api/v1/api.go:1457
+path /email origin=extracted @routers/web/web.go:638
+path /email/delete origin=extracted @routers/web/web.go:639
+path /emails origin=extracted @routers/api/v1/api.go:1122
+path /empty origin=extracted @routers/web/web.go:866
+path /enable origin=extracted @routers/web/web.go:1543
+path /enroll origin=extracted @routers/web/web.go:658
+path /etc/gitconfig origin=extracted @modules/git/gitcmd/command.go:238
+path /explore origin=extracted @modules/setting/server.go:37
+path /explore/organizations origin=extracted @modules/setting/server.go:38
+path /explore/repos origin=extracted @routers/web/web.go:556
+path /feishu/{} origin=extracted @routers/web/web.go:479
+path /feishu/new origin=extracted @routers/web/web.go:465
+path /fetch-action-test origin=extracted @routers/web/web.go:1779
+path /file-contents origin=extracted @routers/api/v1/api.go:1541
+path /files origin=extracted @routers/api/packages/api.go:244
+path /files/{} origin=extracted @routers/api/packages/api.go:425
+path /files/{}/{}/{} origin=extracted @routers/api/packages/api.go:186
+path /files/{}/{}/{}/{}/{} origin=extracted @routers/api/packages/api.go:216
+path /finalize/{}/{} origin=extracted @routers/api/packages/api.go:421
+path /find origin=extracted @routers/web/web.go:1232
+path /followers origin=extracted @routers/api/v1/api.go:1096
+path /following origin=extracted @routers/api/v1/api.go:1097
+path /foo origin=extracted @modules/util/path.go:93
+path /foo/bar origin=extracted @modules/util/path.go:93
+path /force-cancel origin=extracted @routers/api/v1/api.go:1378
+path /forgot_password origin=extracted @routers/web/web.go:743
+path /fork origin=extracted @routers/web/web.go:1463
+path /forks origin=extracted @routers/api/v1/api.go:1329
+path /gems/{} origin=extracted @routers/api/packages/api.go:456
+path /general origin=extracted @routers/web/web.go:523
+path /generate origin=extracted @routers/api/v1/api.go:1261
+path /generate-notes origin=extracted @routers/web/web.go:1494
+path /generate-token origin=extracted @routers/web/web.go:1221
+path /generic origin=extracted @routers/api/packages/api.go:332
+path /git origin=extracted @routers/api/v1/api.go:1511
+path /git-receive-pack origin=extracted @routers/web/githttp.go:14
+path /git-upload-archive origin=extracted @routers/web/githttp.go:15
+path /git-upload-pack origin=extracted @routers/web/githttp.go:13
+path /git/blobs origin=extracted @services/repository/files/content.go:213
+path /git/commits origin=extracted @services/convert/convert.go:442
+path /git/tags origin=extracted @services/convert/convert.go:431
+path /git/trees origin=extracted @services/convert/git_commit.go:185
+path /gitea-api-app-suburl origin=extracted @routers/web/swagger_json.go:25
+path /gitea/{} origin=extracted @routers/web/web.go:471
+path /gitea/new origin=extracted @routers/web/web.go:457
+path /gitea/owner/repo/src/branch/features/feat-123/doc origin=extracted @routers/common/markup.go:32
+path /gitignore/templates origin=extracted @routers/api/v1/api.go:1033
+path /gitignore/templates/{} origin=extracted @routers/api/v1/api.go:1034
+path /go origin=extracted @routers/api/packages/api.go:319
+path /gogs/{} origin=extracted @routers/web/web.go:472
+path /gogs/new origin=extracted @routers/web/web.go:458
+path /gpg_key_token origin=extracted @routers/api/v1/api.go:1192
+path /gpg_key_verify origin=extracted @routers/api/v1/api.go:1193
+path /gpg_keys origin=extracted @routers/api/v1/api.go:1094
+path /grant origin=extracted @routers/web/web.go:610
+path /graph origin=extracted @routers/web/web.go:1715
+path /head origin=extracted @modules/git/ref.go:21
+path /heatmap origin=extracted @routers/api/v1/api.go:1074
+path /helm origin=extracted @routers/api/packages/api.go:344
+path /hidden_comments origin=extracted @routers/web/web.go:645
+path /history origin=extracted @routers/web/web.go:722
+path /hook/post-receive/{}/{} origin=extracted @routers/private/internal.go:85
+path /hook/pre-receive/{}/{} origin=extracted @routers/private/internal.go:84
+path /hook/proc-receive/{}/{} origin=extracted @routers/private/internal.go:86
+path /hooks origin=extracted @routers/api/v1/api.go:1212
+path /hooks/git origin=extracted @routers/api/v1/api.go:1285
+path /host/any origin=extracted @web_src/js/external-render-helper.ts:84
+path /identifiers origin=extracted @routers/api/packages/api.go:484
+path /info origin=extracted @routers/web/web.go:1295
+path /info/{} origin=extracted @routers/api/packages/api.go:457
+path /info/lfs origin=extracted @modules/lfs/endpoint.go:39
+path /info/lfs/objects origin=extracted @services/lfs/server.go:92
+path /info/lfs/verify origin=extracted @services/lfs/server.go:102
+path /info/refs origin=extracted @routers/web/githttp.go:16
+path /initialize origin=extracted @routers/web/web.go:705
+path /introspect origin=extracted @routers/web/web.go:624
+path /invite/{} origin=extracted @routers/web/web.go:962
+path /issue_config origin=extracted @routers/api/v1/api.go:1555
+path /issue_config/validate origin=extracted @routers/api/v1/api.go:1556
+path /issue_templates origin=extracted @routers/api/v1/api.go:1554
+path /issues origin=extracted @models/unit/unit.go:250
+path /issues/{} origin=extracted @routers/api/v1/api.go:810
+path /issues/{}/move origin=extracted @routers/api/v1/api.go:813
+path /issues/attachments origin=extracted @services/context/upload/upload.go:126
+path /issues/attachments/remove origin=extracted @services/context/upload/upload.go:130
+path /issues/search origin=extracted @routers/api/v1/api.go:1603
+path /issues/suggestions origin=extracted @routers/web/web.go:1314
+path /job_queue origin=extracted @routers/web/web.go:885
+path /jobs origin=extracted @routers/api/v1/api.go:1008
+path /jobs/{} origin=extracted @routers/web/web.go:1557
+path /jobs/n origin=extracted @models/actions/task.go:80
+path /jwks origin=extracted @routers/api/actions/actions.go:21
+path /key origin=extracted @routers/api/packages/api.go:120
+path /keys origin=extracted @routers/api/v1/api.go:1093
+path /keys/delete origin=extracted @routers/web/web.go:690
+path /label/templates origin=extracted @routers/api/v1/api.go:1037
+path /label/templates/{} origin=extracted @routers/api/v1/api.go:1038
+path /labels origin=extracted @routers/api/v1/api.go:1647
+path /language origin=extracted @routers/web/web.go:644
+path /languages origin=extracted @routers/api/v1/api.go:1557
+path /lastcommit origin=extracted @routers/web/repo/view.go:230
+path /latest origin=extracted @routers/api/packages/api.go:238
+path /lfs origin=extracted @routers/web/web.go:1226
+path /licenses origin=extracted @routers/api/v1/api.go:1035
+path /licenses/{} origin=extracted @routers/api/v1/api.go:1036
+path /link_account origin=extracted @routers/web/web.go:587
+path /link_account_signin origin=extracted @routers/web/web.go:588
+path /link_account_signup origin=extracted @routers/web/web.go:589
+path /link/{} origin=extracted @routers/api/v1/api.go:1741
+path /list origin=extracted @routers/web/web.go:1300
+path /lock origin=extracted @routers/api/packages/api.go:497
+path /locks origin=extracted @routers/common/lfs.go:23
+path /login origin=extracted @routers/api/packages/api.go:468
+path /login/oauth origin=extracted @routers/web/web.go:607
+path /login/oauth/access_token origin=extracted @routers/web/auth/oauth2_wellknown.go:28
+path /login/oauth/authorize origin=extracted @routers/web/auth/oauth2_wellknown.go:27
+path /login/oauth/device_authorization origin=extracted @routers/web/auth/oauth2_wellknown.go:66
+path /login/oauth/introspect origin=extracted @routers/web/auth/oauth2_wellknown.go:31
+path /login/oauth/keys origin=extracted @routers/web/auth/oauth2_wellknown.go:29
+path /login/oauth/userinfo origin=extracted @routers/web/auth/oauth2_wellknown.go:30
+path /logout origin=extracted @routers/web/web.go:745
+path /logs origin=extracted @routers/api/v1/api.go:1384
+path /mail-preview origin=extracted @routers/web/web.go:1780
+path /mail/send origin=extracted @routers/private/internal.go:98
+path /manager/flush-queues origin=extracted @routers/private/internal.go:92
+path /manager/pause-logging origin=extracted @routers/private/internal.go:93
+path /manager/processes origin=extracted @routers/private/internal.go:97
+path /manager/release-and-reopen-logging origin=extracted @routers/private/internal.go:95
+path /manager/reload-templates origin=extracted @routers/private/internal.go:91
+path /manager/restart origin=extracted @routers/private/internal.go:90
+path /manager/resume-logging origin=extracted @routers/private/internal.go:94
+path /manager/set-log-sql origin=extracted @routers/private/internal.go:96
+path /manager/shutdown origin=extracted @routers/private/internal.go:89
+path /markdown origin=extracted @routers/api/v1/api.go:1031
+path /markdown/raw origin=extracted @routers/api/v1/api.go:1032
+path /markup origin=extracted @modules/templates/util_misc.go:216
+path /matrix/{} origin=extracted @routers/web/web.go:477
+path /matrix/new origin=extracted @routers/web/web.go:463
+path /maven origin=extracted @routers/api/packages/api.go:350
+path /media origin=extracted @routers/web/repo/view_file.go:258
+path /members origin=extracted @routers/api/v1/api.go:1764
+path /members/action/{} origin=extracted @routers/web/web.go:978
+path /mentions-in-owner origin=extracted @routers/web/web.go:1110
+path /mentions-in-repo origin=extracted @routers/web/web.go:1157
+path /merge origin=extracted @modules/git/ref.go:91
+path /merge_box origin=extracted @routers/web/web.go:1634
+path /merge_queue/jump origin=extracted @routers/web/web.go:1643
+path /merge_queue/remove origin=extracted @routers/web/web.go:1642
+path /merge-queue origin=extracted @routers/api/v1/api.go:1474
+path /merge-upstream origin=extracted @routers/api/v1/api.go:1331
+path /merged origin=extracted @modules/git/ref.go:96
+path /metrics origin=extracted @routers/web/web.go:292
+path /migrate origin=extracted @routers/api/v1/api.go:1253
+path /milestone origin=extracted @routers/web/web.go:1371
+path /milestone/{} origin=extracted @routers/web/web.go:1313
+path /milestones origin=extracted @routers/api/v1/api.go:1714
+path /milestones/{} origin=extracted @routers/web/web.go:977
+path /mirror-sync origin=extracted @routers/api/v1/api.go:1447
+path /modules/{} origin=extracted @routers/web/web.go:1094
+path /monitor origin=extracted @routers/web/web.go:776
+path /move origin=extracted @routers/web/web.go:340
+path /move_pin origin=extracted @routers/web/web.go:1378
+path /msteams/{} origin=extracted @routers/web/web.go:478
+path /msteams/new origin=extracted @routers/web/web.go:464
+path /new origin=extracted @routers/api/packages/api.go:144
+path /new_comment origin=extracted @routers/web/web.go:1651
+path /new_pin_allowed origin=extracted @routers/api/v1/api.go:1560
+path /node_modules origin=extracted @modules/public/vitedev.go:172
+path /nodeinfo origin=extracted @routers/api/v1/api.go:1021
+path /notes/{} origin=extracted @routers/api/v1/api.go:1521
+path /notices origin=extracted @routers/web/web.go:863
+path /notifications origin=extracted @routers/api/v1/api.go:1056
+path /npm origin=extracted @routers/api/packages/api.go:392
+path /nuget origin=extracted @routers/api/packages/api.go:355
+path /oauth2 origin=extracted @routers/api/v1/api.go:1176
+path /oauth2/{} origin=extracted @routers/api/v1/api.go:1179
+path /objects/{} origin=extracted @routers/common/lfs.go:21
+path /objects/{}/{} origin=extracted @routers/common/lfs.go:19
+path /objects/batch origin=extracted @modules/lfs/http_client.go:75
+path /objects/info/alternates origin=extracted @routers/web/githttp.go:18
+path /objects/info/http-alternates origin=extracted @routers/web/githttp.go:19
+path /objects/info/packs origin=extracted @routers/web/githttp.go:20
+path /oidc origin=extracted @routers/api/actions/actions.go:19
+path /openid-configuration origin=extracted @routers/web/web.go:536
+path /org origin=extracted @models/user/user.go:359
+path /org/{} origin=extracted @models/user/user.go:658
+path /org/{}/repos origin=extracted @routers/api/v1/api.go:1236
+path /org/invite origin=extracted @services/mailer/mail_team_invite.go:45
+path /org/repo/render/... origin=extracted @modules/markup/render.go:69
+path /organization origin=extracted @routers/web/web.go:713
+path /organizations origin=extracted @routers/web/web.go:562
+path /orgs origin=extracted @routers/api/v1/api.go:1113
+path /orgs/{} origin=extracted @routers/api/v1/api.go:1756
+path /overview origin=extracted @routers/web/web.go:1299
+path /owner/repo origin=extracted @modules/markup/render_link.go:30
+path /owner/repo/actions/runs/123 origin=extracted @routers/web/repo/actions/view.go:133
+path /owner/repo/actions/runs/123/attempts/2 origin=extracted @routers/web/repo/actions/view.go:137
+path /owner/repo/markup origin=extracted @routers/common/markup.go:48
+path /owners origin=extracted @routers/api/packages/api.go:151
+path /package origin=extracted @routers/api/packages/nuget/nuget.go:86
+path /package/{} origin=extracted @routers/api/packages/api.go:367
+path /package/{}/{}/{} origin=extracted @routers/api/packages/api.go:221
+path /packages origin=extracted @models/unit/unit.go:313
+path /packages/{} origin=extracted @routers/api/v1/api.go:1728
+path /packagist/{} origin=extracted @routers/web/web.go:481
+path /packagist/new origin=extracted @routers/web/web.go:467
+path /page/{} origin=extracted @routers/api/v1/api.go:1407
+path /pages origin=extracted @routers/api/v1/api.go:1413
+path /passkey-endpoints origin=extracted @routers/web/web.go:544
+path /passkey/assertion origin=extracted @routers/web/web.go:598
+path /passkey/login origin=extracted @routers/web/web.go:599
+path /perftrace origin=extracted @routers/web/web.go:781
+path /permission origin=extracted @routers/api/v1/api.go:1313
+path /pin origin=extracted @routers/api/v1/api.go:1694
+path /ping origin=extracted @routers/api/packages/api.go:191
+path /pinned origin=extracted @routers/api/v1/api.go:1461
+path /pointers origin=extracted @routers/web/web.go:1230
+path /pointers/associate origin=extracted @routers/web/web.go:1231
+path /pool/{}/{} origin=extracted @routers/api/packages/api.go:311
+path /post-install origin=extracted @routers/install/routes.go:32
+path /posters origin=extracted @routers/web/user/home.go:434
+path /preview origin=extracted @routers/web/devtest/mock_actions.go:273
+path /priority origin=extracted @routers/api/v1/api.go:1348
+path /projects origin=extracted @models/unit/unit.go:304
+path /projects/column origin=extracted @routers/web/web.go:1373
+path /psf/home/... origin=extracted @modules/setting/path.go:61
+path /pub origin=extracted @routers/api/packages/api.go:416
+path /pub/api/packages origin=extracted @routers/api/packages/pub/pub.go:75
+path /public_access origin=extracted @routers/web/web.go:1167
+path /public_members origin=extracted @routers/api/v1/api.go:1775
+path /public/assets origin=extracted @modules/public/vitedev.go:173
+path /pull origin=extracted @modules/git/ref.go:96
+path /pull-merge-box origin=extracted @routers/web/web.go:1783
+path /pull-requests origin=extracted @services/migrations/bitbucketserver.go:468
+path /pull/{}/target_branch origin=extracted @routers/web/web.go:1412
+path /pullrequests origin=extracted @services/migrations/bitbucket.go:337
+path /pulls origin=extracted @models/actions/run.go:125
+path /pulls/{} origin=extracted @routers/web/web.go:975
+path /purge origin=extracted @routers/web/web.go:1766
+path /purge-page origin=extracted @routers/web/web.go:1767
+path /push_mirrors origin=extracted @routers/api/v1/api.go:1449
+path /push_mirrors-sync origin=extracted @routers/api/v1/api.go:1448
+path /pypi origin=extracted @routers/api/packages/api.go:431
+path /query origin=extracted @routers/api/packages/api.go:362
+path /queue origin=extracted @routers/web/repo/issue_view.go:889
+path /queue/{} origin=extracted @routers/web/web.go:785
+path /quick/marshal.4.8/{} origin=extracted @routers/api/packages/api.go:455
+path /raw origin=extracted @routers/web/devtest/mock_actions.go:635
+path /raw/commit origin=extracted @routers/web/repo/compare.go:67
+path /reactions origin=extracted @routers/api/v1/api.go:1617
+path /reactions/{} origin=extracted @routers/web/web.go:1360
+path /rebuild origin=extracted @routers/web/web.go:706
+path /recent-commits origin=extracted @routers/web/web.go:1615
+path /recipe/{} origin=extracted @routers/api/packages/api.go:217
+path /recover_account origin=extracted @routers/web/web.go:741
+path /ref origin=extracted @routers/web/web.go:1342
+path /refs origin=extracted @routers/api/v1/api.go:1516
+path /refs/stash origin=extracted @modules/git/repo_ref.go:144
+path /regenerate origin=extracted @routers/web/web.go:685
+path /regenerate_scratch origin=extracted @routers/web/web.go:656
+path /regenerate_secret origin=extracted @routers/web/web.go:874
+path /regenerate-token origin=extracted @routers/web/web.go:1222
+path /register origin=extracted @routers/web/web.go:663
+path /registration origin=extracted @routers/api/packages/nuget/nuget.go:83
+path /registration-token origin=extracted @routers/api/v1/api.go:1001
+path /registration/{} origin=extracted @routers/api/packages/api.go:363
+path /reject origin=extracted @routers/api/v1/api.go:1265
+path /release origin=extracted @routers/web/feed/release.go:35
+path /releases origin=extracted @models/repo/release.go:131
+path /releases/{}/reactions/{} origin=extracted @routers/web/web.go:1488
+path /releases/attachments origin=extracted @services/context/upload/upload.go:114
+path /releases/attachments/{} origin=extracted @routers/web/web.go:1486
+path /releases/attachments/remove origin=extracted @services/context/upload/upload.go:115
+path /releases/download origin=extracted @models/repo/release.go:511
+path /releases/download/{}/{} origin=extracted @routers/web/web.go:1487
+path /releases/tag origin=extracted @models/repo/release.go:146
+path /remove origin=extracted @routers/web/web.go:517
+path /remove-all-items origin=extracted @routers/web/web.go:788
+path /rename origin=extracted @routers/api/v1/api.go:1760
+path /render origin=extracted @routers/web/web.go:1691
+path /replay/{} origin=extracted @routers/web/web.go:723
+path /repo origin=extracted @routers/private/internal.go:102
+path /repo-action-view/artifacts/{}/preview origin=extracted @routers/web/web.go:1786
+path /repo-action-view/runs/{} origin=extracted @routers/web/web.go:1785
+path /repo-action-view/runs/{}/attempts/{} origin=extracted @routers/web/web.go:1789
+path /repo-action-view/runs/{}/jobs/{} origin=extracted @routers/web/web.go:1790
+path /repo-action-view/runs/10 origin=extracted @routers/web/devtest/mock_actions.go:114
+path /repo-avatars origin=extracted @models/repo/avatar.go:79
+path /repos origin=extracted @routers/api/v1/api.go:1077
+path /repos/{}/{} origin=extracted @routers/api/v1/api.go:1570
+path /repos/{}/{}/actions/artifacts/{}/zip/raw origin=extracted @routers/api/v1/api.go:1590
+path /repos/{}/{}/commits/{} origin=extracted @routers/api/v1/repo/commits.go:27
+path /repositories origin=extracted @routers/web/org/teams.go:286
+path /repositories/{} origin=extracted @routers/api/v1/api.go:1246
+path /repository origin=extracted @routers/api/v1/api.go:1044
+path /request_register origin=extracted @routers/web/web.go:662
+path /request_review origin=extracted @routers/web/web.go:1408
+path /requested_reviewers origin=extracted @routers/api/v1/api.go:1494
+path /required origin=extracted @routers/web/web.go:516
+path /rerun origin=extracted @routers/api/v1/api.go:1375
+path /rerun-failed origin=extracted @routers/web/web.go:1571
+path /rerun-failed-jobs origin=extracted @routers/api/v1/api.go:1376
+path /reset_registration_token origin=extracted @routers/web/web.go:508
+path /resolve_conversation origin=extracted @routers/web/web.go:1410
+path /restore origin=extracted @routers/web/web.go:1458
+path /restore_repo origin=extracted @routers/private/internal.go:99
+path /retry origin=extracted @routers/web/web.go:1259
+path /reviewers origin=extracted @routers/api/v1/api.go:1318
+path /reviews origin=extracted @routers/api/v1/api.go:1478
+path /revisions origin=extracted @routers/api/packages/api.go:239
+path /revisions/{} origin=extracted @routers/api/v1/api.go:1411
+path /rich_diff origin=extracted @routers/web/web.go:1712
+path /rubygems origin=extracted @routers/api/packages/api.go:451
+path /rules origin=extracted @routers/web/web.go:693
+path /run origin=extracted @modules/git/ref.go:101
+path /runners origin=extracted @routers/api/v1/api.go:999
+path /runners/bulk origin=extracted @routers/web/web.go:882
+path /runs origin=extracted @routers/api/v1/api.go:1007
+path /runs/{} origin=extracted @routers/web/web.go:1548
+path /scm origin=extracted @services/migrations/bitbucketserver.go:301
+path /scoped-workflows origin=extracted @routers/web/shared/actions/scoped_workflows.go:37
+path /scratch origin=extracted @routers/web/web.go:593
+path /search origin=extracted @routers/api/packages/api.go:164
+path /search_candidates origin=extracted @routers/web/web.go:747
+path /search/code origin=extracted @routers/api/v1/api.go:1907
+path /secrets origin=extracted @routers/api/v1/api.go:983
+path /security origin=extracted @routers/web/web.go:653
+path /self_check origin=extracted @routers/web/web.go:765
+path /sendmessage origin=extracted @services/webhook/telegram.go:224
+path /sendrichmessage origin=extracted @services/webhook/telegram.go:225
+path /serv/command/{}/{}/{} origin=extracted @routers/private/internal.go:88
+path /serv/none/{} origin=extracted @routers/private/internal.go:87
+path /set origin=extracted @routers/web/web.go:787
+path /set_allow_maintainer_edit origin=extracted @routers/web/web.go:1645
+path /settings origin=extracted @models/user/user.go:342
+path /settings/{}/{} origin=extracted @routers/web/web.go:1102
+path /settings/actions origin=extracted @routers/web/shared/actions/scope.go:41
+path /settings/actions/general origin=extracted @routers/web/repo/setting/actions.go:75
+path /settings/blocked_users origin=extracted @routers/web/org/block.go:37
+path /settings/branches origin=extracted @routers/web/repo/setting/protected_branch.go:361
+path /settings/collaboration origin=extracted @routers/web/repo/setting/collaboration.go:85
+path /settings/hooks origin=extracted @routers/web/org/setting.go:148
+path /settings/hooks/git origin=extracted @routers/web/repo/setting/git_hooks.go:58
+path /settings/keys origin=extracted @routers/web/repo/setting/deploy_key.go:75
+path /settings/labels origin=extracted @routers/web/org/org_labels.go:54
+path /settings/lfs origin=extracted @routers/web/repo/setting/lfs.go:76
+path /settings/lfs/locks origin=extracted @routers/web/repo/setting/lfs.go:184
+path /settings/public_access origin=extracted @routers/web/repo/setting/public_access.go:155
+path /settings/tags origin=extracted @routers/web/repo/setting/protected_tag.go:128
+path /show/{} origin=extracted @routers/web/web.go:1228
+path /sign_up origin=extracted @routers/web/web.go:585
+path /simple/{} origin=extracted @routers/api/packages/api.go:434
+path /slack/{} origin=extracted @routers/web/web.go:473
+path /slack/new origin=extracted @routers/web/web.go:459
+path /slug/{} origin=extracted @routers/web/web.go:812
+path /slug/{}/delete origin=extracted @routers/web/web.go:814
+path /slug/{}/edit origin=extracted @routers/web/web.go:813
+path /slug/{}/users origin=extracted @routers/web/web.go:815
+path /slug/{}/users/delete origin=extracted @routers/web/web.go:816
+path /src origin=extracted @models/actions/run.go:127
+path /src/branch origin=extracted @models/issues/pull.go:739
+path /src/commit origin=extracted @routers/web/repo/compare.go:62
+path /src/tag origin=extracted @routers/web/feed/convert.go:34
+path /ssh_info origin=extracted @routers/web/web.go:297
+path /ssh/{}/update/{} origin=extracted @routers/private/internal.go:82
+path /ssh/authorized_keys origin=extracted @routers/private/internal.go:81
+path /ssh/log origin=extracted @routers/private/internal.go:83
+path /stacktrace origin=extracted @routers/web/web.go:782
+path /stacktrace/cancel/{} origin=extracted @routers/web/web.go:783
+path /stargazers origin=extracted @routers/api/v1/api.go:1418
+path /starred origin=extracted @routers/api/v1/api.go:1102
+path /stars origin=extracted @routers/web/web.go:1743
+path /start origin=extracted @routers/api/v1/api.go:1663
+path /stats origin=extracted @routers/web/web.go:779
+path /status origin=extracted @routers/web/web.go:1151
+path /statuses origin=extracted @models/git/commit_status.go:216
+path /statuses/{} origin=extracted @routers/api/v1/api.go:1576
+path /stop origin=extracted @routers/api/v1/api.go:1664
+path /stopwatch origin=extracted @routers/api/v1/api.go:1662
+path /stopwatches origin=extracted @routers/api/v1/api.go:1209
+path /sub-path/owner/repo/... origin=extracted @modules/setting/server.go:63
+path /sub-path/owner/repo/attachments/{} origin=extracted @web_src/js/features/dropzone.ts:36
+path /subject origin=extracted @services/mailer/mail_issue_common.go:130
+path /submit origin=extracted @routers/web/web.go:1653
+path /subpath origin=extracted @modules/httplib/server_request.go:175
+path /subpath/owner/repo origin=extracted @services/context/repo.go:1077
+path /subscribers origin=extracted @routers/api/v1/api.go:1419
+path /subscription origin=extracted @routers/api/v1/api.go:1420
+path /subscriptions origin=extracted @routers/api/v1/api.go:1104
+path /sumdb/sum.golang.org/supported origin=extracted @routers/api/packages/api.go:321
+path /swagger origin=extracted @routers/api/v1/api.go:1015
+path /swift origin=extracted @routers/api/packages/api.go:465
+path /symbolpackage origin=extracted @routers/api/packages/api.go:373
+path /system_status origin=extracted @routers/web/web.go:762
+path /system-tmpdir origin=extracted @modules/tempdir/tempdir.go:17
+path /tag_protections origin=extracted @routers/api/v1/api.go:1356
+path /tags origin=extracted @routers/api/v1/api.go:1350
+path /tags/{} origin=extracted @routers/api/v1/api.go:1520
+path /tags/delete origin=extracted @routers/web/web.go:1474
+path /tasks origin=extracted @routers/api/v1/api.go:1366
+path /team origin=extracted @routers/web/web.go:1173
+path /teams origin=extracted @routers/api/v1/api.go:1211
+path /teams/-/search origin=extracted @routers/web/web.go:990
+path /teams/{} origin=extracted @routers/api/v1/api.go:1818
+path /teams/{}/action/{} origin=extracted @routers/web/web.go:985
+path /teams/{}/action/repo/{} origin=extracted @routers/web/web.go:986
+path /teams/{}/delete origin=extracted @routers/web/web.go:999
+path /teams/{}/edit origin=extracted @routers/web/web.go:997
+path /teams/{}/repositories origin=extracted @routers/web/web.go:984
+path /teams/new origin=extracted @routers/web/web.go:995
+path /telegram/{} origin=extracted @routers/web/web.go:476
+path /telegram/new origin=extracted @routers/web/web.go:462
+path /terraform origin=extracted @routers/web/web.go:1095
+path /terraform/state/{} origin=extracted @routers/api/packages/api.go:489
+path /test origin=extracted @routers/web/web.go:1212
+path /test_cache origin=extracted @routers/web/web.go:772
+path /test_mail origin=extracted @routers/web/web.go:771
+path /tests origin=extracted @routers/api/v1/api.go:1300
+path /theme origin=extracted @routers/web/web.go:646
+path /threads/{} origin=extracted @routers/api/v1/api.go:1061
+path /time_estimate origin=extracted @routers/web/web.go:1359
+path /timeline origin=extracted @routers/api/v1/api.go:1646
+path /times origin=extracted @routers/api/v1/api.go:1208
+path /title origin=extracted @routers/web/web.go:1338
+path /tmp origin=extracted @modules/setting/path.go:216
+path /tmp/gitea-tmp origin=extracted @modules/setting/path.go:216
+path /token origin=extracted @routers/api/actions/actions.go:22
+path /token_permissions origin=extracted @routers/web/web.go:1253
+path /tokens origin=extracted @routers/api/v1/api.go:1080
+path /topics origin=extracted @routers/api/v1/api.go:1546
+path /topics/search origin=extracted @routers/web/web.go:569
+path /transfer origin=extracted @routers/api/v1/api.go:1262
+path /tree origin=extracted @modules/git/commit_submodule_file.go:62
+path /tree-list origin=extracted @routers/web/web.go:1274
+path /tree-view origin=extracted @routers/web/web.go:1279
+path /trees/{} origin=extracted @routers/api/v1/api.go:1518
+path /twirp/github.actions.results.api.v1.artifactservice origin=extracted @routers/api/actions/artifactsv4.go:124
+path /two_factor origin=extracted @routers/web/web.go:590
+path /ui origin=extracted @routers/api/v1/api.go:1041
+path /undismissals origin=extracted @routers/api/v1/api.go:1491
+path /universe origin=extracted @routers/api/packages/api.go:163
+path /unlink origin=extracted @routers/api/v1/api.go:1742
+path /unlock origin=extracted @routers/web/web.go:1097
+path /unpin/{} origin=extracted @routers/web/web.go:1377
+path /unyank origin=extracted @routers/api/packages/api.go:149
+path /update origin=extracted @routers/api/v1/api.go:1468
+path /update_preferences origin=extracted @routers/web/web.go:631
+path /upload origin=extracted @routers/api/packages/api.go:314
+path /upload_urls origin=extracted @routers/api/packages/api.go:203
+path /upload-file origin=extracted @routers/web/web.go:1446
+path /upload-remove origin=extracted @routers/web/web.go:1447
+path /user origin=extracted @routers/api/v1/api.go:1111
+path /user/activate origin=extracted @routers/web/auth/auth.go:827
+path /user/avatar origin=extracted @models/avatars/avatar.go:93
+path /user/forgot_password origin=extracted @routers/web/auth/password.go:111
+path /user/link_account origin=extracted @routers/web/auth/oauth.go:299
+path /user/link_account_signin origin=extracted @routers/web/auth/linkaccount.go:36
+path /user/link_account_signup origin=extracted @routers/web/auth/linkaccount.go:37
+path /user/login origin=extracted @modules/setting/server.go:39
+path /user/logout origin=extracted @routers/common/maintenancemode.go:27
+path /user/oauth2 origin=extracted @routers/web/auth/auth.go:237
+path /user/projects origin=extracted @routers/api/v1/shared/project.go:44
+path /user/setting/applications origin=extracted @routers/web/user/setting/oauth2_common.go:23
+path /user/setting/applications/oauth2 origin=extracted @routers/web/user/setting/oauth2_common.go:24
+path /user/settings origin=extracted @models/user/user.go:344
+path /user/settings/account origin=extracted @routers/web/auth/auth.go:945
+path /user/settings/actions origin=extracted @routers/web/shared/actions/scope.go:50
+path /user/settings/appearance origin=extracted @routers/web/user/setting/profile.go:264
+path /user/settings/applications origin=extracted @routers/web/user/setting/oauth2.go:20
+path /user/settings/applications/oauth2 origin=extracted @routers/web/user/setting/oauth2.go:21
+path /user/settings/blocked_users origin=extracted @routers/web/user/setting/block.go:32
+path /user/settings/change_password origin=extracted @routers/api/v1/api.go:912
+path /user/settings/hooks origin=extracted @routers/web/repo/setting/webhook.go:102
+path /user/settings/keys origin=extracted @routers/web/user/setting/keys.go:69
+path /user/settings/notifications origin=extracted @routers/web/user/setting/notifications.go:54
+path /user/settings/packages origin=extracted @routers/web/user/setting/packages.go:56
+path /user/settings/security origin=extracted @routers/web/auth/2fa.go:165
+path /user/settings/security/two_factor/enroll origin=extracted @routers/web/user/setting/security/2fa.go:229
+path /user/sign_up origin=extracted @routers/web/auth/auth.go:515
+path /user/two_factor origin=extracted @routers/web/auth/auth.go:365
+path /user/webauthn origin=extracted @routers/web/auth/auth.go:362
+path /userinfo origin=extracted @routers/web/web.go:620
+path /username origin=extracted @routers/web/user/home.go:734
+path /users origin=extracted @routers/api/packages/api.go:192
+path /users/{}/orgs origin=extracted @routers/api/v1/api.go:1750
+path /v1 origin=extracted @routers/api/packages/api.go:190
+path /v2 origin=extracted @modules/web/router.go:276
+path /v2/... origin=extracted @routers/api/packages/api.go:521
+path /v2/{}/blobs/{} origin=extracted @routers/api/packages/container/container.go:534
+path /v2/{}/manifests/{} origin=extracted @routers/api/packages/container/container.go:638
+path /v2/token origin=extracted @routers/api/packages/container/container.go:119
+path /vagrant origin=extracted @routers/api/packages/api.go:502
+path /variables origin=extracted @routers/api/v1/api.go:990
+path /verify origin=extracted @routers/common/lfs.go:22
+path /version origin=extracted @routers/api/v1/api.go:1027
+path /versions origin=extracted @routers/api/packages/api.go:112
+path /versions/{} origin=extracted @routers/api/packages/api.go:170
+path /versions/new origin=extracted @routers/api/packages/api.go:418
+path /versions/new/upload origin=extracted @routers/api/packages/pub/pub.go:151
+path /viewed-files origin=extracted @routers/web/web.go:1344
+path /visibility origin=extracted @routers/web/web.go:1044
+path /watch origin=extracted @routers/web/web.go:1341
+path /watchers origin=extracted @routers/web/web.go:1744
+path /watching origin=extracted @routers/web/web.go:1764
+path /web_src origin=extracted @modules/public/vitedev.go:174
+path /web_src/fomantic origin=extracted @stylelint.config.ts:23
+path /web_src/js/__vite_dev_server_check origin=extracted @modules/public/vitedev.go:127
+path /webauthn origin=extracted @routers/web/web.go:596
+path /webfinger origin=extracted @routers/web/web.go:539
+path /wechatwork/{} origin=extracted @routers/web/web.go:480
+path /wechatwork/new origin=extracted @routers/web/web.go:466
+path /wiki origin=extracted @models/unit/unit.go:286
+path /wiki/abc/def origin=extracted @services/wiki/wiki_path.go:36
+path /wiki/blob_excerpt origin=extracted @routers/web/repo/commit.go:297
+path /wiki/home-page origin=extracted @services/wiki/wiki_path.go:24
+path /wiki/raw origin=extracted @routers/web/repo/wiki.go:239
+path /workflow origin=extracted @routers/web/web.go:1564
+path /workflow-dispatch-inputs origin=extracted @routers/web/web.go:1545
+path /workflows origin=extracted @routers/api/v1/api.go:796
+path /workflows/{} origin=extracted @routers/api/v1/api.go:797
+path /workflows/{}/delete origin=extracted @routers/web/web.go:333
+path /worktime origin=extracted @routers/web/web.go:1001
+path /yank origin=extracted @routers/api/packages/api.go:148
+path /zip origin=extracted @services/convert/action.go:553
+route "DELETE /{}" origin=extracted @routers/api/packages/api.go:115
+route "DELETE /{}/{}" origin=extracted @routers/api/packages/api.go:374
+route "DELETE /{}/{}/{}" origin=extracted @routers/api/packages/api.go:315
+route "DELETE /*" origin=extracted @routers/api/v1/api.go:1335
+route "DELETE /artifacts/{}" origin=extracted @routers/web/web.go:1569
+route "DELETE /badges" origin=extracted @routers/api/v1/api.go:1868
+route "DELETE /delete" origin=extracted @routers/api/v1/api.go:1665
+route "DELETE /issues/{}" origin=extracted @routers/api/v1/api.go:811
+route "DELETE /unpin/{}" origin=extracted @routers/web/web.go:1377
+route "DELETE /versions/{}" origin=extracted @routers/api/packages/api.go:495
+route "DELETE /yank" origin=extracted @routers/api/packages/api.go:148
+route "GET /" origin=extracted @routers/api/packages/api.go:357
+route "GET /_catalog" origin=extracted @routers/api/packages/api.go:548
+route "GET /-/actions/artifacts/{}/{}/{}/*" origin=extracted @routers/web/web.go:296
+route "GET /-/ownername.atom/{}" origin=extracted @routers/web/web.go:899
+route "GET /-/ownername.gpg/{}" origin=extracted @routers/web/web.go:896
+route "GET /-/ownername.keys/{}" origin=extracted @routers/web/web.go:895
+route "GET /-/ownername.png/{}" origin=extracted @routers/web/web.go:894
+route "GET /-/ownername.rss/{}" origin=extracted @routers/web/web.go:898
+route "GET /-/ping" origin=extracted @routers/api/packages/api.go:394
+route "GET /-/v1/search" origin=extracted @routers/api/packages/api.go:393
+route "GET /-/web-theme/list" origin=extracted @routers/install/routes.go:34
+route "GET /-/whoami" origin=extracted @routers/api/packages/api.go:395
+route "GET /-/ws" origin=extracted @routers/web/web.go:605
+route "GET /.well-known/openid-configuration" origin=extracted @routers/api/actions/actions.go:20
+route "GET /{}" origin=extracted @routers/api/packages/api.go:287
+route "GET /{}_{}_{}.deb" origin=extracted @routers/api/packages/api.go:312
+route "GET /{}.{}" origin=extracted @routers/api/v1/api.go:1507
+route "GET /{}}" origin=extracted @routers/web/web.go:1638
+route "GET /{}}..{}}" origin=extracted @routers/web/web.go:1649
+route "GET /{}/{}" origin=extracted @routers/api/packages/api.go:369
+route "GET /{}/{}/{}" origin=extracted @routers/api/packages/api.go:159
+route "GET /{}/*" origin=extracted @routers/api/v1/api.go:1499
+route "GET /{}/archive" origin=extracted @routers/api/packages/api.go:107
+route "GET /{}/callback" origin=extracted @routers/web/web.go:750
+route "GET /{}/download" origin=extracted @routers/api/actions/artifacts.go:124
+route "GET /{}/download_url" origin=extracted @routers/api/actions/artifacts.go:123
+route "GET /{}/edit" origin=extracted @routers/web/web.go:1400
+route "GET /{}/logs" origin=extracted @routers/api/v1/api.go:1282
+route "GET /{}/new" origin=extracted @routers/web/web.go:456
+route "GET /{}/permissions" origin=extracted @routers/api/v1/api.go:1752
+route "GET /{}/pull" origin=extracted @routers/api/v1/api.go:1509
+route "GET /{}/runs" origin=extracted @routers/api/v1/api.go:1274
+route "GET /{}/workflows" origin=extracted @routers/web/web.go:1119
+route "GET /{}/workflows/{}" origin=extracted @routers/web/web.go:1120
+route "GET /*" origin=extracted @routers/api/packages/api.go:352
+route "GET /$count" origin=extracted @routers/api/packages/api.go:380
+route "GET /$metadata" origin=extracted @routers/api/packages/api.go:359
+route "GET /1/{}" origin=extracted @routers/api/packages/api.go:155
+route "GET /2/{}" origin=extracted @routers/api/packages/api.go:156
+route "GET /3/{}/{}" origin=extracted @routers/api/packages/api.go:158
+route "GET /activate" origin=extracted @routers/web/web.go:737
+route "GET /activities/feeds" origin=extracted @routers/api/v1/api.go:1086
+route "GET /api" origin=extracted @routers/api/v1/api.go:1042
+route "GET /api/healthz" origin=extracted @routers/install/routes.go:36
+route "GET /api/swagger" origin=extracted @routers/web/web.go:308
+route "GET /archive/{}/{}" origin=extracted @routers/api/packages/api.go:288
+route "GET /artifacts" origin=extracted @routers/api/v1/api.go:1385
+route "GET /artifacts/{}" origin=extracted @routers/web/web.go:1568
+route "GET /artifacts/{}/zip" origin=extracted @routers/api/v1/api.go:1393
+route "GET /assertion" origin=extracted @routers/web/web.go:600
+route "GET /assignees" origin=extracted @routers/api/v1/api.go:1316
+route "GET /assignees/{}" origin=extracted @routers/api/v1/api.go:1317
+route "GET /atom/branch/*" origin=extracted @routers/web/web.go:1724
+route "GET /attachment" origin=extracted @routers/api/v1/api.go:1043
+route "GET /attachments" origin=extracted @routers/web/web.go:1296
+route "GET /attachments/{}" origin=extracted @routers/web/web.go:1297
+route "GET /audit_logs" origin=extracted @routers/web/web.go:728
+route "GET /audit_logs/export" origin=extracted @routers/web/web.go:778
+route "GET /authenticate" origin=extracted @routers/api/packages/api.go:193
+route "GET /authorize" origin=extracted @routers/web/web.go:609
+route "GET /avatar/{}" origin=extracted @routers/web/web.go:755
+route "GET /avatar/{}/{}" origin=extracted @routers/web/web.go:740
+route "GET /badge.svg" origin=extracted @routers/web/web.go:1579
+route "GET /badges" origin=extracted @routers/api/v1/api.go:1866
+route "GET /blob_excerpt/{}" origin=extracted @routers/web/web.go:1591
+route "GET /blob/{}" origin=extracted @routers/web/web.go:1676
+route "GET /blob/*" origin=extracted @routers/web/web.go:1734
+route "GET /blobs/{}" origin=extracted @routers/api/v1/api.go:1519
+route "GET /branch/*" origin=extracted @routers/web/web.go:1275
+route "GET /by-hash/{}/{}" origin=extracted @routers/api/packages/api.go:305
+route "GET /change_password" origin=extracted @routers/web/web.go:632
+route "GET /change-password" origin=extracted @routers/web/web.go:541
+route "GET /check" origin=extracted @routers/api/v1/api.go:1669
+route "GET /check_credentials" origin=extracted @routers/api/packages/api.go:194
+route "GET /cherry-pick/{})$}" origin=extracted @routers/web/web.go:1720
+route "GET /choose" origin=extracted @routers/web/web.go:1330
+route "GET /code" origin=extracted @routers/web/web.go:563
+route "GET /code/search" origin=extracted @routers/api/v1/api.go:1326
+route "GET /columns" origin=extracted @routers/api/v1/api.go:791
+route "GET /comments/{}/attachments" origin=extracted @routers/web/web.go:1310
+route "GET /commit/{})}.{}" origin=extracted @routers/web/web.go:1737
+route "GET /commit/{})$}" origin=extracted @routers/web/web.go:1716
+route "GET /commit/{})$}/load-branches-and-tags" origin=extracted @routers/web/web.go:1717
+route "GET /commit/{}}" origin=extracted @routers/web/web.go:1592
+route "GET /commit/{}}.{}" origin=extracted @routers/web/web.go:1593
+route "GET /commit/*" origin=extracted @routers/web/web.go:1277
+route "GET /commits" origin=extracted @routers/api/v1/api.go:1469
+route "GET /compare" origin=extracted @routers/web/web.go:1284
+route "GET /compare/*" origin=extracted @routers/api/v1/api.go:1256
+route "GET /config.json" origin=extracted @routers/api/packages/api.go:154
+route "GET /create" origin=extracted @routers/web/web.go:958
+route "GET /cron" origin=extracted @routers/web/web.go:780
+route "GET /dashboard" origin=extracted @routers/web/web.go:968
+route "GET /dashboard/-/heatmap" origin=extracted @routers/web/web.go:970
+route "GET /dashboard/-/heatmap/{}" origin=extracted @routers/web/web.go:971
+route "GET /dashboard/{}" origin=extracted @routers/web/web.go:969
+route "GET /data" origin=extracted @routers/web/web.go:1609
+route "GET /detail" origin=extracted @routers/web/web.go:1301
+route "GET /diagnosis" origin=extracted @routers/web/web.go:790
+route "GET /digest" origin=extracted @routers/api/packages/api.go:202
+route "GET /download" origin=extracted @routers/api/packages/api.go:147
+route "GET /download_urls" origin=extracted @routers/api/packages/api.go:204
+route "GET /dummy" origin=extracted @routers/private/internal.go:80
+route "GET /edit" origin=extracted @routers/web/web.go:1128
+route "GET /edit/*" origin=extracted @routers/web/web.go:1492
+route "GET /editorconfig/{}" origin=extracted @routers/api/v1/api.go:1457
+route "GET /enroll" origin=extracted @routers/web/web.go:658
+route "GET /files" origin=extracted @routers/api/v1/api.go:1470
+route "GET /files/{}" origin=extracted @routers/api/packages/api.go:425
+route "GET /files/{}/{}/{}" origin=extracted @routers/api/packages/api.go:186
+route "GET /finalize/{}/{}" origin=extracted @routers/api/packages/api.go:421
+route "GET /find" origin=extracted @routers/web/web.go:1232
+route "GET /followers" origin=extracted @routers/api/v1/api.go:1096
+route "GET /foo" origin=extracted @modules/web/routemock.go:20
+route "GET /forgot_password" origin=extracted @routers/web/web.go:743
+route "GET /forks" origin=extracted @routers/web/web.go:1736
+route "GET /gems/{}" origin=extracted @routers/api/packages/api.go:456
+route "GET /gitignore/templates" origin=extracted @routers/api/v1/api.go:1033
+route "GET /gitignore/templates/{}" origin=extracted @routers/api/v1/api.go:1034
+route "GET /gpg_key_token" origin=extracted @routers/api/v1/api.go:1192
+route "GET /gpg_keys" origin=extracted @routers/api/v1/api.go:1094
+route "GET /graph" origin=extracted @routers/web/web.go:1715
+route "GET /heatmap" origin=extracted @routers/api/v1/api.go:1074
+route "GET /history" origin=extracted @routers/web/web.go:722
+route "GET /identifiers" origin=extracted @routers/api/packages/api.go:484
+route "GET /index.json" origin=extracted @routers/api/packages/api.go:358
+route "GET /index.yaml" origin=extracted @routers/api/packages/api.go:345
+route "GET /info" origin=extracted @routers/web/web.go:1295
+route "GET /info/{}" origin=extracted @routers/api/packages/api.go:457
+route "GET /issue_config" origin=extracted @routers/api/v1/api.go:1555
+route "GET /issue_config/validate" origin=extracted @routers/api/v1/api.go:1556
+route "GET /issue_templates" origin=extracted @routers/api/v1/api.go:1554
+route "GET /issues" origin=extracted @routers/api/v1/api.go:794
+route "GET /issues/{}" origin=extracted @routers/web/web.go:973
+route "GET /issues/search" origin=extracted @routers/api/v1/api.go:1603
+route "GET /issues/suggestions" origin=extracted @routers/web/web.go:1314
+route "GET /job_queue" origin=extracted @routers/web/web.go:885
+route "GET /jobs" origin=extracted @routers/api/v1/api.go:1008
+route "GET /jwks" origin=extracted @routers/api/actions/actions.go:21
+route "GET /key" origin=extracted @routers/api/packages/api.go:120
+route "GET /keys" origin=extracted @routers/api/v1/api.go:1093
+route "GET /label/templates" origin=extracted @routers/api/v1/api.go:1037
+route "GET /label/templates/{}" origin=extracted @routers/api/v1/api.go:1038
+route "GET /labels" origin=extracted @routers/web/web.go:1311
+route "GET /languages" origin=extracted @routers/api/v1/api.go:1557
+route "GET /lastcommit/*" origin=extracted @routers/web/web.go:1738
+route "GET /latest" origin=extracted @routers/api/packages/api.go:238
+route "GET /latest_specs.4.8.gz" origin=extracted @routers/api/packages/api.go:453
+route "GET /licenses" origin=extracted @routers/api/v1/api.go:1035
+route "GET /licenses/{}" origin=extracted @routers/api/v1/api.go:1036
+route "GET /link_account" origin=extracted @routers/web/web.go:587
+route "GET /list" origin=extracted @routers/web/web.go:1300
+route "GET /list.json" origin=extracted @routers/api/packages/api.go:183
+route "GET /logout" origin=extracted @routers/web/web.go:745
+route "GET /logs" origin=extracted @routers/api/v1/api.go:1384
+route "GET /manager/processes" origin=extracted @routers/private/internal.go:97
+route "GET /media/*" origin=extracted @routers/api/v1/api.go:1327
+route "GET /members" origin=extracted @routers/web/web.go:951
+route "GET /mentions-in-owner" origin=extracted @routers/web/web.go:1110
+route "GET /mentions-in-repo" origin=extracted @routers/web/web.go:1157
+route "GET /merge_box" origin=extracted @routers/web/web.go:1634
+route "GET /merge-queue" origin=extracted @routers/api/v1/api.go:1474
+route "GET /metrics" origin=extracted @routers/web/web.go:292
+route "GET /migrate" origin=extracted @routers/web/web.go:1077
+route "GET /milestone/{}" origin=extracted @routers/web/web.go:1313
+route "GET /milestones" origin=extracted @routers/web/web.go:578
+route "GET /milestones/{}" origin=extracted @routers/web/web.go:977
+route "GET /modules/{}" origin=extracted @routers/web/web.go:1094
+route "GET /new" origin=extracted @routers/api/v1/api.go:1060
+route "GET /new_comment" origin=extracted @routers/web/web.go:1651
+route "GET /new_pin_allowed" origin=extracted @routers/api/v1/api.go:1560
+route "GET /nodeinfo" origin=extracted @routers/api/v1/api.go:1021
+route "GET /notes/{}" origin=extracted @routers/api/v1/api.go:1521
+route "GET /objects/{}" origin=extracted @routers/common/lfs.go:21
+route "GET /objects/{}/{}" origin=extracted @routers/common/lfs.go:20
+route "GET /openapi3.v1.json" origin=extracted @routers/web/web.go:1773
+route "GET /openid-configuration" origin=extracted @routers/web/web.go:536
+route "GET /organization" origin=extracted @routers/web/web.go:713
+route "GET /organizations" origin=extracted @routers/web/web.go:562
+route "GET /orgs" origin=extracted @routers/api/v1/api.go:1113
+route "GET /overview" origin=extracted @routers/web/web.go:1299
+route "GET /owners" origin=extracted @routers/api/packages/api.go:151
+route "GET /p2/{}/{}.json" origin=extracted @routers/api/packages/api.go:185
+route "GET /p2/{}/{}~dev.json" origin=extracted @routers/api/packages/api.go:184
+route "GET /packages" origin=extracted @routers/api/packages/api.go:285
+route "GET /packages.json" origin=extracted @routers/api/packages/api.go:181
+route "GET /packages{}" origin=extracted @routers/api/packages/api.go:286
+route "GET /pages" origin=extracted @routers/api/v1/api.go:1413
+route "GET /passkey-endpoints" origin=extracted @routers/web/web.go:544
+route "GET /passkey/assertion" origin=extracted @routers/web/web.go:598
+route "GET /perftrace" origin=extracted @routers/web/web.go:781
+route "GET /permission" origin=extracted @routers/api/v1/api.go:1313
+route "GET /ping" origin=extracted @routers/api/packages/api.go:191
+route "GET /pinned" origin=extracted @routers/api/v1/api.go:1461
+route "GET /pointers" origin=extracted @routers/web/web.go:1230
+route "GET /post-install" origin=extracted @routers/install/routes.go:32
+route "GET /posters" origin=extracted @routers/web/web.go:1293
+route "GET /prerelease_specs.4.8.gz" origin=extracted @routers/api/packages/api.go:454
+route "GET /preview" origin=extracted @routers/web/web.go:701
+route "GET /projects" origin=extracted @routers/api/v1/api.go:1078
+route "GET /pull-merge-box" origin=extracted @routers/web/web.go:1783
+route "GET /pulls" origin=extracted @routers/web/web.go:577
+route "GET /pulls/{}" origin=extracted @routers/web/web.go:975
+route "GET /pulls/new/*" origin=extracted @routers/web/web.go:1287
+route "GET /query" origin=extracted @routers/api/packages/api.go:362
+route "GET /queue" origin=extracted @routers/web/web.go:784
+route "GET /queue/*" origin=extracted @routers/web/web.go:1628
+route "GET /quick/marshal.4.8/{}" origin=extracted @routers/api/packages/api.go:455
+route "GET /raw/*" origin=extracted @routers/api/v1/api.go:1325
+route "GET /recover_account" origin=extracted @routers/web/web.go:741
+route "GET /refs" origin=extracted @routers/api/v1/api.go:1516
+route "GET /refs/*" origin=extracted @routers/api/v1/api.go:1517
+route "GET /releases/attachments/{}" origin=extracted @routers/web/web.go:1486
+route "GET /releases/download/{}/{}" origin=extracted @routers/web/web.go:1487
+route "GET /repo-action-view/artifacts/{}/preview" origin=extracted @routers/web/web.go:1786
+route "GET /repo-action-view/artifacts/{}/preview/*" origin=extracted @routers/web/web.go:1787
+route "GET /repo-action-view/artifacts/{}/raw/*" origin=extracted @routers/web/web.go:1788
+route "GET /repo-action-view/runs/{}" origin=extracted @routers/web/web.go:1785
+route "GET /repo-action-view/runs/{}/attempts/{}" origin=extracted @routers/web/web.go:1789
+route "GET /repo-action-view/runs/{}/jobs/{}" origin=extracted @routers/web/web.go:1790
+route "GET /repos" origin=extracted @routers/api/v1/api.go:1077
+route "GET /repos/{}/{}/actions/artifacts/{}/zip/raw" origin=extracted @routers/api/v1/api.go:1590
+route "GET /repos/sitemap-{}.xml" origin=extracted @routers/web/web.go:559
+route "GET /repositories" origin=extracted @routers/web/web.go:1112
+route "GET /repository" origin=extracted @routers/api/v1/api.go:1044
+route "GET /repository.key" origin=extracted @routers/api/packages/api.go:302
+route "GET /reviewers" origin=extracted @routers/api/v1/api.go:1318
+route "GET /revisions/{}" origin=extracted @routers/api/v1/api.go:1411
+route "GET /rich_diff" origin=extracted @routers/web/web.go:1712
+route "GET /rss/branch/*" origin=extracted @routers/web/web.go:1723
+route "GET /runs" origin=extracted @routers/api/v1/api.go:1007
+route "GET /scratch" origin=extracted @routers/web/web.go:593
+route "GET /search" origin=extracted @routers/api/packages/api.go:164
+route "GET /search_candidates" origin=extracted @routers/web/web.go:747
+route "GET /search.json" origin=extracted @routers/api/packages/api.go:182
+route "GET /search/code" origin=extracted @routers/api/v1/api.go:1907
+route "GET /self_check" origin=extracted @routers/web/web.go:765
+route "GET /serv/command/{}/{}/{}" origin=extracted @routers/private/internal.go:88
+route "GET /serv/none/{}" origin=extracted @routers/private/internal.go:87
+route "GET /settings" origin=extracted @routers/web/web.go:773
+route "GET /show/{}" origin=extracted @routers/web/web.go:1228
+route "GET /sign_up" origin=extracted @routers/web/web.go:585
+route "GET /signing-key.gpg" origin=extracted @routers/api/v1/api.go:1028
+route "GET /signing-key.pub" origin=extracted @routers/api/v1/api.go:1029
+route "GET /simple/{}" origin=extracted @routers/api/packages/api.go:434
+route "GET /sitemap.xml" origin=extracted @routers/web/web.go:534
+route "GET /slug/{}" origin=extracted @routers/web/web.go:812
+route "GET /specs.4.8.gz" origin=extracted @routers/api/packages/api.go:452
+route "GET /ssh_info" origin=extracted @routers/web/web.go:297
+route "GET /stacktrace" origin=extracted @routers/web/web.go:782
+route "GET /stargazers" origin=extracted @routers/api/v1/api.go:1418
+route "GET /starred" origin=extracted @routers/api/v1/api.go:1102
+route "GET /stars" origin=extracted @routers/web/web.go:1743
+route "GET /stats" origin=extracted @routers/web/web.go:779
+route "GET /status" origin=extracted @routers/web/web.go:1151
+route "GET /stopwatches" origin=extracted @routers/api/v1/api.go:1209
+route "GET /subscribers" origin=extracted @routers/api/v1/api.go:1419
+route "GET /subscriptions" origin=extracted @routers/api/v1/api.go:1104
+route "GET /sumdb/sum.golang.org/supported" origin=extracted @routers/api/packages/api.go:321
+route "GET /swagger" origin=extracted @routers/api/v1/api.go:1015
+route "GET /swagger.v1.json" origin=extracted @routers/web/web.go:1772
+route "GET /symbols/{}/{}[ff]{}}/{}" origin=extracted @routers/api/packages/api.go:376
+route "GET /system_status" origin=extracted @routers/web/web.go:762
+route "GET /tag/*" origin=extracted @routers/web/web.go:1276
+route "GET /tags/{}" origin=extracted @routers/api/v1/api.go:1520
+route "GET /tasks" origin=extracted @routers/api/v1/api.go:1366
+route "GET /teams" origin=extracted @routers/api/v1/api.go:1211
+route "GET /teams/-/search" origin=extracted @routers/web/web.go:990
+route "GET /teams/{}" origin=extracted @routers/web/web.go:983
+route "GET /teams/{}/edit" origin=extracted @routers/web/web.go:997
+route "GET /teams/{}/repositories" origin=extracted @routers/web/web.go:984
+route "GET /teams/new" origin=extracted @routers/web/web.go:995
+route "GET /terraform.json" origin=extracted @routers/web/web.go:545
+route "GET /timeline" origin=extracted @routers/api/v1/api.go:1646
+route "GET /times" origin=extracted @routers/api/v1/api.go:1208
+route "GET /token" origin=extracted @routers/api/actions/actions.go:22
+route "GET /topics/search" origin=extracted @routers/web/web.go:569
+route "GET /tree/*" origin=extracted @routers/web/web.go:1733
+route "GET /trees/{}" origin=extracted @routers/api/v1/api.go:1518
+route "GET /ui" origin=extracted @routers/api/v1/api.go:1041
+route "GET /universe" origin=extracted @routers/api/packages/api.go:163
+route "GET /user" origin=extracted @routers/api/v1/api.go:1111
+route "GET /user/login" origin=extracted @routers/web/web.go:582
+route "GET /users" origin=extracted @routers/web/web.go:560
+route "GET /users/sitemap-{}.xml" origin=extracted @routers/web/web.go:561
+route "GET /version" origin=extracted @routers/api/v1/api.go:1027
+route "GET /versions" origin=extracted @routers/api/packages/api.go:112
+route "GET /versions/{}" origin=extracted @routers/api/packages/api.go:491
+route "GET /watchers" origin=extracted @routers/web/web.go:1744
+route "GET /watching" origin=extracted @routers/web/web.go:1764
+route "GET /webfinger" origin=extracted @routers/web/web.go:539
+route "GET /workflow" origin=extracted @routers/web/web.go:1564
+route "GET /workflow-dispatch-inputs" origin=extracted @routers/web/web.go:1545
+route "GET /workflows" origin=extracted @routers/api/v1/api.go:796
+route "GET /workflows/{}" origin=extracted @routers/api/v1/api.go:797
+route "GET /worktime" origin=extracted @routers/web/web.go:1001
+route "HEAD /" origin=extracted @routers/web/web.go:264
+route "HEAD /*" origin=extracted @routers/api/packages/api.go:353
+route "PATCH /{}" origin=extracted @routers/api/v1/api.go:1004
+route "PATCH /*" origin=extracted @routers/api/v1/api.go:1338
+route "POST /" origin=extracted @routers/api/packages/api.go:432
+route "POST /_fork/*" origin=extracted @routers/web/web.go:1423
+route "POST /_preview/*" origin=extracted @routers/web/web.go:1422
+route "POST /-/fetch-redirect" origin=extracted @routers/init.go:188
+route "POST /-/markup" origin=extracted @routers/web/web.go:549
+route "POST /-/web-banner/dismiss" origin=extracted @routers/web/web.go:550
+route "POST /-/web-theme/apply" origin=extracted @routers/install/routes.go:35
+route "POST /{}" origin=extracted @routers/api/v1/api.go:1848
+route "POST /{}/{}" origin=extracted @routers/web/web.go:1402
+route "POST /{}/{}/markup" origin=extracted @routers/web/web.go:1271
+route "POST /{}/access_tokens" origin=extracted @routers/web/web.go:802
+route "POST /{}/access_tokens/delete" origin=extracted @routers/web/web.go:803
+route "POST /{}/access_tokens/regenerate" origin=extracted @routers/web/web.go:804
+route "POST /{}/avatar" origin=extracted @routers/web/web.go:800
+route "POST /{}/avatar/delete" origin=extracted @routers/web/web.go:801
+route "POST /{}/delete" origin=extracted @routers/web/web.go:489
+route "POST /{}/dispatches" origin=extracted @routers/api/v1/api.go:1277
+route "POST /{}/edit" origin=extracted @routers/web/web.go:488
+route "POST /{}/impersonate" origin=extracted @routers/web/web.go:798
+route "POST /{}/orgs/{}/remove" origin=extracted @routers/web/web.go:805
+route "POST /{}/orgs/remove-all" origin=extracted @routers/web/web.go:806
+route "POST /{}/regenerate_secret" origin=extracted @routers/web/web.go:675
+route "POST /{}/rerun" origin=extracted @routers/api/v1/api.go:1382
+route "POST /{}/revoke/{}" origin=extracted @routers/web/web.go:678
+route "POST /{}/unlock" origin=extracted @routers/common/lfs.go:27
+route "POST /{}/update-runner" origin=extracted @routers/web/web.go:506
+route "POST /accept" origin=extracted @routers/api/v1/api.go:1264
+route "POST /access_mode" origin=extracted @routers/web/web.go:1171
+route "POST /account_link" origin=extracted @routers/web/web.go:667
+route "POST /action/{}" origin=extracted @routers/web/web.go:1746
+route "POST /action/watch/options" origin=extracted @routers/web/web.go:1748
+route "POST /actions" origin=extracted @routers/web/web.go:651
+route "POST /actions_unit" origin=extracted @routers/web/web.go:1241
+route "POST /actions/generate_actions_runner_token" origin=extracted @routers/private/internal.go:100
+route "POST /activate" origin=extracted @routers/web/web.go:738
+route "POST /add" origin=extracted @routers/web/web.go:515
+route "POST /api/charts" origin=extracted @routers/api/packages/api.go:347
+route "POST /api/prov" origin=extracted @routers/api/packages/api.go:348
+route "POST /approve" origin=extracted @routers/api/v1/api.go:1379
+route "POST /approve-all-checks" origin=extracted @routers/web/web.go:1546
+route "POST /assertion" origin=extracted @routers/web/web.go:601
+route "POST /assignee" origin=extracted @routers/web/web.go:1374
+route "POST /attachments" origin=extracted @routers/web/web.go:1367
+route "POST /attachments/remove" origin=extracted @routers/web/web.go:1368
+route "POST /authorize" origin=extracted @routers/web/web.go:616
+route "POST /avatar" origin=extracted @routers/web/web.go:634
+route "POST /avatar/delete" origin=extracted @routers/web/web.go:635
+route "POST /badges" origin=extracted @routers/api/v1/api.go:1867
+route "POST /branch/*" origin=extracted @routers/web/web.go:1453
+route "POST /cancel" origin=extracted @routers/api/v1/api.go:1377
+route "POST /cancel_auto_merge" origin=extracted @routers/web/web.go:1641
+route "POST /change_password" origin=extracted @routers/web/web.go:633
+route "POST /chef/regenerate_keypair" origin=extracted @routers/web/web.go:708
+route "POST /cleanup" origin=extracted @routers/web/web.go:837
+route "POST /columns" origin=extracted @routers/api/v1/api.go:804
+route "POST /columns/move" origin=extracted @routers/api/v1/api.go:805
+route "POST /columns/new" origin=extracted @routers/web/web.go:341
+route "POST /comments" origin=extracted @routers/web/web.go:1652
+route "POST /comments/{}/replies" origin=extracted @routers/api/v1/api.go:1497
+route "POST /comments/{}/resolve" origin=extracted @routers/api/v1/api.go:1462
+route "POST /comments/{}/unresolve" origin=extracted @routers/api/v1/api.go:1463
+route "POST /commit/*" origin=extracted @routers/web/web.go:1455
+route "POST /compare/*" origin=extracted @routers/web/web.go:1286
+route "POST /confirm" origin=extracted @routers/web/web.go:613
+route "POST /content" origin=extracted @routers/web/web.go:1339
+route "POST /content-history/soft-delete" origin=extracted @routers/web/web.go:1364
+route "POST /create" origin=extracted @routers/web/web.go:959
+route "POST /deadline" origin=extracted @routers/web/web.go:1340
+route "POST /default" origin=extracted @routers/api/v1/api.go:809
+route "POST /delete" origin=extracted @routers/api/packages/api.go:206
+route "POST /delete/{}" origin=extracted @routers/web/web.go:1229
+route "POST /diffpatch" origin=extracted @routers/api/v1/api.go:1523
+route "POST /dingtalk/{}" origin=extracted @routers/web/web.go:475
+route "POST /dingtalk/new" origin=extracted @routers/web/web.go:461
+route "POST /disable" origin=extracted @routers/web/web.go:657
+route "POST /discord/{}" origin=extracted @routers/web/web.go:474
+route "POST /discord/new" origin=extracted @routers/web/web.go:460
+route "POST /dismiss_review" origin=extracted @routers/web/web.go:1409
+route "POST /dismissals" origin=extracted @routers/api/v1/api.go:1490
+route "POST /edit" origin=extracted @routers/web/web.go:1033
+route "POST /edit/*" origin=extracted @routers/web/web.go:1493
+route "POST /email" origin=extracted @routers/web/web.go:638
+route "POST /email/delete" origin=extracted @routers/web/web.go:639
+route "POST /empty" origin=extracted @routers/web/web.go:866
+route "POST /enable" origin=extracted @routers/web/web.go:1543
+route "POST /enroll" origin=extracted @routers/web/web.go:659
+route "POST /feishu/{}" origin=extracted @routers/web/web.go:479
+route "POST /feishu/new" origin=extracted @routers/web/web.go:465
+route "POST /force-cancel" origin=extracted @routers/api/v1/api.go:1378
+route "POST /forgot_password" origin=extracted @routers/web/web.go:744
+route "POST /generate" origin=extracted @routers/api/v1/api.go:1261
+route "POST /generate-notes" origin=extracted @routers/web/web.go:1494
+route "POST /generate-token" origin=extracted @routers/web/web.go:1221
+route "POST /gitea/{}" origin=extracted @routers/web/web.go:471
+route "POST /gitea/new" origin=extracted @routers/web/web.go:457
+route "POST /gogs/{}" origin=extracted @routers/web/web.go:472
+route "POST /gogs/new" origin=extracted @routers/web/web.go:458
+route "POST /gpg_key_verify" origin=extracted @routers/api/v1/api.go:1193
+route "POST /grant" origin=extracted @routers/web/web.go:610
+route "POST /hidden_comments" origin=extracted @routers/web/web.go:645
+route "POST /hook/post-receive/{}/{}" origin=extracted @routers/private/internal.go:85
+route "POST /hook/pre-receive/{}/{}" origin=extracted @routers/private/internal.go:84
+route "POST /hook/proc-receive/{}/{}" origin=extracted @routers/private/internal.go:86
+route "POST /initialize" origin=extracted @routers/web/web.go:705
+route "POST /issues/{}" origin=extracted @routers/api/v1/api.go:810
+route "POST /issues/{}/move" origin=extracted @routers/api/v1/api.go:813
+route "POST /keys/delete" origin=extracted @routers/web/web.go:690
+route "POST /labels" origin=extracted @routers/web/web.go:1370
+route "POST /language" origin=extracted @routers/web/web.go:644
+route "POST /link_account_signin" origin=extracted @routers/web/web.go:588
+route "POST /link_account_signup" origin=extracted @routers/web/web.go:589
+route "POST /link/{}" origin=extracted @routers/api/v1/api.go:1741
+route "POST /lock" origin=extracted @routers/web/web.go:1096
+route "POST /login" origin=extracted @routers/api/packages/api.go:468
+route "POST /mail/send" origin=extracted @routers/private/internal.go:98
+route "POST /manager/flush-queues" origin=extracted @routers/private/internal.go:92
+route "POST /manager/pause-logging" origin=extracted @routers/private/internal.go:93
+route "POST /manager/release-and-reopen-logging" origin=extracted @routers/private/internal.go:95
+route "POST /manager/reload-templates" origin=extracted @routers/private/internal.go:91
+route "POST /manager/restart" origin=extracted @routers/private/internal.go:90
+route "POST /manager/resume-logging" origin=extracted @routers/private/internal.go:94
+route "POST /manager/set-log-sql" origin=extracted @routers/private/internal.go:96
+route "POST /manager/shutdown" origin=extracted @routers/private/internal.go:89
+route "POST /markdown" origin=extracted @routers/api/v1/api.go:1031
+route "POST /markdown/raw" origin=extracted @routers/api/v1/api.go:1032
+route "POST /markup" origin=extracted @routers/api/v1/api.go:1030
+route "POST /matrix/{}" origin=extracted @routers/web/web.go:477
+route "POST /matrix/new" origin=extracted @routers/web/web.go:463
+route "POST /members/action/{}" origin=extracted @routers/web/web.go:978
+route "POST /merge" origin=extracted @routers/web/web.go:1640
+route "POST /merge_queue/jump" origin=extracted @routers/web/web.go:1643
+route "POST /merge_queue/remove" origin=extracted @routers/web/web.go:1642
+route "POST /merge-upstream" origin=extracted @routers/api/v1/api.go:1331
+route "POST /migrate" origin=extracted @routers/api/v1/api.go:1253
+route "POST /milestone" origin=extracted @routers/web/web.go:1371
+route "POST /mirror-sync" origin=extracted @routers/api/v1/api.go:1447
+route "POST /move" origin=extracted @routers/web/web.go:340
+route "POST /move_pin" origin=extracted @routers/web/web.go:1378
+route "POST /msteams/{}" origin=extracted @routers/web/web.go:478
+route "POST /msteams/new" origin=extracted @routers/web/web.go:464
+route "POST /new" origin=extracted @routers/api/v1/api.go:1412
+route "POST /oauth2" origin=extracted @routers/web/web.go:871
+route "POST /objects/batch" origin=extracted @routers/common/lfs.go:18
+route "POST /org/{}/repos" origin=extracted @routers/api/v1/api.go:1236
+route "POST /orgs" origin=extracted @routers/api/v1/api.go:1754
+route "POST /packagist/{}" origin=extracted @routers/web/web.go:481
+route "POST /packagist/new" origin=extracted @routers/web/web.go:467
+route "POST /passkey/login" origin=extracted @routers/web/web.go:599
+route "POST /pin" origin=extracted @routers/web/web.go:1343
+route "POST /pointers/associate" origin=extracted @routers/web/web.go:1231
+route "POST /priority" origin=extracted @routers/api/v1/api.go:1348
+route "POST /projects" origin=extracted @routers/web/web.go:1372
+route "POST /projects/column" origin=extracted @routers/web/web.go:1373
+route "POST /pull/{}/target_branch" origin=extracted @routers/web/web.go:1412
+route "POST /purge" origin=extracted @routers/web/web.go:1766
+route "POST /purge-page" origin=extracted @routers/web/web.go:1767
+route "POST /push_mirrors-sync" origin=extracted @routers/api/v1/api.go:1448
+route "POST /queue/clear/*" origin=extracted @routers/web/web.go:1629
+route "POST /reactions/{}" origin=extracted @routers/web/web.go:1360
+route "POST /rebuild" origin=extracted @routers/web/web.go:706
+route "POST /recover_account" origin=extracted @routers/web/web.go:742
+route "POST /ref" origin=extracted @routers/web/web.go:1342
+route "POST /regenerate" origin=extracted @routers/web/web.go:685
+route "POST /regenerate_scratch" origin=extracted @routers/web/web.go:656
+route "POST /regenerate_secret" origin=extracted @routers/web/web.go:874
+route "POST /regenerate-token" origin=extracted @routers/web/web.go:1222
+route "POST /register" origin=extracted @routers/web/web.go:663
+route "POST /registration-token" origin=extracted @routers/api/v1/api.go:1001
+route "POST /reject" origin=extracted @routers/api/v1/api.go:1265
+route "POST /releases/{}/reactions/{}" origin=extracted @routers/web/web.go:1488
+route "POST /remove" origin=extracted @routers/web/web.go:517
+route "POST /remove-all-items" origin=extracted @routers/web/web.go:788
+route "POST /rename" origin=extracted @routers/api/v1/api.go:1760
+route "POST /replay/{}" origin=extracted @routers/web/web.go:723
+route "POST /repo-action-view/runs/{}" origin=extracted @routers/web/web.go:1791
+route "POST /repo-action-view/runs/{}/attempts/{}" origin=extracted @routers/web/web.go:1792
+route "POST /repo-action-view/runs/{}/jobs/{}" origin=extracted @routers/web/web.go:1793
+route "POST /repos" origin=extracted @routers/api/v1/api.go:1864
+route "POST /request_register" origin=extracted @routers/web/web.go:662
+route "POST /request_review" origin=extracted @routers/web/web.go:1408
+route "POST /required" origin=extracted @routers/web/web.go:516
+route "POST /rerun" origin=extracted @routers/api/v1/api.go:1375
+route "POST /rerun-failed" origin=extracted @routers/web/web.go:1571
+route "POST /rerun-failed-jobs" origin=extracted @routers/api/v1/api.go:1376
+route "POST /reset_registration_token" origin=extracted @routers/web/web.go:508
+route "POST /resolve_conversation" origin=extracted @routers/web/web.go:1410
+route "POST /restore" origin=extracted @routers/web/web.go:1458
+route "POST /restore_repo" origin=extracted @routers/private/internal.go:99
+route "POST /retry" origin=extracted @routers/web/web.go:1259
+route "POST /run" origin=extracted @routers/web/web.go:1544
+route "POST /runners/bulk" origin=extracted @routers/web/web.go:882
+route "POST /scratch" origin=extracted @routers/web/web.go:594
+route "POST /self_check" origin=extracted @routers/web/web.go:766
+route "POST /set" origin=extracted @routers/web/web.go:787
+route "POST /set_allow_maintainer_edit" origin=extracted @routers/web/web.go:1645
+route "POST /sign_up" origin=extracted @routers/web/web.go:586
+route "POST /slack/{}" origin=extracted @routers/web/web.go:473
+route "POST /slack/new" origin=extracted @routers/web/web.go:459
+route "POST /slug/{}/delete" origin=extracted @routers/web/web.go:814
+route "POST /slug/{}/users/delete" origin=extracted @routers/web/web.go:816
+route "POST /ssh/{}/update/{}" origin=extracted @routers/private/internal.go:82
+route "POST /ssh/authorized_keys" origin=extracted @routers/private/internal.go:81
+route "POST /ssh/log" origin=extracted @routers/private/internal.go:83
+route "POST /stacktrace/cancel/{}" origin=extracted @routers/web/web.go:783
+route "POST /start" origin=extracted @routers/api/v1/api.go:1663
+route "POST /status" origin=extracted @routers/web/web.go:1375
+route "POST /stop" origin=extracted @routers/api/v1/api.go:1664
+route "POST /submit" origin=extracted @routers/web/web.go:1653
+route "POST /tag/*" origin=extracted @routers/web/web.go:1454
+route "POST /tags/delete" origin=extracted @routers/web/web.go:1474
+route "POST /teams/{}/action/{}" origin=extracted @routers/web/web.go:985
+route "POST /teams/{}/action/repo/{}" origin=extracted @routers/web/web.go:986
+route "POST /teams/{}/delete" origin=extracted @routers/web/web.go:999
+route "POST /teams/{}/edit" origin=extracted @routers/web/web.go:998
+route "POST /teams/new" origin=extracted @routers/web/web.go:996
+route "POST /telegram/{}" origin=extracted @routers/web/web.go:476
+route "POST /telegram/new" origin=extracted @routers/web/web.go:462
+route "POST /test" origin=extracted @routers/web/web.go:1212
+route "POST /test_cache" origin=extracted @routers/web/web.go:772
+route "POST /test_mail" origin=extracted @routers/web/web.go:771
+route "POST /tests" origin=extracted @routers/api/v1/api.go:1300
+route "POST /theme" origin=extracted @routers/web/web.go:646
+route "POST /time_estimate" origin=extracted @routers/web/web.go:1359
+route "POST /title" origin=extracted @routers/web/web.go:1338
+route "POST /token_permissions" origin=extracted @routers/web/web.go:1253
+route "POST /tokens" origin=extracted @routers/api/v1/api.go:1398
+route "POST /topics" origin=extracted @routers/web/web.go:1508
+route "POST /undismissals" origin=extracted @routers/api/v1/api.go:1491
+route "POST /unlink" origin=extracted @routers/api/v1/api.go:1742
+route "POST /unlock" origin=extracted @routers/web/web.go:1097
+route "POST /update" origin=extracted @routers/api/v1/api.go:1468
+route "POST /update_preferences" origin=extracted @routers/web/web.go:631
+route "POST /upload" origin=extracted @routers/api/packages/api.go:420
+route "POST /upload_urls" origin=extracted @routers/api/packages/api.go:203
+route "POST /upload-file" origin=extracted @routers/web/web.go:1446
+route "POST /upload-remove" origin=extracted @routers/web/web.go:1447
+route "POST /verify" origin=extracted @routers/common/lfs.go:22
+route "POST /viewed-files" origin=extracted @routers/web/web.go:1344
+route "POST /visibility" origin=extracted @routers/web/web.go:1044
+route "POST /watch" origin=extracted @routers/web/web.go:1341
+route "POST /wechatwork/{}" origin=extracted @routers/web/web.go:480
+route "POST /wechatwork/new" origin=extracted @routers/web/web.go:466
+route "POST /workflows" origin=extracted @routers/api/v1/api.go:814
+route "POST /workflows/{}" origin=extracted @routers/web/web.go:332
+route "POST /workflows/{}/delete" origin=extracted @routers/web/web.go:333
+route "PUT /" origin=extracted @routers/api/packages/api.go:372
+route "PUT /{}" origin=extracted @routers/api/packages/api.go:114
+route "PUT /{}/disable" origin=extracted @routers/api/v1/api.go:1275
+route "PUT /{}/enable" origin=extracted @routers/api/v1/api.go:1276
+route "PUT /{}/upload" origin=extracted @routers/api/actions/artifacts.go:121
+route "PUT /*" origin=extracted @routers/api/packages/api.go:351
+route "PUT /new" origin=extracted @routers/api/packages/api.go:144
+route "PUT /objects/{}/{}" origin=extracted @routers/common/lfs.go:19
+route "PUT /symbolpackage" origin=extracted @routers/api/packages/api.go:373
+route "PUT /unyank" origin=extracted @routers/api/packages/api.go:149
+route "PUT /upload" origin=extracted @routers/api/packages/api.go:314
+table access detail=Access origin=extracted @models/perm/access/access.go:33
+table access_token detail=AccessToken origin=extracted @models/auth/access_token.go:45
+table action detail=Action origin=extracted @models/activities/action.go:154
+table action_artifact detail=ActionArtifact origin=extracted @models/actions/artifact.go:53
+table action_run detail=ActionRun origin=extracted @models/actions/run.go:80
+table action_run_attempt detail=ActionRunAttempt origin=extracted @models/actions/run_attempt.go:47
+table action_run_attempt_job_id_index detail=ActionRunAttemptJobIDIndex origin=extracted @models/actions/run_job.go:158
+table action_run_index detail=ActionRunIndex origin=extracted @models/actions/run.go:81
+table action_run_job detail=ActionRunJob origin=extracted @models/actions/run_job.go:157
+table action_run_job_summary detail=ActionRunJobSummary origin=extracted @models/actions/run_job_summary.go:58
+table action_runner_token detail=ActionRunnerToken origin=extracted @models/actions/runner_token.go:45
+table action_schedule detail=ActionSchedule origin=extracted @models/actions/schedule.go:41
+table action_scoped_workflow_source detail=ActionScopedWorkflowSource origin=extracted @models/actions/scoped_workflow.go:41
+table action_task detail=ActionTask origin=extracted @models/actions/task.go:69
+table action_task_output detail=ActionTaskOutput origin=extracted @models/actions/task_output.go:24
+table action_task_step detail=ActionTaskStep origin=extracted @models/actions/task_step.go:62
+table action_tasks_version detail=ActionTasksVersion origin=extracted @models/actions/tasks_version.go:28
+table action_variable detail=ActionVariable origin=extracted @models/actions/variable.go:48
+table app_state detail=AppState origin=extracted @models/system/appstate.go:24
+table attachment detail=Attachment origin=extracted @models/repo/attachment.go:43
+table auth_token detail=AuthToken origin=extracted @models/auth/auth_token.go:29
+table auto_merge detail=AutoMerge origin=extracted @models/pull/automerge.go:37
+table badge detail=Badge origin=extracted @models/user/badge.go:41
+table blocking detail=Blocking origin=extracted @models/user/block.go:41
+table branch detail=Branch origin=extracted @models/git/branch.go:155
+table collaboration detail=Collaboration origin=extracted @models/repo/collaboration.go:30
+table column detail=Column origin=extracted @models/project/column.go:85
+table comment detail=Comment origin=extracted @models/issues/comment.go:378
+table commit_status detail=CommitStatus origin=extracted @models/git/commit_status.go:63
+table commit_status_index detail=CommitStatusIndex origin=extracted @models/git/commit_status.go:64
+table commit_status_summary detail=CommitStatusSummary origin=extracted @models/git/commit_status_summary.go:26
+table content_history detail=ContentHistory origin=extracted @models/issues/content_history.go:37
+table dbfs_data detail=dbfsData origin=extracted @models/dbfs/dbfs.go:68
+table dbfs_meta detail=dbfsMeta origin=extracted @models/dbfs/dbfs.go:67
+table deploy_key detail=DeployKey origin=extracted @models/deploykey/deploykey.go:58
+table email_address detail=EmailAddress origin=extracted @models/user/email_address.go:93
+table email_hash detail=EmailHash origin=extracted @models/avatars/avatar.go:40
+table event detail=Event origin=extracted @models/audit/audit_event.go:19
+table external_login_user detail=ExternalLoginUser origin=extracted @models/user/external_login_user.go:79
+table follow detail=Follow origin=extracted @models/user/follow.go:25
+table gpg_key detail=GPGKey origin=extracted @models/asymkey/gpg_key.go:42
+table gpg_key_import detail=GPGKeyImport origin=extracted @models/asymkey/gpg_key_import.go:34
+table hook_task detail=HookTask origin=extracted @models/webhook/hooktask.go:125
+table issue detail=Issue origin=extracted @models/issues/issue.go:130
+table issue_assignees detail=IssueAssignees origin=extracted @models/issues/assignees.go:24
+table issue_dependency detail=IssueDependency origin=extracted @models/issues/dependency.go:111
+table issue_index detail=IssueIndex origin=extracted @models/issues/issue.go:131
+table issue_label detail=IssueLabel origin=extracted @models/issues/label.go:107
+table issue_pin detail=IssuePin origin=extracted @models/issues/issue_pin.go:33
+table issue_user detail=IssueUser origin=extracted @models/issues/issue_user.go:24
+table issue_watch detail=IssueWatch origin=extracted @models/issues/issue_watch.go:27
+table label detail=Label origin=extracted @models/issues/label.go:106
+table language_stat detail=LanguageStat origin=extracted @models/repo/language_stats.go:32
+table lfs_lock detail=LFSLock origin=extracted @models/git/lfs_lock.go:31
+table lfs_meta_object detail=LFSMetaObject origin=extracted @models/git/lfs.go:89
+table merge_queue_entry detail=MergeQueueEntry origin=extracted @models/pull/merge_queue.go:51
+table milestone detail=Milestone origin=extracted @models/issues/milestone.go:71
+table mirror detail=Mirror origin=extracted @models/repo/mirror.go:41
+table new_ origin=extracted @modelmigration/base/db.go:380
+table notice detail=Notice origin=extracted @models/system/notice.go:37
+table notification detail=Notification origin=extracted @models/activities/notification.go:115
+table o_auth2_application detail=OAuth2Application origin=extracted @models/auth/oauth2.go:58
+table o_auth2_authorization_code detail=OAuth2AuthorizationCode origin=extracted @models/auth/oauth2.go:59
+table o_auth2_device_authorization detail=OAuth2DeviceAuthorization origin=extracted @models/auth/oauth2_device.go:52
+table o_auth2_grant detail=OAuth2Grant origin=extracted @models/auth/oauth2.go:60
+table org_user detail=OrgUser origin=extracted @models/organization/org_user.go:34
+table package detail=Package origin=extracted @models/packages/package.go:18
+table package_blob detail=PackageBlob origin=extracted @models/packages/package_blob.go:26
+table package_blob_upload detail=PackageBlobUpload origin=extracted @models/packages/package_blob_upload.go:20
+table package_cleanup_rule detail=PackageCleanupRule origin=extracted @models/packages/package_cleanup_rule.go:21
+table package_file detail=PackageFile origin=extracted @models/packages/package_file.go:20
+table package_property detail=PackageProperty origin=extracted @models/packages/package_property.go:16
+table package_version detail=PackageVersion origin=extracted @models/packages/package_version.go:23
+table project detail=Project origin=extracted @models/project/project.go:184
+table project_issue detail=ProjectIssue origin=extracted @models/project/issue.go:28
+table protected_branch detail=ProtectedBranch origin=extracted @models/git/protected_branch.go:145
+table protected_tag detail=ProtectedTag origin=extracted @models/git/protected_tag.go:35
+table public_key detail=PublicKey origin=extracted @models/asymkey/ssh_key.go:54
+table pull_request detail=PullRequest origin=extracted @models/issues/pull.go:171
+table push_mirror detail=PushMirror origin=extracted @models/repo/pushmirror.go:34
+table reaction detail=Reaction origin=extracted @models/issues/reaction.go:108
+table redirect detail=Redirect origin=extracted @models/repo/redirect.go:51
+table release detail=Release origin=extracted @models/repo/release.go:94
+table renamed_branch detail=RenamedBranch origin=extracted @models/git/branch.go:156
+table repo_indexer_status detail=RepoIndexerStatus origin=extracted @models/repo/repo_indexer.go:35
+table repo_license detail=RepoLicense origin=extracted @models/repo/license.go:14
+table repo_topic detail=RepoTopic origin=extracted @models/repo/topic.go:23
+table repo_transfer detail=RepoTransfer origin=extracted @models/repo/transfer.go:82
+table repo_unit detail=RepoUnit origin=extracted @models/repo/repo_unit.go:53
+table repository detail=Repository origin=extracted @models/repo/repo.go:225
+table review detail=Review origin=extracted @models/issues/review.go:155
+table review_state detail=ReviewState origin=extracted @models/pull/review_state.go:51
+table secret detail=Secret origin=extracted @models/secret/secret.go:95
+table session detail=Session origin=extracted @models/auth/session.go:24
+table setting detail=Setting origin=extracted @models/system/setting.go:35
+table source detail=Source origin=extracted @models/auth/source.go:156
+table star detail=Star origin=extracted @models/repo/star.go:25
+table stopwatch detail=Stopwatch origin=extracted @models/issues/stopwatch.go:28
+table task detail=Task origin=extracted @models/admin/task.go:44
+table team detail=Team origin=extracted @models/organization/team.go:134
+table team_invite detail=TeamInvite origin=extracted @models/organization/team.go:138
+table team_repo detail=TeamRepo origin=extracted @models/organization/team.go:136
+table team_unit detail=TeamUnit origin=extracted @models/organization/team.go:137
+table team_user detail=TeamUser origin=extracted @models/organization/team.go:135
+table topic detail=Topic origin=extracted @models/repo/topic.go:22
+table tracked_time detail=TrackedTime origin=extracted @models/issues/tracked_time.go:35
+table two_factor detail=TwoFactor origin=extracted @models/auth/twofactor.go:72
+table upload detail=Upload origin=extracted @models/repo/upload.go:50
+table user detail=User origin=extracted @models/user/user.go:197
+table user_badge detail=UserBadge origin=extracted @models/user/badge.go:42
+table watch detail=Watch origin=extracted @models/repo/watch.go:53
+table web_authn_credential detail=WebAuthnCredential origin=extracted @models/auth/webauthn.go:61
+table webhook detail=Webhook origin=extracted @models/webhook/webhook.go:148
+table workflow detail=Workflow origin=extracted @models/project/workflows.go:191
