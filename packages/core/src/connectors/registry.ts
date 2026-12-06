@@ -51,11 +51,16 @@ export async function buildRegistry(ws: LoadedWorkspace, options: { lang?: strin
       }
 
       // A documentação escrita fica ao lado: <nome>.connector.vvpost.md, ou <nome>.flow.vvpost.md num fluxo-base.
+      // Em .obk, o mesmo nome do .md: x.connector.obk → x.connector.vvpost.md, x.flow.obk → x.flow.vvpost.md.
       const docsFile = file.endsWith(CONNECTOR_SUFFIX)
         ? file.slice(0, -CONNECTOR_SUFFIX.length) + DOCS_SUFFIX
-        : file.endsWith(FLOW_SUFFIX)
-          ? file.slice(0, -'.json'.length) + '.md'
-          : ''
+        : file.endsWith('.connector.obk')
+          ? file.slice(0, -'.connector.obk'.length) + DOCS_SUFFIX
+          : file.endsWith(FLOW_SUFFIX)
+            ? file.slice(0, -'.json'.length) + '.md'
+            : file.endsWith('.flow.obk')
+              ? file.slice(0, -'.obk'.length) + '.vvpost.md'
+              : ''
       // Noutro idioma, a tradução ao lado (x.connector.vvpost.en.md) quando existe.
       const translated = docsFile && options.lang ? translationPath(docsFile, options.lang) : ''
       const translatedText = translated ? await readDocs(join(ws.dir, translated), translated, issues) : undefined

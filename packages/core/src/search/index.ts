@@ -158,7 +158,7 @@ async function catalogIndex(dir: string, ws: LoadedWorkspace, flows: Parameters<
   const files = [...new Set([...ws.connectorFiles.values(), ...(ws.flowSources?.values() ?? []), ...[...(ws.schemas?.values() ?? [])].map((s) => s.file), ...(flows ?? []).map((f) => f.file)])]
     .filter((f) => !f.startsWith('project:') && !f.startsWith('..'))
     // Os ambientes também: as variáveis deles entram na busca (env:NOME).
-    .concat((await readdir(join(dir, 'environments')).catch(() => [] as string[])).filter((f) => f.endsWith('.env.json')).map((f) => `environments/${f}`))
+    .concat((await readdir(join(dir, 'environments')).catch(() => [] as string[])).filter((f) => f.endsWith('.env.json') || f.endsWith('.env.obk')).map((f) => `environments/${f}`))
     .sort()
   const sig = (
     await Promise.all(

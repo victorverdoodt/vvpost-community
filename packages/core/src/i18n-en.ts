@@ -4,6 +4,11 @@ import type { Catalog } from './i18n'
 
 const messages: Catalog = {
   'aspas sem fechar': 'quote not closed',
+  'o arquivo tem um objeto de topo só (achei {n})': 'the file has a single top-level object (found {n})',
+  'esperava "{kind}" no topo, achei "{found}"': 'expected "{kind}" at the top, found "{found}"',
+  '{path} não é um arquivo do projeto em .obk': '{path} is not a project file in .obk',
+  '{path}: o topo precisa ser um objeto': '{path}: the top must be an object',
+  'ignorado: vale o {obk}': 'ignored: {obk} takes precedence',
   'vazio: a primeira linha é "openbackend 1 <nome>"': 'empty: the first line is "openbackend 1 <name>"',
   'a primeira linha é "openbackend 1 <nome>"': 'the first line is "openbackend 1 <name>"',
   'versão {v} não suportada aqui (esta lê a {atual})': 'version {v} not supported here (this one reads {atual})',

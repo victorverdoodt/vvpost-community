@@ -18,7 +18,7 @@ const MAX_BYTES = 512 * 1024
 const KEEP_LINES = 2000
 
 /** Os arquivos que o registro cobre: fluxos e conectores, os que a IA não deve editar à mão. */
-export const MANAGED_FILE = /\.(?:flow|connector)\.vvpost\.json$/i
+export const MANAGED_FILE = /\.(?:flow|connector)\.(?:vvpost\.json|obk)$/i
 
 export const isManagedFile = (path: string): boolean => MANAGED_FILE.test(path)
 

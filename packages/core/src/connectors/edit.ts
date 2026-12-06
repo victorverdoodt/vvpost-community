@@ -6,6 +6,7 @@ import { recordWrite } from '../write-ledger'
 import { literalSecrets } from './literal-secrets'
 import { loadWorkspace } from './workspace'
 import { t } from '../i18n'
+import { isObkFile, parseProjectFile, projectFileText } from '../open-backend/files'
 
 export { literalSecrets }
 
@@ -21,7 +22,7 @@ export async function readConnectorSource(dir: string, id: string): Promise<Conn
   if (shared) throw new Error(t('"{id}" é um conector compartilhado de {shared} e não se edita aqui; crie outro com "extends": "{id3}"', { id, shared, id3: id }))
   // Um fluxo-base se edita como conector: o compilado, com os endpoints dos fluxos de requisição
   // e as citações de schemas compartilhados como estão nos arquivos.
-  const doc = ws.flowSources?.has(id) ? (ws.unresolved?.get(id) ?? ws.connectors.get(id)) : JSON.parse(await readFile(join(dir, file), 'utf8'))
+  const doc = ws.flowSources?.has(id) ? (ws.unresolved?.get(id) ?? ws.connectors.get(id)) : parseProjectFile(file, await readFile(join(dir, file), 'utf8'))
   const result = validateConnector(doc)
   if (!result.ok) throw new Error(t('{file} é inválido; corrija o arquivo antes de editar', { file }))
   return { file, connector: result.value }
@@ -46,7 +47,7 @@ export async function saveConnector(dir: string, connector: Connector, file?: st
   }
   const target = file ?? `${CONNECTORS_DIR}/${result.value.id}${CONNECTOR_SUFFIX}`
   const clean = normalize(target)
-  if (isAbsolute(target) || clean.startsWith('..') || !clean.endsWith(CONNECTOR_SUFFIX)) {
+  if (isAbsolute(target) || clean.startsWith('..') || !(clean.endsWith(CONNECTOR_SUFFIX) || clean.endsWith('.connector.obk'))) {
     throw new Error(t('caminho de conector inválido: {target}', { target }))
   }
   const rel = clean.split(sep).join('/')
@@ -68,7 +69,7 @@ export async function saveConnector(dir: string, connector: Connector, file?: st
   // "$schema" primeiro, como nos outros arquivos do workspace (autocomplete nos editores).
   const { $schema: _, ...rest } = result.value
   await mkdir(dirname(path), { recursive: true })
-  const text = `${JSON.stringify({ $schema: SchemaId.Connector, ...rest }, null, 2)}\n`
+  const text = isObkFile(clean) ? projectFileText(clean, rest) : `${JSON.stringify({ $schema: SchemaId.Connector, ...rest }, null, 2)}\n`
   recordWrite(path, text)
   await writeFile(path, text)
   return { file: rel }
