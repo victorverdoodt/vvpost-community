@@ -237,6 +237,19 @@ function prompt(tarefa, trocas = {}) {
   return ['Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.', '', texto].join('\n')
 }
 
+// O núcleo do VVPost não lê código: as rodadas com o VVPost têm os extratores oficiais desta árvore instalados num
+// userData só da bancada (como `vvpost plugin install --detect` deixaria), no MCP e no `vvpost` do terminal.
+let USER_DATA = null
+export function extratoresDaBancada() {
+  if (USER_DATA) return USER_DATA
+  const dir = join(tmpdir(), 'vvpost-bench-userdata')
+  rmSync(dir, { recursive: true, force: true })
+  const r = spawnSync(process.execPath, [join(RAIZ, 'scripts/build-official-extractors.mjs'), join(dir, 'plugins')], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`não montou os extratores oficiais: ${r.stderr}`)
+  USER_DATA = dir
+  return dir
+}
+
 export function mcpConfig(variante, repo, stats, enxuto = false, nucleo = false) {
   if (variante !== 'vvpost') return { mcpServers: {} }
   return {
@@ -245,7 +258,7 @@ export function mcpConfig(variante, repo, stats, enxuto = false, nucleo = false)
         command: process.execPath,
         args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats, ...(enxuto ? ['--enxuto'] : []), ...(nucleo ? ['--nucleo'] : [])],
         // As rodadas do benchmark não entram no Histórico do app da máquina.
-        env: { VVPOST_MCP_HISTORY: '0' }
+        env: { VVPOST_MCP_HISTORY: '0', ...(USER_DATA && { VVPOST_USER_DATA: USER_DATA }) }
       }
     }
   }
@@ -389,6 +402,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   // O cofre do VVPost de cada rodada fica com a rodada, longe do cofre de quem roda o benchmark.
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   if (layoutDe(variante) === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
+  if (USER_DATA && layoutDe(variante) === 'vvpost') env.VVPOST_USER_DATA = USER_DATA
   // O cofre corporativo: o `vault` no PATH e o endereço e o token no ambiente, como na máquina de quem desenvolve.
   if (cofreCorp) {
     env.PATH = binVault(join(base, 'bin-vault')) + delimiter + env.PATH
@@ -464,6 +478,7 @@ async function main() {
   }
   const saida = op.saida ?? join(AQUI, 'resultados', new Date().toISOString().slice(0, 10))
   mkdirSync(saida, { recursive: true })
+  if (op.variantes.some((v) => layoutDe(v) === 'vvpost')) console.log(`extratores oficiais em ${extratoresDaBancada()}`)
   // Ordem intercalada (rodada, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
   for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente, receitas: op.receitas, enxuto: op.enxuto, semBusca: op.semBusca, nucleo: op.nucleo, stack: op.stack, regra: op.regra })
