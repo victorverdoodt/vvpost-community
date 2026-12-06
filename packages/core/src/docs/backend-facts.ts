@@ -151,7 +151,8 @@ export async function factsInFiles(files: readonly { path: string; text: string 
     }
     for (const f of Array.isArray(found) ? found : []) if (f && typeof f.name === 'string' && f.name && s.kinds.includes(f.kind) && paths.has(f.file)) out.push({ ...f, line: Number.isInteger(f.line) && f.line > 0 ? f.line : 1 })
   }
-  return out
+  // route-mount é interno (a leitura do repositório soma os prefixos com ele): o diff de arquivos soltos não o compara.
+  return out.filter((f) => f.kind !== 'route-mount')
 }
 
 /** Os tipos que só saem quando pedidos (FactSource.onDemand), inclusive nos extratores de plugin: vão em config.kinds. */

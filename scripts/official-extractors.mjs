@@ -4,7 +4,7 @@
  * é cada arquivo). A detecção (os arquivos-marca) é a mesma de OFFICIAL_EXTRACTORS, em
  * packages/core/src/docs/facts/plugin-extractors.ts (test/official-extractors.test.ts confere).
  */
-const CODE_KINDS = ['route', 'call', 'path', 'table', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'error', 'integration', 'schedule', 'route-access', 'message-schema']
+const CODE_KINDS = ['route', 'route-mount', 'call', 'path', 'table', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'error', 'integration', 'schedule', 'route-access', 'message-schema']
 const WHAT = 'rotas e chamadas HTTP, tabelas e migrations, configuração, filas e mensagens, jobs e agendamento, permissões e acesso por rota, integrações e códigos de erro'
 
 const code = (ecosystem, name, title, frameworks, files, detect) => ({

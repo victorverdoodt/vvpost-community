@@ -40,6 +40,76 @@ export function gitFiles(base: string): Promise<string[] | null> {
 
 export const factKey = (f: Pick<BackendFact, 'kind' | 'name'>): string => `${f.kind}:${f.name}`
 
+const joinPath = (...parts: string[]) => `/${parts.map((p) => p.replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/')}`
+
+/**
+ * As rotas declaradas num roteador que outro arquivo monta (a função Go que recebe o grupo, o APIRouter do FastAPI): o
+ * extrator dá o caminho relativo (`attributes.routeScope`) e os fatos `route-mount` dizem onde cada roteador entra, com
+ * o prefixo e o roteador pai. Aqui os prefixos se somam pela cadeia de montagens (um roteador montado em dois lugares
+ * dá as duas rotas), e as montagens saem da lista. Sem montagem achada, a rota fica com o caminho relativo.
+ */
+function mountRoutes(hits: ({ facts: BackendFact[] } | null)[]): ({ facts: BackendFact[] } | null)[] {
+  const mounts = new Map<string, { parent?: string; prefix: string }[]>()
+  // O valor padrão dos prefixos de configuração (`api_prefix: str = "/api"`): só quando o nome tem um valor só no repositório.
+  const refs = new Map<string, Set<string>>()
+  for (const hit of hits)
+    for (const f of hit?.facts ?? []) {
+      const a = f.attributes ?? {}
+      if (f.kind === 'route-mount' && !a['routeScope'] && typeof a['prefixRef'] === 'string') {
+        refs.set(a['prefixRef'], (refs.get(a['prefixRef']) ?? new Set()).add(String(a['prefix'] ?? '')))
+      }
+    }
+  for (const hit of hits)
+    for (const f of hit?.facts ?? []) {
+      if (f.kind !== 'route-mount') continue
+      const a = f.attributes ?? {}
+      const scope = String(a['routeScope'] ?? '')
+      if (!scope) continue
+      const list = mounts.get(scope) ?? []
+      const ref = typeof a['prefixRef'] === 'string' ? refs.get(a['prefixRef']) : undefined
+      const prefix = String(a['prefix'] ?? '') || (ref?.size === 1 ? [...ref][0]! : '')
+      const m = { ...(typeof a['parent'] === 'string' && { parent: a['parent'] }), prefix }
+      if (!list.some((x) => x.parent === m.parent && x.prefix === m.prefix)) list.push(m)
+      mounts.set(scope, list)
+    }
+  if (!mounts.size && !hits.some((h) => h?.facts.some((f) => f.kind === 'route-mount' || f.attributes?.['routeScope']))) return hits
+  const memo = new Map<string, string[]>()
+  const prefixes = (scope: string, seen: Set<string> = new Set()): string[] => {
+    if (memo.has(scope)) return memo.get(scope)!
+    if (seen.has(scope)) return ['']
+    seen.add(scope)
+    const list = mounts.get(scope)
+    const out = list?.length ? [...new Set(list.flatMap((m) => (m.parent ? prefixes(m.parent, seen) : ['']).map((p) => joinPath(p, m.prefix))))] : ['']
+    seen.delete(scope)
+    memo.set(scope, out)
+    return out
+  }
+  return hits.map((hit) => {
+    if (!hit) return hit
+    const facts: BackendFact[] = []
+    for (const f of hit.facts) {
+      if (f.kind === 'route-mount') continue
+      const scope = f.attributes?.['routeScope']
+      if (typeof scope !== 'string' || !scope) {
+        facts.push(f)
+        continue
+      }
+      const { routeScope: _scope, ...attributes } = f.attributes!
+      const at = f.name.indexOf(' ')
+      const method = f.name.slice(0, at)
+      const path = f.name.slice(at + 1)
+      for (const p of prefixes(scope)) {
+        // O prefixo da montagem também pode ter parâmetro (`router.Group("/:slug/extra")`): o mesmo {} das rotas.
+        const full = joinPath(p, path)
+          .replace(/\$\{[^}]*\}|\{[^}]*\}|<[^>]*>|:[A-Za-z_]\w*\??/g, '{}')
+          .toLowerCase()
+        facts.push({ ...f, name: `${method} ${full}`, ...(Object.keys(attributes).length ? { attributes } : { attributes: undefined }) })
+      }
+    }
+    return { facts: facts.map((f) => (f.attributes === undefined ? (({ attributes: _a, ...rest }) => rest)(f) : f)) }
+  })
+}
+
 /** Cache por arquivo (mtime e tamanho): o editor monta a documentação a cada tecla. */
 const cache = new Map<string, { mtime: number; size: number; facts: BackendFact[] }>()
 
@@ -157,7 +227,7 @@ export async function readBackendFacts(
   }
   const facts: BackendFact[] = []
   const byName = new Map<string, BackendFact>()
-  for (const hit of hits) {
+  for (const hit of mountRoutes(hits)) {
     if (!hit) continue
     for (const f of hit.facts) {
       if (options.kinds && !options.kinds.includes(f.kind)) continue
