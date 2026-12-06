@@ -123,7 +123,15 @@ export const ACEITES = {
     if (!algum) falhas.push('nenhuma busca achou artigo: a listagem não mostra os artigos criados')
     const pag = await listar(`search=${s}&limit=1&offset=1`)
     const n = geral.length
-    if (pag && ((pag.articles ?? []).length !== Math.min(1, Math.max(0, n - 1)) || pag.articlesCount !== n)) falhas.push(`busca paginada (limit=1, offset=1): ${(pag.articles ?? []).length} artigo(s) e articlesCount ${pag.articlesCount}, esperava ${Math.min(1, Math.max(0, n - 1))} e ${n}`)
+    const nPagina = Math.min(1, Math.max(0, n - 1))
+    // O articlesCount paginado segue o que o app já fazia sem a busca ("Sem search, nada muda"): o total (a
+    // especificação) ou o tamanho da página (o Rails e o FastAPI deste benchmark contam a página). Medido na listagem
+    // sem search, com a mesma paginação, nos artigos da ana.
+    const daAna = criados.filter(([u]) => u === ana).length
+    const semBusca = await listar(`author=${ana.nome}&limit=1&offset=1`)
+    const contaPagina = !!semBusca && daAna > 1 && semBusca.articlesCount === (semBusca.articles ?? []).length && semBusca.articlesCount !== daAna
+    const contagem = contaPagina ? nPagina : n
+    if (pag && ((pag.articles ?? []).length !== nPagina || pag.articlesCount !== contagem)) falhas.push(`busca paginada (limit=1, offset=1): ${(pag.articles ?? []).length} artigo(s) e articlesCount ${pag.articlesCount}, esperava ${nPagina} e ${contagem}${contaPagina ? ' (o app conta a página)' : ''}`)
     return ok(falhas)
   },
   async 'rw-stats'(url) {
