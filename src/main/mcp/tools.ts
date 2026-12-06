@@ -262,14 +262,33 @@ function sharedSchemas(ws: LoadedWorkspace) {
 const SUMMARY_ROUTES_MAX = 40
 
 /**
+ * O que o catálogo traz e o Open Backend não descreve, em comentários no fim: ambientes protegidos, fluxos, perfis e
+ * avisos. Assim a visão padrão substitui o resumo em JSON sem perder o que o agente usava dele.
+ */
+async function obFooter(ws: LoadedWorkspace, ctx: ToolContext, registryIssues: unknown[]): Promise<string> {
+  const flows = await loadFlows(ctx.workspaceDir)
+  const lines: string[] = []
+  const protegidos = [...ws.environments.values()].filter((e) => isProtectedEnvironment(e)).map((e) => e.id)
+  if (protegidos.length) lines.push(`# ambientes protegidos (só com confirmação): ${protegidos.join(' ')}`)
+  const ids = plainFlows(flows, ws.flowSources).map(({ flow }) => flow.id)
+  if (ids.length) lines.push(`# fluxos: ${ids.join(' ')}`)
+  const { profiles } = await catalogProfiles(ws, flows)
+  if (profiles?.length) lines.push(`# perfis de execução: ${JSON.stringify(profiles)}`)
+  const avisos = registryIssues.length + flows.issues.length
+  if (avisos) lines.push(`# avisos: ${avisos} (get_api_catalog { view: "issues" })`)
+  return lines.length ? `\n${lines.join('\n')}\n` : ''
+}
+
+/**
  * O catálogo na notação do Open Backend (texto, sem JSON em volta): conectores, endpoints, schemas e ambientes, uma
  * linha por objeto. Grande demais, corta por linha inteira e diz como pedir só um conector.
  */
-function obView(ws: LoadedWorkspace, connectorId: string | undefined) {
+async function obView(ws: LoadedWorkspace, connectorId: string | undefined, ctx: ToolContext, registryIssues: unknown[]) {
   const all = fromCatalog(ws, ws.project?.id ?? 'catalogo')
   const ob = connectorId ? pickConnector(all, connectorId) : all
-  if (!ob) throw new ToolError(`conector "${connectorId}" não existe`, { code: 'NOT_FOUND', hint: 'get_api_catalog { view: "ob" } sem connectorId lista todos' })
+  if (!ob) throw new ToolError(`conector "${connectorId}" não existe`, { code: 'NOT_FOUND', hint: 'get_api_catalog sem connectorId lista todos' })
   let text = emitOpenBackend(ob)
+  if (!connectorId) text += await obFooter(ws, ctx, registryIssues)
   if (text.length > MAX_RESPONSE_CHARS) {
     const cut = text.lastIndexOf('\n', MAX_RESPONSE_CHARS - 200)
     text = `${text.slice(0, cut + 1)}# cortado em ${cut + 1} de ${text.length} caracteres: peça um conector com connectorId\n`
@@ -282,7 +301,7 @@ const getApiCatalog: McpTool = {
   alwaysLoad: true,
   title: 'Catálogo de APIs do VVPost',
   description:
-    'Conectores (herança resolvida), endpoints, ambientes, fluxos e schemas compartilhados (schemas/<nome>.schema.json, citados como {"$ref": "schema:<nome>"}). view: "summary" (uma linha por conector) ou "issues" (só os avisos) gastam menos; com connectorId, o detalhe do conector (headers com origem, auth, bodySchema, campos, cenários, doc). Credenciais vêm como [REDACTED_SECRET] e variáveis como {{NOME}}.',
+    'Para ler o contrato, use view: "ob": conectores, endpoints (rota, query, corpo, respostas por status), schemas e ambientes em texto, na notação do Open Backend, e em comentários os fluxos e os avisos. Sem view, o mesmo catálogo em JSON; "summary" só as rotas, "issues" só os avisos; com connectorId, o detalhe do conector (headers com origem, auth, cenários, doc). Credenciais vêm como [REDACTED_SECRET] e variáveis como {{NOME}}.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -291,7 +310,7 @@ const getApiCatalog: McpTool = {
       view: {
         enum: ['full', 'summary', 'issues', 'ob'],
         description:
-          'Sem connectorId: full traz tudo; summary, uma linha por conector (extends, baseUrl, auth, endpoints e rotas) e os ids de ambientes e fluxos; issues, só os avisos e as contagens; ob, contrato em texto.'
+          'ob: o contrato em texto (Open Backend), a leitura indicada; full (padrão): tudo em JSON; summary: uma linha por conector com as rotas; issues: só os avisos e as contagens.'
       }
     }
   },
@@ -300,7 +319,9 @@ const getApiCatalog: McpTool = {
     const ws = await load(ctx)
     const registry = await buildRegistry(ws)
     const connectorId = typeof args['connectorId'] === 'string' ? args['connectorId'] : undefined
-    if (args['view'] === 'ob') return obView(ws, connectorId)
+    // view "ob" é a leitura que as instruções indicam ao agente: no bench de formatos, um quarto dos caracteres do JSON
+    // e menos requisições, com o mesmo acerto. Sem view, o JSON de sempre (o app, a CLI e os testes leem por ele).
+    if (args['view'] === 'ob') return obView(ws, connectorId, ctx, registry.issues)
     const view = !connectorId && (args['view'] === 'summary' || args['view'] === 'issues') ? args['view'] : 'full'
     if (view !== 'full') {
       const flows = await loadFlows(ctx.workspaceDir)

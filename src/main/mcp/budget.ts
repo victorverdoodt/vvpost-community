@@ -10,7 +10,7 @@ export const MAX_RESPONSE_CHARS = 40_000
 /** Teto de um texto longo devolvido inteiro (página, documento-fonte); o resto vem com offset. */
 export const MAX_TEXT_CHARS = 30_000
 
-const HINT = 'resposta grande demais: peça menos (id ou endpoint em get_source, termos mais específicos, view: "summary") ou continue com offset onde a ferramenta aceita'
+const HINT = 'resposta grande demais: peça menos (id ou endpoint em get_source, termos mais específicos, connectorId no get_api_catalog, view: "summary") ou continue com offset onde a ferramenta aceita'
 
 /** Um trecho de texto a partir de offset, com o que falta para continuar. */
 export function sliceText(text: string, offset = 0, max = MAX_TEXT_CHARS): { text: string; truncated?: { total: number; from: number; to: number; next?: { offset: number } } } {

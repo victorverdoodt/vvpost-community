@@ -53,7 +53,7 @@ interface BuiltSkill {
 }
 
 const TOOLS_FIRST =
-  'Use as ferramentas do servidor MCP do VVPost que publicou esta skill. Leia junto (get_api_catalog { view: "summary" }, get_source { ids }) ' +
+  'Use as ferramentas do servidor MCP do VVPost que publicou esta skill. Leia junto (get_api_catalog { view: "ob" }, get_source { ids }) ' +
   'e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido. ' +
   'Fluxos, conectores, ambientes e schemas mudam só por essas ferramentas, nunca editando o JSON no disco (veja a skill editar-fluxos-e-conectores).'
 
@@ -216,7 +216,7 @@ Não crie arquivos .md soltos: a documentação mora no documento do projeto (ve
 Nunca use curl, fetch ou um script para chamar uma API que está no VVPost: a credencial só existe no cofre, e
 o VVPost a aplica sem que ela passe pela conversa.
 
-1. Ache o endpoint: \`get_api_catalog { view: "summary" }\` (ids de conectores, endpoints e ambientes).
+1. Ache o endpoint: \`get_api_catalog { view: "ob" }\` (o contrato no Open Backend: ids de conectores e endpoints, rotas, campos e ambientes).
 2. Antes do primeiro disparo, ou quando um disparo falhar sem motivo claro, \`check_readiness\` diz o que impede de rodar
    (variável sem valor, ambiente sem URL, auth incompleta), por ambiente e de uma vez. Para um teste, passe
    \`{ connectorId, endpointId }\` ou \`{ flowId }\`: só o que ele usa conta, como quando a pessoa roda no app.

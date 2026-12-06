@@ -184,6 +184,8 @@ describe('os mesmos ganhos pelo MCP', () => {
     expect(r.text.startsWith('openbackend 0 ')).toBe(true)
     expect(r.text).toContain('  GET /pedidos listarPedidos')
     expect(r.text).not.toContain('REQUIRED_SECRET')
+    // O que o OB não descreve vem em comentários no fim, para a visão substituir o resumo em JSON.
+    expect(r.text).toContain('# ambientes protegidos (só com confirmação): producao')
     const um = await mcp(dir, 'get_api_catalog', { view: 'ob', connectorId: 'loja' })
     expect(um.text).toContain('connector loja')
     const nada = await mcp(dir, 'get_api_catalog', { view: 'ob', connectorId: 'nao-existe' })
