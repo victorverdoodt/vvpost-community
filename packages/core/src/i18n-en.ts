@@ -4,6 +4,12 @@ import type { Catalog } from './i18n'
 
 const messages: Catalog = {
   'aspas sem fechar': 'quote not closed',
+  'vazio: a primeira linha é "openbackend 1 <nome>"': 'empty: the first line is "openbackend 1 <name>"',
+  'a primeira linha é "openbackend 1 <nome>"': 'the first line is "openbackend 1 <name>"',
+  'versão {v} não suportada aqui (esta lê a {atual})': 'version {v} not supported here (this one reads {atual})',
+  'esperava campo=valor: {token}': 'expected field=value: {token}',
+  'indentação fora do lugar': 'indentation out of place',
+  '{campo} já tem valor na linha de cima': '{campo} already has a value on the line above',
   '{file} é o formato de antes e não é mais lido': '{file} is the old format and is no longer read',
   'Importe para o contrato.obk com vvpost backend migrate.': 'Import it into contrato.obk with vvpost backend migrate.',
   'JSON sem fechar': 'JSON not closed',
@@ -18,7 +24,6 @@ const messages: Catalog = {
   'esperava um endpoint (MÉTODO /caminho id): {body}': 'expected an endpoint (METHOD /path id): {body}',
   'endpoint precisa de caminho e id': 'an endpoint needs a path and an id',
   'esperava params, query, headers, body ou um status: {head}': 'expected params, query, headers, body or a status: {head}',
-  'indentação fora do lugar': 'indentation out of place',
   'vazio: a primeira linha é "openbackend <versão> <nome>"': 'empty: the first line is "openbackend <version> <name>"',
   'sobrou texto depois do tipo': 'text left after the type',
   'esperava um tipo': 'expected a type',

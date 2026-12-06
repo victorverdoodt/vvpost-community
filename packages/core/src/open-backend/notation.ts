@@ -29,9 +29,9 @@ const STATUS = /^([1-5]\d\d|[1-5]XX|default)$/
 // Escrita
 
 /** Texto sem espaço, aspas, = ou -> que não pareça número, booleano ou JSON: sem aspas. */
-const bare = (v: string) => /^[^\s"=[\]{}@#][^\s"=]*$/.test(v) && !v.includes('->') && !/^(true|false|null|-?\d[\d.eE+-]*)$/.test(v)
-const word = (v: string) => (bare(v) ? v : JSON.stringify(v))
-const value = (v: unknown) => (typeof v === 'string' ? word(v) : JSON.stringify(v))
+export const bare = (v: string) => /^[^\s"=[\]{}@#][^\s"=]*$/.test(v) && !v.includes('->') && !/^(true|false|null|-?\d[\d.eE+-]*)$/.test(v)
+export const word = (v: string) => (bare(v) ? v : JSON.stringify(v))
+export const value = (v: unknown) => (typeof v === 'string' ? word(v) : JSON.stringify(v))
 const attrs = (a: ObAttrs) =>
   Object.entries(a)
     .map(([k, v]) => ` ${k}=${value(v)}`)
@@ -86,7 +86,7 @@ export class ObSyntaxError extends Error {
 }
 
 /** Os pedaços de uma linha: palavra, "texto", [json] ou {json}, com k=valor e rel->alvo inteiros. */
-function tokens(text: string, line: number): string[] {
+export function tokens(text: string, line: number): string[] {
   const out: string[] = []
   let i = 0
   const scanValue = (): void => {
@@ -131,7 +131,7 @@ function tokens(text: string, line: number): string[] {
   return out
 }
 
-function readValue(raw: string, line: number): unknown {
+export function readValue(raw: string, line: number): unknown {
   if (/^["[{]/.test(raw) || /^(true|false|null|-?\d[\d.eE+-]*)$/.test(raw)) {
     try {
       return JSON.parse(raw)
@@ -141,7 +141,7 @@ function readValue(raw: string, line: number): unknown {
   }
   return raw
 }
-const readWord = (raw: string, line: number): string => {
+export const readWord = (raw: string, line: number): string => {
   const v = readValue(raw, line)
   return typeof v === 'string' ? v : raw
 }
