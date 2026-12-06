@@ -126,6 +126,21 @@ export async function corrigir(tarefa, variante, repo, { esperado, resposta = ''
           aceite = await ACEITES[tarefa](app.url)
         } catch (e) {
           aceite = { ok: false, falhas: [`o aceite oculto falhou: ${e.message.slice(0, 500)}`] }
+          // "fetch failed" é a conexão que caiu, não uma resposta errada do app. No piloto v2, o app parou de responder
+          // no meio do aceite, sem erro no log, e a mesma rodada corrigida de novo passou. Sobe o app outra vez, com banco
+          // novo, e repete só o aceite, uma vez. O agente não roda de novo.
+          if (e.message === 'fetch failed') {
+            const causa = e.cause?.code ?? e.cause?.message ?? '?'
+            await app.fechar()
+            app = await subir(stack, repo, await contexto(stack, base, cache), { log: join(pasta, 'app-agente-2.log') })
+            if (!app.pronto) aceite.falhas = [`o aceite oculto falhou: fetch failed (${causa}) e o app não subiu de novo`]
+            else
+              try {
+                aceite = { ...(await ACEITES[tarefa](app.url)), refeito: `fetch failed (${causa})` }
+              } catch (e2) {
+                aceite.falhas = [`o aceite oculto falhou duas vezes: ${e.message} (${causa}); ${e2.message.slice(0, 400)} (${e2.cause?.code ?? '?'})`]
+              }
+          }
         }
         criterios.aceite = aceite
       } finally {
