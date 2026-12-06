@@ -266,32 +266,28 @@ fora do lint. Uma API sem nenhum esquema de autenticação nem exigência é pú
 
 ### Contrato do backend
 
-Os extratores só veem o que o código diz. O contrato do backend, `vvpost.backend.json` na pasta do projeto (ou dividido
-em `backend/*.backend.json`), guarda o que o código não diz: a agenda criada no console da AWS, a integração por um SDK
-que nenhum padrão conhece, a fila de outro time, o resumo e o dono. Esquema:
-`https://vvpost.dev/schemas/v1/backend.json`.
+Os extratores só veem o que o código diz. O contrato do backend, `contrato.obk` na pasta do projeto (ou dividido em
+`backend/*.obk`), guarda o que o código não diz: a agenda criada no console da AWS, a integração por um SDK que nenhum
+padrão conhece, a fila de outro time, o resumo e o dono. Ele é escrito no Open Backend, uma linha por objeto:
+`tipo nome "resumo" chave=valor rel->tipo:nome @arquivo:linha`, com `description` numa linha abaixo quando precisa.
 
-```json
-{
-  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
-  "kinds": {
-    "outbox": {
-      "title": "Outbox",
-      "attributes": { "type": "object", "required": ["table", "channel"], "properties": { "table": { "type": "string" }, "channel": { "type": "string" } } }
-    }
-  },
-  "objects": {
-    "integration": { "ViaCep": { "summary": "Endereço pelo CEP", "links": [{ "rel": "connector", "to": "connector:viacep" }] } },
-    "schedule": { "relatorio-noturno": { "attributes": { "expression": "cron(0 3 * * ? *)", "timezone": "America/Sao_Paulo", "target": "job:RelatorioDiario" } } },
-    "outbox": { "pedidos-outbox": { "attributes": { "table": "OutboxMessages", "channel": "pedidos" }, "links": [{ "rel": "table", "to": "table:OutboxMessages" }] } }
-  }
-}
+```text
+openbackend 0 contrato
+kind outbox "Outbox" {table: string, channel: string}
+integration ViaCep "Endereço pelo CEP" connector->connector:viacep
+schedule relatorio-noturno expression="cron(0 3 * * ? *)" timezone=America/Sao_Paulo target=job:RelatorioDiario
+outbox pedidos-outbox table=OutboxMessages channel=pedidos table->table:OutboxMessages
 ```
 
-`objects.<tipo>.<nome>` é citado como `` `tipo:nome` `` como qualquer fato. Cada objeto aceita `summary`, `description`,
-`attributes`, `links`, `source`, `status`, `owner`, `tags`, `origin` e `ignore`. O contrato e o código se fundem num
+O `.obk` é o único formato de trabalho do contrato. O `vvpost.backend.json` de antes não é mais lido: o lint o aponta
+(`backend-invalid`) e `vvpost backend migrate` o importa para o `contrato.obk` (e cada `backend/*.backend.json` para
+`backend/*.obk`), conferindo a ida e volta antes de apagar o JSON. `vvpost backend export` devolve o contrato em JSON,
+no esquema `https://vvpost.dev/schemas/v1/backend.json`, para outra ferramenta.
+
+`objects.<tipo>.<nome>` é citado como `` `tipo:nome` `` como qualquer fato. Cada objeto tem resumo, `description`, atributos,
+ligações e fontes; `status`, `owner`, `tags`, `origin` e `ignore` vão como atributos. O contrato e o código se fundem num
 modelo só, que a citação, o `{{> facts}}`, o `{{> integrations}}`, o `{{> jobs}}`, o C4 e a cobertura leem: o contrato
-vence campo a campo, o código preenche o que o contrato não diz, e `"ignore": true` tira o objeto mesmo que o código o
+vence campo a campo, o código preenche o que o contrato não diz, e `ignore=true` tira o objeto mesmo que o código o
 tenha. Sem o arquivo, nada muda.
 
 O contrato é extensível sem mudar o VVPost: `kinds` declara um tipo novo (o outbox em tabela acima) com o JSON Schema
@@ -299,17 +295,17 @@ dos `attributes`; ele é citável, listado pelo `{{> facts outbox}}` e contado n
 traz um tipo do mesmo jeito (`kindSchemas`). Os tipos embutidos `integration` (`technology`, `base`) e `schedule`
 (`expression`, `timezone`, `target`) também têm os attributes conferidos.
 
-`vvpost backend init` grava o `vvpost.backend.json` com o que o código tem hoje (`origin: extracted`; `--kind` escolhe
+`vvpost backend init` grava o `contrato.obk` com o que o código tem hoje (`origin=extracted`; `--kind` escolhe
 os tipos, senão tudo menos rotas, chamadas, dependências, migrations e colunas), para começar a escrever `summary` e
 `links` em cima. `vvpost backend sync` atualiza os objetos extraídos (atributos e lugar), acrescenta os novos dos tipos
 que o contrato tem, renomeia o que mudou de nome no mesmo arquivo e aponta o que sumiu; o que foi escrito à mão
 (`origin: declared`, summary, description, links) nunca é reescrito. `--check` só relata e sai com 1 quando o contrato
 está atrás do código: o gate do CI.
 
-Lint: `backend-invalid` (erro) para JSON, esquema ou attributes inválidos; `backend-stale` (erro) para o objeto gravado
-do código (`"origin": "extracted"` com `source`) que o código não tem mais; `backend-drift` (aviso) para o atributo
-extraído que difere do código (troque `origin` para `"declared"` quando o contrato é que está certo);
-`backend-link-missing` (aviso) para a ligação com um objeto que não existe; e, com `"strict": true`,
+Lint: `backend-invalid` (erro) para `.obk` inválido, attributes fora do esquema ou o `vvpost.backend.json` de antes; `backend-stale` (erro) para o objeto gravado
+do código (`origin=extracted` com fonte) que o código não tem mais; `backend-drift` (aviso) para o atributo
+extraído que difere do código (troque para `origin=declared` quando o contrato é que está certo);
+`backend-link-missing` (aviso) para a ligação com um objeto que não existe; e, com `strict=true` na primeira linha,
 `backend-undeclared` (aviso) para o que o código tem e o contrato não declara.
 
 ### Integrações externas

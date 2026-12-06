@@ -44,7 +44,7 @@ const linkTo = (to: string) => {
 const links = (l: ObLink[]) => l.map((x) => ` ${x.rel}->${linkTo(x.to)}`).join('')
 
 export function emitOpenBackend(ob: OpenBackend): string {
-  const L: string[] = [`openbackend ${OB_VERSION} ${word(ob.name)}`]
+  const L: string[] = [`openbackend ${OB_VERSION} ${word(ob.name)}${attrs(ob.attrs ?? {})}`]
   for (const c of ob.connectors) {
     L.push('', `connector ${word(c.id)}${c.name !== undefined ? ` ${JSON.stringify(c.name)}` : ''}${attrs(c.attrs)}`)
     for (const e of c.endpoints) {
@@ -207,7 +207,11 @@ export function parseOpenBackend(text: string): OpenBackend {
           }),
           n
         )
-      ob = emptyOpenBackend(readWord(m[2]!, n))
+      const [name, ...rest] = tokens(m[2]!, n)
+      ob = emptyOpenBackend(readWord(name!, n))
+      const head = tail(rest, n)
+      if (head.links.length || head.source.length) throw new ObSyntaxError(t('a primeira linha só aceita k=valor depois do nome'), n)
+      if (Object.keys(head.attrs).length) ob.attrs = head.attrs
       return
     }
     if (indent === 0) {

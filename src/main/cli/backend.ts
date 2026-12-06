@@ -1,8 +1,9 @@
 import { existsSync, statSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { SchemaId, validateBackendContract, type BackendContract } from '@vvpost/schemas'
+import { CONTRACT_JSON, CONTRACT_OBK, contractText, parseContractText } from '@vvpost/core/docs/facts/contract-format'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { t } from '../i18n'
@@ -11,12 +12,14 @@ import { usePluginExtractors } from './plugin-extractors'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost backend é a mesma nos dois idiomas (os exemplos são o que importa).
-export const BACKEND_HELP = `vvpost backend: o contrato do backend (vvpost.backend.json), com o que o código tem e o que uma pessoa ou um agente escreve.
-  vvpost backend init                       grava o vvpost.backend.json com os fatos do código (origin: extracted)
+export const BACKEND_HELP = `vvpost backend: o contrato do backend (contrato.obk, no Open Backend), com o que o código tem e o que uma pessoa ou um agente escreve.
+  vvpost backend init                       grava o contrato.obk com os fatos do código (origin=extracted)
   vvpost backend init --kind integration --kind schedule
   vvpost backend sync                       atualiza os objetos extraídos, acrescenta os novos e renomeia os que mudaram de nome
   vvpost backend sync --check               só relata (sai com 1 se o contrato está atrás do código): gate do CI
-O que foi escrito à mão (origin: declared, summary, description, links) nunca é reescrito. Sem --kind, o init grava todos
+  vvpost backend migrate                    importa o vvpost.backend.json de antes (e backend/*.backend.json) para .obk, sem perda
+  vvpost backend export                     o contrato em JSON (para outra ferramenta); o arquivo de trabalho é só o .obk
+O que foi escrito à mão (origin=declared, resumo, descrição, ligações) nunca é reescrito. Sem --kind, o init grava todos
 os tipos menos rotas, chamadas, dependências, migrations e colunas, e o sync cuida dos tipos que o contrato já tem.
 Opções: --workspace <pasta>, --project <id>, --kind <tipo> (repetível), --force (init sobre um contrato que existe), --json -.
 `
@@ -31,7 +34,7 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' }
 } as const
 
-const write = (path: string, contract: BackendContract) => writeFile(path, `${JSON.stringify(contract, null, 2)}\n`)
+const write = (dir: string, file: string, contract: BackendContract) => writeFile(join(dir, file), contractText(file, contract))
 
 export async function backendCommand(argv: string[], io: Io): Promise<number> {
   let parsed
@@ -47,8 +50,8 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     io.stdout(BACKEND_HELP)
     return values.help ? 0 : 2
   }
-  if ((sub !== 'init' && sub !== 'sync') || positionals.length > 1) {
-    io.stderr(`vvpost backend: ${t('use init ou sync')}\n`)
+  if (!['init', 'sync', 'migrate', 'export'].includes(sub) || positionals.length > 1) {
+    io.stderr(`vvpost backend: ${t('use init, sync, migrate ou export')}\n`)
     return 2
   }
   const folder = resolve(io.cwd, values.workspace ?? io.env['VVPOST_WORKSPACE'] ?? '.')
@@ -65,51 +68,111 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     io.stderr(`vvpost backend: ${(err as Error).message}\n`)
     return 2
   }
-  const [{ workspaceFacts, contractFiles }, { initContract, syncContract }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/contract-sync')])
+  const [{ workspaceFacts, contractFiles, legacyContractFiles }, { initContract, syncContract }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/contract-sync')])
+  // Os arquivos do contrato, lidos e validados (no formato de cada um).
+  const read = async (cmd: string, legacy = false): Promise<{ file: string; contract: BackendContract }[] | null> => {
+    const out: { file: string; contract: BackendContract }[] = []
+    for (const f of await (legacy ? legacyContractFiles : contractFiles)(dir)) {
+      let data: unknown
+      try {
+        data = parseContractText(f.rel, f.text)
+      } catch (err) {
+        io.stderr(`vvpost backend ${cmd}: ${f.rel}: ${(err as Error).message}\n`)
+        return null
+      }
+      const result = validateBackendContract(data)
+      if (!result.ok) {
+        io.stderr(`vvpost backend ${cmd}: ${f.rel}: ${result.issues.map((i) => `${i.path || '/'} ${i.message}`).join('; ')}\n`)
+        return null
+      }
+      out.push({ file: f.rel, contract: result.value })
+    }
+    return out
+  }
+
+  const legacyHint = async () =>
+    (await legacyContractFiles(dir)).length ? ` ${t('O projeto tem o vvpost.backend.json de antes: importe com vvpost backend migrate.')}` : ''
+
+  if (sub === 'export') {
+    const files = await read('export')
+    if (!files) return 2
+    if (!files.length) {
+      io.stderr(`vvpost backend export: ${t('o projeto não tem contrato do backend')}.${await legacyHint()}\n`)
+      return 2
+    }
+    const out = files.length === 1 ? { $schema: SchemaId.Backend, ...files[0]!.contract } : Object.fromEntries(files.map((f) => [f.file, { $schema: SchemaId.Backend, ...f.contract }]))
+    io.stdout(`${JSON.stringify(out, null, 2)}\n`)
+    return 0
+  }
+
+  if (sub === 'migrate') {
+    const json = await read('migrate', true)
+    if (!json) return 2
+    if (!json.length) {
+      io.stdout(`${t('nada a migrar: não há vvpost.backend.json nem backend/*.backend.json')}\n`)
+      return 0
+    }
+    const moved: { from: string; to: string; objects: number }[] = []
+    for (const f of json) {
+      const to = f.file === CONTRACT_JSON ? CONTRACT_OBK : f.file.replace(/\.backend\.json$/, '.obk')
+      if (existsSync(join(dir, to))) {
+        io.stderr(`vvpost backend migrate: ${t('{to} já existe; junte com o {from} à mão antes', { to, from: f.file })}\n`)
+        return 2
+      }
+      const text = contractText(to, f.contract)
+      // Ida e volta sem perda antes de apagar o JSON: o que o .obk lê de volta tem de ser o mesmo contrato.
+      const { $schema: _schema, ...expected } = f.contract
+      const back = parseContractText(to, text) as BackendContract
+      if (JSON.stringify(canonical(back)) !== JSON.stringify(canonical(expected))) {
+        io.stderr(`vvpost backend migrate: ${f.file}: ${t('o .obk não volta ao mesmo contrato; nada foi gravado')}\n`)
+        return 1
+      }
+      moved.push({ from: f.file, to, objects: Object.values(f.contract.objects ?? {}).reduce((n, l) => n + Object.keys(l).length, 0) })
+    }
+    if (!values.check)
+      for (const m of moved) {
+        await writeFile(join(dir, m.to), contractText(m.to, json.find((f) => f.file === m.from)!.contract))
+        await rm(join(dir, m.from))
+      }
+    if (values.json === '-') io.stdout(`${JSON.stringify({ migrated: moved, written: !values.check }, null, 2)}\n`)
+    else for (const m of moved) io.stdout(`  ${m.from} → ${m.to} (${t('{n} objetos', { n: m.objects })})\n`)
+    return 0
+  }
+
   const ws = await loadWorkspace(dir)
   const stop = await usePluginExtractors(io)
   const facts = await workspaceFacts(ws, { contract: false }).finally(stop)
   const kinds = (values.kind ?? []).flatMap((k) => k.split(',')).map((k) => k.trim()).filter(Boolean)
-  const main = join(dir, 'vvpost.backend.json')
 
   if (sub === 'init') {
-    if (existsSync(main) && !values.force) {
-      io.stderr(`vvpost backend init: ${t('o vvpost.backend.json já existe; use vvpost backend sync (ou --force para gravar de novo)')}\n`)
+    if (existsSync(join(dir, CONTRACT_OBK)) && !values.force) {
+      io.stderr(`vvpost backend init: ${t('o contrato.obk já existe; use vvpost backend sync (ou --force para gravar de novo)')}\n`)
       return 2
     }
-    const contract = initContract(facts.facts, { kinds, schema: SchemaId.Backend })
+    if (!values.force && (await legacyContractFiles(dir)).length) {
+      io.stderr(`vvpost backend init: ${t('o projeto tem o vvpost.backend.json de antes: importe com vvpost backend migrate')}\n`)
+      return 2
+    }
+    const target = CONTRACT_OBK
+    const contract = initContract(facts.facts, { kinds })
     const count = Object.values(contract.objects ?? {}).reduce((n, l) => n + Object.keys(l).length, 0)
-    if (!values.check) await write(main, contract)
-    if (values.json === '-') io.stdout(`${JSON.stringify({ file: 'vvpost.backend.json', objects: count, kinds: Object.keys(contract.objects ?? {}) }, null, 2)}\n`)
-    else io.stdout(`${t('vvpost.backend.json gravado com {n} objetos do código ({kinds})', { n: count, kinds: Object.keys(contract.objects ?? {}).join(', ') || '—' })}\n`)
+    if (!values.check) await write(dir, target, contract)
+    if (values.json === '-') io.stdout(`${JSON.stringify({ file: target, objects: count, kinds: Object.keys(contract.objects ?? {}) }, null, 2)}\n`)
+    else io.stdout(`${t('{file} gravado com {n} objetos do código ({kinds})', { file: target, n: count, kinds: Object.keys(contract.objects ?? {}).join(', ') || '—' })}\n`)
     return 0
   }
 
-  const files: { file: string; contract: BackendContract }[] = []
-  for (const f of await contractFiles(dir)) {
-    let data: unknown
-    try {
-      data = JSON.parse(f.text.replace(/^﻿/, ''))
-    } catch (err) {
-      io.stderr(`vvpost backend sync: ${f.rel}: ${t('JSON inválido')} (${(err as Error).message})\n`)
-      return 2
-    }
-    const result = validateBackendContract(data)
-    if (!result.ok) {
-      io.stderr(`vvpost backend sync: ${f.rel}: ${result.issues.map((i) => `${i.path || '/'} ${i.message}`).join('; ')}\n`)
-      return 2
-    }
-    files.push({ file: f.rel, contract: result.value })
-  }
+  const files = await read('sync')
+  if (!files) return 2
   if (!files.length) {
-    io.stderr(`vvpost backend sync: ${t('o projeto não tem vvpost.backend.json; comece com vvpost backend init')}\n`)
+    io.stderr(`vvpost backend sync: ${t('o projeto não tem contrato do backend; comece com vvpost backend init')}.${await legacyHint()}\n`)
     return 2
   }
   const result = syncContract(files, facts.facts, { kinds })
   const behind = result.changes.some((c) => c.change !== 'stale')
   if (!values.check) {
     const touched = new Set(result.changes.filter((c) => c.change !== 'stale').map((c) => c.file))
-    for (const f of result.files) if (touched.has(f.file)) await write(join(dir, f.file), f.contract)
+    for (const f of result.files) if (touched.has(f.file)) await write(dir, f.file, f.contract)
   }
   if (values.json === '-') io.stdout(`${JSON.stringify({ changes: result.changes, written: !values.check }, null, 2)}\n`)
   else if (!result.changes.length) io.stdout(`${t('o contrato está em dia com o código')}\n`)
@@ -119,4 +182,11 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     if (values.check && behind) io.stdout(`${t('o contrato está atrás do código: rode vvpost backend sync')}\n`)
   }
   return values.check && (behind || result.changes.some((c) => c.change === 'stale')) ? 1 : 0
+}
+
+/** O contrato com as chaves em ordem, para comparar a ida e volta sem depender da ordem em que o JSON foi escrito. */
+function canonical(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonical)
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, canonical(x)]))
+  return v
 }

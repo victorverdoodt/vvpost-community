@@ -322,16 +322,26 @@ async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connec
 }
 
 /**
- * O contrato do backend (vvpost.backend.json, facts/contract.ts): o arquivo inválido, o objeto extraído que sumiu do
- * código ou mudou, o não declarado com strict e a ligação com um objeto que não existe. Só quando o projeto tem contrato.
+ * O contrato do backend (contrato.obk, facts/contract.ts): o arquivo inválido, o objeto extraído que sumiu do código ou
+ * mudou, o não declarado com strict e a ligação com um objeto que não existe. Só quando o projeto tem contrato. O
+ * vvpost.backend.json de antes não é lido: vira backend-invalid, que manda importar com `vvpost backend migrate`.
  */
 async function contractDrift(ws: LoadedWorkspace): Promise<DriftItem[]> {
-  const has = (await stat(join(ws.dir, 'vvpost.backend.json')).catch(() => null)) || (await readdir(join(ws.dir, 'backend')).catch(() => [] as string[])).some((n) => n.endsWith('.backend.json'))
-  if (!has) return []
+  const backend = await readdir(join(ws.dir, 'backend')).catch(() => [] as string[])
+  const legacy = [...((await stat(join(ws.dir, 'vvpost.backend.json')).catch(() => null)) ? ['vvpost.backend.json'] : []), ...backend.filter((n) => n.endsWith('.backend.json')).map((n) => `backend/${n}`)]
+  const legacyItems: DriftItem[] = legacy.map((file) => ({
+    code: 'backend-invalid',
+    file,
+    label: file,
+    message: t('{file} é o formato de antes e não é mais lido', { file }),
+    hint: t('Importe para o contrato.obk com vvpost backend migrate.')
+  }))
+  const has = (await stat(join(ws.dir, 'contrato.obk')).catch(() => null)) || backend.some((n) => n.endsWith('.obk'))
+  if (!has) return legacyItems
   const [{ workspaceFacts }, { contractDriftItems }] = await Promise.all([import('../docs/facts/docs'), import('../docs/facts/contract')])
   const facts = await workspaceFacts(ws)
   if (!facts.contract) return []
-  return contractDriftItems(facts.contract.drift, (file) => relative(ws.dir, join(facts.root, file)).split(sep).join('/'))
+  return [...legacyItems, ...contractDriftItems(facts.contract.drift, (file) => relative(ws.dir, join(facts.root, file)).split(sep).join('/'))]
 }
 
 /**
