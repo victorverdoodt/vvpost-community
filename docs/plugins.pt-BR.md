@@ -663,7 +663,7 @@ contrato do backend (`vvpost.backend.json`, [documentação](documentation.pt-BR
 **O núcleo do VVPost não lê código.** Rotas e chamadas HTTP, tabelas e migrations, configuração, filas e mensagens,
 jobs e agendamento, permissões e acesso por rota, integrações, códigos de erro e recursos da IaC vêm dos extratores
 oficiais, um por ecossistema: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`, `-iac` e
-`-contratos` (SQL, Prisma, `.env.example`). O núcleo guarda só as dependências dos manifestos, o schema guardado do banco
+`-contratos` (SQL, Prisma, gRPC `.proto`, schema GraphQL, `.env.example`). O núcleo guarda só as dependências dos manifestos, o schema guardado do banco
 e os `facts.patterns` do próprio projeto. `vvpost plugin install --detect [pasta] --yes` acha a stack do repositório e
 instala os que faltam; o `vvpost docs coverage` (e a cobertura no MCP) também sugere. Eles moram em `official/` do
 `victorverdoodt/vvpost-plugins`, gerados de `packages/extractors` por `node scripts/build-official-extractors.mjs <pasta

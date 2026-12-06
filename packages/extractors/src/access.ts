@@ -287,7 +287,8 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
       found = requirementsIn(chainAfterCall(stmt, stmt.indexOf('(')), markers)
       if (group) {
         found = merge(group.found, found)
-        full = joinPath(group.prefix, r.path)
+        // O grupo literal já veio no caminho (mapGroupRoutes); o de parâmetro ou variável, não.
+        if (!r.prefixed) full = joinPath(group.prefix, r.path)
         inherited = !!group.inherited
       }
     } else if (/^\s*(\[|@)/.test(lineText)) {

@@ -26,7 +26,7 @@ const TEST = /(^|[/\\])(test|tests|__tests__|spec|e2e)([/\\]|$)|[._](test|spec)\
 const MAX_FILES = 40000
 const MAX_BYTES = 512 * 1024
 /** O esquema inteiro do banco num arquivo só (o structure.sql do GitLab tem 3 MB): lido mesmo grande. */
-const SCHEMA_FILE = /(^|\/)(structure\.sql|schema\.rb|schema\.prisma)$/i
+const SCHEMA_FILE = /(^|\/)(structure\.sql|schema\.rb|schema\.prisma|[\w.-]+\.graphqls?)$/i
 const MAX_SCHEMA_BYTES = 16 * 1024 * 1024
 
 /** Os arquivos do repositório pelo git (rastreados e novos, sem os ignorados), ou null fora de um repositório. */

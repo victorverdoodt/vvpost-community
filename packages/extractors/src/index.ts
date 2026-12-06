@@ -3,6 +3,7 @@ import { accessSource, routeAccessSource } from './access'
 import { configSource } from './config'
 import { databaseSource } from './database'
 import { errorsSource } from './errors'
+import { graphqlSource } from './graphql'
 import { httpSource } from './http'
 import { infraSource } from './infra'
 import { integrationsSource } from './integrations'
@@ -37,6 +38,7 @@ export const EXTRACTOR_SOURCES: readonly FactSource[] = [
   errorsSource,
   integrationsSource,
   schedulesSource,
+  graphqlSource,
   routeAccessSource,
   messageSchemaSource
 ]

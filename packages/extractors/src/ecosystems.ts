@@ -18,6 +18,6 @@ export function ecosystemOf(file: string): Ecosystem | undefined {
   if (/\.rb$/.test(f)) return 'ruby'
   if (/\.php$/.test(f)) return 'php'
   if (/\.(tf|template|ya?ml)$/.test(f) || CFN_FILE.test(f)) return 'iac'
-  if (/\.(sql|prisma)$/.test(f) || /(^|\/)\.env\.example$/.test(f)) return 'contratos'
+  if (/\.(sql|prisma|proto|graphqls?|gql)$/.test(f) || /(^|\/)\.env\.example$/.test(f)) return 'contratos'
   return undefined
 }

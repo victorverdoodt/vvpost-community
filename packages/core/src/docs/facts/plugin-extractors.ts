@@ -105,7 +105,7 @@ export const OFFICIAL_EXTRACTORS: readonly { id: string; title: string; detect: 
   { id: 'vvpost-extractor-ruby', title: 'Ruby', detect: ['Gemfile'] },
   { id: 'vvpost-extractor-php', title: 'PHP', detect: ['composer.json'] },
   { id: 'vvpost-extractor-iac', title: 'IaC (Terraform, CloudFormation/SAM, Kubernetes)', detect: ['*.tf', 'template.yaml', 'template.yml', 'serverless.yml', 'Chart.yaml', 'kustomization.yaml'] },
-  { id: 'vvpost-extractor-contratos', title: 'Contratos (SQL, Prisma, .env.example)', detect: ['*.sql', '*.prisma', '.env.example'] }
+  { id: 'vvpost-extractor-contratos', title: 'Contratos (SQL, Prisma, gRPC, GraphQL, .env.example)', detect: ['*.sql', '*.prisma', '*.proto', '*.graphql', '*.graphqls', '.env.example'] }
 ]
 
 export interface ExtractorSuggestion {
