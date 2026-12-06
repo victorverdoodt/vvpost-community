@@ -628,7 +628,7 @@ arquivos e 100 MB por plugin).
 
 Um plugin ensina o VVPost a ler uma linguagem, um framework ou um padrão da casa com `contributes.extractors`. O que ele
 acha vira fato do backend, que as páginas citam como `tipo:nome`, o lint confere, o `vvpost docs coverage` conta e o
-contrato do backend (`vvpost.backend.json`, [documentação](documentation.pt-BR.md#contrato-do-backend)) funde.
+contrato do backend (`contrato.obk`, [documentação](documentation.pt-BR.md#contrato-do-backend)) funde.
 
 ```json
 "contributes": {

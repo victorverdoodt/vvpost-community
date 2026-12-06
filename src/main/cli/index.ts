@@ -104,7 +104,7 @@ Comandos:
              --focus <id> mostra o que está ligado a um objeto: vvpost search "cancelar pedido", vvpost search --help
   db         Consultas no banco de um conector (postgres://...), só leitura por padrão, com a senha do cofre
              e o driver baixado na primeira vez: vvpost db query <conector> "select ...", vvpost db --help
-  backend    O contrato do backend (vvpost.backend.json): init grava o que o código tem, sync atualiza e --check
+  backend    O contrato do backend (contrato.obk): init grava o que o código tem, sync atualiza e --check
              confere no CI: vvpost backend --help
   mock       Liga o mock server até o Ctrl+C: cada endpoint responde com os exemplos de resposta salvos nele
   guard      Confere o que está no index do Git (o próximo commit): nenhum valor do vault, credencial literal

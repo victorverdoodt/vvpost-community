@@ -1,8 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { loadContract, mergeContract } from '@vvpost/core/docs/facts/contract'
+import { contractText, parseContractText } from '@vvpost/core/docs/facts/contract-format'
+import type { BackendContract } from '@vvpost/schemas'
 import { workspaceFacts, factsDrift, renderFactsMarkdown } from '@vvpost/core/docs/facts/docs'
 import { workspaceCoverage } from '@vvpost/core/docs/facts/workspace-coverage'
 import { factKey, type RepoFacts } from '@vvpost/core/docs/facts/read'
@@ -17,6 +19,8 @@ const base = mkdtempSync(join(tmpdir(), 'vvpost-contract-'))
 afterAll(() => rmSync(base, { recursive: true, force: true }))
 
 const repo = (facts: BackendFact[]): RepoFacts => ({ facts, byName: new Map(facts.map((f) => [factKey(f), f])), files: 1 })
+/** O contrato como ele fica no disco: contrato.obk, no Open Backend. */
+const obk = (c: BackendContract, ..._json: unknown[]) => contractText('contrato.obk', c)
 const contract = (objects: unknown, extra: Record<string, unknown> = {}) => loadContract([{ file: 'vvpost/vvpost.backend.json', text: JSON.stringify({ objects, ...extra }, null, 2) }])
 
 const VIACEP: BackendFact = { kind: 'integration', name: 'ViaCep', file: 'src/Cep.cs', line: 1, detail: 'HttpClient · viacep.com.br' }
@@ -85,7 +89,7 @@ describe('integrações e agendamento pelo contrato', () => {
     write(root, {
       'src/Relatorio.cs': 'public class RelatorioDiario : IJob\n{\n    public Task Execute(IJobExecutionContext c) => Task.CompletedTask;\n}\n',
       'src/Cep.cs': 'public class ViaCep(HttpClient http) : IConsultaCep\n{\n    Task X() => http.GetAsync("https://viacep.com.br/ws/1/json/");\n}\n',
-      'vvpost/vvpost.backend.json': JSON.stringify({
+      'vvpost/contrato.obk': obk({
         objects: {
           schedule: { 'relatorio-noturno': { summary: 'Criada no console da AWS', attributes: { expression: 'cron(0 3 * * ? *)', timezone: 'America/Sao_Paulo', target: 'job:RelatorioDiario' } } },
           integration: { Gotenberg: { summary: 'PDF dos relatórios', attributes: { technology: 'HttpClient', base: ['Pdf:Gotenberg'] } } }
@@ -129,7 +133,7 @@ describe('extensível: um tipo novo (o outbox em tabela) sem mexer no núcleo', 
       'src/Pedidos/OutboxMessage.cs': 'public class OutboxMessage { }\n',
       'src/Infra/Db.cs': 'public class Db : DbContext\n{\n    void M(ModelBuilder b) => b.Entity<OutboxMessage>().ToTable("OutboxMessages");\n}\n',
       'src/Pedidos/Publicador.cs': 'public class Publicador\n{\n    Task X(IBus bus) => bus.Publish<PedidoCriado>(new());\n}\n',
-      'vvpost/vvpost.backend.json': JSON.stringify(
+      'vvpost/contrato.obk': obk(
         {
           kinds: { outbox: OUTBOX_KIND },
           objects: {
@@ -165,7 +169,7 @@ describe('extensível: um tipo novo (o outbox em tabela) sem mexer no núcleo', 
 
     // Lint: o attributes fora do esquema do tipo e a ligação com a tabela que não existe.
     const lint = ((await buildLintDocument(ws, await loadFlows(dir))).data as { drift: { code: string; label?: string; message: string; file: string }[] }).drift.filter((d) => d.code.startsWith('backend-'))
-    expect(lint.map((d) => `${d.code} ${d.file}`).sort()).toEqual(['backend-invalid vvpost.backend.json', 'backend-link-missing vvpost.backend.json'])
+    expect(lint.map((d) => `${d.code} ${d.file}`).sort()).toEqual(['backend-invalid contrato.obk', 'backend-link-missing contrato.obk'])
     expect(lint.find((d) => d.code === 'backend-invalid')!.message).toContain('outbox:estoque-outbox: attributes/relay')
     expect(lint.find((d) => d.code === 'backend-link-missing')!.message).toContain('table:OutboxEstoque')
 
@@ -231,13 +235,12 @@ describe('vvpost backend init | sync', () => {
     })
     mkdirSync(join(root, '.git'))
     const ws = join(root, 'vvpost')
-    const read = () => JSON.parse(readFileSync(join(ws, 'vvpost.backend.json'), 'utf8'))
+    const read = () => parseContractText('contrato.obk', readFileSync(join(ws, 'contrato.obk'), 'utf8')) as any
 
     expect((await run(['backend', 'sync', '--workspace', ws], root)).code).toBe(2)
     const init = await run(['backend', 'init', '--workspace', ws, '--kind', 'integration,schedule'], root)
     expect(init.code).toBe(0)
     expect(read()).toMatchObject({
-      $schema: 'https://vvpost.dev/schemas/v1/backend.json',
       objects: {
         integration: { ViaCep: { attributes: { technology: 'HttpClient', base: ['viacep.com.br'] }, source: [{ file: 'src/Cep.cs', line: 1 }], origin: 'extracted' } },
         schedule: { LimpezaAnexos: { attributes: { expression: 'PT1H', target: 'LimpezaAnexos' }, origin: 'extracted' } }
@@ -249,7 +252,7 @@ describe('vvpost backend init | sync', () => {
     // A pessoa escreve o resumo; o código troca o host, renomeia a classe e ganha um cliente novo.
     const edited = read()
     edited.objects.integration.ViaCep.summary = 'Endereço pelo CEP'
-    writeFileSync(join(ws, 'vvpost.backend.json'), JSON.stringify(edited, null, 2))
+    writeFileSync(join(ws, 'contrato.obk'), obk(edited))
     write(root, {
       'src/Cep.cs': 'public class ConsultaViaCep(HttpClient http) : IConsultaCep\n{\n    Task X() => http.GetAsync("https://cep.exemplo.com.br/ws/1/json/");\n}\n',
       'src/Limpeza.cs': 'public class LimpezaAnexos : BackgroundService\n{\n  async Task X() { using var t = new PeriodicTimer(TimeSpan.FromMinutes(30)); }\n}\n',
@@ -270,6 +273,50 @@ describe('vvpost backend init | sync', () => {
     write(root, { 'src/Pdf.cs': 'public class Nada { }\n' })
     const stale = await run(['backend', 'sync', '--workspace', ws, '--check', '--json', '-'], root)
     expect(stale.code).toBe(1)
-    expect(JSON.parse(stale.out).changes).toEqual([{ change: 'stale', kind: 'integration', name: 'Gotenberg', file: 'vvpost.backend.json' }])
+    expect(JSON.parse(stale.out).changes).toEqual([{ change: 'stale', kind: 'integration', name: 'Gotenberg', file: 'contrato.obk' }])
+  })
+  it('migrate importa o vvpost.backend.json de antes para o contrato.obk sem perda; export devolve o JSON', async () => {
+    const root = mkdtempSync(join(base, 'migrate-'))
+    const antigo: BackendContract = {
+      $schema: 'https://vvpost.dev/schemas/v1/backend.json',
+      strict: true,
+      kinds: { outbox: { title: 'Outbox', attributes: { type: 'object' } } },
+      objects: {
+        integration: {
+          ViaCep: { summary: 'Endereço pelo CEP', attributes: { technology: 'HttpClient', base: ['viacep.com.br'] }, source: [{ file: 'src/Cep.cs', line: 1 }], origin: 'extracted', tags: ['cep', 'externo'] },
+          ClienteSms: { description: 'Envia o código\nem duas linhas', status: 'deprecated', owner: 'time-pagamentos', links: [{ rel: 'usa', to: 'config:Sms:Token' }], origin: 'declared' }
+        },
+        outbox: { 'pedidos-outbox': { attributes: { table: 'OutboxMessages', relay: 3 }, ignore: true } }
+      }
+    }
+    write(root, { 'vvpost/vvpost.backend.json': JSON.stringify(antigo, null, 2), 'vvpost/docs/projeto.md': '# Projeto\n' })
+    mkdirSync(join(root, '.git'))
+    const ws = join(root, 'vvpost')
+
+    // Antes de migrar: o JSON não é lido, e o lint e o sync mandam importar.
+    const lint = ((await buildLintDocument(await loadWorkspace(ws), await loadFlows(ws))).data as { drift: { code: string; file: string; hint?: string }[] }).drift.filter((d) => d.code.startsWith('backend-'))
+    expect(lint).toEqual([expect.objectContaining({ code: 'backend-invalid', file: 'vvpost.backend.json', hint: expect.stringContaining('vvpost backend migrate') })])
+    const sync = await run(['backend', 'sync', '--workspace', ws], root)
+    expect(sync.code).toBe(2)
+    expect(sync.err).toContain('vvpost backend migrate')
+    expect((await run(['backend', 'init', '--workspace', ws], root)).code).toBe(2)
+
+    const migrate = await run(['backend', 'migrate', '--workspace', ws], root)
+    expect(migrate.code, migrate.err).toBe(0)
+    expect(migrate.out).toContain('vvpost.backend.json → contrato.obk')
+    expect(existsSync(join(ws, 'vvpost.backend.json'))).toBe(false)
+    const texto = readFileSync(join(ws, 'contrato.obk'), 'utf8')
+    expect(texto.split('\n')[0]).toBe('openbackend 0 contrato strict=true')
+    expect(texto).toContain('integration ClienteSms')
+    const { $schema: _s, ...semSchema } = antigo
+    expect(parseContractText('contrato.obk', texto)).toEqual(semSchema)
+
+    // Migrado: o lint fica limpo e o export devolve o mesmo JSON (com o $schema, para outra ferramenta).
+    const depois = ((await buildLintDocument(await loadWorkspace(ws), await loadFlows(ws))).data as { drift: { code: string }[] }).drift.filter((d) => d.code === 'backend-invalid')
+    expect(depois).toEqual([])
+    const exp = await run(['backend', 'export', '--workspace', ws], root)
+    expect(exp.code).toBe(0)
+    expect(JSON.parse(exp.out)).toEqual(antigo)
+    expect((await run(['backend', 'migrate', '--workspace', ws], root)).out).toContain('nada a migrar')
   })
 })

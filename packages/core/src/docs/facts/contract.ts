@@ -5,9 +5,10 @@ import type { DriftItem } from '../architecture'
 import { parseIntegrationDetail } from './integrations'
 import { parseScheduleDetail, scheduleDetail } from './schedules'
 import { factKey, type RepoFacts } from './read'
+import { CONTRACT_OBK, parseContractText } from './contract-format'
 
 /**
- * O contrato do backend (vvpost.backend.json e backend/*.backend.json): os objetos que a documentação cita como
+ * O contrato do backend (contrato.obk ou vvpost.backend.json, e backend/*.obk ou *.backend.json): os objetos que a documentação cita como
  * `<tipo>:<nome>`, escritos por uma pessoa ou um agente, ou gravados a partir do código (origin: extracted). Fundido
  * com o que os extratores acham no código, dá o modelo efetivo que a citação, o lint, a cobertura e as diretivas leem:
  * o escrito vence, o extraído preenche o que o contrato não diz, `ignore` tira do modelo.
@@ -112,9 +113,9 @@ export function loadContract(files: readonly ContractFile[], extraKinds: Readonl
   for (const { file, text } of files) {
     let data: unknown
     try {
-      data = JSON.parse(text.replace(/^﻿/, ''))
+      data = parseContractText(file, text)
     } catch (e) {
-      out.problems.push({ file, message: `JSON inválido: ${(e as Error).message}` })
+      out.problems.push({ file, message: (e as Error).message })
       continue
     }
     const result = validateBackendContract(data)
@@ -204,7 +205,7 @@ export function mergeContract(
     const c = contract.objects.get(factKey(f))
     if (!c) {
       push(f)
-      if (contract.strict && !f.dev && (f.kind !== 'dependency')) drift.push({ code: 'backend-undeclared', file: f.file, line: f.line, label: factKey(f), message: `${factKey(f)} está no código e não no contrato`, hint: `Declare em ${contract.files[0] ?? 'vvpost.backend.json'} (objects.${f.kind}), ou marque com "ignore": true.` })
+      if (contract.strict && !f.dev && (f.kind !== 'dependency')) drift.push({ code: 'backend-undeclared', file: f.file, line: f.line, label: factKey(f), message: `${factKey(f)} está no código e não no contrato`, hint: `Declare em ${contract.files[0] ?? CONTRACT_OBK} (uma linha ${f.kind} ${f.name}), ou marque com ignore=true.` })
       continue
     }
     if (c.object.ignore) continue

@@ -73,7 +73,7 @@ Commands:
              --focus <id> shows what is linked to an object: vvpost search "cancel order", vvpost search --help
   db         Queries against a connector's database (postgres://...), read-only by default, with the password from
              the vault and the driver downloaded the first time: vvpost db query <connector> "select ...", vvpost db --help
-  backend    The backend contract (vvpost.backend.json): init records what the code has, sync updates it and --check
+  backend    The backend contract (contrato.obk): init records what the code has, sync updates it and --check
              verifies it in CI: vvpost backend --help
   mock       Start the mock server until Ctrl+C: each endpoint answers with its saved response examples
   guard      Check what is in the Git index (the next commit): no vault values, literal credentials
