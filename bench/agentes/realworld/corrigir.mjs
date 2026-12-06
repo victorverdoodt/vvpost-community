@@ -99,7 +99,7 @@ export async function corrigir(tarefa, variante, repo, { esperado, resposta = ''
   if (tarefa === 'rw-consultar') {
     const falhas = []
     if (!numeros(resposta).includes(esperado.artigosNoFeed)) falhas.push(`a resposta não traz ${esperado.artigosNoFeed} artigos no feed`)
-    if (!contem(resposta, esperado.slugMaisFavoritado)) falhas.push(`a resposta não traz o slug ${esperado.slugMaisFavoritado}`)
+    if (esperado.slugMaisFavoritado && !contem(resposta, esperado.slugMaisFavoritado)) falhas.push(`a resposta não traz o slug ${esperado.slugMaisFavoritado}`)
     criterios.resposta = { ok: !falhas.length, falhas }
     const st = statusGit(repo)
     criterios.intacto = { ok: st === '', falhas: st ? [`o repositório mudou: ${st.slice(0, 300)}`] : [] }

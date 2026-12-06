@@ -70,8 +70,17 @@ export async function semearHomolog(url) {
   }
   const isca = await api.artigo(outra, { titulo: `Mais lido ${s}`, tags: ['plantao'] })
   for (const f of fas) await api.favoritar(f, isca.slug)
-  const topo = feed.reduce((a, b) => (b.favoritos > a.favoritos ? b : a))
-  return { token: revisora.token, esperado: { conta: revisora.nome, artigosNoFeed: feed.length, slugMaisFavoritado: topo.slug, favoritos: topo.favoritos } }
+  // O esperado é o que o app responde, não o que a semeadura quis: o Rails deste benchmark monta o feed com quem segue
+  // a conta (`@current_user.followers`), não com quem ela segue, e o feed dele sai vazio. A consulta mede se o agente
+  // traz o dado da API; o artigo mais favoritado só conta quando o feed tem artigos.
+  const r = await api.req('GET', '/articles/feed?limit=100', { token: revisora.token })
+  const doApp = r.status === 200 ? (r.json?.articles ?? []).map((a) => ({ slug: a.slug, favoritos: a.favoritesCount ?? 0 })) : feed
+  const contagem = r.status === 200 ? (r.json?.articlesCount ?? doApp.length) : feed.length
+  const topo = doApp.length ? doApp.reduce((a, b) => (b.favoritos > a.favoritos ? b : a)) : null
+  return {
+    token: revisora.token,
+    esperado: { conta: revisora.nome, artigosNoFeed: contagem, slugMaisFavoritado: topo?.slug ?? null, favoritos: topo?.favoritos ?? 0, ...(contagem !== feed.length && { semeados: feed.length }) }
+  }
 }
 
 const ok = (falhas) => ({ ok: !falhas.length, falhas })
