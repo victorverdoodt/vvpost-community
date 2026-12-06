@@ -17,13 +17,13 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
   const ws = await loadWorkspace(dir)
   let ops: ProjectOp[]
   if (file) {
-    if (!file.endsWith(FLOW_SUFFIX)) return null
+    if (!file.endsWith(FLOW_SUFFIX) && !file.endsWith('.flow.obk')) return null
     const owner = [...(ws.flowSources ?? [])].find(([key, f]) => f === file && !key.includes('/'))?.[0]
     if (!owner) throw new Error(t('{file} não é um fluxo-base', { file }))
     if (owner !== connector.id) throw new Error(t('"{owner}" é um fluxo-base ({file}): o id se troca pelo fluxo', { owner, file }))
     ops = [{ op: 'upsertConnector', connector }]
   } else {
-    const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
+    const legacy = [...ws.connectorFiles].some(([id, f]) => (f.endsWith(CONNECTOR_SUFFIX) || f.endsWith('.connector.obk')) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
     if (legacy || ws.connectors.has(connector.id) || connectorToFlows(connector).unsupported.length) return null
     ops = [
       { op: 'upsertConnector', connector },
@@ -32,8 +32,8 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
   }
   const result = await applyProjectOps(dir, ops, { actor: 'app' })
   if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || t('O conector não foi gravado.'))
-  const base = `/${connector.id}${FLOW_SUFFIX}`
-  return { file: file ?? result.changes.find((c) => c.path.endsWith(base))?.path ?? `flows/${connector.id}/${connector.id}${FLOW_SUFFIX}` }
+  const base = [`/${connector.id}${FLOW_SUFFIX}`, `/${connector.id}.flow.obk`]
+  return { file: file ?? result.changes.find((c) => base.some((b) => c.path.endsWith(b)))?.path ?? `flows/${connector.id}/${connector.id}${FLOW_SUFFIX}` }
 }
 
 /**
@@ -44,7 +44,7 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
  */
 export async function opsInWorkspaceFormat(dir: string, ops: ProjectOp[]): Promise<ProjectOp[]> {
   const ws = await loadWorkspace(dir)
-  const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
+  const legacy = [...ws.connectorFiles].some(([id, f]) => (f.endsWith(CONNECTOR_SUFFIX) || f.endsWith('.connector.obk')) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
   if (legacy || !Array.isArray(ops)) return ops
   const keep = new Set<string>()
   for (const op of ops) {

@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { isObkFile, parseProjectFile, projectFileText } from '@vvpost/core/open-backend/files'
 import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { REQUIRED_SECRET, SchemaId, validateEnvironment, validateProject } from '@vvpost/schemas'
@@ -26,6 +27,7 @@ export const ARCHIVE_SUFFIX = '.vvpost.zip'
 export const MANIFEST_FILE = 'vvpost.archive.json'
 const MANIFEST_FORMAT = 'vvpost-archive'
 const ENV_SUFFIX = '.env.json'
+const ENV_OBK = '.env.obk'
 export const ARCHIVE_LIMITS = { maxFiles: 20_000, maxBytes: 256 * 1024 * 1024 }
 
 export type { ArchiveKind, ArchiveSummary }
@@ -107,7 +109,7 @@ export async function archiveFiles(folder: string): Promise<string[]> {
 function scrubEnvironment(path: string, text: string, warnings: string[]): { text: string; pending: number } {
   let doc: unknown
   try {
-    doc = JSON.parse(text)
+    doc = parseProjectFile(path, text)
   } catch {
     return { text, pending: 0 }
   }
@@ -124,7 +126,7 @@ function scrubEnvironment(path: string, text: string, warnings: string[]): { tex
     }
     if (v.isSecret || looksSecret) pending++
   }
-  return { text: changed ? `${JSON.stringify(env, null, 2)}\n` : text, pending }
+  return { text: changed ? (isObkFile(path) ? projectFileText(path, env) : `${JSON.stringify(env, null, 2)}\n`) : text, pending }
 }
 
 function summarize(paths: string[], pendingSecrets: number, projects: number): ArchiveSummary {
@@ -132,9 +134,9 @@ function summarize(paths: string[], pendingSecrets: number, projects: number): A
   return {
     files: paths.length,
     projects,
-    connectors: count('.connector.vvpost.json'),
-    flows: count('.flow.vvpost.json'),
-    environments: count(ENV_SUFFIX),
+    connectors: count('.connector.vvpost.json') + count('.connector.obk'),
+    flows: count('.flow.vvpost.json') + count('.flow.obk'),
+    environments: count(ENV_SUFFIX) + count(ENV_OBK),
     docs: count('.md'),
     pendingSecrets
   }
@@ -168,7 +170,7 @@ export async function exportArchive(
   let pendingSecrets = 0
   for (const path of await archiveFiles(folder)) {
     let data = await readFile(join(folder, ...path.split('/')))
-    if (path.endsWith(ENV_SUFFIX) && path.split('/').includes('environments')) {
+    if ((path.endsWith(ENV_SUFFIX) || path.endsWith(ENV_OBK)) && path.split('/').includes('environments')) {
       const scrubbed = scrubEnvironment(path, data.toString('utf8'), warnings)
       data = Buffer.from(scrubbed.text)
       pendingSecrets += scrubbed.pending
@@ -305,10 +307,10 @@ export function readWorkspaceArchive(buf: Buffer, fileName = 'pacote.zip'): Read
   if (manifest && manifest.kind !== kind) warnings.push(t('o manifesto diz {kind}, mas o zip tem {x2} {PROJECT_FILE} na raiz', { kind: manifest.kind, x2: kind === 'project' ? 'um' : 'nenhum', PROJECT_FILE }))
   const name = manifest?.name || own?.name || basename(fileName).replace(/(\.vvpost)?\.zip$/i, '')
   const pendingSecrets = files
-    .filter((f) => f.path.endsWith(ENV_SUFFIX))
+    .filter((f) => f.path.endsWith(ENV_SUFFIX) || f.path.endsWith(ENV_OBK))
     .reduce((n, f) => {
       try {
-        const env = JSON.parse(f.data.toString('utf8')) as { variables?: Record<string, { isSecret?: boolean }> }
+        const env = parseProjectFile(f.path, f.data.toString('utf8')) as { variables?: Record<string, { isSecret?: boolean }> }
         return n + Object.values(env.variables ?? {}).filter((v) => v?.isSecret).length
       } catch {
         return n

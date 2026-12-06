@@ -48,8 +48,8 @@ try {
   await templates.getByRole('radio', { name: /Projeto vazio/ }).waitFor()
   await templates.getByRole('radio', { name: /API REST com token/ }).check()
   const files = dialog.getByRole('list', { name: 'Arquivos do modelo' })
-  await files.getByText('flows/api/api.flow.vvpost.json').waitFor()
-  await files.getByText('environments/hml.env.json').waitFor()
+  await files.getByText('flows/api/api.flow.obk').waitFor()
+  await files.getByText('environments/hml.env.obk').waitFor()
   await dialog.getByRole('button', { name: 'Escolher a pasta e criar' }).click()
   const refused = dialog.getByRole('alert').filter({ hasText: 'O projeto não foi criado' })
   await refused.getByText(/já tem o arquivo notas\.txt/).waitFor()
@@ -63,12 +63,13 @@ try {
   await win.getByText(/Projeto criado em .*minha-api\. Configure os 2 segredos pendentes em Secrets\./).waitFor()
   assert.ok(existsSync(join(empty, '.git')), 'o repositório Git não foi iniciado')
   assert.equal(readFileSync(join(empty, '.gitignore'), 'utf8'), '.vvpost/secrets.local.json\n')
-  // O modelo nasce em fluxos: a base com a URL e a auth, e uma requisição por arquivo.
-  const base = JSON.parse(readFileSync(join(empty, 'flows/api/api.flow.vvpost.json'), 'utf8'))
-  assert.deepEqual(base.defaults.auth, { type: 'bearer', token: '{{API_TOKEN}}' })
-  assert.equal(JSON.parse(readFileSync(join(empty, 'flows/api/list_items.flow.vvpost.json'), 'utf8')).extends, 'api')
-  const dev = JSON.parse(readFileSync(join(empty, 'environments/dev.env.json'), 'utf8'))
-  assert.equal(dev.variables.API_TOKEN.value, '__REQUIRED_SECRET__')
+  // O modelo nasce em fluxos, em Open Backend (.obk): a base com a URL e a auth, e uma requisição por arquivo.
+  const base = readFileSync(join(empty, 'flows/api/api.flow.obk'), 'utf8')
+  assert.match(base, /^openbackend 1 api\n/)
+  assert.match(base, /auth=\{"type":"bearer","token":"\{\{API_TOKEN\}\}"\}/)
+  assert.match(readFileSync(join(empty, 'flows/api/list_items.flow.obk'), 'utf8'), /^flow api\.list_items .* extends=api\b/m)
+  const dev = readFileSync(join(empty, 'environments/dev.env.obk'), 'utf8')
+  assert.match(dev, /^ {4}API_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true/m)
 
   // A requisição nova (Ctrl+N) abre com o conector do modelo no contexto.
   await win.keyboard.press('Control+n')

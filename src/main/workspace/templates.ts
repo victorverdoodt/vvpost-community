@@ -5,6 +5,7 @@ import { validateConnector, validateEnvironment, validateFlow, type Connector } 
 import { connectorToFlows } from '@vvpost/core/flows/inherit'
 import type { ProjectTemplate, ProjectTemplateId } from '@shared/ipc'
 import { t } from '../i18n'
+import { projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
 
 /**
  * Modelos de projeto novo: o mínimo para a primeira requisição
@@ -142,7 +143,7 @@ export const projectTemplates = (): ProjectTemplate[] =>
     id: id as ProjectTemplateId,
     name: tpl.name,
     description: tpl.description,
-    files: Object.keys(tpl.files())
+    files: Object.entries(tpl.files()).map(([path, data]) => (typeof data !== 'string' && projectFileKind(path) ? twinFile(path)! : path))
   }))
 
 export const isProjectTemplate = (id: unknown): id is ProjectTemplateId => typeof id === 'string' && Object.hasOwn(templates(), id)
@@ -177,12 +178,18 @@ export async function createFromTemplate(dir: string, id: ProjectTemplateId): Pr
           : null
     if (check && !check.ok) throw new Error(t('O modelo {id} gerou {path} fora do schema: {message}', { id, path, message: check.issues[0]?.message }))
   }
-  for (const [path, data] of Object.entries(files)) {
+  // O projeto novo nasce em Open Backend (.obk): conectores, fluxos, ambientes e schemas no par .obk do nome em JSON.
+  const written: string[] = []
+  for (const [jsonPath, data] of Object.entries(files)) {
+    const obk = typeof data !== 'string' && projectFileKind(jsonPath) ? twinFile(jsonPath)! : undefined
+    const path = obk ?? jsonPath
     const target = join(dir, path)
     await mkdir(dirname(target), { recursive: true })
-    const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n'
+    const { $schema: _, ...rest } = (typeof data === 'object' && data) as Record<string, unknown>
+    const text = typeof data === 'string' ? data : obk ? projectFileText(obk, rest) : JSON.stringify(data, null, 2) + '\n'
     recordWrite(target, text)
     await writeFile(target, text, { flag: 'wx' })
+    written.push(path)
   }
-  return Object.keys(files)
+  return written
 }

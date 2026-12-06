@@ -74,7 +74,9 @@ Comandos:
              execução (.vvpost/profiles.json) com quantos testes cada um escolhe
   projects   Lista os projetos do workspace (subpastas com vvpost.project.json) e o Compartilhado
   migrate    Converte os conectores do formato antigo em fluxos (fluxo-base e um fluxo por endpoint), num
-             lote só; --dry-run mostra os arquivos sem gravar, --connector limita, --json - em JSON
+             lote só; --dry-run mostra os arquivos sem gravar, --connector limita, --json - em JSON.
+             --obk troca os arquivos do projeto em JSON (conectores, fluxos, ambientes, schemas) pelo par
+             em Open Backend (.obk) no mesmo lugar, conferindo a ida e volta antes de apagar o JSON
   doctor     O que impede o workspace de rodar, por ambiente e de uma vez: segredo sem valor, variável que o
              ambiente não define, URL inválida e API que não abre conexão (só TCP, nada é enviado). Com os
              segredos do CI aplicados; --env limita, --no-probe não abre conexão, --json - em JSON; sai com 2
@@ -361,6 +363,7 @@ const OPTIONS = {
   conflict: { type: 'string' },
   as: { type: 'string' },
   'dry-run': { type: 'boolean' },
+  obk: { type: 'boolean' },
   reimport: { type: 'string' },
   check: { type: 'boolean' },
   code: { type: 'boolean' },
@@ -1007,6 +1010,7 @@ async function saveHistory(
 }
 
 async function migrateCommand(dir: string, io: Io, values: Values): Promise<number> {
+  if (values.obk) return migrateObkCommand(dir, io, values)
   const only = splitList(values.connector)
   const { migrateWorkspace } = await import('../project/migrate')
   const { plan, result } = await migrateWorkspace(dir, { dryRun: !!values['dry-run'], ...(only.length && { connectors: only }) })
@@ -1037,6 +1041,29 @@ async function migrateCommand(dir: string, io: Io, values: Values): Promise<numb
   }
   if (changes.length) out.push(t('Arquivos:'), ...changes.map((c) => `  ${verb[c.action]} ${c.path}`))
   if (plan.skipped.length) out.push('', t('Ficam no formato antigo:'), ...plan.skipped.map((s) => `  ${s.id}${s.file ? ` (${s.file})` : ''}: ${s.reason}`))
+  io.stdout(`${out.join('\n')}\n`)
+  return 0
+}
+
+/** `vvpost migrate --obk`: os arquivos do projeto em JSON viram o par em .obk (project/migrate-obk.ts). */
+async function migrateObkCommand(dir: string, io: Io, values: Values): Promise<number> {
+  const { migrateToObk } = await import('../project/migrate-obk')
+  const dryRun = !!values['dry-run']
+  const { converted, skipped } = await migrateToObk(dir, { dryRun })
+  if (values.json === '-') {
+    io.stdout(`${JSON.stringify({ dryRun, converted, skipped }, null, 2)}\n`)
+    return 0
+  }
+  const n = converted.length
+  const out = [
+    n
+      ? dryRun
+        ? t('Converteria {n} arquivo para .obk.', { n, plural: 'Converteria {n} arquivos para .obk.' })
+        : t('{n} arquivo convertido para .obk.', { n, plural: '{n} arquivos convertidos para .obk.' })
+      : t('Nenhum arquivo em JSON para converter.'),
+    ...converted.map((c) => `  ${c.from} → ${c.to}`)
+  ]
+  if (skipped.length) out.push('', t('Ficam em JSON:'), ...skipped.map((s) => `  ${s.file}: ${s.reason}`))
   io.stdout(`${out.join('\n')}\n`)
   return 0
 }
