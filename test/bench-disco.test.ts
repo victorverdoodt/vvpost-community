@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
+import { officialExtractorsEnv } from './official-extractors-env'
 
 // O braço `disco` do benchmark de agentes (bench/agentes/disco.mjs): o VVPost sem o MCP, com o mapa denso, edição no
 // disco e um portão no fim da sessão. E a contagem de requisições ao modelo (requisicoes.mjs), que o resumo usa como
@@ -33,7 +34,8 @@ describe('requisições ao modelo', () => {
 })
 
 describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
-  const env = { ...process.env, VVPOST_VAULT_DIR: join(base, 'cofre') }
+  // O portão roda o CLI construído: com os extratores oficiais instalados, como num repositório de verdade.
+  const env = { ...process.env, VVPOST_VAULT_DIR: join(base, 'cofre'), ...officialExtractorsEnv(base) }
   const git = (repo: string, ...a: string[]) => spawnSync('git', ['-c', 'user.email=b@b', '-c', 'user.name=b', ...a], { cwd: repo, encoding: 'utf8' })
   const portao = (repo: string) => spawnSync(process.execPath, [join(repo, '.claude', 'portao.cjs')], { cwd: repo, encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: repo } })
   let repo = ''

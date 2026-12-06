@@ -128,6 +128,30 @@ export function factsInText(file: string, text: string, sources: readonly FactSo
   return sources.filter((s) => s.matches(file) && (!s.onDemand || !!config?.kinds?.some((k) => s.kinds.includes(k)))).flatMap((s) => s.facts(file, text, config))
 }
 
+/**
+ * Os fatos de arquivos já lidos, por todas as fontes, inclusive os extratores com código dos plugins (que rodam no
+ * processo deles, uma chamada por fonte): o sync pelo diff compara o antes e o depois com os mesmos extratores da
+ * leitura do repositório. O que o extrator devolve fora do lote ou de outro tipo fica de fora.
+ */
+export async function factsInFiles(files: readonly { path: string; text: string }[], sources: readonly FactSource[] = factSources(), config?: FactConfig): Promise<BackendFact[]> {
+  const ok = files.filter((f) => f.text && !f.text.includes('\0'))
+  const out: BackendFact[] = ok.flatMap((f) => factsInText(f.path, f.text, sources.filter((s) => !s.extract), config))
+  for (const s of sources) {
+    if (!s.extract || (s.onDemand && !config?.kinds?.some((k) => s.kinds.includes(k)))) continue
+    const batch = ok.filter((f) => s.matches(f.path))
+    if (!batch.length) continue
+    const paths = new Set(batch.map((f) => f.path))
+    let found: BackendFact[] = []
+    try {
+      found = await s.extract(batch, config)
+    } catch {
+      found = []
+    }
+    for (const f of Array.isArray(found) ? found : []) if (f && typeof f.name === 'string' && f.name && s.kinds.includes(f.kind) && paths.has(f.file)) out.push({ ...f, line: Number.isInteger(f.line) && f.line > 0 ? f.line : 1 })
+  }
+  return out
+}
+
 /** Os tipos que só saem quando pedidos (FactSource.onDemand), inclusive nos extratores de plugin: vão em config.kinds. */
 export const ON_DEMAND_KINDS: ReadonlySet<string> = new Set(['route-access', 'message-schema'])
 

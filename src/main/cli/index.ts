@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { usePluginExtractors } from './plugin-extractors'
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -418,8 +419,22 @@ export function cliLocale(env: NodeJS.ProcessEnv): Locale {
 }
 
 /** Roda o CLI e devolve o código de saída. Separado do processo para os testes. */
+/**
+ * Os comandos que leem os fatos do código (lint, sync pelo código, guard, páginas, cobertura): o núcleo não lê código,
+ * então eles carregam os extratores dos plugins instalados (os oficiais por linguagem) antes de rodar.
+ */
+const FACT_COMMANDS = new Set(['guard', 'export', 'sync', 'lint', 'docs', 'validate', 'mock', 'doctor', 'backend', 'search'])
+
 export function main(argv: string[], io: Io): Promise<number> {
-  return withLocale(cliLocale(io.env), () => cli(argv, io))
+  return withLocale(cliLocale(io.env), async () => {
+    if (!FACT_COMMANDS.has(argv[0] ?? '') || argv.includes('--help') || argv.includes('-h')) return cli(argv, io)
+    const stop = await usePluginExtractors(io)
+    try {
+      return await cli(argv, io)
+    } finally {
+      await stop()
+    }
+  })
 }
 
 async function cli(argv: string[], io: Io): Promise<number> {
