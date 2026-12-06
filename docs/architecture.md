@@ -17,7 +17,7 @@ VVPost is an Electron app with three parts:
 | UI | `src/renderer` | React, loaded on demand per module, on top of the design system in `src/renderer/src/design-system`. It talks to main only through the typed IPC in `src/shared/ipc.ts`. |
 
 File formats live in `packages/schemas` ([JSON Schemas](../packages/schemas/README.md)), and the Open Backend
-notation (`.obk`) in `packages/open-backend` ([`@vvpost/open-backend`](../packages/open-backend/README.md)), with no dependency on the rest of VVPost. The folder
+notation (`.obk`) in its own repository ([`@vvpost/open-backend`](https://github.com/victorverdoodt/open-backend)), with no dependency on VVPost. The folder
 layout and commands are in [development.md](development.md).
 
 ## Extension points for the Enterprise module
