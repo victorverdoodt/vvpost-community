@@ -43,7 +43,9 @@ Commands:
              run profiles (.vvpost/profiles.json) with how many tests each one picks
   projects   List the workspace's projects (subfolders with vvpost.project.json) and Shared
   migrate    Convert connectors in the old format into flows (a base flow and one flow per endpoint), in a
-             single batch; --dry-run shows the files without writing, --connector narrows it, --json - for JSON
+             single batch; --dry-run shows the files without writing, --connector narrows it, --json - for JSON.
+             --obk replaces the project's JSON files (connectors, flows, environments, schemas) with their
+             Open Backend (.obk) pair in the same place, checking the round trip before removing the JSON
   doctor     Everything that keeps the workspace from running, per environment, in one go: secrets with no value,
              variables the environment doesn't define, invalid URLs and APIs that refuse a connection (TCP only,
              nothing is sent). With the CI secrets applied; --env narrows it, --no-probe skips connecting, --json -

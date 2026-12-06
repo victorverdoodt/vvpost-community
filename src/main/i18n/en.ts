@@ -4,6 +4,13 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  'Converteria {n} arquivo para .obk.': { one: 'Would convert {n} file to .obk.', other: 'Would convert {n} files to .obk.' },
+  '{n} arquivo convertido para .obk.': { one: 'Converted {n} file to .obk.', other: 'Converted {n} files to .obk.' },
+  '{obk} já existe': '{obk} already exists',
+  'o topo não é um objeto': 'the top is not an object',
+  'o .obk não volta ao mesmo valor; fica em JSON': 'the .obk does not round-trip to the same value; it stays in JSON',
+  'Nenhum arquivo em JSON para converter.': 'No JSON file to convert.',
+  'Ficam em JSON:': 'Staying in JSON:',
   '"{connector}" mandaria {secret} ({env}) para {origins}, fora dos destinos aprovados para esse segredo ({approved}). O destino mudou fora da revisão (arquivo editado no disco?). Se foi a pessoa, ela aprova no app (salvar o conector no Catálogo) ou no terminal: vvpost secrets approve {env} {connector}':
     '"{connector}" would send {secret} ({env}) to {origins}, outside the destinations approved for that secret ({approved}). The destination changed outside review (file edited on disk?). If it was you, approve it in the app (save the connector in the Catalog) or in the terminal: vvpost secrets approve {env} {connector}',
   'ação desconhecida "{action}" (use list, set, rm ou approve)': 'unknown action "{action}" (use list, set, rm or approve)',

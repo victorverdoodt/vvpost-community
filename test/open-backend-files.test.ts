@@ -6,6 +6,8 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { readConnectorSource, saveConnector } from '@vvpost/core/connectors/edit'
 import { loadFlows, saveFlow } from '@vvpost/core/flows/workspace'
 import { findSecretLeaks } from '../src/main/workspace/leak-guard'
+import { applyProjectOps } from '../src/main/project'
+import { migrateToObk } from '../src/main/project/migrate-obk'
 import { parseProjectFile, projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
 
 const LOJA = join(__dirname, '..', 'bench', 'agentes', 'vvpost', 'api')
@@ -110,5 +112,49 @@ describe('projeto em .obk: o loader lê os dois formatos', () => {
     const content = projectFileText(file, { id: 'x', name: 'X', version: '1.0.0', config: { baseUrl: 'https://x.example', auth: { type: 'bearer', token: 'token-literal-123456' } }, endpoints: [] })
     const leaks = await findSecretLeaks(dir, [{ path: file, content }], {})
     expect(leaks.map((l) => l.reason)).toContainEqual(expect.stringContaining('credencial literal em auth.token'))
+  })
+
+  it('o lote do MCP num projeto em .obk: arquivo existente fica em .obk, arquivo novo nasce em .obk, rename segue a convenção', async () => {
+    const dir = copy()
+    toObk(dir)
+    const res = await applyProjectOps(dir, [
+      { op: 'upsertEnvironment', environment: { id: 'env.staging', name: 'Staging', variables: { baseUrl: { type: 'string', value: 'https://staging.example' } } } },
+      { op: 'upsertSchema', name: 'Cupom', schema: { type: 'object', properties: { codigo: { type: 'string' } } } },
+      { op: 'moveConnector', id: 'entregaja', newId: 'entregaja2' }
+    ] as never)
+    expect(res.errors).toEqual([])
+    const paths = res.changes.map((c) => c.path)
+    expect(paths).toContain('environments/staging.env.obk')
+    expect(paths).toContain('schemas/Cupom.schema.obk')
+    expect(paths.filter((p) => p.endsWith('.json'))).toEqual([])
+    expect(paths).toContain('flows/entregaja2/entregaja2.flow.obk')
+    const ws = await loadWorkspace(dir)
+    expect(ws.issues).toEqual([])
+    expect(ws.environments.get('env.staging')?.name).toBe('Staging')
+    expect(ws.connectors.has('entregaja2')).toBe(true)
+    expect(readFileSync(join(dir, 'environments/staging.env.obk'), 'utf8').startsWith('openbackend 1 staging\n')).toBe(true)
+  })
+
+  it('num projeto em JSON, o lote continua gravando JSON', async () => {
+    const dir = copy()
+    const res = await applyProjectOps(dir, [{ op: 'upsertEnvironment', environment: { id: 'env.staging', name: 'Staging', variables: {} } }] as never)
+    expect(res.changes.map((c) => c.path)).toEqual(['environments/staging.env.json'])
+  })
+
+  it('vvpost migrate --obk troca cada JSON pelo .obk, e o projeto carrega igual', async () => {
+    const json = copy()
+    const dir = copy()
+    const dry = await migrateToObk(dir, { dryRun: true })
+    expect(dry.converted.length).toBeGreaterThan(10)
+    expect(walk(dir).some((p) => p.endsWith('.obk'))).toBe(false)
+    const done = await migrateToObk(dir)
+    expect(done.skipped).toEqual([])
+    expect(done.converted).toEqual(dry.converted)
+    expect(walk(dir).filter((p) => projectFileKind(p) && !p.endsWith('.obk'))).toEqual([])
+    const [a, b] = [await loadWorkspace(json), await loadWorkspace(dir)]
+    expect(b.issues).toEqual([])
+    expect(strip([...b.connectors.values()])).toEqual(strip([...a.connectors.values()]))
+    expect([...b.environments.values()]).toEqual([...a.environments.values()].map(strip))
+    expect((await migrateToObk(dir)).converted).toEqual([])
   })
 })

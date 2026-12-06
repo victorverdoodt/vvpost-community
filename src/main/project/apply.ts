@@ -33,6 +33,7 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { scenarioRefIssues } from '@vvpost/core/connectors/scenario-refs'
 import { chainBasePath, compileFlows, connectorToFlows, isBaseFlow, requestFlowToEndpoint } from '@vvpost/core/flows/inherit'
 import { literalFlowSecrets, loadFlows, FLOW_SUFFIX } from '@vvpost/core/flows/workspace'
+import { isObkFile, parseProjectFile, projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
 import { isProjectDir } from '@vvpost/core/projects'
 import { visitMarks } from '@vvpost/core/schema-marks'
 import { normalizeName } from '@vvpost/core/secrets'
@@ -62,6 +63,7 @@ import {
 export const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 export const DOCS_SUFFIX = '.connector.vvpost.md'
 const ENV_SUFFIX = '.env.json'
+const ENV_OBK = '.env.obk'
 /** Um lote não passa disto (uma migração grande cabe; um laço da IA não). */
 export const MAX_OPS = 2000
 
@@ -108,6 +110,8 @@ interface FlowBacking {
 /** O projeto em memória durante o lote. */
 export interface Draft {
   dir: string
+  /** O projeto já tem arquivos em .obk: os arquivos novos do lote nascem em .obk (open-backend/files.ts). */
+  obk?: boolean
   connectors: Map<string, Entry<Connector>>
   environments: Map<string, Entry<Environment>>
   flows: Map<string, Entry<Flow>>
@@ -415,18 +419,20 @@ async function loadDraft(dir: string): Promise<Draft> {
     const text = await readFile(join(dir, file), 'utf8')
     // O documento como está no arquivo: endpoints que vêm de fluxos de requisição não entram nele,
     // e os schemas compartilhados continuam citados.
-    const own = validateConnector(JSON.parse(text))
+    const own = validateConnector(parseProjectFile(file, text))
     draft.connectors.set(id, { file, doc: own.ok ? own.value : (ws.unresolved?.get(id) ?? connector), dirty: false, op: -1 })
     draft.originals.set(file, text)
   }
-  for (const name of await readdir(join(dir, 'environments')).catch(() => [] as string[])) {
-    if (!name.endsWith(ENV_SUFFIX)) continue
+  const envNames = await readdir(join(dir, 'environments')).catch(() => [] as string[])
+  for (const name of envNames) {
+    // Com os dois formatos do mesmo ambiente, vale o .obk (como no loader).
+    if (!(name.endsWith(ENV_SUFFIX) || name.endsWith(ENV_OBK)) || (name.endsWith(ENV_SUFFIX) && envNames.includes(twinFile(name)!))) continue
     const file = `environments/${name}`
     const text = await readFile(join(dir, file), 'utf8').catch(() => undefined)
     if (text === undefined) continue
     let doc: unknown
     try {
-      doc = JSON.parse(text)
+      doc = parseProjectFile(file, text)
     } catch {
       draft.unknownFiles.add(file)
       continue
@@ -465,6 +471,7 @@ async function loadDraft(dir: string): Promise<Draft> {
     draft.flows.set(flow.id, { file, doc: flow, dirty: false, op: -1 })
     draft.originals.set(file, await readFile(join(dir, file), 'utf8'))
   }
+  draft.obk = [...draft.originals.keys()].some(isObkFile)
   return draft
 }
 
@@ -866,6 +873,7 @@ function touch<T>(entry: Entry<T>, op: number): void {
 function cleanPath(target: string, suffix: string, what: string): string {
   const clean = normalize(target)
   if (isAbsolute(target) || clean.startsWith('..') || clean.split(sep).some((p) => p.startsWith('.') && p !== '.') || !clean.endsWith(suffix)) {
+    if (clean.endsWith(twinFile(`x${suffix}`)!.slice(1)) && !(isAbsolute(target) || clean.startsWith('..') || clean.split(sep).some((p) => p.startsWith('.') && p !== '.'))) return clean.split(sep).join('/')
     throw new OpError(t('caminho de {what} inválido: {target} (relativo ao workspace, terminado em {suffix})', { what, target, suffix }))
   }
   return clean.split(sep).join('/')
@@ -887,6 +895,8 @@ function envFile(id: string): string {
 }
 
 export function docsFileOf(connectorFile: string): string {
+  // Em .obk, a documentação continua no mesmo .md: x.connector.obk → x.connector.vvpost.md.
+  if (isObkFile(connectorFile)) return docsFileOf(twinFile(connectorFile)!)
   // Um fluxo-base documenta no <nome>.flow.vvpost.md ao lado.
   if (connectorFile.endsWith(FLOW_SUFFIX)) return connectorFile.slice(0, -'.json'.length) + '.md'
   return connectorFile.slice(0, -CONNECTOR_SUFFIX.length) + DOCS_SUFFIX
@@ -961,8 +971,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         renameConnectorQueries(draft.queries, op.id, op.newId, i)
         if (entry.asFlows) renameFlowBase(draft, entry, op.id, op.newId, i)
         // O arquivo acompanha o id quando seguia a convenção connectors/<id>.connector.vvpost.json.
-        else if (!op.file && entry.file === `connectors/${op.id}${CONNECTOR_SUFFIX}`) {
-          moveFile(draft, entry, `connectors/${op.newId}${CONNECTOR_SUFFIX}`)
+        else if (!op.file && asJson(entry.file) === `connectors/${op.id}${CONNECTOR_SUFFIX}`) {
+          moveFile(draft, entry, like(entry.file, `connectors/${op.newId}${CONNECTOR_SUFFIX}`))
         }
       }
       if (op.file) moveFile(draft, entry, cleanPath(op.file, CONNECTOR_SUFFIX, 'conector'))
@@ -1612,7 +1622,7 @@ function mergeConfig(current: unknown, patch: Record<string, unknown>, op: numbe
 /** Muda o arquivo de um conector ou fluxo; a documentação do conector vai junto. */
 function moveFile(draft: Draft, entry: Entry<Connector> | Entry<Flow>, file: string): void {
   if (file === entry.file) return
-  const isConnector = entry.file.endsWith(CONNECTOR_SUFFIX)
+  const isConnector = projectFileKind(entry.file)?.kind === 'connector'
   entry.from ??= entry.file
   if (isConnector) {
     const oldDocs = docsFileOf(entry.file)
@@ -1635,9 +1645,11 @@ function renameFlowBase(draft: Draft, entry: Entry<Connector>, from: string, to:
   base.doc = { ...base.doc, id: to }
   backing.connector = { ...backing.connector, id: to }
   touch(base, op)
-  const inFolder = base.file === `flows/${from}/${from}${FLOW_SUFFIX}`
-  const flat = base.file === `flows/${from}${FLOW_SUFFIX}`
-  const target = (file: string): string => {
+  const inFolder = asJson(base.file) === `flows/${from}/${from}${FLOW_SUFFIX}`
+  const flat = asJson(base.file) === `flows/${from}${FLOW_SUFFIX}`
+  // As regras valem sobre o nome em JSON; o arquivo continua no formato em que estava.
+  const target = (file: string): string => like(file, jsonTarget(asJson(file)))
+  const jsonTarget = (file: string): string => {
     if (inFolder && file.startsWith(`flows/${from}/`)) {
       const name = file.slice(`flows/${from}/`.length)
       const renamed = name === `${from}${FLOW_SUFFIX}` ? `${to}${FLOW_SUFFIX}` : name
@@ -2008,13 +2020,35 @@ const json = (schema: string, doc: object) => {
   return `${JSON.stringify({ $schema: schema, ...rest }, null, 2)}\n`
 }
 
+/** O texto no formato do arquivo: no .obk sem o $schema (o tipo do arquivo já diz o que ele é). */
+const fileText = (file: string, schema: string | undefined, doc: object) => {
+  if (!isObkFile(file)) return schema ? json(schema, doc) : `${JSON.stringify(doc, null, 2)}\n`
+  const { $schema: _, ...rest } = doc as Record<string, unknown>
+  return projectFileText(file, schema ? rest : doc)
+}
+
+/** O nome em JSON de um arquivo do projeto (as convenções de nome são escritas assim). */
+const asJson = (file: string): string => (isObkFile(file) ? (twinFile(file) ?? file) : file)
+/** `path` no formato de `ref`: o par .obk quando `ref` é .obk. */
+const like = (ref: string, path: string): string => (isObkFile(ref) && !isObkFile(path) ? (twinFile(path) ?? path) : path)
+
+/**
+ * Num projeto que já está em .obk, o arquivo novo (que o lote nomeou pela convenção em JSON) nasce em .obk. Um arquivo
+ * que já existe fica no formato em que está.
+ */
+function placeNew(draft: Draft, file: string): string {
+  if (!draft.obk || isObkFile(file) || draft.originals.has(file) || !projectFileKind(file)) return file
+  return twinFile(file)!
+}
+
 async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<ProjectChange[]> {
   const next = new Map<string, { content: string | null; op: number }>()
   for (const [file, op] of draft.deleted) next.set(file, { content: null, op })
   const put = (e: Entry<object>, schema: string) => {
     if (!e.dirty) return
     if (e.from && e.from !== e.file && !next.has(e.from)) next.set(e.from, { content: null, op: e.op })
-    next.set(e.file, { content: json(schema, e.doc), op: e.op })
+    if (!draft.originals.has(e.file)) e.file = placeNew(draft, e.file)
+    next.set(e.file, { content: fileText(e.file, schema, e.doc), op: e.op })
   }
   for (const e of draft.connectors.values()) put(e, SchemaId.Connector)
   for (const e of draft.environments.values()) put(e, SchemaId.Environment)
@@ -2025,7 +2059,11 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
   }
   if (draft.profiles.dirty && draft.profiles.config) next.set(PROFILES_FILE, { content: json(SchemaId.Profiles, draft.profiles.config), op: draft.profiles.op })
   // Um schema compartilhado é um JSON Schema comum: grava como veio, com o $schema que ele tiver.
-  for (const e of draft.schemas.values()) if (e.dirty) next.set(e.file, { content: `${JSON.stringify(e.doc, null, 2)}\n`, op: e.op })
+  for (const e of draft.schemas.values()) {
+    if (!e.dirty) continue
+    if (!draft.originals.has(e.file)) e.file = placeNew(draft, e.file)
+    next.set(e.file, { content: fileText(e.file, undefined, e.doc), op: e.op })
+  }
   for (const [file, d] of draft.docs) {
     let text = d.text
     if (d.moveFrom) {
@@ -2044,7 +2082,7 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
       if (before !== null) changes.push({ path, action: 'delete', before })
       continue
     }
-    if (before === content || (before !== null && !path.endsWith(DOCS_SUFFIX) && sameDocument(before, content))) continue
+    if (before === content || (before !== null && !path.endsWith(DOCS_SUFFIX) && sameDocument(path, before, content))) continue
     if (before !== null && !known && !path.endsWith(DOCS_SUFFIX) && !path.endsWith('.sql')) {
       result.errors.push({ op, message: t('{path} já existe no workspace (arquivo inválido ou de outro tipo); escolha outro file', { path }) })
       continue
@@ -2059,10 +2097,10 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
  * O arquivo já diz o mesmo, só com outra formatação, ordem de chaves no topo ou sem o
  * $schema (escrito à mão): não regrava, para um import ou lote sem efeito não sujar o Git.
  */
-function sameDocument(before: string, after: string): boolean {
+function sameDocument(path: string, before: string, after: string): boolean {
   try {
-    const { $schema: _a, ...a } = JSON.parse(before) as Record<string, unknown>
-    const { $schema: _b, ...b } = JSON.parse(after) as Record<string, unknown>
+    const { $schema: _a, ...a } = parseProjectFile(path, before) as Record<string, unknown>
+    const { $schema: _b, ...b } = parseProjectFile(path, after) as Record<string, unknown>
     return isDeepStrictEqual(a, b)
   } catch {
     return false
