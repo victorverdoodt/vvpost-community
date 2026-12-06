@@ -1,10 +1,12 @@
 // Como cada stack RealWorld é instalada, construída e posta no ar, para o benchmark de agentes (célula RealWorld do
 // v2). O que muda de máquina para máquina vem do ambiente:
 //
-//   RW_HURL           o hurl 8 ou mais novo (a suíte oficial usa funções JSONPath da RFC 9535). Padrão: `hurl` no PATH.
+//   RW_HURL           o hurl 8 ou mais novo (a suíte oficial usa funções JSONPath da RFC 9535). Sem ele, ambiente.mjs
+//                     procura no PATH e, sem achar, baixa o 8.0.0 para o cache.
 //   RW_PG             o Postgres do Express e do FastAPI, como URL sem banco. Padrão: postgresql://postgres:postgres@127.0.0.1:5432
 //   RW_PG_CONTAINER   sem `psql` no PATH, o contêiner Docker do Postgres, para criar e apagar os bancos por `docker exec`.
-//   RW_JAVA_HOME      um JDK 17 para o Spring (o Gradle 7.4 do projeto não roda no Java 21). Padrão: o Java do PATH.
+//   RW_JAVA_HOME      um JDK 17 para o Spring (o Gradle 7.4 do projeto não roda no Java 21). Sem ele, ambiente.mjs
+//                     procura JAVA_HOME e as pastas de instalação comuns e, sem achar, baixa um da Adoptium.
 //   RW_DOTNET         o `dotnet` do SDK 10 para o ASP.NET. Padrão: `dotnet` no PATH.
 //   RW_PYTHON         o Python 3.10 do FastAPI (o poetry.lock de 2022 não compila no 3.11+). Padrão: `uv venv -p 3.10`.
 //

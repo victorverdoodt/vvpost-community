@@ -244,3 +244,29 @@ describe('RealWorld: os aceites ocultos e a descrição', () => {
     expect(requisitosPoetry(lock)).toEqual(['fastapi==0.79.1'])
   })
 })
+
+describe('RealWorld: as ferramentas do ambiente', () => {
+  it('lê a versão do hurl e do Java pelo que os executáveis respondem, e o que não roda dá null', async () => {
+    if (process.platform === 'win32') return
+    const { versaoHurl, versaoJava } = await import('../bench/agentes/realworld/ambiente.mjs')
+    const dir = mkdtempSync(join(tmpdir(), 'rw-amb-'))
+    try {
+      const script = (nome: string, texto: string) => {
+        writeFileSync(join(dir, nome), `#!/bin/sh\necho '${texto}' 1>&2\n`, { mode: 0o755 })
+        return join(dir, nome)
+      }
+      expect(versaoHurl(script('h8', 'hurl 8.0.0 (x86_64-unknown-linux-gnu) libcurl/8.4.0'))).toBe(8)
+      expect(versaoHurl(script('h7', 'hurl 7.1.0 (x86_64-unknown-linux-gnu)'))).toBe(7)
+      expect(versaoHurl(join(dir, 'nao-existe'))).toBeNull()
+      mkdirSync(join(dir, 'jdk17/bin'), { recursive: true })
+      writeFileSync(join(dir, 'jdk17/bin/java'), `#!/bin/sh\necho 'openjdk version "17.0.9" 2023-10-17' 1>&2\n`, { mode: 0o755 })
+      mkdirSync(join(dir, 'jdk8/bin'), { recursive: true })
+      writeFileSync(join(dir, 'jdk8/bin/java'), `#!/bin/sh\necho 'java version "1.8.0_391"' 1>&2\n`, { mode: 0o755 })
+      expect(versaoJava(join(dir, 'jdk17'))).toBe(17)
+      expect(versaoJava(join(dir, 'jdk8'))).toBe(8)
+      expect(versaoJava(join(dir, 'sem-jdk'))).toBeNull()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
