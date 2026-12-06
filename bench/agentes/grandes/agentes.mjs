@@ -22,7 +22,7 @@ import { canon } from '../formato.mjs'
 const AQUI = fileURLToPath(new URL('.', import.meta.url))
 const RAIZ = resolve(AQUI, '..', '..', '..')
 const jiti = createJiti(import.meta.url)
-const { parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/notation.ts'))
+const { parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/open-backend/src/notation.ts'))
 const { fromBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/backend.ts'))
 
 export const FORMATOS = ['json', 'ob']

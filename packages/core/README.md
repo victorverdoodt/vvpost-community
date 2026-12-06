@@ -16,9 +16,10 @@ via IPC from the renderer), the `vvpost` CLI (`src/main/cli`) and the MCP server
 | `policy/` | Dispatch limits (`RequestGuard`) for the AI and plugins |
 | `sanitizer.ts`, `secrets.ts` | Secret Sanitizer and the sensitive-name rules |
 | `session.ts`, `run.ts` | The engine assembled for the CLI and runners; scenario and flow execution shared with the app |
+| `open-backend/` | VVPost on top of [`@vvpost/open-backend`](../open-backend/README.md): project files in `.obk`, the catalog and the backend contract as Open Backend |
 | `types.ts` | Engine types; `src/shared/ipc.ts` re-exports them for the renderer |
 
 The package exports TypeScript directly (like `@vvpost/schemas`) and is bundled by whoever uses it:
 `@vvpost/core` for the index and `@vvpost/core/<path>` for each module, for example
-`@vvpost/core/connectors/auth`. It may only import Node, itself, `@vvpost/schemas` and `undici`;
+`@vvpost/core/connectors/auth`. It may only import Node, itself, `@vvpost/schemas`, `@vvpost/open-backend`, `undici` and `marked`;
 `test/core-boundary.test.ts` checks that.

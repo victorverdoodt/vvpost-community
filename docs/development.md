@@ -43,6 +43,7 @@ packages/
     docs/         rich documentation model and Markdown (app, `vvpost docs` and `generate_docs`)
     recorder.ts   request recorder for history
     session.ts    the engine outside Electron (CLI and runners); sanitizer.ts, the Secret Sanitizer
+  open-backend/ the Open Backend notation (@vvpost/open-backend): .obk parser and writer, types and OpenAPI import, with no dependencies
   schemas/      v1 JSON Schemas (connector, environment, secrets engine, flow, plugin, bundle), generated types and validators
   plugin-sdk/   plugin API types (@vvpost/plugin-sdk)
 plugins/        official plugins: vvpost-plugin-javascript, -graphql, -grpc and -kafka

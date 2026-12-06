@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { canonical, emitObDocument, parseObDocument, type ObDocument } from '@vvpost/core/open-backend/document'
-import { ObSyntaxError } from '@vvpost/core/open-backend/notation'
+import { canonical, emitObDocument, parseObDocument, type ObDocument } from '@vvpost/open-backend/document'
+import { ObSyntaxError } from '@vvpost/open-backend/notation'
 
 const rt = (value: Record<string, unknown>, kind = 'flow') => {
   const text = emitObDocument({ name: 'teste', roots: [{ kind, value }] })

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { emitType, parseType, type JsonSchema } from '@vvpost/core/open-backend/types'
+import { emitType, parseType, type JsonSchema } from '@vvpost/open-backend/types'
 
 /** Os $ref do OpenAPI viram citações do VVPost, como no contrato. */
 const cite = (v: unknown): unknown =>

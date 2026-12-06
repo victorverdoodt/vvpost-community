@@ -24,8 +24,8 @@ import { claudeBin, medir, respostaFinal, ENV_PASSA } from './rodar.mjs'
 const AQUI = fileURLToPath(new URL('.', import.meta.url))
 const RAIZ = resolve(AQUI, '..', '..')
 const jiti = createJiti(import.meta.url)
-const { emitOpenBackend, parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/notation.ts'))
-const { fromOpenApi } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/openapi.ts'))
+const { emitOpenBackend, parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/open-backend/src/notation.ts'))
+const { fromOpenApi } = await jiti.import(join(RAIZ, 'packages/open-backend/src/openapi.ts'))
 
 export const FORMATOS = ['json', 'yaml', 'toon', 'ob']
 export const LAYOUTS = ['um', 'varios']

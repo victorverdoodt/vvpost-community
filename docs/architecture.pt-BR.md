@@ -16,7 +16,8 @@ O VVPost é um app Electron com três partes:
 | Main process | `src/main` | Workspace e Git, vault local, Secret Engine, servidor MCP, servidor de webhooks, plugins em processos isolados, histórico em SQLite e o IPC com a interface. |
 | Interface | `src/renderer` | React, carregada sob demanda por módulo, sobre o design system em `src/renderer/src/design-system`. Fala com o main só pelo IPC tipado de `src/shared/ipc.ts`. |
 
-Os formatos dos arquivos ficam em `packages/schemas` ([schemas JSON](../packages/schemas/README.pt-BR.md)).
+Os formatos dos arquivos ficam em `packages/schemas` ([schemas JSON](../packages/schemas/README.pt-BR.md)), e a
+notação Open Backend (`.obk`) em `packages/open-backend` ([`@vvpost/open-backend`](../packages/open-backend/README.pt-BR.md)), sem depender do resto do VVPost.
 A organização das pastas e os comandos estão em [development.md](development.pt-BR.md).
 
 ## Pontos de extensão para o módulo Enterprise

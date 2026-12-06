@@ -9,7 +9,7 @@
  * forma curta não diz vai em `json{...}` no fim: a ida e volta é sem perda para qualquer schema. Cada significado tem
  * uma escrita só (o `json{}` nunca repete o que tem forma curta), para o mesmo schema dar sempre o mesmo texto.
  */
-import { t } from '../i18n'
+import { t } from './i18n'
 
 export type JsonSchema = Record<string, unknown> | boolean
 
