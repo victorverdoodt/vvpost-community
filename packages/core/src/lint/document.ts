@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { dirname, join, normalize, relative, sep } from 'node:path'
+import { dirname, join, normalize, relative, resolve, sep } from 'node:path'
 import type { Connector, Environment, Flow } from '@vvpost/schemas'
 import type { LoadedWorkspace } from '../connectors/workspace'
 import { plainFlows } from '../flows/workspace'
@@ -436,7 +436,16 @@ const IMAGE_REF = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]
  */
 async function imageDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
   const items: DriftItem[] = []
+  // Uma página-fonte dos arquivos do repositório (repository.pages) cita a imagem a partir de onde o .md sai, na raiz do
+  // repositório: docs/repo/docs/x.md com assets/a.png procura <raiz>/docs/assets/a.png.
+  const project = await loadDocsProject(dir).catch(() => null)
+  const repository = project?.config.repository
+  const repoPages = repository?.pages?.replace(/^\.\//, '').replace(/\/+$/, '')
+  const repoRoot = repository ? resolve(dir, repository.root ?? '..') : null
   for (const page of pages) {
+    const inRepo = !!repoPages && !!repoRoot && page.file.startsWith(`${repoPages}/`)
+    const base = inRepo ? repoRoot! : dir
+    const pageFile = inRepo ? page.file.slice(repoPages!.length + 1) : page.file
     let fence: string | null = null
     const lines = page.text.split('\n')
     for (const [i, line] of lines.entries()) {
@@ -446,12 +455,13 @@ async function imageDrift(dir: string, pages: readonly { file: string; text: str
         continue
       }
       if (fence) continue
-      for (const m of line.matchAll(IMAGE_REF)) {
+      // Fora do código inline também: `![...](img/x.png)` num guia é exemplo de sintaxe.
+      for (const m of line.replace(/(`+)[\s\S]*?\1/g, (code) => ' '.repeat(code.length)).matchAll(IMAGE_REF)) {
         const src = decodeURI((m[1] ?? m[2] ?? '').split(/[?#]/)[0] ?? '')
         if (!src || /^([a-z][a-z0-9+.-]*:|\/\/|\{\{)/i.test(src)) continue
-        const rel = normalize(src.startsWith('/') ? src.slice(1) : join(dirname(page.file), src))
+        const rel = normalize(src.startsWith('/') ? src.slice(1) : join(dirname(pageFile), src))
         if (rel.startsWith('..')) continue
-        if (await stat(join(dir, rel)).then((s) => s.isFile()).catch(() => false)) continue
+        if (await stat(join(base, rel)).then((s) => s.isFile()).catch(() => false)) continue
         items.push({
           code: 'doc-image-missing',
           message: t('a página cita a imagem {src}, que não existe', { src }),
@@ -527,8 +537,17 @@ async function outsideDocumentDrift(dir: string, pages: readonly { file: string;
     }
   }
   for (const target of publish?.config?.targets ?? []) walk((target as { structure?: unknown[] }).structure)
+  // As páginas-fonte dos arquivos do repositório (repository.pages) saem pelo vvpost docs files, cada uma no seu caminho.
+  const repoPages = project.config.repository?.pages?.replace(/^\.\//, '').replace(/\/+$/, '')
   return pages
-    .filter((p) => !reached.has(p.file) && !parseTranslation(p.file) && !p.file.startsWith(`${DOCS_DIR}/templates/`) && !published.some((re) => re.test(p.file)))
+    .filter(
+      (p) =>
+        !reached.has(p.file) &&
+        !parseTranslation(p.file) &&
+        !p.file.startsWith(`${DOCS_DIR}/templates/`) &&
+        !published.some((re) => re.test(p.file)) &&
+        !(repoPages && p.file.startsWith(`${repoPages}/`))
+    )
     .map((p) => ({
       code: 'doc-page-outside' as const,
       message: t('a página {file} não entra no documento do projeto: nada a inclui a partir de {source}', { file: p.file, source: project.sourceFile }),

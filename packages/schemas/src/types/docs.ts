@@ -46,6 +46,31 @@ export interface DocsConfig {
    */
   numberHeadings?: boolean
   /**
+   * Arquivos do repositório gerados pelo projeto (vvpost docs files): cada .md da pasta pages vira o arquivo no mesmo caminho relativo à raiz, com as diretivas no lugar e os diagramas Mermaid como imagem. Com --check, o CI confere que os arquivos estão em dia.
+   */
+  repository?: {
+    /**
+     * Pasta do workspace com as páginas-fonte, no mesmo desenho do repositório (ex.: docs/repo: docs/repo/README.md gera README.md).
+     */
+    pages: string
+    /**
+     * Raiz do repositório, relativa ao workspace, onde os arquivos são gravados. Tem de conter o workspace.
+     */
+    root?: string
+    /**
+     * Como os diagramas Mermaid saem: imagem SVG, PNG (com o código numa seção recolhida) ou só o código.
+     */
+    diagrams?: 'svg' | 'png' | 'code'
+    /**
+     * Pasta das imagens dos diagramas, relativa à raiz do repositório. O VVPost é dono dela: o que não é gerado sai.
+     */
+    assets?: string
+    /**
+     * Comentário HTML na primeira linha de cada arquivo gerado, com a página-fonte (o GitHub não mostra).
+     */
+    banner?: boolean
+  }
+  /**
    * Nome do modelo de documentação aplicado por último (ex.: C4, arc42), mostrado no estilo da documentação. Não muda o documento.
    */
   methodology?: string

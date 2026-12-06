@@ -1,0 +1,158 @@
+**English** · [Português](development.pt-BR.md)
+
+# Development
+
+How the code is organized, and how to run, test and measure it. To open a PR, also see the
+[contributing guide](../CONTRIBUTING.md).
+
+## Stack
+
+Electron 44, Vite 8 (via electron-vite), React 18, TypeScript 6 and Tailwind 4.
+
+```
+src/
+  main/         main process (window, IPC, memory measurement, benchmark mode)
+    cli/          `vvpost` CLI for CI/CD (out/main/cli.js)
+    mcp/          MCP server (out/main/mcp.js) and its toggle in the app
+    webhooks/     local webhook server (Fastify): inbox, hooks, signatures and triggers
+    history/      rich run history in SQLite (Kysely + node:sqlite, WAL)
+    importers/    Postman, VVPost bundle and OpenAPI/Swagger importers, with the review (planImport)
+    bundle/       VVPost bundle export (.vvpost.bundle.json)
+    project/      batch write layer for the project (MCP, importer, menus) and the review of AI changes
+    docs/         rich documentation PDF
+    workspace/    Git Workspace (system git), local secrets vault and leak guard
+    secret-engine/ Secret Manager mock (port 4460) and the Enterprise module contract
+    enterprise/   Enterprise module extension points: Control Plane, remote execution and identity
+    identity.ts   local profile and registerIdentityProvider
+    ux-study.ts   local instrumentation for user testing (--ux-study)
+  preload/      contextBridge bridge: the only API the renderer sees (window.vvpost)
+  renderer/     React UI; each panel is a chunk loaded on demand
+    app/          shell (top bar, sidebar, status bar, Command Palette, project search)
+    design-system/ shared tokens and components
+    modules/      one module per panel (quick-request, connectors, tests, flow-studio, history...)
+  shared/       typed IPC contract, used by all three sides
+packages/
+  core/         plain Node engine (@vvpost/core), used by the app, the CLI and MCP:
+    connectors/   workspace, connector inheritance, {{VAR}} variables and headless auth
+    http/         HTTP dispatcher (undici, keep-alive socket pool)
+    scenarios/    scenario matrix and assertion engine
+    flows/        Flow Studio Context Engine ($nodes, topological execution), Python node and plugin nodes
+    plugins/      Plugin SDK: plugin manager and one sandboxed process per plugin
+    sandbox/      network rules for plugins and the Python node, Linux network namespace
+    policy/       dispatch limits for anyone sending without a human (AI, plugins)
+    docs/         rich documentation model and Markdown (app, `vvpost docs` and `generate_docs`)
+    recorder.ts   request recorder for history
+    session.ts    the engine outside Electron (CLI and runners); sanitizer.ts, the Secret Sanitizer
+  schemas/      v1 JSON Schemas (connector, environment, secrets engine, flow, plugin, bundle), generated types and validators
+  plugin-sdk/   plugin API types (@vvpost/plugin-sdk)
+plugins/        official plugins: vvpost-plugin-javascript, -graphql, -grpc and -kafka
+examples/
+  demo-workspace/ demo project in Portuguese (with scripts/demo-server.mjs)
+  demo-workspace-en/ the same demo project in English
+bench/
+  agentes/      agent benchmark with and without VVPost (docs/benchmark-agentes.md), with the raw data
+scripts/
+  bench-startup.mjs   measures cold start, idle RAM and dispatch overhead against perf-budgets.json
+  bench-modules.mjs   opening and returning to each module, and the first run (runs at the end of bench-startup)
+  bench-memory-tour.mjs memory after going through every module of the demo project
+  e2e-*.mjs           one E2E per area on the real app (production build in out/): Quick Request, Postman
+                      importer, OpenAPI import, bundle, Git, headless auth, scenarios, editors, Secret Engine,
+                      Secrets module, Catalog, rich documentation, Flow Studio, MCP, plugins, CLI, remote
+                      execution, accessibility, local and corporate identity, user testing,
+                      first steps, response modes, context menus and webhooks
+  demo-server.mjs     the demo project's fake API (port 4010)
+  docs-screenshots.mjs the captures in docs/assets/screenshots, taken from the demo project
+  docs-gifs.mjs       the GIFs in docs/assets/gifs (agent over MCP, preview, PDF and canvas), with ffmpeg
+  site-video.mjs      the site's tour video in site/img (open, read, send, test, agent over MCP), with ffmpeg
+  ux-audit.mjs        visual audit at 100%, 125% and 150%
+  ux-study-report.mjs summary of the user-testing sessions (--ux-study)
+  make-icons.mjs      generates the app icons from resources/icon.svg
+test/                 unit tests (Vitest)
+```
+
+The renderer runs with `sandbox`, `contextIsolation` and without `nodeIntegration`. Every new IPC
+channel is declared in `src/shared/ipc.ts` and explicitly exposed in the preload.
+
+## Commands
+
+```bash
+npm ci
+npm run dev         # app with hot reload
+npm run typecheck
+npm test            # unit tests (Vitest)
+npm run build       # generates out/
+npm run test:e2e    # every scripts/e2e-*.mjs in sequence (needs the build and git)
+node scripts/e2e-flows.mjs           # a single E2E
+npm run vvpost -- run --workspace <folder>  # CLI (needs the build)
+npm run mcp -- --workspace <folder>   # MCP server over stdio (needs the build)
+npm run bench       # runs the build 5 times and compares against the budgets; then measures the modules
+```
+
+On Linux without a display (CI, containers), run the benchmark and the E2E tests with
+`xvfb-run -a`.
+
+An E2E test waits for the state on screen, never for a fixed time: on the Windows runner the
+workspace and the catalog arrive seconds after the window. To show or hide the explorer, use
+`setExplorer(win, open)` from `scripts/e2e-helpers.mjs`, which reads the state from the sidebar
+button. Checking the tree and pressing `Ctrl+Shift+E` closes an explorer that was open, waiting for
+the catalog.
+
+The benchmark uses a temporary data folder per run (`--user-data-dir`), so it runs with VVPost open
+and without the user's workspace. Dispatch overhead is measured after RAM: 200 requests to a
+loopback server through the Send button's path (IPC, connector inheritance, API key auth,
+`{{VAR}}`, recorder, Secret Sanitizer and history) against the same requests sent with Undici
+directly in the main process; the budget applies to the difference between the medians. If the app
+exits without reporting, the message says whether it was the single-instance lock or whether it
+closed before the first paint.
+
+## Interface language
+
+The interface speaks Brazilian Portuguese and English. The Portuguese text in the code is the key:
+`t('Configurações')` from `src/renderer/src/i18n` returns it as is in Portuguese and looks it up in
+the English catalog (`src/renderer/src/i18n/en/<area>.ts`) otherwise. The English catalog is a
+separate chunk, loaded before the first render only when the language is English.
+
+- Variables: `t('Abrir {name}', { name })`. Plural: `t('{n} arquivo', { n, plural: '{n} arquivos' })`,
+  with `{ one, other }` in the catalog. Same Portuguese, different English: `t('Abrir', { ctx: 'arquivo' })`
+  looks up `arquivo|Abrir`. With elements in the middle: `tr('Liga com {flag}', { flag: <code>…</code> })`.
+- `test/i18n.test.ts` fails when a `t()` has no English, when the catalog has leftovers, when the
+  variables differ, and when a translated file has interface text outside `t()` again
+  (`node scripts/i18n-scan.mjs --files` lists what is left). Text that isn't for people (generated HTML,
+  code, units) gets `// i18n-ignore` on the line.
+- The language is resolved by the main process: Settings → Language, then `VVPOST_LOCALE`, then the
+  system language (Portuguese for `pt*`, English for anything else). It reaches the renderer as a
+  window argument; changing it reopens the window. The CLI follows `VVPOST_LOCALE`, then `LC_ALL`,
+  `LC_MESSAGES` and `LANG`, then the system language. The core (`@vvpost/core`) has its own English
+  catalog in `packages/core/src/i18n-en.ts`.
+- `npm run test:e2e` and `npm test` pin `VVPOST_LOCALE=pt-BR`, because the tests look for the
+  Portuguese text; `scripts/e2e-locale.mjs` covers English and switching languages.
+- `docs:screenshots` and `docs:gifs` take the English captures with `VVPOST_LOCALE=en` (into
+  `docs/assets/screenshots/en` and `docs/assets/gifs/en`, used by the English docs) and the
+  Portuguese ones without it.
+- `npm run docs` writes the repository's `.md` files (README, `docs/`, package READMEs) and the
+  diagram images from the VVPost project in `vvpost/` (sources in `vvpost/docs/repo/`), and
+  `npm run docs:check` fails when one is out of date ([Repository files](documentation.md#repository-files)).
+- `npm run site:benchmark` draws the agent benchmark chart (`site/img/benchmark-*.svg` and
+  `site/pt-BR/img/benchmark-*.svg`, light and dark, used by the README and the site) from the tables in
+  `docs/benchmark-agentes(.pt-BR).md`. Changed a number in the table? Run it again:
+  `test/benchmark-chart.test.ts` fails on an outdated SVG.
+
+## Performance budgets
+
+The budgets live in `perf-budgets.json`, and CI runs the benchmark on Linux and Windows on every
+push. A budget with `enforce: true` fails the build when it's exceeded.
+
+| Metric | Budget | Measured (Linux, xvfb) | In CI |
+| --- | --- | --- | --- |
+| Cold start (spawn to first paint) | < 800 ms | ~410 ms | fails |
+| Idle RAM (sum of all processes) | < 150 MB | ~202 MB (PSS) | reports only |
+| Dispatch overhead (Quick Request on top of direct Undici) | < 5 ms | ~2.4 ms | fails |
+
+RAM is measured as PSS on Linux and private bytes on Windows (the same number as Task Manager), so
+libraries shared between Chromium processes aren't counted several times. The app's footer shows
+the same number.
+
+The app uses software compositing, with the GPU process inside the main process, which takes
+~77 MB off idle RAM. To use hardware acceleration, start VVPost with `VVPOST_GPU=1`. An empty
+Electron 44 page with the same configuration already takes ~178 MB (PSS, Linux), so the 150 MB
+budget can't be reached through app tweaks alone.

@@ -1,0 +1,54 @@
+name: Docs
+
+# Os .md do repositório (README, docs/, READMEs dos pacotes) e as imagens dos diagramas saem do projeto VVPost em
+# vvpost/ (vvpost docs files; fontes em vvpost/docs/repo/). Quando a fonte ou o gerador mudam, este job regenera e,
+# se algo mudou, faz o commit no mesmo branch. O push com o GITHUB_TOKEN não dispara outro workflow: não há laço.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'vvpost/**'
+      - '**.md'
+      - 'docs/assets/diagrams/**'
+      - 'packages/core/src/docs/**'
+      - 'src/main/cli/docs-files.ts'
+      - 'src/main/docs/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regenerate:
+    name: Regenerar a documentação
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Diagrama novo vira imagem pelo Electron do código-fonte, no display virtual.
+      - run: xvfb-run -a npm run docs
+      - name: Commit do que mudou
+        run: |
+          git add -A -- '*.md' docs/assets/diagrams
+          if git diff --cached --quiet; then
+            echo "Documentação em dia com o projeto."
+            exit 0
+          fi
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Documentação gerada pelo VVPost (vvpost docs files)"
+          git push
+      - name: Conferência
+        run: npm run docs:check

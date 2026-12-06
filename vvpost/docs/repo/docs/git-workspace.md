@@ -1,0 +1,158 @@
+**English** · [Português](git-workspace.pt-BR.md)
+
+# Git Workspace
+
+The **Git Workspace** panel opens a folder (or clones a repository) and treats the folder as the
+workspace: flows, connectors, environments and schemas in [Open Backend](#files-in-open-backend-obk) (`.obk`) or in JSON, versioned with Git. Operations use the system's
+`git` executable, so your existing configuration, credentials and SSH keys apply; with no saved
+credential, push fails with Git's message instead of hanging on a password prompt.
+
+- Status with the changes, commit of only the checked files, switching and creating branches
+  (picking a remote branch creates a local one tracking it), fetch, pull (fast-forward only) and
+  push (with no upstream, it publishes to `origin`).
+- Side-by-side diff between `HEAD` and what's going into the commit. JSON is compared already
+  formatted, so only content changes show up. Each open file (diff or conflict) gets its own tab,
+  as in Flow Studio: arrow keys switch tabs, Delete or the middle button closes one, and right-click
+  closes the others or all of them. A committed or discarded file leaves the tabs on its own.
+- Automatic redaction on commit: if an environment (`environments/*.env.obk` or `*.env.json`) has an
+  `isSecret: true` variable with a plain-text value, the value goes to the
+  [local vault](security-model.md#local-vault) and the file is rewritten with `__REQUIRED_SECRET__`
+  before the commit. The panel flags those files ("redige N", "redacts N") and the diff already
+  shows the redacted version. The secrets file goes into `.gitignore` (which is committed along
+  with it when it changes) and can never be committed; if it's already versioned, the panel warns
+  you.
+- Commits outside the app: "Also check for secrets in commits made outside the app" (Check secrets in
+  commits outside the app too), in the Git menu, installs a pre-commit hook (the same as
+  `vvpost guard --install`, [CLI](cli.md)). A commit from the terminal or the IDE goes through the
+  same check as a commit from the app and is rejected if it carries a vault value, a literal
+  credential or a private key.
+- Onboarding wizard: right after a clone, the secrets the environments expect but that have no
+  value on this machine yet are requested, one step per environment, with the schema's description
+  and placeholder. When you open a workspace with pending secrets, a banner in the panel offers the
+  same wizard. Values go straight to the local file and never return to the renderer.
+
+The Git module and the panel load only when the tab is opened. The last opened folder is kept in
+`<userData>/workspace.json`.
+
+## Files in Open Backend (.obk)
+
+Every project file has two formats with the same content, in the same place and with the same name:
+
+| File | Open Backend | JSON (the earlier format) |
+|---|---|---|
+| Flow (and base flow) | `flows/<id>.flow.obk` | `flows/<id>.flow.vvpost.json` |
+| Connector | `connectors/<id>.connector.obk` | `connectors/<id>.connector.vvpost.json` |
+| Environment | `environments/<name>.env.obk` | `environments/<name>.env.json` |
+| Shared schema | `schemas/<Name>.schema.obk` | `schemas/<Name>.schema.json` |
+
+An `.obk` is text with one line per object, which a diff shows line by line and which AI reads with fewer tokens:
+
+```
+openbackend 1 dev
+
+environment env.dev "Development"
+  variables
+    BASE_URL type=string value=http://localhost:3000
+    API_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
+```
+
+New projects start in `.obk`. A project in JSON keeps working as before, and `vvpost migrate --obk` ([CLI](cli.md))
+replaces each JSON file with the `.obk`, checking that it reads back to the same value before removing the JSON. From
+then on, whatever the app, the MCP and the CLI create in the project starts in `.obk`, and existing files are rewritten
+in the format they are in. With both formats of the same file, the `.obk` wins and the JSON shows up as a warning. The
+documentation of a connector or base flow stays in the `.vvpost.md` next to it. An `.obk` with an error points at the
+line, and the rest of the project keeps loading.
+
+## Projects
+
+A workspace (the open folder, usually a Git repository) can contain several projects. Each project
+is a direct subfolder of the workspace with a `vvpost.project.json`:
+
+```json
+{ "$schema": "https://vvpost.dev/schemas/v1/project.json", "id": "estoque", "name": "Estoque", "description": "Consultas de produtos e de fornecedores" }
+```
+
+```
+workspace/
+  flows/auth.flow.vvpost.json        ← Shared: the auth the projects use
+  environments/dev.env.json          ← Shared: environments for every project
+  estoque/
+    vvpost.project.json
+    flows/cnpj.flow.vvpost.json      ← "extends": "auth"
+    flows/veiculos.flow.vvpost.json  ← "extends": "auth"
+    environments/dev.env.json        ← adds to the Shared dev
+  cobranca/
+    vvpost.project.json
+    flows/cnpj.validar.flow.vvpost.json  ← "extends": "estoque:cnpj"
+```
+
+- **Shared.** Whatever sits outside any project applies to all of them. Inside a project, the
+  Shared connectors and base flows are read-only and can't be overridden: a project file with the
+  same id is left out, with a warning. To edit them, open the workspace root.
+- **Shared pages.** A project page inherits a Shared page with `herda: /docs/x.md` in its header, and whatever the
+  project lacks in `docs/` comes from Shared (pages, unlike connectors, the project can override). See
+  [inheritance across projects](documentation.md#inheritance-across-projects).
+- **Ids per project.** Each project has its own ids, and the same id can exist in two projects.
+  `"extends": "<project>:<id>"` inherits a base from another project, which comes in read-only
+  with its chain. A node's connector (`request.connector` or `plugin.connector`) accepts the same
+  `<project>:<id>`. In Flow Studio, the node's connector picker lists the other projects' bases in
+  one group per project, and the flow runs with the chosen base even before it's saved. A
+  reference to a project that doesn't exist, to a base that doesn't exist, or that forms a cycle
+  across projects becomes a warning on the file that made it.
+- **Environments and secrets.** Shared environments apply in projects. A project environment with
+  the same id adds variables or changes their values, and the project wins. Local secrets at the
+  root apply in projects, and the project's own (in the [local vault](security-model.md#local-vault),
+  one per folder) add to the root's. A project's Secrets module also shows the inherited
+  environments, variables and secrets, marked "Compartilhado": they're edited at the root,
+  and the value of an inherited secret filled in from the project goes to the root's vault, where
+  it's declared.
+- **Workspace without projects.** A workspace with no `vvpost.project.json` at all is a single
+  project.
+
+In the CLI, a folder inside a project selects that project, the way Git finds the repository.
+There, `--project <id>` or `$VVPOST_PROJECT` picks another project, and `vvpost projects` lists
+them ([cli.md](cli.md)). Over MCP, `list_projects` lists the projects, `list_projects { open: "<id>" }`
+moves the agent's session to another project (`"/"`: the Shared area) with the app following, and every
+tool accepts `project` for a single call ([mcp.md](mcp.md)).
+
+In the app, opening a project's folder opens the whole workspace with that project selected: Git
+and the repository state stay at the root, while the explorer, tabs, Quick Request and Flow Studio
+show the project. In a workspace with projects, the top bar gets a project picker next to the
+folder. It switches between projects, opens **Shared (root)** (root) to edit what
+everyone inherits, and creates a new project with **New project…** (the subfolder and the `vvpost.project.json`, opened right away). The palette (`Ctrl+K`) has the same commands:
+"Switch workspace project…" and "New project in workspace…". The selected project is remembered for next time. When you switch
+projects, an open Documentation module shows the new project, and the previous project's file tabs
+(documents, diagrams, connectors) close, except those with unsaved changes. In the explorer,
+whatever comes from Shared or from another project is marked as shared and opens read-only. Only
+the bases some connector in the project inherits from are shown; the rest sit behind "Mostrar N do
+Compartilhado sem uso aqui" (Show N unused from Shared) at the end of Connectors (the filter
+searches all of them). The picker shows the project's full name, and the workspace folder gives up
+space before it does.
+
+### Reference project
+
+A front end or app that consumes an API from another repository looks up that API's catalog over
+MCP with a reference project: a `vvpost.project.json` with `reference`, in a folder with nothing
+else.
+
+```json
+{
+  "id": "loja",
+  "name": "API da Loja",
+  "reference": { "workspace": "../../../loja-backend/vvpost", "openapi": "../../api/loja.json" }
+}
+```
+
+Paths are relative to the project folder, and the first source that exists wins:
+
+- **`workspace`:** the VVPost folder of the API's repository, when it's cloned alongside. The whole
+  catalog comes in, with flows, scenarios, environments and schemas.
+- **`openapi`:** the API's spec (JSON or YAML), usually the copy the repository already keeps to
+  generate the client. It becomes the catalog through the [OpenAPI import](import-export.md), with
+  the routes and schemas, in a temporary folder keyed by content: the same spec isn't converted
+  again. This is what applies on a machine with a single repository, like the VVBuilder job.
+
+Over MCP, `project: "<id>"` reads from there (`get_api_catalog`, `get_source`, `validate_body`),
+and every write is rejected with `BLOCKED`: the change belongs in the API's repository.
+`list_projects` and `vvpost projects` show the reference. With no source at all, the call answers
+`UNKNOWN_PROJECT`, saying what it looked for.
