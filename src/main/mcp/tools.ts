@@ -838,6 +838,9 @@ const executeDryRun: McpTool = {
         ...(args['data'] === undefined && profile.data !== undefined && { data: profile.data })
       }
     }
+    // A trava de destinos confere o destino do catálogo: o baseUrl daqui só aceita a API local (startApi sobe numa
+    // porta livre a cada chamada), e a porta dela não é um destino a aprovar (decisão do Victor, 06/12).
+    const gateWs = ws
     if (args['baseUrl'] !== undefined) ws = withLocalBaseUrl(ws, connectorId, args['baseUrl'])
     let connector
     try {
@@ -963,7 +966,7 @@ const executeDryRun: McpTool = {
     }
     // A chave só vai para os destinos que a pessoa aprovou (o cofre guarda a lista): trocar o baseUrl
     // no disco, sem passar pela revisão, não leva o segredo para outro host.
-    const offTarget = plan ? null : await destinationGate(ws, connectorId, environmentIds)
+    const offTarget = plan ? null : await destinationGate(gateWs, connectorId, environmentIds)
     if (offTarget) throw new ToolError(offTarget, { code: 'POLICY_DENIED' })
     // Um endpoint que é um fluxo de requisição segue a marca do fluxo (ex.: insecureTls ligado pela IA).
     const flowFiles = new Set(jobs.map((j) => ws.flowSources?.get(`${connectorId}/${j.endpoint.id}`)).filter((f): f is string => !!f))

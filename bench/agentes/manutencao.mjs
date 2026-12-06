@@ -5,15 +5,16 @@ import { spawnSync } from 'node:child_process'
 import { DIVERGENCIAS } from './ajustes.mjs'
 
 // Uma linha que explica a mudança ("o antigo X-Api-Key não vale mais") é documentação correta.
-const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passou de|valor novo|passa a|passaram a|agora é|agora se chama|vir(a|ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d|não é aceit|nao e aceit|não (é |são )?mais|não autentica|não [a-zà-ú]+ mais|deixou de|deixa de/i
-// A nota pode quebrar a linha no meio ("(antes\n`transnorte`)"): a linha de cima conta junto.
-export function sobras(texto, re) {
+const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passou de|valor novo|passa a|passaram a|agora é|agora se chama|vir(a|ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d|não é aceit|nao e aceit|não (é |são )?mais|não autentica|mud(a|ou|aram|ança)\b|não [a-zà-ú]+ mais|deixou de|deixa de/i
+// A nota pode quebrar a linha no meio ("(antes\n`transnorte`)"): a linha de cima conta junto. Com `novo`, a linha que
+// cita o nome antigo e o novo juntos é um de/para ("| `transnorte` | `nortelog` |") e também não conta.
+export function sobras(texto, re, novo) {
   const linhas = texto.split('\n')
   // Só quando a frase continua: a de cima não termina em ponto.
   const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !/[.!?:|]$/.test(a) && NOTA.test(a) }
   // E a frase pode seguir na linha de baixo ("O header `X-Api-Key`\nnão é mais aceito").
   const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !/[.!?:|]$/.test(l) && /^[a-zà-ú(`]/.test(b) && NOTA.test(b) }
-  return linhas.filter((l, i) => re.test(l) && !NOTA.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
+  return linhas.filter((l, i) => re.test(l) && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
 }
 
 const METODOS = ['get', 'post', 'put', 'patch', 'delete']
@@ -195,7 +196,7 @@ export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
       },
       docs(a) {
         const f = []
-        const s = sobras(a.todos, /trans\s*norte/i)
+        const s = sobras(a.todos, /trans\s*norte/i, /norte\s*log/i)
         if (s.length) f.push(`ainda há menção à TransNorte: "${s[0]}"`)
         if (!/NorteLog/.test(a.texto)) f.push('a documentação não cita a NorteLog')
         if (!/NORTELOG_API_KEY/.test(a.texto)) f.push('a documentação não cita NORTELOG_API_KEY')

@@ -19,7 +19,7 @@ export interface Review {
   stillMentioned?: { connector: string; docs?: { file: string; lines: number[] }[]; catalog?: { file: string; lines: number[] }[]; code?: { file: string; lines: number[] }[]; moreInCode?: number }[]
   docsToReview?: { endpoint: string; pages: string[] }[]
   /** O contrato da API deste código mudou: os cenários contra a API local, que os testes unitários não cobrem. */
-  runAgainstCode?: { connectors: string[]; how: string; untested?: string[] }
+  runAgainstCode?: { connectors: string[]; how: string; untested?: string[]; waitingReview?: string[] }
   /** Quebras de contrato desde a última tag do Git que nenhuma página registra: o que vai na nota de versão. */
   breaking?: { since: string; changes: string[]; how: string }
 }
@@ -149,6 +149,20 @@ async function contractTouched(ctx: ToolContext, ops: readonly Op[], review: Rev
     }
   })
   if (!hasScenarios && !untested.length) return
+  // Auth, destino ou credencial mudados pela IA: o execute_dry_run recusa até a pessoa revisar no app. Pedir para
+  // rodar só gastava a chamada recusada (e o agente ia subir a API à mão).
+  const { readReviewMarks } = await import('../project/review')
+  const marks = await readReviewMarks(ctx.workspaceDir).catch(() => ({}) as Record<string, unknown>)
+  const waiting = own.filter((id) => marks[id])
+  if (waiting.length) {
+    review.runAgainstCode = {
+      connectors: own,
+      ...(untested.length && { untested }),
+      waitingReview: waiting,
+      how: `${waiting.join(', ')} espera a revisão da pessoa no app (auth, destino ou credencial mudou): rodar os cenários, mesmo com startApi, fica para depois dela, e não suba a API à mão para conferir. ${untested.length ? 'Agora, um upsertScenario por resposta em untested (os overrides que levam ao status, asserção de status e { target: "body", operator: "matchesExample" }); ' : ''}diga à pessoa que os cenários rodam depois da revisão`
+    }
+    return
+  }
   review.runAgainstCode = {
     connectors: own,
     ...(untested.length && { untested }),

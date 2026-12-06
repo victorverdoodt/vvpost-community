@@ -183,6 +183,7 @@ ${TOOLS_FIRST}
 4. Rota ou regra nova ganha cenário no fluxo do endpoint; resposta ou header que mudou ganha asserção (\`headers.Content-Type\`, \`status\`).
    Com \`review.runAgainstCode\` na resposta, rode os cenários contra a API antes de terminar:
    \`execute_dry_run { connectorId, environmentIds, startApi: true }\` sobe o \`npm start\` numa porta livre, roda e para (o teste unitário não passa pelo servidor HTTP).
+   Com \`waitingReview\` (auth ou destino mudou), não rode nem suba a API à mão: os cenários esperam a revisão da pessoa.
    Cada item de \`runAgainstCode.untested\` (resposta que mudou sem cenário) ganha antes um \`upsertScenario\` que provoca essa resposta, com \`matchesExample\` (o \`Content-Type\` e o schema do exemplo).
    Com \`review.breaking\` (quebra desde a última tag que nenhuma página registra), ponha \`{{> changes <tag>}}\` na página da versão.
    O \`startApi\` aponta as dependências que o código lê do ambiente (\`process.env.X_URL\`) para o mock do VVPost, com os exemplos delas. Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
