@@ -284,14 +284,18 @@ export function factUnits(facts: readonly BackendFact[], titles: Record<string, 
   return facts.map((f) => {
     const kind = titles[f.kind] ?? f.kind
     const where = `${f.file}:${f.line}`
+    // O objeto que só o contrato tem: o resumo, as ligações e onde o código o declara entram no texto e na busca.
+    const code = (f.source ?? []).map((s) => (s.line ? `${s.file}:${s.line}` : s.file))
+    const links = (f.links ?? []).map((l) => `${l.rel}->${l.to}`)
+    const extra = [f.summary, links.length ? links.join(' ') : '', code.length ? `código: ${code.join(', ')}` : ''].filter(Boolean)
     return {
       id: `${f.kind}:${f.name}`,
       kind: 'fact',
       title: `${kind} ${f.name}`,
       file: f.file,
       line: f.line,
-      fields: { title: `${f.name} ${kind} ${KIND_WORDS[f.kind] ?? ''}`, ids: `${f.kind} ${f.name} ${f.file}`, body: f.detail ?? '' },
-      text: `${kind} ${f.name}${f.detail ? ` · ${f.detail}` : ''} · ${where}`,
+      fields: { title: `${f.name} ${kind} ${KIND_WORDS[f.kind] ?? ''}`, ids: `${f.kind} ${f.name} ${f.file} ${code.join(' ')}`, body: [f.detail ?? '', ...extra].filter(Boolean).join(' ') },
+      text: `${kind} ${f.name}${f.detail ? ` · ${f.detail}` : ''}${extra.length ? ` · ${extra.join(' · ')}` : ''} · ${where}`,
       keys: [`${f.kind}:${f.name}`, `facts:${f.kind}`, ...(NAMED_KINDS.has(f.kind) ? [`name:${f.name}`] : [])],
       refs: []
     }

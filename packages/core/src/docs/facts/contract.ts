@@ -253,6 +253,7 @@ export function mergeContract(
       ...(Object.keys(attributes).length && { attributes }),
       ...(c.object.summary && { summary: c.object.summary }),
       ...(c.object.links?.length && { links: c.object.links }),
+      ...(c.object.source?.length && { source: c.object.source }),
       origin: c.object.origin ?? 'declared',
       ...(stale && { stale: true as const })
     })

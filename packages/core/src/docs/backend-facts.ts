@@ -38,6 +38,8 @@ export interface BackendFact {
   stale?: true
   /** As ligações com outros objetos (`rel` e a citação do outro lado: `table:outbox`, `queue:pedidos`). */
   links?: { rel: string; to: string }[]
+  /** Do contrato, para o objeto que só o contrato tem: onde o código o declara. */
+  source?: { file: string; line?: number }[]
 }
 
 /**

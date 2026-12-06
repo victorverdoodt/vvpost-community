@@ -33,9 +33,15 @@ test('aceita o contrato completo e o vazio', () => {
   assertValid(validateBackendContract({}))
 })
 
+test('o nome tem espaço no meio, como a rota: GET /pedidos, e a ligação para ela', () => {
+  assertValid(validateBackendContract({ objects: { route: { 'GET /pedidos': {} }, queue: { q: { links: [{ rel: 'produtor', to: 'route:GET /pedidos' }] } } } }))
+})
+
 test('recusa tipo, nome, ligação, origem e caminho inválidos', () => {
   assertIssue(validateBackendContract({ objects: { Integration: { X: {} } } }), '/objects')
-  assertIssue(validateBackendContract({ objects: { integration: { 'com espaço': {} } } }), '/objects/integration')
+  assertIssue(validateBackendContract({ objects: { integration: { ' espaço na ponta': {} } } }), '/objects/integration')
+  assertIssue(validateBackendContract({ objects: { integration: { 'com`crase': {} } } }), '/objects/integration')
+  assertIssue(validateBackendContract({ objects: { integration: { 'duas\nlinhas': {} } } }), '/objects/integration')
   assertIssue(validateBackendContract({ objects: { integration: { X: { links: [{ rel: 'connector', to: 'viacep' }] } } } }), '/objects/integration/X/links/0/to')
   assertIssue(validateBackendContract({ objects: { integration: { X: { origin: 'manual' } } } }), '/objects/integration/X/origin')
   assertIssue(validateBackendContract({ objects: { integration: { X: { source: [{ file: '../fora.cs' }] } } } }), '/objects/integration/X/source/0/file')
