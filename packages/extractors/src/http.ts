@@ -1,6 +1,6 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { normalizePath, type CodeRoute, type HttpMethod } from '../../core/src/docs/code-http'
-import { frameworkRoutes } from './http-frameworks'
+import { frameworkRoutes, scopedRoutes, type RouteMount } from './http-frameworks'
 
 /**
  * As rotas HTTP que o código declara e as chamadas HTTP que ele faz para fora, lidas do texto, sem rodar nada: os fatos
@@ -71,18 +71,27 @@ function callPath(url: string): string | null {
 /** A rota lida do código; `prefixed` quando o caminho já tem o prefixo do grupo ou da classe (http-frameworks.ts). */
 export interface HttpRoute extends CodeRoute {
   prefixed?: boolean
+  /** Relativa ao roteador que outro arquivo monta (http-frameworks.ts, RouteMount): a leitura do repositório soma o prefixo. */
+  scope?: string
 }
 
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
 /** As rotas e as chamadas HTTP de um arquivo de código já lido (o sync pelo diff compara o antes e o depois). */
-export function httpInText(file: string, text: string): { routes: HttpRoute[]; calls: CodeRoute[] } {
+export function httpInText(file: string, text: string): { routes: HttpRoute[]; calls: CodeRoute[]; mounts: RouteMount[] } {
   const routes: HttpRoute[] = []
   const calls: CodeRoute[] = []
   if (/\.cs$/i.test(file)) routes.push(...mvcRoutes(file, text))
-  // A rota que o framework prefixou (grupo, classe) vale mais que a mesma linha lida sem o prefixo.
+  // A rota que o framework prefixou (grupo, classe, roteador montado) vale mais que a mesma linha lida sem o prefixo.
   const prefixed = new Set<number>()
+  const scoped = scopedRoutes(file, text)
+  for (const r of scoped.routes) {
+    routes.push({ method: r.method as HttpMethod, path: normalizePath(r.path), file, line: r.line, prefixed: true, ...(r.scope && { scope: r.scope }) })
+    prefixed.add(r.line)
+  }
+  const scopedLines = new Set(prefixed)
   for (const r of frameworkRoutes(file, text)) {
+    if (scopedLines.has(r.line)) continue
     routes.push({ method: r.method as HttpMethod, path: normalizePath(r.path), file, line: r.line, prefixed: true })
     prefixed.add(r.line)
   }
@@ -106,7 +115,7 @@ export function httpInText(file: string, text: string): { routes: HttpRoute[]; c
       calls.push({ method: method as HttpMethod, path: normalizePath(at), file, line: lineAt(text, m.index ?? 0) })
     }
   }
-  return { routes, calls }
+  return { routes, calls, mounts: scoped.mounts }
 }
 
 /**
@@ -156,16 +165,20 @@ function routeCitation(name: string): RegExp {
 /** As rotas que o código declara e as chamadas HTTP que ele faz para fora (as mesmas do lint code-route-*). */
 export const httpSource: FactSource = {
   id: 'http',
-  kinds: ['route', 'call'],
+  // route-mount: onde um roteador é montado (o prefixo das rotas com scope); a leitura do repositório soma e tira.
+  kinds: ['route', 'call', 'route-mount'],
   matches: (file) => CODE.test(file),
   facts(file, text) {
     const http = httpInText(file, text)
     const seen = new Set<string>()
     const out: BackendFact[] = [
-      ...http.routes.map((r) => ({ kind: 'route', name: `${r.method} ${r.path}`, file, line: r.line })),
+      ...http.routes.map((r) => ({ kind: 'route', name: `${r.method} ${r.path}`, file, line: r.line, ...(r.scope && { attributes: { routeScope: r.scope } }) })),
+      ...http.mounts.map((m) => ({ kind: 'route-mount', name: `${m.scope} ${m.parent ?? ''} ${m.prefix} ${m.prefixRef ?? ''}`.trim(), file, line: m.line, attributes: { routeScope: m.scope, ...(m.parent && { parent: m.parent }), prefix: m.prefix, ...(m.prefixRef && { prefixRef: m.prefixRef }) } })),
       ...http.calls.map((c) => ({ kind: 'call', name: `${c.method} ${c.path}`, file, line: c.line }))
     ]
-    return out.filter((f) => !seen.has(`${f.kind} ${f.name}`) && !!seen.add(`${f.kind} ${f.name}`))
+    // A mesma rota relativa em dois roteadores montados (GET / de /articles e de /tags) são duas rotas.
+    const id = (f: BackendFact) => `${f.kind} ${f.name} ${String(f.attributes?.['routeScope'] ?? '')}`
+    return out.filter((f) => !seen.has(id(f)) && !!seen.add(id(f)))
   },
   renameable: ['route'],
   citation: (f) => (f.kind === 'route' || f.kind === 'call' ? routeCitation(f.name) : undefined)
