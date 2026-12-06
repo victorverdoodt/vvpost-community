@@ -15,6 +15,7 @@ export const tablesSource: FactSource = {
     /ModelSnapshot\.cs$/i.test(file) || (CODE.test(file) && !EF_GENERATED.test(file) && !(file.endsWith('.cs') && MIGRATIONS_DIR.test(file))) || /\.(prisma|sql)$/i.test(file),
   facts(file, text) {
     if (file.endsWith('.prisma')) return prisma(file, text)
+    const implicit = file.endsWith('.py') ? djangoModels(file, text) : file.endsWith('.go') ? xormModels(file, text) : []
     const entityBefore = (index: number) => {
       const before = text.slice(Math.max(0, index - 12000), index)
       const all = [...before.matchAll(/EntityTypeBuilder<(\w+)>|IEntityTypeConfiguration<(\w+)>|Entity<(\w+)(?:<[^>]*>)?>\(|Entity\(\s*"(?:[\w.]+\.)?(\w+)"/g)]
@@ -39,7 +40,7 @@ export const tablesSource: FactSource = {
     // Uma entidade com duas tabelas no mesmo arquivo não identifica nenhuma: fica sem id.
     const count = new Map<string, number>()
     for (const f of found) if (f.detail) count.set(f.detail, (count.get(f.detail) ?? 0) + 1)
-    return found.map((f) => (f.detail && count.get(f.detail) === 1 ? { ...f, id: f.detail } : f))
+    return [...found.map((f) => (f.detail && count.get(f.detail) === 1 ? { ...f, id: f.detail } : f)), ...implicit]
   },
   renameable: ['table'],
   citation: (f) => citeByName('table', f.name)
@@ -54,3 +55,33 @@ function prisma(file: string, text: string): BackendFact[] {
   }
   return out
 }
+
+const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length
+const snake = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toLowerCase()
+
+/**
+ * Django sem db_table: `class Pedido(models.Model)` no app `loja` (a pasta do models.py ou do pacote models/) é a
+ * tabela `loja_pedido`. Modelo abstrato e proxy não têm tabela própria; com db_table, o padrão de cima já pegou.
+ */
+function djangoModels(file: string, text: string): BackendFact[] {
+  const at = /(?:^|\/)([\w]+)\/models(?:\.py$|\/)/.exec(file)
+  if (!at || !/\bmodels\.Model\b/.test(text)) return []
+  const out: BackendFact[] = []
+  const classes = [...text.matchAll(/^class\s+(\w+)\(([^)]*)\):/gm)]
+  classes.forEach((m, i) => {
+    if (!/\bmodels\.Model\b/.test(m[2]!)) return
+    const body = text.slice((m.index ?? 0) + m[0].length, classes[i + 1]?.index ?? text.length)
+    if (/\b(abstract|proxy)\s*=\s*True|\bdb_table\s*=/.test(body)) return
+    out.push({ kind: 'table', id: m[1]!, name: `${at[1]}_${m[1]!.toLowerCase()}`, file, line: lineOf(text, m.index ?? 0), detail: m[1]! })
+  })
+  return out
+}
+
+/** xorm (Gitea e afins): `db.RegisterModel(new(AccessToken))` é a tabela `access_token`, o nome em snake_case. */
+function xormModels(file: string, text: string): BackendFact[] {
+  const out: BackendFact[] = []
+  for (const m of text.matchAll(/\bRegisterModel\(\s*new\((\w+)\)/g))
+    out.push({ kind: 'table', id: m[1]!, name: snake(m[1]!), file, line: lineOf(text, m.index ?? 0), detail: m[1]! })
+  return out
+}
+

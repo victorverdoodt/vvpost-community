@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
 import { GRANDES } from './repos.mjs'
+import { REFERENCIA } from './referencia.mjs'
 
 const RAIZ = resolve(fileURLToPath(import.meta.url), '../../../..')
 const jiti = createJiti(import.meta.url)
@@ -43,11 +44,11 @@ function gravar() {
   const md = [
     '# Backends grandes: o que os extratores acham e o tamanho do contrato',
     '',
-    'Gerado por `bench/agentes/grandes/cobertura.mjs`. Tokens aproximados (4 caracteres por token).',
+    'Gerado por `bench/agentes/grandes/cobertura.mjs`. Tokens aproximados (4 caracteres por token). A referência conta o padrão de cada framework no código (`referencia.mjs`), sem os extratores do VVPost: é aproximada (não segue prefixo de grupo, conta declarações).',
     '',
     '| Repositório | Arquitetura | Linguagem | Arquivos | Objetos | Tipos | JSON (caracteres) | Open Backend | OB / JSON |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...todas.map((l) => `| ${l.id} | ${l.arquitetura}, ${l.tamanho} | ${l.linguagem} | ${fmt(l.arquivosVersionados)} | ${fmt(l.objetos)} | ${Object.entries(l.porTipo).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} | ${fmt(l.caracteresJson)} | ${fmt(l.caracteresOb)} | ${l.caracteresJson ? `${Math.round((100 * l.caracteresOb) / l.caracteresJson)}%` : '—'} |`)
+    ...todas.map((l) => `| ${l.id} | ${l.arquitetura}, ${l.tamanho} | ${l.linguagem} | ${fmt(l.arquivosVersionados)} | ${fmt(l.objetos)} | ${Object.entries(l.porTipo).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} | ${fmt(l.porTipo.route ?? 0)} / ${fmt(l.referencia?.rotas ?? 0)} | ${fmt(l.porTipo.table ?? 0)} / ${fmt(l.referencia?.tabelas ?? 0)} | ${fmt(l.caracteresJson)} | ${fmt(l.caracteresOb)} | ${l.caracteresJson ? `${Math.round((100 * l.caracteresOb) / l.caracteresJson)}%` : '—'} |`)
   ].join('\n')
   writeFileSync(join(saida, 'cobertura.md'), `${md}\n`)
 }
@@ -89,6 +90,7 @@ for (const r of GRANDES.filter((x) => !filtro || filtro.includes(x.id))) {
     tokensJson: tokens(json),
     tokensOb: tokens(ob),
     idaEVolta: volta === ob,
+    referencia: REFERENCIA[r.id]?.(dir),
     segundos: Math.round((Date.now() - inicio) / 1000)
   }
   linhas.push(linha)

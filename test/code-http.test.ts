@@ -26,6 +26,37 @@ const routes = (h: { routes: { method: string; path: string }[] }) => h.routes.m
 const calls = (h: { calls: { method: string; path: string }[] }) => h.calls.map((r) => `${r.method} ${r.path}`).sort()
 
 describe('rotas e chamadas HTTP do código', () => {
+  it('lê NestJS, Spring com prefixo da classe, Rails, rota pelo arquivo, gRPC e o m.Get do Go', async () => {
+    const dir = repo({
+      'src/artigo.controller.ts': "@Controller('articles')\nexport class ArticleController {\n  @Get()\n  findAll() {}\n  @Post(':slug/comments')\n  comment() {}\n}\n",
+      'src/OwnerController.java': '@RestController\n@RequestMapping("/owners")\nclass OwnerController {\n  @GetMapping\n  List<Owner> list() {}\n  @PostMapping("/{id}/pets")\n  void add() {}\n}\n',
+      'config/routes.rb':
+        'Rails.application.routes.draw do\n  get "about" => "static#about"\n  resources :posts, only: [:index, :show] do\n    resources :comments, only: :create\n  end\n  namespace :admin do\n    post "reindex" => "search#reindex"\n  end\nend\n',
+      'packages/medusa/src/api/admin/products/[id]/route.ts': 'export const GET = async () => {}\nexport async function DELETE() {}\n',
+      'web/app/(loja)/api/carrinho/route.ts': 'export async function POST() {}\n',
+      'protos/demo.proto': 'syntax = "proto3";\npackage hipstershop;\nservice CartService {\n  rpc AddItem(AddItemRequest) returns (Empty) {}\n  rpc GetCart(GetCartRequest) returns (Cart) {}\n}\nmessage Empty {}\n',
+      'routers/web.go': 'm.Get("/explore/repos", explore.Repos)\nm.Post("/user/login", auth.SignInPost)\n'
+    })
+    expect(routes(await readCodeHttp(dir))).toEqual([
+      'DELETE /admin/products/{}',
+      'GET /about',
+      'GET /admin/products/{}',
+      'GET /articles',
+      'GET /explore/repos',
+      'GET /owners',
+      'GET /posts',
+      'GET /posts/{}',
+      'POST /admin/reindex',
+      'POST /api/carrinho',
+      'POST /articles/{}/comments',
+      'POST /hipstershop.cartservice/additem',
+      'POST /hipstershop.cartservice/getcart',
+      'POST /owners/{}/pets',
+      'POST /posts/{}/comments',
+      'POST /user/login'
+    ])
+  })
+
   it('lê os frameworks comuns e ignora os testes', async () => {
     const dir = repo({
       'src/express.js': "app.get('/pedidos', h)\nrouter.post(`/pedidos/:id/cancelar`, h)\n",
