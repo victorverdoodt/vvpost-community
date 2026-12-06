@@ -1,0 +1,185 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+import { emitOpenBackend, parseOpenBackend, ObSyntaxError } from '@vvpost/core/open-backend/notation'
+import { fromOpenApi } from '@vvpost/core/open-backend/openapi'
+import type { OpenBackend } from '@vvpost/core/open-backend/model'
+
+const ida = (ob: OpenBackend) => {
+  const texto = emitOpenBackend(ob)
+  const volta = parseOpenBackend(texto)
+  expect(volta).toEqual(JSON.parse(JSON.stringify(ob)))
+  expect(emitOpenBackend(volta)).toBe(texto)
+  return texto
+}
+
+const pedidos: OpenBackend = {
+  name: 'loja',
+  connectors: [
+    {
+      id: 'loja-api',
+      name: 'Loja API',
+      attrs: { base: '{{LOJA_URL}}', timeoutMs: 5000 },
+      endpoints: [
+        {
+          id: 'criarPedido',
+          method: 'POST',
+          path: '/pedidos',
+          name: 'Cria um pedido',
+          attrs: { tags: ['pedidos'] },
+          links: [{ rel: 'publica', to: 'queue:pedidos.criados' }],
+          headers: {
+            type: 'object',
+            properties: { 'Idempotency-Key': { type: 'string' } },
+            required: ['Idempotency-Key']
+          },
+          body: { $ref: 'schema:NovoPedido' },
+          responses: [{ status: '201', type: { $ref: 'schema:Pedido' } }, { status: '4XX' }]
+        },
+        {
+          id: 'obterPedido',
+          method: 'GET',
+          path: '/pedidos/{id}',
+          attrs: {},
+          links: [],
+          params: {
+            type: 'object',
+            properties: { id: { type: 'integer' } },
+            required: ['id']
+          },
+          responses: [{ status: '200', type: { $ref: 'schema:Pedido' } }, { status: 'default' }]
+        }
+      ]
+    }
+  ],
+  schemas: {
+    Pedido: {
+      type: 'object',
+      properties: {
+        id: { type: 'integer' },
+        total: { type: 'number', minimum: 0 },
+        status: { type: 'string', enum: ['aberto', 'pago'] }
+      },
+      required: ['id', 'total', 'status']
+    },
+    NovoPedido: {
+      type: 'object',
+      properties: { itens: { type: 'array', items: { type: 'string' } } },
+      required: ['itens']
+    }
+  },
+  environments: [
+    {
+      id: 'homolog',
+      variables: [
+        { name: 'LOJA_URL', secret: false },
+        { name: 'LOJA_API_KEY', secret: true }
+      ]
+    }
+  ],
+  kinds: [
+    {
+      name: 'requirement',
+      title: 'Requisito',
+      attributes: {
+        type: 'object',
+        properties: { status: { type: 'string' } }
+      }
+    }
+  ],
+  objects: [
+    {
+      kind: 'queue',
+      name: 'pedidos.criados',
+      summary: 'Pedido criado',
+      attrs: { payload: { $ref: 'schema:Pedido' }, broker: 'rabbitmq' },
+      links: [{ rel: 'producer', to: 'service:loja' }],
+      source: [{ file: 'src/fila.js', line: 3 }]
+    },
+    {
+      kind: 'job',
+      name: 'expirar-pedidos',
+      attrs: { cron: '*/5 * * * *' },
+      links: [{ rel: 'le', to: 'table:pedidos' }],
+      source: [{ file: 'src/jobs/expirar.ts' }]
+    },
+    {
+      kind: 'table',
+      name: 'pedidos',
+      attrs: { colunas: ['id', 'total'] },
+      links: [],
+      source: []
+    },
+    {
+      kind: 'integration',
+      name: 'gateway-pagamento',
+      summary: 'Cobrança',
+      attrs: { auth: 'oauth2', url: 'https://pay.example.com/v2' },
+      links: [{ rel: 'chamado-por', to: 'endpoint:loja-api.criarPedido' }],
+      source: []
+    },
+    {
+      kind: 'requirement',
+      name: 'REQ-1',
+      summary: 'Pedido pago não expira',
+      attrs: {
+        status: 'aceito',
+        doc: 'docs/specs/pedidos.md#expiracao',
+        plan: 'docs/planos/pedidos.md'
+      },
+      links: [{ rel: 'cobre', to: 'job:expirar-pedidos' }],
+      source: [],
+      description: 'Um pedido com status pago\nnunca é expirado pelo job.'
+    }
+  ]
+}
+
+describe('Open Backend: notação', () => {
+  it('escreve uma linha por objeto e volta ao mesmo modelo', () => {
+    const texto = ida(pedidos)
+    expect(texto).toContain('connector loja-api "Loja API" base="{{LOJA_URL}}" timeoutMs=5000')
+    expect(texto).toContain('  POST /pedidos criarPedido "Cria um pedido" tags=["pedidos"] publica->queue:pedidos.criados')
+    expect(texto).toContain('  GET /pedidos/{id} obterPedido')
+    expect(texto).toContain('    201 Pedido')
+    expect(texto).toContain('env homolog LOJA_URL LOJA_API_KEY*')
+    expect(texto).toContain('job expirar-pedidos cron="*/5 * * * *" le->table:pedidos @src/jobs/expirar.ts')
+    expect(texto).toContain('requirement REQ-1 "Pedido pago não expira" status=aceito doc=docs/specs/pedidos.md#expiracao')
+  })
+
+  it('aceita comentário e linha em branco, e acusa a linha do erro', () => {
+    expect(parseOpenBackend('# oi\nopenbackend 0 x\n\n# nada\n').name).toBe('x')
+    expect(() => parseOpenBackend('openbackend 9 x')).toThrow(ObSyntaxError)
+    expect(() => parseOpenBackend('openbackend 0 x\nqueue a b')).toThrow(/linha 2/)
+    expect(() => parseOpenBackend('openbackend 0 x\n  GET /a a')).toThrow(/indentação/)
+  })
+
+  const specs = [
+    ...['loja', 'entregaja', 'transnorte'].map((n) => join(__dirname, '..', 'bench', 'agentes', 'baseline', 'openapi', `${n}.yaml`)),
+    join(__dirname, '..', '..', 'pl-unevie-backend', 'vvpost', 'openapi', 'unevie.json')
+  ].filter((f) => existsSync(f))
+
+  it.each(specs)('OpenAPI real sem perda: %s', (arquivo) => {
+    const doc = arquivo.endsWith('.json') ? JSON.parse(readFileSync(arquivo, 'utf8')) : parse(readFileSync(arquivo, 'utf8'))
+    const ob = fromOpenApi(doc, 'api')
+    expect(ob.connectors[0]!.endpoints.length).toBeGreaterThan(0)
+    const texto = ida(ob)
+    const json = JSON.stringify(doc)
+    // Não é para ser maior que a spec original em JSON compacto.
+    expect(texto.length).toBeLessThan(json.length)
+  })
+})
+
+describe('Open Backend: visão do catálogo do VVPost', () => {
+  it('o workspace do bench vira o contrato sem perda e sem valor de variável', async () => {
+    const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
+    const { fromCatalog } = await import('@vvpost/core/open-backend/catalog')
+    const ws = await loadWorkspace(join(__dirname, '..', 'bench', 'agentes', 'vvpost', 'api'))
+    const texto = ida(fromCatalog(ws, 'loja'))
+    expect(texto).toContain('connector loja-api "Loja API" base="{{LOJA_URL}}" auth=apiKey')
+    expect(texto).toContain('    body NovoPedido')
+    expect(texto).toContain('env homolog LOJA_URL LOJA_API_KEY*')
+    expect(texto).not.toContain('x-vvpost')
+    expect(texto).not.toContain('__REQUIRED_SECRET__')
+  })
+})

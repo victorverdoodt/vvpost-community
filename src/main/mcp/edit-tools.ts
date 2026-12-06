@@ -44,9 +44,9 @@ const PAGE_OPS = ['replaceReferences', 'writePage', 'rename'] as const
 
 // Vai na descrição do edit_project: só as assinaturas. Os formatos inteiros ficam no get_schema.
 const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cenário valem num fluxo-base (gravam nos fluxos dele).
-- upsertConnector {connector, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
+- upsertConnector {connector: {id, name, description?, version?, config?: {baseUrl, auth?, headers?}, endpoints?: [endpoint]}, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
 - moveConnector {id, newId?, extends?, file?} (filhos, fluxos, arquivos e páginas acompanham; extends null: raiz) · deleteConnector {id}
-- upsertEndpoint {connectorId, endpoint (requiresAuth?: false = público; deprecated?: true = obsoleto), keepScenarios?=true, index?, folder? (consulta de banco nova, só nome/descrição/SQL/params, vira databases/<banco>/<folder>/<id>.sql; id em kebab-case, ex.: pedidos-abertos)} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
+- upsertEndpoint {connectorId, endpoint: {id, name, method, path (sem host), description?, query?, headers?, body?, bodySchema?, requiresAuth? (false: sem auth), deprecated?, examples?}, keepScenarios?=true, index?, folder? (consulta de banco nova, só nome/descrição/SQL/params, vira databases/<banco>/<folder>/<id>.sql; id em kebab-case, ex.: pedidos-abertos)} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
 - deprecateEndpoint {connectorId, endpointId, sunset: AAAA-MM-DD, successor?}: deprecated, nota e headers Deprecation/Sunset/Link nos exemplos 2xx
 - upsertScenario {connectorId, endpointId, scenario: {id, name, tags?, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
@@ -95,10 +95,10 @@ export function opFormats(names: unknown[]): Record<string, string> {
  * sob pedido (help) ou no erro. Com o OPS_HELP inteiro passava de 4.096 caracteres, o corte do Claude Code para a
  * descrição carregada de início, e o fim (writePage, rename) se perdia.
  */
-const COMMON_OPS = ['patchConnector', 'upsertScenario', 'upsertExample', 'upsertSchema', 'writePage', 'rename', 'replaceReferences']
+const COMMON_OPS = ['patchConnector', 'upsertEndpoint', 'upsertScenario', 'upsertExample', 'writePage', 'rename']
 const EDIT_PROJECT_DESCRIPTION =
   'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo e página de docs. Valida antes de gravar; com erro nada muda. ' +
-  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Sem dryRun grava e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; mudar auth ou destino pede revisão.\n' +
+  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Grava sem dryRun (erro: nada muda) e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
   'Formato: { ops: [{ op, ... }] }. As comuns abaixo vêm completas; os campos das outras: { help: ["setSchemaField"] } (não grava) ou o erro de validação. Comuns:\n' +
   COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
   '\nAs outras: ' +
@@ -679,6 +679,14 @@ async function editWithPages(
       restOrigin.push(restOrigin[at] ?? restOrigin[restOrigin.length - 1] ?? 0)
     }
     rest = converted
+  }
+  // A troca de texto já pôs o nome novo no extends dos fluxos do conector renomeado, antes do moveConnector do lote:
+  // o fluxo deixaria de ser endpoint do conector até ele mudar de nome, e as ops seguintes ("deleteEndpoint" no id
+  // novo) não o achariam. O extends volta ao id de antes, e o moveConnector o leva junto com o resto.
+  const newIds = new Map(moved.map((m) => [m.newId!, m.id]))
+  for (const o of replaced.values()) {
+    const flow = o.op === 'upsertFlow' ? (o.flow as { extends?: unknown }) : undefined
+    if (flow && typeof flow.extends === 'string' && newIds.has(flow.extends)) flow.extends = newIds.get(flow.extends)
   }
   const ops = [...replaced.values(), ...rest]
   const from = [...[...replaced.keys()].map((k) => origin.get(k)!), ...restOrigin]

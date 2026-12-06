@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -116,6 +116,22 @@ describe('edit_project: rename', () => {
     const res = await call(s, 'edit_project', { ops: [{ op: 'writePage', file: 'frete.md', content: '# Frete\n\nNova.\n' }] })
     expect(res.data.ok).toBe(true)
     expect(readFileSync(join(project, 'docs/frete.md'), 'utf8')).toBe('# Frete\n\nNova.\n')
+  })
+
+  it('as ops seguintes do lote acham os endpoints do conector guardado como fluxos pelo id novo', async () => {
+    // Da bateria do Fable (trocar-dependencia): rename + deleteEndpoint no id novo recusava o endpoint, e o agente
+    // gastava mais duas chamadas.
+    const root = mkdtempSync(join(tmpdir(), 'vvpost-rename-'))
+    dirs.push(root)
+    cpSync(join(__dirname, '..', 'bench', 'agentes', 'vvpost', 'api'), join(root, 'api'), { recursive: true })
+    execFileSync('git', ['init', '-q'], { cwd: root })
+    const s = createMcpServer({ workspaceDir: join(root, 'api'), codeRepo: root, http: http as never, auth: createAuthEngine(), trackExternalEdits: false })
+    const res = await call(s, 'edit_project', { ops: [{ op: 'rename', from: 'TransNorte', to: 'NorteLog' }, { op: 'deleteEndpoint', connectorId: 'nortelog', endpointId: 'rastrear' }] })
+    expect(res.data.errors).toBeUndefined()
+    expect(res.data.ok).toBe(true)
+    const base = JSON.parse(readFileSync(join(root, 'api', 'flows/nortelog/cotarFrete.flow.vvpost.json'), 'utf8'))
+    expect(base.extends).toBe('nortelog')
+    expect(existsSync(join(root, 'api', 'flows/nortelog/rastrear.flow.vvpost.json'))).toBe(false)
   })
 
   it('erro numa op do lote aponta a op rename que o agente mandou', async () => {
