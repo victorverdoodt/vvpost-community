@@ -37,10 +37,15 @@ async function baixar(url, destino) {
   writeFileSync(destino, Buffer.from(await r.arrayBuffer()))
 }
 
-// O `tar` do Windows 10+ (bsdtar) também abre .zip.
+// O `tar` do Windows 10+ (bsdtar) também abre .zip. Pelo caminho do System32: com o Git Bash no PATH, `tar` é o GNU tar,
+// que lê "C:\..." como host remoto e não abre .zip.
+function tarDoSistema() {
+  return WIN ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+}
+
 function extrair(arquivo, pasta) {
   mkdirSync(pasta, { recursive: true })
-  const r = spawnSync('tar', ['-xf', arquivo, '-C', pasta], { encoding: 'utf8' })
+  const r = spawnSync(tarDoSistema(), ['-xf', arquivo, '-C', pasta], { encoding: 'utf8' })
   if (r.status !== 0) throw new Error(`tar -xf ${arquivo}: ${r.stderr || r.error?.message}`)
 }
 

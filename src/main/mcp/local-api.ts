@@ -68,7 +68,14 @@ export async function startLocalApi(repo: string, extraEnv: Record<string, strin
   const stop = async () => {
     if (exited !== undefined) return
     try {
-      if (win) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'])
+      // No Windows o `exit` do npm.cmd chega antes de o node neto morrer, e a pasta do projeto segue presa (EBUSY):
+      // espera o taskkill, que só volta depois de derrubar a árvore toda.
+      if (win)
+        await new Promise<void>((resolve) => {
+          const k = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+          k.once('exit', () => resolve())
+          k.once('error', () => resolve())
+        })
       else process.kill(-child.pid!, 'SIGTERM')
     } catch {
       child.kill('SIGTERM')
