@@ -73,7 +73,7 @@ to the side list (as a tab)"...) do the same. In the palette, only the visible m
 Sizes, collapsed panels and positions are remembered per workspace (and per project, in a
 workspace with projects), outside the repository. A workspace opened for the first time starts
 with the last layout used. **Reset panel layout**, in the
-palette, puts everything back to the default in the open workspace.
+palette, puts everything back to the default in the open workspace; an open explorer stays open.
 
 An arrangement worth keeping gets a name: **Save layout as…** stores the
 sizes, sides, collapsed panels and tabs of the open workspace under the chosen name (up to 60
