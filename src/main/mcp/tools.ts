@@ -15,6 +15,7 @@ import { interpolate, type VariableScope } from '@vvpost/core/connectors/templat
 import { environmentValues, loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { fromCatalog, pickConnector } from '@vvpost/core/open-backend/catalog'
 import { emitOpenBackend } from '@vvpost/open-backend/notation'
+import { contractFiles } from '@vvpost/core/docs/facts/docs'
 import { MAX_RESPONSE_CHARS } from './budget'
 import { protectWorkspace } from '@vvpost/core/protect'
 import { isCredentialHeader } from '@vvpost/core/secrets'
@@ -280,6 +281,16 @@ async function obFooter(ws: LoadedWorkspace, ctx: ToolContext, registryIssues: u
 }
 
 /**
+ * O contrato do backend (contrato.obk e backend/*.obk) já está na notação: vai inteiro na leitura do catálogo. Sem isso,
+ * num projeto que só tem o contrato a view "ob" voltava vazia e o agente lia o arquivo com o Read (no piloto do v2,
+ * metade das rodadas pelo MCP, com 210 mil tokens contra 128 mil das que não leram).
+ */
+async function obContract(dir: string): Promise<string> {
+  const files = await contractFiles(dir)
+  return files.map(({ rel, text }) => `\n# contrato do backend: ${rel} (edite com edit_project upsertBackend)\n${text.trimEnd()}\n`).join('')
+}
+
+/**
  * O catálogo na notação do Open Backend (texto, sem JSON em volta): conectores, endpoints, schemas e ambientes, uma
  * linha por objeto. Grande demais, corta por linha inteira e diz como pedir só um conector.
  */
@@ -288,7 +299,7 @@ async function obView(ws: LoadedWorkspace, connectorId: string | undefined, ctx:
   const ob = connectorId ? pickConnector(all, connectorId) : all
   if (!ob) throw new ToolError(`conector "${connectorId}" não existe`, { code: 'NOT_FOUND', hint: 'get_api_catalog sem connectorId lista todos' })
   let text = emitOpenBackend(ob)
-  if (!connectorId) text += await obFooter(ws, ctx, registryIssues)
+  if (!connectorId) text += (await obContract(ctx.workspaceDir)) + (await obFooter(ws, ctx, registryIssues))
   if (text.length > MAX_RESPONSE_CHARS) {
     const cut = text.lastIndexOf('\n', MAX_RESPONSE_CHARS - 200)
     text = `${text.slice(0, cut + 1)}# cortado em ${cut + 1} de ${text.length} caracteres: peça um conector com connectorId\n`

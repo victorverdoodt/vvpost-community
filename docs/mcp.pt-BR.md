@@ -98,7 +98,9 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   `plan` em `protectedEnvironments`: o agente chama a API sem abrir o conector e `view: "issues"` só os avisos e as contagens; `export_docs` devolve o caminho,
   não o conteúdo, e só as páginas pedidas em `pages`.
 - **O contrato em Open Backend.** `get_api_catalog { view: "ob" }` devolve o catálogo em texto, uma linha por
-  objeto (conector, endpoint com query, corpo e respostas por status, schema, ambiente), e no fim, em comentários,
+  objeto (conector, endpoint com query, corpo e respostas por status, schema, ambiente), depois o contrato do backend
+  (`contrato.obk` e `backend/*.obk`, que já estão na notação, para o agente não precisar ler o arquivo), e no fim, em
+  comentários,
   os ambientes protegidos, os fluxos, os perfis e a contagem de avisos. É a leitura que as instruções do servidor
   indicam ao agente: no bench de formatos, um quarto dos caracteres do JSON e menos requisições, com o mesmo acerto.
   Sem `view`, o catálogo continua em JSON (o app, a CLI e quem lê por programa usam esse).
