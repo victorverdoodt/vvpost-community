@@ -301,6 +301,13 @@ the kinds the contract has, renames what changed name in the same file and point
 by hand (`origin: declared`, summary, description, links) is never rewritten. `--check` only reports and exits with 1
 when the contract is behind the code: the CI gate.
 
+Through MCP, `edit_project` changes the contract one object at a time, without rewriting the file: `upsertBackend`
+(creates, or changes the summary, attributes, links and sources of an existing one), `renameBackend` (links to it follow
+the new name) and `deleteBackend`. Each object stays in the file it is in, and what the batch did not touch comes back
+unchanged. `search_docs` finds contract objects of any kind, routes included, with the summary, the links and where the
+code declares them, even in a project that has only `contrato.obk` and no code beside it. A name may have a space in
+the middle (the route `GET /pedidos`); such a name is not cited in text as `kind:name`.
+
 Lint: `backend-invalid` (error) for an invalid `.obk`, attributes outside the schema or the old `vvpost.backend.json`; `backend-stale` (error) for an object recorded
 from the code (`origin=extracted` with a source) that the code no longer has; `backend-drift` (warning) for an
 extracted attribute that differs from the code (change to `origin=declared` when the contract is right);

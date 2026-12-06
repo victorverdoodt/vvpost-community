@@ -65,6 +65,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
+- upsertBackend {kind, name, summary?, description?, attributes? (mescla; null tira), links? (troca) | addLinks? | removeLinks? ([{rel, to: "tipo:nome"}]), source? ([{file, line}]), origin?, status?, owner?, tags?, ignore?, file?} · renameBackend {kind, name, newName} (as ligações acompanham) · deleteBackend {kind, name}: o contrato do backend (contrato.obk, backend/*.obk), um objeto por op; null tira o campo
 - rename {from, to, in?}: renomeia uma integração (conector, variáveis, todas as caixas do nome) e diz onde ele está no código
 - replaceReferences {from, to, in?, code?} (como replace_references, antes das outras ops; code: true|[pastas]: e no código) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
@@ -97,8 +98,8 @@ export function opFormats(names: unknown[]): Record<string, string> {
  */
 const COMMON_OPS = ['patchConnector', 'upsertEndpoint', 'upsertScenario', 'upsertExample', 'writePage', 'rename']
 const EDIT_PROJECT_DESCRIPTION =
-  'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo e página de docs. Valida antes de gravar; com erro nada muda. ' +
-  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Grava sem dryRun (erro: nada muda) e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
+  'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo, página de docs e objeto do backend. Valida antes de gravar; com erro nada muda. ' +
+  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Grava sem dryRun e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
   'Formato: { ops: [{ op, ... }] }. As comuns abaixo vêm completas; os campos das outras: { help: ["setSchemaField"] } (não grava) ou o erro de validação. Comuns:\n' +
   COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
   '\nAs outras: ' +

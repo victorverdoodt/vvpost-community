@@ -302,6 +302,13 @@ que o contrato tem, renomeia o que mudou de nome no mesmo arquivo e aponta o que
 (`origin: declared`, summary, description, links) nunca é reescrito. `--check` só relata e sai com 1 quando o contrato
 está atrás do código: o gate do CI.
 
+Pelo MCP, o `edit_project` muda o contrato objeto a objeto, sem reescrever o arquivo: `upsertBackend` (cria, ou muda
+resumo, atributos, ligações e fontes do que já existe), `renameBackend` (as ligações para ele acompanham o nome novo) e
+`deleteBackend`. Cada objeto fica no arquivo em que está, e o que o lote não tocou volta igual. O `search_docs` acha os
+objetos do contrato de qualquer tipo, rotas incluídas, com o resumo, as ligações e onde o código os declara, mesmo num
+projeto que só tem o `contrato.obk`, sem o código ao lado. O nome pode ter espaço no meio (a rota `GET /pedidos`); um
+nome assim não se cita no texto como `tipo:nome`.
+
 Lint: `backend-invalid` (erro) para `.obk` inválido, attributes fora do esquema ou o `vvpost.backend.json` de antes; `backend-stale` (erro) para o objeto gravado
 do código (`origin=extracted` com fonte) que o código não tem mais; `backend-drift` (aviso) para o atributo
 extraído que difere do código (troque para `origin=declared` quando o contrato é que está certo);
