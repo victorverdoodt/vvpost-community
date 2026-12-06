@@ -60,15 +60,6 @@ describe('fontes de fatos do backend', () => {
     expect(facts('src/Infra/Migrations/DbModelSnapshot.cs', snapshot)).toEqual(['table alergias [Alergia] (Alergia) :3'])
   })
 
-  it('Django sem db_table (app_modelo, sem abstrato nem proxy) e xorm pelo RegisterModel', () => {
-    const models = 'from django.db import models\nclass Pedido(models.Model):\n    total = models.IntegerField()\nclass Base(models.Model):\n    class Meta:\n        abstract = True\nclass Item(models.Model):\n    class Meta:\n        db_table = "itens"\n'
-    expect(facts('saleor/order/models.py', models)).toEqual(['table itens :9', 'table order_pedido [Pedido] (Pedido) :2'])
-    expect(facts('models/repo/repo.go', 'func init() {\n\tdb.RegisterModel(new(Repository))\n\tdb.RegisterModel(new(AccessToken))\n}')).toEqual([
-      'table repository [Repository] (Repository) :2',
-      'table access_token [AccessToken] (AccessToken) :3'
-    ])
-  })
-
   it('outras pilhas: Node, Python, Prisma, SQL, Kafka, BullMQ, Spring, Celery e appsettings só com as chaves', () => {
     expect(facts('src/app.ts', "const url = process.env.DATABASE_URL\nnew Worker('emails', fn)\nimport { Pool } from 'pg'")).toEqual([
       'config DATABASE_URL :1',

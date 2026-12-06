@@ -67,7 +67,7 @@ export interface FactSource {
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
 const MANIFEST = /(^|\/)(package\.json|requirements[^/]*\.txt|[^/]+\.csproj|pom\.xml|go\.mod|build\.gradle(\.kts)?|pyproject\.toml)$/
-const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php|proto)$/i
+const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php)$/i
 
 /** As rotas que o código declara e as chamadas HTTP que ele faz para fora (as mesmas do lint code-route-*). */
 export const HTTP_FACTS: FactSource = {

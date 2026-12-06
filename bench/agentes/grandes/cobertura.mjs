@@ -48,7 +48,7 @@ function gravar() {
     '',
     '| Repositório | Arquitetura | Linguagem | Arquivos | Objetos | Tipos | JSON (caracteres) | Open Backend | OB / JSON |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...todas.map((l) => `| ${l.id} | ${l.arquitetura}, ${l.tamanho} | ${l.linguagem} | ${fmt(l.arquivosVersionados)} | ${fmt(l.objetos)} | ${Object.entries(l.porTipo).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} | ${fmt(l.porTipo.route ?? 0)} / ${fmt(l.referencia?.rotas ?? 0)} | ${fmt(l.porTipo.table ?? 0)} / ${fmt(l.referencia?.tabelas ?? 0)} | ${fmt(l.caracteresJson)} | ${fmt(l.caracteresOb)} | ${l.caracteresJson ? `${Math.round((100 * l.caracteresOb) / l.caracteresJson)}%` : '—'} |`)
+    ...todas.map((l) => `| ${l.id} | ${l.arquitetura}, ${l.tamanho} | ${l.linguagem} | ${fmt(l.arquivosVersionados)} | ${fmt(l.objetos)} | ${Object.entries(l.porTipo).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} | ${fmt((l.porTipo.route ?? 0) + (l.porTipo.operation ?? 0))} / ${fmt(l.referencia?.rotas ?? 0)} | ${fmt(l.porTipo.table ?? 0)} / ${fmt(l.referencia?.tabelas ?? 0)} | ${fmt(l.caracteresJson)} | ${fmt(l.caracteresOb)} | ${l.caracteresJson ? `${Math.round((100 * l.caracteresOb) / l.caracteresJson)}%` : '—'} |`)
   ].join('\n')
   writeFileSync(join(saida, 'cobertura.md'), `${md}\n`)
 }
