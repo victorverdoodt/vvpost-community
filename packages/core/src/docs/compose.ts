@@ -454,6 +454,12 @@ export interface ComposeOptions extends GenerateDocsOptions {
   /** Devolve o sourceLines (a linha do documento-fonte de cada linha do printMarkdown), para o editor. */
   sourceMap?: boolean
   /**
+   * Só a página, como escrita, com as diretivas no lugar: sem o bloco de título, o sumário, a numeração e sem juntar
+   * linhas em branco. Uma página sem diretiva sai igual ao arquivo. É o que gera os arquivos do repositório
+   * (vvpost docs files), onde o .md gerado tem de ser o que a pessoa escreveu.
+   */
+  bare?: boolean
+  /**
    * Monta noutro idioma: cada página incluída e cada diagrama entram pela tradução
    * (`pagina.<idioma>.md`) quando ela existe, e pelo nativo quando não existe (o que fica em
    * `untranslated`). Um sourceFile que já é tradução (`docs/projeto.en.md`) dá o idioma sozinho.
@@ -654,7 +660,8 @@ export async function composeDocumentation(
         if (LOOSE_DIRECTIVE.test(filled.replace(/(`+)[\s\S]*?\1/g, ''))) {
           problem(lf, pl, 'warning', 'diretiva {{> ...}} precisa ficar sozinha na linha; o texto ficou como está', out, false)
         }
-        out.push(await citeFacts(filled, lf, pl, out))
+        // Nos arquivos do repositório (bare) a citação fica como escrita: a página explica a sintaxe com exemplos.
+        out.push(options.bare ? filled : await citeFacts(filled, lf, pl, out))
         continue
       }
       // A sintaxe é em inglês; o nome antigo em português segue valendo (o lint doc-syntax-deprecated aponta).
@@ -999,6 +1006,7 @@ export async function composeDocumentation(
   const marks: [number, number][] = []
   const pieces = await expand(source, sourceFile, [`${sourceFile}#`], 0, 0, options.sourceMap ? (index, line) => marks.push([index, line]) : undefined)
   const body = pieces.join('\n')
+  if (options.bare) return finishBare(ws, body, diagnostics, includes, lang ?? nativeLang, untranslated, sourceFile)
   const numbered = config.numberHeadings ? numberHeadings(body) : body
   const T = docText(lang ?? nativeLang)
   const title = config.title || T('Documentação de {name}', { name: doc.project.name })
@@ -1026,6 +1034,17 @@ export async function composeDocumentation(
   }
   const sourceLines = options.sourceMap ? mapSourceLines(pieces, marks, printMarkdown) : undefined
   return { title, markdown, printMarkdown, diagnostics, includes: [...includes], lang: lang ?? nativeLang, untranslated: [...untranslated], ...(sourceLines && { sourceLines }), ...(sections.length && { sections }) }
+}
+
+/** O fim da montagem com bare: a página como escrita (o mesmo fim de linha do arquivo), passada pelo Secret Sanitizer. */
+function finishBare(ws: LoadedWorkspace, body: string, diagnostics: DocDiagnostic[], includes: Set<string>, lang: string, untranslated: Set<string>, sourceFile: string): ComposedDocs {
+  // O texto é o que a pessoa escreveu e vai para o Git como está: nada é mascarado (o exemplo `Bearer abc...` de um
+  // guia continua no guia), mas um valor de verdade do cofre do workspace recusa a geração inteira.
+  const sanitizer = createSecretSanitizer({ prose: true })
+  sanitizer.addWorkspace(ws)
+  if (sanitizer.leaks(body)) throw new DocsError(`${sourceFile} teria o valor de uma credencial do cofre; nada foi gerado`)
+  const title = /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ?? sourceFile
+  return { title, markdown: body, printMarkdown: body, diagnostics, includes: [...includes], lang, untranslated: [...untranslated] }
 }
 
 /**

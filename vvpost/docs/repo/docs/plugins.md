@@ -1,0 +1,860 @@
+**English** · [Português](plugins.pt-BR.md)
+
+# Plugin SDK and the Extensions and Plugins tab
+
+Plugins add two kinds of contributions to Flow Studio, and two more to the documentation:
+
+- **Node types**: a flow step that receives its configuration and the output of the previous nodes
+  (`$nodes`) and returns a value, which becomes `$nodes.<name>.data`.
+- **Protocol adapters**: a call over a protocol that isn't plain HTTP (GraphQL, gRPC,
+  Kafka). The output has `data`, `status` and `headers` like a request node's, and the adapter
+  inherits the baseUrl, headers, auth and mTLS of the node's connector. An adapter is also a protocol in
+  [Quick Request and test scenarios](#protocols-in-quick-request-and-scenarios).
+- **Documentation exporters**: one more format in **Send to…** and in `vvpost docs
+  export` ([below](#documentation-exporters)).
+- **Documentation publishers**: one more remote destination in **Send to…** (a wiki, a
+  portal), using the person's own account ([below](#documentation-publishers)).
+
+Each plugin runs in its **own process**, with the permissions it declares. VVPost ships five
+official plugins, and others are installed through the **Extensions and Plugins** tab: from a registry, from a
+`.zip`/`.tgz` package or from a folder, with an Ed25519 signature checked before installing.
+
+| Official plugin | Contributes | What for |
+| --- | --- | --- |
+| [`vvpost-plugin-javascript`](../plugins/vvpost-plugin-javascript) | `javascript.script` and `javascript.request-script` nodes | Transform and combine responses with JavaScript (`return` or `output`), with `await http.send(...)` |
+| [`vvpost-plugin-graphql`](../plugins/vvpost-plugin-graphql) | `graphql` adapter | A query or mutation with variables (GraphQL over HTTP), using the connector's headless auth |
+| [`vvpost-plugin-grpc`](../plugins/vvpost-plugin-grpc) | `grpc` adapter | Unary and streaming calls over HTTP/2, with types from a pasted `.proto` or from server reflection |
+| [`vvpost-plugin-kafka`](../plugins/vvpost-plugin-kafka) | `kafka` adapter | Produce, consume and list topics, with SASL (PLAIN, SCRAM, OAUTHBEARER), TLS and Kafka's compression codecs |
+| [`vvpost-plugin-mkdocs`](../plugins/vvpost-plugin-mkdocs) | `mkdocs` exporter | The documentation as an MkDocs project, the Backstage TechDocs format |
+
+## Trust model
+
+Read this before installing or writing a plugin.
+
+**A plugin runs in a runtime sandbox, with whatever its manifest declares.** The plugin process
+starts with the [Node permission model](https://nodejs.org/api/permissions.html) turned on and
+VVPost's network guard installed before the plugin's code:
+
+| The plugin can | The plugin can't |
+| --- | --- |
+| Read files in its own folder (the `main`, `node_modules`) | Read other files (the workspace, the local vault, the user folder) |
+| Send requests through `ctx.http.send`, via the host, with the connector's auth | Write files, spawn subprocesses, Worker Threads, native addons, WASI or `process.binding` |
+| Connect to the hosts in `permissions.network` (TCP, TLS, HTTP/2, `fetch`, WebSocket) | Connect to or resolve other hosts via DNS, use UDP or local sockets, or open a server (only with `"*"`) |
+
+The network guard checks the host on `net.Socket` and again on the native handle: an IP only passes if it's
+in the rules or came from a DNS lookup of an allowed host. The patched entry points
+are frozen. A plugin with no declared network, on Linux with unprivileged user namespaces
+(the norm on Fedora, Debian and Arch; Ubuntu 24.04 restricts them through AppArmor), also runs
+inside an **empty network namespace**: there, not even a raw socket gets out, because the barrier is the kernel's. The
+Extensions and Plugins tab tells you when this layer is active; `VVPOST_NETNS=0` turns it off.
+
+In other situations the barrier is the runtime's: it closes Node's documented paths, but it isn't
+an operating system boundary, and code written to get around it is a risk only
+trust in the author can address. That's why:
+
+1. **Only you install plugins.** The official ones ship with the app. Others come in through the Extensions and Plugins tab
+   (from a registry, a file or a folder), which shows the id, version, author, files, what
+   the plugin contributes, the network it asks for and who signed it before copying anything.
+   Install only plugins from people you trust, and be wary of a plugin that asks for `"*"` without a reason.
+   The [signature](#signature) says the plugin hasn't changed since the author's key
+   signed it; it doesn't say the author is trustworthy.
+2. **Nothing runs from a workspace.** VVPost never loads a plugin from inside an open or cloned
+   repository. A flow can reference a plugin node, but if the plugin isn't
+   installed and enabled the node fails with `PLUGIN_UNAVAILABLE`, without running anything.
+3. **The connector's token stays in the main process.** When the plugin sends a request through
+   `ctx.http.send`, the connector's auth (bearer, OAuth2, login...) and mTLS are applied in the
+   host. The plugin only gets the response.
+4. **Environment `{{VAR}}`s are resolved in the host.** The configuration reaches the plugin with
+   a literal `{{API_TOKEN}}`; the value is only filled in at send time, in the main process.
+   Text coming from an earlier node (through the config or read from `ctx.nodes`) that contains `{{...}}`
+   stays literal when sent: text from a response never becomes an environment secret (the same
+   rule as the request node). A plugin that writes `{{API_TOKEN}}` into a request to a
+   server that echoes what it receives can still get the value: see item 1.
+5. **The process starts with an empty environment.** `process.env` in the plugin has none of the
+   app's or the system's variables (not even `NODE_OPTIONS`).
+6. **Per-process limits.** Heap up to 256 MB, a time limit per call (default 30 s, `timeoutMs` on the
+   node). A timeout or cancellation aborts `ctx.signal`; if the code doesn't stop within 1 s (an infinite
+   loop, for example), the process is killed. Running out of memory or throwing an exception outside
+   a call only takes down that process: the node fails with `PLUGIN_CRASHED` and the next use starts
+   a new one. The app and the other plugins carry on.
+7. **Network limits through the host.** Within one node execution, `ctx.http.send` accepts up to 100
+   requests, 6 at a time, with a timeout of up to 120 s; beyond that it rejects with
+   `POLICY_DENIED` ([dispatch limits](security-model.md#dispatch-limits)). The plugin's own network, when declared, is outside these
+   limits, but tied to the declared hosts.
+8. **Flow data goes to the plugin.** The plugin receives the output of the nodes before
+   its own (`ctx.nodes`), like the Python node.
+
+### Declared network
+
+A plugin that speaks its own protocol (gRPC, Kafka, a cloud SDK) declares in its manifest the
+hosts it connects to:
+
+```json
+"permissions": { "network": ["connector", "config:brokers", "*.confluent.cloud:9092"] }
+```
+
+| Rule | Allows |
+| --- | --- |
+| `api.example.com`, `10.0.0.5`, `[::1]` | The host (any port) |
+| `api.example.com:443` | The host on that port only |
+| `*.example.com` | Subdomains (not `example.com` itself) |
+| `connector` | The host of the node connector's `baseUrl`, with environment variables resolved |
+| `config:<field>` | The hosts written in that field of the node's configuration (e.g. `b1:9092, b2:9092`, or URLs) |
+| `*` | Any host, UDP, local sockets and servers: the user's network |
+
+Without `permissions`, the plugin has no network of its own. A connection outside the rules fails with
+`POLICY_DENIED` and the message names the host. Changing the permissions (by reinstalling the plugin) restarts its
+process.
+
+A protocol that doesn't go through `ctx.http.send` (gRPC, Kafka) needs the connector's
+credentials in the plugin itself. For that, the manifest declares `"connectorCredentials": true`, and the
+adapter receives `ctx.connection`: the resolved baseUrl, the headers with auth already applied (an
+OAuth2 token, for example), the credentials (`auth.username`/`password` from basic auth,
+`auth.token` from the others) and the connector's mTLS. It's an exception to item 3 above, so it comes with
+a lock: a plugin with `connectorCredentials` can only declare `connector` and `config:<field>`
+in `network`, so the credentials only go to the connector's host or to the hosts the
+user wrote on the node. The Extensions and Plugins tab shows "receives the credentials of the node's connector" among the
+permissions.
+
+The `javascript.script` node runs the user's script in a `node:vm` context without `require`,
+`process` or `fetch`. That prevents accidental misuse, but `node:vm` isn't a security
+boundary either: in practice, the script has the same access as the plugin. Run scripts
+you trust, as you would in a terminal.
+
+## Extensions and Plugins
+
+The tab has three parts: **Explore** (the plugin catalog), **Installed** and **Sources**.
+
+### Explore: the plugin catalog
+
+Explore searches the enabled sources by name, summary and what the plugin contributes, with filters by
+source and category. Each card shows the **source tag** (Community, or the name of the index you
+added), the author, the license, the permissions on one line (no network, network only to the
+connector, some hosts or any network) and whether the author signs. The same id in two sources shows
+up twice, each with its own tag.
+
+Plugins marked **official** come first. They are maintained by the VVPost team in the `official/` folder of
+[vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) and each version is signed by the
+same curator key that signs the Community index. The mark only shows for the Community at its default
+address: a mirror or a source you added never marks a plugin as official.
+
+**Install** fetches from the author's repository the commit the index pins, builds the plugin with the
+recipe (see [Building from source](#building-from-source-plugin-catalog)), checks that the package has
+the index hash and adds the author signature the index keeps; the steps show instead of a spinner.
+Then comes the usual preview (permissions, network, signature), and nothing is copied before you
+confirm. With the author key pinned in the entry (`publicKey`), the package has to be signed by it.
+Building needs `git` and, for plugins with dependencies, `npm`.
+
+Catalog rules:
+
+- **Updates only from the same source.** A plugin installed from one source (or registry) is not
+  updated by another with the same id: a public index doesn't replace a private plugin. To switch
+  sources, remove the plugin first.
+- **Compatible version.** It installs the newest stable, non-`yanked` version whose `apiVersion` this
+  VVPost loads and whose `engines.vvpost` accepts the app version. Without one, the card says why.
+  Another version comes from the card's picker.
+- **Revocation.** A version in the source's `revoked.json` doesn't install, and whoever has it sees
+  the warning in Installed.
+
+### Sources
+
+**Community** (the index of the `vvpost-plugins` repository, published at
+`https://victorverdoodt.github.io/vvpost-plugins/index.json` with the curators' signature, which the app
+requires through the key pinned in its code) ships with the app and can only be turned off. You add others:
+
+- an `index.json` published over HTTPS (same format, schema
+  [`plugin-index.json`](../packages/schemas/schemas/plugin-index.json)), with `index.sig.json` next to
+  it when signed;
+- the **Git repository of an index** (`https://…` or `git@…`), with the `vvpost-plugins` layout
+  (`plugins/<id>.json`, `revoked.json`, `signatures/<id>/<version>.sig.json`). The app clones it with
+  your `git` credentials, so a private index and private plugins work like any private repository of
+  yours.
+
+Sources live in `<userData>/plugins.json`, shared with the CLI. `VVPOST_PLUGIN_INDEX_URL` replaces the
+Community URL (a mirror, for example).
+
+### Installed
+
+Installed lists the official and installed plugins, with the state of each one's process (stopped,
+starting, active), what each contributes, the network it declares, the signature, where it came from and the
+process's last failure. A catalog plugin shows its source, the commit, the new version when the
+source has one (**Update**) and any revocation. From there you can:
+
+- **enable and disable** a plugin (official ones too). Disabling stops the process, and its
+  nodes start failing with `PLUGIN_UNAVAILABLE`;
+- **install from a file** (`.zip`, `.tgz`, `.tar.gz` or `.tar`): the package is extracted into a temporary
+  folder (`<userData>/plugins.staging`), and the preview is the same as for a folder. A package with everything
+  inside a single folder (like `npm pack`'s `package/`) uses that folder as the root. The package is
+  refused entirely if it has links, absolute paths or paths with `..`, duplicate names, a password-protected
+  or zip64 `.zip`, or more than 5000 files or 100 MB;
+- **install from a registry** (the **Registries** section, under Sources): you add the index URL, the panel lists
+  its plugins with the installed version, and **Install** or **Update to X** downloads the package,
+  checks the SHA-256 and shows the preview;
+- **install from a folder**: the app reads `vvpost-plugin.json`, shows the preview and, if you
+  confirm, copies the folder (without `.git`) to `<userData>/plugins/<id>`;
+- **remove** an installed plugin (official ones can only be disabled), and **stop trusting**
+  a key (the **Trusted keys** section).
+
+Installing the same id again replaces the previous version. Only what the preview showed can be
+installed: if the folder or the package changes between the preview and the click (another id, another version, another
+signature), the installation is refused. In the installed folder, `.vvpost-install.json` records the source and
+the verified signature.
+
+### Signature
+
+A signed plugin has `vvpost-plugin.sig.json` at its root: the SHA-256 of every file in the folder,
+the id and the version, and an Ed25519 signature over all of it, with the public key alongside. In the
+preview, the app recomputes the hashes and checks the signature:
+
+| Signature | In the preview | Installs? |
+| --- | --- | --- |
+| Valid, trusted key or pinned by the registry | "signed by Acme (fingerprint)" | Yes |
+| Valid, unknown key | Shows the fingerprint and offers **Trust this key** | Yes |
+| Unsigned | Warns that nothing guarantees who wrote it or that the plugin hasn't changed | Yes (from a folder, a file, and a registry without a pinned key) |
+| Invalid (a file changed, added or missing, another id/version, a signature that doesn't match) | The reason | No |
+
+Two rules protect updates:
+
+- **The key that signed the installed version must sign the new one.** An update that's
+  unsigned, or signed by another key, is refused; if the key change is expected, remove the plugin
+  and install it again.
+- **A registry can pin the key** for a plugin or a version (`publicKey` in the index):
+  then the package must be signed by it, and the preview shows "assinado por registro
+  <name>" (signed by registry <name>).
+
+Check the fingerprint with the author through another channel before trusting a key. Trusted
+keys are stored in `<userData>/plugins.json`.
+
+### Registry
+
+A registry is a static JSON file served over HTTPS (HTTP only on `localhost`), for example on
+GitHub Pages or in a bucket. Package URLs can be relative to the index.
+
+```json
+{
+  "version": 1,
+  "name": "Acme Plugins",
+  "plugins": [
+    {
+      "id": "acme-greeter",
+      "name": "Acme Greeter",
+      "description": "Saudações",
+      "author": "Acme",
+      "publicKey": "<chave pública Ed25519 em base64, do vvpost plugin keygen>",
+      "versions": [
+        { "version": "1.2.0", "url": "acme-greeter-1.2.0.zip", "sha256": "<sha256 do pacote>" }
+      ]
+    }
+  ]
+}
+```
+
+The panel installs the newest version that isn't a pre-release. The package must have the id and
+version the index announces and its SHA-256; with `publicKey` (on the plugin or the version), it must also carry
+that key's signature. No official registry is configured: the registries are the ones you
+add.
+
+Two enabled plugins can't contribute the same node type or the same protocol: the
+second one shows a conflict error until you disable one of them. An official plugin id can't
+be installed over.
+
+The plugin manager is a main-process chunk loaded the first time the Extensions and
+Plugins tab or a flow with a plugin node is used. No process starts at boot: installed plugins add nothing
+to the app's startup time or to idle RAM.
+
+## Plugin nodes in a flow
+
+In Flow Studio, the **+ Plugin…** picker lists the contributions of enabled plugins. The inspector
+builds the form from the manifest's fields. In the flow file the node looks like this
+(schema [`flow.json`](../packages/schemas/schemas/flow.json), `FlowPluginNode`):
+
+```json
+{
+  "id": "user", "name": "User", "type": "plugin",
+  "plugin": {
+    "adapter": "graphql",
+    "connector": "connector.api",
+    "config": {
+      "url": "/graphql",
+      "query": "query ($id: Int!) { user(id: $id) { id name } }",
+      "variables": { "id": "{{ $nodes.Session.data.userId }}" }
+    }
+  }
+}
+```
+
+- `plugin.node` (a node type, e.g. `javascript.script`) **or** `plugin.adapter` (a protocol).
+- `connector` and `ignoreHttpErrors` only apply with `adapter`.
+- `timeoutMs`: default 30000.
+- `config`: the manifest's fields. Missing fields use their `default`; an empty `required` field is a
+  `CONFIG_ERROR`. Text with `{{ $nodes... }}` receives the values of earlier nodes (text
+  that is only the reference becomes the value with its own type), except in fields with
+  `"templates": false`. Environment `{{VAR}}`s stay literal until the host sends them.
+
+| Node error | When |
+| --- | --- |
+| `PLUGIN_UNAVAILABLE` | No enabled plugin contributes the type or protocol; the plugin has a conflict or its main didn't load |
+| `PLUGIN_ERROR` | The plugin's code threw an error (the message includes the error's `code`, if any), or returned something that isn't JSON |
+| `PLUGIN_CRASHED` | The process died (an exception outside the call, memory) or was killed because a call hung |
+| `TIMEOUT`, `ABORTED` | It went past `timeoutMs`, or the flow was cancelled |
+| `CONFIG_ERROR` | An empty required field, the wrong type, a connector that doesn't exist |
+| `HTTP_STATUS` | The adapter returned a 4xx/5xx `status` and the node doesn't set `ignoreHttpErrors` |
+
+The plugin's `console.log` and `ctx.log` show up in the node's logs, in the inspector.
+
+### Plugins declared in the workspace
+
+`vvpost.plugins.json`, at the workspace root (next to the Shared area, applying to every
+project), says which plugins the flows and endpoints use and which version of each one works. That way, whoever
+clones the repository or runs CI knows what to install, and a different version doesn't run without a warning:
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/workspace-plugins.json",
+  "plugins": {
+    "vvpost-plugin-javascript": "^1.1.0",
+    "vvpost-plugin-kafka": "1.0.0"
+  }
+}
+```
+
+The version can be exact (`1.0.0`), compatible (`^1.1.0`: the same major, from that one up; before 1.0,
+the same minor), same minor (`~1.1.0`), minimum (`>=1.1.0`) or any (`*`).
+
+`vvpost validate` and `vvpost run` stop with code 2 before any request, with one line per
+problem, when:
+
+- a declared plugin isn't installed, is disabled, has an error or has a version outside the requested range
+  (the line gives the requested version, the installed one and its folder);
+- a node or protocol in use comes from a plugin that isn't in the file (the line says what to declare);
+- a node or protocol in use doesn't come from any enabled plugin. This applies even without the file.
+
+On a filtered run (`--flow`, `--connector`), `run` checks only the declared plugins: a
+flow from another part of the workspace doesn't block the run. Without the file, any installed and
+enabled plugin works, with no version check. With `--no-plugins`, nothing is checked, and plugin nodes fail with
+`PLUGIN_UNAVAILABLE`.
+
+### vvpost-plugin-javascript
+
+```js
+// nodes tem a saída dos nós anteriores
+const items = nodes.Cart.data.items
+console.log('itens', items.length)
+const res = await http.send({ method: 'GET', url: '{{BASE_URL}}/rates' })
+return { total: items.reduce((s, i) => s + i.price, 0) * res.json().brl }
+```
+
+In the script: `nodes`, `output` (an alternative to `return`), `console`, `http` (the SDK's `ctx.http`)
+and `signal`. The Visual Data Picker writes the reference as `nodes.Name.data.field`. Syntax errors
+and exceptions point to the script line.
+
+The `javascript.request-script` node is a request's pre or post script
+([quick-request.md](quick-request.md#pre-and-post-scripts)): it receives the request (`request`), the
+response (`response`, in post), the environment's variables and those from earlier scripts, and exposes the
+`vv` API (`vv.request`, `vv.response`, `vv.variables`, `vv.test`, `vv.expect`). It returns
+`{ request, variables, tests }`; the next request node reads the modified request with
+`fromScript`. It's the node Quick Request builds under the hood and that **View as flow** shows.
+
+### vvpost-plugin-graphql
+
+Fields: `url` (default `/graphql`, relative to the connector's baseUrl), `query`, `variables`
+(a JSON object), `operationName`, `headers` (an object) and `ignoreErrors`. The output is
+`{ data: <body { data, errors }>, status, headers }`, so the result ends up in
+`$nodes.User.data.data.user`. A response with `errors` fails the node with the messages
+(`[GRAPHQL_ERRORS] GraphQL: ...`), unless `ignoreErrors` is checked.
+
+### vvpost-plugin-grpc
+
+The node's connector provides the server: `grpc://host:port` (plain-text HTTP/2) or `grpcs://` (TLS,
+with the connector's mTLS). The connector's headers and auth become the call's metadata.
+
+Fields: `service` (`package.Service`, or just `Service` if the name is unique), `method`, `message`
+(the request as JSON, using the proto3 mapping: int64 as text, bytes as base64, enums by
+name; in client streaming, a list sends several messages), `proto` (optional), `metadata`
+(an object) and `emitDefaults`. Without a `.proto`, the types come from server reflection
+(`grpc.reflection.v1`, falling back to `v1alpha`) and are cached for 60 s. With a `.proto`, paste
+the file; imports other than `google/protobuf` are pasted one after another, each starting
+with `syntax`. Well-known types (`Timestamp`, `Duration`, `Struct`, `Any`, wrappers,
+`FieldMask`) follow proto3's JSON mapping.
+
+The output is `{ data, status, headers }`: `data` is the response (a list in server streaming),
+and `headers` has the headers and trailers, with `grpc-status` and `grpc-message`. A status other
+than OK becomes the equivalent HTTP status (`NOT_FOUND` → 404, `UNAUTHENTICATED` → 401, `UNAVAILABLE` →
+503...) with `data: { code, message }`, and fails the node with `HTTP_STATUS` unless it sets
+`ignoreHttpErrors`. The plugin only connects to the connector's host.
+
+### vvpost-plugin-mkdocs
+
+The documentation's `mkdocs` exporter: an `mkdocs.yml` with the navigation from `vvpost.publish.json` and one
+Markdown file per page, in the format Backstage TechDocs builds. It doesn't run in flows; it shows up
+in **Send to…** and in `vvpost docs export`. Guide in [publish.md](publish.md#mkdocs-and-backstage-techdocs).
+
+### vvpost-plugin-kafka
+
+The node's connector provides the bootstrap broker: `kafka://host:9092` or `kafkas://host:9093` (TLS,
+with the connector's mTLS). Basic auth on the connector becomes SASL PLAIN or SCRAM-SHA-256/512, and
+bearer or OAuth2 becomes OAUTHBEARER (the **SASL mechanism** field chooses; on automatic, basic uses
+PLAIN if the broker accepts it). It works with Kafka 1.0 or newer, with no dependencies.
+
+| Operation | Fields | `data` |
+| --- | --- | --- |
+| Produce | `topic`, `key`, `value` (text goes as is, other JSON is serialized), `headers`, `partition`, `acks`, `compression` (`gzip`, `zstd`) | `{ topic, partition, offset, timestamp }` |
+| Consume | `topic`, `from` (the latest, the beginning, now, a time, an offset), `count` (up to 1000), `partition`, `timestamp`, `offset`, `maxWaitMs`, `format` | A list of `{ topic, partition, offset, timestamp, key, value, headers }` |
+| Topics | `topic` (empty lists them all) | `{ clusterId, controller, brokers, topics: [{ name, partitions }] }` |
+
+The key picks the partition the same way the Java producer does (murmur2). Consuming doesn't join a consumer
+group or commit offsets: it's a read, like a `kafka-console-consumer` without a group. Batches
+compressed with gzip, snappy, lz4 or zstd can be read. The value comes out as JSON when it is JSON, otherwise
+as text (`format` forces JSON, text or base64). Offsets are text, since they're int64.
+
+The plugin connects to the connector's host and to those in the **Brokers** field. If the cluster advertises brokers
+under other names (a multi-node cluster, or a managed service), write them there
+(`b1.kafka:9092, b2.kafka:9092` or `*.kafka.example.com:9092`); a broker advertised outside those
+fails with `POLICY_DENIED`. Verified against Kafka 3.9 (KRaft) with SASL PLAIN and SCRAM and all
+four compression codecs; the repository's tests use a fake broker
+([`test/helpers/fake-kafka.ts`](../test/helpers/fake-kafka.ts)) and run against a real broker
+with `VVPOST_KAFKA_BROKER=host:port`.
+
+## Protocols in Quick Request and scenarios
+
+The adapters of enabled plugins also run outside Flow Studio, along the same path as a plugin
+node: the same sandboxed process, the same network rules, the connector's inheritance and, with
+`permissions.connectorCredentials`, the resolved connection in `ctx.connection`.
+
+**Quick Request.** The **Protocol** picker, before the method, offers HTTP and the adapters of enabled
+plugins (GraphQL, gRPC, Kafka...). The list is read when the picker is about to be used (or
+a plugin tab appears), so opening the app doesn't load the plugin manager. In a plugin protocol, the method, URL,
+params, headers and body give way to the fields the adapter declares in its manifest, and sending uses the
+context's connector and environment. The `{ data, status, headers }` output becomes the response: `data`
+as text goes as is and anything else becomes JSON (with `content-type: application/json` if the adapter
+didn't send another), no `status` means 200, and the response says "pelo adapter <protocol>" (through the <protocol> adapter; the plugin's
+logs go in the title). Cancelling is the same button. Picking an endpoint with `plugin` in the context
+switches the tab to its protocol, with the config from the file; **Generate test scenario** saves
+whatever changed in the fields as `overrides.config`. Plugin calls from Quick Request don't go into
+the history.
+
+**Endpoint with a plugin.** A connector endpoint can be called through an adapter:
+
+```json
+{
+  "id": "publicar",
+  "name": "Publicar pedido",
+  "method": "POST",
+  "path": "/pedidos",
+  "plugin": {
+    "adapter": "kafka",
+    "config": { "operation": "produce", "topic": "pedidos", "value": { "id": 1 } },
+    "timeoutMs": 10000
+  },
+  "scenarios": [
+    {
+      "id": "grande",
+      "name": "Pedido grande",
+      "overrides": { "config": { "value": { "id": 2, "total": 9999 } } },
+      "capture": { "offset": "body.offset" },
+      "assertions": [{ "target": "status", "operator": "equals", "expected": 200 }]
+    }
+  ]
+}
+```
+
+`method` and `path` serve as a label (in the matrix, in Quick Request); `headers`, `query` and `body`
+don't apply. In scenarios, `overrides.config` merges with `plugin.config` field by field, and
+`null` removes a field (back to the manifest's default). Assertions and `capture` read the
+response as they do for HTTP: `status`, `headers.<name>` and `body.<path>` over the adapter's
+`data`. Config text with `{{$capture.<name>}}` receives what a `dependsOn` scenario
+captured; that value, like a `$nodes` one, doesn't turn into an environment `{{VAR}}` if the plugin sends it
+through the host. Environment `{{VAR}}`s stay literal in the config, as on the node.
+
+The app, `vvpost run` and the webhook server run these scenarios with the enabled plugins
+(the CLI without them with `--no-plugins`). Over MCP, as with plugin nodes in the AI's flows, they don't: the
+scenario comes back with `PLUGIN_UNAVAILABLE`, because the AI's guard doesn't reach the plugin process.
+
+## Writing a plugin
+
+A plugin is a folder with the manifest and a JavaScript file:
+
+```
+acme-greeter/
+  vvpost-plugin.json
+  index.js
+```
+
+### Manifest (`vvpost-plugin.json`)
+
+Validated by the [`plugin.json`](../packages/schemas/schemas/plugin.json) schema (`PluginManifest`).
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
+  "id": "acme-greeter",
+  "name": "Acme Greeter",
+  "version": "1.0.0",
+  "author": "Acme",
+  "main": "index.js",
+  "apiVersion": 1,
+  "contributes": {
+    "nodes": [
+      {
+        "type": "acme.greet",
+        "title": "Greet",
+        "fields": [{ "key": "name", "label": "Nome", "type": "text", "required": true }]
+      }
+    ],
+    "adapters": [
+      {
+        "protocol": "acme",
+        "title": "Acme RPC",
+        "fields": [{ "key": "method", "label": "Method", "type": "text", "required": true }]
+      }
+    ]
+  }
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `id` | lowercase and hyphens; it's the name of the installed folder |
+| `version` | semver (`1.2.0`, `1.2.0-beta.1`) |
+| `main` | `.js`/`.cjs` (CommonJS) or `.mjs` (ES module), inside the plugin folder |
+| `apiVersion` | `1` in this version of VVPost |
+| `engines.vvpost` | VVPost version range (`>=0.6.0`, `^0.5.0`...): outside it the app refuses to install |
+| `build` | How VVPost builds the plugin from source, for the [plugin catalog](#building-from-source-plugin-catalog): `none` or `npm` |
+| `permissions.network` | Hosts the plugin connects to on its own ([Declared network](#declared-network)); without the field, none |
+| `permissions.connectorCredentials` | `true` hands `ctx.connection` to adapters; only with `network` restricted to `connector` and `config:<field>` |
+| `contributes.nodes[].type` | `<namespace>.<name>` (e.g. `acme.greet`) |
+| `contributes.adapters[].protocol` | e.g. `grpc`; `http` and `https` are reserved |
+| `contributes.diagrams` | icons and blocks for the diagram editor ([below](#diagram-editor-icons-and-blocks)) |
+| `contributes.exporters[].id` | a documentation exporter, the `provider` of a `vvpost.publish.json` target ([below](#documentation-exporters)); `html` and `confluence-cloud` are reserved |
+| `contributes.publishers[]` | a remote documentation publisher, with `hosts` and `auth` ([below](#documentation-publishers)); its `id` can't repeat an exporter's |
+| `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (with `options`) |
+| `fields[].templates` | `false` delivers the text without resolving `{{ $nodes... }}` |
+| `fields[].language` | only for `code`; `javascript` with `templates: false` makes the Data Picker write `nodes.X` |
+
+### Diagram editor icons and blocks
+
+`contributes.diagrams` extends the palette of the documentation's [diagram editor](documentation.md#diagrams)
+with icon libraries and blocks. It's data only: nothing from the plugin runs for this
+(`main` is still required in the manifest, and can export `{}`).
+
+```json
+{
+  "id": "acme-nuvem",
+  "name": "Acme Nuvem",
+  "version": "1.0.0",
+  "main": "index.js",
+  "apiVersion": 1,
+  "contributes": {
+    "diagrams": {
+      "iconPacks": [{ "prefix": "acme", "title": "Acme Nuvem", "file": "icons/acme.json" }],
+      "blocks": [
+        {
+          "title": "Função",
+          "category": "Acme",
+          "code": "  fn@{ icon: \"acme:funcao\", label: \"Função\", pos: \"b\" }",
+          "icon": "acme:funcao"
+        }
+      ]
+    }
+  }
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `iconPacks[].prefix` | lowercase and hyphens; unique among enabled plugins (two plugins with the same prefix conflict); `vv` belongs to VVPost |
+| `iconPacks[].file` | JSON in the [Iconify](https://iconify.design/docs/types/iconify-json.html) format (`icons`, `width`, `height`), inside the plugin folder; up to 4 MB and 10,000 icons |
+| `blocks[].category` | the palette group (e.g. `AWS`, `Kafka`) |
+| `blocks[].code` | a Mermaid snippet inserted at the cursor or wherever the block is dropped |
+| `blocks[].icon` | the icon shown in the palette, `prefix:name` |
+
+Icons work in `architecture-beta` (`service fn(acme:funcao)[Função]`) and in flowchart nodes
+(`fn@{ icon: "acme:funcao" }`). Each icon's SVG goes through DOMPurify before entering the
+diagram: `<script>` and `on*` attributes are removed.
+
+### Code
+
+The `main` file exports the implementations, under the same keys as the manifest:
+
+```js
+// @ts-check
+/** @type {import('@vvpost/plugin-sdk').PluginModule} */
+module.exports = {
+  nodes: {
+    'acme.greet': {
+      run(ctx) {
+        ctx.log('saudando', ctx.config.name)
+        return `Olá, ${ctx.config.name}!`
+      }
+    }
+  },
+  adapters: {
+    acme: {
+      async send(ctx) {
+        const res = await ctx.http.send({ method: 'POST', url: '/rpc', body: { method: ctx.config.method } })
+        return { data: res.json(), status: res.status, headers: res.headers }
+      }
+    }
+  }
+}
+```
+
+In an `.mjs`, use `export default { nodes, adapters }`. The plugin doesn't need any VVPost
+package at runtime; [`@vvpost/plugin-sdk`](../packages/plugin-sdk) has the types
+(`PluginModule`, `NodeContext`, `AdapterContext`, `HttpResponse`...), `definePlugin` and
+`PluginError`, which you can bundle in or use only for the types via JSDoc.
+npm dependencies go in the plugin folder: `node_modules` is copied on install (up to 5000
+files and 100 MB per plugin).
+
+### The `ctx`
+
+| Field | What it is |
+| --- | --- |
+| `config` | The manifest's fields with defaults applied and `{{ $nodes... }}` resolved |
+| `nodes` | The output of earlier nodes, as in `$nodes` (a copy) |
+| `node` | `{ id, name }` of the running node |
+| `timeoutMs` | The time allowed for this call |
+| `signal` | An `AbortSignal` aborted on cancellation or timeout: stop working when it fires |
+| `log(...)` | Node logs (also `console.*`) |
+| `http.send(req)` | A request through VVPost's dispatcher: `{ method, url, headers, body, timeoutMs }`. A `body` object becomes JSON. Resolves with `{ status, statusText, headers, body, truncated, durationMs, json() }`; network errors reject with a `code` (`TIMEOUT`, `CONNECTION_REFUSED`, `AUTH_FAILED`, `POLICY_DENIED`...) |
+| `connector` | Adapters only: the id of the node's connector. A relative url uses its baseUrl |
+| `connection` | Only in adapters of plugins with `permissions.connectorCredentials`: `{ url, headers, query, auth?, tls? }` of the node's connector, with environment variables resolved (`tls` has `ca`, `cert`, `key` in PEM and `pfx` in base64) |
+
+`run` (node) returns any JSON-serializable value, which becomes `$nodes.<name>.data`.
+`send` (adapter) returns `{ data, status?, headers? }`. Throwing an error fails the node with
+`PLUGIN_ERROR`; a `code` on the error shows up in the message.
+
+### Backend fact extractors
+
+A plugin teaches VVPost to read a language, a framework or an in-house pattern with `contributes.extractors`. What it
+finds becomes backend facts, which pages cite as `kind:name`, check in the lint, count in `vvpost docs coverage` and
+merge with the backend contract (`contrato.obk`, [documentation](documentation.md#backend-contract)).
+
+```json
+"contributes": {
+  "extractors": [
+    {
+      "id": "outbox",
+      "title": "Table outbox",
+      "kinds": ["outbox"],
+      "files": "**/*.cs",
+      "detect": { "files": ["*.csproj"] },
+      "kindSchemas": { "outbox": { "title": "Outbox", "attributes": { "type": "object", "properties": { "table": { "type": "string" } } } } },
+      "patterns": [
+        { "kind": "outbox", "regex": "new OutboxMessage\\(\"(\\w+)\"\\)", "attributes": { "table": "OutboxMessages", "event": "$1" }, "links": [{ "rel": "message", "to": "message:$1" }] }
+      ]
+    }
+  ]
+}
+```
+
+- **Patterns** run inside VVPost with no process and no permission: one fact per match, in the same format as the
+  project's `facts.patterns`, plus `attributes` and `links` with `$1` or `$<name>` for the groups.
+- **Code**: without `patterns`, the plugin exports `extractors[id].extract(ctx)`. `ctx.files` holds the files that
+  match `files` (`{ path, text }`, in batches; VVPost reads them, cached by file); it returns
+  `{ objects: [{ kind, name, file, line, detail?, attributes?, links? }] }`. An object of another kind or from a file
+  outside the batch is dropped. No network and no disk.
+- `kindSchemas` brings a new kind (title and JSON Schema of the attributes), citable and checked like the contract's.
+- Code extractors also get `ctx.config`: `kinds` when the read asks for on-demand kinds (`route-access`,
+  `message-schema`), with the project's access markers in `access` and the message types in `messages`.
+- `detect` says when the extractor fits.
+
+**VVPost's core reads no code.** Routes and HTTP calls, tables and migrations, configuration, queues and messages, jobs
+and schedules, permissions and per-route access, integrations, error codes and IaC resources all come from the
+official extractors, one per ecosystem: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`,
+`-iac` and `-contratos` (SQL, Prisma, gRPC `.proto`, GraphQL schema, `.env.example`). The core only keeps the manifests' dependencies, the stored
+database schema and the project's own `facts.patterns`. `vvpost plugin install --detect [folder] --yes` finds the
+repository's stack and installs the ones missing; `vvpost docs coverage` (and the coverage in the MCP) suggests them
+too. They live in `official/` of `victorverdoodt/vvpost-plugins`, generated from `packages/extractors` by
+`node scripts/build-official-extractors.mjs <official folder>` (`--check` fails when they fell behind); each file
+belongs to one ecosystem (`packages/extractors/src/ecosystems.ts`), so together they give the same facts as all the
+sources.
+
+### Documentation exporters
+
+A plugin adds a format to **Send to…** and to `vvpost docs export` with
+`contributes.exporters`:
+
+```json
+"contributes": {
+  "exporters": [{ "id": "docusaurus", "title": "Docusaurus", "description": "docs/*.md e sidebars.js" }]
+}
+```
+
+The `id` is the target's `provider` in `vvpost.publish.json` (lowercase letters, digits and hyphens; `html` and
+`confluence-cloud` belong to VVPost). The code exports `exporters[id].export(ctx)`:
+
+```js
+/** @type {import('@vvpost/plugin-sdk').PluginModule} */
+module.exports = {
+  exporters: {
+    docusaurus: {
+      export(ctx) {
+        const files = []
+        const walk = (nodes) => nodes.forEach((n) => {
+          if (n.page) files.push({ path: `docs/${n.key.replace(/[^a-z0-9]+/gi, '-')}.md`, page: n.key, text: `# ${n.title}\n\n${n.page.markdown}` })
+          walk(n.children)
+        })
+        walk(ctx.bundle.nodes)
+        return { files }
+      }
+    }
+  }
+}
+```
+
+| `ctx` field | What it is |
+| --- | --- |
+| `bundle` | The assembled documentation, with no secrets: `nodes` (the structure tree, each page with `blocks`, a neutral tree with headings, tables, code, callouts, diagrams and links between pages, and `markdown`), `assets` (images and diagrams, with the bytes in `base64`), `meta` (the template's title, version, color and logo), `api.endpoints` and `site` |
+| `changelog` | The history of exports to this folder, with this one's entry at the top |
+| `previous` | The previous export's `vvpost-site.json`, or `null` |
+| `timeoutMs`, `signal`, `log(...)` | As in nodes (an export gets 3 minutes) |
+
+`export` returns `{ files: [{ path, text | base64, page? }] }`. VVPost checks each path
+(relative, inside the output folder, without `..` and not `vvpost-site.json`) and writes it; the plugin
+process still has no disk write access. `page` ties the file to a page: in the app, a page that
+changed is only rewritten after the person confirms, and the plan's diff shows the file's text. The
+exporter has no `ctx.http`. The official [vvpost-plugin-mkdocs](../plugins/vvpost-plugin-mkdocs/index.js)
+is a complete example.
+
+### Documentation publishers
+
+A publisher takes the documentation to a remote destination, using the person's account. The manifest says who
+it talks to and how the credential comes in:
+
+```json
+"contributes": {
+  "publishers": [
+    {
+      "id": "wiki",
+      "title": "Wiki da empresa",
+      "hosts": ["wiki.empresa.com"],
+      "auth": { "type": "bearer", "label": "Token de integração", "help": "https://wiki.empresa.com/tokens" }
+    }
+  ]
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `hosts` | The only hosts the publisher's `ctx.http` can reach (`api.x.com`, `*.x.com`, with the port if it isn't the default), HTTPS only; HTTP only for `127.0.0.1`, `localhost` and `[::1]`. The Extensions and Plugins tab shows the list before installing |
+| `auth.type` | `bearer` (`Authorization: Bearer`), `basic` (the person pastes `user:token`) or `header` (the token in the `auth.header` header) |
+| `auth.label`, `auth.help` | What the person pastes into **Send to…** and where to learn how to generate it (HTTPS) |
+
+The code exports `publishers[id]` with `plan(ctx)` and `publish(ctx)`, and an optional `session(ctx)`:
+
+```js
+/** @type {import('@vvpost/plugin-sdk').PluginModule} */
+module.exports = {
+  publishers: {
+    wiki: {
+      async session(ctx) {
+        const r = await ctx.http.send({ method: 'GET', url: 'https://wiki.empresa.com/api/me' })
+        if (r.status !== 200) throw new Error(`HTTP ${r.status}`)
+        return { account: r.json().name, destination: ctx.target.destination }
+      },
+      async plan(ctx) {
+        // Só lê: compara ctx.bundle (as páginas) com o destino e ctx.bundle.published (o que já foi).
+        return { destination: { label: ctx.target.destination }, items: [/* { key, kind, title, path, action } */] }
+      },
+      async publish(ctx) {
+        // Cria o que é create; update, conflict e orphan só com a chave em ctx.approval.
+        return { items: [/* { key, outcome, id, version, url } */] }
+      }
+    }
+  }
+}
+```
+
+| `ctx` field | What it is |
+| --- | --- |
+| `target` | The `vvpost.publish.json` target: `id`, `name`, `provider`, `destination` and `diagrams` |
+| `http` | As in nodes, but only for the `hosts`, with the person's credential already applied (the plugin doesn't see it, and any `Authorization` or `Cookie` it sets is replaced). Redirects aren't followed |
+| `bundle` | In `plan` and `publish`: the exporters' bundle, plus `published` (what the destination already has, by key) |
+| `plan`, `approval` | In `publish`: the plan the person saw and what they confirmed (`update`, `conflicts`, `archive`) |
+| `timeoutMs`, `signal`, `log(...)` | As in nodes (30 s for the session, 3 min for the plan, 10 min for publishing; up to 5,000 requests per call) |
+
+If `session` throws, the credential doesn't work: on **Sign in**, it isn't even stored. VVPost checks
+the plan and the result field by field; a page the plugin says it changed without confirmation becomes a
+failure and doesn't go into `vvpost.publish.json` ([Plugin publishers](publish.md#plugin-publishers)).
+
+### Process lifecycle
+
+The process starts on the first call to any of the plugin's contributions, loads `main` once
+and handles calls in parallel (independent nodes in a flow run together). After 60 s
+without calls it stops. Module-level global state lives as long as the process does, so don't count
+on it between runs. The process can only read the plugin folder: whatever it needs at runtime
+(dependencies, data) goes inside it, and a `node_modules` with links pointing outside the folder won't
+load. A `main` that throws while loading leaves the plugin showing the error in the
+Extensions and Plugins tab and its nodes failing with `PLUGIN_UNAVAILABLE`.
+
+### Publishing a plugin
+
+The CLI has the tools for plugin authors (`vvpost plugin`, no workspace needed):
+
+```sh
+vvpost plugin keygen --out acme.key          # once; keep the key out of the repository
+vvpost plugin pack ./acme-greeter --key acme.key
+# Pacote: acme-greeter-1.2.0.zip (3 arquivos, 2 KB)
+# SHA-256: 5f0c...
+# Assinatura: 1a2b:3c4d:...
+# Entrada em plugins[].versions do vvpost-registry.json: { "version": "1.2.0", "url": ..., "sha256": ..., "publicKey": ... }
+vvpost plugin verify acme-greeter-1.2.0.zip  # 0 if the signature is valid
+```
+
+`pack` signs (with `--key`), writes `vvpost-plugin.sig.json` into the folder and builds the `.zip` with every
+file except `.git`. Distribute the `.zip` directly or publish the entry in a registry. `sign`
+only signs the folder. Sign after the last change: any file that changes invalidates the
+signature.
+
+### Building from source (plugin catalog)
+
+The plugin catalog pins each version to a commit in the author's repository: VVPost fetches that
+commit and builds the plugin itself, and only installs it if the resulting package has the hash the
+index announces. The build follows a recipe VVPost knows, never a command from the author:
+
+| `build` | What VVPost does |
+| --- | --- |
+| `none` | Copies the repository files (or the plugin folder in a monorepo), without `.git`, `.github` and `node_modules` |
+| `npm` | The same, plus `npm ci --omit=dev --ignore-scripts` with `package-lock.json`. Every production dependency must come from the npm registry with sha512 integrity; Git or linked dependencies are refused, and install scripts don't run |
+
+Without `build`, `npm` applies when the repository has a `package-lock.json` with dependencies, and `none`
+otherwise. Fetching the commit runs no hooks and refuses symbolic links and submodules. The result becomes
+a canonical `.zip` (files in order, zeroed dates) with the commit's bytes, without the line-ending conversion of `core.autocrlf` or `.gitattributes`: on any machine, the same commit gives the same SHA-256. In a repository with nothing left to commit, `build` also builds from the commit rather than the folder.
+
+```sh
+vvpost plugin build . --key acme.key   # builds the way VVPost does and signs the result
+# Built: acme-greeter@1.2.0 in vvpost-build (npm recipe, 42 files)
+# artifactSha256: 9e1f...
+# Version for plugins/acme-greeter.json in the index: { "version": "1.2.0", "commit": "3f1c...", ... }
+vvpost plugin check-entry plugins/acme-greeter.json --signatures signatures
+# acme-greeter@1.2.0: matches (9e1f...)
+```
+
+`build` prints the version ready for the index entry (with the commit, if the repository has no
+uncommitted changes). The author's signature lands in `vvpost-build/vvpost-plugin.sig.json`: since the
+build is reproducible, it also holds for what the index and the people installing build. `check-entry`
+is what the index CI runs on each PR: it fetches each version's commit, builds it and checks the hash, id,
+version, permissions, contributions and signature (`signatures/<id>/<version>.sig.json`) against the
+entry. The entry format is the
+[`plugin-index-entry.json`](../packages/schemas/schemas/plugin-index-entry.json) schema.
+
+In the terminal, the catalog uses the same sources and the same build as the tab:
+
+```sh
+vvpost plugin sources add https://github.com/acme/vvpost-plugins-acme --name Acme
+vvpost plugin search greeter              # acme-greeter@1.2.0   [Acme] Greetings through the Acme API
+vvpost plugin info acme-greeter           # versions, permissions, repository, signature
+vvpost plugin install acme-greeter        # builds, checks and shows the preview (doesn't install)
+vvpost plugin install acme-greeter --yes  # installs
+vvpost plugin sources disable Community
+```
+
+With the same id in two sources, `install` asks for `--source <name>`.
+
+### Testing the plugin
+
+Install the folder through the Extensions and Plugins tab, create a flow with the node and run it. To change the code,
+install it again (it replaces the version). VVPost's tests show how to exercise a plugin without
+the UI: [`test/plugins.test.ts`](../test/plugins.test.ts) uses `PluginManager` with a
+temporary plugins folder.

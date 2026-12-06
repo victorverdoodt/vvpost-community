@@ -120,6 +120,8 @@ export function parseFactCitation(token: string, kinds: readonly string[] = fact
   const at = token.indexOf(':')
   if (at <= 0) return null
   const kind = token.slice(0, at)
+  // `view: "issues"` é um trecho de JSON ou YAML, não citação: a citação é colada (`table:pedidos`).
+  if (/^\s/.test(token.slice(at + 1))) return null
   const name = token.slice(at + 1).trim()
   return name && kinds.includes(kind) && !/\s/.test(name) ? { kind, name } : null
 }

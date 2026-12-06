@@ -1,0 +1,12 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/docs.json",
+  "language": "en",
+  "title": "VVPost",
+  "source": "docs/repo/docs/README.md",
+  "repository": {
+    "pages": "docs/repo",
+    "root": "..",
+    "diagrams": "svg",
+    "assets": "docs/assets/diagrams"
+  }
+}
