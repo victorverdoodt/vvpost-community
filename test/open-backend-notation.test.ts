@@ -183,3 +183,23 @@ describe('Open Backend: visão do catálogo do VVPost', () => {
     expect(texto).not.toContain('__REQUIRED_SECRET__')
   })
 })
+
+describe('Open Backend: contrato do backend', () => {
+  it('o vvpost.backend.json vira objetos e tipos e volta sem perda', async () => {
+    const { fromBackend } = await import('@vvpost/core/open-backend/backend')
+    const ob = fromBackend(
+      {
+        kinds: { flag: { title: 'Feature flag', attributes: { type: 'object', properties: { padrao: { type: 'boolean' } } } } },
+        objects: {
+          table: { pedidos: { summary: 'Os pedidos', attributes: { detail: 'Pedido' }, source: [{ file: 'src/pedido.ts', line: 3 }], origin: 'extracted' } },
+          queue: { 'pedido-criado': { links: [{ rel: 'consome', to: 'table:pedidos' }], tags: ['eventos'], description: 'Fila do RabbitMQ.\nUm consumidor.' } },
+          flag: { Atividade: { attributes: { padrao: false }, status: 'planned', owner: 'time-app' } }
+        }
+      },
+      'loja'
+    )
+    expect(ob.objects.map((o) => `${o.kind}:${o.name}`)).toEqual(['flag:Atividade', 'queue:pedido-criado', 'table:pedidos'])
+    const texto = ida(ob)
+    expect(texto).toContain('table pedidos "Os pedidos" detail=Pedido origin=extracted @src/pedido.ts:3')
+  })
+})
