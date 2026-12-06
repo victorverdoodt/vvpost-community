@@ -94,12 +94,15 @@ function catalogChecks(keys: Key[], en: Catalog, areas: Record<string, Catalog>)
 }
 
 /**
- * O motor (@vvpost/core) tem o catálogo dele, em packages/core/src/i18n-en.ts: o main e o renderer
+ * O motor (@vvpost/core) tem o catálogo dele, em packages/core/src/i18n-en.ts (com as mensagens do
+ * @vvpost/open-backend, que usa o t() do motor quando está no app): o main e o renderer
  * carregam os dois. A geração de documentação (core/src/docs) segue o idioma do projeto e fica fora.
  */
 const CORE = join(RENDERER, '../../../packages/core/src')
 const CORE_SKIP = /^packages\/core\/src\/docs\//
-const coreScan = scan(CORE) as { keys: Key[]; loose: Loose[] }
+// As mensagens de erro do Open Backend (packages/open-backend) passam pelo t() do motor e ficam no catálogo dele.
+const OB = join(RENDERER, '../../../packages/open-backend/src')
+const coreScan = [scan(CORE), scan(OB)].reduce((a, b) => ({ keys: [...a.keys, ...b.keys], loose: [...a.loose, ...b.loose] })) as { keys: Key[]; loose: Loose[] }
 const coreKeys = coreScan.keys.filter((k) => !CORE_SKIP.test(k.at))
 const coreLoose = coreScan.loose.filter((l) => !CORE_SKIP.test(l.file))
 const coreEn: Catalog = ((await import(join(CORE, 'i18n-en.ts'))) as { default: Catalog }).default

@@ -14,7 +14,7 @@
  * Atributo `k=v` (texto sem espaço fica sem aspas; o resto em JSON), ligação `rel->tipo:nome`, fonte `@arquivo:linha`,
  * resumo entre aspas logo depois do nome. A mesma entrada dá sempre o mesmo texto, e o texto volta ao mesmo modelo.
  */
-import { t } from '../i18n'
+import { t } from './i18n'
 import { emitType, parseType, TypeSyntaxError } from './types'
 import { emptyOpenBackend, type ObAttrs, type ObConnector, type ObEndpoint, type ObLink, type ObObject, type OpenBackend } from './model'
 

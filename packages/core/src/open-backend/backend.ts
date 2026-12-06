@@ -5,7 +5,7 @@
  * se perder, e volta para o lugar dele no `toBackend`. `strict` vai na primeira linha.
  */
 import type { BackendContract, BackendObject } from '@vvpost/schemas'
-import { emptyOpenBackend, type OpenBackend } from './model'
+import { emptyOpenBackend, type OpenBackend } from '@vvpost/open-backend/model'
 
 /** Atributos do OB que são campos do objeto no contrato, não `attributes`. */
 const OBJECT_FIELDS = ['status', 'owner', 'tags', 'origin', 'ignore'] as const

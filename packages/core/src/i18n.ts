@@ -1,4 +1,6 @@
 /** Idiomas da interface; src/shared/locale.ts resolve qual vale. */
+import { setTranslator, type ObTranslator } from '@vvpost/open-backend/i18n'
+
 export type Locale = 'pt-BR' | 'en'
 
 /**
@@ -67,3 +69,7 @@ export function t(key: string, vars?: Vars): string {
     return v === undefined ? all : String(v)
   })
 }
+
+// O Open Backend (packages/open-backend) não depende do VVPost: as mensagens de erro dele passam por este t(), com o
+// catálogo do motor (as variáveis dele são só texto e número).
+setTranslator(t as ObTranslator)

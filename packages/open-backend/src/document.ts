@@ -22,7 +22,7 @@
  *   objeto pequeno) vai na linha como `campo=valor`, com o valor em JSON quando não é texto simples.
  * A leitura desfaz as mesmas regras: `parseObDocument(emitObDocument(d))` devolve `d` (a ordem dos campos pode mudar).
  */
-import { t } from '../i18n'
+import { t } from './i18n'
 import { ObSyntaxError, readValue, readWord, tokens, value, word } from './notation'
 import { emitType, parseType, TypeSyntaxError, type JsonSchema } from './types'
 
