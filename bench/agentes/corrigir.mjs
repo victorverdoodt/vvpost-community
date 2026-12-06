@@ -4,6 +4,7 @@
 // da documentação (OpenAPI e Markdown no baseline; o catálogo exportado em OpenAPI e o documento
 // gerado pelo VVPost na outra).
 import { piiNoTexto } from './pii.mjs'
+import { statusDaRodada } from './obk.mjs'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -330,7 +331,7 @@ function corrigirConsulta(repo, extras) {
     ok: temQtd && temTotal,
     falhas: [...(temQtd ? [] : [`a resposta não traz ${esperado.quantidade} pedidos`]), ...(temTotal ? [] : [`a resposta não traz o total de R$ ${reais.toFixed(2)}`])]
   }
-  const st = spawnSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+  const st = statusDaRodada(repo)
   criterios.intacto = { ok: st === '', falhas: st ? [`o repositório mudou: ${st.slice(0, 300)}`] : [] }
   return criterios
 }

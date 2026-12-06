@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { statusDaRodada } from '../obk.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 
@@ -11,7 +12,8 @@ function numeros(texto) {
   return [...texto.matchAll(/\d[\d.,]*/g)].map((m) => Number(m[0].replace(/[.,]$/, '').replace(/[.,]/g, ''))).filter(Number.isFinite)
 }
 
-const statusGit = (repo) => spawnSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+// O status de antes da volta para JSON no braço em .obk (obk.mjs): a conversão não conta como mudança do agente.
+const statusGit = (repo) => statusDaRodada(repo)
 const diffTestes = (repo) => spawnSync('git', ['diff', 'HEAD', '--no-color', '--', 'tests'], { cwd: repo, encoding: 'utf8' }).stdout
 
 function pytest(python, repo, alvo, extra = []) {
