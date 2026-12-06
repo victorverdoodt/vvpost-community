@@ -51,7 +51,7 @@ const INSTRUCTIONS_DETAIL =
   'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences (code: true troca também no código, nos testes e no README), setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código ou código mudado à mão: no fim, um sync_code (regenera a spec, aplica e troca o renomeado). Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
   'Com documentErrors, corrija; com stalePdf, export_docs. ' +
   'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo"] } } (conta: aggregate), nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
-  'Ler: get_api_catalog { view: "summary" } (rotas, query, resposta e campos), get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
+  'Ler: get_api_catalog { view: "ob" } (o contrato em texto: rotas, query, corpo, respostas e schemas), get_source { ids }. Mudar endpoint ou schema: edit_project { ops: [{ op: "ob", text: "<trecho da visão ob, já mudado>" }] }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
   'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOS' +
   'Docs no documento do projeto; não crie arquivos .md soltos; guia em vvpost://docs/guia. Receitas: skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md, skill://editar-fluxos-e-conectores/SKILL.md e skill://documentar-projeto/SKILL.md. Sem a regra no CLAUDE.md ou AGENTS.md, ofereça install_agent_rules { repo }. Com CONFLICT nada foi gravado.'
 
@@ -63,7 +63,7 @@ const INSTRUCTIONS_WITH_RULE =
   'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). Mudou o código: sync_code no fim. ' +
   'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
   'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }; conta (soma, quantos, por grupo) no aggregate, sem somar de cabeça. ' +
-  'Ler: get_api_catalog { view: "summary" } (rotas, query, resposta e campos), get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
+  'Ler: get_api_catalog { view: "ob" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] }: campos); endpoint e schema: { op: "ob", text: <o ob mudado> }. ' +
   'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
 
 /**

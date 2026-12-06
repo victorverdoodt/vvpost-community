@@ -24,6 +24,7 @@ import { fetchImportUrl, isUrl, parseImportText, readImportFile, readSourceLocat
 import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, type ProjectOp } from '../project'
 import { docsFileOf } from '../project/apply'
 import { opsInWorkspaceFormat } from '../project/save-connector'
+import { obToOps, ObWriteError } from '@vvpost/core/open-backend/to-ops'
 import { carryLintRenames, expectCodeRenames, lintAfterWrite, lintBaseline } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
@@ -51,6 +52,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertScenario {connectorId, endpointId, scenario: {id, name, tags?, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, nullable?, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
+- ob {text}: trecho do contrato na notação do get_api_catalog { view: "ob" } (a linha connector e os endpoints mudados, inteiros; schema <Nome> <tipo>): vira upsertEndpoint e upsertSchema; o que o trecho não cita não muda
 - upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo nos exemplos que citam o schema)}, field como no setBodyField: { op: "setSchemaField", name: "Pedido", path: "codigoRastreio", field: { type: "string", nullable: true, description: "..." } } · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram schemas)
   Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, num exemplo, no expected do matchesSchema ou em outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
@@ -98,7 +100,7 @@ export function opFormats(names: unknown[]): Record<string, string> {
 const COMMON_OPS = ['patchConnector', 'upsertEndpoint', 'upsertScenario', 'upsertExample', 'writePage', 'rename']
 const EDIT_PROJECT_DESCRIPTION =
   'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo e página de docs. Valida antes de gravar; com erro nada muda. ' +
-  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Grava sem dryRun (erro: nada muda) e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
+  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Grava sem dryRun e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
   'Formato: { ops: [{ op, ... }] }. As comuns abaixo vêm completas; os campos das outras: { help: ["setSchemaField"] } (não grava) ou o erro de validação. Comuns:\n' +
   COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
   '\nAs outras: ' +
@@ -420,7 +422,7 @@ const editProject: McpTool = {
       ops: {
         type: 'array',
         minItems: 1,
-        items: { type: 'object', properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS, 'help'] } } }
+        items: { type: 'object', properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS, 'ob', 'help'] } } }
       },
       help: { type: 'array', items: { type: 'string' }, description: 'Nomes de ops: devolve os campos de cada uma, sem gravar.' },
       dryRun: { type: 'boolean', description: 'true: só valida e mostra o que mudaria, e devolve planId.' },
@@ -470,6 +472,7 @@ const editProject: McpTool = {
       throw new ToolError('fix vai com o planId do lote a corrigir', { code: 'INVALID_ARGS' })
     }
     if (!ops) throw new ToolError('mande ops (ou o planId de um dryRun)', { code: 'INVALID_ARGS' })
+    if (!planId) ops = await expandOb(ctx, ops)
     const options = {
       actor: 'ai' as const,
       ...(expect && { expect }),
@@ -511,6 +514,23 @@ const editProject: McpTool = {
   }
 }
 
+
+/** A op ob (Open Backend v1): o trecho na notação vira as ops de hoje, no lugar dela. */
+async function expandOb(ctx: ToolContext, ops: ProjectOp[]): Promise<ProjectOp[]> {
+  const given = ops as unknown as Record<string, unknown>[]
+  if (!given.some((o) => o['op'] === 'ob')) return ops
+  const ws = await load(ctx)
+  return given.flatMap((o, i) => {
+    if (o['op'] !== 'ob') return [o as unknown as ProjectOp]
+    if (typeof o['text'] !== 'string' || !o['text'].trim()) throw new ToolError(`ops[${i}] (ob): falta text, o trecho na notação; nada foi gravado`, { code: 'INVALID_ARGS', format: opFormats(['ob'])['ob'] })
+    try {
+      return obToOps(ws, o['text']) as unknown as ProjectOp[]
+    } catch (err) {
+      if (!(err instanceof ObWriteError)) throw err
+      throw new ToolError(`ops[${i}] (ob): ${err.message}; nada foi gravado`, { code: 'INVALID_ARGS', ...(err.hint && { hint: err.hint }), format: opFormats(['ob'])['ob'] })
+    }
+  })
+}
 
 type PageEdit = { find: string; replace: string }
 
