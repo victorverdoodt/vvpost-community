@@ -10,7 +10,7 @@ type Correcao = { ok: boolean; criterios: Record<string, { ok: boolean; falhas: 
 type Bench = {
   preparar: (variante: string, destino: string, op?: { tarefa?: string }) => string
   corrigir: (tarefa: string, variante: string, repo: string, extras?: object) => Correcao
-  sobras: (texto: string, re: RegExp) => string[]
+  sobras: (texto: string, re: RegExp, novo?: RegExp) => string[]
 }
 const AGENTES = join(__dirname, '../bench/agentes')
 const carregar = async (): Promise<Bench> => {
@@ -59,5 +59,16 @@ describe('sobras na documentação', () => {
     expect(sobras(texto, /x-api-key/i)).toEqual([])
     // A nota que quebra a linha no meio da frase conta junto.
     expect(sobras('o campo passa a valer `nortelog` (antes\n`transnorte`). Veja o frete.', /transnorte/i)).toEqual([])
+  })
+
+  it('regressão versao-2 (Fable, 06/12): a nota com "mudou" e a linha de/para com o nome novo não são sobra', async () => {
+    const { sobras } = await carregar()
+    // As três falhas da V4 no Fable: notas de migração que o critério lia como menção que ficou.
+    const nota = ['> A API dela é a mesma; mudaram o endereço, as variáveis e o valor `transnorte` do campo', '> Os erros mudaram de formato, a transportadora TransNorte'].join('\n')
+    expect(sobras(nota, /trans\s*norte/i)).toEqual([])
+    const tabela = '| Campo `transportadora` do pedido | `transnorte` | `nortelog` |'
+    expect(sobras(tabela, /trans\s*norte/i, /norte\s*log/i)).toEqual([])
+    // Sem o nome novo na linha, a tabela que ficou com o antigo continua acusada.
+    expect(sobras('| Frete | TransNorte |', /trans\s*norte/i, /norte\s*log/i)).toEqual(['| Frete | TransNorte |'])
   })
 })
