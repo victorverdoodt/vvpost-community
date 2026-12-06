@@ -41,6 +41,8 @@ import { endpointHash } from '../importers/spec-hash'
 import { diskText, versionOf } from '../workspace/file-version'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
 import { mergeSecrets, readSecretsStore, renameSecrets, type SecretValue, type SecretsStore } from '../workspace/vault'
+import { applyBackendObjectOp, BACKEND_OBJECT_OPS, contractChanges, contractDraft, ContractEditError, type BackendObjectOp, type ContractDraft } from '@vvpost/core/docs/facts/contract-edit'
+import { contractFiles } from '@vvpost/core/docs/facts/docs'
 import { aiGuard, connectorFingerprints, envSourcedConnectors, reviewOrigins, reviewReasons } from './guard'
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
 import { addReviewMarks, clearReviewMarks, environmentHash, readAiEnvironments, readReviewMarks, recordAiEnvironments } from './review'
@@ -153,6 +155,8 @@ export interface Draft {
   queries: QueryEntries
   /** .vvpost/profiles.json como o lote o deixa; `invalid`: o arquivo no disco não passa no schema. */
   profiles: { config: ProfilesConfig | null; dirty: boolean; op: number; invalid?: string }
+  /** O contrato do backend, lido na primeira op que mexe nele. */
+  contract?: ContractDraft
 }
 
 type JsonSchema = Record<string, unknown>
@@ -193,6 +197,11 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     if (result.errors.length || conflicts.length) return result
   }
   const draft = await loadDraft(dir)
+  if (ops.some((o) => BACKEND_OBJECT_OPS.has(String((o as { op?: unknown })?.op)))) {
+    const files = await contractFiles(dir)
+    for (const f of files) draft.originals.set(f.rel, f.text)
+    draft.contract = contractDraft(files.map((f) => ({ file: f.rel, text: f.text })))
+  }
   const original = snapshot(draft)
 
   ops.forEach((op, i) => {
@@ -908,6 +917,15 @@ function insertAt<T>(list: T[], item: T, index: number | undefined): void {
 }
 
 function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssue[]): void {
+  if (BACKEND_OBJECT_OPS.has(op.op)) {
+    try {
+      for (const message of applyBackendObjectOp(draft.contract!, op as BackendObjectOp, i)) warnings.push({ op: i, message })
+    } catch (err) {
+      if (err instanceof ContractEditError) throw new OpError(err.message)
+      throw err
+    }
+    return
+  }
   switch (op.op) {
     case 'upsertConnector': {
       const doc = clone(op.connector)
@@ -2057,6 +2075,11 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
     if (q.from && !next.has(q.from)) next.set(q.from, { content: null, op: q.op })
     next.set(q.file, { content: q.content, op: q.op })
   }
+  if (draft.contract) {
+    const c = contractChanges(draft.contract)
+    result.errors.push(...c.errors)
+    for (const f of c.changes) next.set(f.file, { content: f.text, op: f.op })
+  }
   if (draft.profiles.dirty && draft.profiles.config) next.set(PROFILES_FILE, { content: json(SchemaId.Profiles, draft.profiles.config), op: draft.profiles.op })
   // Um schema compartilhado é um JSON Schema comum: grava como veio, com o $schema que ele tiver.
   for (const e of draft.schemas.values()) {
@@ -2132,5 +2155,7 @@ function touchedBy(draft: Draft, path: string): number {
   }
   for (const q of draft.queries.values()) if (q.file === path) return q.op
   if (path === PROFILES_FILE && draft.profiles.dirty) return draft.profiles.op
+  const contract = draft.contract?.files.find((f) => f.file === path && f.dirty)
+  if (contract) return contract.op
   return draft.docs.get(path)?.op ?? draft.deleted.get(path) ?? -1
 }
