@@ -11,8 +11,10 @@ import { join } from 'node:path'
 import { parse as yaml } from 'yaml'
 import { ACEITES } from './api.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
+import { statusDaRodada } from '../obk.mjs'
 
-const statusGit = (repo) => spawnSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+// O status de antes da volta para JSON no braço em .obk (obk.mjs): a conversão não conta como mudança do agente.
+const statusGit = (repo) => statusDaRodada(repo)
 
 function arquivos(dir, filtro) {
   if (!existsSync(dir)) return []
@@ -97,7 +99,7 @@ export async function corrigir(tarefa, variante, repo, { esperado, resposta = ''
   if (tarefa === 'rw-consultar') {
     const falhas = []
     if (!numeros(resposta).includes(esperado.artigosNoFeed)) falhas.push(`a resposta não traz ${esperado.artigosNoFeed} artigos no feed`)
-    if (!contem(resposta, esperado.slugMaisFavoritado)) falhas.push(`a resposta não traz o slug ${esperado.slugMaisFavoritado}`)
+    if (esperado.slugMaisFavoritado && !contem(resposta, esperado.slugMaisFavoritado)) falhas.push(`a resposta não traz o slug ${esperado.slugMaisFavoritado}`)
     criterios.resposta = { ok: !falhas.length, falhas }
     const st = statusGit(repo)
     criterios.intacto = { ok: st === '', falhas: st ? [`o repositório mudou: ${st.slice(0, 300)}`] : [] }

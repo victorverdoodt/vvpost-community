@@ -3,8 +3,19 @@
 // arquivos em JSON: depois da rodada (com o diff já gravado em .obk), `paraJson` faz o caminho de volta numa cópia
 // que só a correção vê.
 import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+const STATUS_ANTES = 'vvpost-bench-status-antes'
+
+/** O git status --porcelain do repositório da rodada: o de antes da volta para JSON, no braço em .obk. */
+export function statusDaRodada(repo) {
+  const git = spawnSync('git', ['rev-parse', '--git-dir'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+  const antes = git ? join(resolve(repo, git), STATUS_ANTES) : ''
+  if (antes && existsSync(antes)) return readFileSync(antes, 'utf8').trim()
+  return spawnSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+}
 
 const CLI = join(resolve(dirname(fileURLToPath(import.meta.url)), '../..'), 'out/main/cli.js')
 
@@ -23,6 +34,12 @@ export function paraObk(ws) {
 
 /** O caminho de volta, para a correção: cada .obk do projeto em `ws` vira o par em JSON. */
 export function paraJson(ws) {
+  // O que o agente mudou, antes da volta para JSON (que apaga os .obk e cria os .json): as correções que conferem o
+  // repositório intacto leem daqui, e não do git status de depois da conversão.
+  const repo = resolve(ws, '..')
+  const st = spawnSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).stdout ?? ''
+  const git = spawnSync('git', ['rev-parse', '--git-dir'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+  if (git) writeFileSync(join(resolve(repo, git), STATUS_ANTES), st)
   const { converted, skipped } = migrar(ws, '--to-json')
   return { convertidos: converted.length, ficaram: skipped }
 }

@@ -90,6 +90,11 @@ página cita (a migration, o job) vem com `beside`, a linha da página que cita 
 agente escrever ao lado sem abrir a página. Depois de um `sync_code` com pendência só nas páginas, a resposta da
 escrita seguinte (`edit_project`, `write_docs_page`) traz `sync.pending`: vazio, terminou, sem outra chamada.
 
+A spec ganha nos campos de contrato aqui também: o campo de contrato editado só no catálogo (com `edit_project`), num
+endpoint que segue a spec, volta para a spec. O `sync_code` lista então o endpoint como `reverted` e deixa uma
+pendência com o arquivo da spec, para a mudança ser feita na spec (e no código); o `sync_openapi` com `keepEdits`
+fica com a edição.
+
 O comando vem do repositório, como o `npm start` ou os testes do projeto: quem pode mudar o repositório já pode
 mudar o que roda nele. `--check`, `--dry-run` e `apply: false` não o rodam.
 

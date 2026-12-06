@@ -94,6 +94,11 @@ agent can write next to it without opening the page. After a `sync_code` whose p
 pages, the next write's response (`edit_project`, `write_docs_page`) carries `sync.pending`: when it's empty the
 work is done, with no extra call.
 
+The spec wins on contract fields here too: a contract field edited only in the catalog (with `edit_project`), on an
+endpoint that follows the spec, goes back to the spec. `sync_code` then lists the endpoint as `reverted` and adds a
+pending item that names the spec file, so the change is made in the spec (and the code); `sync_openapi` with
+`keepEdits` keeps the edit instead.
+
 The command comes from the repository, like the project's own `npm start` or tests: whoever can change the
 repository can already change what runs on it. `--check`, `--dry-run` and `apply: false` don't run it.
 

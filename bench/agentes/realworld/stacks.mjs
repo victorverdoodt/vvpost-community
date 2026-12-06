@@ -8,15 +8,33 @@
 //   RW_JAVA_HOME      um JDK 17 para o Spring (o Gradle 7.4 do projeto não roda no Java 21). Sem ele, ambiente.mjs
 //                     procura JAVA_HOME e as pastas de instalação comuns e, sem achar, baixa um da Adoptium.
 //   RW_DOTNET         o `dotnet` do SDK 10 para o ASP.NET. Padrão: `dotnet` no PATH.
+//   RW_DOTNET_SDK     a versão do SDK 10 da máquina, quando ela é mais velha que a do global.json do projeto (10.0.403):
+//                     o global.json da cópia instalada passa a pedir essa, com rollForward latestFeature. Igual nos dois
+//                     braços; fica no manifesto pelo ambiente.
 //   RW_PYTHON         o Python 3.10 do FastAPI (o poetry.lock de 2022 não compila no 3.11+). Padrão: `uv venv -p 3.10`.
 //
 // Cada stack diz: `instalar(src)` (uma vez, no cache), `construir(dir, ctx)` (na cópia do agente e na original),
 // `servir(dir, ctx)` ({ cmd, args, env }) e as ferramentas de Bash que o agente pode usar nela.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const WIN = process.platform === 'win32'
+
+// Um NuGet.Config na pasta acima do projeto (fora do que o agente vê) só com o nuget.org e sem pastas de fallback: a
+// fonte local ou a pasta de fallback do Visual Studio da máquina (NU1301) não mudam o restore entre máquinas.
+const NUGET_LIMPO = `<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <fallbackPackageFolders>
+    <clear />
+  </fallbackPackageFolders>
+</configuration>
+`
+const nugetLimpo = (dir) => writeFileSync(join(dirname(dir), 'NuGet.Config'), NUGET_LIMPO)
 const exe = (n) => (WIN ? `${n}.exe` : n)
 
 export function rodar(cmd, argv, opts = {}) {
@@ -31,8 +49,9 @@ export const PG = () => (process.env.RW_PG ?? 'postgresql://postgres:postgres@12
 export function bancoPg(nome, { apagar = false } = {}) {
   const sqls = [`DROP DATABASE IF EXISTS ${nome} WITH (FORCE)`, ...(apagar ? [] : [`CREATE DATABASE ${nome}`])]
   for (const sql of sqls) {
-    if (process.env.RW_PG_CONTAINER) rodar('docker', ['exec', process.env.RW_PG_CONTAINER, 'psql', '-U', 'postgres', '-qc', sql])
-    else rodar('psql', [`${PG()}/postgres`, '-qc', sql])
+    // Pelo .exe, sem shell: no Windows o shell quebraria o SQL com espaços em vários argumentos.
+    if (process.env.RW_PG_CONTAINER) rodar(exe('docker'), ['exec', process.env.RW_PG_CONTAINER, 'psql', '-U', 'postgres', '-qc', sql])
+    else rodar(exe('psql'), [`${PG()}/postgres`, '-qc', sql])
   }
   return `${PG()}/${nome}`
 }
@@ -76,8 +95,9 @@ export const DEFINICOES = {
   spring: {
     banco: 'sqlite',
     ferramentas: ['Bash(./gradlew:*)', 'Bash(gradlew:*)', 'Bash(java:*)'],
-    instalar: (src) => rodar(WIN ? 'gradlew.bat' : './gradlew', ['dependencies', '-q'], { cwd: src, env: { ...process.env, ...javaEnv() } }),
-    construir: (dir) => rodar(WIN ? 'gradlew.bat' : './gradlew', ['bootJar', '-x', 'test', '-q'], { cwd: dir, env: { ...process.env, ...javaEnv() } }),
+    // Caminho completo: com NoDefaultCurrentDirectoryInExePath (o Claude Code define) o cmd não acha o gradlew.bat da pasta.
+    instalar: (src) => rodar(WIN ? join(src, 'gradlew.bat') : './gradlew', ['dependencies', '-q'], { cwd: src, env: { ...process.env, ...javaEnv() } }),
+    construir: (dir) => rodar(WIN ? join(dir, 'gradlew.bat') : './gradlew', ['bootJar', '-x', 'test', '-q'], { cwd: dir, env: { ...process.env, ...javaEnv() } }),
     // O projeto serve na raiz; o contexto /api é o que a especificação e a suíte esperam.
     servir: (dir, ctx) => ({
       cmd: java(),
@@ -91,8 +111,13 @@ export const DEFINICOES = {
   aspnet: {
     banco: 'sqlite',
     ferramentas: ['Bash(dotnet:*)'],
-    instalar: (src) => rodar(dotnet(), ['restore', 'src/Conduit'], { cwd: src }),
-    construir: (dir) => rodar(dotnet(), ['build', 'src/Conduit', '-c', 'Release', '-o', join(dir, '.bench/out'), '-p:TreatWarningsAsErrors=false'], { cwd: dir }),
+    instalar: (src) => {
+      if (process.env.RW_DOTNET_SDK) writeFileSync(join(src, 'global.json'), `${JSON.stringify({ sdk: { version: process.env.RW_DOTNET_SDK, rollForward: 'latestFeature' } }, null, 2)}
+`)
+      nugetLimpo(src)
+      rodar(dotnet(), ['restore', 'src/Conduit'], { cwd: src })
+    },
+    construir: (dir) => (nugetLimpo(dir), rodar(dotnet(), ['build', 'src/Conduit', '-c', 'Release', '-o', join(dir, '.bench/out'), '-p:TreatWarningsAsErrors=false'], { cwd: dir })),
     servir: (dir, ctx) => ({ cmd: dotnet(), args: [join(dir, '.bench/out/Conduit.dll')], env: { ASPNETCORE_URLS: `http://127.0.0.1:${ctx.porta}`, ConnectionStrings__Conduit: `Data Source=${ctx.arquivoBanco}`, Jwt__SigningKey: Buffer.from(ctx.segredo, 'hex').toString('base64') } }),
     ambiente: () => ({}),
     testes: 'dotnet test',
