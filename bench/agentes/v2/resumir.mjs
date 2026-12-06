@@ -26,7 +26,7 @@ const lerJson = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const dirs = (d) => (existsSync(d) ? readdirSync(d).filter((n) => statSync(join(d, n)).isDirectory()) : [])
 
 /** O braço de uma rodada: sem o VVPost, com ele, ou a variante extra (validador, cofre) e o formato (json, ob). */
-const BRACOS = { baseline: 'sem', vvpost: 'com', json: 'sem', ob: 'com' }
+const BRACOS = { baseline: 'sem', vvpost: 'com', json: 'sem', ob: 'com', mcp: 'com' }
 const bracoDe = (v) => BRACOS[v] ?? v
 
 /** As rodadas de uma célula, na forma comum, venha de que bancada vier. */
@@ -39,10 +39,13 @@ export function rodadasDaCelula(pasta, celula = {}) {
   for (const r of porNome.values())
     out.push({ ...base, rodada: r.rodada, braco: bracoDe(r.variante), tarefa: r.tarefa, n: r.n ?? r.i, ok: !!r.qualidade?.ok, custoUsd: r.custoUsd ?? 0, tokens: r.tokens?.total ?? 0, requisicoes: r.requisicoes ?? 0, passos: r.passos ?? 0, turnos: r.turnos ?? 0, segundos: (r.duracaoMs ?? 0) / 1000, credencialExposta: r.qualidade?.credencialExposta ?? null, obkInvalido: !!r.obkInvalido })
   // formato, grandes: um <nome>.json por rodada na pasta.
-  for (const f of existsSync(pasta) ? readdirSync(pasta).filter((n) => n.endsWith('.json') && n.includes('__')) : []) {
+  const arquivos = existsSync(pasta) ? readdirSync(pasta).filter((n) => n.endsWith('.json') && n.includes('__')) : []
+  // Com o braço do MCP na célula, ele é o "com o VVPost" e o .obk só como arquivo vira uma variante à parte.
+  const temMcp = arquivos.some((n) => n.includes('__mcp__'))
+  for (const f of arquivos) {
     const d = lerJson(join(pasta, f))
     const m = d.metricas ?? {}
-    out.push({ ...base, rodada: f.replace(/\.json$/, ''), braco: bracoDe(d.formato), tarefa: d.repo ? `${d.repo}:${d.tarefa}` : d.tarefa, n: d.n, ok: !!d.correcao?.ok, custoUsd: m.custoUsd ?? 0, tokens: m.tokens?.total ?? 0, requisicoes: m.requisicoes ?? 0, passos: m.passos ?? 0, turnos: m.turnos ?? 0, segundos: (d.duracaoMs ?? 0) / 1000, credencialExposta: null })
+    out.push({ ...base, rodada: f.replace(/\.json$/, ''), braco: temMcp && d.formato === 'ob' ? 'ob' : bracoDe(d.formato), tarefa: d.repo ? `${d.repo}:${d.tarefa}` : d.tarefa, n: d.n, ok: !!d.correcao?.ok, custoUsd: m.custoUsd ?? 0, tokens: m.tokens?.total ?? 0, requisicoes: m.requisicoes ?? 0, passos: m.passos ?? 0, turnos: m.turnos ?? 0, segundos: (d.duracaoMs ?? 0) / 1000, credencialExposta: null })
   }
   // prolongado: uma rodada é uma série inteira (auditoria.jsonl), com o custo e o tempo somados das tarefas.
   const tarefas = lerJsonl(join(pasta, 'serie.jsonl'))

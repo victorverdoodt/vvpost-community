@@ -26,8 +26,10 @@ const jiti = createJiti(import.meta.url)
 const { parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/open-backend/src/notation.ts'))
 const { fromBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/backend.ts'))
 
-export const FORMATOS = ['json', 'ob']
-const ARQUIVO = { json: 'vvpost.backend.json', ob: 'contrato.obk' }
+// mcp: o mesmo contrato.obk, como projeto do VVPost com o servidor MCP (search_docs e edit_project), o braço "com o
+// VVPost" do benchmark v2; ob é o .obk só como arquivo.
+export const FORMATOS = ['json', 'ob', 'mcp']
+const ARQUIVO = { json: 'vvpost.backend.json', ob: 'contrato.obk', mcp: 'contrato.obk' }
 
 const clone = (v) => JSON.parse(JSON.stringify(v))
 const ordenar = (ob) => ({ ...ob, name: null, objects: [...ob.objects].sort((a, b) => `${a.kind}\0${a.name}`.localeCompare(`${b.kind}\0${b.name}`)).map((o) => ({ ...o, links: [...(o.links ?? [])].sort((a, b) => `${a.rel}${a.to}`.localeCompare(`${b.rel}${b.to}`)) })) })
@@ -40,6 +42,7 @@ export function ler(pasta, formato, repo) {
 }
 
 const DESCRICAO = {
+  mcp: 'O contrato do backend deste repositório está no projeto do VVPost desta pasta (servidor MCP `vvpost`), no arquivo contrato.obk: cada objeto tem tipo, nome, resumo, atributos, ligações (`rel` para `tipo:nome`) e onde o código o declara (arquivo:linha).',
   json: 'O contrato do backend deste repositório está em vvpost.backend.json (JSON): `objects` agrupa os objetos por tipo (`objects.<tipo>.<nome>`), e cada objeto tem `summary` (resumo), `attributes`, `links` (lista de `{ "rel", "to" }`, com `to` no formato `tipo:nome`), `source` (lista de `{ "file", "line" }`, onde o código o declara) e `origin`.',
   ob: 'O contrato do backend deste repositório está em contrato.obk, na notação do Open Backend: uma linha por objeto, `<tipo> <nome> "resumo" k=v rel->tipo:nome @arquivo:linha`. Nome ou resumo com espaço vai entre aspas (`route "GET /x"`); valor de atributo é uma palavra sem espaço ou JSON (`k="a b"`); `rel->tipo:nome` é um link (nome com espaço entre aspas: `usa->route:"GET /x"`); `@arquivo:linha` é onde o código o declara.'
 }
@@ -148,6 +151,7 @@ const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'TodoWrite', 'Powe
 function carregar(contratos, repo) {
   const pasta = join(contratos, repo)
   const textos = { json: readFileSync(join(pasta, ARQUIVO.json), 'utf8'), ob: readFileSync(join(pasta, ARQUIVO.ob), 'utf8') }
+  textos.mcp = textos.ob
   const original = fromBackend(JSON.parse(textos.json), repo)
   return { textos, original, tarefas: tarefas(original, repo) }
 }
@@ -161,12 +165,15 @@ async function rodada(item, tentativa = 0) {
   const base = mkdtempSync(join(tmpdir(), 'vvpost-grandes-agentes-'))
   const pasta = join(base, 'repo')
   mkdirSync(pasta)
-  writeFileSync(join(pasta, ARQUIVO[formato]), dados.textos[formato])
-  writeFileSync(join(base, 'mcp.json'), JSON.stringify({ mcpServers: {} }))
+  writeFileSync(join(pasta, ARQUIVO[formato]), dados.textos[formato === 'mcp' ? 'ob' : formato])
+  const comMcp = formato === 'mcp'
+  // O braço do VVPost: a regra do CLAUDE.md que o `vvpost connect` escreve e o servidor MCP na pasta, sem histórico.
+  if (comMcp) writeFileSync(join(pasta, 'CLAUDE.md'), regraVvpost())
+  writeFileSync(join(base, 'mcp.json'), JSON.stringify({ mcpServers: comMcp ? { vvpost: { command: process.execPath, args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', pasta, '--repo', pasta], env: { VVPOST_MCP_HISTORY: '0' } } } : {} }))
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k)))
   const t = dados.tarefas[tarefa]
   const prompt = `${DESCRICAO[formato]}\n\n${t.pedido}`
-  const argv = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits', '--allowedTools', FERRAMENTAS.join(','), '--disallowedTools', BLOQUEADAS.join(','), '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', join(base, 'mcp.json'), '--max-turns', '40']
+  const argv = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits', '--allowedTools', [...FERRAMENTAS, ...(comMcp ? ['mcp__vvpost'] : [])].join(','), '--disallowedTools', BLOQUEADAS.join(','), '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', join(base, 'mcp.json'), '--max-turns', '40']
   const inicio = Date.now()
   let err = ''
   let saidaCli = 0
@@ -191,7 +198,7 @@ async function rodada(item, tentativa = 0) {
   const resposta = respostaFinal(linhas)
   let correcao
   try {
-    correcao = corrigir(t, formato, pasta, repo, dados.original, resposta)
+    correcao = corrigir(t, formato === 'mcp' ? 'ob' : formato, pasta, repo, dados.original, resposta)
   } catch (e) {
     correcao = { ok: false, erro: e.message }
   }
@@ -202,6 +209,11 @@ async function rodada(item, tentativa = 0) {
   rmSync(base, { recursive: true, force: true })
   console.log(`${nome}: ${correcao.ok ? 'ok' : 'FALHOU'} · ${metricas.requisicoes} req · US$ ${metricas.custoUsd?.toFixed(3)}`)
   resumir(saida)
+}
+
+const regraVvpost = () => {
+  const t = readFileSync(join(AQUI, '../vvpost/CLAUDE.md'), 'utf8')
+  return t.slice(t.indexOf('<!-- vvpost:docs -->'))
 }
 
 const media = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)

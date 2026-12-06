@@ -125,6 +125,17 @@ describe('benchmark v2: resumo', () => {
     expect(validador.comparacoes.map((k: { de: string; para: string }) => `${k.de}>${k.para}`)).toEqual(['sem>validador', 'validador>com'])
   })
 
+  it('backends grandes com o MCP: o braço mcp é o com o VVPost, e o .obk só como arquivo fica à parte', () => {
+    const d = tmp()
+    const grava = (formato: string, ok: boolean) => writeFileSync(join(d, `gitea__ler__${formato}__1.json`), JSON.stringify({ repo: 'gitea', tarefa: 'ler', formato, n: 1, correcao: { ok }, metricas: { custoUsd: 0.02, tokens: { total: 50 } }, duracaoMs: 2000 }))
+    grava('json', false)
+    grava('ob', true)
+    grava('mcp', true)
+    const rs = rodadasDaCelula(d, { id: 'E-grandes', familia: 'E' })
+    expect(Object.fromEntries(rs.map((r: { rodada: string; braco: string }) => [r.rodada.split('__')[2], r.braco]))).toEqual({ json: 'sem', ob: 'ob', mcp: 'com' })
+    expect(resumirCelula(rs).comparacoes.map((k: { de: string; para: string }) => `${k.de}>${k.para}`)).toEqual(['sem>com'])
+  })
+
   it('resumirV2 junta as fases da pasta, o custo do livro-caixa e as rodadas de infra refeitas', () => {
     const d = tmp()
     mkdirSync(join(d, 'piloto/C-loja/rodadas/consultar-api.vvpost.1.infra1'), { recursive: true })
