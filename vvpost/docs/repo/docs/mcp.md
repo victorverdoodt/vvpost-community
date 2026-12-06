@@ -329,7 +329,7 @@ default limits apply here too.
 
 With the CLI's npm package (`npm install -g vvpost`, see [cli.md](cli.md)), the server is the
 `vvpost-mcp` command, with the same options: `vvpost-mcp --workspace /path/to/workspace`. From source,
-it's the build's `out/main/mcp.js` file (`npm run build`). It runs on Node 22 or on VVPost's own Electron
+it's the build's `out/main/mcp.js` file (`npm run build`). It runs on Node {{> value package.json#engines.node major}} or on VVPost's own Electron
 with `ELECTRON_RUN_AS_NODE=1`, without opening a window.
 
 ```sh

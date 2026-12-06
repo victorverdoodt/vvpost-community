@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 0a8c06cded96 -->
+<!-- vvpost:translation-of f3e1a178d0ad -->
 [English](https://github.com/victorverdoodt/vvpost-community/blob/main/packages/cli/README.md) · **Português**
 
 # vvpost
@@ -18,7 +18,7 @@ npx vvpost run --workspace . --env staging --junit reports/junit.xml
   Sanitizer em toda saída.
 - `vvpost-mcp`: o servidor MCP do VVPost (stdio ou HTTP) para agentes de IA.
 
-Requer Node.js 22.19 ou mais novo. Sem dependências em runtime; os plugins oficiais vêm no pacote.
+Requer Node.js {{> value packages/cli/package.json#engines.node version}} ou mais novo. Sem dependências em runtime; os plugins oficiais vêm no pacote.
 
 Guia completo: [docs/cli.md](https://github.com/victorverdoodt/vvpost-community/blob/main/docs/cli.md).
 Licença Apache 2.0.

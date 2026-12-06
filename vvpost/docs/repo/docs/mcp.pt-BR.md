@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 806bb93b15ad -->
+<!-- vvpost:translation-of 4a71dac9aec0 -->
 [English](mcp.md) · **Português**
 
 # Servidor MCP do VVPost
@@ -334,7 +334,7 @@ limites padrão valem também aqui.
 
 Com o pacote npm do CLI (`npm install -g vvpost`, veja [cli.md](cli.pt-BR.md)), o servidor é o comando
 `vvpost-mcp`, com as mesmas opções: `vvpost-mcp --workspace /caminho/do/workspace`. No código-fonte,
-é o arquivo `out/main/mcp.js` do build (`npm run build`). Roda em Node 22 ou no próprio Electron do
+é o arquivo `out/main/mcp.js` do build (`npm run build`). Roda em Node {{> value package.json#engines.node major}} ou no próprio Electron do
 VVPost com `ELECTRON_RUN_AS_NODE=1`, sem abrir janela.
 
 ```sh

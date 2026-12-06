@@ -180,7 +180,7 @@ connector's and the endpoint's, like those of a Quick Request request saved as a
 
 ## Development
 
-Requires Node 22.18+ (tests run TypeScript directly, with no build).
+Requires Node {{> value packages/schemas/package.json#engines.node version}}+ (tests run TypeScript directly, with no build).
 
 ```bash
 npm install

@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 139783fca9e1 -->
+<!-- vvpost:translation-of 615f1bd8064c -->
 [English](README.md) · **Português**
 
 # @vvpost/schemas
@@ -177,7 +177,7 @@ endpoint, como os de uma requisição do Quick Request salva como fluxo.
 
 ## Desenvolvimento
 
-Requer Node 22.18+ (os testes rodam TypeScript direto, sem build).
+Requer Node {{> value packages/schemas/package.json#engines.node version}}+ (os testes rodam TypeScript direto, sem build).
 
 ```bash
 npm install

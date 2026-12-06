@@ -137,6 +137,58 @@ describe('vvpost docs files: os arquivos do repositório saem do projeto', () =>
   })
 })
 
+describe('{{> value}}: o número que um arquivo do repositório decide', () => {
+  it('no meio da linha, numa tabela e num título, com os formatos; em código inline fica como está', async () => {
+    const dir = repo(
+      {
+        'package.json': JSON.stringify({ engines: { node: '>=22.19' }, devDependencies: { electron: '^44.9.0', '@vvpost/core': 'file:x' } }),
+        'perf-budgets.json': JSON.stringify({ coldStartMs: { max: 800 }, big: 47000 }),
+        'vvpost/docs/repo/a.md': [
+          '# Size (< {{> value perf-budgets.json#coldStartMs.max}} ms)',
+          '',
+          'Node {{> value package.json#engines.node version}}+, Electron {{> value package.json#devDependencies.electron major}}.',
+          '',
+          '| Budget | Value |',
+          '| --- | --- |',
+          '| list | {{> value perf-budgets.json#big number}} · {{> value perf-budgets.json#big pt}} |',
+          '',
+          'Core: {{> value package.json#devDependencies["@vvpost/core"]}}. Syntax: `{{> value x.json#a}}`.',
+          ''
+        ].join('\n')
+      },
+      { pages: 'docs/repo', banner: false }
+    )
+    const { files, diagnostics } = await plan(dir)
+    expect(diagnostics).toEqual([])
+    expect(files[0]!.text).toBe(
+      ['# Size (< 800 ms)', '', 'Node 22.19+, Electron 44.', '', '| Budget | Value |', '| --- | --- |', '| list | 47,000 · 47.000 |', '', 'Core: file:x. Syntax: `{{> value x.json#a}}`.', ''].join('\n')
+    )
+  })
+
+  it('arquivo ou chave que não existe é erro com a linha, e nada fora do repositório é lido', async () => {
+    const dir = repo({ 'package.json': '{}', 'vvpost/docs/repo/a.md': '# A\n\n{{> value package.json#engines.node}} {{> value ../fora.json#x}} {{> value nada.json#x}} {{> value package.json#x bogus}}\n' })
+    const { diagnostics } = await plan(dir)
+    expect(diagnostics.map((d) => `${d.line} ${d.severity} ${d.message}`)).toEqual([
+      '3 error "package.json" não tem engines.node',
+      '3 error "../fora.json" fica fora do repositório',
+      '3 error "nada.json" não existe no repositório',
+      '3 error formato "bogus" desconhecido; use raw, major, version, number, pt'
+    ])
+  })
+})
+
+describe('vvpost docs translated', () => {
+  it('marca a tradução como em dia com a página nativa de agora', async () => {
+    const dir = repo({ 'vvpost/docs/repo/a.md': '# A\n', 'vvpost/docs/repo/a.pt-BR.md': '# A pt\n' })
+    let out = ''
+    const io = { cwd: dir, env: { VVPOST_LOCALE: 'pt-BR' }, stdout: (s: string) => (out += s), stderr: (s: string) => (out += s), isTTY: false } as unknown as Io
+    expect(await main(['docs', 'translated', '--workspace', 'vvpost', 'docs/repo/a.pt-BR.md'], io)).toBe(0)
+    expect(readFileSync(join(dir, 'vvpost/docs/repo/a.pt-BR.md'), 'utf8')).toBe(stampTranslation('# A pt\n', '# A\n'))
+    expect(await main(['docs', 'translated', '--workspace', 'vvpost', 'docs/repo/a.md'], io)).toBe(2)
+    expect(out).toContain('não é uma tradução')
+  })
+})
+
 describe('vvpost docs files --adopt', () => {
   it('traz a edição feita à mão no arquivo gerado para a fonte; a tradução editada junto fica em dia', async () => {
     const native = '# Guide\n\nOld.\n'

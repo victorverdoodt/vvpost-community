@@ -18,7 +18,7 @@ taking part, you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Development environment
 
-Requirements: Node.js 22.19+, Git and, for the Python node, Python 3.
+Requirements: Node.js {{> value package.json#engines.node version}}+, Git and, for the Python node, Python 3.
 
 ```bash
 git clone https://github.com/victorverdoodt/vvpost-community.git
