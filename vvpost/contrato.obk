@@ -1,0 +1,108 @@
+openbackend 0 contrato
+
+config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin=extracted @electron-builder.config.cjs:117
+config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:91
+config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:90
+config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:87
+config ELECTRON_RENDERER_URL "Dev server of the UI, used by the print window in development" origin=extracted @src/main/docs/print-worker.ts:112
+config VVPOST_BENCH "With 1, the app measures cold start and idle RAM (the benchmark)" origin=extracted @src/main/bench.ts:14
+config VVPOST_BENCH_IDLE_MS "Wait after the first paint before measuring idle RAM (default 3000)" origin=extracted @src/main/bench.ts:17
+config VVPOST_ELECTRON "Electron binary used to print PDFs and draw diagrams from the CLI" origin=extracted @src/main/docs/print-spawn.ts:22
+config VVPOST_ENTERPRISE_DIR "Enterprise module folder bundled into the build" origin=extracted @electron-builder.config.cjs:24
+config VVPOST_FUSION "Tuning of the search fusion (MCP search)" origin=extracted @src/main/mcp/search-tools.ts:13
+config VVPOST_GPU "With 1, turns hardware acceleration back on" origin=extracted @src/main/index.ts:24
+config VVPOST_HISTORY_DB "History database the MCP server writes to" origin=extracted @src/main/mcp/cli.ts:305
+config VVPOST_LOCALE "CLI language (pt-BR or en)" origin=extracted @src/main/locale.ts:31
+config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:302
+config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:304
+config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:2920
+config VVPOST_MCP_TOKEN "Token the MCP server over HTTP requires" origin=extracted @src/main/mcp/cli.ts:343
+config VVPOST_MERMAID_JS "Mermaid script used to draw diagrams" origin=extracted @src/main/docs/mermaid-script.ts:15
+config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:3041
+config VVPOST_NO_PLUGINS "With 1, the CLI does not load plugins" origin=extracted @src/main/mcp/cli.ts:282
+config VVPOST_NPM "npm binary used to build plugins from source" origin=extracted @packages/core/src/plugins/source-build.ts:238
+config VVPOST_PLUGIN_SOURCE_LOCAL "With 1, accepts a local plugin source URL" origin=extracted @packages/core/src/plugins/catalog.ts:69
+config VVPOST_PROJECT "Default project of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:148
+config VVPOST_PYTHON "Python interpreter for Python script nodes" origin=extracted @packages/core/src/flows/python.ts:192
+config VVPOST_UX_STUDY "Folder where the UX study records sessions" origin=extracted @src/main/ux-study.ts:32
+config VVPOST_VAULT_DIR "Folder of the local vault" origin=extracted @src/main/index.ts:35
+config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:3100
+config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:83
+config VVPOST_WORKSPACE "Default workspace of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:142
+config VVPOST_WRITE_LEDGER "File of the write ledger (tests)" origin=extracted @packages/core/src/write-ledger.ts:32
+config XZ_DEFAULTS "Set by the build to one xz thread, for reproducible .deb files" origin=extracted @electron-builder.config.cjs:22
+database mongodb detail=MongoDB origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:19
+database mysql detail=MySQL origin=extracted @drivers/vvpost-driver-mysql/index.js:5
+database postgres detail=PostgreSQL origin=extracted @drivers/vvpost-driver-postgres/index.js:197
+database sqlite "The local history database" detail=SQLite origin=extracted @src/main/history/store.ts:1024
+error AUTH_FAILED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:38
+error CONFIG_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:55
+error CONFIRM_WRITE origin=extracted @src/main/mcp/database-tools.ts:111
+error CONNECT_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:87
+error CONNECTION_ERROR detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/transport.js:113
+error CONNECTION_REFUSED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:40
+error DEPENDENCY_FAILED origin=extracted @packages/core/src/flows/dependencies.ts:214
+error DEVTUNNEL_LOGIN origin=extracted @src/main/webhooks/tunnel.ts:266
+error GIT_ERROR origin=extracted @src/renderer/src/modules/git/GitModule.tsx:136
+error GRAPHQL_INTROSPECTION origin=extracted @src/renderer/src/modules/quick-request/GraphqlBodyEditor.tsx:259
+error GRPC_METHOD_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:221
+error GRPC_PROTOCOL detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/transport.js:57
+error GRPC_SERVICE_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/index.js:47
+error INHERITED_AUTH_NEW_ORIGIN origin=extracted @packages/core/src/connectors/resolve.ts:14
+error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/edit-tools.ts:289
+error INVALID_ARGUMENT detail=ToolError origin=extracted @src/main/mcp/batch.ts:56
+error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:210
+error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:36
+error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
+error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
+error INVALID_RULESET detail=ToolError origin=extracted @src/main/mcp/lint-tools.ts:69
+error INVALID_URL origin=extracted @packages/core/src/http/dispatcher.ts:97
+error INVALID_VARIABLES detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:34
+error KAFKA_COMPRESSION detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/compression.js:20
+error KAFKA_DECODE detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/index.js:90
+error KAFKA_DISCONNECTED detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:144
+error KAFKA_ERROR detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/index.js:244
+error KAFKA_OFFSET_OUT_OF_RANGE detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/index.js:212
+error KAFKA_PROTOCOL detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:430
+error KAFKA_UNKNOWN_TOPIC detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:392
+error KAFKA_UNSUPPORTED detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:407
+error MCP_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:196
+error MONGO_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:290
+error NETWORK_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:369
+error NO_BRAND origin=extracted @src/main/mcp/brand-tools.ts:33
+error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
+error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:54
+error ORACLE_ERROR origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:45
+error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:360
+error PLUGIN_ERROR origin=extracted @packages/core/src/flows/adapter-request.ts:138
+error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
+error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
+error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
+error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1677
+error PROTO_DECODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:276
+error PROTO_ENCODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:319
+error PROTO_ERROR origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:46
+error PROTO_SYNTAX origin=extracted @plugins/vvpost-plugin-grpc/lib/proto-parser.js:18
+error PROTO_TYPE_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:183
+error READ_ONLY origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:47
+error REFLECTION_FAILED detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/reflection.js:69
+error REFLECTION_UNIMPLEMENTED detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/reflection.js:51
+error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/editor/ConnectorEditor.tsx:518
+error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
+error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
+error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
+error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:684
+error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
+error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
+error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:510
+route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:129
+route "GET /v1/auth/token/lookup-self" "The emulated Vault token describes itself" origin=extracted @src/main/secret-engine/vault.ts:39
+route "GET /v1/sys/health" "Health of the Vault emulated by the local Secret Engine" origin=extracted @src/main/secret-engine/vault.ts:17
+route "GET /v1/sys/mounts" "Secret engines mounted in the emulated Vault" origin=extracted @src/main/secret-engine/vault.ts:58
+route "GET /v1/sys/seal-status" "Seal status of the emulated Vault" origin=extracted @src/main/secret-engine/vault.ts:28
+route "POST /" "AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target)" origin=extracted @src/main/secret-engine/aws.ts:105
+table history_exchange "Each request and response of a run" origin=extracted @src/main/history/store.ts:193
+table history_results "Result of each test of a run" origin=extracted @src/main/history/store.ts:261
+table history_run "Scenario and flow runs kept in the history" origin=extracted @src/main/history/store.ts:169
+table history_settings "History settings (retention)" origin=extracted @src/main/history/store.ts:215
+table request_history "Request history of the app (local SQLite)" origin=extracted @src/main/history/store.ts:142

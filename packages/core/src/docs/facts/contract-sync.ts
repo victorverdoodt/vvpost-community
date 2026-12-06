@@ -70,7 +70,8 @@ export function initContract(facts: readonly BackendFact[], options: { kinds?: r
 export function syncContract(
   files: readonly { file: string; contract: BackendContract }[],
   facts: readonly BackendFact[],
-  options: { kinds?: readonly string[] } = {}
+  /** `reads`: se alguma fonte carregada lê o tipo no arquivo; o objeto extraído que nenhuma lê não é dado como sumido. */
+  options: { kinds?: readonly string[]; reads?: (kind: string, file: string) => boolean } = {}
 ): ContractSyncResult {
   const out = files.map((f) => ({ file: f.file, contract: structuredClone(f.contract) as BackendContract }))
   const changes: ContractSyncChange[] = []
@@ -90,6 +91,8 @@ export function syncContract(
     const kind = key.slice(0, at)
     const name = key.slice(at + 1)
     if (object.origin !== 'extracted' || object.ignore) continue
+    const from = object.source?.[0]?.file
+    if (options.reads && from && !options.reads(kind, from)) continue
     const list = out[file]!.contract.objects![kind]!
     const now = code.get(key)
     if (now) {

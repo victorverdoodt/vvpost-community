@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 436ff26d8129 -->
+<!-- vvpost:translation-of becd24f2e532 -->
 [English](development.md) · **Português**
 
 # Desenvolvimento
@@ -126,8 +126,10 @@ parte, carregado antes do primeiro render só quando o idioma é inglês.
   `docs/assets/screenshots/en` e `docs/assets/gifs/en`, usadas pelos docs em inglês) e as em português
   sem ela.
 - O `npm run docs` grava os `.md` do repositório (README, `docs/`, READMEs dos pacotes) e as imagens
-  dos diagramas a partir do projeto VVPost em `vvpost/` (fontes em `vvpost/docs/repo/`), e o
-  `npm run docs:check` falha quando um deles está fora de dia
+  dos diagramas a partir do projeto VVPost em `vvpost/` (fontes em `vvpost/docs/repo/`), e põe em dia com o
+  código o contrato do backend do próprio VVPost (`vvpost/contrato.obk`), com o extrator de Node.js montado de
+  `packages/extractors`. O `npm run docs:check` falha quando um deles está fora de dia ou um objeto do contrato
+  sumiu do código
   ([Arquivos do repositório](documentation.pt-BR.md#arquivos-do-repositório)).
 - O `npm run site:benchmark` gera o gráfico do benchmark dos agentes (`site/img/benchmark-*.svg` e
   `site/pt-BR/img/benchmark-*.svg`, tema claro e escuro, usados no README e no site) a partir das tabelas de

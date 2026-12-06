@@ -29,7 +29,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 **Processo main** (`src/main`):
 
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-3a287b4d73.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-5cf8f1419d.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -42,17 +42,18 @@ C4Component
     Component(a1, "cli", "", "31 arquivo(s)")
     Component(a2, "docs", "", "9 arquivo(s)")
     Component(a3, "enterprise", "", "5 arquivo(s)")
-    Component(a4, "history", "", "4 arquivo(s)")
+    Component(a4, "history", "", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
     Component(a5, "i18n", "", "2 arquivo(s); usada por 13 áreas")
     Component(a6, "importers", "", "18 arquivo(s)")
     Component(a7, "lint", "", "3 arquivo(s)")
     Component(a8, "mcp", "", "34 arquivo(s)")
     Component(a9, "project", "", "10 arquivo(s)")
     Component(a10, "search", "", "2 arquivo(s)")
-    Component(a11, "secret-engine", "", "7 arquivo(s)")
+    Component(a11, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
     Component(a12, "webhooks", "", "7 arquivo(s)")
     Component(a13, "workspace", "", "13 arquivo(s); usada por 10 áreas")
   }
+  ContainerDb(d3, "SQLite", "SQLite", "")
   Rel(a0, a6, "Usa")
   Rel(a0, a9, "Usa")
   Rel(a1, a0, "Usa")
@@ -89,6 +90,7 @@ C4Component
   Rel(a11, a3, "Usa")
   Rel(a12, a9, "Usa")
   Rel(a13, a6, "Usa")
+  Rel(a4, d3, "Lê e grava")
 ```
 
 </details>
@@ -159,6 +161,75 @@ C4Component
 ```
 
 </details>
+
+
+### O que o código declara
+
+O contrato do backend do próprio VVPost, [`vvpost/contrato.obk`](../vvpost/contrato.obk), guarda o que os extratores
+leem do código (rotas dos servidores locais, tabelas, variáveis de ambiente, códigos de erro), com um resumo escrito
+por cima. As tabelas abaixo saem dele, e o `vvpost backend sync --check` no CI falha quando o código passa à frente.
+
+Rotas dos servidores locais:
+
+
+| Rota | Detalhe | Onde |
+| --- | --- | --- |
+| `GET /msi/token` | Azure token from the local managed-identity endpoint the Secret Engine emulates | `src/main/secret-engine/server.ts:129` |
+| `GET /v1/auth/token/lookup-self` | The emulated Vault token describes itself | `src/main/secret-engine/vault.ts:39` |
+| `GET /v1/sys/health` | Health of the Vault emulated by the local Secret Engine | `src/main/secret-engine/vault.ts:17` |
+| `GET /v1/sys/mounts` | Secret engines mounted in the emulated Vault | `src/main/secret-engine/vault.ts:58` |
+| `GET /v1/sys/seal-status` | Seal status of the emulated Vault | `src/main/secret-engine/vault.ts:28` |
+| `POST /` | AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target) | `src/main/secret-engine/aws.ts:105` |
+
+
+Tabelas do histórico local:
+
+
+| Tabela | Detalhe | Onde |
+| --- | --- | --- |
+| `history_exchange` | Each request and response of a run | `src/main/history/store.ts:193` |
+| `history_results` | Result of each test of a run | `src/main/history/store.ts:261` |
+| `history_run` | Scenario and flow runs kept in the history | `src/main/history/store.ts:169` |
+| `history_settings` | History settings (retention) | `src/main/history/store.ts:215` |
+| `request_history` | Request history of the app (local SQLite) | `src/main/history/store.ts:142` |
+
+
+Variáveis de ambiente:
+
+
+| Chave | Detalhe | Onde |
+| --- | --- | --- |
+| `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:117` |
+| `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:91` |
+| `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:90` |
+| `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
+| `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
+| `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
+| `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
+| `VVPOST_ELECTRON` | Electron binary used to print PDFs and draw diagrams from the CLI | `src/main/docs/print-spawn.ts:22` |
+| `VVPOST_ENTERPRISE_DIR` | Enterprise module folder bundled into the build | `electron-builder.config.cjs:24` |
+| `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |
+| `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:24` |
+| `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:305` |
+| `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
+| `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
+| `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:2920` |
+| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:343` |
+| `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3041` |
+| `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
+| `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:238` |
+| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:69` |
+| `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:148` |
+| `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
+| `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
+| `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:35` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3100` |
+| `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
+| `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
+| `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
+| `XZ_DEFAULTS` | Set by the build to one xz thread, for reproducible .deb files | `electron-builder.config.cjs:22` |
 
 
 ## Pontos de extensão para o módulo Enterprise

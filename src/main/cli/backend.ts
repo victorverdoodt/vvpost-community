@@ -9,6 +9,7 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { t } from '../i18n'
 import { workspaceFor } from './call'
 import { usePluginExtractors } from './plugin-extractors'
+import { factSources } from '@vvpost/core/docs/backend-facts'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost backend é a mesma nos dois idiomas (os exemplos são o que importa).
@@ -139,10 +140,20 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     return 0
   }
 
+  const kinds = (values.kind ?? []).flatMap((k) => k.split(',')).map((k) => k.trim()).filter(Boolean)
+  // O sync lê também os tipos que o contrato já tem e que não se citam por nome (as rotas): sem eles, a rota do
+  // contrato pareceria ter sumido do código.
+  const files = sub === 'init' ? [] : await read('sync')
+  if (!files) return 2
+  const contractKinds = files.flatMap((f) => Object.keys(f.contract.objects ?? {}))
   const ws = await loadWorkspace(dir)
   const stop = await usePluginExtractors(io)
-  const facts = await workspaceFacts(ws, { contract: false }).finally(stop)
-  const kinds = (values.kind ?? []).flatMap((k) => k.split(',')).map((k) => k.trim()).filter(Boolean)
+  // O que as fontes carregadas (os extratores instalados) leem: o resto do contrato não é conferido.
+  const sources = factSources()
+  const reads = (kind: string, file: string) => sources.some((s) => s.kinds.includes(kind) && s.matches(file))
+  const facts = await workspaceFacts(ws, { contract: false, kinds: [...new Set([...kinds, ...contractKinds])] }).finally(stop)
+  const unread = [...new Set(files.flatMap((f) => Object.entries(f.contract.objects ?? {}).filter(([kind, list]) => Object.values(list).some((o) => o.origin === 'extracted' && o.source?.[0] && !reads(kind, o.source[0].file))).map(([kind]) => kind)))]
+  if (sub === 'sync' && unread.length) io.stderr(`${t('aviso:')} ${t('nenhum extrator instalado lê {kinds}: esses objetos do contrato não foram conferidos', { kinds: unread.join(', ') })}\n`)
 
   if (sub === 'init') {
     if (existsSync(join(dir, CONTRACT_OBK)) && !values.force) {
@@ -162,13 +173,11 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     return 0
   }
 
-  const files = await read('sync')
-  if (!files) return 2
   if (!files.length) {
     io.stderr(`vvpost backend sync: ${t('o projeto não tem contrato do backend; comece com vvpost backend init')}.${await legacyHint()}\n`)
     return 2
   }
-  const result = syncContract(files, facts.facts, { kinds })
+  const result = syncContract(files, facts.facts, { kinds, reads })
   const behind = result.changes.some((c) => c.change !== 'stale')
   if (!values.check) {
     const touched = new Set(result.changes.filter((c) => c.change !== 'stale').map((c) => c.file))

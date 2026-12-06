@@ -15,6 +15,15 @@ on:
       - 'packages/core/src/**'
       - '**/package.json'
       - 'perf-budgets.json'
+      # O contrato do backend (vvpost/contrato.obk) lê o código pelo extrator de Node.js, montado da fonte.
+      - 'src/renderer/**'
+      - 'drivers/**'
+      - 'plugins/**'
+      - 'electron-builder.config.cjs'
+      - 'packages/extractors/**'
+      - 'scripts/docs.mjs'
+      - 'scripts/build-official-extractors.mjs'
+      - 'scripts/official-extractors.mjs'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -38,11 +47,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Diagrama novo vira imagem pelo Electron do código-fonte, no display virtual.
+      # O contrato do backend acompanha o código (backend sync) e o diagrama novo vira imagem pelo Electron do
+      # código-fonte, no display virtual. O objeto que sumiu do código não sai sozinho: a conferência acusa.
       - run: xvfb-run -a npm run docs
       - name: Commit do que mudou
         run: |
-          git add -A -- '*.md' docs/assets/diagrams
+          git add -A -- '*.md' docs/assets/diagrams vvpost/contrato.obk
           if git diff --cached --quiet; then
             echo "Documentação em dia com o projeto."
             exit 0
@@ -50,7 +60,7 @@ jobs:
           git diff --cached --stat
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Documentação gerada pelo VVPost (vvpost docs files)"
+          git commit -m "Documentação gerada pelo VVPost (vvpost docs files e backend sync)"
           git push
       - name: Conferência
         run: npm run docs:check

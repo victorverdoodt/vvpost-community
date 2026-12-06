@@ -313,7 +313,8 @@ Lint: `backend-invalid` (error) for an invalid `.obk`, attributes outside the sc
 from the code (`origin=extracted` with a source) that the code no longer has; `backend-drift` (warning) for an
 extracted attribute that differs from the code (change to `origin=declared` when the contract is right);
 `backend-link-missing` (warning) for a link to an object that doesn't exist; and, with `strict=true` on the first line,
-`backend-undeclared` (warning) for what the code has and the contract doesn't declare.
+`backend-undeclared` (warning) for what the code has and the contract doesn't declare. An object that no installed
+extractor reads (the ecosystem's extractor is missing) is not called stale: `vvpost backend sync` warns and leaves it.
 
 ### External integrations
 

@@ -8,5 +8,29 @@
     "root": "..",
     "diagrams": "svg",
     "assets": "docs/assets/diagrams"
+  },
+  "facts": {
+    "exclude": [
+      {
+        "files": "packages/extractors/**"
+      },
+      {
+        "files": "scripts/**"
+      },
+      {
+        "files": "bench/**"
+      },
+      {
+        "files": "examples/**"
+      },
+      {
+        "kind": "config",
+        "name": "PATH|SYSTEMROOT|HTTPS_PROXY|NODE_EXTRA_CA_CERTS|X_URL"
+      },
+      {
+        "kind": "error",
+        "name": "UND_ERR_.*"
+      }
+    ]
   }
 }

@@ -10,6 +10,7 @@ import { databaseSchemaSource } from './db-schema'
 import { factDetail, loadContract, mergeContract, type ContractFile } from './contract'
 import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
+import { docText } from '../output-text'
 import { accessModel, routesFromFacts, type AccessModel } from './access'
 import { integrationsModel, type Integration } from './integrations'
 import { messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
@@ -108,7 +109,11 @@ const sourceKinds = (sources: readonly FactSource[]) => {
  * projeto, fundidos com o contrato do backend (contrato.obk) no modelo efetivo. Com os conectores, a ligação
  * `connector:x` de um objeto do contrato é conferida.
  */
-export async function workspaceFacts(ws: { dir: string; root?: string; connectors?: ReadonlyMap<string, unknown> }, options: { contract?: boolean } = {}): Promise<RepoFacts & { root: string }> {
+export async function workspaceFacts(
+  ws: { dir: string; root?: string; connectors?: ReadonlyMap<string, unknown> },
+  /** `kinds`: tipos lidos além dos citáveis (o `backend init --kind route` pede as rotas, que não se citam por nome). */
+  options: { contract?: boolean; kinds?: readonly string[] } = {}
+): Promise<RepoFacts & { root: string }> {
   const root = repoRoot(ws.root ?? ws.dir)
   const inside = resolve(root) === resolve(ws.dir)
   const project = await workspaceFactSources(ws.dir)
@@ -117,7 +122,7 @@ export async function workspaceFacts(ws: { dir: string; root?: string; connector
   const prefix = inside ? '' : relative(root, ws.dir).split(sep).join('/')
   const files: ContractFile[] = contractRead.map((f) => ({ file: prefix ? `${prefix}/${f.rel}` : f.rel, text: f.text }))
   const contract = loadContract(files, fromSources.schemas)
-  const declared = [...new Set([...project.kinds, ...fromSources.kinds, ...contract.kinds])]
+  const declared = [...new Set([...project.kinds, ...fromSources.kinds, ...contract.kinds, ...(options.kinds ?? [])])]
   const kinds = citableOf({ kinds: declared })
   const facts = await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], kinds, sources: project.sources })
   facts.kinds = project.kinds
@@ -134,7 +139,8 @@ export async function workspaceFacts(ws: { dir: string; root?: string; connector
     }
   }
   const known = (kind: string, name: string) => (kind === 'connector' && ws.connectors ? ws.connectors.has(name) : undefined)
-  const merged = mergeContract({ ...facts, kinds: [...new Set([...project.kinds, ...fromSources.kinds])] }, contract, known)
+  const reads = (kind: string, file: string) => project.sources.some((s) => s.kinds.includes(kind) && s.matches(file))
+  const merged = mergeContract({ ...facts, kinds: [...new Set([...project.kinds, ...fromSources.kinds])] }, contract, known, reads)
   const result = merged.facts
   if (!result.kinds?.length) delete result.kinds
   if (files.length || merged.drift.length) result.contract = { files: contract.files, drift: merged.drift }
@@ -263,21 +269,23 @@ export const KIND_TITLE: Record<string, string> = {
   database: 'Banco',
   dependency: 'Pacote',
   infra: 'Recurso',
-  error: 'Código de erro'
+  error: 'Código de erro',
+  route: 'Rota'
 }
 
 /**
  * `{{> facts <tipo> [prefixo]}}`: a tabela dos fatos de um tipo, do código, com o detalhe e o arquivo. O prefixo
  * filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). null quando o tipo não existe.
  */
-export function renderFactsMarkdown(facts: RepoFacts, arg: string): string | null {
+export function renderFactsMarkdown(facts: RepoFacts, arg: string, lang?: string): string | null {
+  const T = docText(lang)
   const [kind, prefix] = arg.trim().split(/\s+/, 2) as [string, string?]
   if (!citableOf(facts).includes(kind)) return null
   const list = facts.facts.filter((f) => f.kind === kind && (!prefix || f.name.startsWith(prefix))).sort((a, b) => a.name.localeCompare(b.name))
   if (!list.length) return ''
   const cell = (s: string) => s.replace(/\|/g, '\\|')
   return [
-    `| ${facts.titles?.[kind] ?? KIND_TITLE[kind] ?? kind} | Detalhe | Onde |`,
+    `| ${facts.titles?.[kind] ?? (KIND_TITLE[kind] ? T(KIND_TITLE[kind]) : kind)} | ${T('Detalhe')} | ${T('Onde')} |`,
     '| --- | --- | --- |',
     ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, factDetail(f)].filter(Boolean).join(' · '))} | \`${cell(f.file)}:${f.line}\` |`)
   ].join('\n')

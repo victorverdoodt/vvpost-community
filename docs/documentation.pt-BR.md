@@ -315,7 +315,8 @@ Lint: `backend-invalid` (erro) para `.obk` inválido, attributes fora do esquema
 do código (`origin=extracted` com fonte) que o código não tem mais; `backend-drift` (aviso) para o atributo
 extraído que difere do código (troque para `origin=declared` quando o contrato é que está certo);
 `backend-link-missing` (aviso) para a ligação com um objeto que não existe; e, com `strict=true` na primeira linha,
-`backend-undeclared` (aviso) para o que o código tem e o contrato não declara.
+`backend-undeclared` (aviso) para o que o código tem e o contrato não declara. O objeto que nenhum extrator
+instalado lê (falta o extrator do ecossistema) não é dado como sumido: o `vvpost backend sync` avisa e o deixa.
 
 ### Integrações externas
 

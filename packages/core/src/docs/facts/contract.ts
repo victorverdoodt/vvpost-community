@@ -196,7 +196,12 @@ export function mergeContract(
   code: RepoFacts,
   contract: LoadedContract,
   /** O outro lado de uma ligação que não é fato do backend (connector:x): true, false, ou undefined quando não sabe. */
-  known: (kind: string, name: string) => boolean | undefined = () => undefined
+  known: (kind: string, name: string) => boolean | undefined = () => undefined,
+  /**
+   * Se alguma fonte carregada lê esse tipo nesse arquivo. O objeto extraído que nenhuma fonte lê (o extrator do
+   * ecossistema não está instalado) não é dado como sumido: não há como saber. Sem a função, todos.
+   */
+  reads?: (kind: string, file: string) => boolean
 ): { facts: RepoFacts; drift: ContractDrift[] } {
   const drift: ContractDrift[] = contract.problems.map((p) => ({ code: 'backend-invalid', file: p.file, ...(p.line && { line: p.line }), message: p.message, hint: 'Corrija o arquivo: até lá, o contrato fica de fora e vale o que o código tem.' }))
   const extraKinds = contract.kinds.filter((k) => !(code.kinds ?? []).includes(k))
@@ -247,7 +252,7 @@ export function mergeContract(
     const attributes = c.object.attributes ?? {}
     const detail = detailOf(c.kind, attributes)
     const source = c.object.source?.[0]
-    const stale = c.object.origin === 'extracted' && !!source
+    const stale = c.object.origin === 'extracted' && !!source && (!reads || reads(c.kind, source.file))
     if (stale)
       drift.push({ code: 'backend-stale', file: c.file, line: c.line, label: key, message: `${key} veio do código (${source!.file}), que não o tem mais`, hint: 'Tire o objeto do contrato, renomeie para o nome novo, ou troque origin para "declared" se ele existe fora do código.' })
     push({

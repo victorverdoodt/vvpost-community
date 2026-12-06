@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of b63d7cff5e3f -->
+<!-- vvpost:translation-of 4ab9c4380c43 -->
 [English](architecture.md) · **Português**
 
 # Arquitetura e contratos
@@ -33,6 +33,24 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 **Motor** (`packages/core/src`):
 
 {{> c4 components packages/core/src}}
+
+### O que o código declara
+
+O contrato do backend do próprio VVPost, [`vvpost/contrato.obk`](../vvpost/contrato.obk), guarda o que os extratores
+leem do código (rotas dos servidores locais, tabelas, variáveis de ambiente, códigos de erro), com um resumo escrito
+por cima. As tabelas abaixo saem dele, e o `vvpost backend sync --check` no CI falha quando o código passa à frente.
+
+Rotas dos servidores locais:
+
+{{> facts route}}
+
+Tabelas do histórico local:
+
+{{> facts table}}
+
+Variáveis de ambiente:
+
+{{> facts config}}
 
 ## Pontos de extensão para o módulo Enterprise
 
