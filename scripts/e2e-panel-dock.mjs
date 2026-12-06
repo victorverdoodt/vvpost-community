@@ -119,8 +119,9 @@ try {
   // Espera a busca da paleta antes de digitar: tecla que chega antes do foco se perde.
   await win.keyboard.press('Control+K')
   await win.getByRole('combobox', { name: 'Buscar comando' }).fill('Restaurar o layout dos painéis')
-  await win.getByRole('option', { name: /Restaurar o layout dos painéis/ }).waitFor()
-  await win.keyboard.press('Enter')
+  // Clica na opção em vez de Enter: o comando já está na lista antes do filtro, e o Enter que chega antes da busca
+  // terminar roda o item ativo de então (no CI, às vezes outro comando, e o explorador nunca volta para a esquerda).
+  await win.getByRole('option', { name: /Restaurar o layout dos painéis/ }).click()
   await win.locator('[data-explorer-side="left"]').waitFor()
   await win.locator('main > div:not([hidden]) aside[data-inspector-side="right"]').waitFor()
   await win.locator('main > div:not([hidden]) [data-edit-side="top"]').waitFor()
