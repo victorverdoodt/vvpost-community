@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
-import { citationPattern, DEPENDENCY_FACTS, factKinds, factSources, HTTP_FACTS, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
+import { citationPattern, DEPENDENCY_FACTS, factKinds, factSources, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
 import { BUILTIN_FACT_SOURCES } from './index'
 import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
@@ -9,9 +9,9 @@ import { databaseSchemaSource } from './db-schema'
 import { factDetail, loadContract, mergeContract, type ContractFile } from './contract'
 import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
-import { accessModel, routeAccessSource, routesFromFacts, type AccessModel } from './access'
+import { accessModel, routesFromFacts, type AccessModel } from './access'
 import { integrationsModel, type Integration } from './integrations'
-import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
+import { messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
 
 /**
  * Os fatos do backend na documentação: a citação `<tipo>:<nome>` em código inline, que o validate confere contra o
@@ -21,6 +21,8 @@ import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSche
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
 export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error', 'integration', 'schedule'] as const
+/** Os tipos dos extratores oficiais que não são citáveis por `<tipo>:<nome>` (a rota é citada pelo caminho). */
+export const OFFICIAL_KINDS = ['route', 'call', 'path', 'route-access', 'message-schema'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission', 'message', 'webhook'])
 
@@ -67,8 +69,9 @@ export async function contractFiles(dir: string): Promise<{ rel: string; text: s
 
 /** Os tipos que as fontes de fatos dos plugins trazem: citáveis sem estar na lista embutida. */
 const sourceKinds = (sources: readonly FactSource[]) => {
-  const builtin = new Set<FactSource>([...BUILTIN_FACT_SOURCES, HTTP_FACTS, DEPENDENCY_FACTS])
-  const builtinKinds = new Set([...builtin].flatMap((s) => s.kinds))
+  const builtin = new Set<FactSource>([...BUILTIN_FACT_SOURCES, DEPENDENCY_FACTS])
+  // Os tipos dos extratores oficiais são do VVPost (o núcleo sabe citar, contar e desenhar): não contam como novos.
+  const builtinKinds = new Set<string>([...CITABLE_KINDS, ...OFFICIAL_KINDS, ...[...builtin].flatMap((s) => s.kinds)])
   const kinds = new Set<string>()
   const schemas: Record<string, { title?: string; attributes?: Record<string, unknown> }> = {}
   for (const s of sources) {
@@ -281,7 +284,7 @@ export async function workspaceMessaging(ws: { dir: string; root?: string }, fac
   const names = [...new Set(model.channels.flatMap((c) => c.messages))]
   if (!names.length) return { model, schemas: new Map(), root: read.root }
   const inside = resolve(read.root) === resolve(ws.dir)
-  const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], sources: [messageSchemaSource(names)] })
+  const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], kinds: ['message-schema'], config: { messages: names } })
   return { model, schemas: schemasFromFacts(found.facts), root: read.root }
 }
 
@@ -293,7 +296,7 @@ export async function workspaceAccess(ws: { dir: string; root?: string }, facts?
   const read = facts ?? (await workspaceFacts(ws))
   const project = await workspaceFactSources(ws.dir)
   const inside = resolve(read.root) === resolve(ws.dir)
-  const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], sources: [routeAccessSource(project.access)] })
+  const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], kinds: ['route-access'], config: { access: project.access ?? [] } })
   return { ...accessModel(routesFromFacts(found.facts), read.facts, project.roles), root: read.root }
 }
 

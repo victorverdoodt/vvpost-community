@@ -655,10 +655,20 @@ merge with the backend contract (`vvpost.backend.json`, [documentation](document
   `{ objects: [{ kind, name, file, line, detail?, attributes?, links? }] }`. An object of another kind or from a file
   outside the batch is dropped. No network and no disk.
 - `kindSchemas` brings a new kind (title and JSON Schema of the attributes), citable and checked like the contract's.
-- `detect` says when the extractor fits. `vvpost docs coverage` (and the coverage in the MCP) suggests the official
-  extractors for the repository that aren't installed: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java` and `-iac`.
-  They live in `official/` of `victorverdoodt/vvpost-plugins`, generated from the same core fact sources by
-  `node scripts/build-official-extractors.mjs <official folder>` (`--check` fails when they fell behind).
+- Code extractors also get `ctx.config`: `kinds` when the read asks for on-demand kinds (`route-access`,
+  `message-schema`), with the project's access markers in `access` and the message types in `messages`.
+- `detect` says when the extractor fits.
+
+**VVPost's core reads no code.** Routes and HTTP calls, tables and migrations, configuration, queues and messages, jobs
+and schedules, permissions and per-route access, integrations, error codes and IaC resources all come from the
+official extractors, one per ecosystem: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`,
+`-iac` and `-contratos` (SQL, Prisma, `.env.example`). The core only keeps the manifests' dependencies, the stored
+database schema and the project's own `facts.patterns`. `vvpost plugin install --detect [folder] --yes` finds the
+repository's stack and installs the ones missing; `vvpost docs coverage` (and the coverage in the MCP) suggests them
+too. They live in `official/` of `victorverdoodt/vvpost-plugins`, generated from `packages/extractors` by
+`node scripts/build-official-extractors.mjs <official folder>` (`--check` fails when they fell behind); each file
+belongs to one ecosystem (`packages/extractors/src/ecosystems.ts`), so together they give the same facts as all the
+sources.
 
 ### Documentation exporters
 

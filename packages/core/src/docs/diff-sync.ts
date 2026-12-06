@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import { resolveConnector } from '../connectors/resolve'
 import { loadWorkspace } from '../connectors/workspace'
 import { documentedNames, nameChanges, type NameFile } from './cited-names'
-import { citationPattern, compareFacts, factsInText, type BackendFact, type FactChange, type FactSource } from './backend-facts'
+import { citationPattern, compareFacts, factsInFiles, type BackendFact, type FactChange, type FactSource } from './backend-facts'
 import { catalogEndpoints, normalizePath } from './code-http'
 import { repoRoot } from './codemap'
 import { workspaceFactSources } from './facts/docs'
@@ -147,20 +147,26 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
   const all = await changedFiles(root, base)
   const changed = all.filter((c) => wanted(c.path) || (c.old !== undefined && wanted(c.old))).slice(0, MAX_FILES)
 
-  const before: BackendFact[] = []
-  const after: BackendFact[] = []
+  const beforeFiles: { path: string; text: string }[] = []
+  const afterFiles: { path: string; text: string }[] = []
+  // O antes conta com o caminho novo: um arquivo renomeado com os mesmos fatos não muda nada.
+  const renamedTo = new Map<string, string>()
   for (const c of changed) {
     const oldPath = c.old ?? c.path
     if (c.status !== 'A' && base !== EMPTY_TREE) {
       const text = await git(root, 'show', `${base}:${oldPath}`).catch(() => '')
-      // O antes conta com o caminho novo: um arquivo renomeado com os mesmos fatos não muda nada.
-      if (text.length <= MAX_BYTES) before.push(...factsInText(oldPath, text, sources).map((f) => ({ ...f, file: c.path })))
+      if (text.length <= MAX_BYTES) {
+        beforeFiles.push({ path: oldPath, text })
+        renamedTo.set(oldPath, c.path)
+      }
     }
     if (c.status !== 'D') {
       const text = await readFile(join(root, c.path), 'utf8').catch(() => '')
-      if (text.length <= MAX_BYTES) after.push(...factsInText(c.path, text, sources))
+      if (text.length <= MAX_BYTES) afterFiles.push({ path: c.path, text })
     }
   }
+  const before = (await factsInFiles(beforeFiles, sources)).map((f) => ({ ...f, file: renamedTo.get(f.file) ?? f.file }))
+  const after = await factsInFiles(afterFiles, sources)
   const changes = [...compareFacts(before, after, sources), ...(await moduleChanges(root, base, changed))]
 
   const docs = await docFiles(root, wsDir)
@@ -342,14 +348,15 @@ async function besideSiblings(root: string, pending: Pending[], docs: DocFile[],
   const inFolder = async (dir: string): Promise<BackendFact[]> => {
     const cached = folders.get(dir)
     if (cached) return cached
-    const out: BackendFact[] = []
+    const read: { path: string; text: string }[] = []
     const names = (await readdir(join(root, dir), { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => e.name).sort()
     for (const name of names.slice(-SIBLING_FILES_MAX)) {
       const file = dir === '.' ? name : `${dir}/${name}`
       if (!sources.some((s) => s.matches(file))) continue
       const text = await readFile(join(root, file), 'utf8').catch(() => '')
-      if (text.length <= MAX_BYTES) out.push(...factsInText(file, text, sources))
+      if (text.length <= MAX_BYTES) read.push({ path: file, text })
     }
+    const out = await factsInFiles(read, sources)
     folders.set(dir, out)
     return out
   }

@@ -89,6 +89,7 @@
             "adapters": { "type": "array", "items": { "type": "string" } },
             "exporters": { "type": "array", "items": { "type": "string" } },
             "publishers": { "type": "array", "items": { "type": "string" } },
+            "extractors": { "type": "array", "items": { "type": "string" } },
             "iconPacks": { "type": "array", "items": { "type": "string" } }
           }
         },

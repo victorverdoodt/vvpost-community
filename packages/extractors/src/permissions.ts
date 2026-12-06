@@ -1,5 +1,5 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { citeByName, CODE, esc, lineOf, scan } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { citeByName, CODE, esc, lineOf, scan } from '../../core/src/docs/facts/shared'
 
 const PERMISSION_CLASS = /\b(?:class|object|enum)\s+(\w*(?:Permiss|Permission|Polic|Scope|Escopo)\w*)\b[^{]*\{/g
 

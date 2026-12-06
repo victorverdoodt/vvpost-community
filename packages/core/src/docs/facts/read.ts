@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
-import { factSources, factsInText, type BackendFact, type FactSource } from '../backend-facts'
+import { factSources, factsInText, ON_DEMAND_KINDS, wanted, type BackendFact, type FactConfig, type FactSource } from '../backend-facts'
 
 /** Os fatos do repositório inteiro, por `<tipo>:<nome>`. */
 export interface RepoFacts {
@@ -47,8 +47,17 @@ const cache = new Map<string, { mtime: number; size: number; facts: BackendFact[
  * Os fatos de todas as fontes no código de `root`, sem os testes e sem as pastas de `skipDirs` (o workspace do VVPost).
  * Um fato repetido (a mesma chave lida em dois arquivos) fica com o primeiro arquivo, em ordem alfabética.
  */
-export async function readBackendFacts(root: string, options: { skipDirs?: readonly string[]; sources?: readonly FactSource[]; kinds?: readonly string[] } = {}): Promise<RepoFacts> {
-  const sources = (options.sources ?? factSources()).filter((s) => !options.kinds || s.kinds.some((k) => options.kinds!.includes(k)))
+export async function readBackendFacts(
+  root: string,
+  options: { skipDirs?: readonly string[]; sources?: readonly FactSource[]; kinds?: readonly string[]; config?: Omit<FactConfig, 'kinds'> } = {}
+): Promise<RepoFacts> {
+  const sources = (options.sources ?? factSources()).filter((s) => wanted(s, options.kinds))
+  // O que a leitura pede vai às fontes (o extrator de plugin recebe no ctx.config) e entra na chave do cache.
+  // Quando a leitura pede um tipo sob demanda (route-access, message-schema), os tipos pedidos vão às fontes: o
+  // extrator de plugin roda só as fontes deles. Sem tipo sob demanda, os tipos só filtram o resultado.
+  const demanded = !!options.kinds?.some((k) => ON_DEMAND_KINDS.has(k))
+  const config: FactConfig | undefined = demanded || options.config ? { ...options.config, ...(demanded && { kinds: options.kinds }) } : undefined
+  const variant = config ? JSON.stringify(config) : ''
   const skip = (options.skipDirs ?? []).map((d) => resolve(d))
   const base = resolve(root)
   const paths: string[] = []
@@ -82,7 +91,7 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
   } else await walk(base, 0)
   const syncSources = sources.filter((s) => !s.extract)
   const asyncSources = sources.filter((s) => s.extract)
-  const sourceKey = syncSources.map((s) => s.id).join(',')
+  const sourceKey = `${syncSources.map((s) => s.id).join(',')}\0${variant}`
   // Lidos em lotes: um por vez, os 33 mil arquivos do GitLab levavam o tempo de 33 mil idas ao disco.
   const hits: ({ facts: BackendFact[] } | null)[] = new Array(paths.length).fill(null)
   for (let i = 0; i < paths.length; i += 64) {
@@ -96,13 +105,13 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
         const key = `${sourceKey}\0${path}`
         let hit = cache.get(key)
         const fresh = (h: { mtime: number; size: number } | undefined) => !!h && h.mtime === info.mtimeMs && h.size === info.size
-        const wanting = asyncSources.filter((s) => s.matches(rel) && !fresh(cache.get(`${s.id}\0${path}`)))
+        const wanting = asyncSources.filter((s) => s.matches(rel) && !fresh(cache.get(`${s.id}\0${variant}\0${path}`)))
         let text: string | null = null
         const read = async () => (text ??= await readFile(path, 'utf8').catch(() => ''))
         if (!fresh(hit)) {
           let list: BackendFact[] = []
           try {
-            list = syncSources.length ? factsInText(rel, await read(), syncSources) : []
+            list = syncSources.length ? factsInText(rel, await read(), syncSources, config) : []
           } catch {
             list = []
           }
@@ -118,15 +127,18 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
             pending.set(s, list)
           }
         }
-        const extra = asyncSources.filter((s) => s.matches(rel)).map((s) => `${s.id}\0${path}`)
-        hits[i + j] = { facts: [...hit!.facts, ...extra.flatMap((k) => (wanting.some((s) => `${s.id}\0${path}` === k) ? [] : (cache.get(k)?.facts ?? [])))] }
+        const extra = asyncSources.filter((s) => s.matches(rel)).map((s) => `${s.id}\0${variant}\0${path}`)
+        hits[i + j] = { facts: [...hit!.facts, ...extra.flatMap((k) => (wanting.some((s) => `${s.id}\0${variant}\0${path}` === k) ? [] : (cache.get(k)?.facts ?? [])))] }
       })
     )
     // Uma chamada por extrator e lote: o que volta é conferido (tipo do extrator, arquivo do lote) e guardado por arquivo.
     for (const [source, files] of pending) {
       let found: BackendFact[] = []
       try {
-        found = await source.extract!(files.map((f) => ({ path: f.rel, text: f.text })))
+        found = await source.extract!(
+          files.map((f) => ({ path: f.rel, text: f.text })),
+          config
+        )
       } catch {
         found = []
       }
@@ -137,7 +149,7 @@ export async function readBackendFacts(root: string, options: { skipDirs?: reado
       }
       for (const f of files) {
         const list = byFile.get(f.rel)!
-        cache.set(`${source.id}\0${f.path}`, { mtime: f.info.mtimeMs, size: f.info.size, facts: list })
+        cache.set(`${source.id}\0${variant}\0${f.path}`, { mtime: f.info.mtimeMs, size: f.info.size, facts: list })
         const at = paths.indexOf(f.path, i)
         if (at >= 0 && hits[at]) hits[at] = { facts: [...hits[at]!.facts, ...list] }
       }

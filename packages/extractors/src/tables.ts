@@ -1,5 +1,5 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { citeByName, CODE, EF_GENERATED, MIGRATIONS_DIR, scan } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { citeByName, CODE, EF_GENERATED, MIGRATIONS_DIR, scan } from '../../core/src/docs/facts/shared'
 
 /**
  * Tabelas que o modelo do código declara: EF Core (`ToTable("x")`, `[Table("x")]`), JPA (`@Table(name = "x")`),

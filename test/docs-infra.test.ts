@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { composeDocumentation } from '@vvpost/core/docs'
 import { withInfra } from '@vvpost/core/docs/c4-levels'
-import { infraResources, infraRole } from '@vvpost/core/docs/facts/infra'
+import { infraRole } from '@vvpost/core/docs/facts/infra'
+import { infraResources } from '@vvpost/extractors/infra'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 
 const dirs: string[] = []

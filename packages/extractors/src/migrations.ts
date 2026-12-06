@@ -1,5 +1,5 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { baseName, citeByName, EF_GENERATED, lineOf, MIGRATIONS_DIR } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { baseName, citeByName, EF_GENERATED, lineOf, MIGRATIONS_DIR } from '../../core/src/docs/facts/shared'
 
 const MIGRATION_EXTENSIONS = ['cs', 'sql', 'js', 'ts', 'mjs', 'cjs', 'py', 'rb', 'go', 'java', 'kt']
 const MIGRATION_FILE = new RegExp(`\\.(${MIGRATION_EXTENSIONS.join('|')})$`, 'i')

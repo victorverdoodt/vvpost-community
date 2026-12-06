@@ -1,5 +1,5 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { C_LIKE, citeByName, CODE, DOTNET, lineOf, withoutComments } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { C_LIKE, citeByName, CODE, DOTNET, lineOf, withoutComments } from '../../core/src/docs/facts/shared'
 
 /**
  * Mensageria pelo lado de quem produz: o que o código publica (`publish`, com o destino como nome), o tipo da mensagem

@@ -67,7 +67,7 @@ export function extractorFactSources(entry: Omit<PluginExtractorEntry, 'invoke'>
     kinds: x.kinds,
     matches,
     facts: () => [],
-    extract: async (batch) => objectsOf(await invoke(batch)),
+    extract: async (batch, config) => objectsOf(await invoke(batch, undefined, config as Record<string, unknown> | undefined)),
     renameable: x.kinds,
     citation: (f) => citeByName(f.kind, f.name),
     ...schemas
@@ -101,7 +101,11 @@ export const OFFICIAL_EXTRACTORS: readonly { id: string; title: string; detect: 
   { id: 'vvpost-extractor-node', title: 'Node.js', detect: ['package.json'] },
   { id: 'vvpost-extractor-python', title: 'Python', detect: ['pyproject.toml', 'requirements.txt', 'setup.py', 'Pipfile'] },
   { id: 'vvpost-extractor-java', title: 'Java', detect: ['pom.xml', 'build.gradle', 'build.gradle.kts'] },
-  { id: 'vvpost-extractor-iac', title: 'IaC (Terraform, CloudFormation/SAM, Kubernetes)', detect: ['*.tf', 'template.yaml', 'template.yml', 'serverless.yml', 'Chart.yaml', 'kustomization.yaml'] }
+  { id: 'vvpost-extractor-go', title: 'Go', detect: ['go.mod'] },
+  { id: 'vvpost-extractor-ruby', title: 'Ruby', detect: ['Gemfile'] },
+  { id: 'vvpost-extractor-php', title: 'PHP', detect: ['composer.json'] },
+  { id: 'vvpost-extractor-iac', title: 'IaC (Terraform, CloudFormation/SAM, Kubernetes)', detect: ['*.tf', 'template.yaml', 'template.yml', 'serverless.yml', 'Chart.yaml', 'kustomization.yaml'] },
+  { id: 'vvpost-extractor-contratos', title: 'Contratos (SQL, Prisma, .env.example)', detect: ['*.sql', '*.prisma', '.env.example'] }
 ]
 
 export interface ExtractorSuggestion {

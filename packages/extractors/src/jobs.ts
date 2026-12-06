@@ -1,5 +1,5 @@
-import type { FactSource } from '../backend-facts'
-import { citeByName, CODE, DOTNET, scan } from './shared'
+import type { FactSource } from '../../core/src/docs/backend-facts'
+import { citeByName, CODE, DOTNET, scan } from '../../core/src/docs/facts/shared'
 
 /**
  * Jobs em segundo plano e agendados: .NET (`BackgroundService`, `IHostedService`, Quartz `IJob`, Hangfire

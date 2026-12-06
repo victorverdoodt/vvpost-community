@@ -1,6 +1,6 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { normalizePath } from '../code-http'
-import { CODE, lineOf } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { normalizePath } from '../../core/src/docs/code-http'
+import { CODE, lineOf } from '../../core/src/docs/facts/shared'
 
 /**
  * Caminhos de URL escritos no código como texto, em qualquer linguagem e sem framework: `"/pedidos/{id}"`,

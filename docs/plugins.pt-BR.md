@@ -655,10 +655,20 @@ contrato do backend (`vvpost.backend.json`, [documentação](documentation.pt-BR
   `{ objects: [{ kind, name, file, line, detail?, attributes?, links? }] }`. Objeto de outro tipo ou de arquivo fora do
   lote fica de fora. Sem rede e sem disco.
 - `kindSchemas` traz um tipo novo (título e JSON Schema dos atributos), citável e conferido como os do contrato.
-- `detect` diz quando o extrator serve. O `vvpost docs coverage` (e a cobertura no MCP) sugere os extratores oficiais
-  que servem para o repositório e não estão instalados: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java` e `-iac`.
-  Eles moram em `official/` do `victorverdoodt/vvpost-plugins`, gerados das mesmas fontes de fatos do núcleo por
-  `node scripts/build-official-extractors.mjs <pasta official>` (`--check` falha quando ficaram para trás).
+- O extrator com código também recebe `ctx.config`: `kinds` quando a leitura pede os tipos sob demanda
+  (`route-access`, `message-schema`), com os marcadores de acesso do projeto em `access` e os tipos de mensagem em
+  `messages`.
+- `detect` diz quando o extrator serve.
+
+**O núcleo do VVPost não lê código.** Rotas e chamadas HTTP, tabelas e migrations, configuração, filas e mensagens,
+jobs e agendamento, permissões e acesso por rota, integrações, códigos de erro e recursos da IaC vêm dos extratores
+oficiais, um por ecossistema: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`, `-iac` e
+`-contratos` (SQL, Prisma, `.env.example`). O núcleo guarda só as dependências dos manifestos, o schema guardado do banco
+e os `facts.patterns` do próprio projeto. `vvpost plugin install --detect [pasta] --yes` acha a stack do repositório e
+instala os que faltam; o `vvpost docs coverage` (e a cobertura no MCP) também sugere. Eles moram em `official/` do
+`victorverdoodt/vvpost-plugins`, gerados de `packages/extractors` por `node scripts/build-official-extractors.mjs <pasta
+official>` (`--check` falha quando ficaram para trás); cada arquivo é de um ecossistema só
+(`packages/extractors/src/ecosystems.ts`), e juntos eles dão os mesmos fatos que todas as fontes.
 
 ### Exportadores da documentação
 

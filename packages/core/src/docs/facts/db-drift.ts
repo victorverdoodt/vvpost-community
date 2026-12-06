@@ -1,9 +1,12 @@
 import { relative, resolve, sep } from 'node:path'
 import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
+import { factSources } from '../backend-facts'
 import { databaseSchemaSource } from './db-schema'
 import { readBackendFacts } from './read'
-import { tablesSource } from './tables'
+
+/** As fontes do código (os extratores dos plugins) de um tipo: o schema guardado do banco não conta como código. */
+const codeSources = (kind: string) => factSources().filter((s) => s !== databaseSchemaSource && s.kinds.includes(kind))
 
 /** Tabelas que as ferramentas de migration criam para si: não são do modelo do código. */
 const BOOKKEEPING = /^(__efmigrationshistory|schema_migrations|ar_internal_metadata|flyway_schema_history|alembic_version|_prisma_migrations|knex_migrations(_lock)?|sequelizemeta|django_migrations|goose_db_version|migrations)$/i
@@ -22,7 +25,7 @@ export async function databaseDrift(ws: { dir: string; root?: string }): Promise
   if (!snapshot.length) return []
   const root = repoRoot(ws.root ?? ws.dir)
   const inside = resolve(root) === resolve(ws.dir)
-  const code = (await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], sources: [tablesSource] })).facts.filter((f) => f.kind === 'table')
+  const code = (await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], sources: codeSources('table'), kinds: ['table'] })).facts.filter((f) => f.kind === 'table')
   if (!code.length) return []
   const fromWs = (file: string) => relative(ws.dir, resolve(root, file)).split(sep).join('/')
   const inDb = new Set(snapshot.flatMap((f) => [bare(f.name), last(f.name)]))
@@ -117,7 +120,6 @@ export function sameColumnType(a: string, b: string): boolean {
 export async function modelDrift(ws: { dir: string; root?: string }): Promise<DriftItem[]> {
   const { readFile } = await import('node:fs/promises')
   const { readSchemaSnapshot } = await import('../../database/schema')
-  const { migrationsSource } = await import('./migrations')
   const files = (await readBackendFacts(ws.dir, { sources: [databaseSchemaSource], kinds: ['table'] })).facts.map((f) => f.file)
   const ids = [...new Set(files)].map((f) => /([^/]+)\.schema\.json$/.exec(f)?.[1]).filter((id): id is string => !!id)
   const schemas = (await Promise.all(ids.map((id) => readSchemaSnapshot(ws.dir, id).catch(() => undefined)))).filter((s) => !!s)
@@ -160,7 +162,7 @@ export async function modelDrift(ws: { dir: string; root?: string }): Promise<Dr
   }
 
   // A migration mais nova do código × a última aplicada no banco guardado.
-  const migrations = (await readBackendFacts(root, { skipDirs, sources: [migrationsSource] })).facts.filter((f) => f.kind === 'migration')
+  const migrations = (await readBackendFacts(root, { skipDirs, sources: codeSources('migration'), kinds: ['migration'] })).facts.filter((f) => f.kind === 'migration')
   const stamp = (name: string) => /^(\d{14})/.exec(name)?.[1] ?? /^(\d{8,})/.exec(name)?.[1]
   const newest = migrations.filter((m) => stamp(m.name)).sort((a, b) => stamp(a.name)!.localeCompare(stamp(b.name)!)).at(-1)
   if (newest) {
