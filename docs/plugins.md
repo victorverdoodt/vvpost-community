@@ -628,7 +628,7 @@ files and 100 MB per plugin).
 
 A plugin teaches VVPost to read a language, a framework or an in-house pattern with `contributes.extractors`. What it
 finds becomes backend facts, which pages cite as `kind:name`, check in the lint, count in `vvpost docs coverage` and
-merge with the backend contract (`vvpost.backend.json`, [documentation](documentation.md#backend-contract)).
+merge with the backend contract (`contrato.obk`, [documentation](documentation.md#backend-contract)).
 
 ```json
 "contributes": {

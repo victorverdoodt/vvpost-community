@@ -2,6 +2,7 @@
 import type { BackendContract, BackendObject } from '@vvpost/schemas'
 import type { BackendFact } from '../backend-facts'
 import { factAttributes } from './contract'
+import { CONTRACT_OBK } from './contract-format'
 
 /**
  * O `vvpost backend init | sync`: o contrato do backend (facts/contract.ts) atualizado a partir do código. O init grava
@@ -63,7 +64,7 @@ export function initContract(facts: readonly BackendFact[], options: { kinds?: r
 
 /**
  * O sync: cada objeto `origin: extracted` com os atributos e o lugar de agora; o novo do código, dos tipos que o
- * contrato já tem (ou de `kinds`), entra em `target` (o primeiro arquivo, o vvpost.backend.json); o que sumiu e tem um
+ * contrato já tem (ou de `kinds`), entra em `target` (o primeiro arquivo, o contrato.obk); o que sumiu e tem um
  * fato novo do mesmo tipo no mesmo arquivo vira renomeação; o resto que sumiu fica e volta como `stale`.
  */
 export function syncContract(
@@ -116,7 +117,7 @@ export function syncContract(
 
   const added = fresh.filter((f) => !taken.has(f))
   if (added.length) {
-    if (!out.length) out.push({ file: 'vvpost.backend.json', contract: {} })
+    if (!out.length) out.push({ file: CONTRACT_OBK, contract: {} })
     const target = out[0]!.contract
     const objects = (target.objects ??= {})
     for (const f of added) {

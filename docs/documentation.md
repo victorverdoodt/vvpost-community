@@ -265,32 +265,28 @@ flagged.
 
 ### Backend contract
 
-Extractors only see what the code says. The backend contract, `vvpost.backend.json` in the project folder (or split
-into `backend/*.backend.json`), holds what the code doesn't: the schedule created in the AWS console, the integration
-through an SDK no pattern knows, the other team's queue, the summary and the owner. Schema:
-`https://vvpost.dev/schemas/v1/backend.json`.
+Extractors only see what the code says. The backend contract, `contrato.obk` in the project folder (or split into
+`backend/*.obk`), holds what the code doesn't: the schedule created in the AWS console, the integration through an SDK
+no pattern knows, the other team's queue, the summary and the owner. It is written in Open Backend, one line per
+object: `kind name "summary" key=value rel->kind:name @file:line`, with `description` on a line below when needed.
 
-```json
-{
-  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
-  "kinds": {
-    "outbox": {
-      "title": "Outbox",
-      "attributes": { "type": "object", "required": ["table", "channel"], "properties": { "table": { "type": "string" }, "channel": { "type": "string" } } }
-    }
-  },
-  "objects": {
-    "integration": { "ViaCep": { "summary": "Address lookup by ZIP code", "links": [{ "rel": "connector", "to": "connector:viacep" }] } },
-    "schedule": { "nightly-report": { "attributes": { "expression": "cron(0 3 * * ? *)", "timezone": "America/Sao_Paulo", "target": "job:DailyReport" } } },
-    "outbox": { "orders-outbox": { "attributes": { "table": "OutboxMessages", "channel": "orders" }, "links": [{ "rel": "table", "to": "table:OutboxMessages" }] } }
-  }
-}
+```text
+openbackend 0 contrato
+kind outbox "Outbox" {table: string, channel: string}
+integration ViaCep "Address lookup by ZIP code" connector->connector:viacep
+schedule nightly-report expression="cron(0 3 * * ? *)" timezone=America/Sao_Paulo target=job:DailyReport
+outbox orders-outbox table=OutboxMessages channel=orders table->table:OutboxMessages
 ```
 
-`objects.<kind>.<name>` is cited as `` `kind:name` `` like any fact. Each object takes `summary`, `description`,
-`attributes`, `links`, `source`, `status`, `owner`, `tags`, `origin` and `ignore`. The contract and the code merge into
+The `.obk` is the contract's only working format. The old `vvpost.backend.json` is no longer read: lint points it out
+(`backend-invalid`) and `vvpost backend migrate` imports it into `contrato.obk` (and each `backend/*.backend.json` into
+`backend/*.obk`), checking the round trip before deleting the JSON. `vvpost backend export` returns the contract as
+JSON, in the `https://vvpost.dev/schemas/v1/backend.json` schema, for another tool.
+
+`objects.<kind>.<name>` is cited as `` `kind:name` `` like any fact. Each object has a summary, `description`,
+attributes, links and sources; `status`, `owner`, `tags`, `origin` and `ignore` go as attributes. The contract and the code merge into
 one model that citations, `{{> facts}}`, `{{> integrations}}`, `{{> jobs}}`, the C4 and the coverage read: the contract
-wins field by field, the code fills what the contract doesn't say, and `"ignore": true` takes the object out even if the
+wins field by field, the code fills what the contract doesn't say, and `ignore=true` takes the object out even if the
 code has it. Without the file nothing changes.
 
 The contract is extensible without changing VVPost: `kinds` declares a new kind (the table outbox above) with the JSON
@@ -298,17 +294,17 @@ Schema of its `attributes`; it is citable, listed by `{{> facts outbox}}` and co
 source can bring a kind the same way (`kindSchemas`). The built-in `integration` (`technology`, `base`) and `schedule`
 (`expression`, `timezone`, `target`) kinds have their attributes checked too.
 
-`vvpost backend init` writes `vvpost.backend.json` with what the code has today (`origin: extracted`; `--kind` to
+`vvpost backend init` writes `contrato.obk` with what the code has today (`origin=extracted`; `--kind` to
 pick kinds, otherwise everything but routes, calls, dependencies, migrations and columns), to start writing `summary`
 and `links` on top. `vvpost backend sync` refreshes the extracted objects (attributes and place), adds the new ones of
 the kinds the contract has, renames what changed name in the same file and points out what is gone; what was written
 by hand (`origin: declared`, summary, description, links) is never rewritten. `--check` only reports and exits with 1
 when the contract is behind the code: the CI gate.
 
-Lint: `backend-invalid` (error) for invalid JSON, schema or attributes; `backend-stale` (error) for an object recorded
-from the code (`"origin": "extracted"` with `source`) that the code no longer has; `backend-drift` (warning) for an
-extracted attribute that differs from the code (change `origin` to `"declared"` when the contract is right);
-`backend-link-missing` (warning) for a link to an object that doesn't exist; and, with `"strict": true`,
+Lint: `backend-invalid` (error) for an invalid `.obk`, attributes outside the schema or the old `vvpost.backend.json`; `backend-stale` (error) for an object recorded
+from the code (`origin=extracted` with a source) that the code no longer has; `backend-drift` (warning) for an
+extracted attribute that differs from the code (change to `origin=declared` when the contract is right);
+`backend-link-missing` (warning) for a link to an object that doesn't exist; and, with `strict=true` on the first line,
 `backend-undeclared` (warning) for what the code has and the contract doesn't declare.
 
 ### External integrations

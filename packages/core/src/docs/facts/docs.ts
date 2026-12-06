@@ -2,6 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { citationPattern, DEPENDENCY_FACTS, factKinds, factSources, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
 import { BUILTIN_FACT_SOURCES } from './index'
+import { CONTRACT_JSON, CONTRACT_OBK } from './contract-format'
 import type { DriftItem } from '../architecture'
 import { repoRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
@@ -56,11 +57,27 @@ export async function workspaceFactSources(dir: string): Promise<ProjectFactSour
 /** Os tipos que um workspace cita por `<tipo>:<nome>`: os embutidos e os que o projeto declara. */
 const citableOf = (facts?: Pick<RepoFacts, 'kinds'>): string[] => [...CITABLE_KINDS, ...(facts?.kinds ?? [])]
 
-/** Os arquivos do contrato do backend na pasta do projeto: vvpost.backend.json e backend/*.backend.json. */
+/**
+ * Os arquivos do contrato do backend na pasta do projeto: contrato.obk e backend/*.obk, no Open Backend, o único formato
+ * de trabalho. O vvpost.backend.json de antes não é lido: `vvpost backend migrate` o importa. O primeiro da lista é onde
+ * o sync põe o que é novo.
+ */
 export async function contractFiles(dir: string): Promise<{ rel: string; text: string }[]> {
-  const names = ['vvpost.backend.json', ...(await readdir(join(dir, 'backend')).catch(() => [] as string[])).filter((n) => n.endsWith('.backend.json')).sort().map((n) => `backend/${n}`)]
+  const extra = (await readdir(join(dir, 'backend')).catch(() => [] as string[])).filter((n) => n.endsWith('.obk')).sort()
+  const names = [CONTRACT_OBK, ...extra.map((n) => `backend/${n}`)]
   const out: { rel: string; text: string }[] = []
   for (const rel of names) {
+    const text = await readFile(join(dir, rel), 'utf8').catch(() => null)
+    if (text !== null) out.push({ rel, text })
+  }
+  return out
+}
+
+/** O contrato em JSON de antes (vvpost.backend.json e backend/*.backend.json), que só o `vvpost backend migrate` lê. */
+export async function legacyContractFiles(dir: string): Promise<{ rel: string; text: string }[]> {
+  const extra = (await readdir(join(dir, 'backend')).catch(() => [] as string[])).filter((n) => n.endsWith('.backend.json')).sort()
+  const out: { rel: string; text: string }[] = []
+  for (const rel of [CONTRACT_JSON, ...extra.map((n) => `backend/${n}`)]) {
     const text = await readFile(join(dir, rel), 'utf8').catch(() => null)
     if (text !== null) out.push({ rel, text })
   }
@@ -87,7 +104,7 @@ const sourceKinds = (sources: readonly FactSource[]) => {
 
 /**
  * Os fatos do backend de um workspace: os do código do repositório (sem o próprio workspace), com os padrões do
- * projeto, fundidos com o contrato do backend (vvpost.backend.json) no modelo efetivo. Com os conectores, a ligação
+ * projeto, fundidos com o contrato do backend (contrato.obk) no modelo efetivo. Com os conectores, a ligação
  * `connector:x` de um objeto do contrato é conferida.
  */
 export async function workspaceFacts(ws: { dir: string; root?: string; connectors?: ReadonlyMap<string, unknown> }, options: { contract?: boolean } = {}): Promise<RepoFacts & { root: string }> {

@@ -211,3 +211,29 @@ describe('Open Backend: contrato do backend', () => {
     expect(texto).toContain('table pedidos "Os pedidos" detail=Pedido origin=extracted @src/pedido.ts:3')
   })
 })
+
+describe('contrato do backend no Open Backend', () => {
+  it('o exemplo da documentação vira o contrato, com strict na primeira linha e os campos do objeto de volta no lugar', async () => {
+    const { toBackend, fromBackend } = await import('@vvpost/core/open-backend/backend')
+    const texto = [
+      'openbackend 0 contrato strict=true',
+      'kind outbox "Outbox" {table: string, channel: string}',
+      'integration ViaCep "Endereço pelo CEP" status=deprecated tags=["cep"] connector->connector:viacep @src/Cep.cs:3',
+      'schedule relatorio-noturno expression="cron(0 3 * * ? *)" timezone=America/Sao_Paulo target=job:RelatorioDiario',
+      ''
+    ].join('\n')
+    const c = toBackend(parseOpenBackend(texto))
+    expect(c.strict).toBe(true)
+    expect(c.kinds?.['outbox']?.attributes).toMatchObject({ type: 'object', properties: { table: { type: 'string' }, channel: { type: 'string' } } })
+    expect(c.objects?.['integration']?.['ViaCep']).toEqual({
+      summary: 'Endereço pelo CEP',
+      links: [{ rel: 'connector', to: 'connector:viacep' }],
+      source: [{ file: 'src/Cep.cs', line: 3 }],
+      status: 'deprecated',
+      tags: ['cep']
+    })
+    expect(c.objects?.['schedule']?.['relatorio-noturno']?.attributes).toEqual({ expression: 'cron(0 3 * * ? *)', timezone: 'America/Sao_Paulo', target: 'job:RelatorioDiario' })
+    expect(toBackend(parseOpenBackend(emitOpenBackend(fromBackend(c, 'contrato'))))).toEqual(c)
+    expect(() => parseOpenBackend('openbackend 0 x @arquivo.cs\n')).toThrow(ObSyntaxError)
+  })
+})

@@ -4,10 +4,13 @@ import type { Catalog } from './i18n'
 
 const messages: Catalog = {
   'aspas sem fechar': 'quote not closed',
+  '{file} é o formato de antes e não é mais lido': '{file} is the old format and is no longer read',
+  'Importe para o contrato.obk com vvpost backend migrate.': 'Import it into contrato.obk with vvpost backend migrate.',
   'JSON sem fechar': 'JSON not closed',
   'valor inválido: {raw}': 'invalid value: {raw}',
   'esperava k=valor, rel->tipo:nome ou @arquivo: {token}': 'expected k=value, rel->kind:name or @file: {token}',
   'a primeira linha é "openbackend <versão> <nome>"': 'the first line is "openbackend <version> <name>"',
+  'a primeira linha só aceita k=valor depois do nome': 'the first line only takes k=value after the name',
   'versão {v} não suportada (esta lê a {ob})': 'version {v} isn\'t supported (this one reads {ob})',
   'schema <Nome> <tipo>': 'schema <Name> <type>',
   'tipo inválido: {head}': 'invalid kind: {head}',

@@ -7,6 +7,8 @@ import type { JsonSchema } from './types'
  */
 export interface OpenBackend {
   name: string
+  /** Opções do documento, na primeira linha (`openbackend 0 nome strict=true`). */
+  attrs?: ObAttrs
   connectors: ObConnector[]
   /** Schemas citados por nome (`{"$ref": "schema:<nome>"}`). */
   schemas: Record<string, JsonSchema>
