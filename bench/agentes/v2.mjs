@@ -58,6 +58,8 @@ export function comando(c, { modelo, saida, paralelo }) {
       return [join(AQUI, 'rodar.mjs'), '--tarefas', c.tarefas.join(','), '--variantes', bracos, '--rodadas', n, '--paralelo', String(paralelo), '--obk', ...(c.stack ? ['--stack', c.stack] : []), ...comum]
     case 'reais':
       return [join(AQUI, 'reais/rodar.mjs'), '--repo', c.repo, '--tarefas', c.tarefas.join(','), '--variantes', bracos, '--rodadas', n, '--paralelo', String(paralelo), '--obk', ...comum]
+    case 'realworld':
+      return [join(AQUI, 'realworld/rodar.mjs'), '--stacks', c.stacks.join(','), '--tarefas', c.tarefas.join(','), '--variantes', bracos, '--rodadas', n, '--paralelo', String(paralelo), '--obk', ...comum]
     case 'prolongado':
       return [join(AQUI, 'prolongado.mjs'), '--series', n, '--variantes', bracos, '--obk', ...comum]
     case 'escala':
