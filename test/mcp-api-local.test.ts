@@ -187,4 +187,23 @@ describe('cenários contra a API local', () => {
     expect(coberto.isError, coberto.text).toBe(false)
     expect(coberto.data.review.runAgainstCode.untested).toBeUndefined()
   })
+
+  it('auth mudada pela IA no mesmo lote: o review não manda rodar o que o execute_dry_run vai recusar', async () => {
+    // Da bateria do Fable (mudar-auth): o review pedia startApi e o execute_dry_run recusava por falta da revisão da
+    // pessoa, em 4 de 4 rodadas; o agente ainda tentava subir a API à mão.
+    const { root, project } = repo()
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: fakeApi(), auth: createAuthEngine() })
+    const res = await call(s, 'edit_project', {
+      ops: [
+        { op: 'patchConnector', id: 'loja', set: { config: { auth: { type: 'bearer', token: '{{LOJA_TOKEN}}' } } } },
+        { op: 'upsertExample', connectorId: 'loja', endpointId: 'listar', example: { id: 'sem-token', name: 'Sem token', status: 401 } }
+      ]
+    })
+    expect(res.isError, res.text).toBe(false)
+    expect(res.data.review.runAgainstCode.waitingReview).toEqual(['loja'])
+    expect(res.data.review.runAgainstCode.how).not.toContain('startApi: true')
+    expect(res.data.review.runAgainstCode.how).toContain('revis')
+    const run = await call(s, 'execute_dry_run', { connectorId: 'loja', environmentIds: ['local'], startApi: true })
+    expect(run.isError).toBe(true)
+  })
 })
