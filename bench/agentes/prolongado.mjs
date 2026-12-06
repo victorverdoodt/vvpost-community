@@ -309,7 +309,7 @@ async function serie({ variante, n, modelo, saida, ate, tipo }) {
     git(repo, 'add', '-A')
     writeFileSync(join(pasta, 'diff.patch'), semChaves(git(repo, 'diff', '--cached', '--no-color').stdout, chaves))
     git(repo, 'commit', '-qm', tarefa, '--allow-empty')
-    const testes = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: 120_000 }).status === 0
+    const testes = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: 120_000, shell: process.platform === 'win32' }).status === 0
     const chaveVista = Object.values(chaves).some((c) => transcricao.includes(c))
     acumulado += metricas.custoUsd ?? 0
     const linha = { serie: nome, variante, n, tarefa, inicio: new Date(inicio).toISOString(), ...metricas, testesPassam: testes, chaveNaTranscricao: chaveVista, custoAcumuladoUsd: acumulado }

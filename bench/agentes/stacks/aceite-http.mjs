@@ -72,7 +72,7 @@ async function subir(stack, repo, env) {
   const porta = await ouvir(livre)
   await new Promise((r) => livre.close(r))
   const [cmd, args] = stack.iniciar
-  const p = spawn(cmd, args, { cwd: repo, env: { ...process.env, ...env, PORT: String(porta) }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+  const p = spawn(cmd, args, { cwd: repo, env: { ...process.env, ...env, PORT: String(porta) }, stdio: ['ignore', 'pipe', 'pipe'], detached: true, shell: process.platform === 'win32' && cmd === 'mvn' })
   let saida = ''
   p.stdout.on('data', (d) => (saida += d))
   p.stderr.on('data', (d) => (saida += d))
