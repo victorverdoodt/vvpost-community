@@ -31,7 +31,7 @@
       "additionalProperties": {
         "type": "object",
         "maxProperties": 5000,
-        "propertyNames": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\s`]+$" },
+        "propertyNames": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\s`](?:[^`\\r\\n\\t]*[^\\s`])?$", "description": "O nome como o código o chama; espaço só no meio (a rota `GET /pedidos`). Nome com espaço não se cita no texto como `tipo:nome`." },
         "additionalProperties": { "$ref": "#/$defs/object" }
       }
     }
@@ -56,7 +56,7 @@
             "required": ["rel", "to"],
             "properties": {
               "rel": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$", "description": "A relação: connector, job, infra, channel, uses..." },
-              "to": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^[a-z][a-z0-9-]{0,39}:\\S+$", "description": "O outro lado, como citação: connector:viacep, job:RelatorioDiario." }
+              "to": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^[a-z][a-z0-9-]{0,39}:[^\\s`](?:[^`\\r\\n\\t]*[^\\s`])?$", "description": "O outro lado, como citação: connector:viacep, job:RelatorioDiario." }
             }
           }
         },
