@@ -1,4 +1,5 @@
 import type { BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
+import type { BackendObjectOp } from '@vvpost/core/docs/facts/contract-edit'
 import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, ExecutionProfile, Flow, FlowCase, FlowEdge, FlowNode, ResponseExample, Scenario } from '@vvpost/schemas'
 
 /**
@@ -8,6 +9,8 @@ import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment
  * gravado se alguma falhar.
  */
 export type ProjectOp =
+  /** O contrato do backend (contrato.obk e backend/*.obk), objeto a objeto: contract-edit.ts. */
+  | BackendObjectOp
   /** Cria ou substitui o documento inteiro. Sem `file`: connectors/<id>.connector.vvpost.json (ou o arquivo atual). */
   | { op: 'upsertConnector'; connector: Connector; file?: string }
   /** Muda campos do topo; null remove o campo. */
@@ -210,7 +213,10 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'writeDoc',
   'upsertProfile',
   'deleteProfile',
-  'storeSecret'
+  'storeSecret',
+  'upsertBackend',
+  'renameBackend',
+  'deleteBackend'
 ]
 
 export interface ProjectChange {
