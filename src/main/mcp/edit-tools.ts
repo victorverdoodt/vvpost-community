@@ -2689,13 +2689,20 @@ const syncCode: McpTool = {
       if (changed.length || r.schemas.length) {
         ;((out['spec'] ??= []) as object[]).push({
           connector: r.connector,
-          ...(changed.length && { endpoints: changed.map((e) => `${e.status === 'conflict' && e.applied ? 'updated' : e.status} ${e.method} ${e.path}${e.fields?.length ? ` (${e.fields.join(', ')})` : ''}`) }),
+          ...(changed.length && { endpoints: changed.map((e) => `${e.status === 'conflict' && e.applied ? 'updated' : e.status === 'edited' && e.applied && apply ? 'reverted' : e.status} ${e.method} ${e.path}${e.fields?.length ? ` (${e.fields.join(', ')})` : ''}`) }),
           ...(r.schemas.length && { schemas: r.schemas.map((x) => x.name) }),
           ...(!apply && { applied: false })
         })
       }
       for (const e of r.errors) pending.push({ kind: 'spec', name: r.connector, action: `${e.file}: ${e.message}` })
       for (const b of r.breaks) pending.push({ kind: 'spec', name: r.connector, action: `quebra: ${b.file}: ${b.message}` })
+      // A edição feita só no catálogo (edit_project) num endpoint que segue a spec: a spec ganha e a edição volta. Sem a
+      // pendência, o agente lia "edited" e "terminou" e achava que a edição tinha ficado.
+      for (const e of r.endpoints)
+        if (e.status === 'edited' && e.applied) {
+          const fields = e.fields?.length ? ` (${e.fields.join(', ')})` : ''
+          pending.push({ kind: 'spec', name: e.key, action: `${apply ? 'a edição feita no catálogo voltou para a spec' : 'a edição feita no catálogo volta para a spec com apply'}${fields}: o endpoint segue ${r.location}, que é a fonte dele; mude a spec (e o código) e chame de novo, ou sync_openapi { apply: true, keepEdits: true } fica com a edição` })
+        }
       for (const e of r.endpoints) if (e.status === 'removed' && !e.applied) pending.push({ kind: 'spec', name: e.key, action: `saiu da spec e segue no catálogo${e.dependents?.length ? ` (depende dele: ${e.dependents.join(', ')})` : ''}: sync_openapi { apply: true, prune: true } apaga` })
     }
 
