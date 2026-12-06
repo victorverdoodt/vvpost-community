@@ -78,6 +78,17 @@ describe('layout dos painéis por workspace', () => {
     expect(readSize('explorer.width', 240, 180, 720)).toBe(320)
   })
 
+  it('restaurar o layout não fecha o explorador aberto: mostrar ou esconder não é tamanho nem posição', () => {
+    // O e2e-panel-dock falhava às vezes no CI: o padrão do explorador depende da largura da janela, e a restauração
+    // apagava a escolha de mantê-lo aberto, então ele sumia numa janela um pouco mais estreita.
+    setLayoutScope('/a')
+    writeLayout('explorer.shown', 'open')
+    writeLayout('explorer.side', 'bottom')
+    resetLayout()
+    expect(readLayout('explorer.shown')).toBe('open')
+    expect(readLayout('explorer.side')).toBeNull()
+  })
+
   it('um layout com nome guarda o arranjo e volta exato em outro workspace', () => {
     setLayoutScope('/a')
     writeLayout('pane.catalog.tree.side', 'right')
