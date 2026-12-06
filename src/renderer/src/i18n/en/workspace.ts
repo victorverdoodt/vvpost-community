@@ -7,6 +7,15 @@ const messages: Catalog = {
   '{length} conector(es) viram fluxos-base, um arquivo por requisição em flows/<conector>/: {x2}. As requisições, a herança e a documentação continuam iguais.': '{length} connector(s) become base flows, one file per request in flows/<connector>/: {x2}. Requests, inheritance and documentation stay the same.',
   '{length} schema(s) copiado(s) em vários endpoints viram compartilhados em schemas/ ({x2}): editar um muda todos os usos.': '{length} schema(s) copied across several endpoints become shared in schemas/ ({x2}): editing one changes every use.',
   'Converter para fluxos': 'Convert to flows',
+  'Converter para .obk': 'Convert to .obk',
+  'Nenhum arquivo em JSON para converter.': 'No JSON file to convert.',
+  ' Ficam em JSON: {x1}.': ' Staying in JSON: {x1}.',
+  '{n} arquivo(s) do projeto trocam o JSON pelo Open Backend (.obk), no mesmo lugar e com o mesmo conteúdo: o diff fica linha a linha e a IA lê com menos tokens. Cada um só troca depois de conferido; o Git mostra a troca para revisar antes do commit.':
+    '{n} project file(s) switch from JSON to Open Backend (.obk), in the same place and with the same content: diffs go line by line and AI reads them with fewer tokens. Each one switches only after it is checked; Git shows the change for review before the commit.',
+  '{n} arquivo(s) convertido(s) para .obk.': '{n} file(s) converted to .obk.',
+  '{jsonFiles} arquivo(s) do projeto em JSON. Em Open Backend (.obk), o diff fica linha a linha e a IA lê com menos tokens.':
+    '{jsonFiles} project file(s) in JSON. In Open Backend (.obk), diffs go line by line and AI reads them with fewer tokens.',
+  'Depois, pelo terminal: vvpost migrate --obk': 'Later, from the terminal: vvpost migrate --obk',
   'Converter': 'Convert',
   'Nada foi gravado: {errors}': 'Nothing was saved: {errors}',
   '{length} conector(es) convertido(s) em fluxos': '{length} connector(s) converted to flows',

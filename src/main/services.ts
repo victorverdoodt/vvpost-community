@@ -92,6 +92,7 @@ import {
   type SensitiveInventory,
   type ProjectEdit,
   type ProjectMigration,
+  type ObkMigrationResult,
   type ProjectTemplate,
   type WebhookChangeEvent,
   type WebhookEventSummary,
@@ -3321,6 +3322,18 @@ export function migrateProject(dryRun: boolean): Promise<WorkspaceResult<Project
       changes: (result?.changes ?? []).map(({ path, action }) => ({ path, action })),
       errors: (result?.errors ?? []).map((e) => e.message)
     }
+  })
+}
+
+/** "Converter para .obk" (vvpost migrate --obk): com dryRun, só a prévia; sem, troca cada JSON conferido. */
+export function migrateProjectObk(dryRun: boolean): Promise<WorkspaceResult<ObkMigrationResult>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const { migrateToObk } = await import('./project/migrate-obk')
+    const out = await migrateToObk(dir, { dryRun })
+    if (!dryRun && out.converted.length) invalidateCatalog()
+    return out
   })
 }
 
