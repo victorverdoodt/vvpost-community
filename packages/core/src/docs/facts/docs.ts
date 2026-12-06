@@ -23,7 +23,8 @@ import { messagingModel, schemasFromFacts, type MessageSchema, type MessagingMod
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
 export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error', 'integration', 'schedule', 'operation'] as const
 /** Os tipos dos extratores oficiais que não são citáveis por `<tipo>:<nome>` (a rota é citada pelo caminho). */
-export const OFFICIAL_KINDS = ['route', 'call', 'path', 'route-access', 'message-schema'] as const
+// route-mount: interno (onde um roteador é montado); a leitura do repositório o usa para somar os prefixos e o tira da lista.
+export const OFFICIAL_KINDS = ['route', 'route-mount', 'call', 'path', 'route-access', 'message-schema'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission', 'message', 'webhook'])
 
