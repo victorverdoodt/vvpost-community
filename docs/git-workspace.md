@@ -3,7 +3,7 @@
 # Git Workspace
 
 The **Git Workspace** panel opens a folder (or clones a repository) and treats the folder as the
-workspace: connectors and environments in JSON, versioned with Git. Operations use the system's
+workspace: flows, connectors, environments and schemas in [Open Backend](#files-in-open-backend-obk) (`.obk`) or in JSON, versioned with Git. Operations use the system's
 `git` executable, so your existing configuration, credentials and SSH keys apply; with no saved
 credential, push fails with Git's message instead of hanging on a password prompt.
 
@@ -14,7 +14,7 @@ credential, push fails with Git's message instead of hanging on a password promp
   formatted, so only content changes show up. Each open file (diff or conflict) gets its own tab,
   as in Flow Studio: arrow keys switch tabs, Delete or the middle button closes one, and right-click
   closes the others or all of them. A committed or discarded file leaves the tabs on its own.
-- Automatic redaction on commit: if an environment (`environments/*.env.json`) has an
+- Automatic redaction on commit: if an environment (`environments/*.env.obk` or `*.env.json`) has an
   `isSecret: true` variable with a plain-text value, the value goes to the
   [local vault](security-model.md#local-vault) and the file is rewritten with `__REQUIRED_SECRET__`
   before the commit. The panel flags those files ("redige N", "redacts N") and the diff already
@@ -33,6 +33,35 @@ credential, push fails with Git's message instead of hanging on a password promp
 
 The Git module and the panel load only when the tab is opened. The last opened folder is kept in
 `<userData>/workspace.json`.
+
+## Files in Open Backend (.obk)
+
+Every project file has two formats with the same content, in the same place and with the same name:
+
+| File | Open Backend | JSON (the earlier format) |
+|---|---|---|
+| Flow (and base flow) | `flows/<id>.flow.obk` | `flows/<id>.flow.vvpost.json` |
+| Connector | `connectors/<id>.connector.obk` | `connectors/<id>.connector.vvpost.json` |
+| Environment | `environments/<name>.env.obk` | `environments/<name>.env.json` |
+| Shared schema | `schemas/<Name>.schema.obk` | `schemas/<Name>.schema.json` |
+
+An `.obk` is text with one line per object, which a diff shows line by line and which AI reads with fewer tokens:
+
+```
+openbackend 1 dev
+
+environment env.dev "Development"
+  variables
+    BASE_URL type=string value=http://localhost:3000
+    API_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
+```
+
+New projects start in `.obk`. A project in JSON keeps working as before, and `vvpost migrate --obk` ([CLI](cli.md))
+replaces each JSON file with the `.obk`, checking that it reads back to the same value before removing the JSON. From
+then on, whatever the app, the MCP and the CLI create in the project starts in `.obk`, and existing files are rewritten
+in the format they are in. With both formats of the same file, the `.obk` wins and the JSON shows up as a warning. The
+documentation of a connector or base flow stays in the `.vvpost.md` next to it. An `.obk` with an error points at the
+line, and the rest of the project keeps loading.
 
 ## Projects
 
