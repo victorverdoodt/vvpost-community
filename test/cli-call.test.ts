@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HttpRequestInput, HttpResult } from '@shared/ipc'
+import { contractText } from '@vvpost/core/docs/facts/contract-format'
 import { main, type Io } from '../src/main/cli'
 
 // vvpost call: o execute_dry_run pelo terminal. O agente chama a API sem carregar ferramenta do MCP, com as
@@ -190,6 +191,15 @@ describe('os mesmos ganhos pelo MCP', () => {
     expect(um.text).toContain('connector loja')
     const nada = await mcp(dir, 'get_api_catalog', { view: 'ob', connectorId: 'nao-existe' })
     expect(nada.isError).toBe(true)
+  })
+
+  it('get_api_catalog { view: "ob" } traz o contrato do backend (contrato.obk) junto, sem precisar ler o arquivo', async () => {
+    const dir = repo()
+    writeFileSync(join(dir, 'api/contrato.obk'), contractText('contrato.obk', { objects: { table: { pedidos: { summary: 'Os pedidos da loja' } } } } as never))
+    const r = await mcp(dir, 'get_api_catalog', { view: 'ob' })
+    expect(r.text).toContain('# contrato do backend: contrato.obk (edite com edit_project upsertBackend)')
+    expect(r.text).toContain('pedidos')
+    expect(r.text).toContain('Os pedidos da loja')
   })
 
   it('execute_dry_run aceita "<conector>.<endpoint>" ou o id único, sem connectorId', async () => {

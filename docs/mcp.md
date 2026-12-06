@@ -98,8 +98,9 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   that only take `plan` in `protectedEnvironments`: the agent calls the API without opening the connector and `view: "issues"` only the warnings and counts; `export_docs` returns the path,
   not the content, and only the pages asked for in `pages`.
 - **The contract in Open Backend.** `get_api_catalog { view: "ob" }` returns the catalog as text, one line per
-  object (connector, endpoint with query, body and responses by status, schema, environment), and at the end, as
-  comments, the protected environments, the flows, the profiles and the warning count. It is the read the server
+  object (connector, endpoint with query, body and responses by status, schema, environment), then the backend
+  contract (`contrato.obk` and `backend/*.obk`, already in the notation, so the agent doesn't need to read the file),
+  and at the end, as comments, the protected environments, the flows, the profiles and the warning count. It is the read the server
   instructions point the agent to: in the format bench, a quarter of the JSON's characters and fewer requests, with
   the same accuracy. Without `view`, the catalog is still JSON (the app, the CLI and programmatic readers use it).
 - **Fewer steps.** `get_source { ids: [...] }` reads several connectors (or flows, environments) in one
