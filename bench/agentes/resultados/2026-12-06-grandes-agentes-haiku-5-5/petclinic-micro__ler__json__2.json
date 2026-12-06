@@ -1,0 +1,84 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 7578,
+  "resposta": "owners",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 453,
+      "Read": 32793
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 19622,
+      "leituraCache": 57783,
+      "saida": 438,
+      "total": 77849
+    },
+    "requisicoes": 3,
+    "contexto1": 21129,
+    "escritaCache1": 6089,
+    "custoUsd": 0.004721830000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.004721830000000001
+    },
+    "duracaoMs": 5270,
+    "terminou": true
+  }
+}

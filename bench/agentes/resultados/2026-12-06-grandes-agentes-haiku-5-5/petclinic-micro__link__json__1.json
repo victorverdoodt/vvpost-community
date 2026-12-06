@@ -1,0 +1,90 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 18503,
+  "resposta": "Registrei o link na rota `GET /pets/visits` em `vvpost.backend.json`, dentro de `objects.route`:\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:vet_specialties\"\n  }\n]\n```\n\nO bloco fica entre `source` e `origin`. Não alterei mais nada. Não rodei um parse do JSON porque a execução de Python foi negada. Conferi a edição lendo o arquivo: as vírgulas e as chaves estão corretas.\n\nEssa rota fica no bloco `objects.route`, não no bloco `objects.route-access`, que tem a mesma chave. Como o ped",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 3,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 34316,
+      "Edit": 194,
+      "PowerShell": 61,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 21703,
+      "leituraCache": 212215,
+      "saida": 2116,
+      "total": 236048
+    },
+    "requisicoes": 7,
+    "contexto1": 21098,
+    "escritaCache1": 6058,
+    "custoUsd": 0.00752215,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00752215
+    },
+    "duracaoMs": 16311,
+    "terminou": true
+  }
+}

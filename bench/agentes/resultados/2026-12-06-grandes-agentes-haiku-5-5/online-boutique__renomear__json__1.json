@@ -1,0 +1,90 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 21860,
+  "resposta": "Renomeei o objeto `config` `LISTEN_ADDR` para `LISTEN_ADDR_v2` em `vvpost.backend.json` (linha 277). Nada mais foi alterado.\n\n- **Atributos:** o objeto não tem atributos, então não havia nada a manter além da origem.\n- **Origem:** `source` continua apontando para `src/frontend/main.go`, linha 131, e `origin` continua `\"extracted\"`.\n- **Links:** nenhum outro objeto referencia `config:LISTEN_ADDR`, então não precisei atualizar nenhum `to`.\n\nNão consegui validar o JSON com um parser, porque a execu",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 4,
+      "Read": 1,
+      "Edit": 1,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 2052,
+      "Read": 63,
+      "Edit": 128,
+      "Grep": 223
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 9223,
+      "leituraCache": 173701,
+      "saida": 2324,
+      "total": 185264
+    },
+    "requisicoes": 8,
+    "contexto1": 21100,
+    "escritaCache1": 6060,
+    "custoUsd": 0.004745210000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.004745210000000001
+    },
+    "duracaoMs": 19532,
+    "terminou": true
+  }
+}

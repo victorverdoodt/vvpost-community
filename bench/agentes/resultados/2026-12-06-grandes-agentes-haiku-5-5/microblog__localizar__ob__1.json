@@ -1,0 +1,84 @@
+{
+  "repo": "microblog",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14306,
+  "duracaoMs": 10968,
+  "resposta": "api/posts.py:39\n\nEsta linha vem de `contrato.obk:111`, que diz `@api/posts.py:39`. Não consegui confirmar no código: o repositório não tem nenhum arquivo `posts.py` nem outro código-fonte fora do `contrato.obk`, então a referência não pode ser verificada aqui.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2480,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8518,
+      "leituraCache": 82219,
+      "saida": 1162,
+      "total": 91907
+    },
+    "requisicoes": 4,
+    "contexto1": 21120,
+    "escritaCache1": 6080,
+    "custoUsd": 0.0031075900000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0031075900000000004
+    },
+    "duracaoMs": 8666,
+    "terminou": true
+  }
+}

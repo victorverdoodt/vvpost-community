@@ -1,0 +1,82 @@
+{
+  "repo": "medusa",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 540868,
+  "duracaoMs": 9876,
+  "resposta": "Atualizei o objeto `table product_sales_channel` em `contrato.obk:3755` para:\n\n```\ntable product_sales_channel \"Usado pela auditoria de acesso\" origin=extracted @packages/core/query/src/joiner/__fixtures__/cross-module-joins.ts:401\n```\n\nO resumo fica entre aspas, como a notação pede para nomes ou resumos com espaço. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 133,
+      "Read": 255,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6985,
+      "leituraCache": 79313,
+      "saida": 744,
+      "total": 87050
+    },
+    "requisicoes": 4,
+    "contexto1": 21126,
+    "escritaCache1": 6086,
+    "custoUsd": 0.00256293,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00256293
+    },
+    "duracaoMs": 7510,
+    "terminou": true
+  }
+}

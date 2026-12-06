@@ -1,0 +1,89 @@
+{
+  "repo": "saleor",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 249073,
+  "duracaoMs": 33600,
+  "resposta": "A fila foi registrada em `contrato.obk:2208`, e nada mais foi alterado:\n\n```\nqueue saleor.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->operation:\"mutation orderLineDiscountRemove\" @src/auditoria/fila.ts:12\n```\n\nO arquivo está ordenado por tipo, então a linha entrou entre os blocos `path` e `schedule`. O alvo do link, `operation \"mutation orderLineDiscountRemove\"`, existe no contrato (linha 1918).\n\nNão incluí `origin=extracted`, que as demais linhas trazem, porque você não p",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Grep"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Bash": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1191,
+      "Bash": 1225,
+      "Read": 284,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 8240,
+      "leituraCache": 146269,
+      "saida": 1640,
+      "total": 156163
+    },
+    "requisicoes": 7,
+    "contexto1": 20532,
+    "escritaCache1": 5492,
+    "custoUsd": 0.22680579999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.22680579999999997
+    },
+    "duracaoMs": 31301,
+    "terminou": true
+  }
+}

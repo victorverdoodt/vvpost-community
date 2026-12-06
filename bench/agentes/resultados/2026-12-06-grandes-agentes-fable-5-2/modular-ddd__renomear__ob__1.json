@@ -1,0 +1,82 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 59620,
+  "duracaoMs": 15368,
+  "resposta": "O objeto `table` `MemberSubscriptions` agora se chama `MemberSubscriptions_v2` em `contrato.obk:263`, com os atributos (`detail=MemberSubscription origin=extracted`) e a origem `@src/.../MemberSubscriptionEntityTypeConfiguration.cs:11` intactos.\n\nNenhum outro objeto tinha link `->table:MemberSubscriptions`, então não houve referência a atualizar; nada mais foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 969,
+      "Read": 192,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6583,
+      "leituraCache": 56504,
+      "saida": 691,
+      "total": 63784
+    },
+    "requisicoes": 3,
+    "contexto1": 20465,
+    "escritaCache1": 5425,
+    "custoUsd": 0.14431680000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.14431680000000002
+    },
+    "duracaoMs": 12924,
+    "terminou": true
+  }
+}

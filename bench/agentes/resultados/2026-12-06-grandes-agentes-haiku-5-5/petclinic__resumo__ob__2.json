@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 9004,
+  "resposta": "Pronto. Na linha 104 de `contrato.obk`, o objeto `table vet_specialties` agora tem o resumo \"Usado pela auditoria de acesso\", colocado entre o nome e os atributos, como a notação pede:\n\n```\ntable vet_specialties \"Usado pela auditoria de acesso\" origin=extracted @src/main/resources/db/h2/schema.sql:23\n```\n\nNão alterei mais nada.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 82,
+      "Read": 448,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7082,
+      "leituraCache": 79330,
+      "saida": 774,
+      "total": 87194
+    },
+    "requisicoes": 4,
+    "contexto1": 21127,
+    "escritaCache1": 6087,
+    "custoUsd": 0.0025975,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0025975
+    },
+    "duracaoMs": 6799,
+    "terminou": true
+  }
+}

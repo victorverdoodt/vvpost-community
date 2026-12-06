@@ -1,0 +1,92 @@
+{
+  "repo": "eshop",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 80305,
+  "duracaoMs": 18100,
+  "resposta": "Renomeei o objeto `table` `CatalogType` para `CatalogType_v2` em `vvpost.backend.json` (linha 2893). Nada mais foi alterado.\n\n- Atributos (`detail: \"CatalogType\"`), `source` (`src/Catalog.API/Infrastructure/EntityConfigurations/CatalogTypeEntityTypeConfiguration.cs`, linha 8) e `origin` permanecem iguais.\n- Não há `links` apontando para `table:CatalogType` em nenhum lugar do arquivo, então nenhuma referência precisou ser ajustada.\n\nNão consegui validar o JSON com um parser: Node e PowerShell ped",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 3,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 790,
+      "Read": 61112,
+      "Edit": 128,
+      "Bash": 30,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 34062,
+      "leituraCache": 226641,
+      "saida": 2193,
+      "total": 262908
+    },
+    "requisicoes": 6,
+    "contexto1": 21088,
+    "escritaCache1": 6048,
+    "custoUsd": 0.01017651,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.01017651
+    },
+    "duracaoMs": 16073,
+    "terminou": true
+  }
+}

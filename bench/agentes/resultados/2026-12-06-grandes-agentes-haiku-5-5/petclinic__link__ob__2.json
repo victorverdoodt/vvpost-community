@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 10523,
+  "resposta": "Registrei o link na linha 72 de `contrato.obk`, na própria declaração da rota:\n\n```\nroute \"GET /owners/{}/pets/{}/visits/new\" origin=extracted usa->table:vet_specialties @src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90\n```\n\nO `table vet_specialties` já existia na linha 104, então o link aponta para um objeto que já está no contrato. Não alterei mais nada no arquivo. Não rodei nenhum parser do Open Backend, então a validação foi só por leitura.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 14625,
+      "Grep": 1367,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 14233,
+      "leituraCache": 64732,
+      "saida": 1131,
+      "total": 80102
+    },
+    "requisicoes": 3,
+    "contexto1": 21156,
+    "escritaCache1": 6116,
+    "custoUsd": 0.00406002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00406002
+    },
+    "duracaoMs": 8145,
+    "terminou": true
+  }
+}

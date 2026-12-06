@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 15730,
+  "duracaoMs": 10853,
+  "resposta": "spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:72\n\nNão conferi isso no código: o arquivo `VisitResource.java` não existe neste repositório, então a linha 72 vem só do `contrato.obk`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Grep"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2966,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8423,
+      "leituraCache": 82276,
+      "saida": 1165,
+      "total": 91872
+    },
+    "requisicoes": 4,
+    "contexto1": 21123,
+    "escritaCache1": 6083,
+    "custoUsd": 0.0030906600000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0030906600000000003
+    },
+    "duracaoMs": 8605,
+    "terminou": true
+  }
+}

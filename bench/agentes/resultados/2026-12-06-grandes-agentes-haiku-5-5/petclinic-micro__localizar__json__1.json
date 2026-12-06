@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 10184,
+  "resposta": "spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:72\n\nIsto vem do contrato `vvpost.backend.json`, onde `objects.<tipo>.<nome>` para `GET /pets/visits` aponta para essa linha. O arquivo Java não existe neste checkout, então não consegui conferir a linha diretamente no código.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Grep"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 631,
+      "Read": 2039
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8197,
+      "leituraCache": 80351,
+      "saida": 1083,
+      "total": 89639
+    },
+    "requisicoes": 4,
+    "contexto1": 21080,
+    "escritaCache1": 6040,
+    "custoUsd": 0.0029852100000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0029852100000000003
+    },
+    "duracaoMs": 7911,
+    "terminou": true
+  }
+}

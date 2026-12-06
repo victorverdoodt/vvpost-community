@@ -1,0 +1,91 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 100287,
+  "duracaoMs": 46645,
+  "resposta": "A fila `modular-ddd.eventos.auditoria` está registrada em `objects.queue` de `vvpost.backend.json`, com o resumo, o atributo `broker`, o link `produtor` e o `source` que você pediu; nada mais foi alterado. Não consegui rodar a validação do JSON (o comando não foi aprovado), então o arquivo não foi verificado por parser.\n\nPontos para você conferir:\n\n- **`origin`**: você não informou o valor e gravei `\"declared\"`, que é um palpite meu. Todos os outros objetos usam `\"extracted\"`, que não me pareceu",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 14,
+    "passos": 13,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 4,
+      "Bash": 5,
+      "Read": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1992,
+      "Bash": 2909,
+      "Read": 5142,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 12761,
+      "leituraCache": 162532,
+      "saida": 3108,
+      "total": 178415
+    },
+    "requisicoes": 7,
+    "contexto1": 20487,
+    "escritaCache1": 5447,
+    "custoUsd": 0.3611144,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.3611144
+    },
+    "duracaoMs": 44518,
+    "terminou": true
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 59620,
+  "duracaoMs": 21473,
+  "resposta": "Registrei a fila no contrato, na linha 138 de `contrato.obk`, logo após a fila `T` (que já estava no bloco de tipo `queue`):\n\n```\nqueue modular-ddd.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /api/useraccess/authenticateduser\" @src/auditoria/fila.ts:12\n```\n\nO link `produtor` aponta para a route `\"GET /api/useraccess/authenticateduser\"`, que já existe no contrato (linha 156). Não alterei mais nada.\n\nUma ressalva: `src/auditoria/fila.ts` não existe neste checkout ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Read"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 3,
+      "Grep": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 319,
+      "Read": 60753,
+      "Grep": 832,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 39222,
+      "leituraCache": 152228,
+      "saida": 3016,
+      "total": 194476
+    },
+    "requisicoes": 5,
+    "contexto1": 21206,
+    "escritaCache1": 6166,
+    "custoUsd": 0.01087568,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.01087568
+    },
+    "duracaoMs": 19039,
+    "terminou": true
+  }
+}

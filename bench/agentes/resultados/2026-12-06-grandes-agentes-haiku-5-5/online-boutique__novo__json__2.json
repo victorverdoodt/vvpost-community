@@ -1,0 +1,98 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 31618,
+  "resposta": "Adicionei a fila `online-boutique.eventos.auditoria` ao `vvpost.backend.json`, dentro de `objects`, no tipo `queue` (que não existia e foi criado entre `path` e `route`, mantendo a ordem alfabética). Não mexi em mais nada.\n\n```json\n\"queue\": {\n  \"online-boutique.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [ { \"rel\": \"produtor\", \"to\": \"route:POST /hipstershop.cartservice/getcart\" } ],\n    \"source\": [ { \"file\": \"src/auditoria",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 16,
+    "passos": 15,
+    "passosMcp": 0,
+    "errosDeFerramenta": 5,
+    "ferramentasComErro": [
+      "Read",
+      "Grep",
+      "Bash",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 4,
+      "Grep": 6,
+      "Glob": 1,
+      "Edit": 1,
+      "Bash": 2,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 73289,
+      "Grep": 699,
+      "Glob": 14,
+      "Edit": 128,
+      "Bash": 60,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 40005,
+      "leituraCache": 561817,
+      "saida": 4293,
+      "total": 606139
+    },
+    "requisicoes": 12,
+    "contexto1": 21161,
+    "escritaCache1": 6121,
+    "custoUsd": 0.01576807,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.01576807
+    },
+    "duracaoMs": 29405,
+    "terminou": true
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 8404,
+  "resposta": "Adicionei o link `usa->table:tag` à rota `GET /articles/{}` em `contrato.obk` (linha 34). Ele entrou na própria linha da rota, antes do `@arquivo:linha`, porque na notação um link é um campo do objeto de origem. Não criei linha nova nem alterei mais nada.\n\n```\nroute \"GET /articles/{}\" origin=extracted usa->table:tag @src/article/article.controller.ts:38\n```",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 9073,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 11096,
+      "leituraCache": 61682,
+      "saida": 787,
+      "total": 73571
+    },
+    "requisicoes": 3,
+    "contexto1": 21135,
+    "escritaCache1": 6095,
+    "custoUsd": 0.0032301200000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0032301200000000004
+    },
+    "duracaoMs": 6056,
+    "terminou": true
+  }
+}

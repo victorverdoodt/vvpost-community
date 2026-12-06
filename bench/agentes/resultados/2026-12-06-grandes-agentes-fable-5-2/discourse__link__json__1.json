@@ -1,0 +1,88 @@
+{
+  "repo": "discourse",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 2399634,
+  "duracaoMs": 28909,
+  "resposta": "Link registrado em `objects.route[\"GET /birthdays\"]` (`vvpost.backend.json:45200`):\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:public.group_custom_fields\"\n  }\n],\n```\n\nNada mais foi alterado. Não consegui rodar a validação do JSON depois da edição (o comando pediu aprovação), mas a mudança foi só a inserção desse bloco antes de `source`.\n\n- **Tipo escolhido:** existe também um objeto `GET /birthdays` em `route-access`; como você falou em \"rota\", coloquei o link só no de `route`.\n-",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3404,
+      "Read": 364,
+      "Edit": 128,
+      "Bash": 275
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 8567,
+      "leituraCache": 102534,
+      "saida": 1610,
+      "total": 112721
+    },
+    "requisicoes": 5,
+    "contexto1": 20431,
+    "escritaCache1": 5391,
+    "custoUsd": 0.22205879999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.22205879999999997
+    },
+    "duracaoMs": 26213,
+    "terminou": true
+  }
+}

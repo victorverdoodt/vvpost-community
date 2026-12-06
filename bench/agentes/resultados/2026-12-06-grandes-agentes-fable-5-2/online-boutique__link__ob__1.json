@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 31090,
+  "duracaoMs": 16949,
+  "resposta": "Link registrado em `contrato.obk:299`, sem tocar em mais nada:\n\n```\nroute \"POST /hipstershop.cartservice/getcart\" origin=extracted usa->config:LISTEN_ADDR @protos/demo.proto:25\n```\n\nO alvo `config LISTEN_ADDR` já existe no contrato (linha 33).",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 277,
+      "Read": 546,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6669,
+      "leituraCache": 77685,
+      "saida": 848,
+      "total": 85210
+    },
+    "requisicoes": 4,
+    "contexto1": 20488,
+    "escritaCache1": 5448,
+    "custoUsd": 0.156225,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.156225
+    },
+    "duracaoMs": 14599,
+    "terminou": true
+  }
+}

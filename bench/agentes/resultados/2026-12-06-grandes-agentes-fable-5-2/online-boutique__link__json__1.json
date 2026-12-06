@@ -1,0 +1,88 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 79063,
+  "duracaoMs": 20565,
+  "resposta": "O link foi registrado: `objects.route.\"POST /hipstershop.cartservice/getcart\"` em `vvpost.backend.json` agora tem `links` com `{ \"rel\": \"usa\", \"to\": \"config:LISTEN_ADDR\" }`. Nada mais foi alterado.\n\nNão consegui rodar a validação do JSON (o comando exigiu aprovação), então o arquivo não foi reparseado após a edição.\n\nA rota não tinha `links` antes (nenhum objeto do arquivo tinha), então criei a lista, posicionada antes de `source`, seguindo a ordem de campos que você descreveu.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2469,
+      "Read": 361,
+      "Edit": 128,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7826,
+      "leituraCache": 79307,
+      "saida": 1280,
+      "total": 88421
+    },
+    "requisicoes": 4,
+    "contexto1": 20445,
+    "escritaCache1": 5405,
+    "custoUsd": 0.1923414,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1923414
+    },
+    "duracaoMs": 18377,
+    "terminou": true
+  }
+}

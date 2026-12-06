@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 10162,
+  "resposta": "protos/demo.proto:25\n\nEssa linha vem do campo `source` de `objects` em vvpost.backend.json, e não consegui confirmá-la: `protos/demo.proto` não existe neste repositório.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 102,
+      "Read": 1594
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7502,
+      "leituraCache": 79729,
+      "saida": 927,
+      "total": 88166
+    },
+    "requisicoes": 4,
+    "contexto1": 21087,
+    "escritaCache1": 6047,
+    "custoUsd": 0.0027619900000000006,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0027619900000000006
+    },
+    "duracaoMs": 7836,
+    "terminou": true
+  }
+}

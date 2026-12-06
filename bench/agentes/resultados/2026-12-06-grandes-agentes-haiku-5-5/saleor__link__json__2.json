@@ -1,0 +1,93 @@
+{
+  "repo": "saleor",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 552617,
+  "duracaoMs": 25324,
+  "resposta": "Adicionei o link na operação `mutation orderLineDiscountRemove` em `vvpost.backend.json` (linhas 18169–18174):\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:payment_transactionevent\"\n  }\n],\n```\n\nA operação não tinha a chave `links`, então criei o array. Coloquei-o entre `attributes` e `source`, seguindo a ordem descrita no seu contrato. Nenhum outro objeto do arquivo tem `links`, então não havia um padrão existente para copiar.\n\nO alvo `table:payment_transactionevent` existe no arqu",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 4,
+      "Grep": 5,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 3378,
+      "Grep": 181,
+      "Edit": 128,
+      "Bash": 30,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 10746,
+      "leituraCache": 270382,
+      "saida": 3163,
+      "total": 284315
+    },
+    "requisicoes": 12,
+    "contexto1": 21110,
+    "escritaCache1": 6070,
+    "custoUsd": 0.0064369200000000005,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0064369200000000005
+    },
+    "duracaoMs": 23053,
+    "terminou": true
+  }
+}

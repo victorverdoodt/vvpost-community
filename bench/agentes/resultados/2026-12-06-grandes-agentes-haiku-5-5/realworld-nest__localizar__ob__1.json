@@ -1,0 +1,84 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 10631,
+  "resposta": "src/article/article.controller.ts:38\n\nIsso é o que o `contrato.obk` declara (`@src/article/article.controller.ts:38`). Não consegui confirmar no código: o diretório do repositório contém apenas `contrato.obk`, e o arquivo `src/article/article.controller.ts` não existe aqui.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Glob": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 747,
+      "Read": 130,
+      "Glob": 26
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 7324,
+      "leituraCache": 102038,
+      "saida": 908,
+      "total": 110280
+    },
+    "requisicoes": 5,
+    "contexto1": 21121,
+    "escritaCache1": 6081,
+    "custoUsd": 0.0029401799999999997,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0029401799999999997
+    },
+    "duracaoMs": 8260,
+    "terminou": true
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 9749,
+  "resposta": "src/article/article.controller.ts:38\n\nIsso é o que `contrato.obk` declara (`@src/article/article.controller.ts:38`). Não consegui confirmar no código: esse arquivo não existe no diretório de trabalho atual, então a referência não pode ser verificada aqui.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1455,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7536,
+      "leituraCache": 80527,
+      "saida": 789,
+      "total": 88860
+    },
+    "requisicoes": 4,
+    "contexto1": 21121,
+    "escritaCache1": 6081,
+    "custoUsd": 0.00270777,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00270777
+    },
+    "duracaoMs": 7451,
+    "terminou": true
+  }
+}

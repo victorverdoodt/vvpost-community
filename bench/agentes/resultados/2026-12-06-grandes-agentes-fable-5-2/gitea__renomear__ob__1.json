@@ -1,0 +1,82 @@
+{
+  "repo": "gitea",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 566170,
+  "duracaoMs": 16674,
+  "resposta": "Renomeado em `contrato.obk:4063`:\n\n```\ntable package_cleanup_rule_v2 detail=PackageCleanupRule origin=extracted @models/packages/package_cleanup_rule.go:21\n```\n\nOs atributos (`detail`, `origin`) e a origem (`@models/packages/package_cleanup_rule.go:21`) ficaram intactos. Nenhum outro objeto tinha link para essa tabela, então nada mais foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 118,
+      "Read": 118,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6075,
+      "leituraCache": 77006,
+      "saida": 637,
+      "total": 83726
+    },
+    "requisicoes": 4,
+    "contexto1": 20465,
+    "escritaCache1": 5425,
+    "custoUsd": 0.13814520000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.13814520000000002
+    },
+    "duracaoMs": 14075,
+    "terminou": true
+  }
+}

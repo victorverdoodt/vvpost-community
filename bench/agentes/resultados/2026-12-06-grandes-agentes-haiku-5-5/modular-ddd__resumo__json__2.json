@@ -1,0 +1,88 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 100287,
+  "duracaoMs": 14898,
+  "resposta": "Adicionei o resumo ao objeto `objects.table.MemberSubscriptions` em `vvpost.backend.json` (linha 2800):\n\n```json\n\"summary\": \"Usado pela auditoria de acesso\",\n```\n\nNenhuma outra alteração foi feita. Como nenhum objeto do arquivo tinha o campo `summary`, ele foi adicionado como primeira chave do objeto, antes de `attributes`. Tentei validar o JSON com `node`, mas o comando exigiu aprovação e não o executei. A edição foi uma inserção de uma linha dentro de um objeto existente, então o JSON deve con",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 827,
+      "Read": 825,
+      "Edit": 128,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8463,
+      "leituraCache": 125203,
+      "saida": 1732,
+      "total": 135410
+    },
+    "requisicoes": 6,
+    "contexto1": 21085,
+    "escritaCache1": 6045,
+    "custoUsd": 0.003811830000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.003811830000000001
+    },
+    "duracaoMs": 12520,
+    "terminou": true
+  }
+}

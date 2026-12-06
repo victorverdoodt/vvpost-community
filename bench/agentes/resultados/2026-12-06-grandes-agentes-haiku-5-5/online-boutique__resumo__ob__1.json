@@ -1,0 +1,80 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 31090,
+  "duracaoMs": 8236,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `config LISTEN_ADDR` em `contrato.obk:33`. A linha ficou assim:\n\n```\nconfig LISTEN_ADDR \"Usado pela auditoria de acesso\" origin=extracted @src/frontend/main.go:131\n```\n\nNão alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 77,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6780,
+      "leituraCache": 57600,
+      "saida": 663,
+      "total": 65049
+    },
+    "requisicoes": 3,
+    "contexto1": 21131,
+    "escritaCache1": 6091,
+    "custoUsd": 0.0022641000000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0022641000000000002
+    },
+    "duracaoMs": 5944,
+    "terminou": true
+  }
+}

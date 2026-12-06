@@ -1,0 +1,82 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 59620,
+  "duracaoMs": 10682,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table MemberSubscriptions` em `contrato.obk:263`. A linha ficou assim:\n\n```\ntable MemberSubscriptions \"Usado pela auditoria de acesso\" detail=MemberSubscription origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Members/MemberSubscriptions/MemberSubscriptionEntityTypeConfiguration.cs:11\n```\n\nO objeto não tinha resumo antes, então o texto foi inserido entre o nome e os atributos. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1021,
+      "Read": 334,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 7641,
+      "leituraCache": 102282,
+      "saida": 997,
+      "total": 110930
+    },
+    "requisicoes": 5,
+    "contexto1": 21126,
+    "escritaCache1": 6086,
+    "custoUsd": 0.00305052,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00305052
+    },
+    "duracaoMs": 8445,
+    "terminou": true
+  }
+}

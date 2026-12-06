@@ -1,0 +1,80 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 31090,
+  "duracaoMs": 12312,
+  "resposta": "Adicionei a fila em `contrato.obk`, logo após `path /static` (linha 293), na posição que mantém a ordenação por tipo do arquivo (`path` → `queue` → `route`):\n\n```\nqueue online-boutique.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"POST /hipstershop.cartservice/getcart\" @src/auditoria/fila.ts:12\n```\n\nNão alterei mais nada no arquivo. Não verifiquei se `src/auditoria/fila.ts` existe na linha 12, porque você informou essa declaração e pediu para não mexer em outros ponto",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 32234,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 22034,
+      "leituraCache": 72326,
+      "saida": 1302,
+      "total": 95668
+    },
+    "requisicoes": 3,
+    "contexto1": 21204,
+    "escritaCache1": 6164,
+    "custoUsd": 0.00578166,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00578166
+    },
+    "duracaoMs": 9818,
+    "terminou": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 31090,
+  "duracaoMs": 13363,
+  "resposta": "Pronto. A linha 33 de `contrato.obk` agora é:\n\n```\nconfig LISTEN_ADDR \"Usado pela auditoria de acesso\" origin=extracted @src/frontend/main.go:131\n```\n\nNada mais foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 64,
+      "Read": 64,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6060,
+      "leituraCache": 56092,
+      "saida": 548,
+      "total": 62706
+    },
+    "requisicoes": 3,
+    "contexto1": 20457,
+    "escritaCache1": 5417,
+    "custoUsd": 0.1301464,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1301464
+    },
+    "duracaoMs": 11024,
+    "terminou": true
+  }
+}

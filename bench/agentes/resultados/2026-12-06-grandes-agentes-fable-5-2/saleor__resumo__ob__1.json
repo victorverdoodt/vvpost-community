@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 249073,
+  "duracaoMs": 15098,
+  "resposta": "Feito. A linha 2245 de `contrato.obk` agora é:\n\n```\ntable payment_transactionevent \"Usado pela auditoria de acesso\" detail=TransactionEvent origin=extracted @saleor/payment/models.py:224\n```\n\nO objeto não tinha resumo antes; inseri o novo logo após o nome, e nada mais no arquivo foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 106,
+      "Read": 106,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6054,
+      "leituraCache": 76926,
+      "saida": 613,
+      "total": 83601
+    },
+    "requisicoes": 4,
+    "contexto1": 20453,
+    "escritaCache1": 5413,
+    "custoUsd": 0.1368332,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1368332
+    },
+    "duracaoMs": 12792,
+    "terminou": true
+  }
+}

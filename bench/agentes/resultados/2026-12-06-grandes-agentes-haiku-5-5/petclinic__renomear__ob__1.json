@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 8245,
+  "resposta": "Renomeei a linha 104 de `contrato.obk`:\n\n```\ntable vet_specialties_v2 origin=extracted @src/main/resources/db/h2/schema.sql:23\n```\n\nO objeto não tinha atributos além de `origin`, e a origem `@src/main/resources/db/h2/schema.sql:23` foi mantida. Nenhum outro objeto ou link do arquivo referencia `vet_specialties`, então não havia mais nada a ajustar. Não alterei o código-fonte nem o próprio `schema.sql`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 95,
+      "Read": 14625,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 13310,
+      "leituraCache": 64034,
+      "saida": 817,
+      "total": 78167
+    },
+    "requisicoes": 3,
+    "contexto1": 21133,
+    "escritaCache1": 6093,
+    "custoUsd": 0.0037114400000000007,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0037114400000000007
+    },
+    "duracaoMs": 5880,
+    "terminou": true
+  }
+}

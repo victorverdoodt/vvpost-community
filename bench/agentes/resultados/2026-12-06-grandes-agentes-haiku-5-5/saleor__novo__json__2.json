@@ -1,0 +1,101 @@
+{
+  "repo": "saleor",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 552617,
+  "duracaoMs": 38265,
+  "resposta": "Registrei a fila `saleor.eventos.auditoria` em `vvpost.backend.json`, e o JSON continua válido ao ser parseado. Não mexi em mais nada.\n\nEla entrou como um novo grupo `queue`, entre `path` e `schedule`, porque o contrato não tinha esse tipo. O conteúdo é:\n\n- `summary`: \"Eventos de auditoria\"\n- `attributes.broker`: \"rabbitmq\"\n- `links`: `{ \"rel\": \"produtor\", \"to\": \"operation:mutation orderLineDiscountRemove\" }`. Esse alvo existe em `operation`.\n- `source`: `src/auditoria/fila.ts`, linha 12\n\nDuas c",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 18,
+    "passos": 17,
+    "passosMcp": 0,
+    "errosDeFerramenta": 7,
+    "ferramentasComErro": [
+      "Read",
+      "Read",
+      "Grep",
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 6,
+      "Grep": 4,
+      "Glob": 1,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 4
+    },
+    "caracteresPorFerramenta": {
+      "Read": 3657,
+      "Grep": 664,
+      "Glob": 14,
+      "Edit": 128,
+      "Bash": 278,
+      "PowerShell": 1262
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 13647,
+      "leituraCache": 289794,
+      "saida": 5343,
+      "total": 308808
+    },
+    "requisicoes": 12,
+    "contexto1": 21159,
+    "escritaCache1": 6119,
+    "custoUsd": 0.00830124,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00830124
+    },
+    "duracaoMs": 36001,
+    "terminou": true
+  }
+}

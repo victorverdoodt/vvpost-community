@@ -1,0 +1,92 @@
+{
+  "repo": "gitea",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 35171,
+  "resposta": "Registrei a fila no contrato, em `contrato.obk:1220`, entre os objetos `path` e `route`, que é onde a ordenação por tipo coloca `queue`:\n\n```\nqueue gitea.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /issues\" @src/auditoria/fila.ts:12\n```\n\nNenhuma outra linha foi alterada.\n\nObservações:\n- **`src/auditoria/fila.ts` não existe no repositório.** Usei o caminho e a linha 12 que você informou, sem verificar o código. Se o arquivo estiver em outro lugar ou ainda não foi",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 18,
+    "passos": 17,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Read",
+      "Read",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 5,
+      "Grep": 8,
+      "Bash": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 2775,
+      "Grep": 3623,
+      "Bash": 986,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 14285,
+      "leituraCache": 288200,
+      "saida": 4425,
+      "total": 306934
+    },
+    "requisicoes": 12,
+    "contexto1": 21194,
+    "escritaCache1": 6154,
+    "custoUsd": 0.007953900000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.007953900000000002
+    },
+    "duracaoMs": 32188,
+    "terminou": true
+  }
+}
