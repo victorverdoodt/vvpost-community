@@ -19,11 +19,12 @@ import { createJiti } from 'jiti'
 import { claudeBin, medir, respostaFinal, ENV_PASSA } from '../rodar.mjs'
 import { canon } from '../formato.mjs'
 import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from '../v2/orcamento.mjs'
+import { openBackend } from '../open-backend.mjs'
 
 const AQUI = fileURLToPath(new URL('.', import.meta.url))
 const RAIZ = resolve(AQUI, '..', '..', '..')
 const jiti = createJiti(import.meta.url)
-const { parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/open-backend/src/notation.ts'))
+const { parseOpenBackend } = await openBackend(jiti, 'notation')
 const { fromBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/backend.ts'))
 
 // mcp: o mesmo contrato.obk, como projeto do VVPost com o servidor MCP (search_docs e edit_project), o braço "com o

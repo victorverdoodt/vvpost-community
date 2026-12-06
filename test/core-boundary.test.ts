@@ -9,9 +9,6 @@ const ROOT = 'packages/core/src'
  */
 const ALLOWED = /^(node:|\.{1,2}\/|@vvpost\/schemas$|@vvpost\/open-backend(\/[\w-]+)?$|undici$|marked$)/
 
-/** O Open Backend não importa nada de fora dele, nem o Node: é o que deixa o pacote virar um repositório próprio. */
-const OB_ROOT = 'packages/open-backend/src'
-
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
@@ -37,11 +34,5 @@ function offenders(root: string, allowed: RegExp): string[] {
 describe('@vvpost/core', () => {
   it('só importa Node, o próprio pacote, @vvpost/schemas, @vvpost/open-backend, undici e marked (nada do app, do Electron ou do renderer)', () => {
     expect(offenders(ROOT, ALLOWED)).toEqual([])
-  })
-})
-
-describe('@vvpost/open-backend', () => {
-  it('só importa o próprio pacote', () => {
-    expect(offenders(OB_ROOT, /^\.{1,2}\//)).toEqual([])
   })
 })

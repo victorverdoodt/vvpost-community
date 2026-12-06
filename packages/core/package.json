@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vvpost/open-backend": "file:../open-backend",
+    "@vvpost/open-backend": "github:victorverdoodt/open-backend#7f4f946461c7da2ea8a82d60d735352d080613c2",
     "@vvpost/schemas": "file:../schemas",
     "marked": "^18.1.1",
     "undici": "^8.12.3"

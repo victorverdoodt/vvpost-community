@@ -21,12 +21,13 @@ import { encode as toonEncode, decode as toonDecode } from '@toon-format/toon'
 import { createJiti } from 'jiti'
 import { claudeBin, medir, respostaFinal, ENV_PASSA } from './rodar.mjs'
 import { podeRodar, pulada, registrar } from './v2/orcamento.mjs'
+import { openBackend } from './open-backend.mjs'
 
 const AQUI = fileURLToPath(new URL('.', import.meta.url))
 const RAIZ = resolve(AQUI, '..', '..')
 const jiti = createJiti(import.meta.url)
-const { emitOpenBackend, parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/open-backend/src/notation.ts'))
-const { fromOpenApi } = await jiti.import(join(RAIZ, 'packages/open-backend/src/openapi.ts'))
+const { emitOpenBackend, parseOpenBackend } = await openBackend(jiti, 'notation')
+const { fromOpenApi } = await openBackend(jiti, 'openapi')
 
 export const FORMATOS = ['json', 'yaml', 'toon', 'ob']
 export const LAYOUTS = ['um', 'varios']

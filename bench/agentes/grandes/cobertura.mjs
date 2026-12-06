@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
 import { GRANDES } from './repos.mjs'
 import { REFERENCIA } from './referencia.mjs'
+import { openBackend } from '../open-backend.mjs'
 
 const RAIZ = resolve(fileURLToPath(import.meta.url), '../../../..')
 const jiti = createJiti(import.meta.url)
@@ -17,7 +18,7 @@ const { readBackendFacts } = await jiti.import(join(RAIZ, 'packages/core/src/doc
 const { factKinds } = await jiti.import(join(RAIZ, 'packages/core/src/docs/backend-facts.ts'))
 const { initContract } = await jiti.import(join(RAIZ, 'packages/core/src/docs/facts/contract-sync.ts'))
 const { fromBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/backend.ts'))
-const { emitOpenBackend, parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/open-backend/src/notation.ts'))
+const { emitOpenBackend, parseOpenBackend } = await openBackend(jiti, 'notation')
 const { PluginManager } = await jiti.import(join(RAIZ, 'packages/core/src/plugins/manager.ts'))
 const { pluginLocations } = await jiti.import(join(RAIZ, 'packages/core/src/paths.ts'))
 const { registerPluginExtractors } = await jiti.import(join(RAIZ, 'packages/core/src/docs/facts/plugin-extractors.ts'))

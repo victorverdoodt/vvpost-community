@@ -70,6 +70,6 @@ export function t(key: string, vars?: Vars): string {
   })
 }
 
-// O Open Backend (packages/open-backend) não depende do VVPost: as mensagens de erro dele passam por este t(), com o
+// O Open Backend (@vvpost/open-backend, repositório próprio) não depende do VVPost: as mensagens de erro dele passam por este t(), com o
 // catálogo do motor (as variáveis dele são só texto e número).
 setTranslator(t as ObTranslator)

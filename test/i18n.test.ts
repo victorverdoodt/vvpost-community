@@ -100,8 +100,9 @@ function catalogChecks(keys: Key[], en: Catalog, areas: Record<string, Catalog>)
  */
 const CORE = join(RENDERER, '../../../packages/core/src')
 const CORE_SKIP = /^packages\/core\/src\/docs\//
-// As mensagens de erro do Open Backend (packages/open-backend) passam pelo t() do motor e ficam no catálogo dele.
-const OB = join(RENDERER, '../../../packages/open-backend/src')
+// As mensagens de erro do Open Backend (repositório victorverdoodt/open-backend, em node_modules) passam pelo t() do
+// motor e ficam no catálogo dele.
+const OB = join(RENDERER, '../../../node_modules/@vvpost/open-backend/src')
 const coreScan = [scan(CORE), scan(OB)].reduce((a, b) => ({ keys: [...a.keys, ...b.keys], loose: [...a.loose, ...b.loose] })) as { keys: Key[]; loose: Loose[] }
 const coreKeys = coreScan.keys.filter((k) => !CORE_SKIP.test(k.at))
 const coreLoose = coreScan.loose.filter((l) => !CORE_SKIP.test(l.file))

@@ -3,7 +3,7 @@ import * as ob from '@vvpost/open-backend'
 import { setLocale } from '@vvpost/core/i18n'
 import coreEn from '@vvpost/core/i18n-en'
 
-/** O pacote @vvpost/open-backend (packages/open-backend): a entrada única e as mensagens de erro pelo t() do motor. */
+/** O pacote @vvpost/open-backend (repositório victorverdoodt/open-backend): a entrada única e as mensagens de erro pelo t() do motor. */
 describe('@vvpost/open-backend', () => {
   afterEach(() => setLocale('pt-BR', null))
 
