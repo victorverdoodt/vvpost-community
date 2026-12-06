@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises'
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,6 +9,8 @@ import { loadFlows, saveFlow } from '@vvpost/core/flows/workspace'
 import { findSecretLeaks } from '../src/main/workspace/leak-guard'
 import { applyProjectOps } from '../src/main/project'
 import { migrateToObk } from '../src/main/project/migrate-obk'
+import { findMissingSecrets, findUnredacted, redactFiles } from '../src/main/workspace/vault'
+import { exportArchive, readWorkspaceArchive } from '../src/main/bundle/archive'
 import { parseProjectFile, projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
 
 const LOJA = join(__dirname, '..', 'bench', 'agentes', 'vvpost', 'api')
@@ -156,5 +159,27 @@ describe('projeto em .obk: o loader lê os dois formatos', () => {
     expect(strip([...b.connectors.values()])).toEqual(strip([...a.connectors.values()]))
     expect([...b.environments.values()]).toEqual([...a.environments.values()].map(strip))
     expect((await migrateToObk(dir)).converted).toEqual([])
+  })
+
+  it('segredos de um ambiente .obk: pendentes contados, valor em texto puro redigido no mesmo formato e fora do zip', async () => {
+    const dir = copy()
+    toObk(dir)
+    const file = 'environments/staging.env.obk'
+    writeFileSync(join(dir, file), projectFileText(file, { id: 'env.staging', name: 'Staging', variables: { TOKEN: { type: 'string', value: 'valor-secreto-123456', isSecret: true }, PEND: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } } }))
+    expect((await findMissingSecrets(dir)).some((m) => m.environmentId === 'env.staging')).toBe(true)
+    expect(await findUnredacted(dir)).toEqual([{ file, variables: ['TOKEN'] }])
+
+    // No zip, a variável que parece credencial (e não foi marcada) vai como segredo pendente.
+    writeFileSync(join(dir, 'environments/demo.env.obk'), projectFileText('environments/demo.env.obk', { id: 'env.demo', name: 'Demo', variables: { API_KEY: { type: 'string', value: 'chave-de-api-987654321' } } }))
+    const zip = await exportArchive(dir, 'project' as never)
+    const demo = readWorkspaceArchive(zip.data).entries.find((f) => f.path.endsWith('demo.env.obk'))!
+    expect(demo.data.toString('utf8')).not.toContain('chave-de-api-987654321')
+    expect(demo.data.toString('utf8').startsWith('openbackend 1 demo')).toBe(true)
+    await rm(join(dir, 'environments/demo.env.obk'))
+
+    await redactFiles(dir, [file])
+    const text = readFileSync(join(dir, file), 'utf8')
+    expect(text.startsWith('openbackend 1 staging\n')).toBe(true)
+    expect(text).not.toContain('valor-secreto-123456')
   })
 })

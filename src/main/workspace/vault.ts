@@ -1,4 +1,5 @@
 import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { parseProjectFile, projectFileText } from '@vvpost/core/open-backend/files'
 import { dirname, join } from 'node:path'
 import { isProjectDir } from '@vvpost/core/projects'
 import type { MissingSecret, SecretInventory, SecretState, UnredactedSecrets } from '@shared/ipc'
@@ -71,9 +72,9 @@ export async function ensureGitignored(dir: string, entry: string): Promise<bool
   return true
 }
 
-/** Ambiente versionado: arquivo *.env.json dentro de environments/ (caminho relativo com "/"). */
+/** Ambiente versionado: arquivo *.env.json ou *.env.obk dentro de environments/ (caminho relativo com "/"). */
 export function isEnvironmentFile(path: string): boolean {
-  return path.startsWith(`${ENVIRONMENTS_DIR}/`) && path.endsWith('.env.json')
+  return path.startsWith(`${ENVIRONMENTS_DIR}/`) && (path.endsWith('.env.json') || path.endsWith('.env.obk'))
 }
 
 /** Caminhos relativos de todos os ambientes do workspace. */
@@ -85,10 +86,10 @@ export async function listEnvironmentFiles(dir: string): Promise<string[]> {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw err
   }
-  return entries
-    .map((e) => `${ENVIRONMENTS_DIR}/${e.replaceAll('\\', '/')}`)
-    .filter(isEnvironmentFile)
-    .sort()
+  const files = entries.map((e) => `${ENVIRONMENTS_DIR}/${e.replaceAll('\\', '/')}`).filter(isEnvironmentFile)
+  // Com os dois formatos do mesmo ambiente, vale o .obk (como no loader).
+  const all = new Set(files)
+  return files.filter((f) => !(f.endsWith('.env.json') && all.has(`${f.slice(0, -'.env.json'.length)}.env.obk`))).sort()
 }
 
 /** Lê um ambiente; null se o arquivo não existe ou não tem a forma de um ambiente. */
@@ -106,7 +107,7 @@ export async function readEnvironment(dir: string, path: string): Promise<Enviro
 export function parseEnvironment(text: string): Environment | null {
   let parsed: unknown
   try {
-    parsed = JSON.parse(text)
+    parsed = isObkText(text) ? parseProjectFile(OBK_ENV, text) : JSON.parse(text)
   } catch {
     return null
   }
@@ -137,7 +138,7 @@ export function redactedText(text: string): string {
   const env = parseEnvironment(text)
   if (!env) return text
   const out = redactEnvironment(env)
-  return out.secrets.length ? serialize(out.env) : text
+  return out.secrets.length ? serializeLike(text, out.env) : text
 }
 
 type RedactionReport = UnredactedSecrets
@@ -171,7 +172,7 @@ export async function redactFiles(
     const out = redactEnvironment(env)
     if (!out.secrets.length) continue
     for (const p of await mergeSecrets(dir, out.secrets)) changed.add(p)
-    await writeFile(join(dir, file), serialize(out.env))
+    await writeFile(join(dir, file), file.endsWith('.env.obk') ? projectFileText(file, out.env) : serialize(out.env))
     changed.add(file)
     redacted.push({ file, variables: out.secrets.map((s) => s.variable) })
   }
@@ -347,6 +348,16 @@ export async function secretInventory(dir: string): Promise<SecretInventory> {
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 const serialize = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
+
+/** O ambiente em Open Backend (open-backend/files.ts): o texto começa pelo cabeçalho "openbackend". */
+const OBK_ENV = 'ambiente.env.obk'
+const isObkText = (text: string) => /^\s*(#[^\n]*\n\s*)*openbackend\s/.test(text)
+/** O ambiente no mesmo formato do texto de antes; no .obk, com o mesmo nome no cabeçalho. */
+function serializeLike(before: string, env: unknown): string {
+  if (!isObkText(before)) return serialize(env)
+  const name = /^\s*(?:#[^\n]*\n\s*)*openbackend\s+\d+\s+(\S+)/.exec(before)?.[1] ?? 'ambiente'
+  return projectFileText(`${name}.env.obk`, env as Record<string, unknown>)
+}
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)

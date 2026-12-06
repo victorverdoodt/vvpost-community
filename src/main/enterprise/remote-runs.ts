@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises'
+import { isObkFile, parseProjectFile, twinFile } from '@vvpost/core/open-backend/files'
+
 import { basename, join, relative, sep } from 'node:path'
 import { findFiles, loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { projectLayout, splitProjectRef } from '@vvpost/core/projects'
@@ -7,6 +9,8 @@ import type { Flow } from '@vvpost/schemas'
 import type { RemoteRun, RemoteRunPoll, RemoteRunPreview, RemoteRunSelection, RemoteRunTarget } from '@shared/ipc'
 import { controlPlane, sharedConnectors } from './control-plane'
 import { t } from '../i18n'
+
+const asJsonPath = (path: string): string => (isObkFile(path) ? (twinFile(path) ?? path) : path)
 
 /** Os mesmos limites do Control Plane (RunService), conferidos antes de enviar. */
 const MAX_FILES = 2000
@@ -110,7 +114,7 @@ export async function workspaceBundle(dir: string): Promise<Record<string, unkno
   }
   const read = async (abs: string): Promise<unknown> => {
     try {
-      return JSON.parse(await readFile(abs, 'utf8'))
+      return parseProjectFile(abs, await readFile(abs, 'utf8'))
     } catch {
       return undefined // arquivo inválido: o loader local já avisa; o runner não precisa dele
     }
@@ -123,8 +127,9 @@ export async function workspaceBundle(dir: string): Promise<Record<string, unkno
   const projectFolders = new Set(layout.projects.map((p) => p.folder))
   const definitions = async (from: string) => {
     const out: { path: string; doc: Record<string, unknown> }[] = []
-    for (const abs of await findFiles(from, '.vvpost.json')) {
-      const path = relative(from, abs).split(sep).join('/')
+    // O runner recebe o documento; um .obk vai com o nome em JSON (o mesmo valor).
+    for (const abs of await findFiles(from, ['.vvpost.json', '.connector.obk', '.flow.obk'])) {
+      const path = asJsonPath(relative(from, abs).split(sep).join('/'))
       if (path.split('/').some((p) => p.startsWith('.'))) continue
       if (from === layout.root && projectFolders.has(path.split('/')[0]!)) continue
       const doc = await read(abs)
@@ -134,8 +139,8 @@ export async function workspaceBundle(dir: string): Promise<Record<string, unkno
   }
   const environments = async (from: string) => {
     const out: { path: string; doc: Record<string, unknown> }[] = []
-    for (const abs of await findFiles(join(from, 'environments'), '.env.json').catch(() => [] as string[])) {
-      const path = relative(from, abs).split(sep).join('/')
+    for (const abs of await findFiles(join(from, 'environments'), ['.env.json', '.env.obk']).catch(() => [] as string[])) {
+      const path = asJsonPath(relative(from, abs).split(sep).join('/'))
       if (path.split('/').length !== 2) continue
       const doc = await read(abs)
       if (isObject(doc)) out.push({ path, doc })
