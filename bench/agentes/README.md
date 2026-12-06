@@ -38,6 +38,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `escala.mjs` | Escala: N serviços (4, 8, 16) que compartilham auth, erro e endereço; mudanças transversais (`tarefas/escala-*.md`) e perguntas de leitura, sem o VVPost (README e OpenAPI por serviço) e com ele (fluxo-base `org` herdado por `extends`) e com herança (`heranca`: o 401 comum só no `defaults.responses` do `org`); `--resumir` e `--preparar <variante> <pasta> <n>` |
 | `deteccao.mjs` | Detecção, sem agente: 16 mudanças de código (com os testes) sem a documentação, e o que o portão do CI acusa: Redocly e testes sem o VVPost, `validate --lint` e `sync --code --check` com ele; `--resumir <pasta>` |
 | `deteccao-stacks.mjs` | A mesma detecção na Loja em Python, Java e .NET (`stacks/`): 8 mudanças e 2 neutras por linguagem, Redocly contra o VVPost; `--stacks`, `--resumir <pasta>` |
+| `grandes/` | Etapa 5 do Open Backend: em backends públicos grandes (monolito, monolito modular, microsserviços; Java, Python, Go, Ruby, Node, .NET), os fatos que os extratores acham no código, gravados como o `vvpost.backend.json` de hoje e como Open Backend (`contrato.obk`), com o tamanho de cada um. Sem custo de modelo: `node bench/agentes/grandes/cobertura.mjs [--repos gitea,eshop]` |
 | `reais/` | O mesmo método num repositório real de terceiros, fixado num commit (hoje o microblog-api, em Flask): veja o [README](reais/README.md) |
 | `resultados/<data>/` | Dados brutos: `rodadas.jsonl` e, por rodada, a transcrição, o diff, o `mcp.json` e as estatísticas do MCP |
 
