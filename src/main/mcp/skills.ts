@@ -252,7 +252,7 @@ app, o histórico e a regra de não escrever credencial. O app acusa o arquivo e
    - fluxo: \`patchFlow { id, set }\` (nome, descrição, extends, defaults, hints), \`upsertFlowNode { flowId, node, after? }\`,
      \`deleteFlowNode { flowId, nodeId }\`, \`setFlowEdges { flowId, edges }\`, \`upsertFlowCase\`, \`setFlowDependsOn\`;
      \`upsertFlow\` só para criar um fluxo ou trocar o arquivo inteiro;
-   - conector: \`patchConnector\`, \`upsertEndpoint\`, \`upsertScenario\`, \`setBodyField\`, \`upsertExample\`;
+   - conector: \`patchConnector\`, \`upsertEndpoint\`, \`upsertScenario\`, \`setBodyField\`, \`setQueryParam\` (parâmetro de query), \`upsertExample\`;
    - ambiente: \`upsertEnvironment\`, \`setVariable\` (\`secret: true\` para credencial).
 3. O formato de uma peça está no \`get_schema\` (ex.: \`{ name: "flow", part: "requestNode" }\`).
 4. Com a pessoa editando no app, mande \`expect {caminho: versão}\`; com \`CONFLICT\` nada foi gravado: releia e repita.

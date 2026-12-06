@@ -376,6 +376,10 @@ const messages: Catalog = {
   ' e mais {n}': ' and {n} more',
   '{n} exemplo(s) de resposta citam schema:{name} e não têm "{path}" ({shown}): setSchemaField {args} os completa; se a API nem sempre devolve o campo, ignore':
     '{n} response example(s) reference schema:{name} and lack "{path}" ({shown}): setSchemaField {args} fills them in; if the API doesn\'t always return the field, ignore this',
+  'setQueryParam precisa de name (o nome do parâmetro de query)': 'setQueryParam needs name (the query parameter name)',
+  'o endpoint "{endpointId}" não tem o parâmetro de query "{name}"': 'endpoint "{endpointId}" has no query parameter "{name}"',
+  ' (query leva o valor que o pedido manda; para documentar um parâmetro que a API aceita, use a op setQueryParam {connectorId, endpointId, name, param: {description?, required?, type?}})':
+    ' (query holds the value the request sends; to document a parameter the API accepts, use the setQueryParam op {connectorId, endpointId, name, param: {description?, required?, type?}})',
   'conector "{id}" não existe: é o endpoint "{endpoint}" do conector "{parent}"; mude-o com upsertEndpoint, setBodyField ou setBodySchema {args}': 'connector "{id}" doesn\'t exist: it\'s endpoint "{endpoint}" of connector "{parent}"; change it with upsertEndpoint, setBodyField or setBodySchema {args}',
   'conector "{id}" não existe': 'connector "{id}" doesn\'t exist',
   'op incompleta: falta um campo obrigatório': 'incomplete op: a required field is missing',

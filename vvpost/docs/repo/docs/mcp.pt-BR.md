@@ -98,7 +98,9 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   `plan` em `protectedEnvironments`: o agente chama a API sem abrir o conector e `view: "issues"` só os avisos e as contagens; `export_docs` devolve o caminho,
   não o conteúdo, e só as páginas pedidas em `pages`.
 - **O contrato em Open Backend.** `get_api_catalog { view: "ob" }` devolve o catálogo em texto, uma linha por
-  objeto (conector, endpoint com query, corpo e respostas por status, schema, ambiente), e no fim, em comentários,
+  objeto (conector, endpoint com query, corpo e respostas por status, schema, ambiente), depois o contrato do backend
+  (`contrato.obk` e `backend/*.obk`, que já estão na notação, para o agente não precisar ler o arquivo), e no fim, em
+  comentários,
   os ambientes protegidos, os fluxos, os perfis e a contagem de avisos. É a leitura que as instruções do servidor
   indicam ao agente: no bench de formatos, um quarto dos caracteres do JSON e menos requisições, com o mesmo acerto.
   Sem `view`, o catálogo continua em JSON (o app, a CLI e quem lê por programa usam esse).
@@ -578,6 +580,7 @@ Uma credencial literal num fluxo (auth, nó OAuth2, mTLS ou header sensível) é
 | `moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?}` | Muda de conector, de id ou de posição; os fluxos acompanham. |
 | `deleteEndpoint`, `upsertScenario`, `deleteScenario` | Endpoints e cenários de teste (`{id, name, overrides?, assertions}`). |
 | `setBodyField {connectorId, endpointId, path, field}` | Cria, troca ou remove (`field: null`) um campo do schema do corpo pelo caminho (`cliente.nome`, `itens[].sku`), sem escrever JSON Schema: `field` é `{type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?}`. É o que monta o formulário tipado do app. |
+| `setQueryParam {connectorId, endpointId, name, param}` | Cria, troca ou remove (`param: null`) um parâmetro de query documentado do endpoint (`queryParams`: os que a API aceita e o pedido não manda), sem mandar o endpoint inteiro: `param` é `{description?, required?, schema?}`, e `type`, `format`, `enum` e `example` fora de `schema` entram nele. A definição de um parâmetro posta em `query` (que guarda os valores que o pedido manda) no `upsertEndpoint` ou no `upsertFlowNode` vai para `queryParams`. |
 | `upsertSchema {name, schema}`, `setSchemaField {name, path, field}`, `deleteSchema {name}` | [Schemas compartilhados](catalog.pt-BR.md#schemas-compartilhados) (`schemas/<name>.schema.json`), citados com `{"$ref": "schema:<name>"}`. Mudar um muda todos os endpoints que o citam; `setBodyField` num corpo que é `{"$ref": "schema:X"}` muda o `X`. Com `fillExamples: true`, o `setSchemaField` também põe o campo novo (com `field.example`, ou um valor vazio do tipo) nos exemplos de resposta que citam o schema, inclusive numa lista, e o tira deles com `field: null`. Sem ele, um campo opcional novo (pelo `setSchemaField` ou numa propriedade nova do `upsertSchema`) volta com um aviso que lista os exemplos que citam o schema e não têm o campo, porque eles seguem válidos mas mostram a resposta de antes. `deleteSchema` é recusado se alguém ainda cita o schema no fim do lote (uma op depois, no mesmo lote, pode tirar a citação). `get_source { kind: "schema" }` lista e lê os schemas, com os usos. |
 | `extractSchemas {minUses?}` | Migração: toda entrada de `$defs` igual em `minUses` (padrão 2) schemas ou mais vira schema compartilhado, citado no lugar das cópias. |
 | `setBodySchema {connectorId, endpointId, schema?, fromBody?}` | Troca o `bodySchema` inteiro (`null` remove) ou, com `fromBody: true`, gera do corpo padrão do endpoint. O schema atual e os campos já vêm em `get_api_catalog` com `connectorId`. |
