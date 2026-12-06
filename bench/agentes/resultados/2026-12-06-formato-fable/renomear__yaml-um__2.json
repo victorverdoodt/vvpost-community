@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "yaml",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 77678,
+  "arquivos": 1,
+  "duracaoMs": 13994,
+  "resposta": "Renomeei o campo `cep` para `cepEntrega` no schema `loja06.NovoPedido`, em `contrato/contrato.yaml`: na lista `required` e na chave em `properties`. Tipo, padrão (`^\\d{5}-?\\d{3}$`) e descrição ficaram iguais.\n\nNada mais foi alterado: `loja06.Pedido`, a tabela `loja06.pedidos` e os schemas das outras lojas continuam com `cep`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 3,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3674,
+      "Read": 4089,
+      "Edit": 246
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9868,
+      "leituraCache": 81829,
+      "saida": 1214,
+      "total": 92919
+    },
+    "requisicoes": 4,
+    "contexto1": 20484,
+    "escritaCache1": 5444,
+    "custoUsd": 0.22287780000000001,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.22287780000000001
+    },
+    "duracaoMs": 11563,
+    "terminou": true
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 10365,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido` (`contrato/loja06.ob:28`); o campo continua obrigatório, com a mesma descrição e o mesmo padrão.\n\nNada mais foi alterado: o `cep` de `loja06.Pedido`, a coluna `cep` da tabela `loja06.pedidos` e os schemas das outras lojas seguem como estavam.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 9467,
+      "Read": 205,
+      "Edit": 119
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10995,
+      "leituraCache": 87007,
+      "saida": 635,
+      "total": 98645
+    },
+    "requisicoes": 4,
+    "contexto1": 20715,
+    "escritaCache1": 5675,
+    "custoUsd": 0.21878540000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.21878540000000002
+    },
+    "duracaoMs": 8065,
+    "terminou": true
+  }
+}

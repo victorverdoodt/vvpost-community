@@ -1,0 +1,93 @@
+{
+  "tarefa": "objeto",
+  "formato": "json",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 23801,
+  "resposta": "A fila `loja06.pedidos.cancelados` está registrada em `contrato/contrato.json`, logo depois de `loja06.pedidos.criados` e no mesmo formato dela. Não consegui rodar um parser JSON para validar o arquivo (o comando foi bloqueado), então só conferi o trecho relendo-o.\n\nO objeto ficou assim:\n\n```json\n{\n  \"kind\": \"queue\",\n  \"name\": \"loja06.pedidos.cancelados\",\n  \"summary\": \"Pedido cancelado\",\n  \"attrs\": {\n    \"payload\": {\n      \"$ref\": \"schema:loja06.Pedido\"\n    },\n    \"broker\": \"rabbitmq\"\n  },\n  \"li",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 3,
+      "Glob": 1,
+      "Edit": 1,
+      "Bash": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 10190,
+      "Read": 9075,
+      "Glob": 22,
+      "Edit": 123,
+      "Bash": 393
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 15455,
+      "leituraCache": 170674,
+      "saida": 2222,
+      "total": 188365
+    },
+    "requisicoes": 7,
+    "contexto1": 20541,
+    "escritaCache1": 5501,
+    "custoUsd": 0.3704068,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.3704068
+    },
+    "duracaoMs": 21440,
+    "terminou": true
+  }
+}

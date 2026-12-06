@@ -1,0 +1,81 @@
+{
+  "tarefa": "endpoint",
+  "formato": "ob",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 25370,
+  "arquivos": 1,
+  "duracaoMs": 8995,
+  "resposta": "Adicionei o endpoint ao final do conector `loja06` em `contrato/contrato.ob:290`; nada mais foi alterado e não rodei nenhum validador do Open Backend sobre o arquivo.\n\n```\n  GET /pedidos/{id}/rastreio obterRastreio \"Rastreio do pedido\"\n    params {id: string json{\"pattern\":\"^ped-\\\\d+$\"}}\n    200 {codigo: string, eventos: string[]}\n    404 loja06.Erro\n```",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 26850,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 19577,
+      "leituraCache": 70042,
+      "saida": 541,
+      "total": 90166
+    },
+    "requisicoes": 3,
+    "contexto1": 20747,
+    "escritaCache1": 5707,
+    "custoUsd": 0.34892839999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.34892839999999997
+    },
+    "duracaoMs": 6620,
+    "terminou": true
+  }
+}

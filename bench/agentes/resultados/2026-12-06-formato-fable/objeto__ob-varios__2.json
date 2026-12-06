@@ -1,0 +1,83 @@
+{
+  "tarefa": "objeto",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 10364,
+  "resposta": "Fila registrada em `contrato/loja06.ob:34`, logo abaixo da fila de pedidos criados e no mesmo formato:\n\n```\nqueue loja06.pedidos.cancelados \"Pedido cancelado\" payload={\"$ref\":\"schema:loja06.Pedido\"} broker=rabbitmq produtor->endpoint:loja06.cancelarPedido @src/loja06/fila.js:9\n```\n\nNada mais foi alterado. Não conferi se `src/loja06/fila.js` linha 9 de fato define essa fila; usei a referência que você passou.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 4282,
+      "Read": 609,
+      "Edit": 119
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8829,
+      "leituraCache": 82461,
+      "saida": 721,
+      "total": 92019
+    },
+    "requisicoes": 4,
+    "contexto1": 20778,
+    "escritaCache1": 5738,
+    "custoUsd": 0.1866602,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1866602
+    },
+    "duracaoMs": 8135,
+    "terminou": true
+  }
+}

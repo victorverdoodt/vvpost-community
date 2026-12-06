@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "json",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 11981,
+  "resposta": "Pronto: em `contrato/loja06.json`, o schema `loja06.NovoPedido` agora tem `cepEntrega` no lugar de `cep`, tanto em `required` quanto em `properties`, com o mesmo tipo, padrão e descrição.\n\nNada mais foi alterado: o `cep` de `loja06.Pedido`, a coluna `cep` do objeto de tabela e os outros conectores continuam como estavam.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 6530,
+      "Read": 1038,
+      "Edit": 242
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9603,
+      "leituraCache": 80657,
+      "saida": 923,
+      "total": 91191
+    },
+    "requisicoes": 4,
+    "contexto1": 20517,
+    "escritaCache1": 5477,
+    "custoUsd": 0.2067634,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2067634
+    },
+    "duracaoMs": 9604,
+    "terminou": true
+  }
+}

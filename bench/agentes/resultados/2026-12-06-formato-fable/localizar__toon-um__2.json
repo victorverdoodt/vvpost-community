@@ -1,0 +1,81 @@
+{
+  "tarefa": "localizar",
+  "formato": "toon",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 67572,
+  "arquivos": 1,
+  "duracaoMs": 8883,
+  "resposta": "`cancelarPedido` (POST `/pedidos/{id}/cancelamento`) — erros 4xx: 404 e 409.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3442,
+      "Read": 972
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 8062,
+      "leituraCache": 58012,
+      "saida": 561,
+      "total": 66641
+    },
+    "requisicoes": 3,
+    "contexto1": 20515,
+    "escritaCache1": 5475,
+    "custoUsd": 0.1630824,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1630824
+    },
+    "duracaoMs": 6323,
+    "terminou": true
+  }
+}

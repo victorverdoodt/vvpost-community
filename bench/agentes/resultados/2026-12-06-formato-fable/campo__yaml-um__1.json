@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "yaml",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 77678,
+  "arquivos": 1,
+  "duracaoMs": 10116,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/contrato.yaml:2820`, logo depois de `canal06`:\n\n```yaml\n      cupom:\n        type: string\n        maxLength: 20\n        description: Cupom de desconto aplicado\n```\n\nEle não entrou em `required`, então é opcional. Nada mais foi alterado no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 251,
+      "Read": 2315,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6963,
+      "leituraCache": 77937,
+      "saida": 596,
+      "total": 85504
+    },
+    "requisicoes": 4,
+    "contexto1": 20471,
+    "escritaCache1": 5431,
+    "custoUsd": 0.15089940000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.15089940000000002
+    },
+    "duracaoMs": 7638,
+    "terminou": true
+  }
+}

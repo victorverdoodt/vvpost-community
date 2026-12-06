@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "json",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 15571,
+  "resposta": "No schema `loja06.NovoPedido` de `contrato/contrato.json`, o campo `cep` agora se chama `cepEntrega`: troquei o nome em `required` e em `properties`, mantendo o tipo, o padrão `^\\d{5}-?\\d{3}$` e a descrição \"CEP de entrega, com ou sem hífen\".\n\nNada mais foi alterado: o `cep` de `loja06.Pedido`, a coluna `cep` da tabela `loja06.pedidos` e os schemas das outras lojas continuam como estavam.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 4284,
+      "Read": 4177,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10085,
+      "leituraCache": 82265,
+      "saida": 1361,
+      "total": 93719
+    },
+    "requisicoes": 4,
+    "contexto1": 20482,
+    "escritaCache1": 5442,
+    "custoUsd": 0.232317,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.232317
+    },
+    "duracaoMs": 12683,
+    "terminou": true
+  }
+}

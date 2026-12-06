@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "toon",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 67572,
+  "arquivos": 1,
+  "duracaoMs": 9854,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/contrato.toon:2191`, logo depois de `canal06`:\n\n```\n      cupom:\n        type: string\n        maxLength: 20\n        description: Cupom de desconto aplicado\n```\n\nEle ficou fora de `required` (que continua `required[9]`), portanto é opcional. Nada mais foi alterado no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 253,
+      "Read": 3171,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7434,
+      "leituraCache": 78519,
+      "saida": 604,
+      "total": 86565
+    },
+    "requisicoes": 4,
+    "contexto1": 20524,
+    "escritaCache1": 5484,
+    "custoUsd": 0.1588718,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1588718
+    },
+    "duracaoMs": 7199,
+    "terminou": true
+  }
+}

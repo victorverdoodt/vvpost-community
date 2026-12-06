@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "yaml",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 77678,
+  "arquivos": 1,
+  "duracaoMs": 13246,
+  "resposta": "No schema `loja06.NovoPedido` de `contrato/contrato.yaml`, o campo `cep` agora se chama `cepEntrega`: troquei o nome na lista `required` e em `properties`, mantendo tipo, padrão (`^\\d{5}-?\\d{3}$`) e descrição.\n\nNada mais foi alterado: `loja06.Pedido`, a tabela `loja06.pedidos` e os parâmetros `cep` dos endpoints continuam como estavam, assim como os schemas das outras lojas.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3674,
+      "Read": 3153,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9203,
+      "leituraCache": 81314,
+      "saida": 1058,
+      "total": 91583
+    },
+    "requisicoes": 4,
+    "contexto1": 20486,
+    "escritaCache1": 5446,
+    "custoUsd": 0.2058948,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2058948
+    },
+    "duracaoMs": 10739,
+    "terminou": true
+  }
+}

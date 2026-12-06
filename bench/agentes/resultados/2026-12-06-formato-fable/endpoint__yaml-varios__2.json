@@ -1,0 +1,81 @@
+{
+  "tarefa": "endpoint",
+  "formato": "yaml",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 79037,
+  "arquivos": 19,
+  "duracaoMs": 10625,
+  "resposta": "Adicionei o endpoint `obterRastreio` (GET `/pedidos/{id}/rastreio`, nome \"Rastreio do pedido\") ao final dos endpoints do conector em `contrato/loja06.yaml`; nada mais foi alterado e não rodei nenhuma validação sobre o arquivo.\n\n- **200**: objeto com `codigo` (string) e `eventos` (lista de strings), ambos obrigatórios, declarado inline.\n- **404**: `$ref: schema:loja06.Erro`.\n- **Parâmetro `id`**: string obrigatória com o padrão `^ped-\\d+$`, o mesmo do `obterPedido`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 7644,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 9030,
+      "leituraCache": 59186,
+      "saida": 754,
+      "total": 68976
+    },
+    "requisicoes": 3,
+    "contexto1": 20591,
+    "escritaCache1": 5551,
+    "custoUsd": 0.1865252,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1865252
+    },
+    "duracaoMs": 7779,
+    "terminou": true
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "tarefa": "endpoint",
+  "formato": "json",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 17804,
+  "resposta": "O endpoint `obterRastreio` foi adicionado ao conector loja06 em `contrato/contrato.json`, logo depois de `cancelarPedido`. Não consegui rodar a validação do JSON (o comando não foi aprovado), então o arquivo não foi conferido por parser depois da edição.\n\n- **Rota:** `GET /pedidos/{id}/rastreio`, com `name` \"Rastreio do pedido\" — os endpoints do contrato não têm campo de resumo, então o texto foi para `name`, como nos demais.\n- **Parâmetro `id`:** texto obrigatório com o padrão `^ped-\\d+$`, igua",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1508,
+      "Read": 6104,
+      "Edit": 123,
+      "Bash": 259
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 9911,
+      "leituraCache": 104415,
+      "saida": 1607,
+      "total": 115943
+    },
+    "requisicoes": 5,
+    "contexto1": 20552,
+    "escritaCache1": 5512,
+    "custoUsd": 0.243819,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.243819
+    },
+    "duracaoMs": 15555,
+    "terminou": true
+  }
+}

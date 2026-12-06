@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "ob",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 25370,
+  "arquivos": 1,
+  "duracaoMs": 11251,
+  "resposta": "Feito: em `contrato/contrato.ob:358`, o campo `cep` do schema `loja06.NovoPedido` agora se chama `cepEntrega`, ainda obrigatório, com a mesma descrição (\"CEP de entrega, com ou sem hífen\") e o mesmo padrão (`^\\d{5}-?\\d{3}$`).\n\nNada mais foi alterado: os `NovoPedido` das outras lojas, o `loja06.Pedido` e a tabela `loja06.pedidos` continuam com `cep`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 8198,
+      "Read": 206,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10299,
+      "leituraCache": 85461,
+      "saida": 740,
+      "total": 96508
+    },
+    "requisicoes": 4,
+    "contexto1": 20679,
+    "escritaCache1": 5639,
+    "custoUsd": 0.21154020000000004,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.21154020000000004
+    },
+    "duracaoMs": 8750,
+    "terminou": true
+  }
+}

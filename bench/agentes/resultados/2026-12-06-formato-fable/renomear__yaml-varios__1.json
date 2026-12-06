@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "yaml",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 79037,
+  "arquivos": 19,
+  "duracaoMs": 12539,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido`, em `contrato/loja06.yaml`: na lista `required` e na chave em `properties`, mantendo o tipo, o padrão `^\\d{5}-?\\d{3}$` e a descrição.\n\nNada mais foi alterado: o `cep` de `loja06.Pedido` e a coluna `cep` do objeto de tabela continuam como estavam.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1110,
+      "Read": 616,
+      "Edit": 242
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7074,
+      "leituraCache": 78159,
+      "saida": 921,
+      "total": 86162
+    },
+    "requisicoes": 4,
+    "contexto1": 20525,
+    "escritaCache1": 5485,
+    "custoUsd": 0.1657198,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1657198
+    },
+    "duracaoMs": 9996,
+    "terminou": true
+  }
+}

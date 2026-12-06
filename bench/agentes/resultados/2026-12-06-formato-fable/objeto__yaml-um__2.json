@@ -1,0 +1,85 @@
+{
+  "tarefa": "objeto",
+  "formato": "yaml",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 77678,
+  "arquivos": 1,
+  "duracaoMs": 15995,
+  "resposta": "A fila `loja06.pedidos.cancelados` está registrada em `contrato/contrato.yaml`, logo depois da `loja06.pedidos.criados` e no mesmo formato dela:\n\n```yaml\n  - kind: queue\n    name: loja06.pedidos.cancelados\n    summary: Pedido cancelado\n    attrs:\n      payload:\n        $ref: schema:loja06.Pedido\n      broker: rabbitmq\n    links:\n      - rel: produtor\n        to: endpoint:loja06.cancelarPedido\n    source:\n      - file: src/loja06/fila.js\n        line: 9\n```\n\nNada mais foi alterado no arquivo. Não",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Glob": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 7805,
+      "Read": 9963,
+      "Glob": 14,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 14165,
+      "leituraCache": 111128,
+      "saida": 1240,
+      "total": 126543
+    },
+    "requisicoes": 5,
+    "contexto1": 20545,
+    "escritaCache1": 5505,
+    "custoUsd": 0.2985456,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2985456
+    },
+    "duracaoMs": 13516,
+    "terminou": true
+  }
+}

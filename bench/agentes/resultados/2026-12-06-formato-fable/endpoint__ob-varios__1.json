@@ -1,0 +1,81 @@
+{
+  "tarefa": "endpoint",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 8529,
+  "resposta": "Adicionei o endpoint ao conector `loja06` em `contrato/loja06.ob:25`, logo depois do `cancelarPedido`:\n\n```\n  GET /pedidos/{id}/rastreio obterRastreio \"Rastreio do pedido\"\n    params {id: string json{\"pattern\":\"^ped-\\\\d+$\"}}\n    200 {codigo: string, eventos: string[]}\n    404 loja06.Erro\n```\n\nO `id` usa o mesmo padrão do `obterPedido` (`^ped-\\d+$`) e o 404 aponta para `loja06.Erro`. Nada mais foi alterado; não rodei nenhum validador do contrato.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 2487,
+      "Edit": 185
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7424,
+      "leituraCache": 57949,
+      "saida": 577,
+      "total": 65956
+    },
+    "requisicoes": 3,
+    "contexto1": 20785,
+    "escritaCache1": 5745,
+    "custoUsd": 0.1535018,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1535018
+    },
+    "duracaoMs": 6181,
+    "terminou": true
+  }
+}

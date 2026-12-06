@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "json",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 17009,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido`, em `contrato/contrato.json`: na lista `required` e na chave em `properties`, mantendo tipo, padrão e descrição.\n\nNada mais foi alterado: o `cep` de `loja06.Pedido`, a coluna `cep` da tabela `loja06.pedidos`, os parâmetros dos endpoints de frete e os schemas das outras lojas continuam como estavam.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 3,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 4284,
+      "Read": 4182,
+      "Edit": 246
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10348,
+      "leituraCache": 82268,
+      "saida": 1490,
+      "total": 94114
+    },
+    "requisicoes": 4,
+    "contexto1": 20482,
+    "escritaCache1": 5442,
+    "custoUsd": 0.24168560000000003,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.24168560000000003
+    },
+    "duracaoMs": 14538,
+    "terminou": true
+  }
+}

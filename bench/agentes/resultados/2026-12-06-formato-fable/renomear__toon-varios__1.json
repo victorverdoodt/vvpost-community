@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "toon",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 68974,
+  "arquivos": 19,
+  "duracaoMs": 11553,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido`, em `contrato/loja06.toon`: na lista `required` (linha 111) e na chave da propriedade (linha 126). Tipo, padrão e descrição ficaram iguais.\n\nNada mais foi alterado: o `cep` de `loja06.Pedido`, o da linha 146 e a coluna `cep` do objeto na linha 183 continuam como estavam, assim como os outros conectores.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 7986,
+      "Read": 911,
+      "Edit": 242
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10307,
+      "leituraCache": 84696,
+      "saida": 815,
+      "total": 95826
+    },
+    "requisicoes": 4,
+    "contexto1": 20573,
+    "escritaCache1": 5533,
+    "custoUsd": 0.21451520000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.21451520000000002
+    },
+    "duracaoMs": 9032,
+    "terminou": true
+  }
+}

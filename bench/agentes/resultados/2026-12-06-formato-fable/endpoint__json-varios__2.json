@@ -1,0 +1,83 @@
+{
+  "tarefa": "endpoint",
+  "formato": "json",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 12651,
+  "resposta": "O endpoint `obterRastreio` (GET `/pedidos/{id}/rastreio`, \"Rastreio do pedido\") foi adicionado ao final dos endpoints do conector em `contrato/loja06.json`; nada mais foi alterado. Não rodei nenhum validador sobre o arquivo.\n\n- **200**: objeto inline com `codigo` (string) e `eventos` (lista de strings), ambos obrigatórios.\n- **404**: `{\"$ref\": \"schema:loja06.Erro\"}`.\n- **Parâmetro `id`**: obrigatório, string com o padrão `^ped-\\d+$`, igual ao do `obterPedido`.\n\nO corpo do 200 ficou inline na res",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Glob": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 11949,
+      "Glob": 463,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 11037,
+      "leituraCache": 60981,
+      "saida": 1039,
+      "total": 73063
+    },
+    "requisicoes": 3,
+    "contexto1": 20587,
+    "escritaCache1": 5547,
+    "custoUsd": 0.2303962,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2303962
+    },
+    "duracaoMs": 10254,
+    "terminou": true
+  }
+}

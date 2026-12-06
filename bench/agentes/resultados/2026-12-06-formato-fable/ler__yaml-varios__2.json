@@ -1,0 +1,79 @@
+{
+  "tarefa": "ler",
+  "formato": "yaml",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 79037,
+  "arquivos": 19,
+  "duracaoMs": 5534,
+  "resposta": "No `POST /pedidos` (`criarPedido`, corpo `loja06.NovoPedido`) são obrigatórios `itens` (mínimo 1 item, cada um com `produtoId` obrigatório) e `cep`; o padrão do CEP é `^\\d{5}-?\\d{3}$`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 7644
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 8433,
+      "leituraCache": 35540,
+      "saida": 201,
+      "total": 44178
+    },
+    "requisicoes": 2,
+    "contexto1": 20504,
+    "escritaCache1": 5464,
+    "custoUsd": 0.150108,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.150108
+    },
+    "duracaoMs": 3056,
+    "terminou": true
+  }
+}

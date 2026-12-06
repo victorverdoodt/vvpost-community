@@ -1,0 +1,83 @@
+{
+  "tarefa": "objeto",
+  "formato": "ob",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 25370,
+  "arquivos": 1,
+  "duracaoMs": 11711,
+  "resposta": "A fila foi registrada em `contrato/contrato.ob:394`, logo abaixo da fila de pedidos criados do loja06 e no mesmo formato:\n\n```\nqueue loja06.pedidos.cancelados \"Pedido cancelado\" payload={\"$ref\":\"schema:loja06.Pedido\"} broker=rabbitmq produtor->endpoint:loja06.cancelarPedido @src/loja06/fila.js:9\n```\n\nNada mais foi alterado no arquivo. Não rodei nenhum validador do contrato.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 6155,
+      "Read": 164,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9669,
+      "leituraCache": 84049,
+      "saida": 870,
+      "total": 94596
+    },
+    "requisicoes": 4,
+    "contexto1": 20738,
+    "escritaCache1": 5698,
+    "custoUsd": 0.2063778,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2063778
+    },
+    "duracaoMs": 9318,
+    "terminou": true
+  }
+}

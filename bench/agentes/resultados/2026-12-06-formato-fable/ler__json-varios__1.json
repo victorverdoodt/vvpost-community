@@ -1,0 +1,81 @@
+{
+  "tarefa": "ler",
+  "formato": "json",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 9643,
+  "resposta": "No `POST /pedidos` (`criarPedido`) do loja06, o corpo (`loja06.NovoPedido`) exige `itens` (mínimo 1 item, cada um com `produtoId` obrigatório) e `cep`, e o padrão do CEP é `^\\d{5}-?\\d{3}$`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 9023,
+      "Read": 296
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 9201,
+      "leituraCache": 59474,
+      "saida": 557,
+      "total": 69238
+    },
+    "requisicoes": 3,
+    "contexto1": 20504,
+    "escritaCache1": 5464,
+    "custoUsd": 0.18143879999999998,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.18143879999999998
+    },
+    "duracaoMs": 6848,
+    "terminou": true
+  }
+}
