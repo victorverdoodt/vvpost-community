@@ -40,7 +40,7 @@ export function ler(pasta, formato, repo) {
 
 const DESCRICAO = {
   json: 'O contrato do backend deste repositório está em vvpost.backend.json (JSON): `objects` agrupa os objetos por tipo (`objects.<tipo>.<nome>`), e cada objeto tem `summary` (resumo), `attributes`, `links` (lista de `{ "rel", "to" }`, com `to` no formato `tipo:nome`), `source` (lista de `{ "file", "line" }`, onde o código o declara) e `origin`.',
-  ob: 'O contrato do backend deste repositório está em contrato.obk, na notação do Open Backend: uma linha por objeto, `<tipo> <nome> "resumo" k=v rel->tipo:nome @arquivo:linha`. Nome ou resumo com espaço vai entre aspas (`route "GET /x"`); valor de atributo é uma palavra sem espaço ou JSON (`k="a b"`); `rel->tipo:nome` é um link (nome com espaço entre aspas: `usa->"route:GET /x"`); `@arquivo:linha` é onde o código o declara.'
+  ob: 'O contrato do backend deste repositório está em contrato.obk, na notação do Open Backend: uma linha por objeto, `<tipo> <nome> "resumo" k=v rel->tipo:nome @arquivo:linha`. Nome ou resumo com espaço vai entre aspas (`route "GET /x"`); valor de atributo é uma palavra sem espaço ou JSON (`k="a b"`); `rel->tipo:nome` é um link (nome com espaço entre aspas: `usa->route:"GET /x"`); `@arquivo:linha` é onde o código o declara.'
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
