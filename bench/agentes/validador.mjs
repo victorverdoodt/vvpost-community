@@ -18,7 +18,7 @@ export function garantirRedocly() {
   const bin = join(CACHE, 'node_modules', '@redocly', 'cli', 'bin', 'cli.js')
   if (existsSync(bin)) return bin
   mkdirSync(CACHE, { recursive: true })
-  const r = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--prefix', CACHE, `@redocly/cli@${VERSAO}`], { encoding: 'utf8' })
+  const r = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--prefix', CACHE, `@redocly/cli@${VERSAO}`], { encoding: 'utf8', shell: process.platform === 'win32' })
   if (r.status !== 0 || !existsSync(bin)) throw new Error(`não instalou o @redocly/cli@${VERSAO}: ${r.stderr || r.stdout}`)
   return bin
 }

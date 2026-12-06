@@ -5,7 +5,7 @@
 // export_docs { format: "pdf", pages } devolve as páginas como imagem e texto.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { blocosC4 } from './c4.mjs'
@@ -15,13 +15,19 @@ const RAIZ = resolve(AQUI, '../..')
 export const TAREFAS_PDF = ['conferir-pdf']
 const IMAGEM = 'img/ordem-frete.png'
 
-// O Playwright vem do NODE_PATH da máquina, que o agente não herda: o caminho vai escrito no script.
+// O Playwright vem do NODE_PATH da máquina, que o agente não herda: o caminho vai escrito no script. Sem o pacote
+// playwright (no PC, o repositório só tem o playwright-core das dependências), vale o playwright-core, com o mesmo
+// chromium.launch().
 const playwright = () => {
-  try {
-    return createRequire(join(RAIZ, 'package.json')).resolve('playwright', { paths: [RAIZ, ...(process.env.NODE_PATH ?? '').split(':').filter(Boolean)] })
-  } catch {
-    return 'playwright'
+  const paths = [RAIZ, ...(process.env.NODE_PATH ?? '').split(delimiter).filter(Boolean)]
+  for (const pacote of ['playwright', 'playwright-core']) {
+    try {
+      return createRequire(join(RAIZ, 'package.json')).resolve(pacote, { paths })
+    } catch {
+      // tenta o próximo
+    }
   }
+  return 'playwright'
 }
 
 const docsDe = (variante) => (variante === 'vvpost' ? 'api/docs' : 'docs')
