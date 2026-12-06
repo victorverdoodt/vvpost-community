@@ -248,7 +248,7 @@ describe('RealWorld: os aceites ocultos e a descrição', () => {
 describe('RealWorld: as ferramentas do ambiente', () => {
   it('lê a versão do hurl e do Java pelo que os executáveis respondem, e o que não roda dá null', async () => {
     if (process.platform === 'win32') return
-    const { versaoHurl, versaoJava } = await import('../bench/agentes/realworld/ambiente.mjs')
+    const { versaoHurl, versaoJava } = await carregar('realworld/ambiente.mjs')
     const dir = mkdtempSync(join(tmpdir(), 'rw-amb-'))
     try {
       const script = (nome: string, texto: string) => {
