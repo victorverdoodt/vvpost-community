@@ -2,6 +2,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { parseProjectFile } from '@vvpost/core/open-backend/files'
 import { validateConnector, validateEnvironment, validateFlow } from '@vvpost/schemas'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
@@ -28,10 +29,12 @@ describe('modelos de projeto', () => {
       expect(await readFile(join(dir, '.gitignore'), 'utf8')).toBe('.vvpost/secrets.local.json\n')
       for (const f of t.files) {
         const text = await readFile(join(dir, f), 'utf8')
-        if (f.endsWith('.connector.vvpost.json')) expect(validateConnector(JSON.parse(text)).ok, f).toBe(true)
-        if (f.endsWith('.flow.vvpost.json')) expect(validateFlow(JSON.parse(text)).ok, f).toBe(true)
-        if (f.endsWith('.env.json')) {
-          const env = JSON.parse(text)
+        // O projeto novo nasce em .obk.
+        expect(f.endsWith('.vvpost.json') || f.endsWith('.env.json'), f).toBe(false)
+        if (f.endsWith('.connector.obk')) expect(validateConnector(parseProjectFile(f, text)).ok, f).toBe(true)
+        if (f.endsWith('.flow.obk')) expect(validateFlow(parseProjectFile(f, text)).ok, f).toBe(true)
+        if (f.endsWith('.env.obk')) {
+          const env = parseProjectFile(f, text) as { variables: Record<string, unknown> }
           expect(validateEnvironment(env).ok, f).toBe(true)
           // Segredo só como pendente: nenhum valor real sai de um modelo.
           for (const v of Object.values(env.variables) as { isSecret?: boolean; value: unknown }[]) {
@@ -46,10 +49,10 @@ describe('modelos de projeto', () => {
     const dir = await temp()
     const files = await createFromTemplate(dir, 'rest-api')
     expect(files.filter((f) => f.startsWith('flows/')).sort()).toEqual([
-      'flows/api/api.flow.vvpost.json',
-      'flows/api/create_item.flow.vvpost.json',
-      'flows/api/get_item.flow.vvpost.json',
-      'flows/api/list_items.flow.vvpost.json'
+      'flows/api/api.flow.obk',
+      'flows/api/create_item.flow.obk',
+      'flows/api/get_item.flow.obk',
+      'flows/api/list_items.flow.obk'
     ])
     expect(files.some((f) => f.startsWith('connectors/'))).toBe(false)
     const ws = await loadWorkspace(dir)
@@ -72,7 +75,7 @@ describe('modelos de projeto', () => {
   it('aceita uma pasta só com um repositório recém-criado, ou que ainda não existe', async () => {
     const dir = await temp()
     await mkdir(join(dir, '.git'))
-    await expect(createFromTemplate(dir, 'empty')).resolves.toContain('environments/dev.env.json')
+    await expect(createFromTemplate(dir, 'empty')).resolves.toContain('environments/dev.env.obk')
     await expect(createFromTemplate(join(await temp(), 'nova'), 'empty')).resolves.toContain('README.md')
   })
 
