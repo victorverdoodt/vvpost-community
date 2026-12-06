@@ -985,13 +985,16 @@ credential stops the whole generation.
 ```bash
 vvpost docs files --workspace vvpost           # writes what changed and removes what the source no longer generates
 vvpost docs files --workspace vvpost --check   # only checks: exits with 1 and lists the files that are out of date
+vvpost docs files --workspace vvpost --adopt   # brings a hand edit of a generated file (a merge) back into the source
 ```
 
 Drawing a new diagram needs the VVPost executable (the installed app, or the Electron from the source
 code; `VVPOST_ELECTRON` changes it). `--check` draws nothing: it compares the pages byte for byte and
 checks that each image with the expected name exists, so it runs anywhere. The list of what was
 generated stays in `vvpost-files.json` in the images folder, which is how a removed page leaves the
-repository too. In the lint, the source pages don't need to be in the project document
+repository too. `--adopt` is for the transition and for merges: a generated file edited by hand goes back
+to its source when the page has no directive or diagram (otherwise it is listed to edit by hand), and a
+translation edited together with its native page keeps the translation mark up to date. In the lint, the source pages don't need to be in the project document
 (`doc-page-outside`), and their images are looked up from where the `.md` comes out.
 
 ## Secrets

@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of f5764da1dc7d -->
+<!-- vvpost:translation-of 43daa96f46c9 -->
 [English](interface.md) · **Português**
 
 # Interface: navegação, atalhos, menus e conta
@@ -68,7 +68,7 @@ mostra se move.
 Tamanhos, painéis recolhidos e posições ficam lembrados por workspace (e por projeto, num
 workspace com projetos), fora do repositório. Um workspace aberto pela primeira vez começa com o
 último layout usado. **Restaurar o layout dos painéis**, na paleta, volta tudo ao padrão no
-workspace aberto.
+workspace aberto; o explorador aberto continua aberto.
 
 Um arranjo que vale guardar ganha nome: **Salvar o layout como…** grava tamanhos, lados, painéis
 recolhidos e abas do workspace aberto com o nome escolhido (até 60 caracteres), e **Usar o layout

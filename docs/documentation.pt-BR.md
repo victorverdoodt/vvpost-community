@@ -990,13 +990,16 @@ do cofre para a geração inteira.
 ```bash
 vvpost docs files --workspace vvpost           # grava o que mudou e tira o que a fonte não gera mais
 vvpost docs files --workspace vvpost --check   # só confere: sai com 1 e lista os arquivos fora de dia
+vvpost docs files --workspace vvpost --adopt   # traz para a fonte a edição feita à mão num arquivo gerado (um merge)
 ```
 
 Desenhar um diagrama novo precisa do executável do VVPost (o app instalado, ou o Electron do código-
 fonte; `VVPOST_ELECTRON` troca). O `--check` não desenha nada: compara as páginas byte a byte e confere
 que cada imagem com o nome esperado existe, então roda em qualquer lugar. A lista do que foi gerado
 fica no `vvpost-files.json` da pasta das imagens, e é por ela que uma página apagada também sai do
-repositório. No lint, as páginas-fonte não precisam entrar no documento do projeto
+repositório. O `--adopt` é para a transição e para os merges: o arquivo gerado editado à mão volta para a
+fonte quando a página não tem diretiva nem diagrama (senão, sai na lista para editar à mão), e a tradução
+editada junto com a página nativa fica com a marca de tradução em dia. No lint, as páginas-fonte não precisam entrar no documento do projeto
 (`doc-page-outside`), e as imagens delas são procuradas a partir de onde o `.md` sai.
 
 ## Segredos
