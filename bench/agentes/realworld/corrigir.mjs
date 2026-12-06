@@ -11,8 +11,10 @@ import { join } from 'node:path'
 import { parse as yaml } from 'yaml'
 import { ACEITES } from './api.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
+import { statusDaRodada } from '../obk.mjs'
 
-const statusGit = (repo) => spawnSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+// O status de antes da volta para JSON no braço em .obk (obk.mjs): a conversão não conta como mudança do agente.
+const statusGit = (repo) => statusDaRodada(repo)
 
 function arquivos(dir, filtro) {
   if (!existsSync(dir)) return []

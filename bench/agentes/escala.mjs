@@ -401,7 +401,16 @@ export function corrigirEscala(tarefa, variante, repo, { resposta = '', n }) {
   const servicos = TODOS.slice(0, n)
   if (tarefa === 'escala-enderecos') {
     const certos = servicos.filter(comEndereco)
-    const citados = servicos.filter((s) => new RegExp(`\\b${s}\\b`, 'i').test(resposta))
+    // A lista é o primeiro parágrafo da resposta que cita algum serviço: a frase de abertura ("Oito serviços recebem")
+    // fica de fora, e a explicação depois da lista pode citar os que não recebem ("Consultas e Vacinas não recebem").
+    // Sem acento, para "Internações" valer como internacoes.
+    const cita = (texto) => servicos.filter((s) => new RegExp(`\\b${s}\\b`, 'i').test(texto))
+    const paragrafos = resposta
+      .trim()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .split(/\n\s*\n/)
+    const citados = cita(paragrafos.find((p) => cita(p).length) ?? '')
     const ok = certos.every((s) => citados.includes(s)) && citados.every((s) => certos.includes(s))
     return { ok, nota: ok ? 1 : 0, criterios: { resposta: { ok, falhas: ok ? [] : [`esperado ${certos.join(', ')}; citou ${citados.join(', ') || 'nada'}`] } } }
   }
