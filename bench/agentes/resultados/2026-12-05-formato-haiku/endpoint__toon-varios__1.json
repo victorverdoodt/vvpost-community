@@ -1,0 +1,87 @@
+{
+  "tarefa": "endpoint",
+  "formato": "toon",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 68974,
+  "arquivos": 19,
+  "duracaoMs": 20373,
+  "resposta": "Não consegui validar o arquivo com um parser: o comando de verificação foi bloqueado pela permissão. Revisei a edição manualmente.\n\nAlterei apenas `contrato/loja06.toon`:\n\n- `connectors[0].endpoints` passou de `[5]` para `[6]`.\n- Novo endpoint `obterRastreio` adicionado no fim da lista de endpoints do `loja06`:\n  - `GET /pedidos/{id}/rastreio`, nome \"Rastreio do pedido\".\n  - `params.id`: `type: string` com `pattern: \"^ped-\\\\d+$\"` e obrigatório, igual ao `obterPedido`.\n  - `responses`:\n    - `200",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 1,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 7473,
+      "Read": 407,
+      "Edit": 242
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 12048,
+      "leituraCache": 113169,
+      "saida": 2547,
+      "total": 127774
+    },
+    "requisicoes": 5,
+    "contexto1": 21315,
+    "escritaCache1": 6275,
+    "custoUsd": 0.00481579,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00481579
+    },
+    "duracaoMs": 17748,
+    "terminou": true
+  }
+}

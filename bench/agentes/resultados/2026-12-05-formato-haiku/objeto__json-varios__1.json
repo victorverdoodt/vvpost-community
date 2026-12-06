@@ -1,0 +1,87 @@
+{
+  "tarefa": "objeto",
+  "formato": "json",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 17778,
+  "resposta": "Registrei a fila `loja06.pedidos.cancelados` em `contrato/loja06.json`, logo após a fila `loja06.pedidos.criados`, com o mesmo formato:\n\n- kind `queue`, resumo \"Pedido cancelado\"\n- `attrs`: payload `{\"$ref\": \"schema:loja06.Pedido\"}` e broker `rabbitmq`\n- link `produtor` apontando para `endpoint:loja06.cancelarPedido`\n- source `src/loja06/fila.js`, linha 9\n\nNão alterei mais nada, incluindo o `index.json`.\n\nVerifiquei a edição lendo o trecho do arquivo, mas não rodei um parser de JSON: o Bash pedi",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 3,
+      "Edit": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 15532,
+      "Edit": 121,
+      "Read": 1093
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 14343,
+      "leituraCache": 116209,
+      "saida": 2129,
+      "total": 132691
+    },
+    "requisicoes": 5,
+    "contexto1": 21254,
+    "escritaCache1": 6214,
+    "custoUsd": 0.0050961900000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0050961900000000004
+    },
+    "duracaoMs": 15542,
+    "terminou": true
+  }
+}

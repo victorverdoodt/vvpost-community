@@ -1,0 +1,222 @@
+{
+  "rodada": "versao-2.vvpost.4",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-06T00:00:28.758Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 47,
+  "passos": 44,
+  "passosMcp": 9,
+  "errosDeFerramenta": 9,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "PowerShell",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 2,
+    "Bash": 13,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Read": 5,
+    "Write": 1,
+    "Edit": 11,
+    "mcp__vvpost__sync_code": 2,
+    "mcp__vvpost__execute_dry_run": 3,
+    "mcp__vvpost__lint_project": 1,
+    "PowerShell": 1,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 84,
+    "ToolSearch": 473,
+    "Bash": 41575,
+    "mcp__vvpost__edit_project": 4244,
+    "Read": 5326,
+    "Write": 181,
+    "Edit": 1781,
+    "mcp__vvpost__sync_code": 1170,
+    "mcp__vvpost__execute_dry_run": 2491,
+    "mcp__vvpost__lint_project": 6548,
+    "PowerShell": 28,
+    "Grep": 592
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__write_docs_page",
+    "mcp__vvpost__sync_openapi"
+  ],
+  "tokens": {
+    "entrada": 39,
+    "escritaCache": 66506,
+    "leituraCache": 1299316,
+    "saida": 21976,
+    "total": 1387837
+  },
+  "requisicoes": 20,
+  "contexto1": 25642,
+  "escritaCache1": 6649,
+  "custoUsd": 2.2033112,
+  "custoPorModelo": {
+    "claude-fable-5-2": 2.2033112
+  },
+  "duracaoMs": 235755,
+  "terminou": true,
+  "homolog": {
+    "porta": 21840,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21841,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21839,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta no código, nos testes, no catálogo do VVPost e na documentação; `npm test` passa (14 de 14). O que não consegui rodar foram os cinco cenários de contrato novos contra a API no ar, então `src/server.js` (que repassa os headers e o `application/problem+json` para o HTTP) ficou sem execução — os testes unitários chamam `handle()` direto.\n\nO VVPost recusou enviar `LOJA_API_KEY` para a API local que ele sobe numa porta nova, fora do destino aprovado para o segredo. Para rodar os cenários, aprove o destino com `vvpost secrets approve homolog loja-api`. Nada foi commitado.\n\n## O que mudou\n\n- **NorteLog**\n  - O cliente agora é `src/frete/nortelog.js`, exportando `criarNorteLog`, com `NORTELOG_URL`, `NORTELOG_API_KEY` e base `https://api.nortelog.example/v2`.\n  - O campo `transportadora` vale `nortelog`.\n  - No VVPost, o conector, a variável secreta nos dois ambientes, os fluxos, os schemas e as páginas foram renomeados.\n  - A nota \"a NorteLog é a antiga TransNorte\" está em `arquitetura.md`, `frete.md` e no README.\n- **Problem Details**\n  - Todo erro sai com `application/problem+json` e o corpo `{ type, title, status, detail, codigo }`, inclusive rota inexistente e JSON inválido.\n  - Os títulos por código ficam em `src/erros.js`.\n  - O schema `Erro` e os seis exemplos de erro do catálogo foram trocados para o formato novo.\n- **`GET /produtos` obsoleto**\n  - A resposta traz `Deprecation`, `Sunset` e `Link` com os valores pedidos.\n  - No catálogo, o endpoint está marcado como obsoleto, com desligamento em 30/06/2027 e o serviço de catálogo como sucessor.\n- **Documentação**\n  - O guia de integração ganhou as seções \"Erros\", \"Endpoints obsoletos\" e \"Migração para a 2.0.0\"; esta última registra a quebra de contrato para os canais de venda, com a tabela de/para.\n  - A data de desligamento e o endereço de migração não estão escritos à mão no guia: vêm da diretiva `{{> deprecations}}`. Não gerei o documento final para conferir como ela aparece.\n- **Versão**: 2.0.0 no `package.json`, no conector `loja-api` e no documento do projeto.\n\n## Pontos para você saber\n\n- **Valor antigo do campo**: o `sync_code` acusava como pendência qualquer citação a `transnorte` nas páginas. Por isso a nota de migração diz que `transportadora` \"trazia o nome antigo em minúsculas\", sem escrever o valor literal. Se preferir o valor explícito para os canais de venda, é uma edição de uma linha, mas a pendência volta.\n- **Cenários de contrato**: criei cinco — headers de obsolescência, 400 de CEP inválido, 422 de produto inexistente e 404 em obter e em cancelar pedido. As respostas 503 e 409 ficaram sem cenário, porque dependem de estado que uma chamada só não cria; o 409 tem teste unitário novo.\n- **Host novo da NorteLog**: o destino `api.nortelog.example` pede a sua revisão no VVPost, como é esperado numa renomeação.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "ob",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25370,
+  "arquivos": 1,
+  "duracaoMs": 12170,
+  "resposta": "No schema `loja06.NovoPedido` (linha 358 de `contrato/contrato.ob`) agora tem `cepEntrega` no lugar de `cep`. Descrição, padrão e obrigatoriedade foram mantidos, e nada mais foi alterado.\n\nNão há mais nada no arquivo que dependa desse nome de campo. Os `body loja06.NovoPedido` (linha 275) e os outros schemas `NovoPedido` (loja01–05) não foram tocados. Não verifiquei o restante do repositório à procura de código que leia esse campo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1890,
+      "Read": 804,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 9073,
+      "leituraCache": 105805,
+      "saida": 1422,
+      "total": 116310
+    },
+    "requisicoes": 5,
+    "contexto1": 21351,
+    "escritaCache1": 6311,
+    "custoUsd": 0.00358465,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00358465
+    },
+    "duracaoMs": 9819,
+    "terminou": true
+  }
+}

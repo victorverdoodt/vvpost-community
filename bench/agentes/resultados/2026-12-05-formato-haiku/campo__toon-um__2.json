@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "toon",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 67572,
+  "arquivos": 1,
+  "duracaoMs": 9905,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/contrato.toon`, logo após `canal06` (linhas 2188–2192 agora):\n\n```yaml\n      cupom:\n        type: string\n        maxLength: 20\n        description: \"Cupom de desconto aplicado\"\n```\n\nEle não entrou na lista `required`, então continua opcional. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 253,
+      "Read": 2618,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8343,
+      "leituraCache": 80522,
+      "saida": 1004,
+      "total": 89877
+    },
+    "requisicoes": 4,
+    "contexto1": 21198,
+    "escritaCache1": 6158,
+    "custoUsd": 0.00297662,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00297662
+    },
+    "duracaoMs": 7380,
+    "terminou": true
+  }
+}

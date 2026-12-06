@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "toon",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 68974,
+  "arquivos": 19,
+  "duracaoMs": 9492,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/loja06.toon`, como string com `maxLength: 20` e a descrição \"Cupom de desconto aplicado\". Ele não está em `required`, então continua opcional. Como você pediu, não mexi em mais nada.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 463,
+      "Read": 6564,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10019,
+      "leituraCache": 82292,
+      "saida": 883,
+      "total": 93202
+    },
+    "requisicoes": 4,
+    "contexto1": 21236,
+    "escritaCache1": 6196,
+    "custoUsd": 0.0032690200000000005,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0032690200000000005
+    },
+    "duracaoMs": 7030,
+    "terminou": true
+  }
+}

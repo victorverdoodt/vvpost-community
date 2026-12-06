@@ -1,0 +1,92 @@
+{
+  "tarefa": "objeto",
+  "formato": "yaml",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 77678,
+  "arquivos": 1,
+  "duracaoMs": 20492,
+  "resposta": "Registrei a fila `loja06.pedidos.cancelados` em `contrato/contrato.yaml`, logo após `loja06.pedidos.criados` e antes de `loja06.expirar-pedidos`, seguindo o mesmo formato da fila de pedidos criados:\n\n```yaml\n  - kind: queue\n    name: loja06.pedidos.cancelados\n    summary: Pedido cancelado\n    attrs:\n      payload:\n        $ref: schema:loja06.Pedido\n      broker: rabbitmq\n    links:\n      - rel: produtor\n        to: endpoint:loja06.cancelarPedido\n    source:\n      - file: src/loja06/fila.js\n     ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 10,
+    "passos": 9,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 5,
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1139,
+      "Bash": 3463,
+      "Read": 1477,
+      "Edit": 123
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 11674,
+      "leituraCache": 159655,
+      "saida": 2761,
+      "total": 174104
+    },
+    "requisicoes": 7,
+    "contexto1": 21219,
+    "escritaCache1": 6179,
+    "custoUsd": 0.005313249999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005313249999999999
+    },
+    "duracaoMs": 18171,
+    "terminou": true
+  }
+}

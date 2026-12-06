@@ -1,0 +1,3 @@
+{"at":"2026-12-05T23:54:16.723Z","tool":"get_source","ms":363,"inChars":34,"outChars":125,"error":"NOT_FOUND"}
+{"at":"2026-12-05T23:54:18.646Z","tool":"get_source","ms":42,"inChars":61,"outChars":2070}
+{"at":"2026-12-05T23:54:57.583Z","tool":"sync_code","ms":3510,"inChars":1456,"outChars":388}

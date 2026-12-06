@@ -1,0 +1,83 @@
+{
+  "tarefa": "ler",
+  "formato": "toon",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 67572,
+  "arquivos": 1,
+  "duracaoMs": 7613,
+  "resposta": "Os campos obrigatórios do corpo de `criarPedido` (schema `loja06.NovoPedido`) são `itens` e `cep`, e o padrão do CEP é `^\\d{5}-?\\d{3}$`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Glob": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 68,
+      "Glob": 22,
+      "Read": 79220
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 37761,
+      "leituraCache": 57781,
+      "saida": 521,
+      "total": 96069
+    },
+    "requisicoes": 3,
+    "contexto1": 21190,
+    "escritaCache1": 6150,
+    "custoUsd": 0.00839111,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00839111
+    },
+    "duracaoMs": 4927,
+    "terminou": true
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 10291,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido` em `contrato/loja06.ob` (linha 28). O campo continua obrigatório, com a descrição \"CEP de entrega, com ou sem hífen\" e o padrão `^\\d{5}-?\\d{3}$` inalterados. Não mexi em mais nada: o `schema loja06.Pedido` (que também tem um `cep`), a tabela `loja06.pedidos` e os outros arquivos ficaram como estavam.\n\nComo você pediu só a mudança no contrato, o código em `src/loja06/` que lê ou envia `cep` no `NovoPedido` não foi alterado e agora vai",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 7926,
+      "Read": 81,
+      "Edit": 119
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 11257,
+      "leituraCache": 87791,
+      "saida": 1125,
+      "total": 100181
+    },
+    "requisicoes": 4,
+    "contexto1": 21391,
+    "escritaCache1": 6351,
+    "custoUsd": 0.0036926100000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0036926100000000002
+    },
+    "duracaoMs": 7874,
+    "terminou": true
+  }
+}

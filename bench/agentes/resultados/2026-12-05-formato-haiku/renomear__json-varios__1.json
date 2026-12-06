@@ -1,0 +1,97 @@
+{
+  "tarefa": "renomear",
+  "formato": "json",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 20391,
+  "resposta": "No schema `loja06.NovoPedido`, o campo `cep` virou `cepEntrega`. Nada mais foi alterado.\n\nEm `contrato/loja06.json`, duas linhas mudaram:\n- `required` (linha 233): `\"cep\"` → `\"cepEntrega\"`, então o campo continua obrigatório.\n- `properties` (linha 256): a chave `\"cep\"` → `\"cepEntrega\"`, com o mesmo `type`, `pattern` e `description` (\"CEP de entrega, com ou sem hífen\").\n\nNão rodei um parser de JSON: o Bash pediu aprovação e o PowerShell recusou o comando. A releitura do trecho mostra a estrutura ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Glob": 1,
+      "Grep": 2,
+      "Read": 2,
+      "Edit": 2,
+      "PowerShell": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 463,
+      "Grep": 3214,
+      "Read": 5193,
+      "Edit": 242,
+      "PowerShell": 211,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 12441,
+      "leituraCache": 185445,
+      "saida": 2649,
+      "total": 200551
+    },
+    "requisicoes": 8,
+    "contexto1": 21193,
+    "escritaCache1": 6153,
+    "custoUsd": 0.00566875,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00566875
+    },
+    "duracaoMs": 18029,
+    "terminou": true
+  }
+}

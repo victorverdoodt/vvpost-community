@@ -1,0 +1,191 @@
+{
+  "rodada": "coluna-migration.vvpost.2",
+  "tarefa": "coluna-migration",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-05T23:54:06.430Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 16,
+  "passosMcp": 3,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_source",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_source": 2,
+    "Write": 1,
+    "Read": 2,
+    "Edit": 4,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 131,
+    "Bash": 16378,
+    "mcp__vvpost__get_source": 2195,
+    "Write": 214,
+    "Read": 417,
+    "Edit": 474,
+    "mcp__vvpost__sync_code": 388
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 23825,
+    "leituraCache": 264807,
+    "saida": 5714,
+    "total": 294363
+  },
+  "requisicoes": 8,
+  "contexto1": 24936,
+  "escritaCache1": 5943,
+  "custoUsd": 0.6628574,
+  "custoPorModelo": {
+    "claude-fable-5-2": 0.6628574
+  },
+  "duracaoMs": 55675,
+  "terminou": true,
+  "homolog": {
+    "porta": 21369,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21370,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21368,
+    "recebidos": []
+  },
+  "resposta": "O pedido agora aceita e devolve `observacao`, com a migration criada e a documentação do VVPost atualizada. Os 18 testes passam e o `sync_code` terminou sem pendências; nada foi commitado.\n\n- **API** (`src/pedidos.js`): o `POST /pedidos` recebe `observacao` e recusa acima de 500 caracteres com `400 OBSERVACAO_LONGA`. O pedido a devolve na criação, no `GET /pedidos/{id}` e na lista.\n- **Migration** (`src/db/migrations/0003_adicionar_observacao_pedidos.sql`): coluna `observacao text` opcional em `pedidos`, com `CHECK` de até 500 caracteres.\n- **Testes** (`test/pedidos.test.js`): três casos novos — observação guardada e devolvida, pedido sem observação, e o limite (500 aceita, 501 recusa).\n- **VVPost**: campo `observacao` nos schemas `NovoPedido` e `Pedido`, coluna e migration na página de dados, campo e erro novo no guia de integração.\n\nDuas escolhas minhas que o pedido não definia:\n- Pedido sem observação devolve `observacao: null`, em vez de omitir o campo.\n- Um valor de `observacao` que não seja texto (número, objeto) é ignorado e vira `null`, sem erro.\n\nNão acrescentei exemplo nem cenário de `OBSERVACAO_LONGA` ao endpoint `criarPedido` no catálogo; o exemplo de `201` segue sem o campo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

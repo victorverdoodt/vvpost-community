@@ -1,0 +1,96 @@
+{
+  "tarefa": "objeto",
+  "formato": "json",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 25644,
+  "resposta": "Registrei a fila `loja06.pedidos.cancelados` em `contrato/contrato.json`, logo depois de `loja06.pedidos.criados` (linhas 5113–5135). Nada mais foi alterado.\n\nO objeto segue o mesmo formato da fila de pedidos criados:\n- `kind`: `queue`\n- `name`: `loja06.pedidos.cancelados`\n- `summary`: `Pedido cancelado`\n- `attrs`: `payload` com `$ref: schema:loja06.Pedido` e `broker: rabbitmq`\n- `links`: `produtor` apontando para `endpoint:loja06.cancelarPedido`\n- `source`: `src/loja06/fila.js`, linha 9\n\nDuas r",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 14,
+    "passos": 13,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 4,
+      "Grep": 2,
+      "Glob": 3,
+      "Bash": 2,
+      "Edit": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 90759,
+      "Grep": 601,
+      "Glob": 42,
+      "Bash": 415,
+      "Edit": 123,
+      "PowerShell": 61
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 18,
+      "escritaCache": 41837,
+      "leituraCache": 413438,
+      "saida": 3436,
+      "total": 458729
+    },
+    "requisicoes": 9,
+    "contexto1": 21213,
+    "escritaCache1": 6173,
+    "custoUsd": 0.014221580000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.014221580000000003
+    },
+    "duracaoMs": 23411,
+    "terminou": true
+  }
+}

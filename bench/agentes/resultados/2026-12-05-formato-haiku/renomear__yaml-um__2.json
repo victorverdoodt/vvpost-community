@@ -1,0 +1,86 @@
+{
+  "tarefa": "renomear",
+  "formato": "yaml",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 77678,
+  "arquivos": 1,
+  "duracaoMs": 13659,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido` de `contrato/contrato.yaml`. O campo continua obrigatório, com a mesma descrição e o mesmo padrão. Nos dois lugares do schema (a lista `required` e a propriedade) o nome foi trocado no mesmo bloco.\n\nNão mexi em mais nada. O schema `loja06.Pedido`, que também tem um `cep`, ficou como estava.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Edit",
+      "Edit"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 3
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 71,
+      "Read": 2082,
+      "Edit": 819
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 9117,
+      "leituraCache": 103623,
+      "saida": 1970,
+      "total": 114720
+    },
+    "requisicoes": 5,
+    "contexto1": 21156,
+    "escritaCache1": 6116,
+    "custoUsd": 0.0038456299999999996,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0038456299999999996
+    },
+    "duracaoMs": 11153,
+    "terminou": true
+  }
+}

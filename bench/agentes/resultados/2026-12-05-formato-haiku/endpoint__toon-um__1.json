@@ -1,0 +1,81 @@
+{
+  "tarefa": "endpoint",
+  "formato": "toon",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 67572,
+  "arquivos": 1,
+  "duracaoMs": 14572,
+  "resposta": "Adicionei o endpoint `obterRastreio` ao conector `loja06` em `contrato/contrato.toon`, logo após `cancelarPedido`. Também atualizei a contagem de `endpoints[5]` para `endpoints[6]`, que o formato exige. Nada mais foi alterado.\n\nO endpoint é `GET /pedidos/{id}/rastreio`, com nome \"Rastreio do pedido\":\n- **200**: objeto com `codigo` (texto) e `eventos` (lista de textos), ambos obrigatórios.\n- **404**: `{\"$ref\": \"schema:loja06.Erro\"}`.\n- **Parâmetro `id`**: idêntico ao do `obterPedido` (string, pad",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 79220,
+      "Edit": 378
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 39427,
+      "leituraCache": 88840,
+      "saida": 2197,
+      "total": 130470
+    },
+    "requisicoes": 3,
+    "contexto1": 21275,
+    "escritaCache1": 6235,
+    "custoUsd": 0.0098729,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0098729
+    },
+    "duracaoMs": 11998,
+    "terminou": true
+  }
+}

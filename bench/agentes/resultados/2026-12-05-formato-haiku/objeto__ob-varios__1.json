@@ -1,0 +1,83 @@
+{
+  "tarefa": "objeto",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 19886,
+  "resposta": "Adicionei a fila `loja06.pedidos.cancelados` em `contrato/loja06.ob`, logo abaixo da fila `loja06.pedidos.criados` (linha 34), no mesmo formato dela:\n\n```\nqueue loja06.pedidos.cancelados \"Pedido cancelado\" payload={\"$ref\":\"schema:loja06.Pedido\"} broker=rabbitmq produtor->endpoint:loja06.cancelarPedido @src/loja06/fila.js:9\n```\n\nNão alterei mais nada no contrato.\n\nDuas coisas que você deve saber:\n\n- **`src/loja06/fila.js` não existe neste repositório** (não há pasta `src/`). A referência `@src/lo",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 7556,
+      "Read": 419,
+      "Edit": 119
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 12835,
+      "leituraCache": 141275,
+      "saida": 2217,
+      "total": 156339
+    },
+    "requisicoes": 6,
+    "contexto1": 21452,
+    "escritaCache1": 6412,
+    "custoUsd": 0.005089450000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005089450000000001
+    },
+    "duracaoMs": 17766,
+    "terminou": true
+  }
+}

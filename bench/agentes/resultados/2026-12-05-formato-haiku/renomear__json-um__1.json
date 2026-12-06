@@ -1,0 +1,99 @@
+{
+  "tarefa": "renomear",
+  "formato": "json",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 28212,
+  "resposta": "No schema `loja06.NovoPedido`, o campo `cep` agora se chama `cepEntrega`. Ele continua obrigatório (a lista `required` foi atualizada junto), e a descrição e o padrão `^\\d{5}-?\\d{3}$` são os mesmos.\n\nAlterei só `contrato/contrato.json`, nas linhas 4230 a 4263. Não mexi em mais nada. Não consegui rodar um parser de JSON, porque o shell bloqueou os comandos de validação. Conferi a região editada na leitura do arquivo, e a estrutura está íntegra, mas vale rodar uma validação antes de commitar.\n\nUma",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 7,
+    "ferramentasComErro": [
+      "Edit",
+      "Edit",
+      "Edit",
+      "Edit",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 6,
+      "Bash": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 83,
+      "Read": 3477,
+      "Edit": 2114,
+      "Bash": 298,
+      "PowerShell": 89
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 12829,
+      "leituraCache": 286238,
+      "saida": 4464,
+      "total": 303555
+    },
+    "requisicoes": 12,
+    "contexto1": 21154,
+    "escritaCache1": 6114,
+    "custoUsd": 0.00766258,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00766258
+    },
+    "duracaoMs": 25973,
+    "terminou": true
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "ob",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25370,
+  "arquivos": 1,
+  "duracaoMs": 10462,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/contrato.ob:359`, como o último campo do objeto:\n\n```\ncupom?: string(..20) \"Cupom de desconto aplicado\"\n```\n\nEle é opcional, texto de até 20 caracteres, com a descrição pedida. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 20,
+      "Read": 26850,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 20558,
+      "leituraCache": 92878,
+      "saida": 799,
+      "total": 114243
+    },
+    "requisicoes": 4,
+    "contexto1": 21342,
+    "escritaCache1": 6302,
+    "custoUsd": 0.005440680000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005440680000000001
+    },
+    "duracaoMs": 7920,
+    "terminou": true
+  }
+}

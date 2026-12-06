@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "yaml",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 79037,
+  "arquivos": 19,
+  "duracaoMs": 8501,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/loja06.yaml`, logo após `canal06` e antes de `loja06.Erro`:\n\n```yaml\n      cupom:\n        type: string\n        maxLength: 20\n        description: Cupom de desconto aplicado\n```\n\nO campo não entrou na lista `required`, então continua opcional. Não alterei mais nada.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1948,
+      "Read": 1444,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8382,
+      "leituraCache": 81605,
+      "saida": 730,
+      "total": 90725
+    },
+    "requisicoes": 4,
+    "contexto1": 21184,
+    "escritaCache1": 6144,
+    "custoUsd": 0.00285825,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00285825
+    },
+    "duracaoMs": 6074,
+    "terminou": true
+  }
+}

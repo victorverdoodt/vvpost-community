@@ -1,0 +1,83 @@
+{
+  "tarefa": "campo",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 11563,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/loja06.ob`, linha 29:\n\n```\ncupom?: string(..20) \"Cupom de desconto aplicado\"\n```\n\nFicou como último campo do schema, depois de `canal06`. Não alterei mais nada no arquivo nem nos outros.\n\nNão há outros arquivos `.ob` usando `string(..N)`, então esse tamanho não tem um padrão existente para comparar. Também não validei a sintaxe com nenhum parser do Open Backend, porque não encontrei um no repositório.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Grep": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 425,
+      "Grep": 1614,
+      "Edit": 119
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 8542,
+      "leituraCache": 104128,
+      "saida": 1204,
+      "total": 113884
+    },
+    "requisicoes": 5,
+    "contexto1": 21378,
+    "escritaCache1": 6338,
+    "custoUsd": 0.00335268,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00335268
+    },
+    "duracaoMs": 9264,
+    "terminou": true
+  }
+}

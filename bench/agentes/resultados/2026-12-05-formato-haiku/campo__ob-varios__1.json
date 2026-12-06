@@ -1,0 +1,85 @@
+{
+  "tarefa": "campo",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 10096,
+  "resposta": "Adicionei o campo opcional `cupom` ao schema `loja06.Pedido` em `contrato/loja06.ob:29`, no fim da lista de campos, depois de `canal06`:\n\n```\ncupom?: string(..20) \"Cupom de desconto aplicado\"\n```\n\nNão alterei mais nada no arquivo. Não rodei nenhum validador do Open Backend, porque não encontrei um no repositório.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2451,
+      "Glob": 425,
+      "Read": 686,
+      "Edit": 119
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9159,
+      "leituraCache": 83567,
+      "saida": 965,
+      "total": 93699
+    },
+    "requisicoes": 4,
+    "contexto1": 21376,
+    "escritaCache1": 6336,
+    "custoUsd": 0.00315077,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00315077
+    },
+    "duracaoMs": 7711,
+    "terminou": true
+  }
+}

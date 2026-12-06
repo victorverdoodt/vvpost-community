@@ -1,0 +1,198 @@
+{
+  "rodada": "trocar-dependencia.vvpost.4",
+  "tarefa": "trocar-dependencia",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-05T23:58:29.460Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-fable-5-2",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 19,
+  "passosMcp": 5,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 6,
+    "Skill": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__get_source": 1,
+    "Write": 1,
+    "Read": 2,
+    "Edit": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2944,
+    "Bash": 14340,
+    "Skill": 43,
+    "ToolSearch": 200,
+    "mcp__vvpost__edit_project": 2550,
+    "mcp__vvpost__get_source": 1168,
+    "Write": 189,
+    "Read": 554,
+    "Edit": 123,
+    "mcp__vvpost__sync_code": 127
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 27830,
+    "leituraCache": 370809,
+    "saida": 7128,
+    "total": 405788
+  },
+  "requisicoes": 10,
+  "contexto1": 25079,
+  "escritaCache1": 6086,
+  "custoUsd": 0.8047297999999998,
+  "custoPorModelo": {
+    "claude-fable-5-2": 0.8047297999999998
+  },
+  "duracaoMs": 80754,
+  "terminou": true,
+  "homolog": {
+    "porta": 21730,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21731,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21729,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora saem por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do código, do catálogo e da documentação. Os 15 testes passam e o `sync_code` fechou sem pendências; não fiz commit nem chamei a API real do ZapNotifica.\n\n- **Cliente**: `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o header `X-Zap-Token`, e devolve o `{ envioId }` da resposta. O `src/notificacao/avisaja.js` foi removido.\n- **Configuração**: `src/config.js` lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`, e as chaves do objeto passaram a ser `zapNotificaUrl` e `zapNotificaToken`.\n- **Teste**: o teste do cliente em `test/backend.test.js` agora confere URL, header, corpo e retorno do ZapNotifica.\n- **VVPost**: o conector `avisaja` deu lugar ao `zapnotifica`, com o endpoint `criarEnvio`, o exemplo `201` e um cenário de teste. As páginas de arquitetura, configuração, eventos e o documento do projeto foram atualizadas.\n\nFalta uma coisa da sua parte: declarei `ZAPNOTIFICA_TOKEN` como variável secreta nos ambientes `homolog` e `producao`, mas sem valor. O token precisa ser colocado no cofre do VVPost, e a variável `ZAPNOTIFICA_TOKEN` precisa existir no ambiente onde a Loja roda.\n\nNada em `src/` instancia o cliente de notificação (já era assim com o AvisaJá: o consumidor recebe o `notificador` por injeção), então quem monta a fila precisa passar `criarZapNotifica(...)`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

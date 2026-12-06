@@ -1,0 +1,99 @@
+{
+  "tarefa": "renomear",
+  "formato": "json",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 27759,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido`, em `contrato/loja06.json`. Foram duas edições, ambas dentro desse schema:\n\n- Em `required` (linha 233), `\"cep\"` virou `\"cepEntrega\"`, então o campo continua obrigatório.\n- Na propriedade (linha 256), a chave virou `cepEntrega`, mantendo o tipo `string`, o `pattern` `^\\d{5}-?\\d{3}$` e a descrição \"CEP de entrega, com ou sem hífen\".\n\nNão toquei em mais nada. O `cep` de `loja06.Pedido` (linhas 269, 300 e 371) continua igual. Também não",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 6,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 4,
+      "Read": 2,
+      "Edit": 2,
+      "PowerShell": 4
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 2227,
+      "Read": 3041,
+      "Edit": 242,
+      "PowerShell": 133
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 20,
+      "escritaCache": 11876,
+      "leituraCache": 235071,
+      "saida": 3192,
+      "total": 250159
+    },
+    "requisicoes": 10,
+    "contexto1": 21193,
+    "escritaCache1": 6153,
+    "custoUsd": 0.006323909999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006323909999999999
+    },
+    "duracaoMs": 25633,
+    "terminou": true
+  }
+}

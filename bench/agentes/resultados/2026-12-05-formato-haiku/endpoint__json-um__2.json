@@ -1,0 +1,97 @@
+{
+  "tarefa": "endpoint",
+  "formato": "json",
+  "layout": "um",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 120657,
+  "arquivos": 1,
+  "duracaoMs": 24700,
+  "resposta": "Adicionei o endpoint `obterRastreio` ao conector loja06 em `contrato/contrato.json`, logo após `cancelarPedido`:\n\n- `GET /pedidos/{id}/rastreio`, nome \"Rastreio do pedido\".\n- `params.id` com o mesmo `type`, `pattern` (`^ped-\\d+$`) e `required` do `obterPedido`.\n- 200: objeto com `codigo` (string) e `eventos` (array de strings), ambos obrigatórios.\n- 404: `{\"$ref\": \"schema:loja06.Erro\"}`.\n\nNão alterei mais nada. Não consegui rodar um parser de JSON, porque os comandos de shell foram bloqueados po",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 12,
+    "passos": 11,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 3,
+      "Grep": 3,
+      "Edit": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 359,
+      "Read": 86755,
+      "Grep": 557,
+      "Edit": 123,
+      "PowerShell": 96
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 18,
+      "escritaCache": 40136,
+      "leituraCache": 376745,
+      "saida": 3629,
+      "total": 420528
+    },
+    "requisicoes": 9,
+    "contexto1": 21224,
+    "escritaCache1": 6184,
+    "custoUsd": 0.013610950000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.013610950000000002
+    },
+    "duracaoMs": 22595,
+    "terminou": true
+  }
+}

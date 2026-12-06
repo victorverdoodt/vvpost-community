@@ -1,0 +1,35 @@
+{
+  "custoTotalUsd": 0.017950030000000002,
+  "linhas": [
+    {
+      "variante": "json-um",
+      "rodadas": 2,
+      "corretas": 2,
+      "corretasEscrita": "1/1",
+      "invalidos": 0,
+      "caracteres": 120657,
+      "requisicoes": 5,
+      "tokens": 113819,
+      "saida": 1094,
+      "custoUsd": 0.005,
+      "custoLer": 0.0071,
+      "custoEscrever": 0.003,
+      "errosFerramenta": 1
+    },
+    {
+      "variante": "ob-um",
+      "rodadas": 2,
+      "corretas": 2,
+      "corretasEscrita": "1/1",
+      "invalidos": 0,
+      "caracteres": 25370,
+      "requisicoes": 3.5,
+      "tokens": 90982,
+      "saida": 593,
+      "custoUsd": 0.0039,
+      "custoLer": 0.0024,
+      "custoEscrever": 0.0054,
+      "errosFerramenta": 0
+    }
+  ]
+}

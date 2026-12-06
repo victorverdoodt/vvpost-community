@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "ob",
+  "layout": "um",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25370,
+  "arquivos": 1,
+  "duracaoMs": 9908,
+  "resposta": "No schema `loja06.NovoPedido` (linha 358 de `contrato/contrato.ob`) agora tem `cepEntrega` no lugar de `cep`. O tipo `string`, a descrição \"CEP de entrega, com ou sem hífen\" e o padrão `^\\d{5}-?\\d{3}$` continuam iguais, e o campo segue obrigatório.\n\nNão mexi em mais nada. Em especial, `loja06.Pedido` (linha 359) ainda tem o campo `cep`, porque você pediu só o `NovoPedido`. Os outros schemas `NovoPedido` (loja01 a loja05) também não foram alterados.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 20,
+      "Read": 26850,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 20631,
+      "leituraCache": 92942,
+      "saida": 960,
+      "total": 114541
+    },
+    "requisicoes": 4,
+    "contexto1": 21351,
+    "escritaCache1": 6311,
+    "custoUsd": 0.00553642,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00553642
+    },
+    "duracaoMs": 7352,
+    "terminou": true
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "tarefa": "ler",
+  "formato": "yaml",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 79037,
+  "arquivos": 19,
+  "duracaoMs": 7722,
+  "resposta": "No endpoint `criarPedido` (POST /pedidos), o corpo (`loja06.NovoPedido`) exige `itens` e `cep`, e o padrão do CEP é `^\\d{5}-?\\d{3}$` (`contrato/loja06.yaml`, linhas 143–165).",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Grep": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 463,
+      "Grep": 33,
+      "Read": 7644
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 9690,
+      "leituraCache": 57949,
+      "saida": 518,
+      "total": 68163
+    },
+    "requisicoes": 3,
+    "contexto1": 21178,
+    "escritaCache1": 6138,
+    "custoUsd": 0.0027770900000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0027770900000000003
+    },
+    "duracaoMs": 4685,
+    "terminou": true
+  }
+}

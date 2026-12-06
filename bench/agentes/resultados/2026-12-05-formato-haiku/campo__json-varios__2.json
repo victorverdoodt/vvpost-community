@@ -1,0 +1,91 @@
+{
+  "tarefa": "campo",
+  "formato": "json",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 13723,
+  "resposta": "Adicionei o campo `cupom` ao schema `loja06.Pedido` em `contrato/loja06.json`, logo após `canal06`:\n\n```json\n\"cupom\": {\n  \"type\": \"string\",\n  \"maxLength\": 20,\n  \"description\": \"Cupom de desconto aplicado\"\n}\n```\n\nEle não entrou em `required`, então continua opcional. Não alterei mais nada.\n\nNão consegui validar o JSON com um parser, porque o PowerShell pediu aprovação e recusei esse comando. A edição foi pontual, com vírgulas e chaves conferidas na leitura do trecho. Se quiser garantir, rode um `",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "PowerShell"
+    ],
+    "negadas": [
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Glob": 1,
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 463,
+      "Grep": 279,
+      "Read": 2046,
+      "Edit": 121,
+      "PowerShell": 264
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8534,
+      "leituraCache": 125526,
+      "saida": 1313,
+      "total": 135385
+    },
+    "requisicoes": 6,
+    "contexto1": 21182,
+    "escritaCache1": 6142,
+    "custoUsd": 0.00361976,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00361976
+    },
+    "duracaoMs": 11248,
+    "terminou": true
+  }
+}

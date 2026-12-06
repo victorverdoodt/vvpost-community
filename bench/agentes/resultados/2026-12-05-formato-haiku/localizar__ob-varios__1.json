@@ -1,0 +1,81 @@
+{
+  "tarefa": "localizar",
+  "formato": "ob",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 25801,
+  "arquivos": 19,
+  "duracaoMs": 7194,
+  "resposta": "`cancelarPedido` (`POST /pedidos/{id}/cancelamento`, `loja06.ob:19`) devolve os status de erro 4xx **404** e **409**.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 5451,
+      "Read": 2487
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 10712,
+      "leituraCache": 60788,
+      "saida": 558,
+      "total": 72064
+    },
+    "requisicoes": 3,
+    "contexto1": 21371,
+    "escritaCache1": 6331,
+    "custoUsd": 0.0030298800000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0030298800000000004
+    },
+    "duracaoMs": 4756,
+    "terminou": true
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "tarefa": "endpoint",
+  "formato": "json",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 122811,
+  "arquivos": 19,
+  "duracaoMs": 22303,
+  "resposta": "Adicionei o endpoint `obterRastreio` (GET `/pedidos/{id}/rastreio`, nome \"Rastreio do pedido\") ao conector loja06 em `contrato/loja06.json`, como último item de `endpoints`.\n\n- **200**: objeto inline com `codigo` (string) e `eventos` (array de strings), ambos obrigatórios.\n- **404**: `schema:loja06.Erro`, o schema de erro do conector.\n- **params**: o mesmo de `obterPedido` (`id` string, padrão `^ped-\\d+$`, obrigatório).\n\nEscolhi o 200 inline, como em `listarProdutos` e `listarPedidos`, para não ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Bash": 3,
+      "Edit": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 11077,
+      "Edit": 121,
+      "PowerShell": 455
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 12750,
+      "leituraCache": 142652,
+      "saida": 2653,
+      "total": 158067
+    },
+    "requisicoes": 6,
+    "contexto1": 21261,
+    "escritaCache1": 6221,
+    "custoUsd": 0.005304219999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005304219999999999
+    },
+    "duracaoMs": 19805,
+    "terminou": true
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "tarefa": "renomear",
+  "formato": "toon",
+  "layout": "varios",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 68974,
+  "arquivos": 19,
+  "duracaoMs": 16149,
+  "resposta": "Renomeei `cep` para `cepEntrega` no schema `loja06.NovoPedido` em `contrato/loja06.toon`. Nada mais foi alterado.\n\n- **`required`:** `itens,cep` passou a `itens,cepEntrega`, então o campo continua obrigatório.\n- **Propriedade:** continua com o mesmo `type: string`, o mesmo `pattern` (`^\\d{5}-?\\d{3}$`) e a mesma `description` (\"CEP de entrega, com ou sem hífen\").\n\nFicaram com o nome `cep` de propósito, porque não pertencem a `NovoPedido`:\n- `loja06.Pedido` (linhas 132 e 146), que é a resposta de ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 2334,
+      "Read": 6564,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 11713,
+      "leituraCache": 110805,
+      "saida": 1634,
+      "total": 124162
+    },
+    "requisicoes": 5,
+    "contexto1": 21247,
+    "escritaCache1": 6207,
+    "custoUsd": 0.00426865,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00426865
+    },
+    "duracaoMs": 13579,
+    "terminou": true
+  }
+}

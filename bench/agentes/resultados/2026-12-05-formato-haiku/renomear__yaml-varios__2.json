@@ -1,0 +1,85 @@
+{
+  "tarefa": "renomear",
+  "formato": "yaml",
+  "layout": "varios",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "copias": 6,
+  "caracteres": 79037,
+  "arquivos": 19,
+  "duracaoMs": 12222,
+  "resposta": "No schema `loja06.NovoPedido` em `contrato/loja06.yaml`, renomeei `cep` para `cepEntrega`. Ele continua obrigatório, com a mesma descrição (\"CEP de entrega, com ou sem hífen\") e o mesmo padrão (`^\\d{5}-?\\d{3}$`). Não mexi em mais nada: `loja06.Pedido` continua com `cep`, e o endpoint que referencia `NovoPedido` por `$ref` não foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 463,
+      "Grep": 148,
+      "Read": 2413,
+      "Edit": 242
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8777,
+      "leituraCache": 125765,
+      "saida": 1347,
+      "total": 135901
+    },
+    "requisicoes": 6,
+    "contexto1": 21197,
+    "escritaCache1": 6157,
+    "custoUsd": 0.0036877500000000005,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0036877500000000005
+    },
+    "duracaoMs": 9653,
+    "terminou": true
+  }
+}
