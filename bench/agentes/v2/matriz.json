@@ -265,7 +265,7 @@
     {
       "id": "E-grandes",
       "familia": "E",
-      "titulo": "Contrato nos backends grandes: JSON × Open Backend",
+      "titulo": "Contrato nos backends grandes: JSON × Open Backend com o MCP do VVPost",
       "tamanho": "G",
       "linguagem": "varias",
       "bancada": "grandes",
@@ -279,7 +279,8 @@
       ],
       "formatos": [
         "json",
-        "ob"
+        "ob",
+        "mcp"
       ],
       "rodadas": 2
     },
