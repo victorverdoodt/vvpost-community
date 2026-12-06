@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
@@ -88,7 +88,7 @@ describe('vvpost docs files: os arquivos do repositório saem do projeto', () =>
     expect(() => repoFilesSettings('/r/vvpost', { repository: { pages: '../fora' } })).toThrow(DocsError)
     expect(() => repoFilesSettings('/r/vvpost', { repository: { pages: 'docs/repo', root: 'sub' } })).toThrow(/conter o workspace/)
     expect(() => repoFilesSettings('/r/vvpost', { repository: { pages: 'docs/repo', assets: 'vvpost/img' } })).toThrow(/dentro do workspace/)
-    expect(repoFilesSettings('/r/vvpost', { repository: { pages: './docs/repo/' } })).toMatchObject({ pages: 'docs/repo', root: '/r', diagrams: 'svg', assets: 'docs/assets/diagrams', banner: true })
+    expect(repoFilesSettings('/r/vvpost', { repository: { pages: './docs/repo/' } })).toMatchObject({ pages: 'docs/repo', root: resolve('/r'), diagrams: 'svg', assets: 'docs/assets/diagrams', banner: true })
     expect(repoFilesSettings('/r/vvpost', {})).toBeNull()
   })
 
