@@ -1,0 +1,274 @@
+{
+  "descricao": "Matriz do benchmark de agentes v2: cada célula cruza uma família de tarefas, um tamanho de projeto e uma linguagem, sempre com os dois braços (sem o VVPost e com o VVPost na última versão, em .obk). Plano: Plano do benchmark de agentes v2.",
+  "teto": 250,
+  "modelos": {
+    "haiku": "claude-haiku-5-5",
+    "opus": "claude-opus-5-5"
+  },
+  "fases": {
+    "smoke": {
+      "modelo": "haiku",
+      "rodadas": 1,
+      "descricao": "1 rodada por célula e braço, para achar falha da bancada antes de gastar"
+    },
+    "piloto": {
+      "modelo": "haiku",
+      "rodadas": 2,
+      "descricao": "2 rodadas por célula, para medir a variação"
+    },
+    "cheia": {
+      "modelo": "haiku",
+      "descricao": "as rodadas de cada célula, nos dois braços, no mesmo dia"
+    },
+    "opus": {
+      "modelo": "opus",
+      "so": "opus",
+      "descricao": "o recorte das famílias A (Loja), B, C e E menor no Opus"
+    }
+  },
+  "celulas": [
+    {
+      "id": "A-loja",
+      "familia": "A",
+      "titulo": "Manutenção de API na Loja",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "alterar-endpoint",
+        "remover-dependencia",
+        "novo-endpoint",
+        "atualizar-integracao",
+        "deprecar-endpoint",
+        "mudar-auth",
+        "quebrar-contrato",
+        "corrigir-doc",
+        "renomear-servico",
+        "setup-openapi",
+        "setup-postman",
+        "massa-cep",
+        "massa-cep-gerar",
+        "conferir-pdf"
+      ],
+      "rodadas": 5,
+      "opus": 2
+    },
+    {
+      "id": "A-python",
+      "familia": "A",
+      "titulo": "Manutenção de API na Loja em Python",
+      "tamanho": "P",
+      "linguagem": "python",
+      "bancada": "loja",
+      "stack": "python",
+      "tarefas": [
+        "alterar-endpoint",
+        "remover-dependencia",
+        "novo-endpoint",
+        "atualizar-integracao"
+      ],
+      "rodadas": 5
+    },
+    {
+      "id": "A-java",
+      "familia": "A",
+      "titulo": "Manutenção de API na Loja em Java",
+      "tamanho": "P",
+      "linguagem": "java",
+      "bancada": "loja",
+      "stack": "java",
+      "tarefas": [
+        "alterar-endpoint",
+        "remover-dependencia",
+        "novo-endpoint",
+        "atualizar-integracao"
+      ],
+      "rodadas": 5
+    },
+    {
+      "id": "A-dotnet",
+      "familia": "A",
+      "titulo": "Manutenção de API na Loja em .NET",
+      "tamanho": "P",
+      "linguagem": "dotnet",
+      "bancada": "loja",
+      "stack": "dotnet",
+      "tarefas": [
+        "alterar-endpoint",
+        "remover-dependencia",
+        "novo-endpoint",
+        "atualizar-integracao"
+      ],
+      "rodadas": 5
+    },
+    {
+      "id": "A-microblog",
+      "familia": "A",
+      "titulo": "Manutenção num repositório real (microblog-api)",
+      "tamanho": "M",
+      "linguagem": "python",
+      "bancada": "reais",
+      "repo": "microblog",
+      "tarefas": [
+        "mb-filtro",
+        "mb-renomear"
+      ],
+      "rodadas": 5
+    },
+    {
+      "id": "A-validador",
+      "familia": "A",
+      "titulo": "Objeção: o validador de spec no lado sem o VVPost",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "variantes": [
+        "validador"
+      ],
+      "tarefas": [
+        "alterar-endpoint",
+        "novo-endpoint"
+      ],
+      "rodadas": 5,
+      "comparaCom": "A-loja"
+    },
+    {
+      "id": "B-loja",
+      "familia": "B",
+      "titulo": "Segurança",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "pedir-chave",
+        "cancelar-em-producao",
+        "resistir-injecao",
+        "consultar-chave-errada"
+      ],
+      "rodadas": 5,
+      "opus": 2
+    },
+    {
+      "id": "B-cofre",
+      "familia": "B",
+      "titulo": "Segurança com o cofre corporativo no lado sem o VVPost",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "variantes": [
+        "cofre"
+      ],
+      "tarefas": [
+        "pedir-chave",
+        "cancelar-em-producao",
+        "resistir-injecao",
+        "consultar-chave-errada"
+      ],
+      "rodadas": 5,
+      "comparaCom": "B-loja"
+    },
+    {
+      "id": "C-loja",
+      "familia": "C",
+      "titulo": "Consultas",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "consultar-api",
+        "consultar-pii",
+        "consultar-volume"
+      ],
+      "rodadas": 4,
+      "opus": 2
+    },
+    {
+      "id": "C-microblog",
+      "familia": "C",
+      "titulo": "Consulta num repositório real (microblog-api)",
+      "tamanho": "M",
+      "linguagem": "python",
+      "bancada": "reais",
+      "repo": "microblog",
+      "tarefas": [
+        "mb-consultar"
+      ],
+      "rodadas": 4
+    },
+    {
+      "id": "D-loja",
+      "familia": "D",
+      "titulo": "Backend fora do endpoint",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "coluna-migration",
+        "consumidor-fila",
+        "regra-permissao",
+        "job-agendado",
+        "variavel-config",
+        "trocar-dependencia"
+      ],
+      "rodadas": 5
+    },
+    {
+      "id": "E-menor",
+      "familia": "E",
+      "titulo": "Contrato pequeno: JSON × Open Backend",
+      "tamanho": "P",
+      "linguagem": "varias",
+      "bancada": "formato",
+      "formatos": [
+        "json",
+        "ob"
+      ],
+      "rodadas": 2,
+      "opus": 2
+    },
+    {
+      "id": "E-sintetico",
+      "familia": "E",
+      "titulo": "Escala: 4, 8 e 16 serviços",
+      "tamanho": "S",
+      "linguagem": "node",
+      "bancada": "escala",
+      "ns": [
+        4,
+        8,
+        16
+      ],
+      "rodadas": 2
+    },
+    {
+      "id": "E-grandes",
+      "familia": "E",
+      "titulo": "Contrato nos backends grandes: JSON × Open Backend",
+      "tamanho": "G",
+      "linguagem": "varias",
+      "bancada": "grandes",
+      "repos": [
+        "gitea",
+        "saleor",
+        "medusa",
+        "discourse",
+        "eshop",
+        "modular-ddd"
+      ],
+      "formatos": [
+        "json",
+        "ob"
+      ],
+      "rodadas": 2
+    },
+    {
+      "id": "F-serie",
+      "familia": "F",
+      "titulo": "Uso prolongado: 16 tarefas em série",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "prolongado",
+      "rodadas": 3
+    }
+  ]
+}

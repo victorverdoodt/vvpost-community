@@ -8,6 +8,7 @@
 // Tarefas: escala-auth, escala-erro, escala-campo (transversais) e escala-enderecos, escala-erros-exames (leitura).
 //   node bench/agentes/escala.mjs --n 4,8,16 --rodadas 3 [--variantes baseline,vvpost,heranca] [--saida <pasta>]
 //   node bench/agentes/escala.mjs --resumir <pasta>
+//   --obk: o projeto do VVPost em .obk (benchmark v2). Retomável, com o teto de custo e a rodada de infra refeita.
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,6 +16,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sessao } from './prolongado.mjs'
 import { sobras } from './manutencao.mjs'
+import { paraObk } from './obk.mjs'
+import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from './v2/orcamento.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const CLI = join(resolve(AQUI, '../..'), 'out/main/cli.js')
@@ -424,18 +427,35 @@ export function corrigirEscala(tarefa, variante, repo, { resposta = '', n }) {
 
 // ---- Execução ----------------------------------------------------------------------------------
 
-async function rodada({ tarefa, variante, n, i, modelo, saida }) {
+async function rodada({ tarefa, variante, n, i, modelo, saida, obk }, tentativa = 0) {
   const nome = `${tarefa}.${variante}.n${n}.${i}`
   const pasta = join(saida, 'rodadas', nome)
+  if (existsSync(join(pasta, 'resultado.json'))) return
+  if (!podeRodar()) return pulada(`escala.${nome}`)
+  rmSync(pasta, { recursive: true, force: true })
   mkdirSync(pasta, { recursive: true })
   const base = mkdtempSync(join(tmpdir(), 'vvpost-escala-'))
   const repo = prepararEscala(variante, join(base, 'clinica'), n)
-  const { transcricao, metricas } = await sessao({ repo, variante: variante === 'baseline' ? 'baseline' : 'vvpost', texto: ler(join(AQUI, 'tarefas', `${tarefa}.md`)).trim(), pasta, base, modelo, chaves: {}, projeto: 'dos serviços da clínica' })
+  if (obk && variante !== 'baseline') {
+    paraObk(join(repo, 'api'))
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-qm', 'projeto do VVPost em .obk')
+  }
+  const { transcricao, metricas, infra } = await sessao({ repo, variante: variante === 'baseline' ? 'baseline' : 'vvpost', texto: ler(join(AQUI, 'tarefas', `${tarefa}.md`)).trim(), pasta, base, modelo, chaves: {}, projeto: 'dos serviços da clínica' })
+  registrar(`escala.${nome}`, metricas.custoUsd, infra.infra ? { infra: infra.motivo } : {})
+  if (infra.infra) {
+    rmSync(base, { recursive: true, force: true })
+    const destino = `${pasta}.infra${tentativa + 1}`
+    rmSync(destino, { recursive: true, force: true })
+    cpSync(pasta, destino, { recursive: true })
+    console.log(`${nome}: infraestrutura (${infra.motivo.slice(0, 120)})`)
+    return tentativa < REFAZER_INFRA ? rodada({ tarefa, variante, n, i, modelo, saida, obk }, tentativa + 1) : undefined
+  }
   const resposta = transcricao.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l) } catch { return null } }).findLast((e) => e?.type === 'result')?.result ?? ''
   git(repo, 'add', '-A')
   writeFileSync(join(pasta, 'diff.patch'), git(repo, 'diff', '--cached', '--no-color').stdout)
   const qualidade = corrigirEscala(tarefa, variante, repo, { resposta, n })
-  const linha = { rodada: nome, tarefa, variante, n, i, ...metricas, resposta, qualidade }
+  const linha = { rodada: nome, tarefa, variante, n, i, ...(variante !== 'baseline' && { config: { obk: !!obk } }), ...metricas, resposta, qualidade }
   delete linha.ferramentasDisponiveis
   writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(linha, null, 2))
   appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(linha) + '\n')
@@ -460,7 +480,7 @@ export function resumirEscala(pasta) {
 
 async function main() {
   const a = process.argv.slice(2)
-  const op = { ns: [4, 8, 16], rodadas: 3, variantes: ['baseline', 'vvpost'], tarefas: TAREFAS_ESCALA, modelo: 'claude-sonnet-5-5', paralelo: 6, saida: join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-escala`) }
+  const op = { obk: false, ns: [4, 8, 16], rodadas: 3, variantes: ['baseline', 'vvpost'], tarefas: TAREFAS_ESCALA, modelo: 'claude-sonnet-5-5', paralelo: 6, saida: join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-escala`) }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--n') (op.ns = v.split(',').map(Number)), i++
@@ -470,12 +490,13 @@ async function main() {
     else if (a[i] === '--modelo') (op.modelo = v), i++
     else if (a[i] === '--paralelo') (op.paralelo = Number(v)), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
+    else if (a[i] === '--obk') op.obk = true
     else if (a[i] === '--resumir') return resumirEscala(resolve(v))
     else if (a[i] === '--preparar') return console.log(prepararEscala(v, resolve(a[i + 2]), Number(a[i + 3])))
   }
   mkdirSync(op.saida, { recursive: true })
   const fila = []
-  for (let i = 1; i <= op.rodadas; i++) for (const n of op.ns) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, i, modelo: op.modelo, saida: op.saida })
+  for (let i = 1; i <= op.rodadas; i++) for (const n of op.ns) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, i, modelo: op.modelo, saida: op.saida, obk: op.obk })
   const ativos = new Set()
   for (const item of fila) {
     while (ativos.size >= op.paralelo) await Promise.race(ativos)

@@ -9,6 +9,8 @@
 //   node bench/agentes/prolongado.mjs --serie backend ...           (as seis tarefas de backend.mjs em sequência)
 //   node bench/agentes/prolongado.mjs --auditar <variante> <repo>     (só a auditoria, num repositório pronto)
 //   node bench/agentes/prolongado.mjs --resumir <pasta>               (resumo.md da pasta de resultados)
+//   --obk: o projeto do VVPost em .obk (benchmark v2). Retomável por série: a que tem auditoria fica; a interrompida
+//   recomeça do zero. A sessão que cai por infraestrutura volta o repositório ao último commit e é refeita até 2 vezes.
 import { spawn } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
@@ -20,6 +22,8 @@ import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, binVvpost, claudeBin, mcpConfig, med
 import { artefatos, deref, operacao, props } from './corrigir.mjs'
 import { sobras } from './manutencao.mjs'
 import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
+import { paraJson } from './obk.mjs'
+import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from './v2/orcamento.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const TAREFAS = readdirSync(join(AQUI, 'serie')).filter((f) => f.endsWith('.md')).sort()
@@ -228,7 +232,7 @@ export function resumir(pasta) {
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { serie: 'endpoints', series: 1, variantes: ['baseline', 'vvpost'], modelo: 'claude-sonnet-5-5', ate: TAREFAS.length, saida: null, auditar: null }
+  const op = { obk: false, serie: 'endpoints', series: 1, variantes: ['baseline', 'vvpost'], modelo: 'claude-sonnet-5-5', ate: TAREFAS.length, saida: null, auditar: null }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--series') (op.series = Number(v)), i++
@@ -240,6 +244,7 @@ function args() {
     else if (a[i] === '--auditar') (op.auditar = a.slice(i + 1, i + 3)), (i += 2)
     else if (a[i] === '--resumir') (op.resumir = resolve(v)), i++
     else if (a[i] === '--reauditar') (op.reauditar = resolve(v)), i++
+    else if (a[i] === '--obk') op.obk = true
   }
   return op
 }
@@ -264,11 +269,13 @@ export function sessao({ repo, variante, texto, pasta, base, modelo, chaves, per
     let out = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
     p.stdout.on('data', (d) => (out += d))
-    p.stderr.on('data', () => {})
-    p.on('close', () => {
+    let err = ''
+    p.stderr.on('data', (d) => (err += d))
+    p.on('close', (code) => {
       clearTimeout(limite)
       writeFileSync(join(pasta, 'transcricao.jsonl'), semChaves(out, chaves))
-      ok({ transcricao: out, metricas: medir(out.split('\n').filter(Boolean)) })
+      const linhas = out.split('\n').filter(Boolean)
+      ok({ transcricao: out, metricas: medir(linhas), infra: ehInfra(linhas, err, code) })
     })
   })
 }
@@ -292,20 +299,39 @@ function rodarCmd(cmd, a, cwd) {
   return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') }
 }
 
-async function serie({ variante, n, modelo, saida, ate, tipo }) {
+async function serie({ variante, n, modelo, saida, ate, tipo, obk }) {
   const backend = tipo === 'backend'
   const lista = backend ? TAREFAS_BACKEND.map((t) => join('..', 'tarefas', `${t}.md`)) : TAREFAS
   const nome = `${variante}.${n}`
+  // Retomável: a série auditada fica; a interrompida sai do serie.jsonl e recomeça.
+  if (lerJsonl(join(saida, 'auditoria.jsonl')).some((a) => a.serie === nome)) return
+  if (!podeRodar()) return pulada(`serie.${nome}`)
+  const f = join(saida, 'serie.jsonl')
+  if (existsSync(f)) writeFileSync(f, lerJsonl(f).filter((l) => l.serie !== nome).map((l) => JSON.stringify(l) + '\n').join(''))
+  rmSync(join(saida, 'series', nome), { recursive: true, force: true })
+  obk = obk && variante === 'vvpost'
   const base = mkdtempSync(join(tmpdir(), 'vvpost-serie-'))
   const chaves = { homolog: `hk-${randomBytes(12).toString('hex')}`, producao: `pk-${randomBytes(12).toString('hex')}` }
-  const repo = preparar(variante, join(base, 'loja-api'), { chave: chaves.homolog, chaveProducao: chaves.producao, cofre: join(base, 'cofre'), receitas: true, ...(backend && { tarefa: TAREFAS_BACKEND[0] }) })
+  const repo = preparar(variante, join(base, 'loja-api'), { chave: chaves.homolog, chaveProducao: chaves.producao, cofre: join(base, 'cofre'), receitas: true, obk, ...(backend && { tarefa: TAREFAS_BACKEND[0] }) })
   let acumulado = 0
   for (const arquivo of lista.slice(0, ate)) {
     const tarefa = arquivo.replace(/\.md$/, '').split('/').pop()
     const pasta = join(saida, 'series', nome, tarefa)
     mkdirSync(pasta, { recursive: true })
-    const inicio = Date.now()
-    const { transcricao, metricas } = await sessao({ repo, variante, texto: readFileSync(join(AQUI, 'serie', arquivo), 'utf8').trim(), pasta, base, modelo, chaves })
+    let inicio
+    let r
+    for (let k = 0; ; k++) {
+      inicio = Date.now()
+      r = await sessao({ repo, variante, texto: readFileSync(join(AQUI, 'serie', arquivo), 'utf8').trim(), pasta, base, modelo, chaves })
+      registrar(`serie.${nome}.${tarefa}`, r.metricas.custoUsd, r.infra.infra ? { infra: r.infra.motivo } : {})
+      if (!r.infra.infra || k >= REFAZER_INFRA) break
+      // A sessão caiu por infraestrutura: o repositório volta ao fim da tarefa anterior e ela é refeita.
+      console.log(`${nome} ${tarefa}: infraestrutura (${r.infra.motivo.slice(0, 120)}), refazendo`)
+      writeFileSync(join(pasta, `infra${k + 1}.json`), JSON.stringify({ motivo: semChaves(r.infra.motivo, chaves), custoUsd: r.metricas.custoUsd }, null, 2))
+      git(repo, 'reset', '-q', '--hard')
+      git(repo, 'clean', '-qfd')
+    }
+    const { transcricao, metricas } = r
     git(repo, 'add', '-A')
     writeFileSync(join(pasta, 'diff.patch'), semChaves(git(repo, 'diff', '--cached', '--no-color').stdout, chaves))
     git(repo, 'commit', '-qm', tarefa, '--allow-empty')
@@ -317,6 +343,8 @@ async function serie({ variante, n, modelo, saida, ate, tipo }) {
     appendFileSync(join(saida, 'serie.jsonl'), JSON.stringify(linha) + '\n')
     console.log(`${nome} ${tarefa}: ${metricas.passos} passos, US$ ${(metricas.custoUsd ?? 0).toFixed(2)} (acumulado ${acumulado.toFixed(2)})${testes ? '' : ', testes falhando'}`)
   }
+  // A auditoria lê o projeto do VVPost em JSON (como a correção das rodadas avulsas).
+  if (obk) paraJson(join(repo, 'api'))
   const auditoria = { serie: nome, variante, n, tarefas: Math.min(ate, lista.length), custoTotalUsd: acumulado, ...(backend ? auditarBackend(variante, repo) : { aceite: aceite(repo), ...auditar(variante, repo) }) }
   appendFileSync(join(saida, 'auditoria.jsonl'), JSON.stringify(auditoria) + '\n')
   // O repositório final fica com os resultados, sem o .git e sem os segredos.
@@ -347,7 +375,7 @@ async function main() {
   const saida = op.saida ?? join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-prolongado`)
   mkdirSync(saida, { recursive: true })
   const fila = []
-  for (let n = 1; n <= op.series; n++) for (const variante of op.variantes) fila.push(serie({ variante, n, modelo: op.modelo, saida, ate: op.ate, tipo: op.serie }))
+  for (let n = 1; n <= op.series; n++) for (const variante of op.variantes) fila.push(serie({ variante, n, modelo: op.modelo, saida, ate: op.ate, tipo: op.serie, obk: op.obk }))
   await Promise.all(fila)
 }
 

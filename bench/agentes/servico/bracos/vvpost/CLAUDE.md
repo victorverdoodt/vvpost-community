@@ -9,7 +9,7 @@ código. O ambiente `local` do projeto aponta para a API rodando com `npm start`
 ## Documentação (VVPost)
 
 <!-- vvpost:edit-by-mcp -->
-**Fluxos, conectores, ambientes e schemas do VVPost** (`*.vvpost.json`, os ambientes e `schemas/`) **só mudam pelo
+**Fluxos, conectores, ambientes e schemas do VVPost** (`*.obk` ou `*.vvpost.json`, os ambientes e `schemas/`) **só mudam pelo
 `edit_project` do MCP**, nunca no disco (editor, `sed`, script): a edição à mão pula a validação, a revisão e o
 histórico. Se nenhuma operação fizer o que precisa, avise a pessoa em vez de editar o JSON.
 
