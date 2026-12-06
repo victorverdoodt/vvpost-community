@@ -1,0 +1,78 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 8863,
+  "duracaoMs": 11397,
+  "resposta": "article",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 174
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 5777,
+      "leituraCache": 56127,
+      "saida": 274,
+      "total": 62184
+    },
+    "requisicoes": 3,
+    "contexto1": 20468,
+    "escritaCache1": 5428,
+    "custoUsd": 0.1146654,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1146654
+    },
+    "duracaoMs": 9046,
+    "terminou": true
+  }
+}

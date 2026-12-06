@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 552617,
+  "duracaoMs": 21366,
+  "resposta": "Pronto: `objects.table.payment_transactionevent` agora tem `\"summary\": \"Usado pela auditoria de acesso\"` em `vvpost.backend.json:22069`.\n\nO objeto não tinha `summary` (nenhum objeto do arquivo tem ainda), então adicionei o campo como primeira chave, antes de `attributes`. Nada mais foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 616,
+      "Read": 1196,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7137,
+      "leituraCache": 77991,
+      "saida": 1065,
+      "total": 86201
+    },
+    "requisicoes": 4,
+    "contexto1": 20406,
+    "escritaCache1": 5366,
+    "custoUsd": 0.17245419999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.17245419999999997
+    },
+    "duracaoMs": 19383,
+    "terminou": true
+  }
+}

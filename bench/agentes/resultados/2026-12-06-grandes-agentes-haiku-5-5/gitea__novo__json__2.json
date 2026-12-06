@@ -1,0 +1,94 @@
+{
+  "repo": "gitea",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1145721,
+  "duracaoMs": 33578,
+  "resposta": "Registrei a fila `gitea.eventos.auditoria` no contrato `vvpost.backend.json`, em um novo grupo `objects.queue`, inserido entre `path` e `route`.\n\n```json\n\"queue\": {\n  \"gitea.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [ { \"rel\": \"produtor\", \"to\": \"route:GET /issues\" } ],\n    \"source\": [ { \"file\": \"src/auditoria/fila.ts\", \"line\": 12 } ],\n    \"origin\": \"extracted\"\n  }\n}\n```\n\nPontos a conferir:\n\n- **`src/auditoria/fila.ts` nã",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 12,
+    "passos": 11,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 3,
+      "Grep": 1,
+      "Bash": 5,
+      "Edit": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 1356,
+      "Grep": 176,
+      "Bash": 3212,
+      "Edit": 128,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 20,
+      "escritaCache": 12284,
+      "leituraCache": 230698,
+      "saida": 4423,
+      "total": 247425
+    },
+    "requisicoes": 10,
+    "contexto1": 21147,
+    "escritaCache1": 6107,
+    "custoUsd": 0.006977280000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006977280000000001
+    },
+    "duracaoMs": 31076,
+    "terminou": true
+  }
+}

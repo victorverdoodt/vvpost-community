@@ -1,0 +1,84 @@
+{
+  "repo": "petclinic",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 10320,
+  "resposta": "contrato.obk:90 (`@src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90`), but that Java file isn't in the repo, so I couldn't confirm the line against the source.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2477,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8216,
+      "leituraCache": 81977,
+      "saida": 841,
+      "total": 91042
+    },
+    "requisicoes": 4,
+    "contexto1": 21134,
+    "escritaCache1": 6094,
+    "custoUsd": 0.0028842700000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0028842700000000004
+    },
+    "duracaoMs": 7858,
+    "terminou": true
+  }
+}

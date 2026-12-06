@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 552617,
+  "duracaoMs": 19003,
+  "resposta": "Renomeado: `objects.table.payment_transactionevent` agora é `objects.table.payment_transactionevent_v2` em `vvpost.backend.json:22068`.\n\nOs atributos (`detail: \"TransactionEvent\"`), o `source` (`saleor/payment/models.py`, linha 224) e o `origin` (`extracted`) ficaram intactos. Nenhum `link` em outro objeto apontava para `table:payment_transactionevent`, então não havia referências a atualizar, e nada mais foi alterado no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1370,
+      "Read": 1753,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7448,
+      "leituraCache": 78318,
+      "saida": 903,
+      "total": 86677
+    },
+    "requisicoes": 4,
+    "contexto1": 20420,
+    "escritaCache1": 5380,
+    "custoUsd": 0.17101560000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.17101560000000002
+    },
+    "duracaoMs": 16743,
+    "terminou": true
+  }
+}

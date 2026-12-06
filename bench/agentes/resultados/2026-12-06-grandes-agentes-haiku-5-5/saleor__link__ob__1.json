@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 249073,
+  "duracaoMs": 15954,
+  "resposta": "Adicionei o link `usa->table:payment_transactionevent` à linha da operação `mutation orderLineDiscountRemove` em `contrato.obk:1918`. Nenhuma outra linha foi alterada.\n\nA linha ficou assim:\n\n```\noperation \"mutation orderLineDiscountRemove\" detail=Mutation origin=extracted usa->table:payment_transactionevent @saleor/graphql/schema.graphql:20342\n```\n\nO link fica antes do `@arquivo:linha`, seguindo a ordem da notação. O nome da tabela não tem espaço, então não precisou de aspas.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 1506,
+      "Read": 119,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 8249,
+      "leituraCache": 103235,
+      "saida": 1386,
+      "total": 112880
+    },
+    "requisicoes": 5,
+    "contexto1": 21155,
+    "escritaCache1": 6115,
+    "custoUsd": 0.0033761500000000005,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0033761500000000005
+    },
+    "duracaoMs": 13631,
+    "terminou": true
+  }
+}

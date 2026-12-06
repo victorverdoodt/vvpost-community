@@ -1,0 +1,84 @@
+{
+  "repo": "petclinic",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 9410,
+  "resposta": "Renomeei o objeto `table` `vet_specialties` para `vet_specialties_v2` em `contrato.obk` (linha 104). Os atributos `origin=extracted` e a origem `@src/main/resources/db/h2/schema.sql:23` foram mantidos, e nenhuma outra linha foi alterada.\n\nNenhum outro lugar do repositório referencia `vet_specialties`, então não havia links `rel->` a ajustar. O código-fonte não foi tocado: o `schema.sql` continua criando a tabela com o nome original.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 95,
+      "Glob": 12,
+      "Read": 807,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7365,
+      "leituraCache": 79813,
+      "saida": 880,
+      "total": 88066
+    },
+    "requisicoes": 4,
+    "contexto1": 21135,
+    "escritaCache1": 6095,
+    "custoUsd": 0.0027119300000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0027119300000000004
+    },
+    "duracaoMs": 7172,
+    "terminou": true
+  }
+}

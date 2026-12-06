@@ -1,0 +1,91 @@
+{
+  "repo": "petclinic",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 28333,
+  "duracaoMs": 36821,
+  "resposta": "A fila `petclinic.eventos.auditoria` está registrada em `vvpost.backend.json`, em um novo grupo `objects.queue` inserido entre `path` e `route`; nada mais foi alterado. Não consegui rodar a validação de parse do JSON (o comando não foi aprovado), então o arquivo não foi verificado por máquina.\n\n```json\n\"queue\": {\n  \"petclinic.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [\n      { \"rel\": \"produtor\", \"to\": \"route:GET /owners/",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Bash": 2,
+      "Read": 3,
+      "Glob": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1816,
+      "Bash": 2248,
+      "Read": 5891,
+      "Glob": 19,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 11777,
+      "leituraCache": 107879,
+      "saida": 2658,
+      "total": 122324
+    },
+    "requisicoes": 5,
+    "contexto1": 20488,
+    "escritaCache1": 5448,
+    "custoUsd": 0.3164078,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.3164078
+    },
+    "duracaoMs": 34533,
+    "terminou": true
+  }
+}

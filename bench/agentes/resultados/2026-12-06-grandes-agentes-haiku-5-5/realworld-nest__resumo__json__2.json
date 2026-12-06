@@ -1,0 +1,94 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 19733,
+  "duracaoMs": 17537,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.tag` em `vvpost.backend.json` (linha 766). Não alterei mais nada.\n\nNão consegui validar o JSON com um parser, porque os comandos de validação foram bloqueados. A linha foi inserida com a mesma indentação e vírgulas dos campos vizinhos, e a releitura do trecho confirma a estrutura.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 18,
+      "Read": 1593,
+      "Edit": 128,
+      "PowerShell": 89,
+      "Bash": 304
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 8605,
+      "leituraCache": 170842,
+      "saida": 1667,
+      "total": 181130
+    },
+    "requisicoes": 8,
+    "contexto1": 21076,
+    "escritaCache1": 6036,
+    "custoUsd": 0.004264520000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.004264520000000001
+    },
+    "duracaoMs": 15467,
+    "terminou": true
+  }
+}

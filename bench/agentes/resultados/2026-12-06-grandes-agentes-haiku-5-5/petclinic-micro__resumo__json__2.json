@@ -1,0 +1,88 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 15343,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.vet_specialties` em `vvpost.backend.json` (linha 940). O objeto não tinha `summary` antes, então a chave foi criada; não havia um valor anterior para substituir. Não alterei mais nada.\n\nNão consegui validar o JSON com um parser, porque o comando foi negado. A inspeção visual mostra a vírgula e a indentação corretas, então o arquivo deve continuar válido.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 2,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 46,
+      "Read": 1634,
+      "Edit": 128,
+      "Bash": 446
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 8583,
+      "leituraCache": 148151,
+      "saida": 1645,
+      "total": 158393
+    },
+    "requisicoes": 7,
+    "contexto1": 21080,
+    "escritaCache1": 6040,
+    "custoUsd": 0.00402201,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00402201
+    },
+    "duracaoMs": 13035,
+    "terminou": true
+  }
+}

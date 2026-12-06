@@ -1,0 +1,94 @@
+{
+  "repo": "saleor",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 552617,
+  "duracaoMs": 23550,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.payment_transactionevent` em `vvpost.backend.json` (linha 22069). Não alterei mais nada.\n\nO objeto não tinha `summary` antes, então a chave foi criada como primeira propriedade, antes de `attributes`. Nenhum outro objeto do arquivo tem `summary`, então não havia um padrão existente a seguir.\n\nNão consegui validar o JSON com um parser, porque os comandos de execução foram bloqueados. A edição foi conferida visualment",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 4,
+      "Read": 2,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 918,
+      "Read": 1375,
+      "Edit": 128,
+      "PowerShell": 89,
+      "Bash": 214
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 22,
+      "escritaCache": 9642,
+      "leituraCache": 243838,
+      "saida": 2473,
+      "total": 255975
+    },
+    "requisicoes": 11,
+    "contexto1": 21082,
+    "escritaCache1": 6042,
+    "custoUsd": 0.005605480000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005605480000000001
+    },
+    "duracaoMs": 21341,
+    "terminou": true
+  }
+}

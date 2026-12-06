@@ -1,0 +1,82 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 9854,
+  "resposta": "Renomeei o objeto `table tag` para `tag_v2` em `contrato.obk`, linha 71:\n\n```\ntable tag_v2 detail=TagEntity origin=extracted @src/tag/tag.entity.ts:3\n```\n\nOs atributos (`detail=TagEntity`, `origin=extracted`) e a origem (`@src/tag/tag.entity.ts:3`) foram mantidos. Nenhuma outra linha foi alterada. As outras ocorrências de \"tag\" no arquivo são a rota `GET /tags` e o `route-access` correspondente, que não são o objeto `table` e não foram tocadas. Também não há nenhum `rel->table:tag` apontando par",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 349,
+      "Read": 541,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7369,
+      "leituraCache": 79800,
+      "saida": 963,
+      "total": 88140
+    },
+    "requisicoes": 4,
+    "contexto1": 21125,
+    "escritaCache1": 6085,
+    "custoUsd": 0.0027541000000000006,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0027541000000000006
+    },
+    "duracaoMs": 7354,
+    "terminou": true
+  }
+}

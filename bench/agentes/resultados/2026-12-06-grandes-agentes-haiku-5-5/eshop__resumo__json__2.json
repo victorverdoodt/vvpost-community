@@ -1,0 +1,92 @@
+{
+  "repo": "eshop",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 80305,
+  "duracaoMs": 19397,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.CatalogType` em `vvpost.backend.json` (linha 2894). Não alterei mais nada.\n\nNenhum outro objeto do arquivo tinha `summary`, então o campo foi criado do zero, como primeira propriedade do objeto, seguindo a ordem descrita no contrato. Não consegui validar o JSON com um parser porque as ferramentas de execução foram bloqueadas, mas a leitura do trecho editado mostra a sintaxe correta.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 2,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 593,
+      "Read": 1696,
+      "Edit": 128,
+      "Bash": 357,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 18,
+      "escritaCache": 9313,
+      "leituraCache": 196284,
+      "saida": 2023,
+      "total": 207638
+    },
+    "requisicoes": 9,
+    "contexto1": 21077,
+    "escritaCache1": 6037,
+    "custoUsd": 0.00483874,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00483874
+    },
+    "duracaoMs": 17295,
+    "terminou": true
+  }
+}

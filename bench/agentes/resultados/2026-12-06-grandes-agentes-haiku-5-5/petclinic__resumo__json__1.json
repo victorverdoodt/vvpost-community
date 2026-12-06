@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 11229,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.vet_specialties` em `vvpost.backend.json` (linha 1000), como primeira chave do objeto. Não alterei mais nada.\n\nNenhum outro objeto do arquivo tinha o campo `summary`, então não há um padrão existente para seguir; coloquei-o primeiro para seguir a ordem em que você descreveu os campos. Não validei o JSON com um parser, só fiz a edição pontual.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 46,
+      "Read": 1147,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 7555,
+      "leituraCache": 101667,
+      "saida": 1060,
+      "total": 110292
+    },
+    "requisicoes": 5,
+    "contexto1": 21078,
+    "escritaCache1": 6038,
+    "custoUsd": 0.0030586700000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0030586700000000003
+    },
+    "duracaoMs": 8854,
+    "terminou": true
+  }
+}

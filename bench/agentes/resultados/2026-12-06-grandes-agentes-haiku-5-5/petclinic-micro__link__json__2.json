@@ -1,0 +1,90 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 17217,
+  "resposta": "Adicionei o link `usa` na rota `GET /pets/visits` em `vvpost.backend.json`, apontando para `table:vet_specialties`. Não alterei mais nada.\n\nA entrada ficou em `objects.route.\"GET /pets/visits\"`, com `links` antes de `source`:\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:vet_specialties\"\n  }\n],\n```\n\nConferi o trecho editado lendo o arquivo. Não rodei um parser de JSON porque as ferramentas de shell pediram aprovação para o comando, então a validação foi só visual.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 3,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 34301,
+      "Edit": 194,
+      "PowerShell": 61,
+      "Bash": 286
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 21631,
+      "leituraCache": 212203,
+      "saida": 1897,
+      "total": 235745
+    },
+    "requisicoes": 7,
+    "contexto1": 21102,
+    "escritaCache1": 6062,
+    "custoUsd": 0.00739813,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00739813
+    },
+    "duracaoMs": 14892,
+    "terminou": true
+  }
+}

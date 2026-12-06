@@ -1,0 +1,82 @@
+{
+  "repo": "eshop",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 39291,
+  "duracaoMs": 18231,
+  "resposta": "Link registrado em `contrato.obk:226`:\n\n```\nroute \"GET /api/catalog/items/type/{}/brand/{brandid\" origin=extracted usa->table:CatalogType @src/Catalog.API/Apis/CatalogApi.cs:74\n```\n\nSó essa linha mudou. A linha `route-access` de mesmo nome (258) e a rota vizinha `.../type/all/brand/{brandid{}` (227) ficaram intactas.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1080,
+      "Read": 113,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6879,
+      "leituraCache": 78275,
+      "saida": 836,
+      "total": 85998
+    },
+    "requisicoes": 4,
+    "contexto1": 20486,
+    "escritaCache1": 5446,
+    "custoUsd": 0.159223,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.159223
+    },
+    "duracaoMs": 16095,
+    "terminou": true
+  }
+}

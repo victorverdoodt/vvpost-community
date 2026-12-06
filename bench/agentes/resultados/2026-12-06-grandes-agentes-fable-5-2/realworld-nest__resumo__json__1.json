@@ -1,0 +1,82 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 19733,
+  "duracaoMs": 18124,
+  "resposta": "O objeto `objects.table.tag` em `vvpost.backend.json` agora tem `\"summary\": \"Usado pela auditoria de acesso\"`; nada mais foi alterado.\n\nNenhum objeto do arquivo tinha `summary` até então, por isso o campo foi adicionado (não substituído), como primeira chave do objeto, seguindo a ordem em que você descreveu o contrato.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 339,
+      "Read": 1334,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6994,
+      "leituraCache": 77760,
+      "saida": 977,
+      "total": 85739
+    },
+    "requisicoes": 4,
+    "contexto1": 20400,
+    "escritaCache1": 5360,
+    "custoUsd": 0.1666,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1666
+    },
+    "duracaoMs": 15945,
+    "terminou": true
+  }
+}

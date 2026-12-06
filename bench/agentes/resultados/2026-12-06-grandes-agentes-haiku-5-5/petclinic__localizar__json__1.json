@@ -1,0 +1,80 @@
+{
+  "repo": "petclinic",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 8660,
+  "resposta": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 749,
+      "Read": 3733
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 8608,
+      "leituraCache": 57867,
+      "saida": 787,
+      "total": 67268
+    },
+    "requisicoes": 3,
+    "contexto1": 21089,
+    "escritaCache1": 6049,
+    "custoUsd": 0.00269437,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00269437
+    },
+    "duracaoMs": 6401,
+    "terminou": true
+  }
+}

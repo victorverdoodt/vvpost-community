@@ -1,0 +1,90 @@
+{
+  "repo": "microblog",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14306,
+  "duracaoMs": 20825,
+  "resposta": "Adicionei a fila em `contrato.obk`, logo após o bloco de `path` (linha 102), antes das rotas:\n\n```\nqueue microblog.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /posts\" @src/auditoria/fila.ts:12\n```\n\nNão alterei mais nada no arquivo. A busca por `\\r` encontrou apenas uma linha, então o arquivo usa LF e a linha nova segue o mesmo padrão. Não abri `src/auditoria/fila.ts` para confirmar a linha 12; registrei a referência como você pediu.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 14834,
+      "Edit": 187,
+      "PowerShell": 96,
+      "Grep": 55
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 15731,
+      "leituraCache": 155488,
+      "saida": 2490,
+      "total": 173721
+    },
+    "requisicoes": 6,
+    "contexto1": 21194,
+    "escritaCache1": 6154,
+    "custoUsd": 0.00594728,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00594728
+    },
+    "duracaoMs": 18479,
+    "terminou": true
+  }
+}

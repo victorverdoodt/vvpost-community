@@ -1,0 +1,91 @@
+{
+  "repo": "medusa",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 540868,
+  "duracaoMs": 33138,
+  "resposta": "Adicionei a fila `medusa.eventos.auditoria` ao `contrato.obk`, na linha 2566, entre o bloco `path` e o bloco `route`, que é onde o arquivo agrupa os objetos por tipo.\n\n```\nqueue medusa.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /admin/translations/settings\" @src/auditoria/fila.ts:12\n```\n\nNenhuma outra linha foi alterada. Na edição, o espaço depois da aspas de `route \"DELETE /admin/api-keys/{}\"` foi removido por engano; restaurei e confirmei que a linha está igu",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 15,
+    "passos": 14,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Glob": 1,
+      "Grep": 3,
+      "Read": 2,
+      "Bash": 6,
+      "Edit": 2
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 12,
+      "Grep": 833,
+      "Read": 1576,
+      "Bash": 3297,
+      "Edit": 242
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 12893,
+      "leituraCache": 284647,
+      "saida": 3903,
+      "total": 301467
+    },
+    "requisicoes": 12,
+    "contexto1": 21198,
+    "escritaCache1": 6158,
+    "custoUsd": 0.00737897,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00737897
+    },
+    "duracaoMs": 30735,
+    "terminou": true
+  }
+}

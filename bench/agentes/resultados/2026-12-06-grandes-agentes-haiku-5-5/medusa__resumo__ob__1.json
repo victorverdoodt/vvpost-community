@@ -1,0 +1,82 @@
+{
+  "repo": "medusa",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 540868,
+  "duracaoMs": 9319,
+  "resposta": "Pronto. Na linha 3755 de `contrato.obk`, o objeto `table product_sales_channel` agora tem o resumo \"Usado pela auditoria de acesso\", logo após o nome e antes de `origin=extracted`. O `@arquivo:linha` e o restante da linha não foram alterados, e nada mais no arquivo foi tocado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 120,
+      "Read": 385,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7070,
+      "leituraCache": 79368,
+      "saida": 761,
+      "total": 87207
+    },
+    "requisicoes": 4,
+    "contexto1": 21124,
+    "escritaCache1": 6084,
+    "custoUsd": 0.0025889800000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0025889800000000003
+    },
+    "duracaoMs": 6795,
+    "terminou": true
+  }
+}

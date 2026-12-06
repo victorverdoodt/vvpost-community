@@ -1,0 +1,82 @@
+{
+  "repo": "eshop",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 39291,
+  "duracaoMs": 10164,
+  "resposta": "Renomeei o objeto `table` `CatalogType` para `CatalogType_v2` em `contrato.obk`, linha 286. Os atributos (`detail=CatalogType origin=extracted`) e a origem `@src/Catalog.API/Infrastructure/EntityConfigurations/CatalogTypeEntityTypeConfiguration.cs:8` foram mantidos.\n\nNão alterei outras linhas:\n- A linha 154 (`migration 20231009153249_Initial`) menciona `CatalogType` apenas dentro do texto de `detail`, não como nome de objeto, então ficou como está.\n- Não há nenhum link `rel->table:CatalogType` n",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 350,
+      "Read": 608,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7358,
+      "leituraCache": 79757,
+      "saida": 973,
+      "total": 88096
+    },
+    "requisicoes": 4,
+    "contexto1": 21135,
+    "escritaCache1": 6095,
+    "custoUsd": 0.0027564700000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0027564700000000004
+    },
+    "duracaoMs": 7813,
+    "terminou": true
+  }
+}

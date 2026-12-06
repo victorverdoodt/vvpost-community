@@ -1,0 +1,91 @@
+{
+  "repo": "gitea",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 1145721,
+  "duracaoMs": 39188,
+  "resposta": "A fila `gitea.eventos.auditoria` está registrada em `vvpost.backend.json`, em `objects.queue`, com o resumo, `broker` = `rabbitmq`, o link `produtor` → `route:GET /issues` e a origem em `src/auditoria/fila.ts` linha 12. Não consegui rodar a validação do JSON (o comando pediu aprovação), então o arquivo não foi re-parseado depois da edição.\n\nTrês pontos que você pode querer conferir:\n\n- **`origin`**: você não informou o valor, e todos os objetos existentes usam `\"extracted\"`. Como esta entrada fo",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 6,
+      "Bash": 2,
+      "Read": 2,
+      "Glob": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2720,
+      "Bash": 1638,
+      "Read": 1532,
+      "Glob": 19,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 10418,
+      "leituraCache": 129866,
+      "saida": 2802,
+      "total": 143098
+    },
+    "requisicoes": 6,
+    "contexto1": 20477,
+    "escritaCache1": 5437,
+    "custoUsd": 0.3048372,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.3048372
+    },
+    "duracaoMs": 36957,
+    "terminou": true
+  }
+}

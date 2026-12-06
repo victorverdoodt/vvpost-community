@@ -1,0 +1,98 @@
+{
+  "repo": "medusa",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1053339,
+  "duracaoMs": 33994,
+  "resposta": "Registrei a fila `medusa.eventos.auditoria` no contrato `vvpost.backend.json`, como um novo grupo `queue` dentro de `objects`, entre `path` e `route`, na ordem alfabética dos tipos.\n\nA entrada ficou assim:\n- `summary`: \"Eventos de auditoria\"\n- `attributes`: `broker` = `rabbitmq`\n- `links`: `{ \"rel\": \"produtor\", \"to\": \"route:GET /admin/translations/settings\" }`. Esse `to` aponta para o objeto `route` já existente com essa chave.\n- `source`: `src/auditoria/fila.ts`, linha 12\n- `origin`: `manual`\n\n",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 18,
+    "passos": 17,
+    "passosMcp": 0,
+    "errosDeFerramenta": 5,
+    "ferramentasComErro": [
+      "Read",
+      "Grep",
+      "PowerShell",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 4,
+      "Grep": 7,
+      "Glob": 2,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 2161,
+      "Grep": 2707,
+      "Glob": 28,
+      "Edit": 128,
+      "PowerShell": 28,
+      "Bash": 303
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 13576,
+      "leituraCache": 290923,
+      "saida": 5286,
+      "total": 309809
+    },
+    "requisicoes": 12,
+    "contexto1": 21155,
+    "escritaCache1": 6115,
+    "custoUsd": 0.008269830000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.008269830000000002
+    },
+    "duracaoMs": 31767,
+    "terminou": true
+  }
+}

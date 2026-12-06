@@ -1,0 +1,99 @@
+{
+  "repo": "gitea",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1145721,
+  "duracaoMs": 27089,
+  "resposta": "o_auth2_application, o_auth2_authorization_code, o_auth2_grant",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 7,
+    "ferramentasComErro": [
+      "Read",
+      "PowerShell",
+      "PowerShell",
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 2,
+      "PowerShell": 4,
+      "Bash": 2,
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 4514,
+      "PowerShell": 196,
+      "Bash": 89,
+      "Grep": 300
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 22,
+      "escritaCache": 10941,
+      "leituraCache": 243312,
+      "saida": 3011,
+      "total": 257286
+    },
+    "requisicoes": 11,
+    "contexto1": 21099,
+    "escritaCache1": 6059,
+    "custoUsd": 0.0061290200000000015,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0061290200000000015
+    },
+    "duracaoMs": 24813,
+    "terminou": true
+  }
+}

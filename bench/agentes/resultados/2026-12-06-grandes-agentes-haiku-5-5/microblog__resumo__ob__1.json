@@ -1,0 +1,80 @@
+{
+  "repo": "microblog",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14306,
+  "duracaoMs": 8144,
+  "resposta": "Adicionei o resumo ao objeto `table tokens` em `contrato.obk:157`, entre o nome e os atributos:\n\n```\ntable tokens \"Usado pela auditoria de acesso\" origin=extracted @api/models.py:33\n```\n\nNão alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 64,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6765,
+      "leituraCache": 57552,
+      "saida": 641,
+      "total": 64964
+    },
+    "requisicoes": 3,
+    "contexto1": 21120,
+    "escritaCache1": 6080,
+    "custoUsd": 0.00224962,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00224962
+    },
+    "duracaoMs": 5786,
+    "terminou": true
+  }
+}

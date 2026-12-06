@@ -1,0 +1,82 @@
+{
+  "repo": "gitea",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 9632,
+  "resposta": "Renomeei o objeto `table` `package_cleanup_rule` para `package_cleanup_rule_v2` em `contrato.obk`, linha 4063. Ficou assim:\n\n```\ntable package_cleanup_rule_v2 detail=PackageCleanupRule origin=extracted @models/packages/package_cleanup_rule.go:21\n```\n\nOs atributos (`detail=PackageCleanupRule`, `origin=extracted`) e a origem `@models/packages/package_cleanup_rule.go:21` foram mantidos. Não mexi em mais nada. A busca pelo nome antigo não encontrou outras referências no arquivo, então nenhum link `r",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 131,
+      "Read": 234,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7067,
+      "leituraCache": 79362,
+      "saida": 939,
+      "total": 87376
+    },
+    "requisicoes": 4,
+    "contexto1": 21143,
+    "escritaCache1": 6103,
+    "custoUsd": 0.0026773200000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0026773200000000004
+    },
+    "duracaoMs": 7238,
+    "terminou": true
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "repo": "discourse",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1247740,
+  "duracaoMs": 28573,
+  "resposta": "Adicionei a fila em `contrato.obk`, linha 7730, e não mexi em mais nada:\n\n```\nqueue discourse.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /birthdays\" @src/auditoria/fila.ts:12\n```\n\nColoquei a linha no bloco de objetos `queue`, antes dos `table`, para manter a ordenação por tipo do arquivo. O arquivo passou de 8641 para 8642 linhas.\n\nNão abri `src/auditoria/fila.ts` para confirmar a linha 12, usei a que você passou. O alvo do link, `route \"GET /birthdays\"`, exist",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 4,
+      "Bash": 4,
+      "Grep": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 3660,
+      "Bash": 1876,
+      "Grep": 238,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 20,
+      "escritaCache": 12574,
+      "leituraCache": 227909,
+      "saida": 3368,
+      "total": 243871
+    },
+    "requisicoes": 10,
+    "contexto1": 21192,
+    "escritaCache1": 6152,
+    "custoUsd": 0.00647989,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00647989
+    },
+    "duracaoMs": 26069,
+    "terminou": true
+  }
+}

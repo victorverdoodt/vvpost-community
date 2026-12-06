@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 10290,
+  "resposta": "Adicionei o link `usa->table:vet_specialties` à linha 72 de `contrato.obk`, na declaração da rota `GET /owners/{}/pets/{}/visits/new`:\n\n```\nroute \"GET /owners/{}/pets/{}/visits/new\" origin=extracted usa->table:vet_specialties @src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90\n```\n\nNão usei `\"table:vet_specialties\"` com aspas porque o nome não tem espaço. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1367,
+      "Read": 14625,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 14351,
+      "leituraCache": 64675,
+      "saida": 1249,
+      "total": 80281
+    },
+    "requisicoes": 3,
+    "contexto1": 21154,
+    "escritaCache1": 6114,
+    "custoUsd": 0.0041420499999999996,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0041420499999999996
+    },
+    "duracaoMs": 8015,
+    "terminou": true
+  }
+}

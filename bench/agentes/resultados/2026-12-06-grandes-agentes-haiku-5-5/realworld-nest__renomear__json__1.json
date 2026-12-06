@@ -1,0 +1,92 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 19733,
+  "duracaoMs": 23304,
+  "resposta": "Renomeei o objeto `table.tag` para `tag_v2` em `vvpost.backend.json` (linha 765). Os atributos (`detail: \"TagEntity\"`), o `source` (`src/tag/tag.entity.ts`, linha 3) e o `origin` ficaram iguais. Não toquei em mais nada.\n\nNão há nenhum `links` no arquivo, então nenhum outro objeto apontava para `table:tag` e não há referências a atualizar.\n\nNão consegui validar o JSON com um parser: as chamadas de `node`, `python` e PowerShell foram bloqueadas. A edição trocou só o nome da chave, e a leitura da r",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Bash": 3,
+      "Grep": 1,
+      "Read": 2,
+      "Edit": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 20704,
+      "Grep": 38,
+      "Read": 422,
+      "Edit": 128,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 18,
+      "escritaCache": 16327,
+      "leituraCache": 246653,
+      "saida": 2306,
+      "total": 265304
+    },
+    "requisicoes": 9,
+    "contexto1": 21080,
+    "escritaCache1": 6040,
+    "custoUsd": 0.00688673,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00688673
+    },
+    "duracaoMs": 21213,
+    "terminou": true
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "repo": "discourse",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 2399634,
+  "duracaoMs": 26404,
+  "resposta": "categories_search, posts_search, users_search",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 10,
+    "passos": 9,
+    "passosMcp": 0,
+    "errosDeFerramenta": 6,
+    "ferramentasComErro": [
+      "Read",
+      "PowerShell",
+      "PowerShell",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "PowerShell": 4,
+      "Bash": 1,
+      "Grep": 3
+    },
+    "caracteresPorFerramenta": {
+      "Read": 334,
+      "PowerShell": 215,
+      "Bash": 30,
+      "Grep": 1335
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 20,
+      "escritaCache": 9658,
+      "leituraCache": 217524,
+      "saida": 2956,
+      "total": 230158
+    },
+    "requisicoes": 10,
+    "contexto1": 21105,
+    "escritaCache1": 6065,
+    "custoUsd": 0.00558684,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00558684
+    },
+    "duracaoMs": 23856,
+    "terminou": true
+  }
+}

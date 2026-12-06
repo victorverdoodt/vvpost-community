@@ -1,0 +1,82 @@
+{
+  "repo": "eshop",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 39291,
+  "duracaoMs": 8545,
+  "resposta": "src/Catalog.API/Apis/CatalogApi.cs:74\n\nEssa linha vem do `contrato.obk` (linha 226, `@src/Catalog.API/Apis/CatalogApi.cs:74`). Não consegui conferir no código-fonte, porque `src/Catalog.API/Apis/CatalogApi.cs` não existe neste checkout.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2451,
+      "Read": 130
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 8224,
+      "leituraCache": 59115,
+      "saida": 798,
+      "total": 68143
+    },
+    "requisicoes": 3,
+    "contexto1": 21138,
+    "escritaCache1": 6098,
+    "custoUsd": 0.00263555,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00263555
+    },
+    "duracaoMs": 6108,
+    "terminou": true
+  }
+}

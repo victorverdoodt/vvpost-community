@@ -1,0 +1,96 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 19733,
+  "duracaoMs": 18501,
+  "resposta": "Registrei o link: em `vvpost.backend.json`, o objeto `objects.route.\"GET /articles/{}\"` agora tem `links: [{ \"rel\": \"usa\", \"to\": \"table:tag\" }]` (linhas 359–373). Não mexi em mais nada.\n\nO objeto não tinha `links` antes, então criei o array. A validação do JSON não rodou, porque os comandos de PowerShell foram bloqueados; conferi o trecho editado pela leitura e a estrutura parece correta.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Bash": 1,
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 375,
+      "Glob": 19,
+      "Read": 22793,
+      "Edit": 194,
+      "PowerShell": 89,
+      "Grep": 1090
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 17750,
+      "leituraCache": 205794,
+      "saida": 1956,
+      "total": 225516
+    },
+    "requisicoes": 8,
+    "contexto1": 21092,
+    "escritaCache1": 6052,
+    "custoUsd": 0.006587540000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006587540000000001
+    },
+    "duracaoMs": 16484,
+    "terminou": true
+  }
+}

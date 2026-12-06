@@ -1,0 +1,84 @@
+{
+  "repo": "eshop",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 39291,
+  "duracaoMs": 23881,
+  "resposta": "Fila registrada em `contrato.obk:202`, como primeira linha do bloco `queue`:\n\n```\nqueue eshop.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /api/catalog/items/type/{}/brand/{brandid\" @src/auditoria/fila.ts:12\n```\n\n- **Posição:** coloquei antes de `GracePeriodConfirmedIntegrationEvent` porque o arquivo parece ordenado por tipo e depois por nome, sem diferenciar maiúsculas.\n- **Link:** o nome da rota no link confere exatamente com a rota existente na linha 227 (incl",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Bash": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 4138,
+      "Bash": 966,
+      "Read": 337,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9153,
+      "leituraCache": 82749,
+      "saida": 1214,
+      "total": 93124
+    },
+    "requisicoes": 4,
+    "contexto1": 20538,
+    "escritaCache1": 5498,
+    "custoUsd": 0.21162180000000003,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.21162180000000003
+    },
+    "duracaoMs": 21801,
+    "terminou": true
+  }
+}

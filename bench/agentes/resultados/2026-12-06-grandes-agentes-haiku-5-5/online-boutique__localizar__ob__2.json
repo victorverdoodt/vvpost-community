@@ -1,0 +1,84 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 31090,
+  "duracaoMs": 14772,
+  "resposta": "contrato.obk:299 registra a rota com `@protos/demo.proto:25`, mas esse arquivo não existe no repositório, então não consegui confirmar a linha no código.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Glob": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 444,
+      "Read": 130,
+      "Glob": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 7828,
+      "leituraCache": 124381,
+      "saida": 1436,
+      "total": 133657
+    },
+    "requisicoes": 6,
+    "contexto1": 21132,
+    "escritaCache1": 6092,
+    "custoUsd": 0.0035286100000000006,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0035286100000000006
+    },
+    "duracaoMs": 12436,
+    "terminou": true
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "repo": "eshop",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 39291,
+  "duracaoMs": 8939,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table CatalogType` em `contrato.obk`, na linha 286. A linha agora é:\n\n```\ntable CatalogType \"Usado pela auditoria de acesso\" detail=CatalogType origin=extracted @src/Catalog.API/Infrastructure/EntityConfigurations/CatalogTypeEntityTypeConfiguration.cs:8\n```\n\nO resumo fica logo após o nome, como a notação pede. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 150,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6874,
+      "leituraCache": 57560,
+      "saida": 789,
+      "total": 65229
+    },
+    "requisicoes": 3,
+    "contexto1": 21124,
+    "escritaCache1": 6084,
+    "custoUsd": 0.0023455,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0023455
+    },
+    "duracaoMs": 6067,
+    "terminou": true
+  }
+}

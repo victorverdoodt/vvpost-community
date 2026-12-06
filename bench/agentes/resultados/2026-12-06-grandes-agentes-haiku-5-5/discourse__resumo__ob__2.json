@@ -1,0 +1,82 @@
+{
+  "repo": "discourse",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1247740,
+  "duracaoMs": 10236,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table public.group_custom_fields` em `contrato.obk:8286`. A linha ficou assim:\n\n```\ntable public.group_custom_fields \"Usado pela auditoria de acesso\" origin=extracted @db/structure.sql:7260\n```\n\nNão alterei mais nada. Existe também uma entrada `table group_custom_fields` (sem o prefixo `public.`, linha 7998), que deixei como estava, já que você pediu só o objeto com `public.`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 407,
+      "Read": 328,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7144,
+      "leituraCache": 79575,
+      "saida": 803,
+      "total": 87530
+    },
+    "requisicoes": 4,
+    "contexto1": 21126,
+    "escritaCache1": 6086,
+    "custoUsd": 0.00262685,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00262685
+    },
+    "duracaoMs": 7671,
+    "terminou": true
+  }
+}

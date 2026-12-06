@@ -1,0 +1,96 @@
+{
+  "repo": "petclinic",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 23860,
+  "resposta": "Adicionei a fila `petclinic.eventos.auditoria` ao contrato em `vvpost.backend.json`, mas o arquivo `src/auditoria/fila.ts` não existe no repositório.\n\nA busca por `src/auditoria/fila.ts` e por `auditoria` ou `petclinic.eventos` não encontrou nada. Por isso, o `source` ficou apontando para um arquivo que não está aqui. Vale confirmar se ele está em outra branch ou se o caminho está errado.\n\nA entrada ficou assim:\n\n- **Grupo:** `objects.queue`, novo, inserido entre `path` e `route` para manter a o",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Glob": 1,
+      "Grep": 1,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 32401,
+      "Glob": 14,
+      "Grep": 14,
+      "Edit": 194,
+      "PowerShell": 89,
+      "Bash": 341
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 21492,
+      "leituraCache": 247763,
+      "saida": 2976,
+      "total": 272247
+    },
+    "requisicoes": 8,
+    "contexto1": 21162,
+    "escritaCache1": 6122,
+    "custoUsd": 0.00826563,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00826563
+    },
+    "duracaoMs": 21624,
+    "terminou": true
+  }
+}

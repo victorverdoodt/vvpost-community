@@ -1,0 +1,94 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 100287,
+  "duracaoMs": 22985,
+  "resposta": "Registrei a fila `modular-ddd.eventos.auditoria` em `vvpost.backend.json`, dentro de `objects.queue`, logo após a entrada `T`.\n\n```json\n\"modular-ddd.eventos.auditoria\": {\n  \"summary\": \"Eventos de auditoria\",\n  \"attributes\": { \"broker\": \"rabbitmq\" },\n  \"links\": [\n    { \"rel\": \"produtor\", \"to\": \"route:GET /api/useraccess/authenticateduser\" }\n  ],\n  \"source\": [ { \"file\": \"src/auditoria/fila.ts\", \"line\": 12 } ],\n  \"origin\": \"extracted\"\n}\n```\n\nDecisões que tomei:\n- **`to` do link:** usei `route:GET /",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 2,
+      "Grep": 1,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 53086,
+      "Grep": 239,
+      "Edit": 128,
+      "PowerShell": 89,
+      "Bash": 258
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 31283,
+      "leituraCache": 304472,
+      "saida": 2929,
+      "total": 338700
+    },
+    "requisicoes": 8,
+    "contexto1": 21163,
+    "escritaCache1": 6123,
+    "custoUsd": 0.010767420000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.010767420000000002
+    },
+    "duracaoMs": 20922,
+    "terminou": true
+  }
+}

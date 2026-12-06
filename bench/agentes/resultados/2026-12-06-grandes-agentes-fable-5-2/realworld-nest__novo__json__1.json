@@ -1,0 +1,91 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 19733,
+  "duracaoMs": 37167,
+  "resposta": "A fila foi registrada em `vvpost.backend.json`, em `objects.queue` (tipo novo, inserido entre `path` e `route` para manter a ordem alfabética); nada mais foi alterado. Não consegui rodar a validação de parse do JSON (o comando não foi aprovado).\n\n```json\n\"queue\": {\n  \"realworld-nest.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [{ \"rel\": \"produtor\", \"to\": \"route:GET /articles/{}\" }],\n    \"source\": [{ \"file\": \"src/auditoria/f",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 10,
+    "passos": 9,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 2,
+      "Bash": 4,
+      "Read": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 482,
+      "Bash": 2629,
+      "Read": 3804,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 10416,
+      "leituraCache": 129708,
+      "saida": 2441,
+      "total": 142577
+    },
+    "requisicoes": 6,
+    "contexto1": 20479,
+    "escritaCache1": 5439,
+    "custoUsd": 0.29033359999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.29033359999999997
+    },
+    "duracaoMs": 34881,
+    "terminou": true
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 19733,
+  "duracaoMs": 14566,
+  "resposta": "Registrei a fila `realworld-nest.eventos.auditoria` em `vvpost.backend.json`, dentro de um novo grupo `objects.queue`. O arquivo continua um JSON válido, e a entrada foi conferida por parse. Não alterei mais nada.\n\nO objeto ficou com:\n- `summary`: \"Eventos de auditoria\"\n- `attributes.broker`: \"rabbitmq\"\n- `links`: `{ \"rel\": \"produtor\", \"to\": \"route:GET /articles/{}\" }`\n- `source`: `src/auditoria/fila.ts`, linha 12\n- `origin`: \"extracted\", que é o valor usado pelos demais objetos. Você não especi",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 22793,
+      "Edit": 194,
+      "Bash": 30,
+      "PowerShell": 1299
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 16918,
+      "leituraCache": 98049,
+      "saida": 1680,
+      "total": 116655
+    },
+    "requisicoes": 4,
+    "contexto1": 21155,
+    "escritaCache1": 6115,
+    "custoUsd": 0.00520489,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00520489
+    },
+    "duracaoMs": 12355,
+    "terminou": true
+  }
+}

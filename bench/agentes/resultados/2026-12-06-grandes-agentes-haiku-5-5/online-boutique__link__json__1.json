@@ -1,0 +1,96 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 31046,
+  "resposta": "Registrei o link na rota `POST /hipstershop.cartservice/getcart` em `vvpost.backend.json` (linhas 3318–3332). Nada mais foi alterado.\n\nAdicionei um campo `links` ao objeto da rota, antes de `source`, com um único item:\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"config:LISTEN_ADDR\"\n  }\n]\n```\n\nO objeto `config:LISTEN_ADDR` já existe no grupo `config` (linha 277), então o `to` aponta para um alvo declarado. O objeto da rota não tinha `links` antes, por isso o campo foi criado.\n\nNão conseg",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 12,
+    "passos": 11,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Bash": 6,
+      "Grep": 1,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 5747,
+      "Grep": 129,
+      "Edit": 128,
+      "PowerShell": 89,
+      "Read": 414
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 12064,
+      "leituraCache": 282922,
+      "saida": 3316,
+      "total": 298326
+    },
+    "requisicoes": 12,
+    "contexto1": 21119,
+    "escritaCache1": 6079,
+    "custoUsd": 0.00690242,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00690242
+    },
+    "duracaoMs": 28732,
+    "terminou": true
+  }
+}
