@@ -48,7 +48,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6.1.2",
     "@vvpost/core": "file:packages/core",
-    "@vvpost/open-backend": "github:victorverdoodt/open-backend#7f4f946461c7da2ea8a82d60d735352d080613c2",
+    "@vvpost/open-backend": "github:victorverdoodt/open-backend#v0.1.0",
     "@vvpost/schemas": "file:packages/schemas",
     "@xyflow/react": "^12.12.0",
     "dompurify": "^3.4.17",
