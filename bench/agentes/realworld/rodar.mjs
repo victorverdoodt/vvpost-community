@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { BLOQUEADAS, binVvpost, claudeBin, comRefazer, ENV_PASSA, extratoresDaBancada, medir, PERMITIDAS as PERMITIDAS_LOJA, respostaFinal } from '../rodar.mjs'
 import { paraJson, paraObk } from '../obk.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
+import { garantirAmbiente } from './ambiente.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
 import { semearHomolog } from './api.mjs'
 import { corrigir } from './corrigir.mjs'
@@ -351,6 +352,9 @@ async function main() {
   const op = args()
   if (!existsSync(join(RAIZ, 'out/main/mcp.js'))) throw new Error('rode npm run build antes')
   mkdirSync(CACHE(), { recursive: true })
+  // hurl 8+ e, com o Spring, um JDK 17: acha ou baixa para o cache; sem conseguir, para aqui dizendo o que falta.
+  const ferramentas = await garantirAmbiente(op.stacks, CACHE())
+  console.log(`ferramentas: ${Object.entries(ferramentas).map(([k, v]) => `${k}=${v}`).join(', ')}`)
   const suiteRw = obterSuite()
   const stacks = {}
   for (const id of op.stacks) {
