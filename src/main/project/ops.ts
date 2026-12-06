@@ -47,6 +47,11 @@ export type ProjectOp =
        */
       folder?: string
     }
+  /**
+   * Cria, troca ou remove (param null) um parâmetro de query documentado do endpoint (queryParams): o que a API aceita
+   * e o pedido não manda. `param`: {description?, required?, schema?} e, fora de schema, type/format/enum/example.
+   */
+  | { op: 'setQueryParam'; connectorId: string; endpointId: string; name: string; param?: Record<string, unknown> | null }
   /** Muda o endpoint de conector, de id ou de posição (índice na lista do conector de destino). */
   | { op: 'moveEndpoint'; connectorId: string; endpointId: string; toConnectorId?: string; newId?: string; index?: number }
   | { op: 'deleteEndpoint'; connectorId: string; endpointId: string }
@@ -187,6 +192,7 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'deleteScenario',
   'setBodySchema',
   'setBodyField',
+  'setQueryParam',
   'upsertSchema',
   'deleteSchema',
   'setSchemaField',
