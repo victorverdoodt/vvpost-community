@@ -25,7 +25,7 @@ A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos
   uma vez; não troque antes à mão nem por script.
 - As receitas do VVPost (skills) têm o passo a passo de cada mudança; outra ferramenta, só quando a resposta pedir.
 - Para chamar uma API do catálogo, use o `execute_dry_run` do MCP (`request.endpointId: "<conector>.<endpoint>"` e
-  `select`; o `get_api_catalog { view: "summary" }` traz rotas, query, resposta e campos) ou, no terminal, o
+  `select`; o `get_api_catalog { view: "ob" }` traz o contrato no Open Backend: rotas, query, corpo, respostas e campos) ou, no terminal, o
   `vvpost call` (sozinho lista; `vvpost call <conector>.<endpoint> --env <amb> -q k=v --select campo` chama). Nunca
   `curl` ou script: a credencial sai do cofre. Conta (soma, contagem, média, por grupo) vai no `aggregate` (no
   terminal, `--count`, `--sum`, `--group-by` e `--where k=v`), que o VVPost calcula: não some de cabeça.

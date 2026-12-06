@@ -96,6 +96,11 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   a query com o valor padrão, o corpo e a forma da resposta), a forma dos schemas em `schemaShapes` e os ambientes que só aceitam
   `plan` em `protectedEnvironments`: o agente chama a API sem abrir o conector e `view: "issues"` só os avisos e as contagens; `export_docs` devolve o caminho,
   não o conteúdo, e só as páginas pedidas em `pages`.
+- **O contrato em Open Backend.** `get_api_catalog { view: "ob" }` devolve o catálogo em texto, uma linha por
+  objeto (conector, endpoint com query, corpo e respostas por status, schema, ambiente), e no fim, em comentários,
+  os ambientes protegidos, os fluxos, os perfis e a contagem de avisos. É a leitura que as instruções do servidor
+  indicam ao agente: no bench de formatos, um quarto dos caracteres do JSON e menos requisições, com o mesmo acerto.
+  Sem `view`, o catálogo continua em JSON (o app, a CLI e quem lê por programa usam esse).
 - **Menos passos.** `get_source { ids: [...] }` lê vários conectores (ou fluxos, ambientes) numa
   chamada. O `edit_project` sem `dryRun` valida e grava num passo só (o lote é atômico) e devolve
   `catalog` com as contagens e os avisos do catálogo já conferidos; o `write_docs_page` devolve

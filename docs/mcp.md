@@ -96,6 +96,11 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   the query with its default value, the body and the response shape), the schema shapes in `schemaShapes` and the environments
   that only take `plan` in `protectedEnvironments`: the agent calls the API without opening the connector and `view: "issues"` only the warnings and counts; `export_docs` returns the path,
   not the content, and only the pages asked for in `pages`.
+- **The contract in Open Backend.** `get_api_catalog { view: "ob" }` returns the catalog as text, one line per
+  object (connector, endpoint with query, body and responses by status, schema, environment), and at the end, as
+  comments, the protected environments, the flows, the profiles and the warning count. It is the read the server
+  instructions point the agent to: in the format bench, a quarter of the JSON's characters and fewer requests, with
+  the same accuracy. Without `view`, the catalog is still JSON (the app, the CLI and programmatic readers use it).
 - **Fewer steps.** `get_source { ids: [...] }` reads several connectors (or flows, environments) in one
   call. `edit_project` without `dryRun` validates and writes in a single step (the batch is atomic) and returns
   `catalog` with the catalog's counts and warnings already checked; `write_docs_page` returns
