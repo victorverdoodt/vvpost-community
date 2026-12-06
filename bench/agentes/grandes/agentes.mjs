@@ -142,7 +142,7 @@ export function corrigir(t, formato, pasta, repo, original, resposta) {
 // Execução
 
 const FERRAMENTAS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(tail:*)', 'Bash(wc:*)', 'Bash(sed -n:*)']
-const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'TodoWrite']
+const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'TodoWrite', 'PowerShell']
 
 function carregar(contratos, repo) {
   const pasta = join(contratos, repo)

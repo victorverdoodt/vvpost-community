@@ -75,7 +75,9 @@ export const PERMITIDAS = [
   'Bash(git rm:*)', 'Bash(git mv:*)', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(tail:*)',
   'Bash(find:*)', 'Bash(wc:*)', 'Bash(sed:*)', 'Bash(curl:*)', 'Bash(vvpost:*)', 'Skill'
 ]
-export const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
+// PowerShell: no Windows o Claude Code oferece a ferramenta, que fica fora da lista de permitidas; sem bloquear, o agente
+// gasta passos com comandos negados e o resultado muda entre sistemas.
+export const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'PowerShell']
 
 // O executável do Claude Code. No Windows o comando global é um claude.cmd, que o spawn sem shell não acha (ENOENT):
 // vale o claude.exe do pacote ao lado dele. CLAUDE_BIN escolhe outro.
@@ -93,7 +95,9 @@ export function claudeBin() {
 
 // O agente medido recebe só estas variáveis de quem roda o benchmark (rede, certificados e login do
 // Claude Code): nada da sessão que chamou o benchmark, para que ele seja um Claude Code comum.
-export const ENV_PASSA = /^(PATH|Path|USERPROFILE|APPDATA|LOCALAPPDATA|SystemRoot|SYSTEMROOT|ComSpec|PATHEXT|TEMP|TMP|HOMEDRIVE|HOMEPATH|windir|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
+// VVPOST_ELECTRON: onde está o executável que imprime o PDF do export_docs (no PC, o app instalado). As pastas do sistema
+// do Windows (ProgramFiles, ProgramData...) entram porque o NuGet do .NET falha sem elas ("Value cannot be null").
+export const ENV_PASSA = /^(PATH|Path|USERPROFILE|APPDATA|LOCALAPPDATA|SystemRoot|SYSTEMROOT|ComSpec|PATHEXT|TEMP|TMP|HOMEDRIVE|HOMEPATH|windir|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN|VVPOST_ELECTRON|ProgramFiles|ProgramFiles\(x86\)|ProgramW6432|ProgramData|ALLUSERSPROFILE|CommonProgramFiles|CommonProgramFiles\(x86\)|CommonProgramW6432|SystemDrive|PUBLIC|OS|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS)$/
 
 function args() {
   const a = process.argv.slice(2)

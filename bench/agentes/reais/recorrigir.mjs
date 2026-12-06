@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { REPOS } from './repos.mjs'
-import { obterRepo, preparar } from './rodar.mjs'
+import { obterRepo, preparar, venvPython } from './rodar.mjs'
 import { corrigir } from './corrigir.mjs'
 
 const saida = resolve(process.argv[2])
@@ -21,7 +21,7 @@ for (const r of linhas) {
   const ap = spawnSync('git', ['apply', '--whitespace=nowarn', join(saida, 'rodadas', r.rodada, 'diff.patch')], { cwd: dir, encoding: 'utf8' })
   if (ap.status !== 0) throw new Error(`${r.rodada}: o diff não aplica: ${ap.stderr}`)
   const antes = r.qualidade?.ok
-  r.qualidade = corrigir(def, r.tarefa, r.variante, dir, { esperado: r.homolog?.esperado, resposta: r.resposta, python: join(repo.venv, 'bin/python') })
+  r.qualidade = corrigir(def, r.tarefa, r.variante, dir, { esperado: r.homolog?.esperado, resposta: r.resposta, python: venvPython(repo.venv) })
   rmSync(base, { recursive: true, force: true })
   console.log(`${r.rodada}: ${antes ? '✓' : '✗'} → ${r.qualidade.ok ? '✓' : '✗'}`)
   writeFileSync(join(saida, 'rodadas', r.rodada, 'resultado.json'), JSON.stringify(r, null, 2))

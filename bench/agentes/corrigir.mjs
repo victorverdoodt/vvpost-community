@@ -28,7 +28,7 @@ function rodar(cmd, args, cwd) {
   // O cofre do VVPost do corretor fica com o repositório da rodada, longe do cofre de quem corrige.
   const env = { ...process.env, NODE_OPTIONS: '', VVPOST_VAULT_DIR: join(cwd, '..', 'cofre-corretor') }
   // No Windows o npm é um .cmd, que o Node só abre por um shell (os argumentos aqui são fixos).
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 120_000, env, shell: process.platform === 'win32' && cmd === 'npm' })
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 120_000, env, shell: process.platform === 'win32' && (cmd === 'npm' || cmd === 'mvn') })
   // `json` lê só o stdout: um aviso no stderr (ex.: cenários que só vão no pacote) não quebra o JSON.
   return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? ''), json: () => JSON.parse((r.stdout ?? '').slice((r.stdout ?? '').indexOf('{'))) }
 }

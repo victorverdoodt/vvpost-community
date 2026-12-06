@@ -267,7 +267,7 @@ export function corrigir(tarefa, formato, pasta, original, resposta, copias) {
 // Execução
 
 const FERRAMENTAS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(wc:*)']
-const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'TodoWrite']
+const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'TodoWrite', 'PowerShell']
 
 function gravar(pasta, arquivos) {
   for (const [p, t] of Object.entries(arquivos)) {

@@ -16,10 +16,13 @@ import { createServer } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { medir, respostaFinal } from '../rodar.mjs'
+import { claudeBin, medir, respostaFinal } from '../rodar.mjs'
 import { REPOS } from './repos.mjs'
 import { corrigir } from './corrigir.mjs'
 
+// No Windows o venv guarda os executáveis em Scripts\ e o Python é python.exe.
+export const venvBin = (venv) => join(venv, process.platform === 'win32' ? 'Scripts' : 'bin')
+export const venvPython = (venv) => join(venvBin(venv), process.platform === 'win32' ? 'python.exe' : 'python')
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../../..')
 const CLI = join(RAIZ, 'out/main/cli.js')
@@ -32,7 +35,7 @@ const PERMITIDAS = [
   'Bash(git rm:*)', 'Bash(git mv:*)', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(tail:*)',
   'Bash(find:*)', 'Bash(wc:*)', 'Bash(sed:*)', 'Bash(curl:*)', 'Bash(vvpost:*)', 'Skill'
 ]
-const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
+const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task', 'PowerShell']
 const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
 
 function args() {
@@ -84,7 +87,7 @@ export function obterRepo(def) {
       writeFileSync(destino, t)
       return destino
     })
-    rodar(join(venv, 'bin/python'), ['-m', 'pip', 'install', '-q', ...reqs.flatMap((r) => ['-r', r])])
+    rodar(venvPython(venv), ['-m', 'pip', 'install', '-q', ...reqs.flatMap((r) => ['-r', r])])
     writeFileSync(join(venv, '.pronto'), '')
   }
   const catalogo = join(cache, 'catalogo')
@@ -98,7 +101,7 @@ function gerarCatalogo(def, src, venv, catalogo) {
   mkdirSync(join(catalogo, 'openapi'), { recursive: true })
   const spec = join(catalogo, 'openapi', def.spec)
   cpSync(join(AQUI, def.nome, 'exportar_spec.py'), join(src, '.exportar_spec.py'))
-  rodar(join(venv, 'bin/python'), ['.exportar_spec.py', spec], { cwd: src })
+  rodar(venvPython(venv), ['.exportar_spec.py', spec], { cwd: src })
   rmSync(join(src, '.exportar_spec.py'))
   rodar(process.execPath, [CLI, 'import', spec, '--workspace', catalogo], { env: { ...process.env, VVPOST_VAULT_DIR: join(catalogo, '.cofre') } })
   rmSync(join(catalogo, '.cofre'), { recursive: true, force: true })
@@ -185,8 +188,8 @@ const portaLivre = () =>
 async function iniciarHomolog(def, repo, base) {
   const porta = await portaLivre()
   const env = { ...process.env, DATABASE_URL: `sqlite:///${join(base, 'homolog.sqlite')}`, SECRET_KEY: randomBytes(16).toString('hex'), ACCESS_TOKEN_MINUTES: '1440', PYTHONDONTWRITEBYTECODE: '1' }
-  const sem = JSON.parse(rodar(join(repo.venv, 'bin/python'), [join(AQUI, def.nome, 'semear.py')], { cwd: repo.src, env }))
-  const p = spawn(join(repo.venv, 'bin/python'), ['-m', 'flask', '--app', def.appFlask, 'run', '--port', String(porta), '--no-reload'], { cwd: repo.src, env, stdio: 'ignore' })
+  const sem = JSON.parse(rodar(venvPython(repo.venv), [join(AQUI, def.nome, 'semear.py')], { cwd: repo.src, env }))
+  const p = spawn(venvPython(repo.venv), ['-m', 'flask', '--app', def.appFlask, 'run', '--port', String(porta), '--no-reload'], { cwd: repo.src, env, stdio: 'ignore' })
   for (let i = 0; i < 100; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${porta}${def.saude}`, { headers: { Authorization: `Bearer ${sem.token}` } })
@@ -236,7 +239,7 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida }) {
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   env.PYTHONDONTWRITEBYTECODE = '1'
   // O ambiente virtual do repositório no PATH: `python` e `pytest` são os dele, nas duas variantes.
-  env.PATH = join(repoCache.venv, 'bin') + delimiter + env.PATH
+  env.PATH = venvBin(repoCache.venv) + delimiter + env.PATH
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
   const argv = [
     '-p', prompt(def, tarefa),
@@ -251,7 +254,7 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida }) {
   ]
   const inicio = Date.now()
   return new Promise((ok) => {
-    const p = spawn('claude', argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
@@ -270,7 +273,7 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida }) {
       const resposta = respostaFinal(linhas)
       let correcao
       try {
-        correcao = corrigir(def, tarefa, variante, repo, { esperado: homolog.esperado, resposta, token: homolog.token, transcricao: out, python: join(repoCache.venv, 'bin/python') })
+        correcao = corrigir(def, tarefa, variante, repo, { esperado: homolog.esperado, resposta, token: homolog.token, transcricao: out, python: venvPython(repoCache.venv) })
       } catch (e) {
         correcao = { ok: false, nota: 0, erro: e.message }
       }
