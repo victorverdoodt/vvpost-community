@@ -116,6 +116,28 @@
       "rodadas": 5
     },
     {
+      "id": "A-realworld",
+      "familia": "A",
+      "titulo": "A mesma API (RealWorld) em 6 stacks",
+      "tamanho": "M",
+      "linguagem": "varias",
+      "bancada": "realworld",
+      "stacks": [
+        "express",
+        "spring",
+        "aspnet",
+        "gin",
+        "fastapi",
+        "rails"
+      ],
+      "tarefas": [
+        "rw-busca",
+        "rw-stats",
+        "rw-consultar"
+      ],
+      "rodadas": 3
+    },
+    {
       "id": "A-validador",
       "familia": "A",
       "titulo": "Objeção: o validador de spec no lado sem o VVPost",
