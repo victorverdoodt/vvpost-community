@@ -65,8 +65,9 @@ module.exports = {
 }
 `
     )
+    // O bundler comenta o caminho da entrada, que fica numa pasta temporária: sem ela, o --check compara o mesmo texto.
     const bundle = await build({ input: entry, platform: 'node', write: false, output: { format: 'cjs', minify: false }, logLevel: 'warn' })
-    const code = `// Gerado por scripts/build-official-extractors.mjs do victorverdoodt/vvpost-community (VVPost ${version}) a partir de\n// packages/extractors (os arquivos de ${pkg.extractor}). Não edite à mão.\n${bundle.output[0].code}`
+    const code = `// Gerado por scripts/build-official-extractors.mjs do victorverdoodt/vvpost-community (VVPost ${version}) a partir de\n// packages/extractors (os arquivos de ${pkg.extractor}). Não edite à mão.\n${bundle.output[0].code.replace(/^\/\/ .*vvpost-extractors-[^/\n]+\/(vvpost-extractor-[\w-]+\.ts)$/m, '// $1')}`
     const manifest = {
       $schema: 'https://vvpost.dev/schemas/v1/plugin.json',
       id: pkg.id,
