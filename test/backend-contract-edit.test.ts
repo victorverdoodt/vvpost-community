@@ -108,7 +108,7 @@ describe('contrato do backend no search_docs', () => {
     const dir = projeto()
     const ws = await loadWorkspace(dir)
     const rota = (await searchWorkspace(dir, ws, 'GET /pedidos')).hits[0]!
-    expect(rota).toMatchObject({ id: 'route:GET /pedidos', kind: 'fact', file: 'contrato.obk' })
+    expect(rota).toMatchObject({ id: 'route:GET /pedidos', kind: 'fact', file: 'contrato.obk', line: 3 })
     expect(rota.snippet).toContain('src/pedidos/rotas.ts:14')
     expect((await searchWorkspace(dir, ws, 'pedidos da loja')).hits.map((h) => h.id)).toContain('table:pedidos')
     expect((await searchWorkspace(dir, ws, 'src/db/schema.ts')).hits.map((h) => h.id).slice(0, 2).sort()).toEqual(['table:clientes', 'table:pedidos'])

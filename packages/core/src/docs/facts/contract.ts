@@ -89,6 +89,12 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** A linha da chave `"nome":` dentro do bloco `"tipo":` de `objects`, para o achado e a citação apontarem para ela. */
 function objectLine(text: string, kind: string, name: string): number {
+  // No .obk, a linha que começa pelo tipo e pelo nome (entre aspas quando tem espaço).
+  if (/^\uFEFF?openbackend\s/.test(text)) {
+    const nomes = [`${kind} ${name}`, `${kind} ${JSON.stringify(name)}`]
+    const i = text.split('\n').findIndex((l) => nomes.some((n) => l === n || l.startsWith(`${n} `)))
+    return i < 0 ? 1 : i + 1
+  }
   const objects = text.search(/"objects"\s*:/)
   const from = objects < 0 ? 0 : objects
   const k = new RegExp(`"${escapeRe(kind)}"\\s*:`).exec(text.slice(from))
