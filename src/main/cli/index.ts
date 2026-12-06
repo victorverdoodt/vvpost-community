@@ -43,7 +43,7 @@ import { syncCommand } from './sync'
 import { callCommand } from './call'
 import { dbCommand } from './db'
 import { docsExportCommand, DOCS_EXPORT_HELP_OPTIONS } from './docs-export'
-import { docsFilesCommand } from './docs-files'
+import { docsFilesCommand, docsTranslatedCommand } from './docs-files'
 import { lintCommand, LINT_HELP_OPTIONS } from './lint'
 import { applyCiValues, readSecretsFile, secretsFromProcessEnv, SECRET_ENV_PREFIX, type CiValues } from './secrets'
 import { guardRepository, installPreCommitHook } from '../workspace/commit-guard'
@@ -222,6 +222,7 @@ Opções de docs:
                         do código; vvpost docs asyncapi --help para as opções
   files                 vvpost docs files: gera os .md do repositório (README, guias) e as imagens dos diagramas a partir
                         do projeto (repository no vvpost.docs.json); --check confere no CI; vvpost docs files --help
+  translated            vvpost docs translated <tradução.md>...: marca a tradução como em dia com a página nativa
   --strict              Sai com 1 se o documento do projeto tiver diretiva com erro
   --generated           No projeto, a referência gerada mesmo com o documento do projeto (vvpost.docs.json)
   --out <arquivo>       Onde gravar (padrão: <pasta>.docs.md; "-" escreve no stdout)
@@ -454,6 +455,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'backend') return backendCommand(argv.slice(1), io)
   if (argv[0] === 'docs' && argv[1] === 'asyncapi') return docsAsyncApiCommand(argv.slice(2), io)
   if (argv[0] === 'docs' && argv[1] === 'files') return docsFilesCommand(argv.slice(2), io)
+  if (argv[0] === 'docs' && argv[1] === 'translated') return docsTranslatedCommand(argv.slice(2), io)
   let parsed
   try {
     parsed = parse(argv)

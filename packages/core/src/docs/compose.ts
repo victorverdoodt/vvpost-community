@@ -502,6 +502,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'query', usage: '{{> query <banco>/<consulta>}}', description: 'Uma consulta salva de um banco: o SQL, os parâmetros com o valor salvo, as variáveis e se lê ou escreve (na tela, com o botão Testar)' },
   { kind: 'include', usage: '{{> include <arquivo.md>#<seção>}}', description: 'Trecho de outro Markdown do workspace (a seção pelo título ou {#id})' },
   { kind: 'cell', usage: CELL_USAGE, description: 'O texto de uma linha de tabela pela chave (o id da mensagem, o código), também no meio da linha e dentro de outra tabela' },
+  { kind: 'value', usage: '{{> value <arquivo.json>#<caminho> [raw|major|version|number|pt]}}', description: 'Um valor de um arquivo JSON do repositório no meio do texto (a meta do perf-budgets.json, a versão do engines do package.json), para o número da documentação não divergir do arquivo que manda nele' },
   { kind: 'tokens', usage: '{{> tokens <grupo>}}', description: 'Tokens da marca de brand/*.tokens.json (todos ou só o grupo, ex.: color), com os valores por modo' },
   { kind: 'contrast', usage: '{{> contrast}}', description: 'Pares de contraste da marca em cada modo, com a razão WCAG e se passam' },
   { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
@@ -650,13 +651,14 @@ export async function composeDocumentation(
       const h = HEADING.exec(line)
       if (h) {
         context = h[1]!.length
-        out.push(line)
+        out.push(/\{\{>\s*value\b/.test(line) ? await fillValues(line, lf, pl) : line)
         continue
       }
       const d = DIRECTIVE.exec(line)
-      if (!d || d[1]!.toLowerCase() === 'cell') {
-        // {{> cell ...}} vale no meio da linha (numa célula de tabela); fora do código inline.
-        const filled = /\{\{>\s*cell\b/.test(line) ? await fillCells(line, lf, pl) : line
+      if (!d || d[1]!.toLowerCase() === 'cell' || d[1]!.toLowerCase() === 'value') {
+        // {{> cell ...}} e {{> value ...}} valem no meio da linha (numa célula de tabela); fora do código inline.
+        const celled = /\{\{>\s*cell\b/.test(line) ? await fillCells(line, lf, pl) : line
+        const filled = /\{\{>\s*value\b/.test(celled) ? await fillValues(celled, lf, pl) : celled
         if (LOOSE_DIRECTIVE.test(filled.replace(/(`+)[\s\S]*?\1/g, ''))) {
           problem(lf, pl, 'warning', 'diretiva {{> ...}} precisa ficar sozinha na linha; o texto ficou como está', out, false)
         }
@@ -921,6 +923,34 @@ export async function composeDocumentation(
         text = inlineCellText(await cellValue(m[1] ?? '', file))
       } catch (err) {
         if (!(err instanceof DocsError)) throw err
+        diagnostics.push({ file, line: lineNo, severity: 'error', message: err.message })
+        text = inlineCellText(`⚠️ ${escapeText(err.message)}`)
+      }
+      out += line.slice(last, at) + text
+      last = at + m[0].length
+    }
+    return out + line.slice(last)
+  }
+
+  /** Os arquivos de dados já lidos pelo {{> value}} nesta montagem. */
+  const valueFiles = new Map<string, Promise<unknown>>()
+  /** Troca cada {{> value ...}} da linha (fora do código inline) pelo valor do arquivo de dados do repositório. */
+  const fillValues = async (line: string, file: string, lineNo: number): Promise<string> => {
+    const { INLINE_VALUE, ValueError, parseValueRef, readValue } = await import('./value')
+    const { repoRoot } = await import('./codemap')
+    // A raiz dos arquivos do repositório (repository.root) quando o projeto gera os arquivos; senão, a do Git.
+    const valueRoot = () => (config.repository ? resolve(ws.dir, config.repository.root ?? '..') : repoRoot(ws.root ?? ws.dir))
+    const code = codeSpans(line)
+    let out = ''
+    let last = 0
+    for (const m of line.matchAll(INLINE_VALUE)) {
+      const at = m.index ?? 0
+      if (code.some(([a, b]) => at >= a && at < b)) continue
+      let text: string
+      try {
+        text = inlineCellText(await readValue(valueRoot(), parseValueRef(m[1] ?? ''), valueFiles))
+      } catch (err) {
+        if (!(err instanceof ValueError)) throw err
         diagnostics.push({ file, line: lineNo, severity: 'error', message: err.message })
         text = inlineCellText(`⚠️ ${escapeText(err.message)}`)
       }

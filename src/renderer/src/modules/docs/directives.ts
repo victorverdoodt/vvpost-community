@@ -30,16 +30,16 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
       typed: kind[1]!,
       items: ctx.directives.map((d) => ({
         label: d.kind,
-        insert: ['connector', 'endpoint', 'request', 'query', 'schema', 'include', 'cell'].includes(d.kind) ? `${d.kind} ` : `${d.kind}}}`,
+        insert: ['connector', 'endpoint', 'request', 'query', 'schema', 'include', 'cell', 'value'].includes(d.kind) ? `${d.kind} ` : `${d.kind}}}`,
         detail: d.description
       }))
     }
   }
-  // No meio da linha (numa célula de tabela) só o cell vale.
+  // No meio da linha (numa célula de tabela) só o cell e o value valem.
   const inline = /\{\{>\s*([A-Za-z0-9-]*)$/.exec(before)
   if (inline) {
-    const cell = ctx.directives.find((d) => d.kind === 'cell')
-    return { typed: inline[1]!, items: cell ? [{ label: 'cell', insert: 'cell ', detail: cell.description }] : [] }
+    const items = ctx.directives.filter((d) => d.kind === 'cell' || d.kind === 'value').map((d) => ({ label: d.kind, insert: `${d.kind} `, detail: d.description }))
+    return { typed: inline[1]!, items }
   }
   const arg = /^\s*\{\{>\s*(connector|endpoint|request|query|schema|include)\s+(\S*)$/.exec(before) ?? /\{\{>\s*(cell)\s+(\S*)$/.exec(before)
   // Depois do argumento (ou do tipo, nas que não levam): o hide=.

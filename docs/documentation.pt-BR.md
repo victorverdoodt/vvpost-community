@@ -51,6 +51,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> query <banco>/<consulta>}}` | Uma consulta salva de um banco: o SQL como está no arquivo, os parâmetros com o valor salvo, as variáveis `{{VAR}}` e se lê ou escreve. Na tela da documentação, o **Testar** ao lado abre a consulta no editor (veja [Bancos de dados](databases.pt-BR.md)). |
 | `{{> include <arquivo.md>#<seção>}}` | Outro Markdown do workspace, inteiro ou uma seção (pelo título ou `{#id}`). Inclusões aninham até 8 níveis; ciclos viram erro. |
 | `{{> cell <arquivo.md>#<seção> <chave> [coluna]}}` | O texto de uma linha de tabela pela chave, no meio da linha e dentro de outra tabela (veja [Referência a uma célula](#referência-a-uma-célula)). |
+| `{{> value <arquivo.json>#<caminho> [formato]}}` | Um valor de um arquivo JSON do repositório (relativo à raiz dele), no meio da linha, numa tabela ou num título: a meta do `perf-budgets.json`, a versão do Node do `engines`. O caminho usa pontos (`installerMB.exeMax`; uma chave com ponto ou barra vai entre colchetes: `devDependencies["@vvpost/core"]`); o formato é `raw` (padrão), `major` (`^44.9.0` → 44), `version` (`>=22.19` → 22.19), `number` ou `pt` (o número formatado em inglês ou em português). Arquivo ou chave que não existe é erro com a linha. |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
@@ -852,7 +853,8 @@ No app:
   idioma e cria a tradução ao lado, com o texto original para traduzir no lugar.
 - **Aba da página.** Uma página com traduções mostra a troca de idioma, que abre a mesma página no
   outro idioma. Na tradução desatualizada, uma faixa oferece **Abrir a original** e, depois de
-  conferir o texto, **Marcar como em dia** (grava o hash da original de agora).
+  conferir o texto, **Marcar como em dia** (grava o hash da original de agora). No terminal,
+  `vvpost docs translated <tradução.md>...` faz o mesmo.
 - **Visualizar.** Quando alguma página tem tradução, a troca de idioma escolhe o idioma do documento
   inteiro. Abre no idioma da interface quando há tradução; o selo conta as páginas que entraram no
   idioma original. **Salvar PDF** e **Salvar .md** sugerem o nome com o idioma
@@ -976,6 +978,9 @@ repositório.
 | `diagrams` | `svg` (padrão), `png` ou `code`: como os diagramas Mermaid saem. |
 | `assets` | A pasta das imagens dos diagramas, relativa à raiz (padrão `docs/assets/diagrams`). O VVPost é dono dela: a imagem que as páginas não usam mais sai. |
 | `banner` | Um comentário HTML na primeira linha de cada arquivo gerado dizendo onde está a fonte (padrão `true`; o GitHub não mostra). |
+
+O README e os guias do próprio VVPost usam o `{{> value}}` no que um arquivo do repositório decide (a
+versão do Node, a major do Electron, as metas de desempenho), então o texto muda junto com o arquivo.
 
 Cada página é montada como foi escrita: uma página sem diretiva nem diagrama sai igual à fonte, byte a
 byte, mais a linha de origem. As diretivas (`{{> include}}`, `{{> cell}}`, `{{> facts}}`,

@@ -7,7 +7,7 @@ How the code is organized, and how to run, test and measure it. To open a PR, al
 
 ## Stack
 
-Electron 44, Vite 8 (via electron-vite), React 18, TypeScript 6 and Tailwind 4.
+Electron {{> value package.json#devDependencies.electron major}}, Vite {{> value package.json#devDependencies.vite major}} (via electron-vite), React {{> value package.json#devDependencies.react major}}, TypeScript {{> value package.json#devDependencies.typescript major}} and Tailwind {{> value package.json#devDependencies.tailwindcss major}}.
 
 ```
 src/
@@ -144,9 +144,9 @@ push. A budget with `enforce: true` fails the build when it's exceeded.
 
 | Metric | Budget | Measured (Linux, xvfb) | In CI |
 | --- | --- | --- | --- |
-| Cold start (spawn to first paint) | < 800 ms | ~410 ms | fails |
-| Idle RAM (sum of all processes) | < 150 MB | ~202 MB (PSS) | reports only |
-| Dispatch overhead (Quick Request on top of direct Undici) | < 5 ms | ~2.4 ms | fails |
+| Cold start (spawn to first paint) | < {{> value perf-budgets.json#coldStartMs.max}} ms | ~410 ms | fails |
+| Idle RAM (sum of all processes) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~202 MB (PSS) | reports only |
+| Dispatch overhead (Quick Request on top of direct Undici) | < {{> value perf-budgets.json#dispatchOverheadMs.max}} ms | ~2.4 ms | fails |
 
 RAM is measured as PSS on Linux and private bytes on Windows (the same number as Task Manager), so
 libraries shared between Chromium processes aren't counted several times. The app's footer shows
@@ -154,5 +154,5 @@ the same number.
 
 The app uses software compositing, with the GPU process inside the main process, which takes
 ~77 MB off idle RAM. To use hardware acceleration, start VVPost with `VVPOST_GPU=1`. An empty
-Electron 44 page with the same configuration already takes ~178 MB (PSS, Linux), so the 150 MB
+Electron {{> value package.json#devDependencies.electron major}} page with the same configuration already takes ~178 MB (PSS, Linux), so the {{> value perf-budgets.json#idleMemoryMB.max}} MB
 budget can't be reached through app tweaks alone.

@@ -1213,6 +1213,7 @@ const messages: Catalog = {
   "edite a fonte à mão (tem diretiva ou diagrama):": "edit the source by hand (it has a directive or a diagram):",
   "adotado:": "adopted:",
   "{n} página(s) trazida(s) para a fonte; rode vvpost docs files para regenerar": "{n} page(s) brought into the source; run vvpost docs files to regenerate",
+  "em dia com {native}:": "up to date with {native}:",
 }
 
 export default messages

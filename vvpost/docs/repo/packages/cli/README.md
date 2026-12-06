@@ -17,7 +17,7 @@ npx vvpost run --workspace . --env staging --junit reports/junit.xml
   Sanitizer runs on every output.
 - `vvpost-mcp`: the VVPost MCP server (stdio or HTTP) for AI agents.
 
-Requires Node.js 22.19 or newer. No runtime dependencies; the official plugins ship in the package.
+Requires Node.js {{> value packages/cli/package.json#engines.node version}} or newer. No runtime dependencies; the official plugins ship in the package.
 
 Full guide: [docs/cli.md](https://github.com/victorverdoodt/vvpost-community/blob/main/docs/cli.md).
 Apache 2.0 license.

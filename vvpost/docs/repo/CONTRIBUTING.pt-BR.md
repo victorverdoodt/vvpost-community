@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 15f8c868c446 -->
+<!-- vvpost:translation-of 9aabc6563488 -->
 [English](CONTRIBUTING.md) · **Português**
 
 # Contribuindo com o VVPost
@@ -17,7 +17,7 @@ participar, você concorda em seguir o [código de conduta](CODE_OF_CONDUCT.pt-B
 
 ## Ambiente de desenvolvimento
 
-Requisitos: Node.js 22.19+, Git e, para o nó Python, Python 3.
+Requisitos: Node.js {{> value package.json#engines.node version}}+, Git e, para o nó Python, Python 3.
 
 ```bash
 git clone https://github.com/victorverdoodt/vvpost-community.git

@@ -190,6 +190,7 @@ docs options:
                         the code; vvpost docs asyncapi --help for the options
   files                 vvpost docs files: generates the repository's .md files (README, guides) and the diagram images from
                         the project (repository in vvpost.docs.json); --check verifies it in CI; vvpost docs files --help
+  translated            vvpost docs translated <translation.md>...: marks the translation as up to date with the native page
   --strict              Exit with 1 if the project document has a directive with an error
   --generated           For the project, the generated reference even when there is a project document (vvpost.docs.json)
   --out <file>          Where to write (default: <folder>.docs.md; "-" writes to stdout)

@@ -48,6 +48,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost docs templates` | Lists the documentation templates. |
 | `vvpost docs export` | Writes the documentation as a static HTML site (or in a plugin exporter's format, such as MkDocs) to the target folder from `vvpost.publish.json`, with the Changes page; `--target`, `--out`, `--label`, `--force`. Guide in [publish.md](publish.md#in-ci-vvpost-docs-export). |
 | `vvpost docs files` | Writes the repository's `.md` files (README, guides) from the project's source pages (`repository` in `vvpost.docs.json`), with the directives filled in and the Mermaid diagrams as images; `--check` only checks and exits with 1 when a file is out of date (for CI). Guide in [documentation.md](documentation.md#repository-files). |
+| `vvpost docs translated` | Marks translations (`page.<lang>.md`) as up to date with the current native page, after you've checked the text: the same as **Mark as up to date** in the app. |
 | `vvpost connect [repository]` | Connects a code repository to VVPost in one step ([below](#vvpost-connect)): registers the MCP server with the AI clients and writes the VVPost rule into the repository's `CLAUDE.md`/`AGENTS.md`. |
 | `vvpost secrets list \| set \| rm \| approve` | The values of secret variables in the [local vault](security-model.md#local-vault), without the app ([below](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registers the organization by its Control Plane address, confirms the host and checks the login ([below](#vvpost-login)). |

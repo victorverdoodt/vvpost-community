@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 56d8d8fd17b9 -->
+<!-- vvpost:translation-of 0a72f0b64984 -->
 [English](cli.md) · **Português**
 
 # CLI para CI/CD (`vvpost`)
@@ -14,9 +14,9 @@ Três jeitos de ter o `vvpost`, todos com o mesmo motor:
 
 | Jeito | Comando | Requisito |
 | --- | --- | --- |
-| Pacote npm | `npx vvpost run ...` (ou `npm i -g vvpost`) | Node 22.19 ou mais novo |
+| Pacote npm | `npx vvpost run ...` (ou `npm i -g vvpost`) | Node {{> value packages/cli/package.json#engines.node version}} ou mais novo |
 | Com o app instalado | `vvpost run ...` (no `.deb` fica em `/usr/bin/vvpost`; nos outros sistemas, veja [packaging.md](packaging.pt-BR.md#o-comando-vvpost-no-instalador)) | Nada além do app: roda no Electron dele com `ELECTRON_RUN_AS_NODE=1` |
-| Do código-fonte | `npm ci && npm run build && node out/main/cli.js run ...` | Node 22.19 ou mais novo |
+| Do código-fonte | `npm ci && npm run build && node out/main/cli.js run ...` | Node {{> value package.json#engines.node version}} ou mais novo |
 
 O pacote npm traz também o servidor MCP como `vvpost-mcp` (as mesmas opções de `node out/main/mcp.js`).
 Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote-npm-do-cli-npx-vvpost).
@@ -48,6 +48,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost docs templates` | Lista os modelos de documentação. |
 | `vvpost docs export` | Grava a documentação como site HTML estático (ou no formato de um exportador de plugin, como o MkDocs) na pasta do destino do `vvpost.publish.json`, com a página Mudanças; `--target`, `--out`, `--label`, `--force`. Guia em [publish.md](publish.pt-BR.md#no-ci-vvpost-docs-export). |
 | `vvpost docs files` | Grava os `.md` do repositório (README, guias) a partir das páginas-fonte do projeto (`repository` no `vvpost.docs.json`), com as diretivas no lugar e os diagramas Mermaid como imagem; `--check` só confere e sai com 1 quando um arquivo está fora de dia (para o CI). Guia em [documentation.md](documentation.pt-BR.md#arquivos-do-repositório). |
+| `vvpost docs translated` | Marca traduções (`pagina.<idioma>.md`) como em dia com a página nativa de agora, depois de conferir o texto: o mesmo do **Marcar como em dia** do app. |
 | `vvpost connect [repositório]` | Liga um repositório de código ao VVPost num passo ([abaixo](#vvpost-connect)): registra o servidor MCP nos clientes de IA e grava a regra do VVPost no `CLAUDE.md`/`AGENTS.md` dele. |
 | `vvpost secrets list \| set \| rm \| approve` | Os valores das variáveis secretas no [cofre local](security-model.pt-BR.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registra a organização pelo endereço do Control Plane, confirma o host e confere o login ([abaixo](#vvpost-login)). |

@@ -212,6 +212,49 @@ async function adopt(plan: import('@vvpost/core/docs/repo-files').RepoFilesPlan,
   return manual ? 1 : 0
 }
 
+// i18n-ignore-next-line: a ajuda é a mesma nos dois idiomas.
+export const DOCS_TRANSLATED_HELP = `vvpost docs translated <tradução.md>...: marca a tradução como em dia com a página nativa de agora
+(depois de conferir o texto), sem o app nem o MCP. Ex.: vvpost docs translated --workspace vvpost docs/repo/docs/cli.pt-BR.md
+Opções: --workspace <pasta>, --project <id>.
+`
+
+/** vvpost docs translated: a marca de tradução em dia (markTranslationCurrent), a mesma do app e do MCP. */
+export async function docsTranslatedCommand(argv: string[], io: Io): Promise<number> {
+  let parsed
+  try {
+    parsed = parseArgs({ args: argv, options: { workspace: { type: 'string' }, project: { type: 'string' }, help: { type: 'boolean', short: 'h' } }, allowPositionals: true, strict: true })
+  } catch (err) {
+    io.stderr(`vvpost docs translated: ${(err as Error).message}\n`)
+    return 2
+  }
+  if (parsed.values.help || !parsed.positionals.length) {
+    ;(parsed.values.help ? io.stdout : io.stderr)(DOCS_TRANSLATED_HELP)
+    return parsed.values.help ? 0 : 2
+  }
+  const folder = resolve(io.cwd, parsed.values.workspace ?? io.env['VVPOST_WORKSPACE'] ?? '.')
+  const found = workspaceFor(folder)
+  const projectId = parsed.values.project ?? io.env['VVPOST_PROJECT']
+  let dir: string
+  try {
+    dir = projectId ? projectDir(enclosingProjectDir(found) ?? found, projectId) : (enclosingProjectDir(found) ?? found)
+  } catch (err) {
+    io.stderr(`vvpost docs translated: ${(err as Error).message}\n`)
+    return 2
+  }
+  const [{ loadWorkspace }, { markTranslationCurrent }] = await Promise.all([import('@vvpost/core/connectors/workspace'), import('@vvpost/core/docs/translations')])
+  const ws = await loadWorkspace(dir)
+  for (const file of parsed.positionals) {
+    try {
+      const r = await markTranslationCurrent(ws, file.split('\\').join('/'))
+      io.stdout(`${t('em dia com {native}:', { native: r.native })} ${r.file}\n`)
+    } catch (err) {
+      io.stderr(`vvpost docs translated: ${(err as Error).message}\n`)
+      return 2
+    }
+  }
+  return 0
+}
+
 async function readManifest(path: string): Promise<string[]> {
   try {
     const json = JSON.parse(await readFile(path, 'utf8')) as { files?: unknown }

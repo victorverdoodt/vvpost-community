@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of d7b7cf2a73ff -->
+<!-- vvpost:translation-of 436ff26d8129 -->
 [English](development.md) · **Português**
 
 # Desenvolvimento
@@ -8,7 +8,7 @@ Como o código está organizado, como rodar, testar e medir. Para abrir um PR, v
 
 ## Stack
 
-Electron 44, Vite 8 (via electron-vite), React 18, TypeScript 6 e Tailwind 4.
+Electron {{> value package.json#devDependencies.electron major}}, Vite {{> value package.json#devDependencies.vite major}} (via electron-vite), React {{> value package.json#devDependencies.react major}}, TypeScript {{> value package.json#devDependencies.typescript major}} e Tailwind {{> value package.json#devDependencies.tailwindcss major}}.
 
 ```
 src/
@@ -141,9 +141,9 @@ Windows a cada push. Uma meta com `enforce: true` reprova o build quando é esto
 
 | Métrica | Meta | Medido (Linux, xvfb) | No CI |
 | --- | --- | --- | --- |
-| Cold start (spawn até o primeiro paint) | < 800 ms | ~410 ms | reprova |
-| RAM em repouso (soma de todos os processos) | < 150 MB | ~202 MB (PSS) | só reporta |
-| Overhead de disparo (Quick Request além do Undici direto) | < 5 ms | ~2,4 ms | reprova |
+| Cold start (spawn até o primeiro paint) | < {{> value perf-budgets.json#coldStartMs.max}} ms | ~410 ms | reprova |
+| RAM em repouso (soma de todos os processos) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~202 MB (PSS) | só reporta |
+| Overhead de disparo (Quick Request além do Undici direto) | < {{> value perf-budgets.json#dispatchOverheadMs.max}} ms | ~2,4 ms | reprova |
 
 A RAM é medida como PSS no Linux e private bytes no Windows (o mesmo número do
 Gerenciador de Tarefas), para não contar várias vezes as bibliotecas compartilhadas
@@ -151,5 +151,5 @@ entre os processos do Chromium. O rodapé do app mostra o mesmo número.
 
 O app usa composição por software, com o processo de GPU dentro do main, o que tira
 ~77 MB da RAM em repouso. Para usar a aceleração por hardware, abra o VVPost com
-`VVPOST_GPU=1`. Uma página vazia do Electron 44 com a mesma configuração já ocupa
-~178 MB (PSS, Linux), então a meta de 150 MB não é alcançável só com ajustes no app.
+`VVPOST_GPU=1`. Uma página vazia do Electron {{> value package.json#devDependencies.electron major}} com a mesma configuração já ocupa
+~178 MB (PSS, Linux), então a meta de {{> value perf-budgets.json#idleMemoryMB.max}} MB não é alcançável só com ajustes no app.

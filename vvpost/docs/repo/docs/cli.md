@@ -13,9 +13,9 @@ There are three ways to get `vvpost`, all with the same engine:
 
 | Way | Command | Requirement |
 | --- | --- | --- |
-| npm package | `npx vvpost run ...` (or `npm i -g vvpost`) | Node 22.19 or newer |
+| npm package | `npx vvpost run ...` (or `npm i -g vvpost`) | Node {{> value packages/cli/package.json#engines.node version}} or newer |
 | With the app installed | `vvpost run ...` (the `.deb` puts it at `/usr/bin/vvpost`; for other systems, see [packaging.md](packaging.md#the-vvpost-command-in-the-installer)) | Nothing beyond the app: it runs on the app's Electron with `ELECTRON_RUN_AS_NODE=1` |
-| From source | `npm ci && npm run build && node out/main/cli.js run ...` | Node 22.19 or newer |
+| From source | `npm ci && npm run build && node out/main/cli.js run ...` | Node {{> value package.json#engines.node version}} or newer |
 
 The npm package also ships the MCP server as `vvpost-mcp` (with the same options as `node out/main/mcp.js`).
 How it's built and published is in [packaging.md](packaging.md#cli-npm-package-npx-vvpost).
@@ -47,6 +47,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost docs templates` | Lists the documentation templates. |
 | `vvpost docs export` | Writes the documentation as a static HTML site (or in a plugin exporter's format, such as MkDocs) to the target folder from `vvpost.publish.json`, with the Changes page; `--target`, `--out`, `--label`, `--force`. Guide in [publish.md](publish.md#in-ci-vvpost-docs-export). |
 | `vvpost docs files` | Writes the repository's `.md` files (README, guides) from the project's source pages (`repository` in `vvpost.docs.json`), with the directives filled in and the Mermaid diagrams as images; `--check` only checks and exits with 1 when a file is out of date (for CI). Guide in [documentation.md](documentation.md#repository-files). |
+| `vvpost docs translated` | Marks translations (`page.<lang>.md`) as up to date with the current native page, after you've checked the text: the same as **Mark as up to date** in the app. |
 | `vvpost connect [repository]` | Connects a code repository to VVPost in one step ([below](#vvpost-connect)): registers the MCP server with the AI clients and writes the VVPost rule into the repository's `CLAUDE.md`/`AGENTS.md`. |
 | `vvpost secrets list \| set \| rm \| approve` | The values of secret variables in the [local vault](security-model.md#local-vault), without the app ([below](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registers the organization by its Control Plane address, confirms the host and checks the login ([below](#vvpost-login)). |

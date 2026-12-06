@@ -48,6 +48,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost docs templates` | Lista os modelos de documentação. |
 | `vvpost docs export` | Grava a documentação como site HTML estático (ou no formato de um exportador de plugin, como o MkDocs) na pasta do destino do `vvpost.publish.json`, com a página Mudanças; `--target`, `--out`, `--label`, `--force`. Guia em [publish.md](publish.pt-BR.md#no-ci-vvpost-docs-export). |
 | `vvpost docs files` | Grava os `.md` do repositório (README, guias) a partir das páginas-fonte do projeto (`repository` no `vvpost.docs.json`), com as diretivas no lugar e os diagramas Mermaid como imagem; `--check` só confere e sai com 1 quando um arquivo está fora de dia (para o CI). Guia em [documentation.md](documentation.pt-BR.md#arquivos-do-repositório). |
+| `vvpost docs translated` | Marca traduções (`pagina.<idioma>.md`) como em dia com a página nativa de agora, depois de conferir o texto: o mesmo do **Marcar como em dia** do app. |
 | `vvpost connect [repositório]` | Liga um repositório de código ao VVPost num passo ([abaixo](#vvpost-connect)): registra o servidor MCP nos clientes de IA e grava a regra do VVPost no `CLAUDE.md`/`AGENTS.md` dele. |
 | `vvpost secrets list \| set \| rm \| approve` | Os valores das variáveis secretas no [cofre local](security-model.pt-BR.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registra a organização pelo endereço do Control Plane, confirma o host e confere o login ([abaixo](#vvpost-login)). |

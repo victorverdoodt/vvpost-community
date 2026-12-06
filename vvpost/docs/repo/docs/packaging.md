@@ -29,11 +29,11 @@ npm run check:installer      # checks each installer's size against perf-budgets
 | macOS | `VVPost-<version>-mac-arm64.dmg` and `-x64.dmg`, plus the `.zip` files | Hardened Runtime and notarization ready. Only builds on a Mac |
 | Linux | `VVPost-<version>-linux-amd64.deb` and `-x64.tar.xz` | xz level 9. AppImage is optional: `npm run dist -- --linux AppImage` (~100 MB, outside the budget) |
 
-### Size (budget < 85 MB)
+### Size (budget < {{> value perf-budgets.json#installerMB.max}} MB)
 
 `installerMB` in `perf-budgets.json` (MiB, as Explorer and `du -h` show it) with `enforce: true`:
-`npm run check:installer` fails if a `.dmg`, `.deb` or `.tar.xz` goes over 85 MB, or if the `.exe`
-goes over 95 MB (`exeMax`, Windows' own budget, explained below). What weighs is Electron itself:
+`npm run check:installer` fails if a `.dmg`, `.deb` or `.tar.xz` goes over {{> value perf-budgets.json#installerMB.max}} MB, or if the `.exe`
+goes over {{> value perf-budgets.json#installerMB.exeMax}} MB (`exeMax`, Windows' own budget, explained below). What weighs is Electron itself:
 the executable is ~220 MB and, compressed, ~65 MB; the app (`app.asar`) is ~3 MB compressed. To fit
 the budget:
 
@@ -57,9 +57,9 @@ On Windows 10 (Electron 44.9.3, unsigned), the `.exe` is **93.2 MB**. Installed 
 (`/S /D=<folder>`) in ~23 s, the app opens in ~660 ms with ~138 MB of RAM (private bytes) and
 `vvpost.cmd` responds. The floor is Electron itself: `VVPost.exe` (235 MB) compresses to ~69 MB
 with the BCJ filter, the only one NSIS's extractor reads (with BCJ2 it would be ~61 MB, but NSIS
-can't decompress it), and `resources.pak` (12 MB) is already compressed. Reaching 85 MB on Windows
-would require a different installer format, which is why the `.exe` has its own 95 MB budget. The
-build requires Node 22.19+. The macOS size depends on a build on a Mac (or on the release
+can't decompress it), and `resources.pak` (12 MB) is already compressed. Reaching {{> value perf-budgets.json#installerMB.max}} MB on Windows
+would require a different installer format, which is why the `.exe` has its own {{> value perf-budgets.json#installerMB.exeMax}} MB budget. The
+build requires Node {{> value package.json#engines.node version}}+. The macOS size depends on a build on a Mac (or on the release
 workflow); Electron for macOS is bigger, so the `.dmg` will likely exceed the budget.
 
 ### Signing
@@ -98,7 +98,7 @@ Extensions and Plugins apply to both.
 ## CLI npm package (`npx vvpost`)
 
 The `vvpost` package lives in [`packages/cli`](../packages/cli). `npm run build:cli` produces a
-CommonJS bundle for Node 22.19+ with the CLI (`vvpost`) and the MCP server (`vvpost-mcp`), with no
+CommonJS bundle for Node {{> value packages/cli/package.json#engines.node version}}+ with the CLI (`vvpost`) and the MCP server (`vvpost-mcp`), with no
 runtime dependencies, and copies the official plugins and the license. The build fails if any file
 in the bundle imports Electron or if the package version differs from the app's.
 
