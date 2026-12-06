@@ -109,6 +109,12 @@ describe('extratores oficiais por ecossistema (official/<id> do vvpost-plugins)'
       const all = await readBackendFacts(repo, { sources: EXTRACTOR_SOURCES, ...onDemand })
       expect(plug.facts.map(key).sort()).toEqual(all.facts.map(key).sort())
       expect(plug.facts.map((f) => `${f.kind}:${f.name}`)).toEqual(expect.arrayContaining(['route-access:GET /pedidos/{}', 'message-schema:PedidoCriado']))
+      // Regressão (bancada dos grandes): pedir todos os tipos, os sob demanda entre eles, traz também os de sempre.
+      const kinds = [...new Set(EXTRACTOR_SOURCES.flatMap((s) => s.kinds))]
+      const plugAll = await readBackendFacts(repo, { sources, kinds, config })
+      const allAll = await readBackendFacts(repo, { sources: EXTRACTOR_SOURCES, kinds, config })
+      expect(plugAll.facts.map(key).sort()).toEqual(allAll.facts.map(key).sort())
+      expect(plugAll.facts.some((f) => f.kind === 'route')).toBe(true)
       expect(viaPlugin.facts.map((f) => `${f.kind}:${f.name}`).sort()).toEqual(
         expect.arrayContaining(['integration:ViaCep', 'integration:enrichment', 'integration:s3', 'integration:cep', 'integration:client', 'integration:correio', 'schedule:LimpezaAnexos', 'schedule:aws_scheduler_schedule.noturno', 'route:GET /pedidos/{}', 'route:GET /status', 'error:PEDIDO_DUPLICADO', 'infra:aws_sqs_queue.pedidos', 'config:FRETE_URL'])
       )

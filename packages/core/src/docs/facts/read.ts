@@ -53,9 +53,10 @@ export async function readBackendFacts(
 ): Promise<RepoFacts> {
   const sources = (options.sources ?? factSources()).filter((s) => wanted(s, options.kinds))
   // O que a leitura pede vai às fontes (o extrator de plugin recebe no ctx.config) e entra na chave do cache.
-  // Os tipos pedidos que só saem sob demanda (route-access, message-schema) vão às fontes; os outros só filtram.
-  const demanded = options.kinds?.filter((k) => ON_DEMAND_KINDS.has(k)) ?? []
-  const config: FactConfig | undefined = demanded.length || options.config ? { ...options.config, ...(demanded.length && { kinds: demanded }) } : undefined
+  // Quando a leitura pede um tipo sob demanda (route-access, message-schema), os tipos pedidos vão às fontes: o
+  // extrator de plugin roda só as fontes deles. Sem tipo sob demanda, os tipos só filtram o resultado.
+  const demanded = !!options.kinds?.some((k) => ON_DEMAND_KINDS.has(k))
+  const config: FactConfig | undefined = demanded || options.config ? { ...options.config, ...(demanded && { kinds: options.kinds }) } : undefined
   const variant = config ? JSON.stringify(config) : ''
   const skip = (options.skipDirs ?? []).map((d) => resolve(d))
   const base = resolve(root)

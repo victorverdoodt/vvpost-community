@@ -18,6 +18,13 @@ const { factKinds } = await jiti.import(join(RAIZ, 'packages/core/src/docs/backe
 const { initContract } = await jiti.import(join(RAIZ, 'packages/core/src/docs/facts/contract-sync.ts'))
 const { fromBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/backend.ts'))
 const { emitOpenBackend, parseOpenBackend } = await jiti.import(join(RAIZ, 'packages/core/src/open-backend/notation.ts'))
+const { PluginManager } = await jiti.import(join(RAIZ, 'packages/core/src/plugins/manager.ts'))
+const { pluginLocations } = await jiti.import(join(RAIZ, 'packages/core/src/paths.ts'))
+const { registerPluginExtractors } = await jiti.import(join(RAIZ, 'packages/core/src/docs/facts/plugin-extractors.ts'))
+// O núcleo não lê código: cada repositório ganha os extratores oficiais da stack dele, instalados pelo CLI construído
+// (`vvpost plugin install --detect <pasta> --yes`, do catálogo da Comunidade), num userData só dele.
+const CLI = join(RAIZ, 'out/main/cli.js')
+if (!existsSync(CLI)) throw new Error('rode npm run build antes: a bancada instala os extratores pelo CLI construído')
 
 const arg = (n) => {
   const i = process.argv.indexOf(n)
@@ -44,11 +51,11 @@ function gravar() {
   const md = [
     '# Backends grandes: o que os extratores acham e o tamanho do contrato',
     '',
-    'Gerado por `bench/agentes/grandes/cobertura.mjs`. Tokens aproximados (4 caracteres por token). A referência conta o padrão de cada framework no código (`referencia.mjs`), sem os extratores do VVPost: é aproximada (não segue prefixo de grupo, conta declarações).',
+    'Gerado por `bench/agentes/grandes/cobertura.mjs`, com os extratores oficiais da stack de cada repositório instalados por `vvpost plugin install --detect` (coluna Extratores). Tokens aproximados (4 caracteres por token). A referência conta o padrão de cada framework no código (`referencia.mjs`), sem os extratores do VVPost: é aproximada (não segue prefixo de grupo, conta declarações).',
     '',
-    '| Repositório | Arquitetura | Linguagem | Arquivos | Objetos | Tipos | JSON (caracteres) | Open Backend | OB / JSON |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...todas.map((l) => `| ${l.id} | ${l.arquitetura}, ${l.tamanho} | ${l.linguagem} | ${fmt(l.arquivosVersionados)} | ${fmt(l.objetos)} | ${Object.entries(l.porTipo).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} | ${fmt((l.porTipo.route ?? 0) + (l.porTipo.operation ?? 0))} / ${fmt(l.referencia?.rotas ?? 0)} | ${fmt(l.porTipo.table ?? 0)} / ${fmt(l.referencia?.tabelas ?? 0)} | ${fmt(l.caracteresJson)} | ${fmt(l.caracteresOb)} | ${l.caracteresJson ? `${Math.round((100 * l.caracteresOb) / l.caracteresJson)}%` : '—'} |`)
+    '| Repositório | Arquitetura | Linguagem | Extratores | Arquivos | Objetos | Tipos | Rotas e operações / referência | Tabelas / referência | JSON (caracteres) | Open Backend | OB / JSON |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...todas.map((l) => `| ${l.id} | ${l.arquitetura}, ${l.tamanho} | ${l.linguagem} | ${(l.extratores ?? []).map((x) => x.replace(/^vvpost-extractor-|@.*$/g, '')).join(', ') || '—'} | ${fmt(l.arquivosVersionados)} | ${fmt(l.objetos)} | ${Object.entries(l.porTipo).map(([k, v]) => `${k} ${v}`).join(', ') || '—'} | ${fmt((l.porTipo.route ?? 0) + (l.porTipo.operation ?? 0))} / ${fmt(l.referencia?.rotas ?? 0)} | ${fmt(l.porTipo.table ?? 0)} / ${fmt(l.referencia?.tabelas ?? 0)} | ${fmt(l.caracteresJson)} | ${fmt(l.caracteresOb)} | ${l.caracteresJson ? `${Math.round((100 * l.caracteresOb) / l.caracteresJson)}%` : '—'} |`)
   ].join('\n')
   writeFileSync(join(saida, 'cobertura.md'), `${md}\n`)
 }
@@ -62,9 +69,21 @@ for (const r of GRANDES.filter((x) => !filtro || filtro.includes(x.id))) {
   fixados[r.id] = commit
   const ws = join(dir, '.vvpost-grandes')
   mkdirSync(ws, { recursive: true })
+  const userData = join(cache, 'userdata', r.id)
+  mkdirSync(userData, { recursive: true })
+  execFileSync(process.execPath, [CLI, 'plugin', 'install', '--detect', dir, '--yes', '--json', '-'], { env: { ...process.env, VVPOST_USER_DATA: userData }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+  const manager = new PluginManager(pluginLocations(RAIZ, userData))
+  const instalados = (await manager.catalog()).plugins.filter((p) => p.id.startsWith('vvpost-extractor-')).map((p) => `${p.id}@${p.version}`).sort()
+  for (const issue of registerPluginExtractors(await manager.extractors())) console.warn(`${r.id}: ${issue}`)
   const inicio = Date.now()
   // Todos os tipos que os extratores conhecem, rotas, chamadas e colunas incluídas (o workspace só lê os citáveis).
-  const facts = await readBackendFacts(dir, { skipDirs: [ws], kinds: factKinds() })
+  let facts
+  try {
+    facts = await readBackendFacts(dir, { skipDirs: [ws], kinds: factKinds() })
+  } finally {
+    registerPluginExtractors([])
+    await manager.shutdown()
+  }
   const tipos = [...new Set(facts.facts.map((f) => f.kind))].sort()
   const contrato = initContract(facts.facts, { kinds: tipos, schema: 'https://vvpost.dev/schemas/v1/backend.json' })
   const json = `${JSON.stringify(contrato, null, 2)}\n`
@@ -81,6 +100,7 @@ for (const r of GRANDES.filter((x) => !filtro || filtro.includes(x.id))) {
     arquitetura: r.arquitetura,
     tamanho: r.tamanho,
     linguagem: r.linguagem,
+    extratores: instalados,
     commit,
     arquivosVersionados: git(dir, 'ls-files').split('\n').length,
     objetos: Object.values(porTipo).reduce((a, b) => a + b, 0),
