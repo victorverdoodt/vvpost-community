@@ -10,9 +10,11 @@ on:
       - 'vvpost/**'
       - '**.md'
       - 'docs/assets/diagrams/**'
-      - 'packages/core/src/docs/**'
-      - 'src/main/cli/docs-files.ts'
-      - 'src/main/docs/**'
+      # O que as páginas citam: o C4 das áreas do código ({{> c4 components}}) e os valores ({{> value}}).
+      - 'src/main/**'
+      - 'packages/core/src/**'
+      - '**/package.json'
+      - 'perf-budgets.json'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

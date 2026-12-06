@@ -20,6 +20,19 @@ File formats live in `packages/schemas` ([JSON Schemas](../packages/schemas/READ
 notation (`.obk`) in its own repository ([`@vvpost/open-backend`](https://github.com/victorverdoodt/open-backend)), with no dependency on VVPost. The folder
 layout and commands are in [development.md](development.md).
 
+### Areas of the code
+
+Each box is a folder and each arrow an import between folders, read from the code every time the
+documentation is generated (`{{> c4 components <folder>}}`), so the picture follows the code.
+
+**Main process** (`src/main`):
+
+{{> c4 components src/main}}
+
+**Engine** (`packages/core/src`):
+
+{{> c4 components packages/core/src}}
+
 ## Extension points for the Enterprise module
 
 VVPost is **local-first**: the core requires no backend at all, and the HTTP engine, the editor and
