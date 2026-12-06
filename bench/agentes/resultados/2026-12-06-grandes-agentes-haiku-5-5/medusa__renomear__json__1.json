@@ -1,0 +1,91 @@
+{
+  "repo": "medusa",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1053339,
+  "duracaoMs": 20467,
+  "resposta": "Renomeei `objects.table.product_sales_channel` para `product_sales_channel_v2` em `vvpost.backend.json` (linha 36605). Só a chave mudou.\n\n- `source` (`packages/core/query/src/joiner/__fixtures__/cross-module-joins.ts`, linha 401) e `origin` (`\"extracted\"`) continuam iguais. Não toquei no código-fonte.\n- O objeto não tinha `attributes` nem `links`, então não havia nada a manter ou ajustar nesses campos.\n- Nenhum outro objeto do contrato aponta para `table:product_sales_channel`, então não ficou n",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 10,
+    "passos": 9,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 2,
+      "Grep": 4,
+      "Bash": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 2352,
+      "Grep": 1032,
+      "Bash": 286,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 10338,
+      "leituraCache": 153201,
+      "saida": 2813,
+      "total": 166366
+    },
+    "requisicoes": 7,
+    "contexto1": 21092,
+    "escritaCache1": 6052,
+    "custoUsd": 0.005007510000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005007510000000001
+    },
+    "duracaoMs": 18158,
+    "terminou": true
+  }
+}

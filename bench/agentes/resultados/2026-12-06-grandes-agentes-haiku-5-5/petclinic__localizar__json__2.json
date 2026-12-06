@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 9994,
+  "resposta": "VisitController.java:90\n\nEsse é o `source` do objeto `objects.routes.\"GET /owners/{}/pets/{}/visits/new\"` em `vvpost.backend.json` (linha 644). O código-fonte não está neste repositório, então não consegui conferir a linha diretamente.",
+  "correcao": {
+    "ok": false,
+    "valido": true,
+    "intacto": true,
+    "resposta": false
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Grep"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1028,
+      "Read": 3529
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9014,
+      "leituraCache": 81451,
+      "saida": 1047,
+      "total": 91520
+    },
+    "requisicoes": 4,
+    "contexto1": 21093,
+    "escritaCache1": 6053,
+    "custoUsd": 0.0031416100000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0031416100000000004
+    },
+    "duracaoMs": 7776,
+    "terminou": true
+  }
+}

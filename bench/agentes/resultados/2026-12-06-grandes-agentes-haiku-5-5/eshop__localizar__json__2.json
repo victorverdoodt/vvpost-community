@@ -1,0 +1,82 @@
+{
+  "repo": "eshop",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 80305,
+  "duracaoMs": 10213,
+  "resposta": "src/Catalog.API/Apis/CatalogApi.cs:74\n\nEsse valor vem do contrato `vvpost.backend.json`. O arquivo `src/Catalog.API/Apis/CatalogApi.cs` não existe neste repositório, então não consegui conferir a linha no código.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Grep"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 962,
+      "Read": 2236
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8649,
+      "leituraCache": 81128,
+      "saida": 1106,
+      "total": 90891
+    },
+    "requisicoes": 4,
+    "contexto1": 21093,
+    "escritaCache1": 6053,
+    "custoUsd": 0.00309488,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00309488
+    },
+    "duracaoMs": 7912,
+    "terminou": true
+  }
+}

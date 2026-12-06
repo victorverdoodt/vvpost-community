@@ -1,0 +1,80 @@
+{
+  "repo": "microblog",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 36354,
+  "duracaoMs": 9937,
+  "resposta": "Adicionei o link na rota `GET /posts` (`route.GET /posts`, em `vvpost.backend.json`, linhas 1096–1108):\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:tokens\"\n  }\n],\n```\n\nNão alterei mais nada. A rota não tinha a chave `links` antes, então ela foi criada no objeto. Ela ficou antes de `source`, na mesma ordem em que o contrato descreve os campos.\n\nUma observação: no código, `GET /posts` declarado em `api/posts.py:39` não tem uma relação óbvia com a tabela `tokens`. O link segue o que ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 43327,
+      "Edit": 194
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 24298,
+      "leituraCache": 74782,
+      "saida": 979,
+      "total": 100065
+    },
+    "requisicoes": 3,
+    "contexto1": 21091,
+    "escritaCache1": 6051,
+    "custoUsd": 0.00609752,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00609752
+    },
+    "duracaoMs": 7648,
+    "terminou": true
+  }
+}

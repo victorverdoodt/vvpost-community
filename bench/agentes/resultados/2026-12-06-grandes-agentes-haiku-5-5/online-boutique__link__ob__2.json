@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 31090,
+  "duracaoMs": 11530,
+  "resposta": "Adicionei o link na linha 299 de `contrato.obk`, na rota `POST /hipstershop.cartservice/getcart`:\n\n```\nroute \"POST /hipstershop.cartservice/getcart\" origin=extracted usa->config:LISTEN_ADDR @protos/demo.proto:25\n```\n\nNada mais foi alterado. Uma observação: a declaração de `LISTEN_ADDR` no contrato aponta para `src/frontend/main.go:131`, enquanto a rota fica em `protos/demo.proto`, do cartservice. O link segue o que você pediu, mas se a intenção era indicar o consumo real do `LISTEN_ADDR`, ele es",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 12,
+      "Read": 32234,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 21898,
+      "leituraCache": 93708,
+      "saida": 1186,
+      "total": 116800
+    },
+    "requisicoes": 4,
+    "contexto1": 21160,
+    "escritaCache1": 6120,
+    "custoUsd": 0.00591048,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00591048
+    },
+    "duracaoMs": 9283,
+    "terminou": true
+  }
+}

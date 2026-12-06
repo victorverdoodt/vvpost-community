@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 14305,
+  "duracaoMs": 16745,
+  "resposta": "Feito. A linha 72 de `contrato.obk` agora é:\n\n```\nroute \"GET /owners/{}/pets/{}/visits/new\" origin=extracted usa->table:vet_specialties @src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:90\n```\n\nO link foi inserido depois dos atributos e antes do `@arquivo:linha`, seguindo a ordem da notação; nada mais foi alterado no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1305,
+      "Read": 144,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6847,
+      "leituraCache": 78315,
+      "saida": 779,
+      "total": 85949
+    },
+    "requisicoes": 4,
+    "contexto1": 20482,
+    "escritaCache1": 5442,
+    "custoUsd": 0.156439,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.156439
+    },
+    "duracaoMs": 14358,
+    "terminou": true
+  }
+}

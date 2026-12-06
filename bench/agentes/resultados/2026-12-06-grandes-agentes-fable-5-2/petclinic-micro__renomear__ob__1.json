@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 15730,
+  "duracaoMs": 15039,
+  "resposta": "Renomeado em `contrato.obk:94`:\n\n```\ntable vet_specialties_v2 origin=extracted @spring-petclinic-vets-service/src/main/resources/db/hsqldb/schema.sql:18\n```\n\nO atributo `origin=extracted` e a origem `@...schema.sql:18` ficaram iguais. Nenhum outro objeto tinha link para `table:vet_specialties`, então essa foi a única linha alterada.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 128,
+      "Read": 755,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6351,
+      "leituraCache": 77310,
+      "saida": 644,
+      "total": 84313
+    },
+    "requisicoes": 4,
+    "contexto1": 20459,
+    "escritaCache1": 5419,
+    "custoUsd": 0.142902,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.142902
+    },
+    "duracaoMs": 12564,
+    "terminou": true
+  }
+}

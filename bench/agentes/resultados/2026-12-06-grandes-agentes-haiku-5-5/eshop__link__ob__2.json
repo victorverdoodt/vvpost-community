@@ -1,0 +1,80 @@
+{
+  "repo": "eshop",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 39291,
+  "duracaoMs": 11618,
+  "resposta": "Adicionei o link `usa->table:CatalogType` à linha da rota `GET /api/catalog/items/type/{}/brand/{brandid` em `contrato.obk`, linha 226. Nada mais foi alterado.\n\nA linha ficou assim:\n\n```\nroute \"GET /api/catalog/items/type/{}/brand/{brandid\" origin=extracted usa->table:CatalogType @src/Catalog.API/Apis/CatalogApi.cs:74\n```\n\nO link ficou entre os atributos e a referência `@arquivo:linha`, como os outros objetos do arquivo. `table:CatalogType` já existe na linha 286. O nome da rota está escrito com",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 40355,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 27430,
+      "leituraCache": 77842,
+      "saida": 1392,
+      "total": 106670
+    },
+    "requisicoes": 3,
+    "contexto1": 21158,
+    "escritaCache1": 6118,
+    "custoUsd": 0.006961020000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006961020000000001
+    },
+    "duracaoMs": 9397,
+    "terminou": true
+  }
+}

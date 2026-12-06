@@ -1,0 +1,88 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 15730,
+  "duracaoMs": 34862,
+  "resposta": "A fila está registrada em `contrato.obk:62`:\n\n```\nqueue petclinic-micro.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /pets/visits\" @src/auditoria/fila.ts:12\n```\n\nColoquei a linha entre os blocos `path` e `route`, seguindo a ordem alfabética por tipo que o arquivo já usa. Nenhuma outra linha foi alterada.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 4
+    },
+    "caracteresPorFerramenta": {
+      "Read": 16012,
+      "Edit": 187,
+      "Bash": 618
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 14723,
+      "leituraCache": 150292,
+      "saida": 1884,
+      "total": 166911
+    },
+    "requisicoes": 6,
+    "contexto1": 20527,
+    "escritaCache1": 5487,
+    "custoUsd": 0.3410824,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.3410824
+    },
+    "duracaoMs": 32574,
+    "terminou": true
+  }
+}

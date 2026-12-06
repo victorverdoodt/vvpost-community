@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 31090,
+  "duracaoMs": 9967,
+  "resposta": "Renomeei o objeto `config` na linha 33 de `contrato.obk`:\n\n```\nconfig LISTEN_ADDR_v2 origin=extracted @src/frontend/main.go:131\n```\n\nOs atributos (`origin=extracted`) e a origem (`@src/frontend/main.go:131`) foram mantidos. Nenhum outro objeto ou link do arquivo referencia `LISTEN_ADDR`, então não havia mais nada para atualizar, e não toquei em nenhum outro arquivo, incluindo o código-fonte.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 77,
+      "Read": 32234,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 21663,
+      "leituraCache": 93813,
+      "saida": 861,
+      "total": 116345
+    },
+    "requisicoes": 4,
+    "contexto1": 21145,
+    "escritaCache1": 6105,
+    "custoUsd": 0.005702029999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.005702029999999999
+    },
+    "duracaoMs": 7482,
+    "terminou": true
+  }
+}

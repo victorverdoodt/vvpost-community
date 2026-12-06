@@ -1,0 +1,84 @@
+{
+  "repo": "gitea",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 8724,
+  "resposta": "`contrato.obk:1733` declares it as `@routers/web/web.go:573`, but I could not confirm that against the code: `routers/web/web.go` does not exist in this repository, so the `@arquivo:linha` reference is unverified.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 623,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7047,
+      "leituraCache": 79819,
+      "saida": 593,
+      "total": 87467
+    },
+    "requisicoes": 4,
+    "contexto1": 21120,
+    "escritaCache1": 6080,
+    "custoUsd": 0.00250489,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00250489
+    },
+    "duracaoMs": 6443,
+    "terminou": true
+  }
+}

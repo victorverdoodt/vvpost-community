@@ -1,0 +1,82 @@
+{
+  "repo": "eshop",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 80305,
+  "duracaoMs": 18864,
+  "resposta": "Renomeei `objects.table.CatalogType` para `CatalogType_v2` em `vvpost.backend.json:2893`; só a chave mudou.\n\n- **Atributos e origem:** `attributes` (`detail: \"CatalogType\"`), `source` (`CatalogTypeEntityTypeConfiguration.cs`, linha 8) e `origin` ficaram como estavam.\n- **Links:** nenhum `link` do contrato aponta para `table:CatalogType`, então não havia referência a atualizar.\n- **Menção em texto livre:** o `detail` da migração `20231009153249_Initial` (\"cria CatalogBrand, CatalogType, Catalog\")",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 347,
+      "Read": 2483,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7549,
+      "leituraCache": 78477,
+      "saida": 1089,
+      "total": 87123
+    },
+    "requisicoes": 4,
+    "contexto1": 20410,
+    "escritaCache1": 5370,
+    "custoUsd": 0.1801034,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.1801034
+    },
+    "duracaoMs": 16806,
+    "terminou": true
+  }
+}

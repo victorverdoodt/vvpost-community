@@ -1,0 +1,88 @@
+{
+  "repo": "gitea",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 1145721,
+  "duracaoMs": 21071,
+  "resposta": "Link registrado em `objects.route[\"GET /issues\"]` (`vvpost.backend.json:16441`):\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:package_cleanup_rule\"\n  }\n],\n```\n\n- **Posição:** o objeto não tinha `links`, então criei a lista antes de `source`, seguindo a ordem do contrato. Nada mais foi alterado.\n- **Homônimo:** existe também `objects.route-access[\"GET /issues\"]`; não mexi nele, pois o pedido fala da rota.\n- **Validação:** não consegui rodar a checagem de parse do JSON (o comando foi",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3259,
+      "Read": 522,
+      "Edit": 128,
+      "Bash": 232
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8295,
+      "leituraCache": 79854,
+      "saida": 1374,
+      "total": 89531
+    },
+    "requisicoes": 4,
+    "contexto1": 20425,
+    "escritaCache1": 5385,
+    "custoUsd": 0.20371479999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.20371479999999997
+    },
+    "duracaoMs": 18832,
+    "terminou": true
+  }
+}

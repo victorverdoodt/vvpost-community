@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 15730,
+  "duracaoMs": 11295,
+  "resposta": "Adicionei o link `usa->table:vet_specialties` à linha 67 de `contrato.obk`, na própria declaração da rota:\n\n```\nroute \"GET /pets/visits\" origin=extracted usa->table:vet_specialties @spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:72\n```\n\nNão mexi em mais nada no arquivo.\n\nUma coisa para você checar: a rota está declarada no `visits-service`, mas a tabela `vet_specialties` aparece no `schema.sql` do `vets-service` (linha 94). Regis",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Glob": 12,
+      "Read": 16012,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 14298,
+      "leituraCache": 85931,
+      "saida": 1234,
+      "total": 101471
+    },
+    "requisicoes": 4,
+    "contexto1": 21145,
+    "escritaCache1": 6105,
+    "custoUsd": 0.0043367100000000006,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0043367100000000006
+    },
+    "duracaoMs": 8983,
+    "terminou": true
+  }
+}

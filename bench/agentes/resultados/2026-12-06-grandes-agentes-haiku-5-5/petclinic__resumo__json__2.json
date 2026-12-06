@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 13894,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.vet_specialties` em `vvpost.backend.json` (linha 1000). Nenhuma outra alteração.\n\nNenhum outro objeto do arquivo tinha a chave `summary`, então ela foi criada como nova propriedade desse objeto. Não validei o JSON com um parser; a edição foi uma inserção de uma linha dentro de um objeto já existente.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 293,
+      "Read": 1672,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8252,
+      "leituraCache": 125334,
+      "saida": 1421,
+      "total": 135019
+    },
+    "requisicoes": 6,
+    "contexto1": 21080,
+    "escritaCache1": 6040,
+    "custoUsd": 0.00361544,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00361544
+    },
+    "duracaoMs": 11598,
+    "terminou": true
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "repo": "gitea",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1145721,
+  "duracaoMs": 16592,
+  "resposta": "Renomeei o objeto `table` `package_cleanup_rule` para `package_cleanup_rule_v2` em `vvpost.backend.json` (linha 41779). Nada mais foi alterado.\n\n- Os atributos (`detail: \"PackageCleanupRule\"`), o `source` (`models/packages/package_cleanup_rule.go`, linha 21) e a `origin` (`extracted`) foram mantidos. O caminho do arquivo de código não muda, porque o nome do arquivo Go continua sendo `package_cleanup_rule.go`.\n- Nenhum `link` aponta para `table:package_cleanup_rule`, então não há referências queb",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 2,
+      "Grep": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 1508,
+      "Grep": 380,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 8544,
+      "leituraCache": 148178,
+      "saida": 1843,
+      "total": 158579
+    },
+    "requisicoes": 7,
+    "contexto1": 21096,
+    "escritaCache1": 6056,
+    "custoUsd": 0.00411348,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00411348
+    },
+    "duracaoMs": 14264,
+    "terminou": true
+  }
+}

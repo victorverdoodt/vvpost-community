@@ -1,0 +1,82 @@
+{
+  "repo": "gitea",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 16038,
+  "resposta": "Adicionei o link na linha da rota `GET /issues` em `contrato.obk:1733`:\n\n```\nroute \"GET /issues\" origin=extracted usa->table:package_cleanup_rule @routers/web/web.go:573\n```\n\nO link `usa->table:package_cleanup_rule` fica entre os atributos e `@arquivo:linha`, como pede a notação. Não há outras alterações.\n\nNão havia nenhum link existente no arquivo para comparar, então segui o formato da especificação. O objeto `table package_cleanup_rule` existe na linha 4063, e o nome não tem espaço, então não",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 1,
+      "Grep": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 1808,
+      "Grep": 7381,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 12215,
+      "leituraCache": 110985,
+      "saida": 1549,
+      "total": 124759
+    },
+    "requisicoes": 5,
+    "contexto1": 21146,
+    "escritaCache1": 6106,
+    "custoUsd": 0.00432835,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00432835
+    },
+    "duracaoMs": 13691,
+    "terminou": true
+  }
+}

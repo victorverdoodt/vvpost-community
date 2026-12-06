@@ -1,0 +1,82 @@
+{
+  "repo": "discourse",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 2399634,
+  "duracaoMs": 24078,
+  "resposta": "Renomeei a chave em `objects.table` de `public.group_custom_fields` para `public.group_custom_fields_v2` (`vvpost.backend.json:81449`). O conteúdo do objeto ficou intacto: `source` (`db/structure.sql`, linha 7260) e `origin` (`extracted`); ele não tinha `attributes`.\n\nNenhum `links` no contrato apontava para `table:public.group_custom_fields`, então não havia referências a atualizar.\n\nDeixei como estavam as outras duas ocorrências do nome, por serem objetos diferentes:\n- a tabela `group_custom_f",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 964,
+      "Read": 848,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7150,
+      "leituraCache": 78217,
+      "saida": 1193,
+      "total": 86568
+    },
+    "requisicoes": 4,
+    "contexto1": 20418,
+    "escritaCache1": 5378,
+    "custoUsd": 0.17782739999999997,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.17782739999999997
+    },
+    "duracaoMs": 21645,
+    "terminou": true
+  }
+}

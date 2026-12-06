@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 79063,
+  "duracaoMs": 13853,
+  "resposta": "O objeto `config` `LISTEN_ADDR` agora se chama `LISTEN_ADDR_v2` em `vvpost.backend.json:277`. Só a chave mudou: `source` (`src/frontend/main.go:131`) e `origin` (`extracted`) continuam iguais.\n\nNenhum `link` de outro objeto apontava para `config:LISTEN_ADDR`, então não havia referências a atualizar. Não toquei em mais nada, nem no código-fonte.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1185,
+      "Read": 63,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6555,
+      "leituraCache": 56503,
+      "saida": 675,
+      "total": 63739
+    },
+    "requisicoes": 3,
+    "contexto1": 20422,
+    "escritaCache1": 5382,
+    "custoUsd": 0.14322859999999998,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.14322859999999998
+    },
+    "duracaoMs": 11544,
+    "terminou": true
+  }
+}

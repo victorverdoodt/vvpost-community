@@ -1,0 +1,82 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 10604,
+  "resposta": "Renomeei o objeto `table tag` para `tag_v2` em `contrato.obk`, linha 71:\n\n```\ntable tag_v2 detail=TagEntity origin=extracted @src/tag/tag.entity.ts:3\n```\n\nAtributos (`detail=TagEntity`, `origin=extracted`) e a origem `@src/tag/tag.entity.ts:3` ficaram iguais. Não havia links `rel->table:tag` apontando para ele, então nenhuma outra linha mudou. Não alterei o código-fonte.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 472,
+      "Read": 159,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7501,
+      "leituraCache": 80217,
+      "saida": 1084,
+      "total": 88810
+    },
+    "requisicoes": 4,
+    "contexto1": 21127,
+    "escritaCache1": 6087,
+    "custoUsd": 0.00284517,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00284517
+    },
+    "duracaoMs": 8221,
+    "terminou": true
+  }
+}

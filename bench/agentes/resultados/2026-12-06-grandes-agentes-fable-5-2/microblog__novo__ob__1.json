@@ -1,0 +1,80 @@
+{
+  "repo": "microblog",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 14306,
+  "duracaoMs": 13590,
+  "resposta": "A fila foi registrada em `contrato.obk:102`, e nada mais foi alterado:\n\n```\nqueue microblog.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /posts\" @src/auditoria/fila.ts:12\n```\n\nColoquei a linha entre os blocos `path` e `route`, seguindo a ordem alfabética por tipo que o arquivo já usa. Não incluí `origin=extracted`, que as outras linhas têm, porque você pediu só o atributo `broker`.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 14834,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 13155,
+      "leituraCache": 63317,
+      "saida": 636,
+      "total": 77114
+    },
+    "requisicoes": 3,
+    "contexto1": 20520,
+    "escritaCache1": 5480,
+    "custoUsd": 0.2486314,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2486314
+    },
+    "duracaoMs": 11269,
+    "terminou": true
+  }
+}

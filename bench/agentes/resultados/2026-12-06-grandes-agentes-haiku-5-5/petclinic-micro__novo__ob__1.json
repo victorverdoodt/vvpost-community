@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 15730,
+  "duracaoMs": 15495,
+  "resposta": "Registrei a fila em `contrato.obk`, na linha 62, entre o `path /vets` e as rotas, para manter a ordem por tipo do arquivo:\n\n```\nqueue petclinic-micro.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /pets/visits\" @src/auditoria/fila.ts:12\n```\n\nNão alterei mais nada no arquivo. O link `produtor` aponta para a rota `GET /pets/visits`, que já existe no contrato (linha 67).\n\nRessalva: `src/auditoria/fila.ts` não existe no repositório. Procurei o arquivo e não encontrei n",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 16012,
+      "Edit": 187,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 15182,
+      "leituraCache": 94815,
+      "saida": 2056,
+      "total": 112061
+    },
+    "requisicoes": 4,
+    "contexto1": 21201,
+    "escritaCache1": 6161,
+    "custoUsd": 0.0050133500000000015,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0050133500000000015
+    },
+    "duracaoMs": 12687,
+    "terminou": true
+  }
+}

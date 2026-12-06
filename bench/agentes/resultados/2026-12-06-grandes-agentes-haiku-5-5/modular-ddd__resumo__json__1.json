@@ -1,0 +1,82 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 100287,
+  "duracaoMs": 14393,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.MemberSubscriptions` em `vvpost.backend.json` (linha 2800). Não alterei mais nada.\n\nEsse objeto não tinha `summary` antes, então a chave foi criada. Coloquei-a antes de `attributes`, na mesma ordem em que o contrato a descreve. Não validei o JSON com um parser.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 927,
+      "Read": 1029,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8359,
+      "leituraCache": 125658,
+      "saida": 1421,
+      "total": 135450
+    },
+    "requisicoes": 6,
+    "contexto1": 21083,
+    "escritaCache1": 6043,
+    "custoUsd": 0.0036400800000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0036400800000000004
+    },
+    "duracaoMs": 11810,
+    "terminou": true
+  }
+}

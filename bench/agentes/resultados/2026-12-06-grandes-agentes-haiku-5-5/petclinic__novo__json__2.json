@@ -1,0 +1,90 @@
+{
+  "repo": "petclinic",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 15834,
+  "resposta": "Adicionei a fila `petclinic.eventos.auditoria` ao `vvpost.backend.json`, e não alterei mais nada.\n\nA entrada ficou em `objects.queue`, que não existia antes, entre `path` e `route` para manter a ordem alfabética das chaves. Ela tem:\n\n- `summary`: \"Eventos de auditoria\"\n- `attributes`: `broker` = `rabbitmq`\n- `links`: `{ \"rel\": \"produtor\", \"to\": \"route:GET /owners/{}/pets/{}/visits/new\" }`. O `to` usa o nome exato da rota existente em `objects.route`, com o método.\n- `source`: `src/auditoria/fila",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 32401,
+      "Edit": 194,
+      "PowerShell": 61,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 20359,
+      "leituraCache": 140213,
+      "saida": 1974,
+      "total": 162556
+    },
+    "requisicoes": 5,
+    "contexto1": 21164,
+    "escritaCache1": 6124,
+    "custoUsd": 0.006461929999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006461929999999999
+    },
+    "duracaoMs": 13443,
+    "terminou": true
+  }
+}

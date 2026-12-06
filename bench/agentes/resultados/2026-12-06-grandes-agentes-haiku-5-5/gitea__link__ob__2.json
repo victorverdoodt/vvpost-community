@@ -1,0 +1,82 @@
+{
+  "repo": "gitea",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 15477,
+  "resposta": "Registrei o link na linha 1733 de `contrato.obk`:\n\n```\nroute \"GET /issues\" origin=extracted usa->table:package_cleanup_rule @routers/web/web.go:573\n```\n\nO link vai depois dos atributos e antes de `@arquivo:linha`, que é a posição que a notação pede. Nenhuma outra linha foi alterada. O arquivo ainda não tinha nenhum link (`->`), então não havia um padrão existente para comparar.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 1,
+      "Grep": 3,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 7703,
+      "Grep": 803,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 11602,
+      "leituraCache": 112999,
+      "saida": 1398,
+      "total": 126009
+    },
+    "requisicoes": 5,
+    "contexto1": 21148,
+    "escritaCache1": 6108,
+    "custoUsd": 0.00415039,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00415039
+    },
+    "duracaoMs": 13021,
+    "terminou": true
+  }
+}

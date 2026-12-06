@@ -1,0 +1,82 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 8863,
+  "duracaoMs": 16616,
+  "resposta": "Renomeei o objeto em `contrato.obk:71`, que agora está assim:\n\n```\ntable tag_v2 detail=TagEntity origin=extracted @src/tag/tag.entity.ts:3\n```\n\nOs atributos (`detail=TagEntity`, `origin=extracted`) e a origem (`@src/tag/tag.entity.ts:3`) ficaram iguais. Nenhum outro objeto tinha link para `table:tag`, então não houve mais nada a ajustar.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 349,
+      "Read": 71,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6224,
+      "leituraCache": 77260,
+      "saida": 688,
+      "total": 84180
+    },
+    "requisicoes": 4,
+    "contexto1": 20453,
+    "escritaCache1": 5413,
+    "custoUsd": 0.14262000000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.14262000000000002
+    },
+    "duracaoMs": 14412,
+    "terminou": true
+  }
+}

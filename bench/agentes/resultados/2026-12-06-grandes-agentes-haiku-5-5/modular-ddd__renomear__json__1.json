@@ -1,0 +1,86 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 100287,
+  "duracaoMs": 17630,
+  "resposta": "Renomeei o objeto `table` `MemberSubscriptions` para `MemberSubscriptions_v2` em `vvpost.backend.json` (linha 2799). A alteração foi só na chave.\n\n- Os atributos (`detail: \"MemberSubscription\"`), o `origin` e o `source` (`src/Modules/Meetings/Infrastructure/Domain/Members/MemberSubscriptions/MemberSubscriptionEntityTypeConfiguration.cs`, linha 11) ficaram como estavam.\n- Nenhum `link` do arquivo aponta para `table:MemberSubscriptions`, então não há referências quebradas.\n- Não alterei o código-f",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Grep": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 2577,
+      "Grep": 3639,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 10576,
+      "leituraCache": 108250,
+      "saida": 1995,
+      "total": 120831
+    },
+    "requisicoes": 5,
+    "contexto1": 21096,
+    "escritaCache1": 6056,
+    "custoUsd": 0.0041962,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0041962
+    },
+    "duracaoMs": 15427,
+    "terminou": true
+  }
+}

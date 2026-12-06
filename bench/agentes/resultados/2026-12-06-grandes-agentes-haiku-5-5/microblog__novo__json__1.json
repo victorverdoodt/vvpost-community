@@ -1,0 +1,92 @@
+{
+  "repo": "microblog",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 36354,
+  "duracaoMs": 16927,
+  "resposta": "Registrei a fila `microblog.eventos.auditoria` em `vvpost.backend.json`, como um novo grupo `objects.queue`, entre `path` e `route` (ordem alfabética, como o resto do arquivo).\n\nO objeto ficou com:\n- `summary`: \"Eventos de auditoria\"\n- `attributes`: `broker` = `rabbitmq`\n- `links`: `{ \"rel\": \"produtor\", \"to\": \"route:GET /posts\" }`\n- `source`: `src/auditoria/fila.ts`, linha 12\n- `origin`: `extracted`, igual aos demais objetos\n\nNão alterei mais nada. Não consegui validar o JSON com um parser, porq",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 43327,
+      "Edit": 194,
+      "PowerShell": 61,
+      "Bash": 320,
+      "Grep": 557
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 25646,
+      "leituraCache": 194403,
+      "saida": 1871,
+      "total": 221932
+    },
+    "requisicoes": 6,
+    "contexto1": 21149,
+    "escritaCache1": 6109,
+    "custoUsd": 0.00800993,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00800993
+    },
+    "duracaoMs": 14493,
+    "terminou": true
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 8863,
+  "duracaoMs": 13032,
+  "resposta": "A fila foi registrada em `contrato.obk:27`, e nada mais foi alterado:\n\n```\nqueue realworld-nest.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /articles/{}\" @src/auditoria/fila.ts:12\n```\n\nColoquei a linha entre `path` e `route`, seguindo a ordem alfabética por tipo que o arquivo já usa. Não incluí `origin=extracted`, que as outras linhas têm, porque você não pediu esse atributo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 9073,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 10238,
+      "leituraCache": 60423,
+      "saida": 618,
+      "total": 71285
+    },
+    "requisicoes": 3,
+    "contexto1": 20526,
+    "escritaCache1": 5486,
+    "custoUsd": 0.20066060000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.20066060000000002
+    },
+    "duracaoMs": 10619,
+    "terminou": true
+  }
+}

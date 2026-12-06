@@ -1,0 +1,84 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 59620,
+  "duracaoMs": 10541,
+  "resposta": "Renomeei o objeto `table` na linha 263 de `contrato.obk`:\n\n```\ntable MemberSubscriptions_v2 detail=MemberSubscription origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Members/MemberSubscriptions/MemberSubscriptionEntityTypeConfiguration.cs:11\n```\n\nOs atributos (`detail=MemberSubscription`, `origin=extracted`) e a origem `@...:11` ficaram iguais. Não alterei mais nada no arquivo nem no código.\n\nUma observação: o nome antigo aparece só nessa linha de `contrato.obk`, então nenhum `rel->",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1021,
+      "Glob": 12,
+      "Read": 1130,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8020,
+      "leituraCache": 80812,
+      "saida": 1073,
+      "total": 89913
+    },
+    "requisicoes": 4,
+    "contexto1": 21141,
+    "escritaCache1": 6101,
+    "custoUsd": 0.0029494200000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0029494200000000003
+    },
+    "duracaoMs": 8193,
+    "terminou": true
+  }
+}

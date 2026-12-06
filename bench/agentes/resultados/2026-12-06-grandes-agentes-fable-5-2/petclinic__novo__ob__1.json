@@ -1,0 +1,80 @@
+{
+  "repo": "petclinic",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 14305,
+  "duracaoMs": 14085,
+  "resposta": "A fila foi registrada em `contrato.obk:66`, e nada mais foi alterado:\n\n```\nqueue petclinic.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /owners/{}/pets/{}/visits/new\" @src/auditoria/fila.ts:12\n```\n\nColoquei a linha entre o bloco `path` e o bloco `route`, seguindo a ordem alfabética por tipo que o arquivo já usa. Não acrescentei `origin=extracted`, que as demais linhas têm, porque você não pediu esse atributo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 14625,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 12376,
+      "leituraCache": 62565,
+      "saida": 642,
+      "total": 75589
+    },
+    "requisicoes": 3,
+    "contexto1": 20535,
+    "escritaCache1": 5495,
+    "custoUsd": 0.236257,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.236257
+    },
+    "duracaoMs": 11830,
+    "terminou": true
+  }
+}

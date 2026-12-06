@@ -1,0 +1,82 @@
+{
+  "repo": "microblog",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14306,
+  "duracaoMs": 9306,
+  "resposta": "api/posts.py:39\n\nEsta linha vem do `contrato.obk` (`route \"GET /posts\" origin=extracted @api/posts.py:39`). Não consegui conferir no código-fonte, porque `api/posts.py` não existe neste repositório.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Grep"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 8439,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 11160,
+      "leituraCache": 87874,
+      "saida": 888,
+      "total": 99930
+    },
+    "requisicoes": 4,
+    "contexto1": 21118,
+    "escritaCache1": 6078,
+    "custoUsd": 0.0035555400000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0035555400000000003
+    },
+    "duracaoMs": 7115,
+    "terminou": true
+  }
+}

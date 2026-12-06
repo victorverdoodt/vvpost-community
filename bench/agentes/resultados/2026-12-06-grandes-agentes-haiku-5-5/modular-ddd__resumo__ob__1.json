@@ -1,0 +1,82 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 59620,
+  "duracaoMs": 9250,
+  "resposta": "Atualizei a linha 263 de `contrato.obk`, que agora fica assim:\n\n```\ntable MemberSubscriptions \"Usado pela auditoria de acesso\" detail=MemberSubscription origin=extracted @src/Modules/Meetings/Infrastructure/Domain/Members/MemberSubscriptions/MemberSubscriptionEntityTypeConfiguration.cs:11\n```\n\nO resumo foi inserido entre o nome e os atributos, entre aspas por ter espaços. Nenhuma outra linha foi alterada.",
+  "correcao": {
+    "ok": false,
+    "valido": true,
+    "certo": true,
+    "resto": false
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1021,
+      "Read": 335,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7442,
+      "leituraCache": 80075,
+      "saida": 795,
+      "total": 88320
+    },
+    "requisicoes": 4,
+    "contexto1": 21124,
+    "escritaCache1": 6084,
+    "custoUsd": 0.0026874500000000005,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0026874500000000005
+    },
+    "duracaoMs": 6780,
+    "terminou": true
+  }
+}

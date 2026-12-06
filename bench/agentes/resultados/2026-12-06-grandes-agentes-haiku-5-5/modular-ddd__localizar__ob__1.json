@@ -1,0 +1,84 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 59620,
+  "duracaoMs": 10600,
+  "resposta": "`src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs:23`\n\nEssa linha vem da anotação `@arquivo:linha` em `contrato.obk:156`. Não consegui confirmar no código: o arquivo `.cs` não existe neste diretório de trabalho, então não há como verificar a linha 23.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1237,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7448,
+      "leituraCache": 80534,
+      "saida": 921,
+      "total": 88911
+    },
+    "requisicoes": 4,
+    "contexto1": 21133,
+    "escritaCache1": 6093,
+    "custoUsd": 0.00275624,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00275624
+    },
+    "duracaoMs": 8002,
+    "terminou": true
+  }
+}

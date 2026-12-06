@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 28333,
+  "duracaoMs": 21188,
+  "resposta": "Adicionei o link `{ \"rel\": \"usa\", \"to\": \"table:vet_specialties\" }` ao objeto `objects.route[\"GET /owners/{}/pets/{}/visits/new\"]` em `vvpost.backend.json:645`; nada mais foi alterado.\n\nO objeto ainda não tinha `links`, então criei a lista antes de `source`. Existe um objeto com o mesmo nome em `route-access`, que deixei intocado, pois o pedido fala da rota. Não rodei nenhum validador sobre o arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 6417,
+      "Read": 696,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 9483,
+      "leituraCache": 82618,
+      "saida": 1208,
+      "total": 93317
+    },
+    "requisicoes": 4,
+    "contexto1": 20439,
+    "escritaCache1": 5399,
+    "custoUsd": 0.2166356,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2166356
+    },
+    "duracaoMs": 18905,
+    "terminou": true
+  }
+}

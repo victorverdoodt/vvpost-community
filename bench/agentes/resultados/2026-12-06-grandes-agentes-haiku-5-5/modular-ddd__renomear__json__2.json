@@ -1,0 +1,98 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 100287,
+  "duracaoMs": 22028,
+  "resposta": "Renomeei o objeto `table` `MemberSubscriptions` para `MemberSubscriptions_v2` em `vvpost.backend.json` (linha 2799). Só a chave mudou: `attributes` (`detail: \"MemberSubscription\"`), `source` (`MemberSubscriptionEntityTypeConfiguration.cs`, linha 11) e `origin` (`\"extracted\"`) continuam iguais. Nenhum `links` apontava para `table:MemberSubscriptions`, então não precisei alterar outras partes do arquivo.\n\nA validação do JSON não rodou: o `node` e os comandos PowerShell de parse foram bloqueados (p",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Grep": 2,
+      "Glob": 1,
+      "Read": 2,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 3
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 682,
+      "Glob": 19,
+      "Read": 2401,
+      "Edit": 128,
+      "Bash": 30,
+      "PowerShell": 98
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 10316,
+      "leituraCache": 178894,
+      "saida": 2765,
+      "total": 191991
+    },
+    "requisicoes": 8,
+    "contexto1": 21094,
+    "escritaCache1": 6054,
+    "custoUsd": 0.0052362400000000005,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0052362400000000005
+    },
+    "duracaoMs": 19752,
+    "terminou": true
+  }
+}

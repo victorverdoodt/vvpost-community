@@ -1,0 +1,92 @@
+{
+  "repo": "saleor",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 552617,
+  "duracaoMs": 42810,
+  "resposta": "A fila `saleor.eventos.auditoria` está registrada em `vvpost.backend.json`, mas não consegui validar o JSON por parser: os comandos de validação foram bloqueados pelas permissões. A edição foi uma inserção única de um bloco, sem tocar no resto do arquivo.\n\nComo o tipo `queue` ainda não existia, criei `objects.queue` entre `path` e `schedule`, seguindo a ordem alfabética dos tipos:\n\n```json\n\"queue\": {\n  \"saleor.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": {\n     ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Bash": 3,
+      "Read": 1,
+      "Edit": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 3856,
+      "Read": 461,
+      "Edit": 128,
+      "PowerShell": 56
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 9401,
+      "leituraCache": 150846,
+      "saida": 2575,
+      "total": 162836
+    },
+    "requisicoes": 7,
+    "contexto1": 20485,
+    "escritaCache1": 5445,
+    "custoUsd": 0.2836972,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.2836972
+    },
+    "duracaoMs": 40481,
+    "terminou": true
+  }
+}

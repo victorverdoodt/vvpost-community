@@ -1,0 +1,92 @@
+{
+  "repo": "medusa",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1053339,
+  "duracaoMs": 24736,
+  "resposta": "Registrei a fila `medusa.eventos.auditoria` no grupo `queue` de `vvpost.backend.json`, entre `path` e `route` (o grupo não existia, então criei-o; os tipos estão em ordem alfabética). Não alterei mais nada.\n\n```json\n\"queue\": {\n  \"medusa.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [ { \"rel\": \"produtor\", \"to\": \"route:GET /admin/translations/settings\" } ],\n    \"source\": [ { \"file\": \"src/auditoria/fila.ts\", \"line\": 12 } ],\n   ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 11,
+    "passos": 10,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 3,
+      "Grep": 3,
+      "Bash": 2,
+      "Glob": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 1499,
+      "Grep": 1513,
+      "Bash": 1234,
+      "Glob": 14,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 11236,
+      "leituraCache": 153602,
+      "saida": 3442,
+      "total": 168294
+    },
+    "requisicoes": 7,
+    "contexto1": 21153,
+    "escritaCache1": 6113,
+    "custoUsd": 0.00550562,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00550562
+    },
+    "duracaoMs": 22577,
+    "terminou": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 249073,
+  "duracaoMs": 9776,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table payment_transactionevent` em `contrato.obk:2245`. A linha agora é:\n\n```\ntable payment_transactionevent \"Usado pela auditoria de acesso\" detail=TransactionEvent origin=extracted @saleor/payment/models.py:224\n```\n\nNão alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 119,
+      "Read": 303,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7144,
+      "leituraCache": 79491,
+      "saida": 889,
+      "total": 87532
+    },
+    "requisicoes": 4,
+    "contexto1": 21125,
+    "escritaCache1": 6085,
+    "custoUsd": 0.0026690100000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0026690100000000003
+    },
+    "duracaoMs": 7088,
+    "terminou": true
+  }
+}

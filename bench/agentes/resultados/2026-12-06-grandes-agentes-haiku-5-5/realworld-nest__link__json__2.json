@@ -1,0 +1,92 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 19733,
+  "duracaoMs": 18772,
+  "resposta": "Adicionei o link na rota `GET /articles/{}` em `vvpost.backend.json` (linhas 359–373). Não alterei mais nada.\n\nO objeto ficou assim:\n\n```json\n\"GET /articles/{}\": {\n  \"links\": [\n    {\n      \"rel\": \"usa\",\n      \"to\": \"table:tag\"\n    }\n  ],\n  \"source\": [ ... ],\n  \"origin\": \"extracted\"\n},\n```\n\nColoquei `links` antes de `source`, seguindo a ordem em que o formato é descrito. O JSON não tem uma ordem obrigatória, então isso não muda a semântica.\n\nNão consegui rodar uma validação automática: os comando",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 2,
+      "Edit": 1,
+      "PowerShell": 2,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 23319,
+      "Edit": 194,
+      "PowerShell": 89,
+      "Bash": 320
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 17466,
+      "leituraCache": 192737,
+      "saida": 2103,
+      "total": 212320
+    },
+    "requisicoes": 7,
+    "contexto1": 21092,
+    "escritaCache1": 6052,
+    "custoUsd": 0.00647347,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00647347
+    },
+    "duracaoMs": 16487,
+    "terminou": true
+  }
+}

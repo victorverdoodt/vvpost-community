@@ -1,0 +1,82 @@
+{
+  "repo": "medusa",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1053339,
+  "duracaoMs": 15507,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.table.product_sales_channel` em `vvpost.backend.json` (linha 36606). Não alterei mais nada.\n\nComo nenhum outro objeto do arquivo tinha `summary`, coloquei a chave antes de `source`, na ordem descrita no contrato. Não validei o JSON com um parser, só conferi a edição no próprio trecho.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 4,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 822,
+      "Read": 948,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 8487,
+      "leituraCache": 147507,
+      "saida": 1641,
+      "total": 157649
+    },
+    "requisicoes": 7,
+    "contexto1": 21081,
+    "escritaCache1": 6041,
+    "custoUsd": 0.0039943700000000006,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0039943700000000006
+    },
+    "duracaoMs": 13157,
+    "terminou": true
+  }
+}

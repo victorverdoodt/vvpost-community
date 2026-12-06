@@ -1,0 +1,86 @@
+{
+  "repo": "microblog",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 36354,
+  "duracaoMs": 15062,
+  "resposta": "posts, tokens, users",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 276,
+      "Grep": 2006
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7052,
+      "leituraCache": 77268,
+      "saida": 640,
+      "total": 84968
+    },
+    "requisicoes": 4,
+    "contexto1": 20417,
+    "escritaCache1": 5377,
+    "custoUsd": 0.15394960000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.15394960000000002
+    },
+    "duracaoMs": 12753,
+    "terminou": true
+  }
+}

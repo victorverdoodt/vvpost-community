@@ -1,0 +1,80 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 7690,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table tag` em `contrato.obk`, linha 71, entre o nome e os atributos:\n\n```\ntable tag \"Usado pela auditoria de acesso\" detail=TagEntity origin=extracted @src/tag/tag.entity.ts:3\n```\n\nNão alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 71,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6718,
+      "leituraCache": 57536,
+      "saida": 616,
+      "total": 64876
+    },
+    "requisicoes": 3,
+    "contexto1": 21121,
+    "escritaCache1": 6081,
+    "custoUsd": 0.00222756,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00222756
+    },
+    "duracaoMs": 5373,
+    "terminou": true
+  }
+}

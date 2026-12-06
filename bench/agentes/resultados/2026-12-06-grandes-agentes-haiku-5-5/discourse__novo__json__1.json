@@ -1,0 +1,107 @@
+{
+  "repo": "discourse",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 2399634,
+  "duracaoMs": 49907,
+  "resposta": "Registrei a fila `discourse.eventos.auditoria` no `vvpost.backend.json`, em `objects.queue`, com os campos pedidos. Não alterei mais nada.\n\nA entrada fica em `vvpost.backend.json:39312-39332`:\n- `summary`: \"Eventos de auditoria\"\n- `attributes.broker`: \"rabbitmq\"\n- `links`: `{ \"rel\": \"produtor\", \"to\": \"route:GET /birthdays\" }`\n- `source`: `src/auditoria/fila.ts`, linha 12\n\nPontos que você precisa conferir:\n\n- **O tipo `queue` não existia no arquivo.** Criei o grupo entre `path` e `route`, mantend",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 26,
+    "passos": 25,
+    "passosMcp": 0,
+    "errosDeFerramenta": 10,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "Bash",
+      "Bash",
+      "Bash",
+      "Grep",
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash",
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 7,
+      "Bash": 6,
+      "Grep": 8,
+      "Glob": 1,
+      "Edit": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 5581,
+      "Bash": 1192,
+      "Grep": 1057,
+      "Glob": 14,
+      "Edit": 128,
+      "PowerShell": 63
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 34,
+      "escritaCache": 16980,
+      "leituraCache": 445729,
+      "saida": 7427,
+      "total": 470170
+    },
+    "requisicoes": 17,
+    "contexto1": 21151,
+    "escritaCache1": 6111,
+    "custoUsd": 0.011570189999999998,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.011570189999999998
+    },
+    "duracaoMs": 47529,
+    "terminou": true
+  }
+}

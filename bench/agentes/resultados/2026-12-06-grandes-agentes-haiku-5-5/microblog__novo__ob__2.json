@@ -1,0 +1,85 @@
+{
+  "repo": "microblog",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14306,
+  "duracaoMs": 17678,
+  "resposta": "Adicionei a fila ao final de `contrato.obk`, sem alterar mais nada:\n\n```\nqueue microblog.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /posts\" @src/auditoria/fila.ts:12\n```\n\nDois pontos que você deve conferir:\n\n- **`src/auditoria/fila.ts` não existe neste repositório.** Não há `src/auditoria/` aqui, então não consegui verificar a linha 12. Registrei o caminho exatamente como você pediu. Se o arquivo estiver em outro lugar, ou ainda não tiver sido criado, o `@arqui",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Read",
+      "Bash"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 2,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 14964,
+      "Edit": 187,
+      "Bash": 295
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 15011,
+      "leituraCache": 94646,
+      "saida": 1637,
+      "total": 111302
+    },
+    "requisicoes": 4,
+    "contexto1": 21194,
+    "escritaCache1": 6154,
+    "custoUsd": 0.00476796,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00476796
+    },
+    "duracaoMs": 14492,
+    "terminou": true
+  }
+}

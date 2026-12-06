@@ -1,0 +1,94 @@
+{
+  "repo": "eshop",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 80305,
+  "duracaoMs": 20897,
+  "resposta": "Adicionei o resumo ao objeto `table` `CatalogType` em `vvpost.backend.json` (linha 2894):\n\n```json\n\"CatalogType\": {\n  \"summary\": \"Usado pela auditoria de acesso\",\n  \"attributes\": {\n```\n\nNão houve outras alterações. A chave `summary` não existia em nenhum objeto do arquivo, então coloquei-a como primeiro campo, na ordem descrita no contrato. Não consegui validar o JSON com um parser, porque as ferramentas de execução bloquearam os comandos; a edição é uma linha com vírgula, seguindo o padrão do a",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 533,
+      "Read": 1258,
+      "Edit": 128,
+      "Bash": 30,
+      "PowerShell": 63
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 18,
+      "escritaCache": 9063,
+      "leituraCache": 196125,
+      "saida": 2202,
+      "total": 207408
+    },
+    "requisicoes": 9,
+    "contexto1": 21077,
+    "escritaCache1": 6037,
+    "custoUsd": 0.00487665,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00487665
+    },
+    "duracaoMs": 18777,
+    "terminou": true
+  }
+}
