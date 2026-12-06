@@ -1,19 +1,15 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { join, relative, resolve, sep } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { DriftItem } from './architecture'
+import type { BackendFact } from './backend-facts'
+import { readBackendFacts } from './facts/read'
 
 /**
- * O código no grafo: as rotas HTTP que o código do repositório declara e as chamadas HTTP que ele
- * faz para fora, lidas do texto, sem rodar nada. Com elas, o lint diz onde o catálogo e o código
- * divergiram: rota nova que ninguém documentou (`code-route-undocumented`), endpoint documentado
- * que o código não tem mais (`code-route-missing`) e chamada para fora que nenhum conector
- * descreve (`code-call-undocumented`).
- *
- * Os padrões cobrem o comum: Express, Fastify, Koa e Hono (`app.get('/x')`), tabelas de rota
- * (`['GET', '/x']` ou `['GET', /^\/x$/]`), ASP.NET Minimal API (`MapGet("/x")`) e atributos
- * (`[HttpGet("x")]`), Spring (`@GetMapping("/x")`), FastAPI e Flask (`@app.get("/x")`,
- * `@app.route("/x", methods=["POST"])`), Go (`HandleFunc("GET /x")`). Chamadas: `fetch`, `axios`,
- * `got`, `HttpClient` (`GetAsync`, `PostAsJsonAsync`), `requests`, `http.Get`.
+ * O código no grafo: as rotas HTTP que o código do repositório declara e as chamadas HTTP que ele faz para fora (os
+ * fatos `route` e `call` dos extratores dos plugins oficiais, packages/extractors/src/http.ts). Com elas, o lint diz
+ * onde o catálogo e o código divergiram: rota nova que ninguém documentou (`code-route-undocumented`), endpoint
+ * documentado que o código não tem mais (`code-route-missing`) e chamada para fora que nenhum conector descreve
+ * (`code-call-undocumented`). Sem extrator instalado para a linguagem, não há rota nem chamada: o núcleo não lê código.
  */
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
@@ -32,55 +28,6 @@ export interface CodeHttp {
   files: number
 }
 
-const SKIP = new Set(['bin', 'obj', 'node_modules', 'dist', 'build', 'out', 'gen', 'generated', '__pycache__', 'coverage', 'vendor', 'target'])
-const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php)$/i
-const TEST = /(^|[/\\])(test|tests|__tests__|spec|e2e)([/\\]|$)|\.(test|spec)\.[a-z]+$|Tests?\.cs$/i
-const MAX_FILES = 4000
-const MAX_BYTES = 256 * 1024
-const METHODS = 'get|post|put|patch|delete|head|options'
-
-const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path: (m: RegExpExecArray) => string; skip?: (m: RegExpExecArray) => boolean }[] = [
-  // Express, Fastify, Koa, Hono, Gin e afins: app.get('/x', ...), router.post(`/x`), fastify.delete("/x"), r.GET("/x", h).
-  // `api.GET('/x')` em maiúsculas é o cliente do openapi-fetch chamando a API, não uma rota: vai para CALL_PATTERNS.
-  { re: new RegExp(`\\b(app|router|server|api|fastify|routes?|r|hono|v\\d)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\3`, 'gi'), method: (m) => m[2]!, path: (m) => m[4]!, skip: (m) => m[1] === 'api' && m[2] === m[2]!.toUpperCase() },
-  // Tabela de rotas: ['GET', '/x'] ou ['GET', /^\/x$/]
-  { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:[^/\n]|\\\/)*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
-  // ASP.NET Minimal API: MapGet("/x"), MapPost("x")
-  { re: /\bMap(Get|Post|Put|Patch|Delete)\s*\(\s*@?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
-  // ASP.NET MVC ([HttpGet("x")] com o [Route] do controller): mvcRoutes, que precisa da classe.
-  // Spring: @GetMapping("/x"), @PostMapping(value = "/x")
-  { re: /@(Get|Post|Put|Patch|Delete)Mapping\s*\(\s*(?:(?:value|path)\s*=\s*)?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
-  // FastAPI, Flask (2+), Starlette: @app.get("/x"), @router.post("/x")
-  { re: new RegExp(`@\\w+\\.(${METHODS})\\(\\s*(['"])(/[^'"]*)\\2`, 'g'), method: (m) => m[1]!, path: (m) => m[3]! },
-  // Flask: @app.route("/x", methods=["POST"]) (sem methods, GET)
-  { re: /@\w+\.route\(\s*(['"])(\/[^'"]*)\1(?:[^)]*methods\s*=\s*\[\s*['"](\w+)['"])?/g, method: (m) => m[3] ?? 'GET', path: (m) => m[2]! },
-  // Go 1.22: mux.HandleFunc("GET /x", ...)
-  { re: /\bHandle(?:Func)?\(\s*"(GET|POST|PUT|PATCH|DELETE) (\/[^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! }
-]
-
-const CALL_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; url: (m: RegExpExecArray) => string }[] = [
-  // fetch(`${base}/x`, { method: 'POST' }) e fetch(url + '/x'): o método vem do objeto de opções da mesma linha ou das seguintes.
-  { re: /\bfetch\(\s*(?:(['"`])([^'"`]*)\1|([^,)]*?['"`]([^'"`]*)['"`]))/g, method: () => '*', url: (m) => m[2] ?? m[4] ?? '' },
-  // axios.get('/x'), got.post(`${base}/x`), http.get, client.put
-  // openapi-fetch: api.GET('/pacientes/{id}', { params }), client.POST('/x')
-  { re: /\b(?:api|client|\w+Client)\.(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\(\s*(['"`])([^'"`]*)\2/g, method: (m) => m[1]!, url: (m) => m[3]! },
-  { re: new RegExp(`\\b(?:axios|got|http|https|client|api|ky|superagent)\\.(${METHODS})\\(\\s*(['"\`])([^'"\`]*)\\2`, 'g'), method: (m) => m[1]!, url: (m) => m[3]! },
-  // HttpClient: GetAsync("x"), PostAsJsonAsync($"{base}/x")
-  { re: /\.(Get|Post|Put|Patch|Delete)(?:FromJson|AsJson)?Async\s*(?:<[^>]*>)?\(\s*\$?@?"([^"]*)"/g, method: (m) => m[1]!, url: (m) => m[2]! },
-  // requests.get("..."), httpx.post(f"{base}/x")
-  { re: new RegExp(`\\b(?:requests|httpx|session)\\.(${METHODS})\\(\\s*f?(['"])([^'"]*)\\2`, 'g'), method: (m) => m[1]!, url: (m) => m[3]! }
-]
-
-/** /^\/pedidos\/([\w-]+)\/cancelamento$/ → /pedidos/{}/cancelamento */
-function regexPath(source: string): string {
-  return source
-    .replace(/^\^/, '')
-    .replace(/\$$/, '')
-    .replace(/\((?!\?:)[^()]*\)/g, '{}')
-    .replace(/\\\//g, '/')
-    .replace(/\\(.)/g, '$1')
-}
-
 /** Caminho comparável: parâmetros como {}, sem barra no fim, sem query, minúsculas. */
 export function normalizePath(path: string): string {
   const p = path
@@ -92,122 +39,17 @@ export function normalizePath(path: string): string {
   return p.startsWith('/') ? p || '/' : `/${p}`
 }
 
-/** O caminho de uma URL de chamada: tira a base (`${BASE}`, `{base}`, http://host) e fica do primeiro / em diante. */
-function callPath(url: string): string | null {
-  let rest = url.trim()
-  rest = rest.replace(/^https?:\/\/[^/]+/, '')
-  rest = rest.replace(/^(\$\{[^}]*\}|\{[^}]*\})+/, '')
-  if (!rest.startsWith('/')) return null
-  return rest.length > 1 ? rest : null
+const asRoute = (f: BackendFact): CodeRoute => {
+  const at = f.name.indexOf(' ')
+  return { method: f.name.slice(0, at) as CodeRoute['method'], path: f.name.slice(at + 1), file: f.file, line: f.line }
 }
 
-async function listCode(root: string, skipDirs: readonly string[]): Promise<string[]> {
-  const out: string[] = []
-  const skip = skipDirs.map((d) => resolve(d))
-  const walk = async (dir: string, depth: number): Promise<void> => {
-    if (depth > 12 || out.length >= MAX_FILES) return
-    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
-      if (e.name.startsWith('.') || SKIP.has(e.name)) continue
-      const p = join(dir, e.name)
-      if (e.isDirectory()) {
-        if (!skip.includes(resolve(p))) await walk(p, depth + 1)
-      } else if (CODE.test(e.name) && !TEST.test(relative(root, p))) out.push(p)
-      if (out.length >= MAX_FILES) return
-    }
-  }
-  await walk(root, 0)
-  return out
-}
-
-const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
-
-/** As rotas e as chamadas HTTP do código em `root` (sem os testes e sem as pastas em skipDirs). */
+/** As rotas e as chamadas HTTP do código em `root` (sem os testes e sem as pastas em skipDirs), pelos fatos dos extratores. */
 export async function readCodeHttp(root: string, skipDirs: readonly string[] = []): Promise<CodeHttp> {
-  const files = await listCode(root, skipDirs)
-  const routes: CodeRoute[] = []
-  const calls: CodeRoute[] = []
-  for (const path of files) {
-    if ((await stat(path).then((s) => s.size).catch(() => Infinity)) > MAX_BYTES) continue
-    const text = await readFile(path, 'utf8').catch(() => '')
-    if (!text || text.includes('\0')) continue
-    const found = httpInText(relative(root, path).split(sep).join('/'), text)
-    routes.push(...found.routes)
-    calls.push(...found.calls)
-  }
-  return { routes: dedupe(routes), calls: dedupe(calls), files: files.length }
+  const read = await readBackendFacts(root, { skipDirs, kinds: ['route', 'call'] })
+  return { routes: read.facts.filter((f) => f.kind === 'route').map(asRoute), calls: read.facts.filter((f) => f.kind === 'call').map(asRoute), files: read.files }
 }
 
-/** As rotas e as chamadas HTTP de um arquivo de código já lido (o sync pelo diff compara o antes e o depois). */
-export function httpInText(file: string, text: string): { routes: CodeRoute[]; calls: CodeRoute[] } {
-  const routes: CodeRoute[] = []
-  const calls: CodeRoute[] = []
-  if (/\.cs$/i.test(file)) routes.push(...mvcRoutes(file, text))
-  for (const p of ROUTE_PATTERNS) {
-    for (const m of text.matchAll(p.re)) {
-      if (p.skip?.(m as RegExpExecArray)) continue
-      const raw = p.path(m as RegExpExecArray)
-      routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
-    }
-  }
-  for (const p of CALL_PATTERNS) {
-    for (const m of text.matchAll(p.re)) {
-      const at = callPath(p.url(m as RegExpExecArray))
-      if (!at) continue
-      let method = p.method(m as RegExpExecArray).toUpperCase()
-      if (method === '*') {
-        const near = /method\s*:\s*['"](\w+)['"]/i.exec(text.slice(m.index ?? 0, (m.index ?? 0) + 300))
-        method = near ? near[1]!.toUpperCase() : 'GET'
-      }
-      calls.push({ method: method as HttpMethod, path: normalizePath(at), file, line: lineAt(text, m.index ?? 0) })
-    }
-  }
-  return { routes, calls }
-}
-
-/**
- * ASP.NET MVC: `[HttpGet("x")]`, `[HttpGet]` (com ou sem `[Route("x")]` na ação), prefixados pelo `[Route]` do
- * controller (`[controller]` vira o nome da classe sem "Controller", `[action]` o do método). Template que começa
- * com `/` ou `~/` ignora o prefixo.
- */
-function mvcRoutes(file: string, text: string): CodeRoute[] {
-  const out: CodeRoute[] = []
-  const lines = text.split('\n')
-  const attrs = (index: number) => {
-    let a = index
-    while (a > 0 && /^\s*\[/.test(lines[a - 1]!)) a--
-    let b = index
-    while (b + 1 < lines.length && /^\s*\[/.test(lines[b + 1]!)) b++
-    return { block: lines.slice(a, b + 1).join('\n'), after: b + 1 }
-  }
-  const classes = [...text.matchAll(/^[^\n]*\bclass\s+(\w+)/gm)].map((m) => {
-    const line = lineAt(text, m.index ?? 0) - 1
-    const route = /\[(?:Route|RoutePrefix)\(\s*@?"([^"]*)"/.exec(attrs(line).block)?.[1] ?? ''
-    return { at: m.index ?? 0, prefix: route.replace(/\[controller\]/gi, m[1]!.replace(/Controller$/, '')) }
-  })
-  for (const m of text.matchAll(/\[Http(Get|Post|Put|Patch|Delete)\b(?:\s*\(\s*(?:(?:template\s*:\s*)?@?"([^"]*)")?[^)]*\))?(?=\s*[,\]])/g)) {
-    const line = lineAt(text, m.index ?? 0)
-    const { block, after } = attrs(line - 1)
-    let template = m[2] ?? /[[,]\s*Route\(\s*@?"([^"]*)"/.exec(block)?.[1] ?? ''
-    const cls = classes.filter((c) => c.at < (m.index ?? 0)).pop()
-    const method = /\b(\w+)\s*(?:<[^>]*>)?\s*\(/.exec(lines.slice(after, after + 3).join(' '))?.[1] ?? ''
-    // Sem template e sem [Route] na classe (o AppService do ABP, a rota por convenção): o caminho não está no código.
-    if (!template && !cls?.prefix) continue
-    if (/^~?\//.test(template)) template = template.replace(/^~/, '')
-    else template = [cls?.prefix ?? '', template].filter(Boolean).join('/')
-    out.push({ method: m[1]!.toUpperCase() as HttpMethod, path: normalizePath(template.replace(/\[action\]/gi, method)), file, line })
-  }
-  return out
-}
-
-function dedupe(list: CodeRoute[]): CodeRoute[] {
-  const seen = new Set<string>()
-  return list.filter((r) => {
-    const k = `${r.method} ${r.path}`
-    if (seen.has(k)) return false
-    seen.add(k)
-    return true
-  })
-}
 
 export interface CatalogEndpoint {
   connectorId: string
@@ -300,8 +142,8 @@ export function catalogEndpoints(
   })
 }
 
-const ENV_READ = /process\.env\.([A-Z][A-Z0-9_]*)|process\.env\[['"]([A-Z][A-Z0-9_]*)['"]\]|os\.environ(?:\.get\(|\[)['"]([A-Z][A-Z0-9_]*)['"]|os\.getenv\(['"]([A-Z][A-Z0-9_]*)['"]|GetEnvironmentVariable\(\s*"([A-Z][A-Z0-9_]*)"|os\.Getenv\("([A-Z][A-Z0-9_]*)"\)/g
 const CREDENTIAL_ENV = /(KEY|TOKEN|SECRET|PASSWORD|SENHA)$/
+const ENV_NAME = /^[A-Z][A-Z0-9_]*$/
 
 export interface DependencyEnv {
   connectorId: string
@@ -317,7 +159,11 @@ export interface DependencyEnv {
  * <CONECTOR>_URL. Serve para subir a API apontando as dependências para o mock.
  */
 export async function dependencyEnv(root: string, skipDirs: readonly string[], deps: readonly { connectorId: string; baseUrl?: string }[]): Promise<DependencyEnv[]> {
-  const files = await listCode(root, skipDirs)
+  // As variáveis que o código lê são os fatos `config` dos extratores (só o nome, em maiúsculas): a linha de cada uma
+  // diz se ela traz o host da dependência.
+  const read = await readBackendFacts(root, { skipDirs, kinds: ['config'] })
+  const byFile = new Map<string, BackendFact[]>()
+  for (const f of read.facts) if (ENV_NAME.test(f.name) && !/\.(json|properties|ya?ml|example)$/i.test(f.file)) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f])
   const found = new Map<string, DependencyEnv>()
   const hostOf = (u?: string) => {
     try {
@@ -326,16 +172,9 @@ export async function dependencyEnv(root: string, skipDirs: readonly string[], d
       return undefined
     }
   }
-  for (const file of files) {
-    const text = await readFile(file, 'utf8').catch(() => '')
-    if (!text.includes('env') && !text.includes('Environment')) continue
-    const reads: { name: string; line: string }[] = []
-    for (const line of text.split('\n')) {
-      for (const m of line.matchAll(ENV_READ)) {
-        const name = m.slice(1).find(Boolean)
-        if (name) reads.push({ name, line })
-      }
-    }
+  for (const [file, facts] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) {
+    const lines = (await readFile(join(root, file), 'utf8').catch(() => '')).split('\n')
+    const reads = facts.map((f) => ({ name: f.name, line: lines[f.line - 1] ?? '' }))
     for (const d of deps) {
       if (found.has(d.connectorId)) continue
       const host = hostOf(d.baseUrl)

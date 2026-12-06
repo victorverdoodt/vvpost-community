@@ -123,5 +123,6 @@ export interface PluginIndexContributes {
   adapters?: string[]
   exporters?: string[]
   publishers?: string[]
+  extractors?: string[]
   iconPacks?: string[]
 }

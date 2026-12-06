@@ -1,5 +1,5 @@
-import type { FactSource } from '../backend-facts'
-import { citeByName, CODE, scan } from './shared'
+import type { FactSource } from '../../core/src/docs/backend-facts'
+import { citeByName, CODE, scan } from '../../core/src/docs/facts/shared'
 
 const ENGINES: [RegExp, string, string][] = [
   [/\bUseNpgsql\b|\bnew\s+Pool\(|require\(['"]pg['"]\)|from\s+['"]pg['"]|postgres(?:ql)?:\/\/|jdbc:postgresql|psycopg|sql\.Open\(\s*"postgres"|provider\s*=\s*"postgresql"/, 'postgres', 'PostgreSQL'],

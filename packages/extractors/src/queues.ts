@@ -1,5 +1,5 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { citeByName, CODE, DOTNET, lineOf, scan } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { citeByName, CODE, DOTNET, lineOf, scan } from '../../core/src/docs/facts/shared'
 
 /** Um consumidor .NET: a classe que implementa ITrabalho, IConsumer, IHandler... e o nome do que ela consome. */
 const CONSUMER_CLASS = /\bclass\s+(\w+)[^{;]{0,300}?:\s*[^{;]{0,300}?\bI\w*(?:Trabalho|Consumer|Handler|Worker|Processor)\w*\b[^{]*\{/g

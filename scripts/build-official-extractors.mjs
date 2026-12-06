@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Monta os extratores oficiais por ecossistema (official/<id> do victorverdoodt/vvpost-plugins) a partir das mesmas
- * fontes de fatos do núcleo (packages/core/src/docs/facts): o rolldown junta a fonte num index.js só, que o processo
- * do plugin carrega (extractors[id].extract), e o manifesto declara os arquivos, os tipos e a detecção. Enquanto as
- * fontes ficam também no núcleo, o fato sai igual pelos dois caminhos (test/official-extractors.test.ts).
+ * Monta os extratores oficiais por ecossistema (official/<id> do victorverdoodt/vvpost-plugins) a partir das fontes de
+ * fatos de packages/extractors (o núcleo não tem extrator): o rolldown junta as fontes num index.js só, que o processo
+ * do plugin carrega (extractors[id].extract), e o manifesto declara os arquivos, os tipos e a detecção. Cada arquivo é
+ * de um ecossistema só (packages/extractors/src/ecosystems.ts): a união dos oficiais dá os mesmos fatos que todas as
+ * fontes juntas (test/official-extractors.test.ts).
  *
  *   node scripts/build-official-extractors.mjs <pasta official do vvpost-plugins>
  *   node scripts/build-official-extractors.mjs <pasta> --check     # falha se o que está lá não é o que a fonte gera
@@ -25,29 +26,36 @@ if (!out) {
 }
 
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
-const facts = join(root, 'packages', 'core', 'src', 'docs', 'facts')
+const extractors = join(root, 'packages', 'extractors', 'src').replace(/\\/g, '/')
 const work = mkdtempSync(join(tmpdir(), 'vvpost-extractors-'))
 let stale = 0
 try {
   for (const pkg of OFFICIAL_EXTRACTOR_PACKAGES) {
     const entry = join(work, `${pkg.id}.ts`)
-    const imports = pkg.sources.map((s) => `import { ${s.export} } from ${JSON.stringify(join(facts, s.file).replace(/\\/g, '/'))}`).join('\n')
     writeFileSync(
       entry,
-      `${imports}
-const SOURCES = [${pkg.sources.map((s) => s.export).join(', ')}]
-const FILES = ${pkg.match.toString()}
+      `import { EXTRACTOR_SOURCES } from ${JSON.stringify(`${extractors}/index.ts`)}
+import { ecosystemOf } from ${JSON.stringify(`${extractors}/ecosystems.ts`)}
+const ECOSYSTEM = ${JSON.stringify(pkg.extractor)}
 const MAX = 20000
 module.exports = {
   extractors: {
-    ${JSON.stringify(pkg.extractor)}: {
+    [ECOSYSTEM]: {
+      // ctx.config.kinds: os tipos sob demanda que a leitura pede (route-access, message-schema), com ctx.config.access
+      // (os marcadores do projeto) e ctx.config.messages; sem kinds, as fontes de sempre.
       extract(ctx) {
+        const config = ctx.config || {}
+        const kinds = Array.isArray(config.kinds) && config.kinds.length ? config.kinds : undefined
+        const sources = EXTRACTOR_SOURCES.filter((s) => (kinds ? s.kinds.some((k) => kinds.includes(k)) : !s.onDemand))
         const objects = []
         for (const f of ctx.files) {
-          if (!FILES.test(f.path)) continue
-          for (const s of SOURCES) {
+          if (ecosystemOf(f.path) !== ECOSYSTEM || !f.text || f.text.includes('\\0')) continue
+          for (const s of sources) {
             if (!s.matches(f.path)) continue
-            for (const fact of s.facts(f.path, f.text)) if (objects.length < MAX) objects.push({ kind: fact.kind, name: fact.name, file: fact.file, line: fact.line, ...(fact.detail && { detail: fact.detail }) })
+            for (const fact of s.facts(f.path, f.text, config)) {
+              if (objects.length >= MAX) break
+              objects.push({ kind: fact.kind, name: fact.name, file: fact.file, line: fact.line, ...(fact.detail && { detail: fact.detail }), ...(fact.attributes && { attributes: fact.attributes }), ...(fact.links && { links: fact.links }) })
+            }
           }
         }
         return { objects }
@@ -58,7 +66,7 @@ module.exports = {
 `
     )
     const bundle = await build({ input: entry, platform: 'node', write: false, output: { format: 'cjs', minify: false }, logLevel: 'warn' })
-    const code = `// Gerado por scripts/build-official-extractors.mjs do victorverdoodt/vvpost-community (VVPost ${version}) a partir de\n// packages/core/src/docs/facts (${pkg.sources.map((s) => s.file).join(', ')}). Não edite à mão.\n${bundle.output[0].code}`
+    const code = `// Gerado por scripts/build-official-extractors.mjs do victorverdoodt/vvpost-community (VVPost ${version}) a partir de\n// packages/extractors (os arquivos de ${pkg.extractor}). Não edite à mão.\n${bundle.output[0].code}`
     const manifest = {
       $schema: 'https://vvpost.dev/schemas/v1/plugin.json',
       id: pkg.id,

@@ -301,4 +301,57 @@ describe('vvpost plugin search|info|install|sources', () => {
       else process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] = previous
     }
   })
+
+  it('install --detect acha a stack do repositório e instala só os extratores oficiais que faltam', async () => {
+    const goManifest = {
+      id: 'vvpost-extractor-go',
+      name: 'Extrator Go',
+      version: '2.0.0',
+      main: 'index.js',
+      apiVersion: 1,
+      contributes: { extractors: [{ id: 'go', title: 'Go', kinds: ['route'], files: ['**/*.go'], detect: { files: ['go.mod'] } }] }
+    }
+    const author = repo('author-go', { 'vvpost-plugin.json': goManifest, 'index.js': 'module.exports = { extractors: { go: { extract: () => ({ objects: [] }) } } }' })
+    const src = await fetchPluginSource({ repository: author.url, commit: author.commit }, join(tmp, 'go-src'), { allowLocal: true })
+    const built = await buildPlugin(src, join(tmp, 'go-out'))
+    const pkg = await canonicalPackage(built.dir)
+    const goEntry = {
+      id: 'vvpost-extractor-go',
+      name: 'Extrator Go',
+      summary: 'Lê o código Go.',
+      author: { name: 'VVPost' },
+      repository: author.url,
+      license: 'Apache-2.0',
+      categories: ['documentacao'],
+      versions: [{ version: '2.0.0', commit: author.commit, apiVersion: 1, artifactSha256: pkg.sha256, permissions: { network: [] }, contributes: { extractors: ['go'] } }]
+    }
+    const index = gitIndex([goEntry])
+    const app = repo('app-go', { 'go.mod': 'module x\n', 'main.go': 'package main\n' })
+    const previous = process.env['VVPOST_PLUGIN_SOURCE_LOCAL']
+    process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] = '1'
+    const run = async (...args: string[]) => {
+      const out: string[] = []
+      const err: string[] = []
+      const io: Io = { stdout: (s) => void out.push(s), stderr: (s) => void err.push(s), env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: userData }, cwd: app.dir, isTTY: false, appDir: tmp }
+      const code = await main(['plugin', ...args], io)
+      return { code, out: out.join(''), err: err.join('') }
+    }
+    try {
+      expect((await run('sources', 'disable', COMMUNITY_INDEX_URL)).code).toBe(0)
+      const added = await run('sources', 'add', index.url, '--name', 'Time')
+      expect(added.err).toBe('')
+      const preview = await run('install', '--detect')
+      expect(preview.out).toMatch(/vvpost-extractor-go\s+Go \(por go\.mod\)/)
+      expect(preview.out).toMatch(/rode de novo com --yes/)
+      expect(preview.out).not.toMatch(/Instalado/)
+      const done = await run('install', '--detect', '--yes', '--json', '-')
+      expect(done.err).toBe('')
+      expect(done.code).toBe(0)
+      expect(JSON.parse(done.out).installed).toEqual(['vvpost-extractor-go@2.0.0'])
+      expect((await run('install', '--detect')).out).toMatch(/já estão instalados/)
+    } finally {
+      if (previous === undefined) delete process.env['VVPOST_PLUGIN_SOURCE_LOCAL']
+      else process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] = previous
+    }
+  })
 })

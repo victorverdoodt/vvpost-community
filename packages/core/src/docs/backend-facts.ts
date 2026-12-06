@@ -1,5 +1,4 @@
 // Sem node:*: o sync pelo diff, o lint e o app leem os fatos do mesmo jeito, do texto dos arquivos.
-import { httpInText } from './code-http'
 import { BUILTIN_FACT_SOURCES } from './facts'
 
 
@@ -8,12 +7,13 @@ import { BUILTIN_FACT_SOURCES } from './facts'
  * fatos de cada arquivo antes e depois da mudança (o que entrou, o que saiu, o que mudou de nome) e procura quem os
  * cita nas páginas e nos diagramas.
  *
- * Cada tipo de fato vem de uma fonte (FactSource): aqui ficam as rotas e chamadas HTTP (code-http) e as dependências
- * dos manifestos; as de tabelas e migrations, filas, jobs, configuração e permissões entram pelas fontes de fatos dos
- * plugins (registerFactSource), com ids estáveis. O sync não conhece os tipos: só compara o que as fontes devolvem.
+ * Cada tipo de fato vem de uma fonte (FactSource). O núcleo não lê código: aqui ficam só as dependências dos
+ * manifestos e o schema guardado do banco; as rotas e chamadas HTTP, tabelas e migrations, filas, jobs, configuração,
+ * permissões, integrações e agendamento vêm dos extratores dos plugins oficiais por linguagem (packages/extractors,
+ * registrados com registerFactSource). O sync não conhece os tipos: só compara o que as fontes devolvem.
  */
 
-/** route, call e dependency vêm daqui; os outros tipos (table, queue, job, config, permission...) das fontes registradas. */
+/** dependency vem daqui; os outros tipos (route, call, table, queue, job, config, permission...) das fontes registradas. */
 export type FactKind = string
 
 export interface BackendFact {
@@ -40,13 +40,28 @@ export interface BackendFact {
   links?: { rel: string; to: string }[]
 }
 
+/**
+ * O que a leitura pede às fontes: os tipos (`kinds`, quando a leitura é só de alguns) e a configuração do projeto que
+ * um extrator usa (`access`: os marcadores de facts.access; `messages`: os tipos de mensagem cujo esquema se quer).
+ */
+export interface FactConfig {
+  kinds?: readonly string[]
+  access?: readonly unknown[]
+  messages?: readonly string[]
+}
+
 /** Uma fonte de fatos: diz quais arquivos lê e os fatos de um deles, pelo caminho (relativo à raiz) e pelo texto. */
 export interface FactSource {
   id: string
   kinds: readonly FactKind[]
   /** Os arquivos que interessam (os outros nem são lidos). */
   matches(file: string): boolean
-  facts(file: string, text: string): BackendFact[]
+  facts(file: string, text: string, config?: FactConfig): BackendFact[]
+  /**
+   * Os fatos só saem quando a leitura pede um dos tipos dela (`route-access`, `message-schema`): o que depende da
+   * configuração do projeto e não entra na leitura de todos os fatos.
+   */
+  onDemand?: true
   /** Tipos em que um fato que saiu e um que entrou no mesmo arquivo são o mesmo com outro nome. */
   renameable?: readonly FactKind[]
   /** Como a documentação cita o fato, quando não é a palavra inteira (a rota com qualquer nome de parâmetro). */
@@ -61,30 +76,12 @@ export interface FactSource {
    * A fonte com extract devolve [] em facts (o sync pelo diff e o texto de um arquivo só não esperam pelo plugin); a
    * leitura do repositório chama extract.
    */
-  extract?(files: { path: string; text: string }[]): Promise<BackendFact[]>
+  extract?(files: { path: string; text: string }[], config?: FactConfig): Promise<BackendFact[]>
 }
 
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
 const MANIFEST = /(^|\/)(package\.json|requirements[^/]*\.txt|[^/]+\.csproj|pom\.xml|go\.mod|build\.gradle(\.kts)?|pyproject\.toml)$/
-const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php)$/i
-
-/** As rotas que o código declara e as chamadas HTTP que ele faz para fora (as mesmas do lint code-route-*). */
-export const HTTP_FACTS: FactSource = {
-  id: 'http',
-  kinds: ['route', 'call'],
-  matches: (file) => CODE.test(file),
-  facts(file, text) {
-    const http = httpInText(file, text)
-    return dedupe([
-      ...http.routes.map((r) => ({ kind: 'route', name: `${r.method} ${r.path}`, file, line: r.line })),
-      ...http.calls.map((c) => ({ kind: 'call', name: `${c.method} ${c.path}`, file, line: c.line }))
-    ])
-  },
-  renameable: ['route'],
-  citation: (f) => routeCitation(f.name)
-}
-
 /** Os pacotes dos manifestos (package.json, requirements, csproj, pom, go.mod, Gradle, pyproject), com a versão. */
 export const DEPENDENCY_FACTS: FactSource = {
   id: 'dependencies',
@@ -105,7 +102,7 @@ export function registerFactSource(source: FactSource): () => void {
 }
 
 export function factSources(): FactSource[] {
-  return [HTTP_FACTS, DEPENDENCY_FACTS, ...BUILTIN_FACT_SOURCES, ...registered]
+  return [DEPENDENCY_FACTS, ...BUILTIN_FACT_SOURCES, ...registered]
 }
 
 /** Os tipos de fato de todas as fontes (route, call, dependency, table, config...). */
@@ -126,9 +123,18 @@ export function parseFactCitation(token: string, kinds: readonly string[] = fact
 }
 
 /** Os fatos de um arquivo, por todas as fontes que o leem. */
-export function factsInText(file: string, text: string, sources: readonly FactSource[] = factSources()): BackendFact[] {
+export function factsInText(file: string, text: string, sources: readonly FactSource[] = factSources(), config?: FactConfig): BackendFact[] {
   if (!text || text.includes('\0')) return []
-  return sources.filter((s) => s.matches(file)).flatMap((s) => s.facts(file, text))
+  return sources.filter((s) => s.matches(file) && (!s.onDemand || !!config?.kinds?.some((k) => s.kinds.includes(k)))).flatMap((s) => s.facts(file, text, config))
+}
+
+/** Os tipos que só saem quando pedidos (FactSource.onDemand), inclusive nos extratores de plugin: vão em config.kinds. */
+export const ON_DEMAND_KINDS: ReadonlySet<string> = new Set(['route-access', 'message-schema'])
+
+/** A fonte entra na leitura: a sob demanda só quando a leitura pede um tipo dela; as outras, sem filtro ou com um tipo pedido. */
+export function wanted(source: FactSource, kinds: readonly string[] | undefined): boolean {
+  if (!kinds) return !source.onDemand
+  return source.kinds.some((k) => kinds.includes(k))
 }
 
 function dependencies(file: string, text: string): BackendFact[] {
@@ -251,10 +257,3 @@ export function citationPattern(fact: Pick<BackendFact, 'kind' | 'name'>, source
 }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/** A rota casa com qualquer nome de parâmetro: `/pedidos/{}` acha `/pedidos/{id}` e `/pedidos/:id`. */
-function routeCitation(name: string): RegExp {
-  const path = name.includes(' ') ? name.slice(name.indexOf(' ') + 1) : name
-  const parts = path.split('{}').map(esc)
-  return new RegExp(`(?<![\\w/{}:-])${parts.join('(?:\\{[^}/\\s]*\\}|:[A-Za-z_]\\w*|<[^>/\\s]*>)')}(?![\\w/-])`, 'i')
-}

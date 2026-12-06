@@ -337,6 +337,9 @@ Installing from the catalog (sources in userData/plugins.json, the same as the E
   install <id>[@version] [--source <name>] [--yes] [--json -]
                                       Fetch the pinned commit, build it, check the index hash and the author's
                                       signature and show the preview; installs only with --yes
+  install --detect [folder] [--yes] [--json -]
+                                      Find the repository's stack (.csproj, package.json, go.mod, Gemfile...) and
+                                      install the missing official extractors; without them VVPost reads no code
   sources [list|add <url> [--name <name>]|remove <name>|enable <name>|disable <name>]
                                       Index sources: the Community one ships with VVPost (disable only); add a
                                       published index.json (https) or the Git repository of a private index

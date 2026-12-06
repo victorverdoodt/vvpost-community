@@ -43,6 +43,9 @@ Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Exten
   install <id>[@versão] [--source <nome>] [--yes] [--json -]
                                       Busca o commit fixado, monta, confere o hash do índice e a assinatura do
                                       autor e mostra a prévia; só instala com --yes
+  install --detect [pasta] [--yes] [--json -]
+                                      Acha a stack do repositório (.csproj, package.json, go.mod, Gemfile...) e
+                                      instala os extratores oficiais que faltam; sem eles, o VVPost não lê o código
   sources [list|add <url> [--name <nome>]|remove <nome>|enable <nome>|disable <nome>]
                                       Fontes de índice: a Comunidade vem com o VVPost (só desliga); acrescente um
                                       index.json publicado (https) ou o repositório Git de um índice privado
@@ -61,7 +64,7 @@ async function manifestOf(dir: string) {
 export async function pluginCommand(
   io: Io,
   args: string[],
-  values: { key?: string; out?: string; json?: string; signatures?: string; source?: string; name?: string; yes?: boolean }
+  values: { key?: string; out?: string; json?: string; signatures?: string; source?: string; name?: string; yes?: boolean; detect?: boolean }
 ): Promise<number> {
   const [sub, target, ...rest] = args
   const path = (p: string) => resolve(io.cwd, p)

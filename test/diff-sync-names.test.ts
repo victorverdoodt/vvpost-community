@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { diffSync } from '@vvpost/core/docs/diff-sync'
 import { shape } from '@vvpost/core/docs/cited-names'
-import { pathOf } from '@vvpost/core/docs/facts/paths'
+import { pathOf } from '@vvpost/extractors/paths'
 
 // Sem padrão por linguagem: os nomes que as páginas e o catálogo citam, conferidos contra o diff (cited-names.ts), e os
 // caminhos de URL escritos como texto num roteador caseiro (facts/paths.ts). Cada caso numa linguagem diferente.

@@ -1,0 +1,12 @@
+{
+  "name": "@vvpost/extractors",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Extratores de fatos do VVPost (rotas, tabelas, filas, configuração, acesso...): fora do núcleo. Montados nos plugins oficiais por linguagem por scripts/build-official-extractors.mjs.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  }
+}

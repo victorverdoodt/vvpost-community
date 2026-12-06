@@ -7,8 +7,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { PluginManager } from '@vvpost/core/plugins'
 import { extractorFactSources, OFFICIAL_EXTRACTORS } from '@vvpost/core/docs/facts/plugin-extractors'
 import { readBackendFacts } from '@vvpost/core/docs/facts/read'
-import { integrationsSource } from '@vvpost/core/docs/facts/integrations'
-import { schedulesSource } from '@vvpost/core/docs/facts/schedules'
+import { EXTRACTOR_SOURCES } from '@vvpost/extractors'
+import { ecosystemOf } from '@vvpost/extractors/ecosystems'
 import { validatePluginManifest } from '@vvpost/schemas'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -38,15 +38,49 @@ const REPO: Record<string, string> = {
   'worker/app.py': 'client = httpx.Client(base_url=settings.BUREAU_URL)\n',
   'svc/pom.xml': '<project />',
   'svc/src/Correio.java': '@FeignClient(name = "correio", url = "${correio.url}")\npublic interface CorreioClient {}\n',
-  'infra/main.tf': 'resource "aws_scheduler_schedule" "noturno" {\n  schedule_expression = "cron(0 3 * * ? *)"\n  schedule_expression_timezone = "America/Sao_Paulo"\n}\n'
+  'infra/main.tf': 'resource "aws_scheduler_schedule" "noturno" {\n  schedule_expression = "cron(0 3 * * ? *)"\n  schedule_expression_timezone = "America/Sao_Paulo"\n}\nresource "aws_sqs_queue" "pedidos" {\n  name = "pedidos"\n}\n',
+  'api/appsettings.json': '{ "Smtp": { "Host": "smtp" } }',
+  'api/Pedidos.cs': 'app.MapGet("/pedidos/{id}", (int id) => id).RequireAuthorization("Gerente");\nthrow new ErroApi(409, "PEDIDO_DUPLICADO");\npublic record PedidoCriado(int Id, string Cliente);\n',
+  'web/src/rotas.ts': "router.post('/carrinho', auth, salvar)\nconst url = process.env.FRETE_URL\n",
+  'worker/rotas.py': '@app.get("/saude")\ndef saude():\n    return os.environ["DB_URL"]\n',
+  'svc/src/main/resources/application.yml': 'spring:\n  datasource:\n    url: x\n',
+  'svc/src/Pedido.java': '@GetMapping("/v1/pedidos")\npublic List<Pedido> listar() { return null; }\n',
+  'gosvc/go.mod': 'module x\n',
+  'gosvc/main.go': 'mux.HandleFunc("GET /status", status)\nurl := os.Getenv("PAGAMENTO_URL")\n',
+  'rb/Gemfile': "source 'https://rubygems.org'\n",
+  'rb/app/models/pedido.rb': "class Pedido < ApplicationRecord\nend\nENV['REDIS_URL']\n",
+  'php/composer.json': '{}',
+  'php/src/Rotas.php': "<?php\n$url = getenv('ESTOQUE_URL');\n",
+  'db/migrations/001_pedidos.sql': 'CREATE TABLE pedidos (id int);\n',
+  'prisma/schema.prisma': 'model Cliente {\n  id Int @id\n}\n',
+  '.env.example': 'FRETE_URL=\nSMTP_SENHA=\n'
 }
 
 describe('extratores oficiais por ecossistema (official/<id> do vvpost-plugins)', () => {
+  it('o núcleo não lê código: nenhum arquivo de packages/core importa packages/extractors, e as fontes embutidas são só o schema guardado', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs')
+    const core = join(ROOT, 'packages', 'core', 'src')
+    const files = (readdirSync(core, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'))
+    expect(files.filter((f) => /(?:from|import\()\s*['"][^'"]*(?:extractors\/src|@vvpost\/extractors)/.test(readFileSync(join(core, f), 'utf8')))).toEqual([])
+    const { BUILTIN_FACT_SOURCES } = await import('@vvpost/core/docs/facts/index')
+    expect(BUILTIN_FACT_SOURCES.map((s) => s.id)).toEqual(['db-schema'])
+  })
+
   it('a detecção do núcleo e os pacotes declaram os mesmos ecossistemas e arquivos-marca', () => {
     expect(OFFICIAL_EXTRACTOR_PACKAGES.map((p) => [p.id, p.detect])).toEqual(OFFICIAL_EXTRACTORS.map((x) => [x.id, [...x.detect]]))
   })
 
-  it('montados pelo script, carregados como plugin, dão os mesmos fatos que as fontes do núcleo', async () => {
+  it('cada arquivo é de um ecossistema só, e os globs do manifesto cobrem os arquivos dele', async () => {
+    const { fileGlob } = await import('@vvpost/core/docs/facts/project')
+    const pkgs = OFFICIAL_EXTRACTOR_PACKAGES as unknown as { extractor: string; files: string[] }[]
+    for (const file of Object.keys(REPO)) {
+      const eco = ecosystemOf(file)
+      const owners = pkgs.filter((p) => p.files.some((g) => fileGlob(g).test(file))).map((p) => p.extractor)
+      if (eco) expect(owners, file).toContain(eco)
+    }
+  })
+
+  it('montados pelo script, carregados como plugin, dão os mesmos fatos que todas as fontes de packages/extractors', async () => {
     const out = join(base, 'official')
     execFileSync(process.execPath, [join(ROOT, 'scripts', 'build-official-extractors.mjs'), out], { stdio: 'pipe' })
     const repo = mkdtempSync(join(base, 'repo-'))
@@ -63,11 +97,20 @@ describe('extratores oficiais por ecossistema (official/<id> do vvpost-plugins)'
       }
       const sources = entries.flatMap((e) => extractorFactSources(e).sources)
       const viaPlugin = await readBackendFacts(repo, { sources })
-      const viaCore = await readBackendFacts(repo, { sources: [integrationsSource, schedulesSource] })
-      const key = (f: { kind: string; name: string; file: string; line: number; detail?: string }) => `${f.kind}:${f.name} ${f.file}:${f.line} ${f.detail ?? ''}`
-      expect(viaPlugin.facts.map(key).sort()).toEqual(viaCore.facts.map(key).sort())
+      const viaSources = await readBackendFacts(repo, { sources: EXTRACTOR_SOURCES })
+      const key = (f: { kind: string; name: string; file: string; line: number; detail?: string; attributes?: unknown }) => `${f.kind}:${f.name} ${f.file}:${f.line} ${f.detail ?? ''} ${JSON.stringify(f.attributes ?? null)}`
+      expect(viaPlugin.facts.map(key).sort()).toEqual(viaSources.facts.map(key).sort())
+      // Todo ecossistema deu algum fato do código dele.
+      for (const eco of ['dotnet', 'node', 'python', 'java', 'go', 'ruby', 'iac', 'contratos']) expect(viaPlugin.facts.some((f) => ecosystemOf(f.file) === eco), eco).toBe(true)
+      // Os tipos sob demanda, com a config do projeto: o acesso por rota (com um marcador) e o esquema da mensagem.
+      const config = { access: [{ regex: 'RequireAuthorization\\("(\\w+)"\\)', requires: 'policy:$1' }], messages: ['PedidoCriado'] }
+      const onDemand = { kinds: ['route-access', 'message-schema'], config }
+      const plug = await readBackendFacts(repo, { sources, ...onDemand })
+      const all = await readBackendFacts(repo, { sources: EXTRACTOR_SOURCES, ...onDemand })
+      expect(plug.facts.map(key).sort()).toEqual(all.facts.map(key).sort())
+      expect(plug.facts.map((f) => `${f.kind}:${f.name}`)).toEqual(expect.arrayContaining(['route-access:GET /pedidos/{}', 'message-schema:PedidoCriado']))
       expect(viaPlugin.facts.map((f) => `${f.kind}:${f.name}`).sort()).toEqual(
-        expect.arrayContaining(['integration:ViaCep', 'integration:enrichment', 'integration:s3', 'integration:cep', 'integration:client', 'integration:correio', 'schedule:LimpezaAnexos', 'schedule:aws_scheduler_schedule.noturno'])
+        expect.arrayContaining(['integration:ViaCep', 'integration:enrichment', 'integration:s3', 'integration:cep', 'integration:client', 'integration:correio', 'schedule:LimpezaAnexos', 'schedule:aws_scheduler_schedule.noturno', 'route:GET /pedidos/{}', 'route:GET /status', 'error:PEDIDO_DUPLICADO', 'infra:aws_sqs_queue.pedidos', 'config:FRETE_URL'])
       )
     } finally {
       await manager.shutdown()

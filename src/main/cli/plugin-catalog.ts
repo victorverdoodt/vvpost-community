@@ -4,11 +4,14 @@ import { featureDenial } from '@vvpost/core/policy/features'
 import type { PluginCatalogItem, PluginCatalogListing, PluginCatalogStep, PluginInstallPreview } from '@vvpost/core/types'
 import type { Io } from './index'
 import { t } from '../i18n'
+import { readdir } from 'node:fs/promises'
+import { join, relative, resolve, sep } from 'node:path'
 
 /**
  * `vvpost plugin search|info|install|sources`: o catálogo de plugins no terminal, com as mesmas fontes
  * (userData/plugins.json) e a mesma instalação da aba Extensões e Plugins: monta da fonte, confere o
- * hash do índice e a assinatura. Sem --yes, install só mostra a prévia.
+ * hash do índice e a assinatura. Sem --yes, install só mostra a prévia. `install --detect [pasta]` acha a stack do
+ * repositório (os arquivos-marca de cada ecossistema) e instala os extratores oficiais que faltam.
  */
 
 interface CatalogValues {
@@ -16,6 +19,28 @@ interface CatalogValues {
   source?: string
   name?: string
   yes?: boolean
+  detect?: boolean
+}
+
+const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'vendor', 'dist', 'build', 'out', 'target', '__pycache__', 'coverage'])
+
+/** Os arquivos do repositório: pelo git (sem os ignorados) ou, fora de um repositório, andando pelas pastas. */
+async function repoFiles(root: string): Promise<string[]> {
+  const { gitFiles } = await import('@vvpost/core/docs/facts/read')
+  const listed = await gitFiles(root)
+  if (listed) return listed
+  const out: string[] = []
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (depth > 8 || out.length >= 50_000) return
+    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      if (e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue
+      const p = join(dir, e.name)
+      if (e.isDirectory()) await walk(p, depth + 1)
+      else out.push(relative(root, p).split(sep).join('/'))
+    }
+  }
+  await walk(root, 0)
+  return out
 }
 
 const STEP_TEXT: Record<PluginCatalogStep, () => string> = {
@@ -141,18 +166,50 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
         }
       return 0
     }
+    const previewOf = async (id: string, version?: string): Promise<PluginInstallPreview> => {
+      const listings = sourceFilter(await manager.browseCatalog(), values.source)
+      const offering = listings.filter((l) => l.plugins.some((p) => p.id === id))
+      if (!offering.length) throw new Error(t('nenhuma fonte ligada tem o plugin {id}', { id }))
+      if (offering.length > 1) throw new Error(t('{id} está em mais de uma fonte ({list}): escolha com --source', { id, list: offering.map((l) => l.source.name).join(', ') }))
+      return manager.previewFromCatalog(offering[0]!.source.url, id, version, (step) => {
+        if (!json) io.stderr(`… ${STEP_TEXT[step]()}\n`)
+      })
+    }
+    if (values.detect) {
+      // install --detect [pasta] [--yes]: os extratores oficiais da stack do repositório que ainda não estão instalados.
+      const { suggestExtractors } = await import('@vvpost/core/docs/facts/plugin-extractors')
+      const root = resolve(io.cwd, args[0] ?? '.')
+      const installed = new Set((await manager.catalog()).plugins.map((p) => p.id))
+      const found = suggestExtractors(await repoFiles(root), installed)
+      if (!found.length) {
+        io.stdout(json ? `${JSON.stringify({ detected: [], installed: [] }, null, 2)}\n` : `${t('Os extratores da stack deste repositório já estão instalados (ou nenhum serve).')}\n`)
+        return 0
+      }
+      if (!json) for (const s of found) io.stdout(`${s.id.padEnd(30)} ${s.title} (${t('por {file}', { file: s.because })})\n`)
+      const done: string[] = []
+      let failed = 0
+      for (const s of found) {
+        const preview = await previewOf(s.id).catch((err: Error) => err)
+        if (preview instanceof Error || !preview.canInstall) {
+          failed++
+          io.stderr(`${s.id}: ${preview instanceof Error ? preview.message : preview.problems.join('; ')}\n`)
+          continue
+        }
+        if (!values.yes) continue
+        await manager.install(preview.id)
+        done.push(`${preview.plugin!.id}@${preview.plugin!.version}`)
+        if (!json) io.stdout(`${t('Instalado: {plugin}@{version}', { plugin: preview.plugin!.id, version: preview.plugin!.version })}\n`)
+      }
+      if (json) io.stdout(`${JSON.stringify({ detected: found, installed: done }, null, 2)}\n`)
+      else if (!values.yes) io.stdout(`\n${t('Nada foi instalado. Os extratores oficiais leem só os arquivos do repositório, sem rede; rode de novo com --yes.')}\n`)
+      return failed ? 1 : 0
+    }
     // install <id>[@versão] [--source <nome>] [--yes]
     const spec = args[0]
-    if (!spec) throw new Error(`install: ${t('informe o id do plugin')}`)
+    if (!spec) throw new Error(`install: ${t('informe o id do plugin, ou --detect')}`)
     const at = spec.lastIndexOf('@')
     const [id, version] = at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, undefined]
-    const listings = sourceFilter(await manager.browseCatalog(), values.source)
-    const offering = listings.filter((l) => l.plugins.some((p) => p.id === id))
-    if (!offering.length) throw new Error(t('nenhuma fonte ligada tem o plugin {id}', { id }))
-    if (offering.length > 1) throw new Error(t('{id} está em mais de uma fonte ({list}): escolha com --source', { id, list: offering.map((l) => l.source.name).join(', ') }))
-    const preview = await manager.previewFromCatalog(offering[0]!.source.url, id, version, (step) => {
-      if (!json) io.stderr(`… ${STEP_TEXT[step]()}\n`)
-    })
+    const preview = await previewOf(id, version)
     if (!preview.canInstall || !values.yes) {
       if (json) io.stdout(`${JSON.stringify(preview, null, 2)}\n`)
       else io.stdout(previewText(preview))

@@ -1,5 +1,5 @@
-import type { BackendFact, FactSource } from '../backend-facts'
-import { C_LIKE, citeByName, CODE, lineOf, scan, withoutComments } from './shared'
+import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
+import { C_LIKE, citeByName, CODE, lineOf, scan, withoutComments } from '../../core/src/docs/facts/shared'
 
 const SETTINGS = /(^|\/)(appsettings[^/]*\.json|application[^/]*\.(properties|ya?ml)|\.env\.example)$/i
 

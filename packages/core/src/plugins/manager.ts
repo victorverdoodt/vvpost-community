@@ -155,8 +155,11 @@ export interface PluginExtractorEntry {
   pluginName: string
   version: string
   extractor: NonNullable<PluginManifest['contributes']['extractors']>[number]
-  /** Roda extractors[id].extract(ctx) no processo do plugin com ctx.files; só nos extratores sem patterns. */
-  invoke?(files: { path: string; text: string }[], signal?: AbortSignal): Promise<unknown>
+  /**
+   * Roda extractors[id].extract(ctx) no processo do plugin com ctx.files e, em ctx.config, o que a leitura pede (os
+   * tipos sob demanda, os marcadores de acesso do projeto); só nos extratores sem patterns.
+   */
+  invoke?(files: { path: string; text: string }[], signal?: AbortSignal, config?: Record<string, unknown>): Promise<unknown>
 }
 
 /** O que o Context Engine usa para rodar nós de plugin (flows/plugin-node.ts). */
@@ -800,13 +803,13 @@ export class PluginManager {
         ? e
         : {
             ...e,
-            invoke: async (files, signal) => {
+            invoke: async (files, signal, config) => {
               const worker = this.workers.get(e.pluginId)
               if (!worker) throw new Error(t('o plugin {pluginName} não está disponível', { pluginName: e.pluginName }))
               const outcome = await worker.invoke({
                 kind: 'extractor',
                 name: e.extractor.id,
-                context: { config: {}, nodes: {}, node: { id: e.extractor.id, name: e.extractor.title ?? e.extractor.id }, timeoutMs: EXPORT_TIMEOUT_MS, files },
+                context: { config: config ?? {}, nodes: {}, node: { id: e.extractor.id, name: e.extractor.title ?? e.extractor.id }, timeoutMs: EXPORT_TIMEOUT_MS, files },
                 ...(signal && { signal }),
                 onHttp: async () => ({ ok: false, error: { code: 'POLICY_DENIED', message: t('um extrator não faz requisições pelo host') } })
               })
