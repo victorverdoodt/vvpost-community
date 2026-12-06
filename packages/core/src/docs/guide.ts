@@ -123,7 +123,7 @@ export const AGENT_EDIT_MARK = '<!-- vvpost:edit-by-mcp -->'
 
 /** A regra: fluxos, conectores, ambientes e schemas mudam só pelas ferramentas, nunca no JSON. */
 export const AGENT_EDIT_RULE = `${AGENT_EDIT_MARK}
-Fluxos, conectores, ambientes e schemas do VVPost (\`*.vvpost.json\`, ambientes, \`schemas/\`) só mudam pelo
+Fluxos, conectores, ambientes e schemas do VVPost (\`*.obk\` ou \`*.vvpost.json\`, ambientes, \`schemas/\`) só mudam pelo
 \`edit_project\` do MCP, nunca no disco (a edição à mão pula validação, revisão e histórico); se nenhuma op servir, avise.
 `
 

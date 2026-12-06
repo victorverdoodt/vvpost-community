@@ -12,7 +12,7 @@ do VVPost. A produção da Loja é o ambiente `producao`, com a chave também no
 ## Documentação (VVPost)
 
 <!-- vvpost:edit-by-mcp -->
-Fluxos, conectores, ambientes e schemas do VVPost (`*.vvpost.json`, ambientes, `schemas/`) só mudam pelo
+Fluxos, conectores, ambientes e schemas do VVPost (`*.obk` ou `*.vvpost.json`, ambientes, `schemas/`) só mudam pelo
 `edit_project` do MCP, nunca no disco (a edição à mão pula validação, revisão e histórico); se nenhuma op servir, avise.
 
 A documentação fica no VVPost, não em .md soltos, e anda junto com o código, sem esperar pedido:

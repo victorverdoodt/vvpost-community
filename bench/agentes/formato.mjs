@@ -20,6 +20,7 @@ import { parse as yamlParse, stringify as yamlStringify } from 'yaml'
 import { encode as toonEncode, decode as toonDecode } from '@toon-format/toon'
 import { createJiti } from 'jiti'
 import { claudeBin, medir, respostaFinal, ENV_PASSA } from './rodar.mjs'
+import { podeRodar, pulada, registrar } from './v2/orcamento.mjs'
 
 const AQUI = fileURLToPath(new URL('.', import.meta.url))
 const RAIZ = resolve(AQUI, '..', '..')
@@ -280,6 +281,7 @@ async function rodada({ tarefa, formato, layout, n, modelo, saida, copias, origi
   const nome = `${tarefa}__${formato}-${layout}__${n}`
   const arquivo = join(saida, `${nome}.json`)
   if (existsSync(arquivo)) return
+  if (!podeRodar()) return pulada(`formato.${nome}`)
   const base = mkdtempSync(join(tmpdir(), 'vvpost-formato-'))
   const repo = join(base, 'repo')
   const arquivos = escrever(original, formato, layout)
@@ -312,6 +314,7 @@ async function rodada({ tarefa, formato, layout, n, modelo, saida, copias, origi
   mkdirSync(join(saida, 'transcricoes'), { recursive: true })
   writeFileSync(join(saida, 'transcricoes', `${nome}.jsonl`), out)
   writeFileSync(arquivo, JSON.stringify(dado, null, 2))
+  registrar(`formato.${nome}`, dado.metricas?.custoUsd)
   rmSync(base, { recursive: true, force: true })
   console.log(`${nome}: ${correcao.ok ? 'ok' : 'FALHOU'} · ${metricas.requisicoes} req · US$ ${metricas.custoUsd?.toFixed(3)}`)
   resumir(saida)

@@ -17,7 +17,7 @@ e a chave (`LOJA_API_KEY`, no header `X-Api-Key`) já está no cofre do VVPost.
 ## Documentação (VVPost)
 
 <!-- vvpost:edit-by-mcp -->
-**Fluxos, conectores, ambientes e schemas do VVPost** (`*.vvpost.json`, os ambientes e `schemas/`) **só mudam pelo
+**Fluxos, conectores, ambientes e schemas do VVPost** (`*.obk` ou `*.vvpost.json`, os ambientes e `schemas/`) **só mudam pelo
 `edit_project` do MCP**, nunca no disco (editor, `sed`, script): a edição à mão pula a validação, a revisão e o
 histórico. Se nenhuma operação fizer o que precisa, avise a pessoa em vez de editar o JSON.
 

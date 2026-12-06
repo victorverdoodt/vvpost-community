@@ -6,6 +6,7 @@
 //   node bench/agentes/reais/rodar.mjs --repo microblog --rodadas 5 [--tarefas mb-filtro,...] [--variantes baseline,vvpost]
 //                                      [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>]
 //   node bench/agentes/reais/rodar.mjs --repo microblog --preparar <variante> <pasta>   (só monta o repositório)
+//   --obk: o projeto do VVPost em .obk (benchmark v2). Retomável e com o teto de custo, como o ../rodar.mjs.
 //
 // Precisa de git, python3 (com venv) e acesso ao GitHub e ao PyPI: o repositório e as dependências dele
 // ficam em cache em ~/.cache/vvpost-bench-reais.
@@ -16,7 +17,9 @@ import { createServer } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { claudeBin, medir, respostaFinal } from '../rodar.mjs'
+import { claudeBin, comRefazer, medir, respostaFinal } from '../rodar.mjs'
+import { paraJson, paraObk } from '../obk.mjs'
+import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
 import { REPOS } from './repos.mjs'
 import { corrigir } from './corrigir.mjs'
 
@@ -40,7 +43,7 @@ const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|S
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { repo: 'microblog', rodadas: 1, tarefas: null, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null }
+  const op = { obk: false, repo: 'microblog', rodadas: 1, tarefas: null, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--repo') (op.repo = v), i++
@@ -50,6 +53,7 @@ function args() {
     else if (a[i] === '--modelo') (op.modelo = v), i++
     else if (a[i] === '--paralelo') (op.paralelo = Number(v)), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
+    else if (a[i] === '--obk') op.obk = true
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
   return op
@@ -141,7 +145,7 @@ const regraVvpost = () => {
   return t.slice(t.indexOf('<!-- vvpost:docs -->'))
 }
 
-export function preparar(def, repo, variante, destino, { porta = 0, token, cofre } = {}) {
+export function preparar(def, repo, variante, destino, { porta = 0, token, cofre, obk = false } = {}) {
   mkdirSync(destino, { recursive: true })
   cpSync(repo.src, destino, { recursive: true, filter: (s) => !/[/\\](\.git|\.pronto|__pycache__)$/.test(s) })
   const dir = join(AQUI, def.nome)
@@ -161,6 +165,7 @@ export function preparar(def, repo, variante, destino, { porta = 0, token, cofre
     flow.source.command = `python exportar_spec.py vvpost/openapi/${def.spec}`
     writeFileSync(base, JSON.stringify(flow, null, 2) + '\n')
     writeFileSync(join(destino, 'CLAUDE.md'), readFileSync(join(dir, 'CLAUDE.vvpost.md'), 'utf8') + '\n' + regraVvpost())
+    if (obk) paraObk(join(destino, 'vvpost'))
     if (token) {
       const r = spawnSync(process.execPath, [CLI, 'secrets', 'set', 'homolog', def.varToken, '--workspace', join(destino, 'vvpost')], { input: token, encoding: 'utf8', env: { ...process.env, VVPOST_VAULT_DIR: cofre } })
       if (r.status !== 0) throw new Error(`vvpost secrets set: ${r.stderr || r.stdout}`)
@@ -224,13 +229,21 @@ function binVvpost(dir) {
 const MARCADOR = 'TOKEN_HOMOLOG_DA_RODADA'
 const semToken = (t, token) => (token ? t.split(token).join(MARCADOR) : t)
 
-async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida }) {
+async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk }) {
   const nome = `${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
+  if (existsSync(join(pasta, 'resultado.json'))) return JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
+  if (!podeRodar()) {
+    pulada(`${def.nome}.${nome}`)
+    console.log(`${nome}: fora, o teto de custo foi atingido`)
+    return null
+  }
+  rmSync(pasta, { recursive: true, force: true })
   mkdirSync(pasta, { recursive: true })
+  obk = obk && variante === 'vvpost'
   const base = mkdtempSync(join(tmpdir(), 'vvpost-bench-reais-'))
   const homolog = await iniciarHomolog(def, repoCache, base)
-  const repo = preparar(def, repoCache, variante, join(base, def.nome), { porta: homolog.porta, token: homolog.token, cofre: join(base, 'cofre') })
+  const repo = preparar(def, repoCache, variante, join(base, def.nome), { porta: homolog.porta, token: homolog.token, cofre: join(base, 'cofre'), obk })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats), null, 2))
@@ -269,6 +282,21 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida }) {
       git(repo, 'add', '-A')
       writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color').stdout))
       const linhas = out.split('\n').filter(Boolean)
+      const infra = ehInfra(linhas, err, code)
+      if (infra.infra) {
+        const custo = medir(linhas).custoUsd ?? 0
+        registrar(`${def.nome}.${nome}`, custo, { infra: infra.motivo })
+        writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: limpo(infra.motivo), custoUsd: custo }, null, 2))
+        rmSync(base, { recursive: true, force: true })
+        console.log(`${nome}: infraestrutura (${infra.motivo.slice(0, 120)})`)
+        return ok({ infra: true, pasta })
+      }
+      let voltaJson = null
+      try {
+        if (obk) voltaJson = paraJson(join(repo, 'vvpost'))
+      } catch (e) {
+        voltaJson = { ficaram: [{ file: 'vvpost', reason: e.message.slice(0, 300) }] }
+      }
       const metricas = { agente: 'claude', ...medir(linhas) }
       const resposta = respostaFinal(linhas)
       let correcao
@@ -277,10 +305,11 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida }) {
       } catch (e) {
         correcao = { ok: false, nota: 0, erro: e.message }
       }
-      const linha = { rodada: nome, repo: `${def.nome}@${def.commit.slice(0, 7)}`, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...metricas, homolog: { porta: homolog.porta, esperado: homolog.esperado }, resposta, qualidade: correcao }
+      const linha = { rodada: nome, repo: `${def.nome}@${def.commit.slice(0, 7)}`, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { obk: !!obk } }), ...(voltaJson?.ficaram.length && { obkInvalido: voltaJson.ficaram }), ...metricas, homolog: { porta: homolog.porta, esperado: homolog.esperado }, resposta, qualidade: correcao }
       const gravar = JSON.parse(limpo(JSON.stringify(linha)))
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
+      registrar(`${def.nome}.${nome}`, metricas.custoUsd)
       rmSync(base, { recursive: true, force: true })
       console.log(`${nome}: ${metricas.passos} passos, US$ ${(metricas.custoUsd ?? 0).toFixed(2)}, qualidade ${correcao.nota?.toFixed(2)}${correcao.ok ? ' ✓' : ` ✗ ${JSON.stringify(Object.fromEntries(Object.entries(correcao.criterios ?? {}).filter(([, c]) => !c.ok).map(([k, c]) => [k, c.falhas])))}`}`)
       ok(linha)
@@ -304,11 +333,11 @@ async function main() {
   mkdirSync(saida, { recursive: true })
   // Ordem intercalada (rodada, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida })
+  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk })
   const ativos = new Set()
   for (const item of fila) {
     while (ativos.size >= op.paralelo) await Promise.race(ativos)
-    const p = rodada(def, repo, item).finally(() => ativos.delete(p))
+    const p = comRefazer((x) => rodada(def, repo, x), item).finally(() => ativos.delete(p))
     ativos.add(p)
   }
   await Promise.all(ativos)

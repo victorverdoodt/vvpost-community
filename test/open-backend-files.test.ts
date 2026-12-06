@@ -9,7 +9,7 @@ import { readConnectorSource, saveConnector } from '@vvpost/core/connectors/edit
 import { loadFlows, saveFlow } from '@vvpost/core/flows/workspace'
 import { findSecretLeaks } from '../src/main/workspace/leak-guard'
 import { applyProjectOps } from '../src/main/project'
-import { migrateToObk } from '../src/main/project/migrate-obk'
+import { migrateToJson, migrateToObk } from '../src/main/project/migrate-obk'
 import { findMissingSecrets, findUnredacted, redactFiles } from '../src/main/workspace/vault'
 import { exportArchive, readWorkspaceArchive } from '../src/main/bundle/archive'
 import { parseProjectFile, projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
@@ -160,6 +160,21 @@ describe('projeto em .obk: o loader lê os dois formatos', () => {
     expect(strip([...b.connectors.values()])).toEqual(strip([...a.connectors.values()]))
     expect([...b.environments.values()]).toEqual([...a.environments.values()].map(strip))
     expect((await migrateToObk(dir)).converted).toEqual([])
+  })
+
+  it('vvpost migrate --to-json faz o caminho de volta: cada .obk vira o JSON de antes, com o $schema', async () => {
+    const json = copy()
+    const dir = copy()
+    await migrateToObk(dir)
+    const volta = await migrateToJson(dir)
+    expect(volta.skipped).toEqual([])
+    expect(walk(dir).filter((p) => p.endsWith('.obk'))).toEqual([])
+    const canon = (v: unknown): unknown => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v)
+    for (const p of walk(json).filter((x) => projectFileKind(x))) {
+      const rel = p.slice(json.length)
+      expect(canon(JSON.parse(readFileSync(join(dir, rel), 'utf8'))), rel).toEqual(canon(JSON.parse(readFileSync(p, 'utf8'))))
+    }
+    expect((await migrateToJson(dir)).converted).toEqual([])
   })
 
   it('segredos de um ambiente .obk: pendentes contados, valor em texto puro redigido no mesmo formato e fora do zip', async () => {

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
 import { claudeBin, medir, respostaFinal, ENV_PASSA } from '../rodar.mjs'
 import { canon } from '../formato.mjs'
+import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from '../v2/orcamento.mjs'
 
 const AQUI = fileURLToPath(new URL('.', import.meta.url))
 const RAIZ = resolve(AQUI, '..', '..', '..')
@@ -151,10 +152,12 @@ function carregar(contratos, repo) {
   return { textos, original, tarefas: tarefas(original, repo) }
 }
 
-async function rodada({ repo, tarefa, formato, n, modelo, saida, dados }) {
+async function rodada(item, tentativa = 0) {
+  const { repo, tarefa, formato, n, modelo, saida, dados } = item
   const nome = `${repo}__${tarefa}__${formato}__${n}`
   const arquivo = join(saida, `${nome}.json`)
   if (existsSync(arquivo)) return
+  if (!podeRodar()) return pulada(`grandes.${nome}`)
   const base = mkdtempSync(join(tmpdir(), 'vvpost-grandes-agentes-'))
   const pasta = join(base, 'repo')
   mkdirSync(pasta)
@@ -165,16 +168,26 @@ async function rodada({ repo, tarefa, formato, n, modelo, saida, dados }) {
   const prompt = `${DESCRICAO[formato]}\n\n${t.pedido}`
   const argv = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits', '--allowedTools', FERRAMENTAS.join(','), '--disallowedTools', BLOQUEADAS.join(','), '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', join(base, 'mcp.json'), '--max-turns', '40']
   const inicio = Date.now()
+  let err = ''
+  let saidaCli = 0
   const out = await new Promise((ok) => {
     const p = spawn(claudeBin(), argv, { cwd: pasta, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let o = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 15 * 60_000)
     p.stdout.on('data', (d) => (o += d))
-    p.stderr.on('data', () => {})
-    p.on('close', () => (clearTimeout(limite), ok(o)))
+    p.stderr.on('data', (d) => (err += d))
+    p.on('close', (code) => ((saidaCli = code), clearTimeout(limite), ok(o)))
   })
   const linhas = out.split('\n').filter(Boolean)
   const metricas = medir(linhas)
+  // Caiu por infraestrutura (v2/orcamento.mjs): nada é gravado e a rodada é refeita até REFAZER_INFRA vezes.
+  const infra = ehInfra(linhas, err, saidaCli)
+  registrar(`grandes.${nome}`, metricas.custoUsd, infra.infra ? { infra: infra.motivo } : {})
+  if (infra.infra) {
+    rmSync(base, { recursive: true, force: true })
+    console.log(`${nome}: infraestrutura (${infra.motivo.slice(0, 120)})`)
+    return tentativa < REFAZER_INFRA ? rodada(item, tentativa + 1) : undefined
+  }
   const resposta = respostaFinal(linhas)
   let correcao
   try {
@@ -182,7 +195,7 @@ async function rodada({ repo, tarefa, formato, n, modelo, saida, dados }) {
   } catch (e) {
     correcao = { ok: false, erro: e.message }
   }
-  const dado = { repo, tarefa, tipo: t.tipo, formato, n, modelo, caracteres: dados.textos[formato].length, duracaoMs: Date.now() - inicio, resposta: resposta.slice(0, 500), correcao, metricas }
+  const dado = { repo, tarefa, tipo: t.tipo, formato, n, modelo, ...(tentativa && { refeitaPorInfra: tentativa }), caracteres: dados.textos[formato].length, duracaoMs: Date.now() - inicio, resposta: resposta.slice(0, 500), correcao, metricas }
   mkdirSync(join(saida, 'transcricoes'), { recursive: true })
   writeFileSync(join(saida, 'transcricoes', `${nome}.jsonl`), out)
   writeFileSync(arquivo, JSON.stringify(dado, null, 2))
