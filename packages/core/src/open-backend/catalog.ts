@@ -6,8 +6,8 @@
 import type { Connector, Endpoint } from '@vvpost/schemas'
 import { resolveConnector } from '../connectors/resolve'
 import type { LoadedWorkspace } from '../connectors/workspace'
-import { emptyOpenBackend, type ObConnector, type ObEndpoint, type OpenBackend } from './model'
-import type { JsonSchema } from './types'
+import { emptyOpenBackend, type ObConnector, type ObEndpoint, type OpenBackend } from '@vvpost/open-backend/model'
+import type { JsonSchema } from '@vvpost/open-backend/types'
 
 const objectOf = (props: [string, JsonSchema, boolean][]): JsonSchema | undefined =>
   props.length

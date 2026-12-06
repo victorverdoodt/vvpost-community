@@ -30,12 +30,12 @@ export default defineConfig({
     plugins: [vendorMermaid()],
     // undici, Kysely, Fastify e @vvpost/schemas (com o ajv) entram no bundle, em chunks carregados
     // sob demanda, em vez de irem como node_modules no instalador. O Kysely é ESM-only
-    // e o @vvpost/schemas e o @vvpost/core (o motor) exportam TypeScript direto.
+    // e o @vvpost/schemas, o @vvpost/core (o motor) e o @vvpost/open-backend exportam TypeScript direto.
     // mcp.js é o servidor MCP fora do app (stdio/HTTP), rodando em Node puro: divide os
     // chunks de conectores e dispatcher com o app, mas não entra no cold start dele.
     // cli.js é o `vvpost` para CI/CD, também em Node puro, sobre o mesmo motor (src/main/core).
     build: {
-      externalizeDeps: { exclude: ['undici', 'kysely', '@vvpost/schemas', '@vvpost/core', 'fastify'] },
+      externalizeDeps: { exclude: ['undici', 'kysely', '@vvpost/schemas', '@vvpost/core', '@vvpost/open-backend', 'fastify'] },
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
@@ -49,7 +49,7 @@ export default defineConfig({
     resolve: { alias: { '@shared': shared } },
     // O preload roda em sandbox, sem require de pacotes: o @shared/ipc reexporta tipos e
     // constantes do @vvpost/core, que precisam entrar no bundle.
-    build: { externalizeDeps: { exclude: ['@vvpost/core'] } }
+    build: { externalizeDeps: { exclude: ['@vvpost/core', '@vvpost/open-backend'] } }
   },
   renderer: {
     resolve: {

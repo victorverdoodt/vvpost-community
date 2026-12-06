@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { emitOpenBackend, parseOpenBackend, ObSyntaxError } from '@vvpost/core/open-backend/notation'
-import { fromOpenApi } from '@vvpost/core/open-backend/openapi'
-import { emptyOpenBackend, type OpenBackend } from '@vvpost/core/open-backend/model'
+import { emitOpenBackend, parseOpenBackend, ObSyntaxError } from '@vvpost/open-backend/notation'
+import { fromOpenApi } from '@vvpost/open-backend/openapi'
+import { emptyOpenBackend, type OpenBackend } from '@vvpost/open-backend/model'
 
 const ida = (ob: OpenBackend) => {
   const texto = emitOpenBackend(ob)

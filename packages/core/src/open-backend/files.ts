@@ -11,8 +11,8 @@
  * dois formatos; quando os dois existem para o mesmo nome, vale o `.obk` e o JSON vira aviso.
  */
 import { t } from '../i18n'
-import { canonical, emitObDocument, parseObDocument } from './document'
-import { ObSyntaxError } from './notation'
+import { canonical, emitObDocument, parseObDocument } from '@vvpost/open-backend/document'
+import { ObSyntaxError } from '@vvpost/open-backend/notation'
 
 export interface ProjectFileKind {
   kind: string

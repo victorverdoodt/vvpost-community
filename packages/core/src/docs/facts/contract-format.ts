@@ -5,7 +5,7 @@
  */
 import type { BackendContract } from '@vvpost/schemas'
 import { fromBackend, hasApiParts, toBackend } from '../../open-backend/backend'
-import { emitOpenBackend, parseOpenBackend } from '../../open-backend/notation'
+import { emitOpenBackend, parseOpenBackend } from '@vvpost/open-backend/notation'
 
 export const CONTRACT_OBK = 'contrato.obk'
 export const CONTRACT_JSON = 'vvpost.backend.json'
