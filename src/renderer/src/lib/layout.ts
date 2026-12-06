@@ -41,11 +41,15 @@ export function writeLayout(id: string, value: string): void {
   window.dispatchEvent(new CustomEvent(LAYOUT_CHANGED, { detail: id }))
 }
 
+// Mostrar ou esconder o explorador é escolha da pessoa, não tamanho nem posição: o "Restaurar o layout" não fecha o
+// explorador aberto (o padrão dele depende da largura da janela, e numa janela estreita ele sumia).
+const KEEP_ON_RESET = ['.explorer.shown']
+
 /** "Restaurar o layout": o workspace aberto volta aos tamanhos e posições padrão. */
 export function resetLayout(): void {
   try {
     const prefixes = ['vvpost.layout.last.', 'vvpost.inspector.', ...(scope ? [`vvpost.${layoutKeys('', scope).scoped}`] : [])]
-    for (const key of Object.keys(localStorage)) if (prefixes.some((p) => key.startsWith(p))) localStorage.removeItem(key)
+    for (const key of Object.keys(localStorage)) if (prefixes.some((p) => key.startsWith(p)) && !KEEP_ON_RESET.some((k) => key.endsWith(k))) localStorage.removeItem(key)
   } catch {
     // sem armazenamento local: nada lembrado
   }
