@@ -1,0 +1,158 @@
+// Como cada stack RealWorld é instalada, construída e posta no ar, para o benchmark de agentes (célula RealWorld do
+// v2). O que muda de máquina para máquina vem do ambiente:
+//
+//   RW_HURL           o hurl 8 ou mais novo (a suíte oficial usa funções JSONPath da RFC 9535). Padrão: `hurl` no PATH.
+//   RW_PG             o Postgres do Express e do FastAPI, como URL sem banco. Padrão: postgresql://postgres:postgres@127.0.0.1:5432
+//   RW_PG_CONTAINER   sem `psql` no PATH, o contêiner Docker do Postgres, para criar e apagar os bancos por `docker exec`.
+//   RW_JAVA_HOME      um JDK 17 para o Spring (o Gradle 7.4 do projeto não roda no Java 21). Padrão: o Java do PATH.
+//   RW_DOTNET         o `dotnet` do SDK 10 para o ASP.NET. Padrão: `dotnet` no PATH.
+//   RW_PYTHON         o Python 3.10 do FastAPI (o poetry.lock de 2022 não compila no 3.11+). Padrão: `uv venv -p 3.10`.
+//
+// Cada stack diz: `instalar(src)` (uma vez, no cache), `construir(dir, ctx)` (na cópia do agente e na original),
+// `servir(dir, ctx)` ({ cmd, args, env }) e as ferramentas de Bash que o agente pode usar nela.
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const WIN = process.platform === 'win32'
+const exe = (n) => (WIN ? `${n}.exe` : n)
+
+export function rodar(cmd, argv, opts = {}) {
+  const r = spawnSync(cmd, argv, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: WIN && !/\.exe$/i.test(cmd), timeout: 20 * 60_000, ...opts })
+  if (r.status !== 0) throw new Error(`${cmd} ${argv.join(' ')}: ${(r.error?.message ?? '') + (r.stderr || r.stdout || '').slice(-3000)}`)
+  return r.stdout
+}
+
+export const PG = () => (process.env.RW_PG ?? 'postgresql://postgres:postgres@127.0.0.1:5432').replace(/\/$/, '')
+
+/** Cria (ou recria) um banco no Postgres do benchmark. */
+export function bancoPg(nome, { apagar = false } = {}) {
+  const sqls = [`DROP DATABASE IF EXISTS ${nome} WITH (FORCE)`, ...(apagar ? [] : [`CREATE DATABASE ${nome}`])]
+  for (const sql of sqls) {
+    if (process.env.RW_PG_CONTAINER) rodar('docker', ['exec', process.env.RW_PG_CONTAINER, 'psql', '-U', 'postgres', '-qc', sql])
+    else rodar('psql', [`${PG()}/postgres`, '-qc', sql])
+  }
+  return `${PG()}/${nome}`
+}
+
+// O nome do jar vem da pasta do projeto (não há settings.gradle): o que não for o -plain.
+const jarSpring = (dir) => {
+  const libs = join(dir, 'build/libs')
+  const jar = existsSync(libs) ? readdirSync(libs).find((f) => f.endsWith('.jar') && !f.endsWith('-plain.jar')) : null
+  return join(libs, jar ?? 'spring-0.0.1-SNAPSHOT.jar')
+}
+const java = () => (process.env.RW_JAVA_HOME ? join(process.env.RW_JAVA_HOME, 'bin', exe('java')) : 'java')
+const javaEnv = () => (process.env.RW_JAVA_HOME ? { JAVA_HOME: process.env.RW_JAVA_HOME } : {})
+const dotnet = () => process.env.RW_DOTNET ?? 'dotnet'
+const venvBin = (venv) => join(venv, WIN ? 'Scripts' : 'bin')
+const venvPy = (venv) => join(venvBin(venv), exe('python'))
+
+// Os pacotes `main` do poetry.lock, fixados como estão: o mesmo que `poetry install --only main`, sem o Poetry.
+export function requisitosPoetry(lock) {
+  const pacotes = lock.split('[[package]]').slice(1)
+  return pacotes
+    .map((p) => ({ nome: p.match(/^name = "(.+)"$/m)?.[1], versao: p.match(/^version = "(.+)"$/m)?.[1], cat: p.match(/^category = "(.+)"$/m)?.[1] }))
+    .filter((p) => p.nome && p.cat === 'main')
+    .map((p) => `${p.nome}==${p.versao}`)
+}
+
+export const DEFINICOES = {
+  express: {
+    banco: 'postgres',
+    ferramentas: ['Bash(npm:*)', 'Bash(npx:*)', 'Bash(node:*)'],
+    instalar: (src) => rodar('npm', ['ci', '--no-audit', '--no-fund'], { cwd: src }),
+    construir(dir, ctx) {
+      rodar('npx', ['prisma', 'generate'], { cwd: dir, env: { ...process.env, ...ctx.env } })
+      rodar('npx', ['prisma', 'migrate', 'deploy'], { cwd: dir, env: { ...process.env, ...ctx.env } })
+      rodar('npx', ['nx', 'build', 'api', '--skip-nx-cache'], { cwd: dir, env: { ...process.env, ...ctx.env, NX_DAEMON: 'false', NX_NO_CLOUD: 'true' } })
+    },
+    servir: (dir, ctx) => ({ cmd: process.execPath, args: ['dist/api/main.js'], env: { ...ctx.env, PORT: String(ctx.porta), JWT_SECRET: ctx.segredo } }),
+    ambiente: (ctx) => ({ DATABASE_URL: ctx.urlBanco }),
+    testes: 'npx nx test api',
+    comoConstruir: '`npx nx build api` (TypeScript com Prisma; o schema fica em `src/prisma/schema.prisma`)'
+  },
+  spring: {
+    banco: 'sqlite',
+    ferramentas: ['Bash(./gradlew:*)', 'Bash(gradlew:*)', 'Bash(java:*)'],
+    instalar: (src) => rodar(WIN ? 'gradlew.bat' : './gradlew', ['dependencies', '-q'], { cwd: src, env: { ...process.env, ...javaEnv() } }),
+    construir: (dir) => rodar(WIN ? 'gradlew.bat' : './gradlew', ['bootJar', '-x', 'test', '-q'], { cwd: dir, env: { ...process.env, ...javaEnv() } }),
+    // O projeto serve na raiz; o contexto /api é o que a especificação e a suíte esperam.
+    servir: (dir, ctx) => ({
+      cmd: java(),
+      args: ['-jar', jarSpring(dir), `--server.port=${ctx.porta}`, '--server.address=127.0.0.1', '--server.servlet.context-path=/api', `--spring.datasource.url=jdbc:sqlite:${ctx.arquivoBanco}`],
+      env: { ...javaEnv(), JWT_SECRET: ctx.segredo }
+    }),
+    ambiente: () => javaEnv(),
+    testes: './gradlew test',
+    comoConstruir: '`./gradlew bootJar -x test` (Java 17, Spring Boot 2.6, MyBatis)'
+  },
+  aspnet: {
+    banco: 'sqlite',
+    ferramentas: ['Bash(dotnet:*)'],
+    instalar: (src) => rodar(dotnet(), ['restore', 'src/Conduit'], { cwd: src }),
+    construir: (dir) => rodar(dotnet(), ['build', 'src/Conduit', '-c', 'Release', '-o', join(dir, '.bench/out'), '-p:TreatWarningsAsErrors=false'], { cwd: dir }),
+    servir: (dir, ctx) => ({ cmd: dotnet(), args: [join(dir, '.bench/out/Conduit.dll')], env: { ASPNETCORE_URLS: `http://127.0.0.1:${ctx.porta}`, ConnectionStrings__Conduit: `Data Source=${ctx.arquivoBanco}`, Jwt__SigningKey: Buffer.from(ctx.segredo, 'hex').toString('base64') } }),
+    ambiente: () => ({}),
+    testes: 'dotnet test',
+    comoConstruir: '`dotnet build src/Conduit` (.NET 10, ASP.NET Core, EF Core)'
+  },
+  gin: {
+    banco: 'sqlite',
+    ferramentas: ['Bash(go:*)'],
+    instalar: (src) => rodar('go', ['mod', 'download'], { cwd: src }),
+    construir: (dir) => rodar('go', ['build', '-o', join(dir, '.bench', exe('app')), '.'], { cwd: dir }),
+    servir: (dir, ctx) => ({ cmd: join(dir, '.bench', exe('app')), args: [], env: { PORT: String(ctx.porta), DB_PATH: ctx.arquivoBanco, JWT_SECRET: ctx.segredo, GIN_MODE: 'release' } }),
+    ambiente: () => ({}),
+    testes: 'go test ./...',
+    comoConstruir: '`go build ./...` (Go, Gin, GORM)'
+  },
+  fastapi: {
+    banco: 'postgres',
+    ferramentas: ['Bash(python:*)', 'Bash(pytest:*)', 'Bash(alembic:*)', 'Bash(uvicorn:*)'],
+    // O venv fica no cache, ao lado do código, e entra no PATH do agente.
+    instalar(src, cache) {
+      const venv = join(cache, 'venv')
+      if (existsSync(join(venv, '.pronto'))) return
+      rmSync(venv, { recursive: true, force: true })
+      if (process.env.RW_PYTHON) rodar(process.env.RW_PYTHON, ['-m', 'venv', venv])
+      else rodar('uv', ['venv', '-q', '--seed', '-p', '3.10', venv])
+      const reqs = join(cache, 'requirements.txt')
+      // aiosql 6.2 importa pkg_resources, que saiu do setuptools 70.
+      writeFileSync(reqs, [...requisitosPoetry(readFileSync(join(src, 'poetry.lock'), 'utf8')), 'setuptools<70'].join('\n') + '\n')
+      rodar(venvPy(venv), ['-m', 'pip', 'install', '-q', '-r', reqs])
+      writeFileSync(join(venv, '.pronto'), '')
+    },
+    construir(dir, ctx) {
+      rodar(venvPy(ctx.venv), ['-m', 'compileall', '-q', 'app'], { cwd: dir, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } })
+      rodar(venvPy(ctx.venv), ['-m', 'alembic', 'upgrade', 'head'], { cwd: dir, env: { ...process.env, ...ctx.env, SECRET_KEY: ctx.segredo } })
+    },
+    servir: (dir, ctx) => ({ cmd: venvPy(ctx.venv), args: ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(ctx.porta)], env: { ...ctx.env, SECRET_KEY: ctx.segredo, PYTHONDONTWRITEBYTECODE: '1' } }),
+    ambiente: (ctx) => ({ DATABASE_URL: ctx.urlBanco }),
+    caminho: (ctx) => venvBin(ctx.venv),
+    testes: 'pytest',
+    comoConstruir: '`python -m compileall -q app` (Python 3.10, FastAPI, asyncpg; as consultas SQL ficam em `app/db/queries/sql`; o ambiente virtual já está no PATH)'
+  },
+  rails: {
+    banco: 'sqlite',
+    ferramentas: ['Bash(bundle:*)', 'Bash(bin/rails:*)', 'Bash(rails:*)', 'Bash(ruby:*)'],
+    instalar(src) {
+      // O Gemfile pede o Ruby 3.1.3; o app roda igual no 3.3 (o mesmo ajuste que se faz para subir localmente).
+      const gemfile = join(src, 'Gemfile')
+      writeFileSync(gemfile, readFileSync(gemfile, 'utf8').replace(/^ruby "[^"]+"$/m, (l) => `# ${l} (benchmark: qualquer Ruby 3)`))
+      rodar('bundle', ['install', '--jobs', '4'], { cwd: src })
+    },
+    construir(dir, ctx) {
+      for (const f of ['development.sqlite3', 'development.sqlite3-shm', 'development.sqlite3-wal']) rmSync(join(dir, 'db', f), { force: true })
+      rodar('ruby', ['bin/rails', 'db:prepare'], { cwd: dir, env: { ...process.env, ...ctx.env } })
+    },
+    servir: (dir, ctx) => ({ cmd: 'ruby', args: ['bin/rails', 'server', '-p', String(ctx.porta), '-b', '127.0.0.1', '-P', join(ctx.base, `rails-${ctx.porta}.pid`)], env: { ...ctx.env, SECRET_KEY_BASE: ctx.segredo.repeat(2) } }),
+    ambiente: () => ({ RAILS_ENV: 'development' }),
+    testes: 'bin/rails test',
+    comoConstruir: '`bin/rails runner "puts :ok"` (Ruby 3, Rails 7, SQLite; as gems já estão instaladas)'
+  }
+}
+
+export function garantirPasta(p) {
+  mkdirSync(p, { recursive: true })
+  return p
+}

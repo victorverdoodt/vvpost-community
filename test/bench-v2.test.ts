@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
@@ -8,11 +9,14 @@ const AGENTES = join(__dirname, '../bench/agentes')
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Mod = Record<string, any>
 const carregar = (f: string) => import(/* @vite-ignore */ join(AGENTES, f)) as Promise<Mod>
-const [orcamento, resumo, runner, realworld] = await Promise.all(['v2/orcamento.mjs', 'v2/resumir.mjs', 'v2.mjs', 'realworld/repos.mjs'].map(carregar))
+const [orcamento, resumo, runner, realworld, rwApi, rwCorrigir, rwStacks] = await Promise.all(['v2/orcamento.mjs', 'v2/resumir.mjs', 'v2.mjs', 'realworld/repos.mjs', 'realworld/api.mjs', 'realworld/corrigir.mjs', 'realworld/stacks.mjs'].map(carregar))
 const { ehInfra, gasto, podeRodar, pulada, registrar } = orcamento!
 const { diferenca, intervalo, resumirCelula, resumirV2, rodadasDaCelula } = resumo!
 const { celulasDaFase, comando } = runner!
 const { comparar, normalizar, ROTAS } = realworld!
+const { ACEITES } = rwApi!
+const { DESCRICAO } = rwCorrigir!
+const { requisitosPoetry } = rwStacks!
 
 // O runner do benchmark v2 sem modelo: o teto de custo, a falha de infraestrutura, a matriz, o resumo com intervalo e a
 // régua da RealWorld. As rodadas de verdade rodam no PC (bench/agentes/v2.mjs).
@@ -78,14 +82,16 @@ describe('benchmark v2: matriz', () => {
     for (const c of celulasDaFase(matriz, 'smoke')) {
       const argv = comando(c, { modelo: 'claude-haiku-5-5', saida: '/tmp/x', paralelo: 4 })
       expect(argv).toContain('claude-haiku-5-5')
-      if (['loja', 'reais', 'prolongado', 'escala'].includes(c.bancada)) expect(argv, c.id).toContain('--obk')
+      if (['loja', 'reais', 'prolongado', 'escala', 'realworld'].includes(c.bancada)) expect(argv, c.id).toContain('--obk')
     }
   })
 
   it('as tarefas da matriz existem', () => {
     const loja = new Set(readdirSync(join(__dirname, '../bench/agentes/tarefas')).map((f: string) => f.replace(/\.md$/, '')))
     const reais = new Set(readdirSync(join(__dirname, '../bench/agentes/reais/microblog/tarefas')).map((f: string) => f.replace(/\.md$/, '')))
-    for (const c of matriz.celulas) for (const t of c.tarefas ?? []) expect(c.bancada === 'reais' ? reais.has(t) : loja.has(t), `${c.id}: ${t}`).toBe(true)
+    const rw = new Set(readdirSync(join(__dirname, '../bench/agentes/realworld/tarefas')).map((f: string) => f.replace(/\.md$/, '')))
+    const de = (b: string) => (b === 'reais' ? reais : b === 'realworld' ? rw : loja)
+    for (const c of matriz.celulas) for (const t of c.tarefas ?? []) expect(de(c.bancada).has(t), `${c.id}: ${t}`).toBe(true)
   })
 })
 
@@ -145,5 +151,96 @@ describe('RealWorld: a régua das rotas', () => {
     expect(r.acertos).toEqual(['POST /api/users/login', 'GET /api/articles', 'GET /api/tags'])
     expect(r.faltas).toHaveLength(16)
     expect(r.falsosPositivos).toEqual(['GET /api'])
+  })
+})
+
+// Uma API RealWorld mínima na memória, para conferir os aceites ocultos sem subir uma stack: com `busca` e `stats`
+// ligados, ela faz as duas tarefas; desligados, é o código original.
+function conduit({ busca, stats }: { busca: boolean; stats: boolean }) {
+  const usuarios = new Map<string, string>()
+  const artigos: { slug: string; title: string; description: string; body: string; autor: string; favs: Set<string> }[] = []
+  const servidor = createServer(async (req, res) => {
+    let corpo = ''
+    for await (const c of req) corpo += c
+    const url = new URL(req.url!, 'http://x')
+    const quem = [...usuarios].find(([, t]) => req.headers.authorization === `Token ${t}`)?.[0]
+    const json = (s: number, o: unknown) => {
+      res.writeHead(s, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(o))
+    }
+    const p = url.pathname
+    let m: RegExpMatchArray | null
+    if (req.method === 'POST' && p === '/api/users') {
+      const u = JSON.parse(corpo).user.username
+      usuarios.set(u, `t-${u}`)
+      return json(201, { user: { username: u, token: `t-${u}` } })
+    }
+    if (req.method === 'POST' && p === '/api/articles') {
+      const a = JSON.parse(corpo).article
+      const slug = `${a.title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      artigos.push({ slug, title: a.title, description: a.description, body: a.body, autor: quem!, favs: new Set() })
+      return json(201, { article: { slug } })
+    }
+    if (req.method === 'POST' && (m = p.match(/^\/api\/articles\/([^/]+)\/favorite$/))) {
+      artigos.find((a) => a.slug === m![1])!.favs.add(quem!)
+      return json(200, { article: { slug: m[1] } })
+    }
+    if (req.method === 'GET' && p === '/api/articles') {
+      const q = busca ? url.searchParams.get('search')?.toLowerCase() : undefined
+      const autor = url.searchParams.get('author')
+      const lista = artigos.filter((a) => (!autor || a.autor === autor) && (!q || [a.title, a.description, a.body].some((c) => c.toLowerCase().includes(q))))
+      const off = Number(url.searchParams.get('offset') ?? 0)
+      const lim = Number(url.searchParams.get('limit') ?? 20)
+      return json(200, { articles: lista.slice(off, off + lim).map((a) => ({ slug: a.slug })), articlesCount: lista.length })
+    }
+    if (stats && req.method === 'GET' && (m = p.match(/^\/api\/profiles\/([^/]+)\/stats$/))) {
+      if (!usuarios.has(m[1]!)) return json(404, { errors: { profile: ['not found'] } })
+      const deles = artigos.filter((a) => a.autor === m![1])
+      return json(200, { stats: { articlesCount: deles.length, favoritesReceived: deles.reduce((n, a) => n + a.favs.size, 0) } })
+    }
+    json(404, {})
+  })
+  return new Promise<{ url: string; fechar: () => void }>((ok) => servidor.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${(servidor.address() as { port: number }).port}`, fechar: () => servidor.close() })))
+}
+
+describe('RealWorld: os aceites ocultos e a descrição', () => {
+  it('o aceite passa no código que faz a tarefa e falha no original', async () => {
+    const feito = await conduit({ busca: true, stats: true })
+    const original = await conduit({ busca: false, stats: false })
+    try {
+      expect(await ACEITES['rw-busca'](feito.url)).toEqual({ ok: true, falhas: [] })
+      expect(await ACEITES['rw-stats'](feito.url)).toEqual({ ok: true, falhas: [] })
+      expect((await ACEITES['rw-busca'](original.url)).ok).toBe(false)
+      expect((await ACEITES['rw-stats'](original.url)).falhas[0]).toMatch(/HTTP 404/)
+    } finally {
+      feito.fechar()
+      original.fechar()
+    }
+  })
+
+  it('a descrição: o parâmetro e o endpoint no docs/openapi.yml do baseline e no catálogo do VVPost', () => {
+    const repo = tmp()
+    mkdirSync(join(repo, 'docs'))
+    writeFileSync(join(repo, 'docs/openapi.yml'), 'paths:\n  /articles:\n    get:\n      parameters:\n        - $ref: "#/components/parameters/Busca"\n  /profiles/{username}/stats:\n    get: {}\ncomponents:\n  parameters:\n    Busca: { name: search, in: query }\n')
+    expect(DESCRICAO['rw-busca']('baseline', repo)).toEqual([])
+    expect(DESCRICAO['rw-stats']('baseline', repo)).toEqual([])
+    writeFileSync(join(repo, 'docs/openapi.yml'), 'paths:\n  /articles:\n    get:\n      parameters: [{ name: tag, in: query }]\n')
+    expect(DESCRICAO['rw-busca']('baseline', repo)).toEqual(['GET /articles sem o parâmetro search na descrição'])
+    expect(DESCRICAO['rw-stats']('baseline', repo)).toEqual(['GET /profiles/{username}/stats ausente da descrição'])
+    const flows = join(repo, 'vvpost/flows/c')
+    mkdirSync(flows, { recursive: true })
+    const fluxo = (id: string, request: object) => writeFileSync(join(flows, `${id}.flow.vvpost.json`), JSON.stringify({ id, nodes: [{ id: 'request', type: 'request', request }] }))
+    fluxo('lista', { method: 'GET', url: '/articles', queryParams: [{ name: 'tag' }] })
+    expect(DESCRICAO['rw-busca']('vvpost', repo)).toEqual(['GET /articles sem o parâmetro search no catálogo'])
+    expect(DESCRICAO['rw-stats']('vvpost', repo)).toEqual(['GET /profiles/{username}/stats ausente do catálogo'])
+    fluxo('lista', { method: 'GET', url: '/articles', queryParams: [{ name: 'tag' }, { name: 'search' }] })
+    fluxo('stats', { method: 'GET', url: '{{CONDUIT_URL}}/profiles/{{username}}/stats' })
+    expect(DESCRICAO['rw-busca']('vvpost', repo)).toEqual([])
+    expect(DESCRICAO['rw-stats']('vvpost', repo)).toEqual([])
+  })
+
+  it('o FastAPI instala os pacotes main do poetry.lock, nas versões fixadas', () => {
+    const lock = '[[package]]\nname = "fastapi"\nversion = "0.79.1"\ncategory = "main"\n\n[[package]]\nname = "pytest"\nversion = "7.1.2"\ncategory = "dev"\n'
+    expect(requisitosPoetry(lock)).toEqual(['fastapi==0.79.1'])
   })
 })
