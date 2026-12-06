@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
+import { summarizeWorkspace } from '@vvpost/core/connectors/summary'
 import { readConnectorSource, saveConnector } from '@vvpost/core/connectors/edit'
 import { loadFlows, saveFlow } from '@vvpost/core/flows/workspace'
 import { findSecretLeaks } from '../src/main/workspace/leak-guard'
@@ -181,5 +182,13 @@ describe('projeto em .obk: o loader lê os dois formatos', () => {
     const text = readFileSync(join(dir, file), 'utf8')
     expect(text.startsWith('openbackend 1 staging\n')).toBe(true)
     expect(text).not.toContain('valor-secreto-123456')
+  })
+
+  it('o resumo do workspace conta os arquivos ainda em JSON, para o app oferecer a conversão', async () => {
+    const dir = copy()
+    const before = summarizeWorkspace(await loadWorkspace(dir)).jsonFiles
+    expect(before).toBe((await migrateToObk(dir, { dryRun: true })).converted.length)
+    await migrateToObk(dir)
+    expect(summarizeWorkspace(await loadWorkspace(dir)).jsonFiles).toBeUndefined()
   })
 })

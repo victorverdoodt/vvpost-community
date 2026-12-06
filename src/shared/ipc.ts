@@ -182,6 +182,7 @@ export const IpcChannel = {
   ProjectSwitch: 'project:switch',
   ProjectCreate: 'project:create',
   ProjectMigrate: 'project:migrate',
+  ProjectMigrateObk: 'project:migrate-obk',
   SecretsInventory: 'secrets:inventory',
   SecretsSensitive: 'secrets:sensitive',
   SecretsSetPrivacy: 'secrets:set-privacy',
@@ -1318,6 +1319,13 @@ export interface SharedSchemaSource {
   version: string | null
 }
 
+export interface ObkMigrationResult {
+  /** Os arquivos trocados (ou que a prévia trocaria): o JSON de antes e o .obk. */
+  converted: { from: string; to: string }[]
+  /** Os que ficam em JSON, com o motivo. */
+  skipped: { file: string; reason: string }[]
+}
+
 export interface ProjectMigration {
   /** Conectores convertidos (ou que a prévia converteria). */
   converted: string[]
@@ -1572,6 +1580,8 @@ export interface VvpostApi {
   createWorkspaceProject(input: { name: string; description?: string }): Promise<WorkspaceResult<WorkspaceInfo | null>>
   /** Converte os conectores do formato antigo em fluxos; com dryRun, só mostra o que mudaria. */
   migrateProject(dryRun: boolean): Promise<WorkspaceResult<ProjectMigration | null>>
+  /** "Converter para .obk" (vvpost migrate --obk): com dryRun, só a prévia. */
+  migrateProjectObk(dryRun: boolean): Promise<WorkspaceResult<ObkMigrationResult>>
   /** Estado dos segredos por ambiente, sem valores. null sem workspace. */
   getSecretInventory(): Promise<WorkspaceResult<SecretInventory | null>>
   /** Campos marcados com x-sensitive e o .vvpost/privacy.json. null sem workspace. */

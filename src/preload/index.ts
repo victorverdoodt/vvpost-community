@@ -55,6 +55,7 @@ const api: VvpostApi = {
   switchProject: (id) => ipcRenderer.invoke(IpcChannel.ProjectSwitch, id),
   createWorkspaceProject: (input) => ipcRenderer.invoke(IpcChannel.ProjectCreate, input),
   migrateProject: (dryRun) => ipcRenderer.invoke(IpcChannel.ProjectMigrate, dryRun),
+  migrateProjectObk: (dryRun) => ipcRenderer.invoke(IpcChannel.ProjectMigrateObk, dryRun),
   getSecretInventory: () => ipcRenderer.invoke(IpcChannel.SecretsInventory),
   getSensitiveInventory: () => ipcRenderer.invoke(IpcChannel.SecretsSensitive),
   setPrivacy: (change) => ipcRenderer.invoke(IpcChannel.SecretsSetPrivacy, change),

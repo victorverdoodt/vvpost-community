@@ -137,14 +137,38 @@ async function convertToFlows(confirm: ReturnType<typeof usePromptDialog>['confi
 }
 
 const CONVERT_LATER_KEY = 'vvpost.explorer.convertLater'
+const OBK_LATER_KEY = 'vvpost.explorer.obkLater'
 
-/** As pastas em que a pessoa deixou o "Converter para fluxos" para depois. */
-function convertLater(): string[] {
+/** As pastas em que a pessoa deixou o "Converter para fluxos" (ou, com OBK_LATER_KEY, o "Converter para .obk") para depois. */
+function convertLater(key = CONVERT_LATER_KEY): string[] {
   try {
-    return JSON.parse(localStorage.getItem(CONVERT_LATER_KEY) ?? '[]') as string[]
+    return JSON.parse(localStorage.getItem(key) ?? '[]') as string[]
   } catch {
     return []
   }
+}
+
+/**
+ * "Converter para .obk" (vvpost migrate --obk): mostra quantos arquivos trocam, pede confirmação e troca cada JSON
+ * conferido pelo par em Open Backend. Devolve o aviso para o toast.
+ */
+async function convertToObk(confirm: ReturnType<typeof usePromptDialog>['confirm']): Promise<{ message: string; tone: 'success' | 'warning' | 'danger' } | null> {
+  const preview = await window.vvpost.migrateProjectObk(true)
+  if (!preview.ok) return { message: preview.message, tone: 'danger' }
+  const { converted, skipped } = preview.value
+  if (!converted.length) return { message: t('Nenhum arquivo em JSON para converter.'), tone: 'warning' }
+  const stay = skipped.length ? t(' Ficam em JSON: {x1}.', { x1: skipped.map((s) => `${s.file} (${s.reason})`).join(', ') }) : ''
+  const ok = await confirm({
+    title: t('Converter para .obk'),
+    message:
+      t('{n} arquivo(s) do projeto trocam o JSON pelo Open Backend (.obk), no mesmo lugar e com o mesmo conteúdo: o diff fica linha a linha e a IA lê com menos tokens. Cada um só troca depois de conferido; o Git mostra a troca para revisar antes do commit.', { n: converted.length }) +
+      stay,
+    confirmLabel: t('Converter')
+  })
+  if (!ok) return null
+  const done = await window.vvpost.migrateProjectObk(false)
+  if (!done.ok) return { message: done.message, tone: 'danger' }
+  return { message: t('{n} arquivo(s) convertido(s) para .obk.', { n: done.value.converted.length }), tone: 'success' }
 }
 
 /**
@@ -173,6 +197,7 @@ export default function Explorer(props: {
   // Bases com conectores que herdam delas começam abertas; aqui ficam as que a pessoa fechou.
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [later, setLater] = useState(() => convertLater())
+  const [obkLater, setObkLater] = useState(() => convertLater(OBK_LATER_KEY))
   const [filter, setFilter] = useState('')
   const [converting, setConverting] = useState(false)
   const dialog = usePromptDialog()
@@ -315,6 +340,31 @@ export default function Explorer(props: {
       localStorage.setItem(CONVERT_LATER_KEY, JSON.stringify(next))
     } catch {
       // sem armazenamento local: volta na próxima vez
+    }
+  }
+  // Primeiro os conectores viram fluxos; depois, os arquivos em JSON viram .obk.
+  const jsonFiles = legacy || obkLater.includes(ws.workspace.dir) ? 0 : (ws.workspace.jsonFiles ?? 0)
+  const postponeObk = () => {
+    const next = [...obkLater, ws.workspace!.dir]
+    setObkLater(next)
+    try {
+      localStorage.setItem(OBK_LATER_KEY, JSON.stringify(next))
+    } catch {
+      // sem armazenamento local: volta na próxima vez
+    }
+  }
+  const convertObk = async () => {
+    setConverting(true)
+    try {
+      const outcome = await convertToObk(dialog.confirm)
+      if (outcome) notify(outcome.message, outcome.tone)
+      if (outcome?.tone === 'success') {
+        ws.reload()
+        loadFiles()
+        window.dispatchEvent(new Event(FILES_CHANGED))
+      }
+    } finally {
+      setConverting(false)
     }
   }
   const convert = async () => {
@@ -650,6 +700,19 @@ export default function Explorer(props: {
               {t('Converter para fluxos')}
             </Button>
             <Button size="sm" variant="ghost" onClick={postpone} title={t('Depois, pela paleta (Ctrl+K): Converter conectores para fluxos')}>
+              {t('Agora não')}
+            </Button>
+          </div>
+        </div>
+      )}
+      {jsonFiles > 0 && (
+        <div className="mx-2 mt-2 flex shrink-0 flex-col gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface p-2 text-xs text-muted">
+          <p>{t('{jsonFiles} arquivo(s) do projeto em JSON. Em Open Backend (.obk), o diff fica linha a linha e a IA lê com menos tokens.', { jsonFiles })}</p>
+          <div className="flex gap-1.5">
+            <Button size="sm" icon={<ArrowRightLeft size={14} aria-hidden />} onClick={() => void convertObk()} disabled={converting}>
+              {t('Converter para .obk')}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={postponeObk} title={t('Depois, pelo terminal: vvpost migrate --obk')}>
               {t('Agora não')}
             </Button>
           </div>

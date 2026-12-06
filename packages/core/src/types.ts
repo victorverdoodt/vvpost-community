@@ -329,6 +329,8 @@ export interface ConnectorCatalog {
   flowFiles?: string[]
   /** Conectores do projeto ainda no formato antigo (.connector.vvpost.json), que "Converter para fluxos" troca. */
   legacy?: number
+  /** Arquivos do projeto ainda em JSON, que "Converter para .obk" (vvpost migrate --obk) troca pelo par em Open Backend. */
+  jsonFiles?: number
 }
 
 export type AssertionOperator =

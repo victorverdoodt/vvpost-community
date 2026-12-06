@@ -289,6 +289,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.ProjectSwitch, (_e, id: unknown) => services.switchProject(id))
   ipcMain.handle(IpcChannel.ProjectCreate, (_e, input: unknown) => services.createWorkspaceProject(input))
   ipcMain.handle(IpcChannel.ProjectMigrate, (_e, dryRun: unknown) => services.migrateProject(dryRun === true))
+  ipcMain.handle(IpcChannel.ProjectMigrateObk, (_e, dryRun: unknown) => services.migrateProjectObk(dryRun === true))
   ipcMain.handle(IpcChannel.SecretsInventory, () => services.getSecretInventory())
   ipcMain.handle(IpcChannel.SecretsSensitive, () => services.getSensitiveInventory())
   ipcMain.handle(IpcChannel.SecretsSetPrivacy, (_e, change: unknown) => services.setPrivacy(change))
