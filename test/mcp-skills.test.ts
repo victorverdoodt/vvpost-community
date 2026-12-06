@@ -17,6 +17,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const http = { cancel() {}, send: async () => ({ ok: false as const, error: { code: 'X', message: 'sem rede' } }) }
 let release: () => void = () => {}
+// A ferramenta já começou (o servidor registrou o cancelamento dela): esperar 10 ms não bastava no CI carregado.
+let started: () => void = () => {}
 const slow: McpTool = {
   name: 'demora',
   title: 'Demora',
@@ -24,6 +26,7 @@ const slow: McpTool = {
   inputSchema: { type: 'object', properties: {} },
   call: (_args, ctx) =>
     new Promise((resolve) => {
+      started()
       release = () => resolve({ ok: true })
       ctx.signal?.addEventListener('abort', () => resolve({ cancelada: true }))
     })
@@ -77,8 +80,9 @@ describe('MCP 2026-07-28 (sem sessão)', () => {
   })
 
   it('notifications/cancelled para a ferramenta em andamento', async () => {
+    const running = new Promise<void>((r) => (started = r))
     const pending = server.handle({ jsonrpc: '2.0', id: 'longa', method: 'tools/call', params: { _meta: META, name: 'demora', arguments: {} } })
-    await new Promise((r) => setTimeout(r, 10))
+    await running
     await server.handle({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 'longa' } })
     const reply = (await pending) as JsonRpcResponse
     expect((reply.result as { structuredContent: unknown }).structuredContent).toEqual({ cancelada: true })
