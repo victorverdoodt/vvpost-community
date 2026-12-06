@@ -21,6 +21,146 @@ File formats live in `packages/schemas` ([JSON Schemas](../packages/schemas/READ
 notation (`.obk`) in its own repository ([`@vvpost/open-backend`](https://github.com/victorverdoodt/open-backend)), with no dependency on VVPost. The folder
 layout and commands are in [development.md](development.md).
 
+### Areas of the code
+
+Each box is a folder and each arrow an import between folders, read from the code every time the
+documentation is generated (`{{> c4 components <folder>}}`), so the picture follows the code.
+
+**Main process** (`src/main`):
+
+
+![VVPost components (src/main)](assets/diagrams/docs-architecture-3804ec9c5a.svg)
+
+<details>
+<summary>Diagram code</summary>
+
+```mermaid
+C4Component
+  title VVPost components (src/main)
+  Container_Boundary(c, "VVPost") {
+    Component(a0, "bundle", "", "5 file(s)")
+    Component(a1, "cli", "", "31 file(s)")
+    Component(a2, "docs", "", "9 file(s)")
+    Component(a3, "enterprise", "", "5 file(s)")
+    Component(a4, "history", "", "4 file(s)")
+    Component(a5, "i18n", "", "2 file(s); used by 13 areas")
+    Component(a6, "importers", "", "18 file(s)")
+    Component(a7, "lint", "", "3 file(s)")
+    Component(a8, "mcp", "", "34 file(s)")
+    Component(a9, "project", "", "10 file(s)")
+    Component(a10, "search", "", "2 file(s)")
+    Component(a11, "secret-engine", "", "7 file(s)")
+    Component(a12, "webhooks", "", "7 file(s)")
+    Component(a13, "workspace", "", "13 file(s); used by 10 areas")
+  }
+  Rel(a0, a6, "Uses")
+  Rel(a0, a9, "Uses")
+  Rel(a1, a0, "Uses")
+  Rel(a1, a2, "Uses")
+  Rel(a1, a3, "Uses")
+  Rel(a1, a4, "Uses")
+  Rel(a1, a6, "Uses")
+  Rel(a1, a7, "Uses")
+  Rel(a1, a8, "Uses")
+  Rel(a1, a9, "Uses")
+  Rel(a1, a10, "Uses")
+  Rel(a1, a11, "Uses")
+  Rel(a1, a12, "Uses")
+  Rel(a2, a3, "Uses")
+  Rel(a3, a2, "Uses")
+  Rel(a3, a11, "Uses")
+  Rel(a6, a0, "Uses")
+  Rel(a6, a2, "Uses")
+  Rel(a6, a9, "Uses")
+  Rel(a7, a1, "Uses")
+  Rel(a7, a2, "Uses")
+  Rel(a8, a0, "Uses")
+  Rel(a8, a1, "Uses")
+  Rel(a8, a2, "Uses")
+  Rel(a8, a3, "Uses")
+  Rel(a8, a4, "Uses")
+  Rel(a8, a6, "Uses")
+  Rel(a8, a7, "Uses")
+  Rel(a8, a9, "Uses")
+  Rel(a8, a11, "Uses")
+  Rel(a8, a12, "Uses")
+  Rel(a9, a2, "Uses")
+  Rel(a9, a6, "Uses")
+  Rel(a11, a3, "Uses")
+  Rel(a12, a9, "Uses")
+  Rel(a13, a6, "Uses")
+```
+
+</details>
+
+
+**Engine** (`packages/core/src`):
+
+
+![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-5f87635aa2.svg)
+
+<details>
+<summary>Diagram code</summary>
+
+```mermaid
+C4Component
+  title VVPost components (packages/core/src)
+  Container_Boundary(c, "VVPost") {
+    Component(a0, "brand", "", "7 file(s)")
+    Component(a1, "connectors", "", "21 file(s); used by 10 areas")
+    Component(a2, "database", "", "10 file(s)")
+    Component(a3, "docs", "", "47 file(s)")
+    Component(a4, "flows", "", "16 file(s)")
+    Component(a5, "http", "", "5 file(s)")
+    Component(a6, "lint", "", "7 file(s)")
+    Component(a7, "mock", "", "1 file(s)")
+    Component(a8, "open-backend", "", "3 file(s)")
+    Component(a9, "plugins", "", "11 file(s)")
+    Component(a10, "policy", "", "3 file(s)")
+    Component(a11, "realtime", "", "3 file(s)")
+    Component(a12, "report", "", "5 file(s)")
+    Component(a13, "sandbox", "", "2 file(s)")
+    Component(a14, "scenarios", "", "8 file(s)")
+    Component(a15, "search", "", "6 file(s)")
+  }
+  Rel(a0, a6, "Uses")
+  Rel(a1, a2, "Uses")
+  Rel(a1, a3, "Uses")
+  Rel(a1, a4, "Uses")
+  Rel(a1, a5, "Uses")
+  Rel(a1, a8, "Uses")
+  Rel(a1, a10, "Uses")
+  Rel(a1, a14, "Uses")
+  Rel(a2, a4, "Uses")
+  Rel(a2, a9, "Uses")
+  Rel(a2, a10, "Uses")
+  Rel(a3, a2, "Uses")
+  Rel(a3, a4, "Uses")
+  Rel(a4, a2, "Uses")
+  Rel(a4, a5, "Uses")
+  Rel(a4, a8, "Uses")
+  Rel(a4, a9, "Uses")
+  Rel(a4, a10, "Uses")
+  Rel(a4, a13, "Uses")
+  Rel(a4, a14, "Uses")
+  Rel(a6, a0, "Uses")
+  Rel(a6, a3, "Uses")
+  Rel(a6, a4, "Uses")
+  Rel(a7, a10, "Uses")
+  Rel(a9, a10, "Uses")
+  Rel(a9, a13, "Uses")
+  Rel(a11, a5, "Uses")
+  Rel(a11, a10, "Uses")
+  Rel(a14, a4, "Uses")
+  Rel(a14, a5, "Uses")
+  Rel(a14, a9, "Uses")
+  Rel(a14, a10, "Uses")
+  Rel(a15, a3, "Uses")
+```
+
+</details>
+
+
 ## Extension points for the Enterprise module
 
 VVPost is **local-first**: the core requires no backend at all, and the HTTP engine, the editor and

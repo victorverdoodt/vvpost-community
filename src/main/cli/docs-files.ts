@@ -78,7 +78,7 @@ export async function docsFilesCommand(argv: string[], io: Io): Promise<number> 
   let plan: import('@vvpost/core/docs/repo-files').RepoFilesPlan
   try {
     const ws = await loadWorkspace(dir)
-    plan = await repo.planRepoFiles(ws, await loadFlows(dir), project.config, { projectName: basename(dir) })
+    plan = await repo.planRepoFiles(ws, await loadFlows(dir), project.config, { projectName: project.config.title ?? basename(dir) })
   } catch (err) {
     io.stderr(`vvpost docs files: ${(err as Error).message}\n`)
     return 2

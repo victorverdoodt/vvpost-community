@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of b886dc78a5ed -->
+<!-- vvpost:translation-of b63d7cff5e3f -->
 [English](architecture.md) · **Português**
 
 # Arquitetura e contratos
@@ -20,6 +20,19 @@ O VVPost é um app Electron com três partes:
 Os formatos dos arquivos ficam em `packages/schemas` ([schemas JSON](../packages/schemas/README.pt-BR.md)), e a
 notação Open Backend (`.obk`) no repositório próprio ([`@vvpost/open-backend`](https://github.com/victorverdoodt/open-backend/blob/main/README.pt-BR.md)), sem depender do VVPost.
 A organização das pastas e os comandos estão em [development.md](development.pt-BR.md).
+
+### Áreas do código
+
+Cada caixa é uma pasta e cada seta um import entre pastas, lidos do código toda vez que a
+documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompanha o código.
+
+**Processo main** (`src/main`):
+
+{{> c4 components src/main}}
+
+**Motor** (`packages/core/src`):
+
+{{> c4 components packages/core/src}}
 
 ## Pontos de extensão para o módulo Enterprise
 
