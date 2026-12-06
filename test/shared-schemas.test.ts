@@ -178,6 +178,8 @@ describe('schemas compartilhados na escrita do projeto', () => {
     expect(r.errors).toEqual([])
     expect(r.changes.map((c) => c.path)).toEqual(['schemas/Pedido.schema.json'])
     expect(r.warnings.map((w) => w.message)).toEqual([
+      // O exemplo de resposta que cita o Pedido ficou sem o campo novo.
+      expect.stringContaining('1 exemplo(s) de resposta citam schema:Pedido e não têm "cupom" (loja.criar "Criado")'),
       'o corpo de "loja/criar" é o schema compartilhado "Pedido": o campo mudou em schemas/Pedido.schema.json, que vale para conector loja'
     ])
     expect(read(dir, 'connectors/loja.connector.vvpost.json').endpoints[0].bodySchema).toEqual({ $ref: 'schema:Pedido' })

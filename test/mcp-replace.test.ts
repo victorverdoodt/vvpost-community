@@ -95,6 +95,20 @@ describe('MCP: replace_references', () => {
     )
   })
 
+  it('campo opcional novo sem fillExamples avisa dos exemplos que citam o schema e ficaram sem ele', async () => {
+    // No piloto do v2, a série longa terminou com 5 exemplos sem o campo novo: o lote saía sem aviso nenhum.
+    const s = server(project())
+    const res = await call(s, 'edit_project', { ops: [{ op: 'setSchemaField', name: 'Pedido', path: 'descontoCentavos', field: { type: 'integer' } }] })
+    expect(res.data.ok).toBe(true)
+    const msgs = res.data.warnings.map((w: { message: string }) => w.message)
+    expect(msgs).toEqual(expect.arrayContaining([expect.stringMatching(/exemplo\(s\) de resposta citam schema:Pedido e não têm "descontoCentavos" \(.*loja-api\.listarPedidos.*fillExamples: true/)]))
+
+    const full = await call(s, 'get_source', { kind: 'schema', id: 'Pedido' })
+    const schema = { ...full.data.schema, properties: { ...full.data.schema.properties, freteGratis: { type: 'boolean' } } }
+    const up = await call(s, 'edit_project', { ops: [{ op: 'upsertSchema', name: 'Pedido', schema }] })
+    expect(up.data.warnings.map((w: { message: string }) => w.message)).toEqual(expect.arrayContaining([expect.stringContaining('não têm "freteGratis"')]))
+  })
+
   it('fillExamples leva o campo novo do schema para os exemplos que o citam, e o lote sai sem aviso', async () => {
     const dir = project()
     const s = server(dir)

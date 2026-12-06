@@ -607,7 +607,8 @@ const EMPTY_BY_TYPE: Record<string, unknown> = { string: '', integer: 0, number:
  * {"$ref": "schema:<name>"} direto, numa lista (items) ou dentro de outro schema compartilhado. Só
  * caminhos de objeto ("a.b"); o exemplo que já tem o campo fica como está.
  */
-function fillSchemaExamples(draft: Draft, name: string, path: string, field: BodyFieldSpec | null, op: number): void {
+function fillSchemaExamples(draft: Draft, name: string, path: string, field: BodyFieldSpec | null, op: number, dry = false): string[] {
+  const touched: string[] = []
   if (path.includes('[')) throw new OpError(t('fillExamples vale para caminhos de objeto ("a.b"), não de lista'))
   const keys = path.split('.')
   const value = field && (field.example !== undefined ? field.example : (EMPTY_BY_TYPE[String(field.type)] ?? null))
@@ -643,24 +644,46 @@ function fillSchemaExamples(draft: Draft, name: string, path: string, field: Bod
     }
     return changed
   }
-  const fill = (examples: ResponseExample[] | undefined): boolean => {
+  const fill = (examples: ResponseExample[] | undefined, where: string): boolean => {
     let changed = false
     for (const x of examples ?? []) {
       if (!x.schema || x.body === undefined) continue
-      const parsed = typeof x.body === 'string' ? (() => { try { return JSON.parse(x.body as string) } catch { return undefined } })() : x.body
+      const parsed = typeof x.body === 'string' ? (() => { try { return JSON.parse(x.body as string) } catch { return undefined } })() : dry ? clone(x.body) : x.body
       if (parsed === undefined || !visit(x.schema, parsed, new Set())) continue
+      touched.push(`${where} "${x.name}"`)
+      if (dry) continue
       x.body = typeof x.body === 'string' ? JSON.stringify(parsed, null, 2) : parsed
       changed = true
     }
     return changed
   }
-  for (const e of draft.flows.values()) if (fill((e.doc as Flow & { examples?: ResponseExample[] }).examples)) touch(e, op)
+  for (const e of draft.flows.values()) if (fill((e.doc as Flow & { examples?: ResponseExample[] }).examples, e.doc.id) && !dry) touch(e, op)
   for (const e of draft.connectors.values()) {
     if (e.asFlows) continue
     let changed = false
-    for (const endpoint of e.doc.endpoints ?? []) changed = fill(endpoint.examples) || changed
-    if (changed) touch(e, op)
+    for (const endpoint of e.doc.endpoints ?? []) changed = fill(endpoint.examples, `${e.doc.id}.${endpoint.id}`) || changed
+    if (changed && !dry) touch(e, op)
   }
+  return touched
+}
+
+/**
+ * Campo novo num schema compartilhado sem fillExamples: os exemplos de resposta que citam o schema seguem válidos (o
+ * campo opcional pode faltar), mas mostram a resposta de antes. No piloto do v2, foram as afirmações falsas da série
+ * longa: o aviso lista os exemplos e diz como completá-los.
+ */
+function staleExamplesWarning(draft: Draft, name: string, path: string, field: BodyFieldSpec, op: number): string | undefined {
+  if (path.includes('[')) return undefined
+  const stale = fillSchemaExamples(draft, name, path, field, op, true)
+  if (!stale.length) return undefined
+  const shown = stale.slice(0, 5).join(', ') + (stale.length > 5 ? t(' e mais {n}', { n: stale.length - 5 }) : '')
+  return t('{n} exemplo(s) de resposta citam schema:{name} e não têm "{path}" ({shown}): setSchemaField {args} os completa; se a API nem sempre devolve o campo, ignore', {
+    n: stale.length,
+    name,
+    path,
+    shown,
+    args: `{ name: "${name}", path: "${path}", field, fillExamples: true }`
+  })
 }
 
 /** Os lugares de um conector ou fluxo que guardam JSON Schema de corpo (bodySchema e schema dos exemplos). */
@@ -1148,8 +1171,14 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       }
       const existing = draft.schemas.get(op.name)
       if (existing) {
+        const before = Object.keys((existing.doc as { properties?: Record<string, unknown> }).properties ?? {})
         existing.doc = doc
         touch(existing, i)
+        for (const [key, sub] of Object.entries((doc as { properties?: Record<string, unknown> }).properties ?? {})) {
+          if (before.includes(key) || !sub || typeof sub !== 'object') continue
+          const stale = staleExamplesWarning(draft, op.name, key, sub as BodyFieldSpec, i)
+          if (stale) warnings.push({ op: i, message: stale })
+        }
         return
       }
       const root = draft.readOnlySchemas.get(op.name)
@@ -1177,6 +1206,11 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       }
       touch(entry, i)
       if (op.fillExamples) fillSchemaExamples(draft, op.name, op.path, op.field, i)
+      // Obrigatório, o exemplo sem ele sai do schema e o aviso de exemplo fora do schema já diz o mesmo.
+      else if (op.field && op.fillExamples !== false && !op.field.required) {
+        const stale = staleExamplesWarning(draft, op.name, op.path, op.field, i)
+        if (stale) warnings.push({ op: i, message: stale })
+      }
       return
     }
     case 'extractSchemas': {

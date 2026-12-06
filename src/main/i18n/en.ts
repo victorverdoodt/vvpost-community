@@ -373,6 +373,9 @@ const messages: Catalog = {
   'o schema "{name}" não existe (schemas do projeto: {x2})': 'schema "{name}" doesn\'t exist (project schemas: {x2})',
   'fillExamples vale para caminhos de objeto ("a.b"), não de lista': 'fillExamples works for object paths ("a.b"), not array paths',
   '"{id}" é de {from} e aqui é só leitura: edite onde ele está, ou crie outro id com "extends": "{id3}"': '"{id}" belongs to {from} and is read-only here: edit it where it lives, or create another id with "extends": "{id3}"',
+  ' e mais {n}': ' and {n} more',
+  '{n} exemplo(s) de resposta citam schema:{name} e não têm "{path}" ({shown}): setSchemaField {args} os completa; se a API nem sempre devolve o campo, ignore':
+    '{n} response example(s) reference schema:{name} and lack "{path}" ({shown}): setSchemaField {args} fills them in; if the API doesn\'t always return the field, ignore this',
   'conector "{id}" não existe: é o endpoint "{endpoint}" do conector "{parent}"; mude-o com upsertEndpoint, setBodyField ou setBodySchema {args}': 'connector "{id}" doesn\'t exist: it\'s endpoint "{endpoint}" of connector "{parent}"; change it with upsertEndpoint, setBodyField or setBodySchema {args}',
   'conector "{id}" não existe': 'connector "{id}" doesn\'t exist',
   'op incompleta: falta um campo obrigatório': 'incomplete op: a required field is missing',
