@@ -1,0 +1,82 @@
+{
+  "repo": "microblog",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 36354,
+  "duracaoMs": 16696,
+  "resposta": "Registrei o link em `objects.route[\"GET /posts\"]` (`vvpost.backend.json:1097`): `{ \"rel\": \"usa\", \"to\": \"table:tokens\" }`. Nada mais foi alterado; não validei o arquivo com um parser de JSON depois da edição.\n\nExiste também um objeto `GET /posts` em `route-access`, que deixei intocado, já que você pediu o link saindo da rota.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2211,
+      "Read": 903,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7503,
+      "leituraCache": 79097,
+      "saida": 831,
+      "total": 87439
+    },
+    "requisicoes": 4,
+    "contexto1": 20413,
+    "escritaCache1": 5373,
+    "custoUsd": 0.16917140000000003,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.16917140000000003
+    },
+    "duracaoMs": 14302,
+    "terminou": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "repo": "discourse",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 2399634,
+  "duracaoMs": 14750,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table` `public.group_custom_fields` em `vvpost.backend.json` (linha 81449). Nenhum outro campo foi alterado.\n\nO objeto não tinha `summary` antes, então a chave foi criada como primeiro campo do objeto, antes de `source`. Nenhum outro objeto do arquivo tem `summary`, então este é o primeiro. Se o contrato espera que o campo fique em outra posição, me avise.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1112,
+      "Read": 848,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8268,
+      "leituraCache": 125584,
+      "saida": 1450,
+      "total": 135314
+    },
+    "requisicoes": 6,
+    "contexto1": 21083,
+    "escritaCache1": 6043,
+    "custoUsd": 0.0036356400000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0036356400000000003
+    },
+    "duracaoMs": 12213,
+    "terminou": true
+  }
+}

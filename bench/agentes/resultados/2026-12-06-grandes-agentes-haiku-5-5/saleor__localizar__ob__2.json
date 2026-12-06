@@ -1,0 +1,78 @@
+{
+  "repo": "saleor",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 249073,
+  "duracaoMs": 6387,
+  "resposta": "saleor/graphql/schema.graphql:20342",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 132
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6403,
+      "leituraCache": 36165,
+      "saida": 347,
+      "total": 42919
+    },
+    "requisicoes": 2,
+    "contexto1": 21129,
+    "escritaCache1": 6089,
+    "custoUsd": 0.00181615,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00181615
+    },
+    "duracaoMs": 3769,
+    "terminou": true
+  }
+}

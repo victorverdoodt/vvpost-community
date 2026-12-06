@@ -1,0 +1,78 @@
+{
+  "repo": "microblog",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 36354,
+  "duracaoMs": 7977,
+  "resposta": "api/posts.py:39",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2614
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6634,
+      "leituraCache": 35437,
+      "saida": 139,
+      "total": 42214
+    },
+    "requisicoes": 2,
+    "contexto1": 20401,
+    "escritaCache1": 5361,
+    "custoUsd": 0.11882340000000001,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.11882340000000001
+    },
+    "duracaoMs": 5711,
+    "terminou": true
+  }
+}

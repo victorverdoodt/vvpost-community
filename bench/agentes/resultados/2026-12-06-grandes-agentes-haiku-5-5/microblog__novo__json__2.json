@@ -1,0 +1,96 @@
+{
+  "repo": "microblog",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 36354,
+  "duracaoMs": 22892,
+  "resposta": "Adicionei a fila `microblog.eventos.auditoria` ao `vvpost.backend.json`, no tipo `queue` (entre `path` e `route`). Nada mais foi alterado.\n\n```json\n\"queue\": {\n  \"microblog.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [ { \"rel\": \"produtor\", \"to\": \"route:GET /posts\" } ],\n    \"source\": [ { \"file\": \"src/auditoria/fila.ts\", \"line\": 12 } ],\n    \"origin\": \"extracted\"\n  }\n}\n```\n\nDuas coisas para você conferir:\n\n- **O arquivo `src/a",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 1,
+      "Glob": 2,
+      "Edit": 1,
+      "Bash": 2,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 43327,
+      "Glob": 28,
+      "Edit": 194,
+      "Bash": 60,
+      "PowerShell": 63
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 26285,
+      "leituraCache": 237344,
+      "saida": 2988,
+      "total": 266631
+    },
+    "requisicoes": 7,
+    "contexto1": 21149,
+    "escritaCache1": 6109,
+    "custoUsd": 0.009125840000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.009125840000000003
+    },
+    "duracaoMs": 20731,
+    "terminou": true
+  }
+}

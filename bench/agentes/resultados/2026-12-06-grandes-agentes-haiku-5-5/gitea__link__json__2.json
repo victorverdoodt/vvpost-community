@@ -1,0 +1,93 @@
+{
+  "repo": "gitea",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1145721,
+  "duracaoMs": 25226,
+  "resposta": "Registrei o link `usa` em `GET /issues` apontando para `table:package_cleanup_rule`. A alteração está em `vvpost.backend.json`, linhas 16440–16454, dentro de `objects.route[\"GET /issues\"]`. O bloco `links` foi inserido antes de `source`, seguindo a ordem do contrato:\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:package_cleanup_rule\"\n  }\n],\n```\n\nNada mais foi alterado. O alvo existe em `objects.table.package_cleanup_rule`.\n\nNão consegui validar o JSON com um parser: a execução de Py",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 5,
+      "Grep": 4,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 2703,
+      "Grep": 3402,
+      "Edit": 128,
+      "PowerShell": 28,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 22,
+      "escritaCache": 12195,
+      "leituraCache": 260061,
+      "saida": 3162,
+      "total": 275440
+    },
+    "requisicoes": 11,
+    "contexto1": 21103,
+    "escritaCache1": 6063,
+    "custoUsd": 0.006622810000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006622810000000001
+    },
+    "duracaoMs": 22853,
+    "terminou": true
+  }
+}

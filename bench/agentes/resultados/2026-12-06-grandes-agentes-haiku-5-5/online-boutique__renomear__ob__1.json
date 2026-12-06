@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 31090,
+  "duracaoMs": 9751,
+  "resposta": "Renomeei o objeto `config` `LISTEN_ADDR` para `LISTEN_ADDR_v2` em `contrato.obk`, linha 33:\n\n```\nconfig LISTEN_ADDR_v2 origin=extracted @src/frontend/main.go:131\n```\n\nAtributos (`origin=extracted`) e a origem `@src/frontend/main.go:131` foram mantidos. Nenhum outro arquivo foi alterado. Uma busca por `LISTEN_ADDR` no repositório encontrou só essa ocorrência, então não há outras referências a atualizar.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 77,
+      "Read": 846,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7354,
+      "leituraCache": 79651,
+      "saida": 872,
+      "total": 87885
+    },
+    "requisicoes": 4,
+    "contexto1": 21141,
+    "escritaCache1": 6101,
+    "custoUsd": 0.00270411,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00270411
+    },
+    "duracaoMs": 7406,
+    "terminou": true
+  }
+}

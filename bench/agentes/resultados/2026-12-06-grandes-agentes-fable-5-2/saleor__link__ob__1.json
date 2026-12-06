@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 249073,
+  "duracaoMs": 17361,
+  "resposta": "Pronto. A linha 1918 de `contrato.obk` agora traz o link `usa->table:payment_transactionevent`:\n\n```\noperation \"mutation orderLineDiscountRemove\" detail=Mutation origin=extracted usa->table:payment_transactionevent @saleor/graphql/schema.graphql:20342\n```\n\nO alvo existe no contrato (`table payment_transactionevent`, linha 2245), e nada mais foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 226,
+      "Read": 119,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6285,
+      "leituraCache": 77222,
+      "saida": 780,
+      "total": 84295
+    },
+    "requisicoes": 4,
+    "contexto1": 20479,
+    "escritaCache1": 5439,
+    "custoUsd": 0.14726840000000002,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.14726840000000002
+    },
+    "duracaoMs": 15179,
+    "terminou": true
+  }
+}

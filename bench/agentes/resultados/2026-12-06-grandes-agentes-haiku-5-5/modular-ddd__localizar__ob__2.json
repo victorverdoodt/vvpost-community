@@ -1,0 +1,84 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 59620,
+  "duracaoMs": 10118,
+  "resposta": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs:23\n\nIsso vem de `contrato.obk` (linha 156), não do código: o arquivo `.cs` não existe neste repositório, então não consegui conferir a linha na fonte.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2422,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8279,
+      "leituraCache": 81999,
+      "saida": 956,
+      "total": 91242
+    },
+    "requisicoes": 4,
+    "contexto1": 21131,
+    "escritaCache1": 6091,
+    "custoUsd": 0.0029545900000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0029545900000000004
+    },
+    "duracaoMs": 7687,
+    "terminou": true
+  }
+}

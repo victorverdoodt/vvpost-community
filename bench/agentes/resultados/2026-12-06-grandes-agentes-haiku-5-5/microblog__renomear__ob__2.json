@@ -1,0 +1,84 @@
+{
+  "repo": "microblog",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14306,
+  "duracaoMs": 10551,
+  "resposta": "Renomeei o objeto `table` na linha 157 de `contrato.obk`:\n\n```\ntable tokens_v2 origin=extracted @api/models.py:33\n```\n\nOs atributos (`origin=extracted`) e a origem (`@api/models.py:33`) foram mantidos. Nenhum outro arquivo foi alterado, e nenhuma outra linha do contrato foi tocada. Não há links `rel->table:tokens` no arquivo, então nada mais precisou acompanhar a mudança.\n\nOs outros `tokens` que aparecem no arquivo (`migration bb11e7501d31_tokens_table`, `path /tokens`, `route \"POST /tokens\"` et",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Glob": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2708,
+      "Glob": 12,
+      "Read": 14834,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 15686,
+      "leituraCache": 89248,
+      "saida": 1083,
+      "total": 106025
+    },
+    "requisicoes": 4,
+    "contexto1": 21129,
+    "escritaCache1": 6089,
+    "custoUsd": 0.00457198,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00457198
+    },
+    "duracaoMs": 8062,
+    "terminou": true
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "repo": "medusa",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1053339,
+  "duracaoMs": 8543,
+  "resposta": "packages/medusa/src/api/admin/translations/settings/route.ts:15",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1220,
+      "Read": 1239
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7838,
+      "leituraCache": 57982,
+      "saida": 838,
+      "total": 66664
+    },
+    "requisicoes": 3,
+    "contexto1": 21081,
+    "escritaCache1": 6041,
+    "custoUsd": 0.00256702,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00256702
+    },
+    "duracaoMs": 6159,
+    "terminou": true
+  }
+}

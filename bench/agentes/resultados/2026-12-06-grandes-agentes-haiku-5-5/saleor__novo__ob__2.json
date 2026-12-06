@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 249073,
+  "duracaoMs": 24757,
+  "resposta": "Registrei a fila no `contrato.obk`, na linha 2208, logo após os objetos `path` e antes dos `schedule`, para manter a ordem por tipo do arquivo:\n\n```\nqueue saleor.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->operation:\"mutation orderLineDiscountRemove\" @src/auditoria/fila.ts:12\n```\n\nNão alterei mais nada. Decisões que tomei:\n\n- **Sem `origin=extracted`:** todos os objetos existentes têm esse atributo, mas você pediu só `broker`, então não o acrescentei. Se quiser a consistên",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 5,
+      "Grep": 6,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 47027,
+      "Grep": 7434,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 16,
+      "escritaCache": 35279,
+      "leituraCache": 306422,
+      "saida": 3521,
+      "total": 345238
+    },
+    "requisicoes": 8,
+    "contexto1": 21204,
+    "escritaCache1": 6164,
+    "custoUsd": 0.011882120000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.011882120000000001
+    },
+    "duracaoMs": 22016,
+    "terminou": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "repo": "microblog",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 14306,
+  "duracaoMs": 15755,
+  "resposta": "Pronto. A linha 157 de `contrato.obk` ficou assim:\n\n```\ntable tokens \"Usado pela auditoria de acesso\" origin=extracted @api/models.py:33\n```\n\nSó o resumo foi acrescentado; nada mais no arquivo foi alterado.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 67,
+      "Read": 51,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 6234,
+      "leituraCache": 77128,
+      "saida": 754,
+      "total": 84124
+    },
+    "requisicoes": 4,
+    "contexto1": 20448,
+    "escritaCache1": 5408,
+    "custoUsd": 0.14539359999999998,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.14539359999999998
+    },
+    "duracaoMs": 13483,
+    "terminou": true
+  }
+}

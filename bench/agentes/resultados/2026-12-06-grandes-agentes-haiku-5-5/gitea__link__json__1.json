@@ -1,0 +1,93 @@
+{
+  "repo": "gitea",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1145721,
+  "duracaoMs": 28860,
+  "resposta": "Adicionei o link na rota `GET /issues` em `objects.route` (`vvpost.backend.json`, por volta da linha 16440):\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:package_cleanup_rule\"\n  }\n],\n```\n\nEssa rota aparece duas vezes no arquivo. A outra ocorrência (linha ~30464) fica em `objects.route-access`, que é outro tipo de objeto. Como você pediu a rota, não toquei nela.\n\nNão rodei um parser de JSON, porque o shell bloqueou os comandos de validação. A inserção segue a estrutura dos objetos a",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 13,
+    "passos": 12,
+    "passosMcp": 0,
+    "errosDeFerramenta": 3,
+    "ferramentasComErro": [
+      "Read",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 4,
+      "Grep": 5,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 5823,
+      "Grep": 609,
+      "Edit": 128,
+      "PowerShell": 28,
+      "Bash": 433
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 22,
+      "escritaCache": 12965,
+      "leituraCache": 262242,
+      "saida": 4004,
+      "total": 279233
+    },
+    "requisicoes": 11,
+    "contexto1": 21101,
+    "escritaCache1": 6061,
+    "custoUsd": 0.0072196199999999995,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0072196199999999995
+    },
+    "duracaoMs": 26644,
+    "terminou": true
+  }
+}

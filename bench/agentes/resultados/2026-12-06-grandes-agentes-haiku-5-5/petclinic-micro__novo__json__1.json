@@ -1,0 +1,95 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 20942,
+  "resposta": "Registrei a fila `petclinic-micro.eventos.auditoria` em `vvpost.backend.json`, mas o arquivo `src/auditoria/fila.ts` que você indicou não existe no repositório. A busca por `**/auditoria/**` não encontrou nada.\n\nA entrada nova fica em `objects.queue`, entre `path` e `route`:\n\n```json\n\"queue\": {\n  \"petclinic-micro.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [ { \"rel\": \"produtor\", \"to\": \"route:GET /pets/visits\" } ],\n    \"sou",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 9,
+    "passos": 8,
+    "passosMcp": 0,
+    "errosDeFerramenta": 4,
+    "ferramentasComErro": [
+      "Read",
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 3,
+      "Glob": 1,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Read": 33483,
+      "Glob": 14,
+      "Edit": 194,
+      "Bash": 30,
+      "PowerShell": 89
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 21834,
+      "leituraCache": 214506,
+      "saida": 2738,
+      "total": 239092
+    },
+    "requisicoes": 7,
+    "contexto1": 21156,
+    "escritaCache1": 6116,
+    "custoUsd": 0.007882259999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.007882259999999999
+    },
+    "duracaoMs": 18938,
+    "terminou": true
+  }
+}

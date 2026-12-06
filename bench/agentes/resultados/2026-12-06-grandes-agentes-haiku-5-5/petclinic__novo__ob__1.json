@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 14305,
+  "duracaoMs": 12474,
+  "resposta": "Adicionei a fila em `contrato.obk`, logo após a linha `path /vets` (linha 66), para manter os objetos agrupados por tipo:\n\n```\nqueue petclinic.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /owners/{}/pets/{}/visits/new\" @src/auditoria/fila.ts:12\n```\n\nNada mais foi alterado.\n\nAo conferir, `src/auditoria/fila.ts` não existe no repositório (o Glob não encontrou nenhum arquivo). O `@src/auditoria/fila.ts:12` foi registrado como você pediu, mas esse arquivo precisa exi",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 14625,
+      "Edit": 187,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 13841,
+      "leituraCache": 64007,
+      "saida": 1408,
+      "total": 79262
+    },
+    "requisicoes": 3,
+    "contexto1": 21209,
+    "escritaCache1": 6169,
+    "custoUsd": 0.00411287,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00411287
+    },
+    "duracaoMs": 9166,
+    "terminou": true
+  }
+}

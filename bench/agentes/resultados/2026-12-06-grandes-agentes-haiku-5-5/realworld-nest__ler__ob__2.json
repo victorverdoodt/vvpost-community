@@ -1,0 +1,78 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 6898,
+  "resposta": "Só um objeto `table` vem de `src/article/article.entity.ts`: `article` (linha 69 do contrato, declarado em `@src/article/article.entity.ts:5`).",
+  "correcao": {
+    "ok": false,
+    "valido": true,
+    "intacto": true,
+    "resposta": false
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 87
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6350,
+      "leituraCache": 36180,
+      "saida": 440,
+      "total": 42974
+    },
+    "requisicoes": 2,
+    "contexto1": 21144,
+    "escritaCache1": 6104,
+    "custoUsd": 0.0018522000000000002,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0018522000000000002
+    },
+    "duracaoMs": 4449,
+    "terminou": true
+  }
+}

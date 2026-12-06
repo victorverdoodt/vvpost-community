@@ -1,0 +1,80 @@
+{
+  "repo": "modular-ddd",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 100287,
+  "duracaoMs": 9131,
+  "resposta": "src/API/CompanyName.MyMeetings.API/Modules/UserAccess/AuthenticatedUserController.cs:23",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 799,
+      "Read": 1791
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7972,
+      "leituraCache": 57869,
+      "saida": 790,
+      "total": 66637
+    },
+    "requisicoes": 3,
+    "contexto1": 21086,
+    "escritaCache1": 6046,
+    "custoUsd": 0.0025686899999999998,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0025686899999999998
+    },
+    "duracaoMs": 6588,
+    "terminou": true
+  }
+}

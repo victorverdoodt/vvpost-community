@@ -1,0 +1,89 @@
+{
+  "repo": "eshop",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 80305,
+  "duracaoMs": 39511,
+  "resposta": "A fila `eshop.eventos.auditoria` está registrada em `objects.queue` de `vvpost.backend.json`, ao final do grupo, e nada mais foi alterado. Não consegui rodar a validação automática do JSON (o comando não foi aprovado).\n\n```json\n\"eshop.eventos.auditoria\": {\n  \"summary\": \"Eventos de auditoria\",\n  \"attributes\": {\n    \"broker\": \"rabbitmq\"\n  },\n  \"links\": [\n    {\n      \"rel\": \"produtor\",\n      \"to\": \"route:GET /api/catalog/items/type/{}/brand/{brandid\"\n    }\n  ],\n  \"source\": [\n    {\n      \"file\": \"sr",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 12,
+    "passos": 11,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 5,
+      "Bash": 3,
+      "Read": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1922,
+      "Bash": 2044,
+      "Read": 7340,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 12980,
+      "leituraCache": 136030,
+      "saida": 2790,
+      "total": 151812
+    },
+    "requisicoes": 6,
+    "contexto1": 20493,
+    "escritaCache1": 5453,
+    "custoUsd": 0.34658200000000006,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.34658200000000006
+    },
+    "duracaoMs": 37316,
+    "terminou": true
+  }
+}

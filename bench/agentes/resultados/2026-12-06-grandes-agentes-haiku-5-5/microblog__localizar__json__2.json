@@ -1,0 +1,82 @@
+{
+  "repo": "microblog",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 36354,
+  "duracaoMs": 10051,
+  "resposta": "api/posts.py:39\n\nEsse arquivo não existe no diretório atual (`repo/api/posts.py`), então não consegui confirmar a linha no código; a informação vem só do contrato `vvpost.backend.json`, onde a rota aparece em `objects` com `source` `api/posts.py` linha 39.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 3
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 135,
+      "Read": 2713
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8227,
+      "leituraCache": 80434,
+      "saida": 962,
+      "total": 89631
+    },
+    "requisicoes": 4,
+    "contexto1": 21073,
+    "escritaCache1": 6033,
+    "custoUsd": 0.00293154,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00293154
+    },
+    "duracaoMs": 7671,
+    "terminou": true
+  }
+}

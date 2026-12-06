@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 11013,
+  "resposta": "Renomeei o objeto `config.LISTEN_ADDR` para `config.LISTEN_ADDR_v2` em `vvpost.backend.json` (linha 277). Só a chave mudou: o `source` (`src/frontend/main.go`, linha 131) e o `origin` (`extracted`) continuam iguais, e o arquivo de código não foi tocado.\n\nNão há nenhum `link` apontando para `config:LISTEN_ADDR` no arquivo, então nada ficou com referência quebrada. Não mexi em mais nada.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 69996,
+      "Grep": 342,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 35250,
+      "leituraCache": 135632,
+      "saida": 1030,
+      "total": 171920
+    },
+    "requisicoes": 4,
+    "contexto1": 21098,
+    "escritaCache1": 6058,
+    "custoUsd": 0.00892212,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00892212
+    },
+    "duracaoMs": 8699,
+    "terminou": true
+  }
+}

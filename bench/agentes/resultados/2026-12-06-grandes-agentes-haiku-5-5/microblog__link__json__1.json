@@ -1,0 +1,90 @@
+{
+  "repo": "microblog",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 36354,
+  "duracaoMs": 16069,
+  "resposta": "Registrei o link na rota `GET /posts` em `vvpost.backend.json`, em `objects.route[\"GET /posts\"]` (linha 1096). Ele tem `rel: \"usa\"` e `to: \"table:tokens\"`, e foi inserido como `links` entre a chave do objeto e `source`. Nenhuma outra parte do arquivo foi alterada.\n\nNão consegui validar o JSON com um parser, porque os comandos de execução foram bloqueados. Conferi o trecho editado por leitura direta e a estrutura está correta.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Read": 2,
+      "Edit": 1,
+      "PowerShell": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 43816,
+      "Edit": 194,
+      "PowerShell": 61,
+      "Bash": 259
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 25511,
+      "leituraCache": 194328,
+      "saida": 1721,
+      "total": 221572
+    },
+    "requisicoes": 6,
+    "contexto1": 21089,
+    "escritaCache1": 6049,
+    "custoUsd": 0.00790718,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00790718
+    },
+    "duracaoMs": 13567,
+    "terminou": true
+  }
+}

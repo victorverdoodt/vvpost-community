@@ -1,0 +1,80 @@
+{
+  "repo": "eshop",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 39291,
+  "duracaoMs": 18134,
+  "resposta": "Adicionei a fila ao final de `contrato.obk` (linha 293), e nada mais no arquivo foi alterado:\n\n```\nqueue eshop.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /api/catalog/items/type/{}/brand/{brandid\" @src/auditoria/fila.ts:12\n```\n\nDuas observações, sem alterar nada:\n\n- **Chave da rota:** o nome que você passou, `\"GET /api/catalog/items/type/{}/brand/{brandid\"`, é idêntico ao da rota já registrada na linha 226 do contrato, então o link resolve para ela. Essa rota t",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 3
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 6023
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 10606,
+      "leituraCache": 83563,
+      "saida": 1809,
+      "total": 95986
+    },
+    "requisicoes": 4,
+    "contexto1": 21210,
+    "escritaCache1": 6170,
+    "custoUsd": 0.00386213,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00386213
+    },
+    "duracaoMs": 16013,
+    "terminou": true
+  }
+}

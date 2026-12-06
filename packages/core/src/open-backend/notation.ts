@@ -21,6 +21,7 @@ import { emptyOpenBackend, type ObAttrs, type ObConnector, type ObEndpoint, type
 export const OB_VERSION = 0
 const RESERVED = new Set(['openbackend', 'connector', 'schema', 'env', 'kind'])
 const LINK = /^[a-z][a-z0-9-]*->[a-z][a-z0-9-]*:\S+$/
+const QUOTED_LINK = /^([a-z][a-z0-9-]*)->([a-z][a-z0-9-]*:)?("(?:[^"\\]|\\.)*")$/s
 const METHOD = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE)$/
 const STATUS = /^([1-5]\d\d|[1-5]XX|default)$/
 
@@ -35,7 +36,12 @@ const attrs = (a: ObAttrs) =>
   Object.entries(a)
     .map(([k, v]) => ` ${k}=${value(v)}`)
     .join('')
-const links = (l: ObLink[]) => l.map((x) => ` ${x.rel}->${x.to}`).join('')
+/** `rel->tipo:nome`; o nome com espaço ou aspas vai em JSON (`usa->route:"GET /x"`). */
+const linkTo = (to: string) => {
+  const m = /^([a-z][a-z0-9-]*):(.*)$/s.exec(to)
+  return m && !/^\S+$/.test(to) ? `${m[1]}:${JSON.stringify(m[2])}` : /^\S+$/.test(to) ? to : JSON.stringify(to)
+}
+const links = (l: ObLink[]) => l.map((x) => ` ${x.rel}->${linkTo(x.to)}`).join('')
 
 export function emitOpenBackend(ob: OpenBackend): string {
   const L: string[] = [`openbackend ${OB_VERSION} ${word(ob.name)}`]
@@ -115,7 +121,10 @@ function tokens(text: string, line: number): string[] {
     }
     const start = i
     const key = /^[A-Za-z_$][\w$-]*=/.exec(text.slice(i))
+    // Ligação com o nome entre aspas: `rel->tipo:"nome com espaço"` ou `rel->"tipo:nome com espaço"`.
+    const link = /^[a-z][a-z0-9-]*->(?:[a-z][a-z0-9-]*:)?(?=")/.exec(text.slice(i))
     if (key) i += key[0].length
+    else if (link) i += link[0].length
     scanValue()
     out.push(text.slice(start, i))
   }
@@ -146,9 +155,12 @@ function tail(toks: string[], line: number) {
     if (tok.startsWith('@')) {
       const m = /^@(.+?)(?::(\d+))?$/.exec(tok)!
       src.push({ file: m[1]!, ...(m[2] && { line: Number(m[2]) }) })
-    } else if (LINK.test(tok)) {
+    } else if (LINK.test(tok) && !/^[^>]*->[a-z][a-z0-9-]*:"/.test(tok)) {
       const at = tok.indexOf('->')
       l.push({ rel: tok.slice(0, at), to: tok.slice(at + 2) })
+    } else if (QUOTED_LINK.test(tok)) {
+      const m = QUOTED_LINK.exec(tok)!
+      l.push({ rel: m[1]!, to: `${m[2] ?? ''}${readWord(m[3]!, line)}` })
     } else {
       const m = /^([A-Za-z_$][\w$-]*)=(.*)$/s.exec(tok)
       if (!m)

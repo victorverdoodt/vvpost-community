@@ -1,0 +1,84 @@
+{
+  "repo": "discourse",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1247740,
+  "duracaoMs": 9825,
+  "resposta": "plugins/discourse-cakeday/config/routes.rb:4\n\nEsse é o valor que o contrato.obk declara (`route \"GET /birthdays\"` em `contrato.obk:4848`). Não consegui confirmar no código: o arquivo `plugins/discourse-cakeday/config/routes.rb` não existe neste repositório, então a linha 4 vem só do contrato.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Read": 1,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1526,
+      "Read": 130,
+      "Glob": 14
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7813,
+      "leituraCache": 81186,
+      "saida": 871,
+      "total": 89878
+    },
+    "requisicoes": 4,
+    "contexto1": 21122,
+    "escritaCache1": 6082,
+    "custoUsd": 0.00281076,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00281076
+    },
+    "duracaoMs": 7333,
+    "terminou": true
+  }
+}

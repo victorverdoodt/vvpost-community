@@ -1,0 +1,82 @@
+{
+  "repo": "discourse",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 2399634,
+  "duracaoMs": 17889,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table` `public.group_custom_fields` em `vvpost.backend.json` (linha 81449). Não alterei mais nada.\n\nEsse objeto não tinha campo `summary` antes, então o campo foi criado e colocado antes de `source`, na ordem descrita no contrato. Nenhum outro objeto do arquivo tem `summary`, então não havia um padrão existente para seguir.\n\nHá também uma entrada `group_custom_fields` sem prefixo `public.` (linha 78857), que deixei como está, já que ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 404,
+      "Read": 1472,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8784,
+      "leituraCache": 126256,
+      "saida": 2006,
+      "total": 137058
+    },
+    "requisicoes": 6,
+    "contexto1": 21083,
+    "escritaCache1": 6043,
+    "custoUsd": 0.004023560000000001,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.004023560000000001
+    },
+    "duracaoMs": 15012,
+    "terminou": true
+  }
+}

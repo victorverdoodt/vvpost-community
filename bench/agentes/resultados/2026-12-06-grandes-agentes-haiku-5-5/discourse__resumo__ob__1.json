@@ -1,0 +1,80 @@
+{
+  "repo": "discourse",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1247740,
+  "duracaoMs": 9678,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table public.group_custom_fields` em `contrato.obk`, linha 8286. A linha agora é:\n\n```\ntable public.group_custom_fields \"Usado pela auditoria de acesso\" origin=extracted @db/structure.sql:7260\n```\n\nO resumo fica logo após o nome, entre aspas, como manda a notação. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 90,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6833,
+      "leituraCache": 57574,
+      "saida": 740,
+      "total": 65153
+    },
+    "requisicoes": 3,
+    "contexto1": 21132,
+    "escritaCache1": 6092,
+    "custoUsd": 0.0023129400000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0023129400000000003
+    },
+    "duracaoMs": 6211,
+    "terminou": true
+  }
+}

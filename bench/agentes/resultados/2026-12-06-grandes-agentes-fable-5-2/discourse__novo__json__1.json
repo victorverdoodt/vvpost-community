@@ -1,0 +1,99 @@
+{
+  "repo": "discourse",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-fable-5-2",
+  "caracteres": 2399634,
+  "duracaoMs": 61583,
+  "resposta": "A fila foi registrada em `vvpost.backend.json:39312`, num novo grupo `objects.queue` (não existia nenhum objeto desse tipo), posicionado entre `path` e `route` para manter a ordem alfabética dos tipos. Nada mais foi alterado.\n\n```json\n\"queue\": {\n  \"discourse.eventos.auditoria\": {\n    \"summary\": \"Eventos de auditoria\",\n    \"attributes\": { \"broker\": \"rabbitmq\" },\n    \"links\": [{ \"rel\": \"produtor\", \"to\": \"route:GET /birthdays\" }],\n    \"source\": [{ \"file\": \"src/auditoria/fila.ts\", \"line\": 12 }],\n   ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-fable-5-2",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 17,
+    "passos": 16,
+    "passosMcp": 0,
+    "errosDeFerramenta": 6,
+    "ferramentasComErro": [
+      "Grep",
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "negadas": [
+      "Bash",
+      "Bash",
+      "PowerShell",
+      "PowerShell",
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 5,
+      "Bash": 6,
+      "Read": 2,
+      "Edit": 1,
+      "PowerShell": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1952,
+      "Bash": 3857,
+      "Read": 1131,
+      "Edit": 128,
+      "PowerShell": 70
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 24,
+      "escritaCache": 11991,
+      "leituraCache": 282548,
+      "saida": 3879,
+      "total": 298442
+    },
+    "requisicoes": 12,
+    "contexto1": 20479,
+    "escritaCache1": 5439,
+    "custoUsd": 0.40371759999999995,
+    "custoPorModelo": {
+      "claude-fable-5-2": 0.40371759999999995
+    },
+    "duracaoMs": 59136,
+    "terminou": true
+  }
+}

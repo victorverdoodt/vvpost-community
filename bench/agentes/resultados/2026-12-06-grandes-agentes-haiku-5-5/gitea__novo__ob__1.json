@@ -1,0 +1,88 @@
+{
+  "repo": "gitea",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 22852,
+  "resposta": "Adicionei a linha da fila no fim de `contrato.obk` (agora com 4108 linhas). Nada mais foi alterado:\n\n```\nqueue gitea.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /issues\" @src/auditoria/fila.ts:12\n```\n\nO link `produtor->route:\"GET /issues\"` aponta para uma rota que já existe no contrato (linha 1733, `@routers/web/web.go:573`).\n\nPonto de atenção: o caminho `src/auditoria/fila.ts` não existe neste repositório. Não há diretório `src` na raiz, e a busca por `src/audi",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 10,
+    "passos": 9,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 2,
+      "Glob": 1,
+      "Grep": 3,
+      "Bash": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 641,
+      "Glob": 14,
+      "Grep": 2404,
+      "Bash": 871,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 10798,
+      "leituraCache": 130472,
+      "saida": 2805,
+      "total": 144087
+    },
+    "requisicoes": 6,
+    "contexto1": 21192,
+    "escritaCache1": 6152,
+    "custoUsd": 0.00486802,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00486802
+    },
+    "duracaoMs": 20106,
+    "terminou": true
+  }
+}

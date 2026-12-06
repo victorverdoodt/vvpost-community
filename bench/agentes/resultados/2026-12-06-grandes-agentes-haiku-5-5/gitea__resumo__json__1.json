@@ -1,0 +1,82 @@
+{
+  "repo": "gitea",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1145721,
+  "duracaoMs": 13604,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table` `package_cleanup_rule` em `vvpost.backend.json` (linha 41780). Nada mais foi alterado.\n\nO objeto não tinha `summary` antes, e nenhum outro objeto do arquivo tem esse campo. Coloquei-o como primeira chave, antes de `attributes`, seguindo a ordem descrita no seu enunciado. Não validei o JSON com um parser; a alteração foi apenas a inserção de uma linha.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 5308,
+      "Read": 872,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 10053,
+      "leituraCache": 128477,
+      "saida": 1421,
+      "total": 139963
+    },
+    "requisicoes": 6,
+    "contexto1": 21083,
+    "escritaCache1": 6043,
+    "custoUsd": 0.00400707,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00400707
+    },
+    "duracaoMs": 11213,
+    "terminou": true
+  }
+}

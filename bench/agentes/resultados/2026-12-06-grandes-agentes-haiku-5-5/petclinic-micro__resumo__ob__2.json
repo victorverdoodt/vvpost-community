@@ -1,0 +1,82 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 15730,
+  "duracaoMs": 9154,
+  "resposta": "Adicionei o resumo \"Usado pela auditoria de acesso\" ao objeto `table vet_specialties` em `contrato.obk:94`. A linha agora é:\n\n```\ntable vet_specialties \"Usado pela auditoria de acesso\" origin=extracted @spring-petclinic-vets-service/src/main/resources/db/hsqldb/schema.sql:18\n```\n\nO resumo fica entre o nome e os atributos, seguindo a notação. Não alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 128,
+      "Read": 597,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7131,
+      "leituraCache": 79469,
+      "saida": 769,
+      "total": 87377
+    },
+    "requisicoes": 4,
+    "contexto1": 21123,
+    "escritaCache1": 6083,
+    "custoUsd": 0.00260619,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00260619
+    },
+    "duracaoMs": 6842,
+    "terminou": true
+  }
+}

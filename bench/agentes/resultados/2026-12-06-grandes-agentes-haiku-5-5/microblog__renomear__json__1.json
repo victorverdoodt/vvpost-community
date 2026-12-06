@@ -1,0 +1,88 @@
+{
+  "repo": "microblog",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 36354,
+  "duracaoMs": 15992,
+  "resposta": "Renomeei o objeto `table` `tokens` para `tokens_v2` em `vvpost.backend.json` (linha 1595, dentro de `objects.table`). Os atributos, `source` (`api/models.py`, linha 33) e `origin` (`extracted`) continuam os mesmos, e nada mais foi alterado.\n\nAntes de editar, procurei referências a `table:tokens` nos `links` e não encontrei nenhuma, então nenhum link precisou ser ajustado. Não consegui validar o JSON com um parser, porque a execução do Python foi bloqueada por exigir aprovação. A mudança é só a t",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Grep": 3,
+      "Read": 1,
+      "Edit": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2816,
+      "Read": 575,
+      "Edit": 128,
+      "Bash": 30
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 9444,
+      "leituraCache": 129929,
+      "saida": 1808,
+      "total": 141193
+    },
+    "requisicoes": 6,
+    "contexto1": 21082,
+    "escritaCache1": 6042,
+    "custoUsd": 0.00409329,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00409329
+    },
+    "duracaoMs": 13493,
+    "terminou": true
+  }
+}

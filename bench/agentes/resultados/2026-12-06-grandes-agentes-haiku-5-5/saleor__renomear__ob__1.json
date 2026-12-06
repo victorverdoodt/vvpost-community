@@ -1,0 +1,82 @@
+{
+  "repo": "saleor",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 249073,
+  "duracaoMs": 9659,
+  "resposta": "Renomeei o objeto `table` `payment_transactionevent` para `payment_transactionevent_v2` em `contrato.obk`, linha 2245.\n\nA linha ficou assim:\n`table payment_transactionevent_v2 detail=TransactionEvent origin=extracted @saleor/payment/models.py:224`\n\nOs atributos (`detail`, `origin`) e a origem `@saleor/payment/models.py:224` foram mantidos. Nenhum outro objeto, link `rel->` ou arquivo foi alterado. A busca no repositório não encontrou outras menções ao nome antigo, então não havia referências a a",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 119,
+      "Read": 203,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7080,
+      "leituraCache": 79388,
+      "saida": 940,
+      "total": 87416
+    },
+    "requisicoes": 4,
+    "contexto1": 21139,
+    "escritaCache1": 6099,
+    "custoUsd": 0.00268068,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00268068
+    },
+    "duracaoMs": 7440,
+    "terminou": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "novo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 18073,
+  "resposta": "Adicionei a fila em `contrato.obk`, linha 27, logo após `path /docs` e antes dos tipos `route`, mantendo a ordem por tipo do arquivo:\n\n```\nqueue realworld-nest.eventos.auditoria \"Eventos de auditoria\" broker=rabbitmq produtor->route:\"GET /articles/{}\" @src/auditoria/fila.ts:12\n```\n\nNão alterei mais nada no arquivo.\n\nO diretório `src/` não existe neste repositório (só há `contrato.obk`), então não consegui confirmar que `src/auditoria/fila.ts` linha 12 declara a fila. Usei a localização que você ",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 9940,
+      "Read": 1787,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 13322,
+      "leituraCache": 89810,
+      "saida": 1729,
+      "total": 104869
+    },
+    "requisicoes": 4,
+    "contexto1": 21200,
+    "escritaCache1": 6160,
+    "custoUsd": 0.0044278,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0044278
+    },
+    "duracaoMs": 15365,
+    "terminou": true
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "repo": "petclinic",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 28333,
+  "duracaoMs": 15033,
+  "resposta": "Adicionei o link na rota `GET /owners/{}/pets/{}/visits/new` em `vvpost.backend.json` (`objects.route`, linhas 644–658):\n\n```json\n\"links\": [\n  {\n    \"rel\": \"usa\",\n    \"to\": \"table:vet_specialties\"\n  }\n],\n```\n\nO bloco ficou entre o objeto da rota e o `source`, seguindo a ordem dos campos do contrato. Nenhum outro dado foi alterado.\n\nNão consegui rodar um parser JSON: a chamada ao Bash precisou de aprovação e a chamada ao PowerShell foi bloqueada. A verificação foi só visual, e a estrutura do trec",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "PowerShell"
+    ],
+    "negadas": [
+      "Bash",
+      "PowerShell"
+    ],
+    "porFerramenta": {
+      "Read": 2,
+      "Edit": 1,
+      "Bash": 1,
+      "PowerShell": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 32922,
+      "Edit": 194,
+      "Bash": 30,
+      "PowerShell": 28
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 20558,
+      "leituraCache": 139978,
+      "saida": 1721,
+      "total": 162267
+    },
+    "requisicoes": 5,
+    "contexto1": 21113,
+    "escritaCache1": 6073,
+    "custoUsd": 0.006372879999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.006372879999999999
+    },
+    "duracaoMs": 12767,
+    "terminou": true
+  }
+}

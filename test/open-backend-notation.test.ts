@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { emitOpenBackend, parseOpenBackend, ObSyntaxError } from '@vvpost/core/open-backend/notation'
 import { fromOpenApi } from '@vvpost/core/open-backend/openapi'
-import type { OpenBackend } from '@vvpost/core/open-backend/model'
+import { emptyOpenBackend, type OpenBackend } from '@vvpost/core/open-backend/model'
 
 const ida = (ob: OpenBackend) => {
   const texto = emitOpenBackend(ob)
@@ -145,6 +145,14 @@ describe('Open Backend: notação', () => {
     expect(texto).toContain('env homolog LOJA_URL LOJA_API_KEY*')
     expect(texto).toContain('job expirar-pedidos cron="*/5 * * * *" le->table:pedidos @src/jobs/expirar.ts')
     expect(texto).toContain('requirement REQ-1 "Pedido pago não expira" status=aceito doc=docs/specs/pedidos.md#expiracao')
+  })
+
+  it('ligação para nome com espaço: escreve tipo:"nome" e lê as duas formas com aspas', () => {
+    const ob = { ...emptyOpenBackend('x'), objects: [{ kind: 'queue', name: 'auditoria', attrs: {}, links: [{ rel: 'produtor', to: 'route:GET /issues' }, { rel: 'le', to: 'table:pedidos' }], source: [] }] }
+    const texto = ida(ob)
+    expect(texto).toContain('queue auditoria produtor->route:"GET /issues" le->table:pedidos')
+    for (const forma of ['produtor->route:"GET /issues"', 'produtor->"route:GET /issues"'])
+      expect(parseOpenBackend(`openbackend 0 x\nqueue auditoria ${forma} @src/fila.ts:12`).objects[0]!.links).toEqual([{ rel: 'produtor', to: 'route:GET /issues' }])
   })
 
   it('aceita comentário e linha em branco, e acusa a linha do erro', () => {

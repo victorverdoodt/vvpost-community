@@ -1,0 +1,80 @@
+{
+  "repo": "realworld-nest",
+  "tarefa": "link",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 8863,
+  "duracaoMs": 8793,
+  "resposta": "Adicionei o link na linha 34 de `contrato.obk`, no objeto da rota `GET /articles/{}`:\n\n```\nroute \"GET /articles/{}\" origin=extracted usa->table:tag @src/article/article.controller.ts:38\n```\n\nO link `usa` aponta para `table:tag`, que já existe na linha 71. Nenhuma outra linha foi alterada. O diretório não é um repositório git, então não há commit.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Read": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Read": 9073,
+      "Edit": 187
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 11114,
+      "leituraCache": 61703,
+      "saida": 801,
+      "total": 73624
+    },
+    "requisicoes": 3,
+    "contexto1": 21133,
+    "escritaCache1": 6093,
+    "custoUsd": 0.0032409300000000004,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0032409300000000004
+    },
+    "duracaoMs": 6453,
+    "terminou": true
+  }
+}

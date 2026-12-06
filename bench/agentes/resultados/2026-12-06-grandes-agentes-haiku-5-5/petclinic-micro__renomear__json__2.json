@@ -1,0 +1,88 @@
+{
+  "repo": "petclinic-micro",
+  "tarefa": "renomear",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 29001,
+  "duracaoMs": 18069,
+  "resposta": "O objeto `table` `vet_specialties` agora se chama `vet_specialties_v2` em `vvpost.backend.json` (linha 939). Nada mais foi alterado.\n\n- Os campos `source` (com `file` e `line`) e `origin` continuam iguais, então a origem no código não mudou.\n- O objeto não tem `attributes`, `summary` nem `links`, então não havia nada além da chave a renomear.\n- O nome antigo não aparecia em nenhum outro lugar do arquivo, então nenhum `links` ficou apontando para ele.\n\nNão consegui validar o JSON com um script po",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 1,
+      "Grep": 2,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 727,
+      "Read": 1347,
+      "Grep": 131,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 12,
+      "escritaCache": 8810,
+      "leituraCache": 126497,
+      "saida": 1844,
+      "total": 137163
+    },
+    "requisicoes": 6,
+    "contexto1": 21090,
+    "escritaCache1": 6050,
+    "custoUsd": 0.003950169999999999,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.003950169999999999
+    },
+    "duracaoMs": 16004,
+    "terminou": true
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 18343,
+  "resposta": "Adicionei `\"summary\": \"Usado pela auditoria de acesso\"` ao objeto `objects.config.LISTEN_ADDR` em `vvpost.backend.json` (linha 278). Nada mais foi alterado.\n\nNão consegui validar o JSON com um interpretador, porque a execução de `node` e `python` foi negada. Conferi o trecho lendo o arquivo: a sintaxe está correta e a chave ficou antes de `source`, como nos demais objetos.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 8,
+    "passos": 7,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 2,
+      "Read": 3,
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 423,
+      "Read": 1442,
+      "Grep": 156,
+      "Edit": 128
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 14,
+      "escritaCache": 8737,
+      "leituraCache": 147770,
+      "saida": 1747,
+      "total": 158268
+    },
+    "requisicoes": 7,
+    "contexto1": 21086,
+    "escritaCache1": 6046,
+    "custoUsd": 0.0041,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0041
+    },
+    "duracaoMs": 16204,
+    "terminou": true
+  }
+}

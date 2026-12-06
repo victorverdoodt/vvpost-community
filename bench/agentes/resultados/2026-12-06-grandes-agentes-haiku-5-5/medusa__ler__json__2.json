@@ -1,0 +1,87 @@
+{
+  "repo": "medusa",
+  "tarefa": "ler",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 1053339,
+  "duracaoMs": 11545,
+  "resposta": "inventory_item, inventory_level, reservation_item",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 7,
+    "passos": 6,
+    "passosMcp": 0,
+    "errosDeFerramenta": 2,
+    "ferramentasComErro": [
+      "Bash",
+      "Read"
+    ],
+    "negadas": [
+      "Bash"
+    ],
+    "porFerramenta": {
+      "Bash": 1,
+      "Read": 4,
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 478,
+      "Read": 4348,
+      "Grep": 430
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 9382,
+      "leituraCache": 102203,
+      "saida": 1319,
+      "total": 112914
+    },
+    "requisicoes": 5,
+    "contexto1": 21113,
+    "escritaCache1": 6073,
+    "custoUsd": 0.00355893,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.00355893
+    },
+    "duracaoMs": 9321,
+    "terminou": true
+  }
+}

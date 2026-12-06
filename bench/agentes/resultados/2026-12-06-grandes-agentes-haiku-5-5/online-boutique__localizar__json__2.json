@@ -1,0 +1,82 @@
+{
+  "repo": "online-boutique",
+  "tarefa": "localizar",
+  "tipo": "ler",
+  "formato": "json",
+  "n": 2,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 79063,
+  "duracaoMs": 9534,
+  "resposta": "protos/demo.proto:25\n\nEsta linha vem do campo `source` do contrato (`vvpost.backend.json`, entrada `POST /hipstershop.cartservice/getcart`, linha 3318). Não consegui conferir no código, porque `protos/demo.proto` não existe neste diretório.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "intacto": true,
+    "resposta": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Read"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 102,
+      "Read": 985
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7183,
+      "leituraCache": 79416,
+      "saida": 735,
+      "total": 87342
+    },
+    "requisicoes": 4,
+    "contexto1": 21087,
+    "escritaCache1": 6047,
+    "custoUsd": 0.0025990600000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0025990600000000003
+    },
+    "duracaoMs": 7226,
+    "terminou": true
+  }
+}

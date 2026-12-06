@@ -1,0 +1,80 @@
+{
+  "repo": "gitea",
+  "tarefa": "resumo",
+  "tipo": "escrever",
+  "formato": "ob",
+  "n": 1,
+  "modelo": "claude-haiku-5-5",
+  "caracteres": 566170,
+  "duracaoMs": 8720,
+  "resposta": "Pronto. No `contrato.obk`, o objeto `table package_cleanup_rule` agora tem o resumo \"Usado pela auditoria de acesso\", entre aspas logo após o nome:\n\n```\ntable package_cleanup_rule \"Usado pela auditoria de acesso\" detail=PackageCleanupRule origin=extracted @models/packages/package_cleanup_rule.go:21\n```\n\nNão alterei mais nada no arquivo.",
+  "correcao": {
+    "ok": true,
+    "valido": true,
+    "certo": true,
+    "resto": true
+  },
+  "metricas": {
+    "claudeCode": "2.1.310",
+    "modelo": "claude-haiku-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "Monitor",
+      "NotebookEdit",
+      "PowerShell",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Edit": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 131,
+      "Edit": 121
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6833,
+      "leituraCache": 57536,
+      "saida": 725,
+      "total": 65100
+    },
+    "requisicoes": 3,
+    "contexto1": 21126,
+    "escritaCache1": 6086,
+    "custoUsd": 0.0023050600000000003,
+    "custoPorModelo": {
+      "claude-haiku-5-5": 0.0023050600000000003
+    },
+    "duracaoMs": 6366,
+    "terminou": true
+  }
+}
