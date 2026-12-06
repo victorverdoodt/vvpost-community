@@ -15,6 +15,7 @@ import {
   type Environment,
   type Flow,
   type ProfilesConfig,
+  type QueryParam,
   type ResponseExample
 } from '@vvpost/schemas'
 import { BodySchemaError, bodyValue, inferBodySchema, normalizeFieldOp, setBodyField, type BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
@@ -556,6 +557,7 @@ export function endpointAliases(endpoint: unknown): void {
     }
   }
   if (typeof e['method'] === 'string') e['method'] = e['method'].toUpperCase()
+  queryAliases(e)
   // A URL inteira (https://host/v2/envios) vira o caminho; a base fica no conector.
   if (typeof e['path'] === 'string' && /^https?:\/\//i.test(e['path'])) {
     try {
@@ -565,6 +567,49 @@ export function endpointAliases(endpoint: unknown): void {
       // fica como veio: a validação diz o que falta
     }
   }
+}
+
+const SCHEMA_KEYS = ['type', 'format', 'enum', 'default', 'example', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items']
+
+/**
+ * Um parâmetro de query documentado ({name, description?, required?, schema?}) do jeito que o agente escreve:
+ * `type`, `format`, `enum`, `example`... fora de `schema` entram nele; `in: "query"` e o `name` repetido saem.
+ */
+export function queryParamOf(name: string, spec: unknown): QueryParam {
+  const raw = typeof spec === 'object' && spec !== null && !Array.isArray(spec) ? { ...(spec as Record<string, unknown>) } : {}
+  const out: QueryParam = { name }
+  if (typeof raw['description'] === 'string') out.description = raw['description']
+  if (typeof raw['required'] === 'boolean') out.required = raw['required']
+  const schema: Record<string, unknown> = typeof raw['schema'] === 'object' && raw['schema'] !== null && !Array.isArray(raw['schema']) ? { ...(raw['schema'] as Record<string, unknown>) } : {}
+  for (const k of SCHEMA_KEYS) if (raw[k] !== undefined && schema[k] === undefined) schema[k] = raw[k]
+  if (Object.keys(schema).length) out.schema = schema
+  return out
+}
+
+/**
+ * `query` guarda os valores que o pedido manda (texto); o parâmetro que a API aceita e o pedido não manda vai em
+ * `queryParams`. O agente que põe a definição em `query` ({ search: { type: "string", description } }) ou escreve
+ * `queryParams` como ["search"] ou { search: {...} } tem o parâmetro movido para o lugar, em vez de um erro de
+ * validação ("/query/search: deve ser texto ou null") que não diz onde ele vai.
+ */
+export function queryAliases(request: Record<string, unknown>): void {
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+  let params: unknown = request['queryParams']
+  if (isObj(params)) params = Object.entries(params).map(([name, spec]) => ({ ...(isObj(spec) ? spec : {}), name }))
+  const list: QueryParam[] = Array.isArray(params)
+    ? params.flatMap((p) => (typeof p === 'string' ? [{ name: p }] : isObj(p) && typeof p['name'] === 'string' ? [queryParamOf(p['name'], p)] : [p as QueryParam]))
+    : []
+  const query = request['query']
+  if (isObj(query)) {
+    for (const [name, value] of Object.entries(query)) {
+      if (!isObj(value)) continue
+      delete query[name]
+      if (!list.some((p) => p?.name === name)) list.push(queryParamOf(name, value))
+    }
+    if (!Object.keys(query).length) delete request['query']
+  }
+  if (list.length) request['queryParams'] = list
+  else if (params !== undefined && Array.isArray(params) && !params.length) delete request['queryParams']
 }
 
 /** O schema do projeto que se edita pelo nome; o do Compartilhado diz onde editar. */
@@ -1036,6 +1081,25 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       touch(entry, i)
       return
     }
+    case 'setQueryParam': {
+      if (typeof op.name !== 'string' || !op.name.trim()) throw new OpError(t('setQueryParam precisa de name (o nome do parâmetro de query)'))
+      const entry = connectorEntry(draft, op.connectorId)
+      const endpoint = endpointOf(draft, entry, op.endpointId)
+      const list = [...(endpoint.queryParams ?? [])]
+      const at = list.findIndex((p) => p.name === op.name)
+      if (op.param === null) {
+        if (at < 0) throw new OpError(t('o endpoint "{endpointId}" não tem o parâmetro de query "{name}"', { endpointId: op.endpointId, name: op.name }))
+        list.splice(at, 1)
+      } else {
+        const param = queryParamOf(op.name, op.param)
+        if (at >= 0) list[at] = param
+        else list.push(param)
+      }
+      if (list.length) endpoint.queryParams = list
+      else delete endpoint.queryParams
+      touch(entry, i)
+      return
+    }
     case 'moveEndpoint': {
       const from = connectorEntry(draft, op.connectorId)
       const to = op.toConnectorId ? connectorEntry(draft, op.toConnectorId) : from
@@ -1464,6 +1528,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const entry = flowEntry(draft, op.flowId)
       const node = clone(op.node)
       if (!node || typeof node.id !== 'string') throw new OpError(t('node precisa de um id'))
+      if (node.type === 'request' && typeof node.request === 'object' && node.request !== null) queryAliases(node.request as unknown as Record<string, unknown>)
       if (node.type === 'request' && node.cache) readOnlyRefused(draft, op.flowId)
       const nodes = [...entry.doc.nodes]
       const at = nodes.findIndex((n) => n.id === node.id)
@@ -1807,7 +1872,7 @@ function withEndpoints(connectors: Map<string, Connector>, compiled: ReturnType<
 
 function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyResult): void {
   const fmt = (issues: { path: string; message: string }[]) =>
-    issues.slice(0, 5).map((x) => `${x.path || '/'}: ${x.message}`).join('; ')
+    issues.slice(0, 5).map((x) => `${x.path || '/'}: ${x.message}${/\/query\/[^/]+$/.test(x.path) ? t(' (query leva o valor que o pedido manda; para documentar um parâmetro que a API aceita, use a op setQueryParam {connectorId, endpointId, name, param: {description?, required?, type?}})') : ''}`).join('; ')
   validateProfiles(draft, result, fmt)
   result.errors.push(...queryFileClashes(draft.queries, draft.connectors))
   for (const [id, e] of draft.connectors) {

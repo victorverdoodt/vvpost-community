@@ -373,6 +373,10 @@ const messages: Catalog = {
   'o schema "{name}" não existe (schemas do projeto: {x2})': 'schema "{name}" doesn\'t exist (project schemas: {x2})',
   'fillExamples vale para caminhos de objeto ("a.b"), não de lista': 'fillExamples works for object paths ("a.b"), not array paths',
   '"{id}" é de {from} e aqui é só leitura: edite onde ele está, ou crie outro id com "extends": "{id3}"': '"{id}" belongs to {from} and is read-only here: edit it where it lives, or create another id with "extends": "{id3}"',
+  'setQueryParam precisa de name (o nome do parâmetro de query)': 'setQueryParam needs name (the query parameter name)',
+  'o endpoint "{endpointId}" não tem o parâmetro de query "{name}"': 'endpoint "{endpointId}" has no query parameter "{name}"',
+  ' (query leva o valor que o pedido manda; para documentar um parâmetro que a API aceita, use a op setQueryParam {connectorId, endpointId, name, param: {description?, required?, type?}})':
+    ' (query holds the value the request sends; to document a parameter the API accepts, use the setQueryParam op {connectorId, endpointId, name, param: {description?, required?, type?}})',
   'conector "{id}" não existe: é o endpoint "{endpoint}" do conector "{parent}"; mude-o com upsertEndpoint, setBodyField ou setBodySchema {args}': 'connector "{id}" doesn\'t exist: it\'s endpoint "{endpoint}" of connector "{parent}"; change it with upsertEndpoint, setBodyField or setBodySchema {args}',
   'conector "{id}" não existe': 'connector "{id}" doesn\'t exist',
   'op incompleta: falta um campo obrigatório': 'incomplete op: a required field is missing',
