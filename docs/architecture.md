@@ -29,7 +29,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 **Main process** (`src/main`):
 
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-5c32febc7e.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-dd3c6195e4.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -38,59 +38,61 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 C4Component
   title VVPost components (src/main)
   Container_Boundary(c, "VVPost") {
-    Component(a0, "bundle", "", "5 file(s)")
-    Component(a1, "cli", "", "31 file(s)")
-    Component(a2, "docs", "", "9 file(s)")
-    Component(a3, "enterprise", "", "5 file(s)")
-    Component(a4, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
-    Component(a5, "i18n", "", "2 file(s); used by 13 areas")
-    Component(a6, "importers", "", "18 file(s)")
-    Component(a7, "lint", "", "3 file(s)")
-    Component(a8, "mcp", "", "35 file(s)")
-    Component(a9, "project", "", "10 file(s)")
-    Component(a10, "search", "", "2 file(s)")
-    Component(a11, "secret-engine", "", "7 file(s); 6 route(s)")
-    Component(a12, "webhooks", "", "7 file(s)")
-    Component(a13, "workspace", "", "13 file(s); used by 10 areas")
+    Component(a0, "agent", "", "8 file(s)")
+    Component(a1, "bundle", "", "5 file(s)")
+    Component(a2, "cli", "", "31 file(s)")
+    Component(a3, "docs", "", "9 file(s)")
+    Component(a4, "enterprise", "", "5 file(s)")
+    Component(a5, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
+    Component(a6, "i18n", "", "2 file(s); used by 13 areas")
+    Component(a7, "importers", "", "18 file(s)")
+    Component(a8, "lint", "", "3 file(s)")
+    Component(a9, "mcp", "", "35 file(s)")
+    Component(a10, "project", "", "10 file(s)")
+    Component(a11, "search", "", "2 file(s)")
+    Component(a12, "secret-engine", "", "7 file(s); 6 route(s)")
+    Component(a13, "webhooks", "", "7 file(s)")
+    Component(a14, "workspace", "", "13 file(s); used by 10 areas")
   }
   ContainerDb(d3, "SQLite", "SQLite", "")
-  Rel(a0, a6, "Uses")
-  Rel(a0, a9, "Uses")
-  Rel(a1, a0, "Uses")
-  Rel(a1, a2, "Uses")
-  Rel(a1, a3, "Uses")
-  Rel(a1, a4, "Uses")
-  Rel(a1, a6, "Uses")
+  Rel(a0, a2, "Uses")
   Rel(a1, a7, "Uses")
-  Rel(a1, a8, "Uses")
-  Rel(a1, a9, "Uses")
   Rel(a1, a10, "Uses")
-  Rel(a1, a11, "Uses")
-  Rel(a1, a12, "Uses")
+  Rel(a2, a1, "Uses")
   Rel(a2, a3, "Uses")
-  Rel(a3, a2, "Uses")
-  Rel(a3, a11, "Uses")
-  Rel(a6, a0, "Uses")
-  Rel(a6, a2, "Uses")
-  Rel(a6, a9, "Uses")
+  Rel(a2, a4, "Uses")
+  Rel(a2, a5, "Uses")
+  Rel(a2, a7, "Uses")
+  Rel(a2, a8, "Uses")
+  Rel(a2, a9, "Uses")
+  Rel(a2, a10, "Uses")
+  Rel(a2, a11, "Uses")
+  Rel(a2, a12, "Uses")
+  Rel(a2, a13, "Uses")
+  Rel(a3, a4, "Uses")
+  Rel(a4, a3, "Uses")
+  Rel(a4, a12, "Uses")
   Rel(a7, a1, "Uses")
-  Rel(a7, a2, "Uses")
-  Rel(a8, a0, "Uses")
-  Rel(a8, a1, "Uses")
+  Rel(a7, a3, "Uses")
+  Rel(a7, a10, "Uses")
   Rel(a8, a2, "Uses")
   Rel(a8, a3, "Uses")
-  Rel(a8, a4, "Uses")
-  Rel(a8, a6, "Uses")
-  Rel(a8, a7, "Uses")
-  Rel(a8, a9, "Uses")
-  Rel(a8, a11, "Uses")
-  Rel(a8, a12, "Uses")
+  Rel(a9, a1, "Uses")
   Rel(a9, a2, "Uses")
-  Rel(a9, a6, "Uses")
-  Rel(a11, a3, "Uses")
-  Rel(a12, a9, "Uses")
-  Rel(a13, a6, "Uses")
-  Rel(a4, d3, "Reads and writes")
+  Rel(a9, a3, "Uses")
+  Rel(a9, a4, "Uses")
+  Rel(a9, a5, "Uses")
+  Rel(a9, a7, "Uses")
+  Rel(a9, a8, "Uses")
+  Rel(a9, a10, "Uses")
+  Rel(a9, a12, "Uses")
+  Rel(a9, a13, "Uses")
+  Rel(a10, a3, "Uses")
+  Rel(a10, a7, "Uses")
+  Rel(a12, a4, "Uses")
+  Rel(a13, a10, "Uses")
+  Rel(a14, a7, "Uses")
+  Rel(a5, d3, "Reads and writes")
 ```
 
 </details>
@@ -199,10 +201,13 @@ Environment variables:
 
 | Key | Detail | Where |
 | --- | --- | --- |
+| `ANTHROPIC_API_KEY` | Agent: Messages API key; when set, the agent loop calls the API directly | `src/main/agent/cli.ts:77` |
+| `ANTHROPIC_AUTH_TOKEN` | Agent: Messages API bearer token, as an alternative to the key | `src/main/agent/cli.ts:77` |
 | `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:117` |
 | `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:91` |
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:90` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
+| `CLAUDE_BIN` | Agent: the Claude Code executable for the Agent SDK loop (no API key) | `src/main/agent/cli.ts:82` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
