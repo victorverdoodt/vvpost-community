@@ -74,6 +74,11 @@ das de `stacks/stacks.mjs` mais o `nome`. Ela pode trazer `extensoes` (os arquiv
 descrição da API na correção). Serve para medir um runtime ou uma linguagem em avaliação com as mesmas tarefas e a
 mesma correção, sem pôr o código dele aqui.
 
+A bancada de serviço (`servico.mjs`) tem o mesmo ponto de extensão: `BENCH_BRACO_EXTRA` aponta um módulo cujo
+`default` traz `nome` e `pasta` (o que entra no repositório vazio, como os de `servico/bracos`) e, se quiser,
+`permitidas` e `path` (o que o agente pode rodar), `textoDocs(repo)` (o que conta como documentação) e
+`detector(repo)`, que devolve `{ ferramenta, status, saida }`.
+
 `--sem-busca` desliga a busca de ferramentas do Claude Code (`ENABLE_TOOL_SEARCH=false`): as definições do MCP vão
 em todo pedido, como nos agentes que carregam todas as ferramentas. O resumo traz também o custo sem cache (todo
 token de contexto pelo preço de entrada), o caso dos agentes e provedores que não guardam o prefixo.

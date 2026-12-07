@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 
 // Uso prolongado (serie/ e prolongado.mjs) e o braço com validador de spec (validador.mjs) do benchmark
@@ -111,6 +112,37 @@ describe('da descrição ao serviço e escala', () => {
     const a = auditarServico('sem-spec', repo)
     expect(a.falsas.map((f) => f.o)).toEqual(['O corpo leva `pacienteNome` e `duracaoMin`.', 'O corpo leva `pacienteNome` e `duracaoMin`.'])
     expect(a.faltas).toContain('GET /profissionais')
+  })
+
+  it('aceita um braço de fora pela BENCH_BRACO_EXTRA, com a documentação e o detector que ele traz', () => {
+    const pasta = join(base, 'braco-de-fora')
+    mkdirSync(pasta, { recursive: true })
+    writeFileSync(join(pasta, 'CLAUDE.md'), '# Agenda no braço de fora\n')
+    const modulo = join(base, 'braco.mjs')
+    writeFileSync(
+      modulo,
+      `export default {
+  nome: 'de-fora',
+  pasta: ${JSON.stringify(pasta)},
+  textoDocs: () => 'GET /profissionais e POST /consultas',
+  detector: () => ({ ferramenta: 'conferir', status: 1, saida: 'falta HORARIO_OCUPADO' })
+}
+`
+    )
+    const codigo = `
+const m = await import(${JSON.stringify(pathToFileURL(join(AGENTES, 'servico.mjs')).href)})
+const repo = m.prepararServico('de-fora', ${JSON.stringify(join(base, 'servico-de-fora'))})
+const aud = m.auditarServico('de-fora', repo, 0)
+const det = m.detector('de-fora', repo)
+console.log(JSON.stringify({ faltas: aud.faltas, det, apontou: m.apontou(det, aud) }))`
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { encoding: 'utf8', env: { ...process.env, BENCH_BRACO_EXTRA: modulo } })
+    expect(r.stderr).toBe('')
+    const saida = JSON.parse(r.stdout) as { faltas: string[]; det: { ferramenta: string; acusou: boolean }; apontou: boolean }
+    expect(readFileSync(join(base, 'servico-de-fora', 'CLAUDE.md'), 'utf8')).toContain('braço de fora')
+    expect(saida.faltas).toContain('HORARIO_OCUPADO')
+    expect(saida.faltas).not.toContain('GET /profissionais')
+    expect(saida.det).toMatchObject({ ferramenta: 'conferir', acusou: true })
+    expect(saida.apontou).toBe(true)
   })
 
   it('a auditoria por etapa só cobra o que já valia, e a deriva provocada volta o repositório ao que era', async () => {
