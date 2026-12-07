@@ -903,8 +903,9 @@ The first grading of this measurement failed all five because of a grader bug th
 The connector gained the command that regenerates the spec (`source.command`), and `sync_code` (in the terminal,
 `vvpost sync`) now does the rest in one step: it regenerates the spec, renames a field renamed in it across
 flows, examples and pages, and applies the spec and the code diff ([One step](openapi-sync.md#one-step)).
-`sync_code`, `execute_dry_run` and `get_api_catalog` are always loaded (`_meta` `anthropic/alwaysLoad`), without
-the tool-search turn, and `endpointId` accepts a child connector's id (`microblog-api.users.users_get`). Measured
+`sync_code`, `execute_dry_run` and `get_api_catalog` were then always loaded (`_meta` `anthropic/alwaysLoad`),
+without the tool-search turn (today the always-loaded set is `edit_project`, `sync_code`, `search_docs` and
+`get_api_catalog`), and `endpointId` accepts a child connector's id (`microblog-api.users.users_get`). Measured
 the same day, Claude Code 2.1.336, 5 runs per variant; the side without VVPost is the one in
 [`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
 

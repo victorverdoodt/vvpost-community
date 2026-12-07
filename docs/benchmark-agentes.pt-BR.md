@@ -895,8 +895,9 @@ o [`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) corrigiu de novo a p
 O conector ganhou o comando que regenera a spec (`source.command`), e o `sync_code` (no terminal, `vvpost sync`)
 passou a fazer o resto num passo: regenera a spec, troca o campo renomeado nela nos fluxos, exemplos e páginas,
 aplica a spec e o diff do código ([Um passo só](openapi-sync.pt-BR.md#um-passo-só)). O `sync_code`, o
-`execute_dry_run` e o `get_api_catalog` vão sempre carregados (`_meta` `anthropic/alwaysLoad`), sem o turno da
-busca de ferramentas, e o `endpointId` aceita o id do conector filho (`microblog-api.users.users_get`). Medido no
+`execute_dry_run` e o `get_api_catalog` passaram a ir sempre carregados (`_meta` `anthropic/alwaysLoad`), sem o
+turno da busca de ferramentas (hoje o conjunto sempre carregado é `edit_project`, `sync_code`, `search_docs` e
+`get_api_catalog`), e o `endpointId` aceita o id do conector filho (`microblog-api.users.users_get`). Medido no
 mesmo dia, Claude Code 2.1.336, 5 rodadas por variante; o lado sem o VVPost é o de
 [`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
 
