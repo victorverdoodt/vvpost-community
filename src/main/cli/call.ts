@@ -308,6 +308,10 @@ function findEndpoint(ws: LoadedWorkspace, positionals: string[], connectorFlag?
   }
   if (positionals.length > 1) throw new UsageError(t('argumento inesperado "{arg}" (query vai em -q k=v, rota em -p k=v)', { arg: second }))
   const ref = first!
+  // O nome inteiro primeiro: conector filho tem ponto no id (realworld.articles.GetArticles), e cortar no primeiro ponto
+  // achava o conector pai e um endpoint "articles.GetArticles" que não existe.
+  const exact = all.filter((e) => ref === `${e.connectorId}.${e.endpoint.id}` || ref === `${e.connectorId}/${e.endpoint.id}`)
+  if (exact.length === 1) return { ...exact[0]!, pathFromUrl: {} }
   const sep = ref.search(/[./]/)
   const [conn, id] = sep > 0 && ws.connectors.has(ref.slice(0, sep)) ? [ref.slice(0, sep), ref.slice(sep + 1)] : [undefined, ref]
   const hits = all.filter((e) => e.endpoint.id === id && (!conn || e.connectorId === conn))
