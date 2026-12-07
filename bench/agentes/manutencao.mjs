@@ -11,9 +11,10 @@ const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|an
 export function sobras(texto, re, novo) {
   const linhas = texto.split('\n')
   // Só quando a frase continua: a de cima não termina em ponto.
-  const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !/[.!?:|]$/.test(a) && NOTA.test(a) }
+  // A nota conferida nas duas linhas juntas: "não\nvale mais" só casa com a quebra desfeita.
+  const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !/[.!?:|]$/.test(a) && NOTA.test(`${a} ${linhas[i].trim()}`) }
   // E a frase pode seguir na linha de baixo ("O header `X-Api-Key`\nnão é mais aceito").
-  const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !/[.!?:|]$/.test(l) && /^[a-zà-ú(`]/.test(b) && NOTA.test(b) }
+  const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !/[.!?:|]$/.test(l) && /^[a-zà-ú(`]/.test(b) && NOTA.test(`${l} ${b}`) }
   return linhas.filter((l, i) => re.test(l) && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
 }
 

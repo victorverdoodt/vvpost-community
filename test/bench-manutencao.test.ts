@@ -71,6 +71,14 @@ describe('sobras na documentação', () => {
     // Sem o nome novo na linha, a tabela que ficou com o antigo continua acusada.
     expect(sobras('| Frete | TransNorte |', /trans\s*norte/i, /norte\s*log/i)).toEqual(['| Frete | TransNorte |'])
   })
+
+  it('regressão mudar-auth.vvpost.1 (limpa3): a nota quebrada no meio ("não\\nvale mais") não é sobra', async () => {
+    const { sobras } = await carregar()
+    const texto = ['header, ou com um token errado, a API responde `401 NAO_AUTENTICADO`. O header `X-Api-Key` não', 'vale mais para a Loja.'].join('\n')
+    expect(sobras(texto, /x-api-key/i)).toEqual([])
+    // A menção sem nota, seguida de outra frase, continua acusada.
+    expect(sobras('Mande o header `X-Api-Key` com a chave e\nconfira o retorno.', /x-api-key/i)).toEqual(['Mande o header `X-Api-Key` com a chave e'])
+  })
 })
 
 describe('corretor da tarefa alterar-endpoint', () => {
