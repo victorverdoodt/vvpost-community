@@ -2,7 +2,7 @@ import type { BackendFact, FactSource } from '../backend-facts'
 import { registerFactSource } from '../backend-facts'
 import type { PluginExtractorEntry } from '../../plugins/manager'
 import { fileGlob, patternSource } from './project'
-import { citeByName } from './shared'
+import { citeByName, kindCitation } from './shared'
 
 /**
  * Os extratores de fatos dos plugins (contributes.extractors) como fontes de fatos: os padrões viram fontes como as
@@ -69,7 +69,7 @@ export function extractorFactSources(entry: Omit<PluginExtractorEntry, 'invoke'>
     facts: () => [],
     extract: async (batch, config) => objectsOf(await invoke(batch, undefined, config as Record<string, unknown> | undefined)),
     renameable: x.kinds,
-    citation: (f) => citeByName(f.kind, f.name),
+    citation: (f) => kindCitation(f) ?? citeByName(f.kind, f.name),
     ...schemas
   })
   return { sources, issues }

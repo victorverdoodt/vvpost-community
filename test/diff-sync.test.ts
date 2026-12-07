@@ -122,6 +122,26 @@ describe('sync pelo diff', () => {
     expect(r.pending[0]!.code).toEqual({ file: 'package.json', line: 1 })
   })
 
+  it('rota de um APIRouter montado em outro arquivo: o prefixo do include_router entra, e o endpoint do catálogo a acha', async () => {
+    const perfil = (stats: boolean) => `from fastapi import APIRouter\nrouter = APIRouter()\n@router.get('/{username}')\ndef obter(username: str): ...\n${stats ? "@router.get('/{username}/stats')\ndef stats(username: str): ...\n" : ''}`
+    const dir = repo({
+      'app/api/routes/profiles.py': perfil(false),
+      'app/api/routes/api.py': "from fastapi import APIRouter\nfrom app.api.routes import profiles\nrouter = APIRouter()\nrouter.include_router(profiles.router, prefix='/profiles')\n",
+      'app/main.py': "from fastapi import FastAPI\nfrom app.api.routes.api import router as api_router\napp = FastAPI()\napp.include_router(api_router, prefix='/api')\n",
+      'api/connectors/conduit.connector.vvpost.json': JSON.stringify({ ...connector, id: 'conduit', endpoints: [{ id: 'perfil', name: 'Perfil', method: 'GET', path: '/api/profiles/{username}' }] }),
+      'api/docs/perfis.md': '# Perfis\n\n`GET /api/profiles/{username}` devolve o perfil.\n'
+    })
+    write(dir, { 'app/api/routes/profiles.py': perfil(true) })
+    const r = await diffSync(join(dir, 'api'), { apply: false })
+    // Antes saía `GET /{}/stats`, que nenhum endpoint nem citação achava, e a pendência não fechava.
+    expect(r.pending).toEqual([expect.objectContaining({ kind: 'route', name: 'GET /api/profiles/{}/stats', action: expect.stringContaining('fora do catálogo') })])
+    write(dir, {
+      'api/connectors/conduit.connector.vvpost.json': JSON.stringify({ ...connector, id: 'conduit', endpoints: [{ id: 'perfil', name: 'Perfil', method: 'GET', path: '/api/profiles/{username}' }, { id: 'stats', name: 'Números', method: 'GET', path: '/api/profiles/{username}/stats' }] }),
+      'api/docs/perfis.md': '# Perfis\n\n`GET /api/profiles/{username}` devolve o perfil e `GET /api/profiles/{username}/stats` os números.\n'
+    })
+    expect((await diffSync(join(dir, 'api'), { apply: false })).pending).toEqual([])
+  })
+
   it('depois de marcar o sync como concluído, a comparação parte do commit novo', async () => {
     const dir = loja()
     write(dir, { 'src/novo.js': "app.get('/novidade', h)\n" })

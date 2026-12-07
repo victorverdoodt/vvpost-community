@@ -34,6 +34,27 @@ export function citeByName(kind: string, name: string, alt: string[] = []): RegE
   return new RegExp(`(?<![\\w.:-])(?:${esc(kind)}:)?(?:${names})(?![\\w-]|[.:]\\w)`)
 }
 
+/** Extensões de arquivo de migration: a página cita a migration pelo arquivo (`0003_x.sql`) tanto quanto pelo nome. */
+export const MIGRATION_EXTENSIONS = ['cs', 'sql', 'js', 'ts', 'mjs', 'cjs', 'py', 'rb', 'go', 'java', 'kt']
+
+/** A rota casa com qualquer nome de parâmetro: `/pedidos/{}` acha `/pedidos/{id}`, `/pedidos/:id` e `/pedidos/<id>`. */
+export function routeCitation(name: string): RegExp {
+  const path = name.includes(' ') ? name.slice(name.indexOf(' ') + 1) : name
+  const parts = path.split('{}').map(esc)
+  return new RegExp(`(?<![\\w/{}:-])${parts.join('(?:\\{[^}/\\s]*\\}|:[A-Za-z_]\\w*|<[^>/\\s]*>)')}(?![\\w/-])`, 'i')
+}
+
+/**
+ * A citação dos tipos que têm forma própria, seja quem for o extrator (o embutido, o oficial do vvpost-plugins ou o
+ * padrão do projeto): a rota e a chamada com o parâmetro de qualquer nome, a migration pelo arquivo. Antes o extrator de
+ * plugin citava só pelo nome exato, e `GET /x/{id}` ou `0003_x.sql` na página não fechavam a pendência do sync_code.
+ */
+export function kindCitation(fact: Pick<BackendFact, 'kind' | 'name'>): RegExp | undefined {
+  if (fact.kind === 'route' || fact.kind === 'call') return routeCitation(fact.name)
+  if (fact.kind === 'migration') return citeByName('migration', fact.name, MIGRATION_EXTENSIONS.map((ext) => `${fact.name}.${ext}`))
+  return undefined
+}
+
 /** Arquivos de código que as fontes embutidas leem. */
 /** Os arquivos do .NET, onde os padrões de classe (`class X : BackgroundService`) fazem sentido. */
 export const DOTNET = /\.(cs|vb|fs)$/i

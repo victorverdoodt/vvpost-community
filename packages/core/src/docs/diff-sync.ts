@@ -6,10 +6,11 @@ import { promisify } from 'node:util'
 import { resolveConnector } from '../connectors/resolve'
 import { loadWorkspace } from '../connectors/workspace'
 import { documentedNames, nameChanges, type NameFile } from './cited-names'
-import { citationPattern, compareFacts, factsInFiles, type BackendFact, type FactChange, type FactSource } from './backend-facts'
+import { citationPattern, compareFacts, factsInFiles, factsWithMounts, type BackendFact, type FactChange, type FactSource } from './backend-facts'
 import { catalogEndpoints, normalizePath } from './code-http'
 import { repoRoot } from './codemap'
 import { workspaceFactSources } from './facts/docs'
+import { mountRoutes } from './facts/read'
 import { EF_GENERATED, MIGRATIONS_DIR } from './facts/shared'
 import { proposalFor, proposalsOf } from './proposals'
 
@@ -165,8 +166,7 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
       if (text.length <= MAX_BYTES) afterFiles.push({ path: c.path, text })
     }
   }
-  const before = (await factsInFiles(beforeFiles, sources)).map((f) => ({ ...f, file: renamedTo.get(f.file) ?? f.file }))
-  const after = await factsInFiles(afterFiles, sources)
+  const [before, after] = await mounted(root, [(await factsWithMounts(beforeFiles, sources)).map((f) => ({ ...f, file: renamedTo.get(f.file) ?? f.file })), await factsWithMounts(afterFiles, sources)], sources, ours)
   const changes = [...compareFacts(before, after, sources), ...(await moduleChanges(root, base, changed))]
 
   const docs = await docFiles(root, wsDir)
@@ -193,6 +193,30 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
     if (found) p.proposal = { id: found.id, file: found.file }
   }
   return { base, files: changed.length, changes, applied, pending }
+}
+
+/** Arquivos lidos atrás das montagens de roteador (include_router, Group) fora do que mudou. */
+const MOUNT_FILES_MAX = 4000
+
+/**
+ * A rota de um roteador montado em outro arquivo (o APIRouter do FastAPI, o grupo do Go) sai do extrator relativa ao
+ * roteador: as montagens do repositório inteiro somam o prefixo, como na leitura do repositório. Sem isso a rota nova
+ * vinha sem o prefixo do include_router (`GET /{}/stats`) e nenhuma citação nem endpoint a achava.
+ */
+async function mounted(root: string, lists: [BackendFact[], BackendFact[]], sources: readonly FactSource[], ours: (p: string) => boolean): Promise<[BackendFact[], BackendFact[]]> {
+  const scoped = lists.some((l) => l.some((f) => typeof f.attributes?.['routeScope'] === 'string'))
+  const own = lists.map((l) => l.filter((f) => f.kind !== 'route-mount')) as [BackendFact[], BackendFact[]]
+  if (!scoped) return own
+  // As montagens dos arquivos que mudaram já vieram; as dos outros, do que está no disco (o mesmo para o antes e o depois).
+  const mountSources = sources.filter((s) => s.kinds.includes('route-mount'))
+  const files = (await git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.py', '*.go').catch(() => '')).split('\0').filter((p) => p && ours(p))
+  const read: { path: string; text: string }[] = []
+  for (const p of [...new Set(files)].slice(0, MOUNT_FILES_MAX)) {
+    const text = await readFile(join(root, p), 'utf8').catch(() => '')
+    if (text.length <= MAX_BYTES && /include_router|prefix|Group\(/.test(text)) read.push({ path: p, text })
+  }
+  const mounts = (await factsWithMounts(read, mountSources)).filter((f) => f.kind === 'route-mount')
+  return own.map((facts) => mountRoutes([{ facts: [...facts, ...mounts] }])[0]!.facts) as [BackendFact[], BackendFact[]]
 }
 
 /** Módulos: a pasta de código que apareceu ou sumiu com a mudança (só a de cima, quando várias são novas). */

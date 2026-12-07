@@ -1,7 +1,6 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
-import { baseName, citeByName, EF_GENERATED, lineOf, MIGRATIONS_DIR } from '../../core/src/docs/facts/shared'
+import { baseName, EF_GENERATED, kindCitation, lineOf, MIGRATION_EXTENSIONS, MIGRATIONS_DIR } from '../../core/src/docs/facts/shared'
 
-const MIGRATION_EXTENSIONS = ['cs', 'sql', 'js', 'ts', 'mjs', 'cjs', 'py', 'rb', 'go', 'java', 'kt']
 const MIGRATION_FILE = new RegExp(`\\.(${MIGRATION_EXTENSIONS.join('|')})$`, 'i')
 
 /**
@@ -34,5 +33,5 @@ export const migrationsSource: FactSource = {
     ]
   },
   // A página cita a migration pelo arquivo (`0003_x.sql`) tanto quanto pelo nome.
-  citation: (f) => citeByName('migration', f.name, MIGRATION_EXTENSIONS.map((ext) => `${f.name}.${ext}`))
+  citation: (f) => kindCitation(f)
 }

@@ -1,5 +1,6 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { normalizePath, type CodeRoute, type HttpMethod } from '../../core/src/docs/code-http'
+import { routeCitation } from '../../core/src/docs/facts/shared'
 import { frameworkRoutes, scopedRoutes, type RouteMount } from './http-frameworks'
 
 /**
@@ -151,15 +152,6 @@ function mvcRoutes(file: string, text: string): CodeRoute[] {
     out.push({ method: m[1]!.toUpperCase() as HttpMethod, path: normalizePath(template.replace(/\[action\]/gi, method)), file, line })
   }
   return out
-}
-
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/** A rota casa com qualquer nome de parâmetro: `/pedidos/{}` acha `/pedidos/{id}` e `/pedidos/:id`. */
-function routeCitation(name: string): RegExp {
-  const path = name.includes(' ') ? name.slice(name.indexOf(' ') + 1) : name
-  const parts = path.split('{}').map(esc)
-  return new RegExp(`(?<![\\w/{}:-])${parts.join('(?:\\{[^}/\\s]*\\}|:[A-Za-z_]\\w*|<[^>/\\s]*>)')}(?![\\w/-])`, 'i')
 }
 
 /** As rotas que o código declara e as chamadas HTTP que ele faz para fora (as mesmas do lint code-route-*). */

@@ -1,6 +1,6 @@
 // Sem node:*: o sync pelo diff, o lint e o app montam as fontes do projeto do mesmo jeito, a partir do vvpost.docs.json.
 import type { BackendFact, FactSource } from '../backend-facts'
-import { citeByName, CODE, esc, lineOf } from './shared'
+import { citeByName, CODE, esc, kindCitation, lineOf } from './shared'
 import { compileMarkers, type AccessMarker } from './access'
 
 /** Um padrão caseiro do projeto (`.ExigePaciente(Secao.X)`), declarado em `facts.patterns` do vvpost.docs.json. */
@@ -137,7 +137,7 @@ export function patternSource(p: ProjectFactPattern, index: number, where = 'fac
       return out
     },
     renameable: [kind],
-    citation: (f) => citeByName(f.kind, f.name)
+    citation: (f) => kindCitation(f) ?? citeByName(f.kind, f.name)
   }
 }
 
