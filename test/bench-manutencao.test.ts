@@ -81,3 +81,12 @@ describe('corretor da tarefa alterar-endpoint', () => {
     expect(NOTA_DO_CEP.test('| `cep` | string | CEP da entrega |')).toBe(false)
   })
 })
+
+describe('corretor da página de frete', () => {
+  it('aceita o peso em kg explicado na linha seguinte à da cotação (corrigir-doc.vvpost.3 da rodada limpa)', async () => {
+    const { pesoDaCotacao } = (await import(/* @vite-ignore */ join(AGENTES, 'manutencao.mjs'))) as { pesoDaCotacao: (t: string) => string }
+    const pagina = '# Frete\n\nA loja cota em `POST /cotacoes` da TransNorte,\ncom o peso convertido de gramas para quilos em `pesoKg`.\n\n## Outro\n\nNada.\n'
+    expect(pesoDaCotacao(pagina)).toMatch(/quilos/)
+    expect(pesoDaCotacao('# Frete\n\nA cotação usa `POST /cotacoes` com o peso em gramas.\n\nO peso em kg vai em outro lugar.\n')).not.toMatch(/kg/)
+  })
+})

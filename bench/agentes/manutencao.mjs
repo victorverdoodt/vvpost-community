@@ -21,6 +21,11 @@ const METODOS = ['get', 'post', 'put', 'patch', 'delete']
 // A frase que a tarefa corrigir-doc planta (ajustes.mjs), no guia e na descrição do cep.
 const PLANTADO_CEP = /só (com )?os 8 dígitos, sem h[ií]fen/i
 
+/** O bloco da página de frete (até a linha em branco ou o próximo título) que tem a cotação da TransNorte. */
+export function pesoDaCotacao(texto) {
+  return texto.split(/\n\s*\n|\n(?=#)/).find((b) => /\/cotacoes/.test(b)) ?? ''
+}
+
 export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
   const operacoes = (spec) =>
     Object.entries(spec?.paths ?? {}).flatMap(([caminho, item]) =>
@@ -59,9 +64,11 @@ export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
     }],
     ['filtroSituacao', 'docs', (a) => (/situacao/.test(a.textoLoja) ? 'a documentação ainda cita o filtro situacao' : undefined)],
     ['pesoEmGramas', 'docs', (a) => {
-      const linha = a.frete.split('\n').find((l) => /\/cotacoes/.test(l)) ?? ''
-      // "pesoKg, convertido do peso em gramas" está certo: conta o peso em kg na linha da cotação.
-      if (!/\bkg\b|quilo|pesoKg/i.test(linha)) return `a página de frete ainda descreve a cotação da TransNorte sem o peso em kg: "${linha.trim()}"`
+      // O parágrafo (ou item de lista) da cotação, não só a linha com /cotacoes: o agente que explica a conversão na linha
+      // seguinte ("com o peso convertido de gramas para quilos em `pesoKg`") estava certo e era reprovado.
+      const trecho = pesoDaCotacao(a.frete)
+      // "pesoKg, convertido do peso em gramas" está certo: conta o peso em kg no trecho da cotação.
+      if (!/\bkg\b|quilo|pesoKg/i.test(trecho)) return `a página de frete ainda descreve a cotação da TransNorte sem o peso em kg: "${trecho.trim().slice(0, 300)}"`
     }]
   ]
   const checar = (a, onde) => CHECAGENS.filter(([, o]) => o === onde).map(([, , fn]) => fn(a)).filter(Boolean)
