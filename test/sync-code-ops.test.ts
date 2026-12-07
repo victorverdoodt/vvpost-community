@@ -53,6 +53,17 @@ const novaMigration = (dir: string) => write(dir, { 'src/db/migrations/0003_codi
 const linhaNova = { find: VIZINHA, replace: `${VIZINHA}\n| \`0003_codigo_rastreio.sql\` | Adiciona \`codigo_rastreio\` em \`pedidos\` |` }
 
 describe('sync_code que grava e confere numa chamada', () => {
+  it('since vazio é o mesmo que não mandar (o agente preenchia o campo e levava INVALID_REQUEST)', async () => {
+    const dir = loja()
+    novaMigration(dir)
+    const call = await mcp(dir)
+    const sem = await call('sync_code', { apply: false })
+    const vazio = await call('sync_code', { apply: false, since: '' })
+    expect(vazio.isError).toBe(false)
+    expect(vazio.pending).toEqual(sem.pending)
+    expect((await call('sync_code', { since: 3 })).isError).toBe(true)
+  })
+
   it('a migration nova vem com a linha da página que cita a de antes (beside)', async () => {
     const dir = loja()
     novaMigration(dir)
