@@ -283,6 +283,10 @@ describe('RealWorld: os aceites ocultos e a descrição', () => {
       pkg('flake8', '4.0.1', 'dev')
     expect(requisitosPoetry(lock, ['pytest_env'])).toEqual(['fastapi==0.79.1', 'pytest==7.1.2', 'attrs==21.4.0', 'colorama==0.4.4', 'pytest-env==0.6.2'])
   })
+
+  it('o pytest do agente no FastAPI roda com 2 workers, não com um por CPU (o Postgres compartilhado esgotava)', () => {
+    expect(rwStacks!.ambienteAgenteFastapi({ urlBanco: 'postgresql://u@h/db' })).toEqual({ DATABASE_URL: 'postgresql://u@h/db', PYTEST_ADDOPTS: '--numprocesses=2' })
+  })
 })
 
 describe('RealWorld: as ferramentas do ambiente', () => {

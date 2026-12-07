@@ -119,6 +119,11 @@ export function requisitosPoetry(lock, extras = []) {
 // projeto (o addopts pede --cov, --numprocesses e --asyncio-mode).
 export const TESTES_FASTAPI = ['pytest', 'pytest-cov', 'pytest-asyncio', 'pytest-env', 'pytest-xdist', 'httpx', 'asgi-lifespan']
 
+// O addopts do projeto pede --numprocesses=auto: num PC de 28 CPUs eram 28 workers com conexões próprias, que esgotavam
+// o Postgres compartilhado (max_connections 100) e derrubavam as rodadas paralelas das outras stacks. O PYTEST_ADDOPTS
+// vem depois do addopts e fixa 2 workers.
+export const ambienteAgenteFastapi = (ctx) => ({ DATABASE_URL: ctx.urlBanco, PYTEST_ADDOPTS: '--numprocesses=2' })
+
 export const DEFINICOES = {
   express: {
     banco: 'postgres',
@@ -208,7 +213,7 @@ export const DEFINICOES = {
     // banco só da rodada, igual nos dois braços, apagado no fim.
     bancoDoAgente(dir, ctx) {
       rodar(venvPy(ctx.venv), ['-m', 'alembic', 'upgrade', 'head'], { cwd: dir, env: { ...process.env, ...ctx.env, SECRET_KEY: ctx.segredo } })
-      return { DATABASE_URL: ctx.urlBanco }
+      return ambienteAgenteFastapi(ctx)
     },
     testes: 'pytest',
     comoConstruir: '`python -m compileall -q app` (Python 3.10, FastAPI, asyncpg; as consultas SQL ficam em `app/db/queries/sql`; o ambiente virtual já está no PATH)'
