@@ -237,7 +237,9 @@ describe('equivalência com o formato antigo', () => {
       { id: 'corp.none', name: 'Sem auth', version: '1.0.0', extends: 'corp', config: { auth: { type: 'none' } }, endpoints: [{ id: 'ping', name: 'Ping', method: 'GET', path: '/ping', query: { a: '1' } }] }
     ])
     const fixtures = join(__dirname, 'fixtures')
-    for (const folder of readdirSync(fixtures)) {
+    for (const entry of readdirSync(fixtures, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const folder = entry.name
       for (const name of readdirSync(join(fixtures, folder))) {
         const prepared = await prepareImport([join(fixtures, folder, name)])
         if (prepared.result.connectors.length) sets.push(prepared.result.connectors)
