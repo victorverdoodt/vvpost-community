@@ -75,11 +75,33 @@ describe('sync_code com a edição feita só no catálogo de um endpoint que seg
     })
     expect(edit.ok).toBe(true)
     expect(readFileSync(file, 'utf8')).toContain('search')
+    // Já na escrita: o aviso de que o sync volta a edição, em vez de só "gravado".
+    expect(edit.specWarning).toMatch(/^artigos\.articles\/GetArticles segue openapi\/artigos\.json: o sync volta esta edição/)
 
     const sync = await call('sync_code', {})
     expect(sync.spec).toEqual([expect.objectContaining({ endpoints: ['reverted GET /articles (queryParams)'] })])
     expect(sync.pending).toEqual([expect.objectContaining({ kind: 'spec', action: expect.stringMatching(/voltou para a spec \(queryParams\): o endpoint segue openapi\/artigos\.json/) })])
     expect(sync.note ?? '').toMatch(/^resolva o pending/)
     expect(readFileSync(file, 'utf8')).not.toContain('search')
+  })
+
+  it('o edit_project avisa no setQueryParam, e não avisa no endpoint feito à mão', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-spec-edits-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'vvpost/openapi'), { recursive: true })
+    writeFileSync(join(dir, 'vvpost/openapi/artigos.json'), JSON.stringify(SPEC, null, 2))
+    const call = await mcp(dir)
+    expect((await call('import_openapi', { location: 'openapi/artigos.json', apply: true })).isError).toBe(false)
+    const cat = await call('get_api_catalog', {})
+    const connectorId = JSON.stringify(cat).match(/"(artigos[\w.]*)\/GetArticles"/)?.[1] ?? 'artigos.articles'
+    const edit = await call('edit_project', { ops: [{ op: 'setQueryParam', connectorId, endpointId: 'GetArticles', name: 'search', param: { description: 'Busca no texto' } }] })
+    expect(edit.ok).toBe(true)
+    expect(edit.specWarning).toMatch(/GetArticles segue openapi\/artigos\.json/)
+
+    const manual = await call('edit_project', { ops: [{ op: 'upsertConnector', connector: { id: 'avulso', name: 'Avulso', config: { baseUrl: 'https://x.example' }, endpoints: [{ id: 'ping', name: 'Ping', method: 'GET', path: '/ping' }] } }] })
+    expect(manual.ok).toBe(true)
+    const q = await call('edit_project', { ops: [{ op: 'setQueryParam', connectorId: 'avulso', endpointId: 'ping', name: 'x', param: {} }] })
+    expect(q.ok).toBe(true)
+    expect(q.specWarning).toBeUndefined()
   })
 })
