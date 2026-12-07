@@ -18,7 +18,7 @@ import {
   type QueryParam,
   type ResponseExample
 } from '@vvpost/schemas'
-import { BodySchemaError, bodyValue, inferBodySchema, normalizeFieldOp, setBodyField, type BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
+import { BodySchemaError, bodyValue, inferBodySchema, normalizeFieldOp, parseFieldPath, setBodyField, type BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
 import { literalSecrets } from '@vvpost/core/connectors/edit'
 import { checkBody, checkExample } from '@vvpost/core/connectors/registry'
 import {
@@ -759,6 +759,53 @@ function fillSchemaExamples(draft: Draft, name: string, path: string, field: Bod
  * campo opcional pode faltar), mas mostram a resposta de antes. No piloto do v2, foram as afirmações falsas da série
  * longa: o aviso lista os exemplos e diz como completá-los.
  */
+/** Se o campo existia e se era obrigatório, antes da op. */
+function fieldState(doc: unknown, path: string): { existed: boolean; required: boolean } {
+  let parts: string[]
+  try {
+    parts = parseFieldPath(path)
+  } catch {
+    return { existed: false, required: false }
+  }
+  let node = doc as Record<string, unknown> | undefined
+  for (const part of parts.slice(0, -1)) {
+    if (!node || typeof node !== 'object') return { existed: false, required: false }
+    node = (part === '[]' ? node['items'] : (node['properties'] as Record<string, unknown> | undefined)?.[part]) as Record<string, unknown> | undefined
+  }
+  const last = parts.at(-1)!
+  const props = node?.['properties'] as Record<string, unknown> | undefined
+  const existed = !!props && last in props
+  return { existed, required: existed && Array.isArray(node?.['required']) && (node!['required'] as unknown[]).includes(last) }
+}
+
+/**
+ * Renome em duas ops (benchmark, java.alterar-endpoint): o lote tira um campo obrigatório e cria outro no
+ * mesmo objeto sem required. O VVPost não adivinha que é um renome; avisa, na ordem que for.
+ */
+const schemaChanges = new WeakMap<Draft, { removed: Map<string, string[]>; added: Map<string, string[]> }>()
+
+function renameWarning(draft: Draft, schema: string, path: string, was: { existed: boolean; required: boolean }, field: BodyFieldSpec | null): string | undefined {
+  const parts = path.split('.')
+  const name = parts.pop()!
+  const key = `${schema}|${parts.join('.')}`
+  const where = (n: string) => (parts.length ? `${parts.join('.')}.${n}` : n)
+  let log = schemaChanges.get(draft)
+  if (!log) schemaChanges.set(draft, (log = { removed: new Map(), added: new Map() }))
+  const message = (removed: string, added: string) =>
+    t('o campo obrigatório {removed} saiu de "{schema}" e {added} entrou sem required: se é um renome, mande required: true no setSchemaField de {added}', { removed: where(removed), added: where(added), schema })
+  if (field === null && was.required) {
+    log.removed.set(key, [...(log.removed.get(key) ?? []), name])
+    const added = log.added.get(key)?.[0]
+    return added ? message(name, added) : undefined
+  }
+  if (field && !was.existed && !field.required) {
+    log.added.set(key, [...(log.added.get(key) ?? []), name])
+    const removed = log.removed.get(key)?.[0]
+    return removed ? message(removed, name) : undefined
+  }
+  return undefined
+}
+
 function staleExamplesWarning(draft: Draft, name: string, path: string, field: BodyFieldSpec, op: number): string | undefined {
   if (path.includes('[')) return undefined
   const stale = fillSchemaExamples(draft, name, path, field, op, true)
@@ -1306,6 +1353,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       fieldOpAliases(op as unknown as Record<string, unknown>, draft)
       Object.assign(op, normalizeFieldOp(op.path, op.field))
       const entry = schemaEntry(draft, op.name)
+      const was = fieldState(entry.doc, op.path)
       try {
         entry.doc = setBodyField(entry.doc, op.path, op.field) ?? { type: 'object' }
       } catch (err) {
@@ -1313,6 +1361,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         throw err
       }
       touch(entry, i)
+      const renamed = renameWarning(draft, op.name, op.path, was, op.field)
+      if (renamed) warnings.push({ op: i, message: renamed })
       if (op.fillExamples) fillSchemaExamples(draft, op.name, op.path, op.field, i)
       // Obrigatório, o exemplo sem ele sai do schema e o aviso de exemplo fora do schema já diz o mesmo.
       else if (op.field && op.fillExamples !== false && !op.field.required) {
