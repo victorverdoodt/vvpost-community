@@ -40,7 +40,9 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
           mcp: resolve(__dirname, 'src/main/mcp/cli.ts'),
-          cli: resolve(__dirname, 'src/main/cli/bin.ts')
+          cli: resolve(__dirname, 'src/main/cli/bin.ts'),
+          // O agente próprio do VVPost (src/main/agent), em Node puro, para a bancada e o terminal.
+          agent: resolve(__dirname, 'src/main/agent/bin.ts')
         }
       }
     }

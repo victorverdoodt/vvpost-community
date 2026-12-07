@@ -17,6 +17,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `aceite/` | Testes de aceite ocultos: o agente não os vê; rodam depois, contra o código que ele deixou |
 | `rodar.mjs` | Monta o repositório de cada rodada, roda o Claude Code (ou o Codex, com `--agente codex`) em modo headless e corrige |
 | `codex.mjs` | Os argumentos do `codex exec` e a leitura do `--json` dele, na forma das métricas do Claude Code |
+| `vvpost-agente.mjs` | O agente próprio do VVPost como agente (`--agente vvpost` em `rodar.mjs` e `realworld/rodar.mjs`): `node out/main/agent.js` (`src/main/agent`), um laço com quatro ferramentas (ler, buscar, editar em lote atômico, rodar) e um portão no fim. No baseline roda em `--modo controle` (só o harness, o controle do 2×2); no vvpost, em `--modo vvpost` sobre o projeto em `.obk`, com o mapa no prompt, o `.obk` validado antes de gravar e o `vvpost sync --code` dentro do `editar`. Pela Messages API quando há chave; sem ela, pelo Claude Agent SDK com o login do Claude Code. As rodadas saem como `loop.<tarefa>.<variante>.<n>` |
 | `corrigir.mjs` | Os critérios de qualidade e correção de cada tarefa |
 | `manutencao.mjs` | Os critérios das tarefas de manutenção variada |
 | `setup.mjs` | Os critérios das tarefas de setup: a descrição da API, a página de visão geral, os testes de contrato e o tamanho do que se revisa no fim |

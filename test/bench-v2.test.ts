@@ -281,3 +281,25 @@ describe('RealWorld: as ferramentas do ambiente', () => {
     }
   })
 })
+
+describe('RealWorld: a cópia do agente', () => {
+  it('no aspnet, o NuGet.Config limpo fica na pasta acima da cópia, fora do git (NU1301 no dotnet test)', async () => {
+    const { preparar } = await carregar('realworld/rodar.mjs')
+    const tmp = mkdtempSync(join(tmpdir(), 'rw-nuget-'))
+    try {
+      const src = join(tmp, 'src')
+      mkdirSync(src)
+      writeFileSync(join(src, 'README.md'), 'x\n')
+      const spec = join(tmp, 'openapi.yml')
+      writeFileSync(spec, 'openapi: 3.0.0\n')
+      const destino = join(tmp, 'run', 'conduit')
+      preparar({ def: { id: 'aspnet', linguagem: 'C#' }, src }, null, { spec }, 'baseline', destino)
+      const cfg = readFileSync(join(tmp, 'run', 'NuGet.Config'), 'utf8')
+      expect(cfg).toContain('<clear />')
+      expect(cfg).toContain('api.nuget.org')
+      expect(readdirSync(destino)).not.toContain('NuGet.Config')
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+})
