@@ -463,7 +463,8 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       writeFileSync(join(pasta, 'transcricao.jsonl'), limpo(out))
       if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), limpo(err))
       git(repo, 'add', '-A')
-      writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color').stdout))
+      // Sem o cache do Python: binário sem "full index" faz o git apply do recorrigir recusar o patch inteiro.
+      writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color', '--', '.', ':(exclude,glob)**/__pycache__/**', ':(exclude,glob)**/*.pyc').stdout))
       const linhas = out.split('\n').filter(Boolean)
       // Caiu por infraestrutura: a rodada não mediu o agente e é refeita (main). O que ela gastou conta no teto.
       const infra = agente === 'codex' ? { infra: false } : ehInfra(linhas, err, code)

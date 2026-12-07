@@ -77,6 +77,7 @@ describe('corretor da tarefa alterar-endpoint', () => {
   it('aceita a nota de mudança que cita o campo antigo, e ainda acusa a sobra', async () => {
     const { NOTA_DO_CEP } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { NOTA_DO_CEP: RegExp }
     expect(NOTA_DO_CEP.test('entrega (com ou sem hífen; o campo era `cep` e agora se chama `cepEntrega`)')).toBe(true)
+    expect(NOTA_DO_CEP.test('Pedidos que ainda mandam `cep` recebem `400 CEP_INVALIDO`.')).toBe(true)
     expect(NOTA_DO_CEP.test('| `cep` | string | CEP da entrega |')).toBe(false)
   })
 })
