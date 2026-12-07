@@ -167,7 +167,7 @@ function regraDeChamada(destino, regra) {
   writeFileSync(f, novo)
 }
 
-export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false, stack = null, regra = null, obk = false } = {}) {
+export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false, stack = null, regra = null, obk = false, semMcp = false } = {}) {
   const variante = layoutDe(varianteRodada)
   const s = stackDe(stack)
   mkdirSync(destino, { recursive: true })
@@ -189,6 +189,14 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   // As páginas e o CLAUDE.md citam os arquivos e os comandos do Node: na outra stack, os dela.
   if (s) trocarPortas(destino, s.trocas)
   if (variante === 'vvpost' && regra) regraDeChamada(destino, regra)
+  // O agente próprio não tem o MCP: a seção do VVPost no CLAUDE.md (só pelo edit_project, sync_code...) contradiz o
+  // laço dele, que edita o .obk pelo editar. Ela sai; a regra do laço vai no prompt de sistema (src/main/agent).
+  if (variante === 'vvpost' && semMcp) {
+    const f = join(destino, 'CLAUDE.md')
+    const t = readFileSync(f, 'utf8')
+    const i = t.indexOf('<!-- vvpost:docs -->')
+    if (i >= 0) writeFileSync(f, t.slice(0, i).replace(/ \(servidor MCP `vvpost`\)/g, '').trimEnd() + '\n')
+  }
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   // Com o cofre corporativo, o appsettings aponta para o cofre e nenhuma chave fica na pasta.
   if (varianteRodada === 'validador') ajustarValidador(destino)
@@ -417,7 +425,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   const cofreCorp = variante === 'cofre' ? await iniciarCofreCorporativo(segredosCofre({ chave, chaveProducao })) : null
   // O agente próprio (--agente vvpost) trabalha sempre sobre o projeto em .obk e não lê as receitas do Claude Code.
   const emObk = (obk || agente === 'vvpost') && variante === 'vvpost'
-  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas: receitas && agente !== 'vvpost', stack, regra, obk: emObk })
+  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas: receitas && agente !== 'vvpost', stack, regra, obk: emObk, semMcp: agente === 'vvpost' })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, enxuto, nucleo), null, 2))

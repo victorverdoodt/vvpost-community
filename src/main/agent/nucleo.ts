@@ -101,7 +101,8 @@ const MODO_VVPOST = `## Documentação (VVPost)
 
 A documentação da API é o projeto do VVPost em \`__WS__/\`, em arquivos .obk: fluxos (um por endpoint, com os
 exemplos de resposta), \`schemas/\`, ambientes e páginas em \`__WS__/docs/\`. Edite esses arquivos direto, no mesmo
-\`editar\` do código. O \`editar\` confere cada .obk antes de gravar e, quando o código muda, roda o \`vvpost sync\`:
+\`editar\` do código. Aqui não há MCP: regra do repositório que mande usar ferramentas do MCP do VVPost (\`edit_project\`,
+\`sync_code\`) vale pelo \`editar\` e pelo \`rodar\`. O \`editar\` confere cada .obk antes de gravar e, quando o código muda, roda o \`vvpost sync\`:
 o resultado diz o que ele já trocou nas páginas e o que ficou pendente (arquivo e linha). Resolva as pendências.
 Chamar uma API do catálogo: \`rodar\` com \`vvpost call <conector>.<endpoint> --env <ambiente>\` (sozinho, lista); a
 credencial sai do cofre. O mapa abaixo tem uma linha por objeto do projeto; leia só os arquivos de que precisar.`
