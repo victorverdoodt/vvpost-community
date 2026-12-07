@@ -327,7 +327,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     voltaJson = { ficaram: [{ file: 'vvpost', reason: e.message.slice(0, 300) }] }
   }
   const fimLoop = agente === 'vvpost' ? fimAgente(linhas) : null
-  const metricas = agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
+  const metricas = agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, portaoLiberou: fimLoop?.portao ? fimLoop.portao.some((p) => p.liberou) : null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
   const resposta = respostaFinal(linhas)
   let correcao
   try {
