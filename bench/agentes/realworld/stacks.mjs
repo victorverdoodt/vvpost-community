@@ -139,6 +139,9 @@ export const DEFINICOES = {
     construir: (dir) => (nugetLimpo(dir), rodar(dotnet(), ['build', 'src/Conduit', '-c', 'Release', '-o', join(dir, '.bench/out'), '-p:TreatWarningsAsErrors=false'], { cwd: dir })),
     servir: (dir, ctx) => ({ cmd: dotnet(), args: [join(dir, '.bench/out/Conduit.dll')], env: { ASPNETCORE_URLS: `http://127.0.0.1:${ctx.porta}`, ConnectionStrings__Conduit: `Data Source=${ctx.arquivoBanco}`, Jwt__SigningKey: Buffer.from(ctx.segredo, 'hex').toString('base64') } }),
     ambiente: () => ({}),
+    // A cópia do agente também ganha o NuGet.Config limpo na pasta de cima: sem ele o `dotnet test` do agente
+    // (Claude Code ou o loop próprio) restaurava com a configuração da máquina e caía em NU1301.
+    repositorio: (dir) => nugetLimpo(dir),
     testes: 'dotnet test',
     comoConstruir: '`dotnet build src/Conduit` (.NET 10, ASP.NET Core, EF Core)'
   },

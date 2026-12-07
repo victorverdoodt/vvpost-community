@@ -4,7 +4,7 @@
 //
 //   npm run build
 //   node bench/agentes/realworld/rodar.mjs --stacks gin,aspnet --rodadas 3 [--tarefas rw-busca,...] [--variantes baseline,vvpost]
-//                                          [--modelo claude-haiku-5-5] [--paralelo 2] [--saida <pasta>] [--obk]
+//                                          [--modelo claude-haiku-5-5] [--paralelo 2] [--saida <pasta>] [--obk] [--agente vvpost]
 //   node bench/agentes/realworld/rodar.mjs --linha-base [--stacks ...]   (só instala, constrói e mede a suíte no original)
 //   node bench/agentes/realworld/rodar.mjs --stack gin --preparar <variante> <pasta>   (só monta o repositório)
 //
@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { BLOQUEADAS, binVvpost, claudeBin, comRefazer, ENV_PASSA, extratoresDaBancada, medir, PERMITIDAS as PERMITIDAS_LOJA, respostaFinal } from '../rodar.mjs'
 import { paraJson, paraObk } from '../obk.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
+import { argumentosAgente, fimAgente, infraAgente } from '../vvpost-agente.mjs'
 import { garantirAmbiente } from './ambiente.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
 import { semearHomolog } from './api.mjs'
@@ -37,7 +38,7 @@ const PERMITIDAS = PERMITIDAS_LOJA.filter((p) => !/^Bash\((npm|node)/.test(p))
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { obk: false, stacks: STACKS.map((s) => s.id), rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 2, saida: null, preparar: null, linhaBase: false }
+  const op = { agente: 'claude', obk: false, stacks: STACKS.map((s) => s.id), rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 2, saida: null, preparar: null, linhaBase: false }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--stacks' || a[i] === '--stack') (op.stacks = v.split(',')), i++
@@ -48,6 +49,8 @@ function args() {
     else if (a[i] === '--paralelo') (op.paralelo = Number(v)), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--obk') op.obk = true
+    // O agente próprio do VVPost (../vvpost-agente.mjs) no lugar do Claude Code: sempre sobre o projeto em .obk.
+    else if (a[i] === '--agente') (op.agente = v), i++
     else if (a[i] === '--linha-base') op.linhaBase = true
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
@@ -196,6 +199,7 @@ export function preparar(stk, catalogo, suiteRw, variante, destino, { porta = 0,
     const r = spawnSync(process.execPath, [CLI, 'docs', 'skills', '--out', destino], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error(`vvpost docs skills: ${r.stderr || r.stdout}`)
   }
+  DEFINICOES[stk.def.id]?.repositorio?.(destino)
   exigirGit(destino, 'init', '-q', '-b', 'main')
   exigirGit(destino, 'add', '-A')
   exigirGit(destino, 'commit', '-qm', 'estado inicial')
@@ -237,10 +241,10 @@ function caminhoStack(stk) {
 const MARCADOR = 'TOKEN_HOMOLOG_DA_RODADA'
 const semToken = (t, token) => (token ? t.split(token).join(MARCADOR) : t)
 
-async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, obk }) {
+async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, obk, agente = 'claude' }) {
   const { stacks, catalogo, suiteRw, userData } = ctxGlobal
   const stk = stacks[stack]
-  const nome = `${stack}.${tarefa}.${variante}.${n}`
+  const nome = `${agente === 'vvpost' ? 'loop.' : ''}${stack}.${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   if (existsSync(join(pasta, 'resultado.json'))) return JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
   if (!podeRodar()) {
@@ -250,7 +254,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   }
   rmSync(pasta, { recursive: true, force: true })
   mkdirSync(pasta, { recursive: true })
-  obk = obk && variante === 'vvpost'
+  obk = (obk || agente === 'vvpost') && variante === 'vvpost'
   const base = mkdtempSync(join(tmpdir(), 'vvpost-bench-rw-'))
   const homolog = tarefa === 'rw-consultar' ? await iniciarHomolog(stk, base) : null
   const repo = preparar(stk, catalogo, suiteRw, variante, join(base, 'conduit'), { porta: homolog?.porta, token: homolog?.token, cofre: join(base, 'cofre'), obk })
@@ -270,7 +274,8 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
     env.VVPOST_USER_DATA = userData
   }
-  const argv = [
+  if (agente === 'vvpost') env.CLAUDE_BIN = claudeBin()
+  const argv = agente === 'vvpost' ? argumentosAgente({ repo, variante, prompt: prompt(tarefa), modelo, testes: DEFINICOES[stack].testes, permitidas: DEFINICOES[stack].ferramentas, tetoUsd: Number(process.env.BENCH_AGENTE_TETO_USD ?? 0.5), workspace: 'vvpost', base: ['git status', 'git diff', 'curl'] }) : [
     '-p', prompt(tarefa),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-haiku-5-5',
@@ -283,7 +288,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   ]
   const inicio = Date.now()
   const { out, err, code } = await new Promise((ok) => {
-    const p = spawn(claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(agente === 'vvpost' ? process.execPath : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 40 * 60_000)
@@ -302,7 +307,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color', '--', '.', ':!node_modules').stdout))
   git(repo, 'reset', '-q')
   const linhas = out.split('\n').filter(Boolean)
-  const infra = ehInfra(linhas, err, code)
+  const infra = agente === 'vvpost' && infraAgente(linhas).infra ? infraAgente(linhas) : ehInfra(linhas, err, code)
   if (infra.infra) {
     const custo = medir(linhas).custoUsd ?? 0
     registrar(`realworld.${nome}`, custo, { infra: infra.motivo })
@@ -321,7 +326,8 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   } catch (e) {
     voltaJson = { ficaram: [{ file: 'vvpost', reason: e.message.slice(0, 300) }] }
   }
-  const metricas = { agente: 'claude', ...medir(linhas) }
+  const fimLoop = agente === 'vvpost' ? fimAgente(linhas) : null
+  const metricas = agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
   const resposta = respostaFinal(linhas)
   let correcao
   try {
@@ -386,7 +392,7 @@ async function main() {
   writeFileSync(join(saida, 'linhas-base.json'), JSON.stringify(Object.fromEntries(Object.entries(stacks).map(([k, v]) => [k, { commit: v.def.commit, passaram: v.linhaBase.passaram.length, total: v.linhaBase.total }])), null, 2) + '\n')
   // Ordem intercalada (rodada, stack, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const stack of op.stacks) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ stack, tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk })
+  for (let n = 1; n <= op.rodadas; n++) for (const stack of op.stacks) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ stack, tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk, agente: op.agente })
   const ctxGlobal = { stacks, catalogo, suiteRw, userData }
   const ativos = new Set()
   for (const item of fila) {
