@@ -8,6 +8,7 @@ import { argumentos, Ferramentas, globParaRegex } from '../src/main/agent/ferram
 import { Sessao } from '../src/main/agent/nucleo'
 import { lacoApi, type ClienteModelo } from '../src/main/agent/loop-api'
 import { custo } from '../src/main/agent/precos'
+import { acharExecutavel, citarArgumento, comandoWindows } from '../src/main/agent/comando-windows'
 import { mapaDoProjeto, ModoVvpost, SEM_LINHA } from '../src/main/agent/vvpost'
 import { projectFileText } from '@vvpost/core/open-backend/files'
 
@@ -188,5 +189,36 @@ describe('laço pela Messages API', () => {
     const volta = { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't', name: 'buscar', input: { padrao: 'x', glob: null } }] as never } as const
     const fim = await lacoApi(sessao, 'x', { modelo: 'claude-haiku-5-5', esforco: 'low', maxRequisicoes: 2, tetoUsd: 1, emitir: () => {}, cliente: roteiro([volta, volta, volta]) })
     expect(fim).toMatchObject({ terminou: false, motivo: 'error_max_turns', requisicoes: 2 })
+  })
+})
+
+describe('agente próprio: rodar no Windows', () => {
+  const env = { Path: 'C:\\curl\\bin;C:\\node', PATHEXT: '.COM;.EXE;.BAT;.CMD', ComSpec: 'C:\\Windows\\cmd.exe' }
+  const arquivos = new Set(['C:\\curl\\bin\\curl.exe', 'C:\\node\\npm.cmd', 'C:\\repo\\node_modules\\.bin\\vitest.cmd'])
+  const existe = (p: string) => arquivos.has(p)
+
+  it('regressão: .exe roda sem shell, o cabeçalho com espaço e a URL com & chegam inteiros', () => {
+    const argv = ['curl', '-H', 'Authorization: Token abc', 'http://x/a?l=1&offset=0']
+    expect(comandoWindows(argv, env, 'C:\\repo', existe)).toEqual({ cmd: 'C:\\curl\\bin\\curl.exe', args: argv.slice(1), verbatim: false })
+  })
+
+  it('.cmd vai por cmd /d /s /c com cada argumento citado e os metacaracteres escapados', () => {
+    const w = comandoWindows(['npm', 'test', '--', '-t', 'a & b'], env, 'C:\\repo', existe)
+    expect(w.cmd).toBe('C:\\Windows\\cmd.exe')
+    expect(w.verbatim).toBe(true)
+    expect(w.args).toEqual(['/d', '/s', '/c', '"C:\\node\\npm.cmd ^"test^" ^"--^" ^"-t^" ^"a^ ^&^ b^""'])
+  })
+
+  it('o shim de node_modules/.bin escapa duas vezes; aspas e barras seguem a regra do cmd', () => {
+    expect(citarArgumento('a"b\\')).toBe('^"a\\^"b\\\\^"')
+    expect(citarArgumento('x&y', true)).toBe('^^^"x^^^&y^^^"')
+    const w = comandoWindows(['node_modules\\.bin\\vitest', '-t', 'a b'], env, 'C:\\repo', existe)
+    expect(w.args[3]).toBe('"C:\\repo\\node_modules\\.bin\\vitest.cmd ^^^"-t^^^" ^^^"a^^^ b^^^""')
+  })
+
+  it('acha pelo PATH (Path em qualquer caixa) e pelo PATHEXT; o que não existe dá null', () => {
+    expect(acharExecutavel('curl', env, 'C:\\repo', existe)).toBe('C:\\curl\\bin\\curl.exe')
+    expect(acharExecutavel('node_modules\\.bin\\vitest', env, 'C:\\repo', existe)).toBe('C:\\repo\\node_modules\\.bin\\vitest.cmd')
+    expect(acharExecutavel('nada', env, 'C:\\repo', existe)).toBeNull()
   })
 })

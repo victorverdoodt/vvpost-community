@@ -11,6 +11,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { comandoWindows } from './comando-windows'
 
 export interface ItemLer {
   caminho: string
@@ -253,7 +254,9 @@ export class Ferramentas {
     }
     const real = this.apelidos[argv[0]!] ? [...this.apelidos[argv[0]!]!, ...argv.slice(1)] : argv
     return new Promise((ok) => {
-      const p = spawn(real[0]!, real.slice(1), { cwd: this.raiz, env: this.ambiente, shell: process.platform === 'win32' && real === argv, stdio: ['ignore', 'pipe', 'pipe'] })
+      // No Windows sem shell: o cmd.exe partia argumentos com espaço e com & (comando-windows.ts).
+      const w = process.platform === 'win32' ? comandoWindows(real, this.ambiente, this.raiz) : null
+      const p = spawn(w?.cmd ?? real[0]!, w?.args ?? real.slice(1), { cwd: this.raiz, env: this.ambiente, windowsVerbatimArguments: w?.verbatim ?? false, stdio: ['ignore', 'pipe', 'pipe'] })
       let saida = ''
       const juntar = (d: Buffer) => {
         saida += d.toString()
