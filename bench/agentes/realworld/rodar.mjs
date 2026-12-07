@@ -199,7 +199,7 @@ export function preparar(stk, catalogo, suiteRw, variante, destino, { porta = 0,
     const r = spawnSync(process.execPath, [CLI, 'docs', 'skills', '--out', destino], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error(`vvpost docs skills: ${r.stderr || r.stdout}`)
   }
-  stk.def.repositorio?.(destino)
+  DEFINICOES[stk.def.id]?.repositorio?.(destino)
   exigirGit(destino, 'init', '-q', '-b', 'main')
   exigirGit(destino, 'add', '-A')
   exigirGit(destino, 'commit', '-qm', 'estado inicial')
