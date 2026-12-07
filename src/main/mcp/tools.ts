@@ -413,8 +413,12 @@ const getApiCatalog: McpTool = {
           const scenarios = raw?.endpoints?.find((x) => x.id === e.id)?.scenarios ?? []
           // O corpo que é um schema compartilhado: o bodySchema vem resolvido, e o nome diz o que editar.
           const shared = rootSchemaName(cited?.endpoints?.find((x) => x.id === e.id)?.bodySchema)
+          // O corpo como está no projeto (objeto, quando é JSON): o registro o guarda como texto para o app, e o agente
+          // que copiava esse texto para o upsertEndpoint gravava o corpo como string.
+          const rawBody = raw?.endpoints?.find((x) => x.id === e.id)?.body
           return {
             ...endpoint,
+            ...(rawBody !== undefined && { body: rawBody }),
             ...(shared && { sharedSchema: { name: shared, file: ws.schemas?.get(shared)?.file, edit: `setSchemaField { name: "${shared}" } muda todos os usos` } }),
             // O bodySchema já diz os campos; fields fica só para o corpo sem schema.
             ...(fields.length && !endpoint['bodySchema'] && { fields }),

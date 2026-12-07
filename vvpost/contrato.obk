@@ -91,7 +91,7 @@ error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/edito
 error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
-error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:684
+error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:688
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:510
