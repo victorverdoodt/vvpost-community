@@ -440,6 +440,7 @@ describe('protocolo MCP', () => {
       'replace_references',
       'export_docs',
       'backend_contract',
+      'vvpost_cli',
       'generate_data',
       'lint_project',
       'get_brand',
