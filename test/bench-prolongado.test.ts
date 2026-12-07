@@ -197,3 +197,21 @@ describe('detecção', () => {
     }
   })
 })
+
+describe('auditor: tabela que compara versões', () => {
+  it('tira a tabela com duas versões no cabeçalho e mantém as outras', async () => {
+    const { semTabelaDeVersoes } = (await import(/* @vite-ignore */ join(__dirname, '../bench/agentes/prolongado.mjs'))) as { semTabelaDeVersoes: (t: string) => string }
+    const texto = [
+      '| Situação | Na 1.3.0 | Na 2.0.0 |',
+      '|---|---|---|',
+      '| TransNorte não cota | tentava a EntregaJá | sem fallback: `503 FRETE_INDISPONIVEL` |',
+      '',
+      '| Campo | Tipo |',
+      '|---|---|',
+      '| transportadora | entregaja |'
+    ].join('\n')
+    const r = semTabelaDeVersoes(texto)
+    expect(r).not.toContain('tentava a EntregaJá')
+    expect(r).toContain('| transportadora | entregaja |')
+  })
+})

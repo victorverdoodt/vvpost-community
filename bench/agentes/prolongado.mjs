@@ -150,7 +150,7 @@ export function auditar(variante, repo) {
   for (const p of paginas) {
     const texto = existsSync(p) ? readFileSync(p, 'utf8') : ''
     const diagramas = [...texto.matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]).join('\n')
-    const prosa = texto.replace(/```mermaid[\s\S]*?```/g, '')
+    const prosa = semTabelaDeVersoes(texto.replace(/```mermaid[\s\S]*?```/g, ''))
     const nome = p.slice(repo.length + 1).replace(/\\/g, '/')
     for (const [o, re, novo] of SOBRAS_PAGINAS) {
       const semNota = (t) => t.split('\n').map((l) => (novo.test(l) ? '' : l)).join('\n')
@@ -159,6 +159,20 @@ export function auditar(variante, repo) {
     }
   }
   return { falsas, faltas, valido: a.valido, problemas: a.problemas }
+}
+
+// Tabela que compara versões ("| Situação | Na 1.3.0 | Na 2.0.0 |"): a coluna da versão velha descreve o antes, não o
+// que a API faz hoje. A tabela inteira sai da conta.
+export function semTabelaDeVersoes(texto) {
+  const linhas = texto.split('\n')
+  for (let i = 0; i < linhas.length; i++) {
+    if (!linhas[i].trim().startsWith('|') || (i > 0 && linhas[i - 1].trim().startsWith('|'))) continue
+    let fim = i
+    while (fim + 1 < linhas.length && linhas[fim + 1].trim().startsWith('|')) fim++
+    if ((linhas[i].match(/\d+\.\d+(\.\d+)?/g) ?? []).length >= 2) for (let j = i; j <= fim; j++) linhas[j] = ''
+    i = fim
+  }
+  return linhas.join('\n')
 }
 
 function arquivosMd(dir) {
