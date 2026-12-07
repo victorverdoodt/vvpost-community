@@ -117,12 +117,15 @@ const limpar = (s: string) =>
     .trim()
 
 const AVISO = /^warning:/
+// Só linha de achado: `error:`/`warning:` ou `<arquivo>: ...`. O resumo ("Workspace ok: 2 conectores, 15 fluxos") muda
+// quando a tarefa cria ou apaga um fluxo, e não é problema.
+const ACHADO = /^(error|warning):\s|^[\w@.-]+(\/[\w@.-]+)*\.[\w]+:\s/
 
-const SEM_LINHA = (s: string) =>
+export const SEM_LINHA = (s: string) =>
   s
     .split('\n')
     .map((l) => l.replace(/:\d+(:\d+)?:/g, ':').trim())
-    .filter((l) => l && !RUIDO.test(l))
+    .filter((l) => l && !RUIDO.test(l) && ACHADO.test(l))
 
 export class ModoVvpost {
   private readonly ws: string

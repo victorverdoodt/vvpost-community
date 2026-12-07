@@ -8,7 +8,7 @@ import { argumentos, Ferramentas, globParaRegex } from '../src/main/agent/ferram
 import { Sessao } from '../src/main/agent/nucleo'
 import { lacoApi, type ClienteModelo } from '../src/main/agent/loop-api'
 import { custo } from '../src/main/agent/precos'
-import { mapaDoProjeto, ModoVvpost } from '../src/main/agent/vvpost'
+import { mapaDoProjeto, ModoVvpost, SEM_LINHA } from '../src/main/agent/vvpost'
 import { projectFileText } from '@vvpost/core/open-backend/files'
 
 function repo(arquivos: Record<string, string>): string {
@@ -102,6 +102,17 @@ describe('modo VVPost do agente próprio', () => {
     expect(readFileSync(join(dir, 'api/schemas/Pedido.schema.obk'), 'utf8')).toBe(schema)
     const json = await f.editar([{ caminho: 'api/schemas/Pedido.schema.json', antigo: null, novo: '{}' }])
     expect(json.texto).toMatch(/está em \.obk: edite api\/schemas\/Pedido\.schema\.obk/)
+  })
+
+  it('o portão compara só achados: o resumo do workspace muda quando a tarefa apaga um fluxo', () => {
+    const saida = [
+      'Workspace ok: 2 conectores, 2 ambientes, 15 fluxos',
+      'flows/loja-api/listarPedidos.flow.obk:12: listarPedidos: response example "200" doesn\'t match its schema',
+      'warning: src/app.js: [endpoint-scenario] sem cenário',
+      'warning: src/app.js: [doc-code-pending] coberto pelo sync',
+      '4 problems in workspace /tmp/x'
+    ].join('\n')
+    expect(SEM_LINHA(saida)).toEqual(['flows/loja-api/listarPedidos.flow.obk: listarPedidos: response example "200" doesn\'t match its schema', 'warning: src/app.js: [endpoint-scenario] sem cenário'])
   })
 
   it('o mapa lista schemas, ambientes e páginas sem valores secretos', () => {
