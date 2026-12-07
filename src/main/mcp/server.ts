@@ -68,13 +68,13 @@ const INSTRUCTIONS_WITH_RULE =
   'Ler: get_api_catalog { view: "ob" } e get_source { ids }. O contrato em .obk é assim:\n' +
   'flow loja.criarPedido "Cria um pedido" extends=loja\n  node request "Request" type=request\n    request method=POST url=/pedidos body={"itens":[...]}\n      bodySchema: NovoPedido\n  example ok-201 "201 Criado" status=201\n    schema: Pedido\n' +
   'Ops mais usadas (edit_project { ops: [...] }):\n' +
-  '- setSchemaField { name, path, field: { type, required?, description? }, fillExamples: true } (field null remove)\n' +
-  '- setQueryParam { connectorId, endpointId, name, param: { type, description } } (param null remove)\n' +
+  '- setSchemaField { name, path, field: { type, required?, description? }, fillExamples: true } (null remove)\n' +
+  '- setQueryParam { connectorId, endpointId, name, param: { type, description } } (null remove)\n' +
   '- upsertExample { connectorId, endpointId, example: { id, name, status, body, schema: { "$ref": "schema:Nome" } } }\n' +
-  '- replaceReferences { from, to, code: true } (renomeia no catálogo, código, testes e README)\n' +
+  '- replaceReferences { from, to, code: true } (troca no catálogo, código, testes e README)\n' +
   '- writePage { file, edits: [{ find, replace }] }\n' +
   // limpa3 (07/12, E-grandes): sem esta linha o agente não achava a op do contrato do backend e desistia.
-  '- upsertBackend { kind, name, summary?, addLinks?: [{ rel, to: "tipo:nome" }] } (objeto do contrato.obk)\n' +
+  '- upsertBackend { kind, name, summary?, addLinks?: [{ rel, to: "tipo:nome" }] } (contrato.obk)\n' +
   'Outra op: edit_project { help: ["<op>"] }. Código mudado à mão: no fim, sync_code.\n' +
   'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl; conta (soma, quantos, por grupo) no aggregate. ' +
   'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
