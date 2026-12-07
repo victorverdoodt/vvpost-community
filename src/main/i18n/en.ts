@@ -1097,7 +1097,6 @@ const messages: Catalog = {
   "--from pede o banco: vvpost db drivers --install <banco> --from <pasta>": "--from needs the database: vvpost db drivers --install <database> --from <folder>",
   "pacote local: {file}": "local package: {file}",
   "Pasta com o driver {plugin}": "Folder with the {plugin} driver",
-  "Escolha a pasta com {file} (ou o .zip, ou a pasta {plugin} extraída).": "Choose the folder with {file} (or the .zip, or the extracted {plugin} folder).",
   "Usar esta pasta": "Use this folder",
   "instalado": "installed",
   "instalado {version} (há {latest})": "installed {version} ({latest} available)",
@@ -1235,6 +1234,12 @@ const messages: Catalog = {
   "adotado:": "adopted:",
   "{n} página(s) trazida(s) para a fonte; rode vvpost docs files para regenerar": "{n} page(s) brought into the source; run vvpost docs files to regenerate",
   "em dia com {native}:": "up to date with {native}:",
+  "sem o driver oficial: ponte JDBC com {jar}": "without the official driver: JDBC bridge with {jar}",
+  "Ponte JDBC: {reason}.": "JDBC bridge: {reason}.",
+  "Sem o driver oficial: {engine} roda pela ponte JDBC com {jar} (Java: {java}).": "Without the official driver: {engine} runs through the JDBC bridge with {jar} (Java: {java}).",
+  "ponte JDBC: {jar}": "JDBC bridge: {jar}",
+  "a ponte JDBC está desligada (VVPOST_JDBC=off)": "the JDBC bridge is turned off (VVPOST_JDBC=off)",
+  "Escolha a pasta com {file} (ou o .zip, a pasta {plugin} extraída, ou o .jar do driver JDBC).": "Choose the folder with {file} (or the .zip, the extracted {plugin} folder, or the JDBC driver .jar).",
 }
 
 export default messages

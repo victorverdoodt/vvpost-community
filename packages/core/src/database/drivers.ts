@@ -291,22 +291,48 @@ export function driversDirsFromEnv(env: NodeJS.ProcessEnv = process.env): string
 const FOLDERS_FILE = 'driver-folders.json'
 const MAX_SAVED_FOLDERS = 8
 
+interface FoldersFile {
+  folders: string[]
+  /** Bancos que já rodaram pela ponte JDBC: sem o driver oficial, vão direto a ela, sem esperar o download. */
+  jdbc: string[]
+}
+
+async function readFolders(userDataDir: string): Promise<FoldersFile> {
+  try {
+    const parsed = JSON.parse(await readFile(join(userDataDir, FOLDERS_FILE), 'utf8')) as { folders?: unknown; jdbc?: unknown }
+    const strings = (v: unknown) => (Array.isArray(v) ? v.filter((f): f is string => typeof f === 'string' && f.length > 0) : [])
+    return { folders: strings(parsed.folders), jdbc: strings(parsed.jdbc) }
+  } catch {
+    return { folders: [], jdbc: [] }
+  }
+}
+
+async function writeFolders(userDataDir: string, data: FoldersFile): Promise<void> {
+  await mkdir(userDataDir, { recursive: true })
+  await writeFile(join(userDataDir, FOLDERS_FILE), `${JSON.stringify(data, null, 2)}\n`)
+}
+
 /** As pastas que a pessoa escolheu para os drivers (a mais recente primeiro), em userData. */
 export async function savedDriverFolders(userDataDir: string): Promise<string[]> {
-  try {
-    const parsed = JSON.parse(await readFile(join(userDataDir, FOLDERS_FILE), 'utf8')) as { folders?: unknown }
-    return Array.isArray(parsed.folders) ? parsed.folders.filter((f): f is string => typeof f === 'string' && f.length > 0) : []
-  } catch {
-    return []
-  }
+  return (await readFolders(userDataDir)).folders
 }
 
 /** Lembra a pasta escolhida: a próxima instalação ou atualização sem rede procura nela também. */
 export async function rememberDriverFolder(userDataDir: string, path: string): Promise<void> {
-  const folder = resolve(path).toLowerCase().endsWith('.zip') ? dirname(resolve(path)) : resolve(path)
-  const folders = [folder, ...(await savedDriverFolders(userDataDir)).filter((f) => f !== folder)].slice(0, MAX_SAVED_FOLDERS)
-  await mkdir(userDataDir, { recursive: true })
-  await writeFile(join(userDataDir, FOLDERS_FILE), `${JSON.stringify({ folders }, null, 2)}\n`)
+  const folder = resolve(path).toLowerCase().endsWith('.zip') || resolve(path).toLowerCase().endsWith('.jar') ? dirname(resolve(path)) : resolve(path)
+  const data = await readFolders(userDataDir)
+  await writeFolders(userDataDir, { ...data, folders: [folder, ...data.folders.filter((f) => f !== folder)].slice(0, MAX_SAVED_FOLDERS) })
+}
+
+/** Os bancos que rodam pela ponte JDBC enquanto o driver oficial não estiver instalado. */
+export async function jdbcEngines(userDataDir: string): Promise<string[]> {
+  return (await readFolders(userDataDir)).jdbc
+}
+
+export async function rememberJdbcEngine(userDataDir: string, engine: string): Promise<void> {
+  const data = await readFolders(userDataDir)
+  if (data.jdbc.includes(engine)) return
+  await writeFolders(userDataDir, { ...data, jdbc: [...data.jdbc, engine] })
 }
 
 /** Onde procurar sem rede: VVPOST_DRIVERS_DIR e as pastas já escolhidas. */
