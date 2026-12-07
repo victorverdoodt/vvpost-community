@@ -287,6 +287,22 @@ describe('RealWorld: os aceites ocultos e a descrição', () => {
   it('o pytest do agente no FastAPI roda com 2 workers, não com um por CPU (o Postgres compartilhado esgotava)', () => {
     expect(rwStacks!.ambienteAgenteFastapi({ urlBanco: 'postgresql://u@h/db' })).toEqual({ DATABASE_URL: 'postgresql://u@h/db', PYTEST_ADDOPTS: '--numprocesses=2' })
   })
+
+  it('regressão fastapi.rw-busca.vvpost.1 (limpa3): a segunda subida do aceite constrói (migra) o banco novo antes de subir', async () => {
+    const passos: string[] = []
+    const ctx = { nomeBanco: 'novo' }
+    const fakes = {
+      contexto: async () => (passos.push('contexto'), ctx),
+      construir: (_s: string, _r: string, c: object) => (passos.push(`construir:${c === ctx}`), { ok: true }),
+      subir: async (_s: string, _r: string, c: object) => (passos.push(`subir:${c === ctx}`), { pronto: true })
+    }
+    expect(await rwCorrigir!.subirDeNovo('fastapi', '/repo', '/base', '/cache', '/log', fakes)).toEqual({ pronto: true })
+    expect(passos).toEqual(['contexto', 'construir:true', 'subir:true'])
+    const quebra = { ...fakes, construir: () => ({ ok: false, erro: 'alembic: sem conexão' }) }
+    const r = await rwCorrigir!.subirDeNovo('fastapi', '/repo', '/base', '/cache', '/log', quebra)
+    expect(r.pronto).toBe(false)
+    expect(r.erro).toContain('alembic: sem conexão')
+  })
 })
 
 describe('RealWorld: as ferramentas do ambiente', () => {

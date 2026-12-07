@@ -94,6 +94,18 @@ const numeros = (texto) => [...texto.matchAll(/\d+/g)].map((m) => Number(m[0]))
 /**
  * Corrige a rodada. `ambiente`: { stack, cache, suiteDir, linhaBase, base, pasta } para subir o código do agente.
  */
+/**
+ * A segunda subida do app, para repetir o aceite: banco novo e o construir() de novo antes de subir. Nas stacks com
+ * Postgres é o construir() que migra (alembic no FastAPI, prisma no Express); sem ele o app subia num banco vazio
+ * ("relation tags does not exist") e o repetir nunca funcionava. `passos` troca as funções nos testes.
+ */
+export async function subirDeNovo(stack, repo, base, cache, log, passos = { contexto, construir, subir }) {
+  const ctx = await passos.contexto(stack, base, cache)
+  const b = passos.construir(stack, repo, ctx)
+  if (!b.ok) return { pronto: false, erro: `não construiu de novo: ${b.erro.slice(-300)}`, fechar: async () => {} }
+  return passos.subir(stack, repo, ctx, { log })
+}
+
 export async function corrigir(tarefa, variante, repo, { esperado, resposta = '', token, transcricao, ambiente }) {
   const criterios = {}
   if (tarefa === 'rw-consultar') {
@@ -132,8 +144,8 @@ export async function corrigir(tarefa, variante, repo, { esperado, resposta = ''
           if (e.message === 'fetch failed') {
             const causa = e.cause?.code ?? e.cause?.message ?? '?'
             await app.fechar()
-            app = await subir(stack, repo, await contexto(stack, base, cache), { log: join(pasta, 'app-agente-2.log') })
-            if (!app.pronto) aceite.falhas = [`o aceite oculto falhou: fetch failed (${causa}) e o app não subiu de novo`]
+            app = await subirDeNovo(stack, repo, base, cache, join(pasta, 'app-agente-2.log'))
+            if (!app.pronto) aceite.falhas = [`o aceite oculto falhou: fetch failed (${causa}) e o app não subiu de novo${app.erro ? `: ${app.erro}` : ''}`]
             else
               try {
                 aceite = { ...(await ACEITES[tarefa](app.url)), refeito: `fetch failed (${causa})` }
