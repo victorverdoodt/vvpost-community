@@ -44,6 +44,8 @@ export type BackendObjectOp =
       ignore?: boolean | null
       /** O arquivo do objeto novo (contrato.obk ou backend/<nome>.obk). */
       file?: string
+      /** Cria mesmo com o nome de um objeto de outro tipo. */
+      create?: boolean
     }
   | { op: 'renameBackend'; kind: string; name: string; newName: string }
   | { op: 'deleteBackend'; kind: string; name: string }
@@ -147,6 +149,16 @@ export function applyBackendObjectOp(draft: ContractDraft, op: BackendObjectOp, 
   if (op.op !== 'upsertBackend') throw new ContractEditError(`op desconhecida: ${(op as { op: string }).op}`)
   let at = find(draft, kind, name)
   if (!at) {
+    // limpa3 (07/12, E-grandes): o agente mandou kind "mutation" para o objeto operation:"mutation x"; o upsert criava
+    // outro objeto, de um tipo que o contrato nem tinha, e respondia ok. Agora recusa e aponta o que existe.
+    if (op.create !== true) {
+      const all = draft.files.flatMap((f) => Object.entries(f.contract.objects ?? {}).flatMap(([k, os]) => Object.keys(os).map((n) => ({ k, n }))))
+      const same = all.filter(({ n }) => n === name || n === `${kind} ${name}` || n.endsWith(` ${name}`) || name.endsWith(` ${n}`))
+      if (same.length)
+        throw new ContractEditError(`${ref(kind, name)} não está no contrato, e ${same.slice(0, 3).map(({ k, n }) => ref(k, /\s/.test(n) ? `"${n}"` : n)).join(', ')} tem esse nome: use o kind e o name dele, ou create: true para criar outro`)
+    }
+    const kinds = [...new Set(draft.files.flatMap((f) => Object.keys(f.contract.objects ?? {})))]
+    warnings.push(`criou ${ref(kind, name)}, que não estava no contrato${kinds.length && !kinds.includes(kind) ? `, com um tipo novo (o contrato tinha ${kinds.join(', ')})` : ''}`)
     const file = fileFor(draft, kind, op.file)
     file.contract.objects ??= {}
     file.contract.objects[kind] ??= {}
