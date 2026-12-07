@@ -29,7 +29,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 **Processo main** (`src/main`):
 
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-5cf8f1419d.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-76ce13eb55.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -46,7 +46,7 @@ C4Component
     Component(a5, "i18n", "", "2 arquivo(s); usada por 13 áreas")
     Component(a6, "importers", "", "18 arquivo(s)")
     Component(a7, "lint", "", "3 arquivo(s)")
-    Component(a8, "mcp", "", "34 arquivo(s)")
+    Component(a8, "mcp", "", "35 arquivo(s)")
     Component(a9, "project", "", "10 arquivo(s)")
     Component(a10, "search", "", "2 arquivo(s)")
     Component(a11, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
