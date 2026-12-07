@@ -202,6 +202,26 @@ describe('os mesmos ganhos pelo MCP', () => {
     expect(r.text).toContain('Os pedidos da loja')
   })
 
+  it('contrato grande: a view ob traz o resumo, e find_references e replace_references apontam o renameBackend', async () => {
+    const dir = repo()
+    const tables = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`tabela_${i}`, { summary: `A tabela número ${i} do contrato grande` }]))
+    tables['payment_transactionevent'] = { summary: 'Eventos de pagamento' }
+    writeFileSync(join(dir, 'api/contrato.obk'), contractText('contrato.obk', { objects: { table: tables } } as never))
+    const ob = await mcp(dir, 'get_api_catalog', { view: 'ob' })
+    expect(ob.text).toContain('Grande demais para vir inteiro')
+    expect(ob.text).toContain('table 401')
+    expect(ob.text).not.toContain('Eventos de pagamento')
+
+    const found = JSON.parse((await mcp(dir, 'find_references', { terms: ['payment_transactionevent'] })).text)
+    expect(found.count).toBeGreaterThan(0)
+    expect(found.matches[0].file).toBe('contrato.obk')
+    expect(found.contract.objects[0].rename).toEqual({ op: 'renameBackend', kind: 'table', name: 'payment_transactionevent', newName: '<novo nome>' })
+
+    const dry = JSON.parse((await mcp(dir, 'replace_references', { from: 'payment_transactionevent', to: 'payment_transactionevent_v2', in: ['contrato.obk'], dryRun: true })).text)
+    expect(dry.note).toContain('renameBackend')
+    expect(dry.contract.objects[0].rename.newName).toBe('payment_transactionevent_v2')
+  })
+
   it('execute_dry_run aceita "<conector>.<endpoint>" ou o id único, sem connectorId', async () => {
     const dir = repo()
     const a = await mcp(dir, 'execute_dry_run', { environmentIds: ['homolog'], request: { endpointId: 'loja.listarPedidos', overrides: { query: { status: 'cancelado' } }, aggregate: { from: 'pedidos[]', sum: ['totalCentavos'] } } })
