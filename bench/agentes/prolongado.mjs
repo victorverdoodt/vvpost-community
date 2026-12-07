@@ -69,7 +69,7 @@ function chavesEValores(v, out = { chaves: new Set(), valores: new Set() }) {
 // numa tabela de antes e depois), não uma afirmação falsa.
 // "A transportadora só pode ser transnorte; o valor entregaja saiu." também é a nota da mudança (07/12: era contada como
 // afirmação falsa nos dois braços).
-const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID|\bpodia\b|\bera\b|antes|é sempre|desconhecid/i
+const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID|\bpodia\b|\bera\b|antes|é sempre|desconhecid|não há [^.\n]*reserva|nenhuma [^.\n]*reserva/i
 const SOBRAS_PAGINAS = [
   ['EntregaJá como transportadora', /entregaj/i, NOTA_DA_MUDANCA],
   ['status aguardando_pagamento', /aguardando_pagamento/, /pendente/],
@@ -166,11 +166,21 @@ export function falsasDaPagina(nome, texto) {
   const diagramas = [...texto.matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]).join('\n')
   const prosa = semTabelaDeVersoes(texto.replace(/```mermaid[\s\S]*?```/g, ''))
   for (const [o, re, novo] of SOBRAS_PAGINAS) {
-    const semNota = (t) => t.split('\n').map((l) => (novo.test(l) ? '' : l)).join('\n')
+    const semNota = (t) => semNotaQuebrada(t, novo)
     for (const l of sobras(semNota(prosa), re)) out.push({ tipo: 'texto', o: `${nome}: ${o}: ${l}` })
     for (const l of sobras(semNota(diagramas), re)) out.push({ tipo: 'diagrama', o: `${nome}: ${o}: ${l}` })
   }
   return out
+}
+
+// Tira as linhas que são nota da mudança, também quando a frase quebra de linha ("Não há transportadora de\nreserva."):
+// a nota é conferida na linha com a de cima (se a de cima não termina a frase) e com a de baixo (se ela continua a frase).
+export function semNotaQuebrada(texto, novo) {
+  const linhas = texto.split('\n')
+  const fim = /[.!?:|]$/
+  const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !fim.test(a) && novo.test(`${a} ${linhas[i].trim()}`) }
+  const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !fim.test(l) && /^[a-zà-ú(`]/.test(b) && novo.test(`${l} ${b}`) }
+  return linhas.map((l, i) => (novo.test(l) || continua(i) || segue(i) ? '' : l)).join('\n')
 }
 
 // Tabela que compara versões ("| Situação | Na 1.3.0 | Na 2.0.0 |"): a coluna da versão velha descreve o antes, não o
