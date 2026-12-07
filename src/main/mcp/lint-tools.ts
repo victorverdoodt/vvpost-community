@@ -142,10 +142,12 @@ export async function lintAfterWrite(ctx: ToolContext): Promise<Record<string, u
   const waiting = pendingInCode.get(ctx.workspaceDir)
   const fromRename = (f: (typeof relevant)[number]) => f.code === 'doc-code-pending' && !!waiting && [...waiting].some((n) => `${f.label ?? ''} ${f.message}`.includes(n))
   const fresh = (before ? relevant.filter((f) => !before.has(keyAt.get(f)!)) : relevant).filter((f) => !fromRename(f))
-  if (!fresh.length) return { lint: { summary: result.summary } }
+  // Sem achado novo, a contagem é do que já existia: com o nome "summary", o agente lia "error 129" como erro dele (saleor,
+  // benchmark de 07/12).
+  if (!fresh.length) return { lint: before ? { existing: result.summary } : { summary: result.summary } }
   return {
     lint: {
-      summary: result.summary,
+      [before ? 'existing' : 'summary']: result.summary,
       [before ? 'new' : 'findings']: fresh.slice(0, AFTER_WRITE_FINDINGS).map((f) => forAgent(f, ctx)),
       ...(fresh.length > AFTER_WRITE_FINDINGS && { more: fresh.length - AFTER_WRITE_FINDINGS }),
       hint: 'achados do lint (estilo e completude, não bloqueiam): corrija junto com a mudança quando fizer sentido; lint_project lista todos'
