@@ -134,4 +134,23 @@ describe('documentação num repositório separado do código', () => {
     const { drift } = await lintWorkspace(ws)
     expect(drift.filter((d) => d.code === 'doc-code-pending')).toEqual([expect.objectContaining({ file: 'docs/pedidos.md', line: 3, label: 'dependency entregaja-sdk' })])
   })
+
+  it('com o snapshot do banco no repositório da documentação, o backend init não grava caminho com ".."', async () => {
+    const { ws } = lado()
+    write(ws, {
+      'connectors/db.connector.vvpost.json': JSON.stringify({ id: 'db.loja', name: 'Banco', version: '1.0.0', config: { baseUrl: 'postgres://h/loja' } }),
+      'databases/db.loja.schema.json': JSON.stringify({ connectorId: 'db.loja', engine: 'postgres', readAt: '2026-12-04T00:00:00.000Z', tables: [{ schema: 'public', name: 'clientes', kind: 'table', columns: [{ name: 'id', type: 'integer', nullable: false }] }] })
+    })
+    const facts = await workspaceFacts({ dir: ws })
+    expect(facts.byName.get('table:clientes')).toMatchObject({ file: 'vvpost/databases/db.loja.schema.json' })
+    const { main } = await import('../src/main/cli')
+    let out = ''
+    const io = { stdout: (s: string) => void (out += s), stderr: (s: string) => void (out += s), env: { LANG: 'pt_BR.UTF-8', VVPOST_NO_PLUGINS: '1' }, cwd: ws, isTTY: false, appDir: '' }
+    expect(await main(['backend', 'init', '--workspace', ws, '--kind', 'table'], io as never), out).toBe(0)
+    const contract = readFileSync(join(ws, 'contrato.obk'), 'utf8')
+    expect(contract).toContain('@vvpost/databases/db.loja.schema.json:1')
+    expect(contract).not.toMatch(/@\.\.\//)
+    // O contrato gravado é válido: o sync o lê sem backend-invalid.
+    expect(await main(['backend', 'sync', '--workspace', ws, '--check'], io as never), out).toBe(0)
+  })
 })
