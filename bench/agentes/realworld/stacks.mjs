@@ -121,7 +121,9 @@ export const DEFINICOES = {
       args: ['-jar', jarSpring(dir), `--server.port=${ctx.porta}`, '--server.address=127.0.0.1', '--server.servlet.context-path=/api', `--spring.datasource.url=jdbc:sqlite:${ctx.arquivoBanco}`],
       env: { ...javaEnv(), JWT_SECRET: ctx.segredo }
     }),
-    ambiente: () => javaEnv(),
+    // SERVER_ADDRESS: o servidor que o agente sobe (./gradlew test com @SpringBootTest, bootRun) também fica em
+    // 127.0.0.1; sem isso o Firewall do Windows perguntava pelo java.exe da bancada.
+    ambiente: () => ({ ...javaEnv(), SERVER_ADDRESS: '127.0.0.1' }),
     testes: './gradlew test',
     comoConstruir: '`./gradlew bootJar -x test` (Java 17, Spring Boot 2.6, MyBatis)'
   },
