@@ -726,7 +726,9 @@ async function editWithPages(
   const checked = ops.length ? await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: true }) : undefined
   if (checked && !checked.ok) return { ...batchReport(checked), ...shown }
   if (dryRun) {
-    return { ok: true, dryRun: true, ...(checked && { changes: batchReport(checked).changes }), pages: pageList, ...shown, note: 'nada foi gravado; mande o lote de novo sem dryRun' }
+    // Os avisos vêm no dryRun também: o agente que só via o aviso ao gravar não usava o fillExamples (F-série, 09-cupom).
+    const preview = checked && batchReport(checked)
+    return { ok: true, dryRun: true, ...(preview && { changes: preview.changes, ...(preview.warnings && { warnings: preview.warnings }) }), pages: pageList, ...shown, note: 'nada foi gravado; mande o lote de novo sem dryRun' }
   }
   const ws = await load(ctx)
   const written: { path: string; before: string | null }[] = []
@@ -2653,7 +2655,7 @@ const syncCode: McpTool = {
       const options = { actor: 'ai' as const, checkText: (_path: string, content: string) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real; use uma variável {{NOME}} marcada como segredo' : undefined) }
       const wrote = (await editWithPages(ctx, given, false, undefined, options)) as Record<string, unknown>
       if (wrote['ok'] === false) return { ...wrote, note: 'nada foi gravado nem conferido: corrija as ops e chame de novo' }
-      out['wrote'] = Object.fromEntries(['changes', 'pages', 'replaced', 'renamed', 'review', 'documentErrors', 'stalePdf'].flatMap((k) => (wrote[k] !== undefined ? [[k, wrote[k]]] : [])))
+      out['wrote'] = Object.fromEntries(['changes', 'warnings', 'pages', 'replaced', 'renamed', 'review', 'documentErrors', 'stalePdf'].flatMap((k) => (wrote[k] !== undefined ? [[k, wrote[k]]] : [])))
     }
 
     // 1. A spec que o código gera, pelo comando do projeto; o campo renomeado nela vira a troca no catálogo e nas páginas.

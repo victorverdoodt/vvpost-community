@@ -72,6 +72,13 @@ describe('sync_code com a spec escrita à mão', () => {
     expect(out.pending.filter((x) => x.kind === 'field')).toEqual([])
   })
 
+  it('regressão F-série: uma variável curta nova não vira o nome novo de um campo que saiu', async () => {
+    const dir = repo()
+    write(dir, { 'src/pedidos.js': 'export function criar(entrada) {\n  const e = entrada.destino\n  return { e, itens: entrada.itens }\n}\n' })
+    const out = await syncCode(dir)
+    expect(out.pending.filter((x) => x.kind === 'field'), JSON.stringify(out)).toEqual([])
+  })
+
   it('removedWords lê o diff -U0 por arquivo', () => {
     const d = removedWords('diff --git a/x.js b/x.js\n--- a/x.js\n+++ b/x.js\n@@ -1 +1 @@\n-a.cep\n+a.cepEntrega\n')
     expect([...d.get('x.js')!.removed]).toEqual(['a', 'cep'])

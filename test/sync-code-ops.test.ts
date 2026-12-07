@@ -125,3 +125,26 @@ describe('edit_project: os pedidos de ajuda e os nomes que os agentes mandam', (
     expect(r.markdown).toContain('# Dados')
   })
 })
+
+describe('avisos do lote com páginas (regressão F-série)', () => {
+  const renome = [
+    { op: 'writePage', file: 'docs/dados.md', edits: [{ find: '# Dados', replace: '# Dados da loja' }] },
+    { op: 'setSchemaField', name: 'Pedido', path: 'cep', field: { type: 'string', required: true } },
+    { op: 'setSchemaField', name: 'Pedido', path: 'cepEntrega', field: { type: 'string' } },
+    { op: 'setSchemaField', name: 'Pedido', path: 'cep', field: null }
+  ]
+  const aviso = (r: { warnings?: { message: string }[] }) => (r.warnings ?? []).map((w) => w.message).join('\n')
+
+  it('o dryRun do edit_project com writePage traz os avisos, como a gravação', async () => {
+    const call = await mcp(loja())
+    const dry = await call('edit_project', { dryRun: true, ops: renome })
+    expect(dry.dryRun).toBe(true)
+    expect(aviso(dry)).toContain('se é um renome')
+  })
+
+  it('o sync_code com ops devolve os avisos em wrote', async () => {
+    const call = await mcp(loja())
+    const r = await call('sync_code', { ops: renome })
+    expect(aviso(r.wrote ?? {}), JSON.stringify(r)).toContain('se é um renome')
+  })
+})
