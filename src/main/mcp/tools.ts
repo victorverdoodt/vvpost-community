@@ -317,8 +317,24 @@ async function obFooter(ws: LoadedWorkspace, ctx: ToolContext, registryIssues: u
  */
 async function obContract(dir: string): Promise<string> {
   const files = await contractFiles(dir)
+  // Contrato grande (o do Saleor tem 250 mil caracteres): inteiro, ele entrava cortado e o agente ainda lia o arquivo,
+  // pagando duas vezes (rodada cheia do v2, E-grandes). Vem o resumo por tipo e o caminho para achar um objeto.
+  const total = files.reduce((n, f) => n + f.text.length, 0)
+  if (total > OB_CONTRACT_FULL_CHARS) {
+    return files
+      .map(({ rel, text }) => {
+        const kinds = new Map<string, number>()
+        for (const m of text.matchAll(/^([a-z][\w-]*) /gm)) if (m[1] !== 'openbackend') kinds.set(m[1]!, (kinds.get(m[1]!) ?? 0) + 1)
+        const list = [...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')
+        return `\n# contrato do backend: ${rel}, ${text.length} caracteres (${list}). Grande demais para vir inteiro: ache um objeto com find_references { terms } (arquivo, linha e o renameBackend pronto) e leia só o trecho; edite com edit_project upsertBackend, renameBackend ou deleteBackend\n`
+      })
+      .join('')
+  }
   return files.map(({ rel, text }) => `\n# contrato do backend: ${rel} (edite com edit_project upsertBackend)\n${text.trimEnd()}\n`).join('')
 }
+
+/** Até onde o contrato vai inteiro na view ob (os de exemplo, Petclinic e Microblog, têm 14 mil). */
+const OB_CONTRACT_FULL_CHARS = 20_000
 
 /**
  * O catálogo na notação do Open Backend (texto, sem JSON em volta): conectores, endpoints, schemas e ambientes, uma
