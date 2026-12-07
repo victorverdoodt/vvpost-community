@@ -31,6 +31,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['find_references', 'Onde um nome aparece: páginas, documento e campos de fluxos e conectores'],
   ['replace_references', 'Troca um nome em todo o projeto num lote: chaves e textos do catálogo e páginas'],
   ['export_docs', 'Grava a documentação em PDF (com o modelo, o logo e os diagramas), Markdown ou site HTML'],
+  ['backend_contract', 'Contrato do backend em lote (init, sync, migrate) e o projeto em JSON passado para .obk, como o terminal'],
   ['generate_data', 'Massa de um campo pelo schema: variações de borda marcadas válidas ou não'],
   ['lint_project', 'Regras de estilo e erros comuns do projeto (ruleset do time ou vvpost:recommended), com code e hint'],
   ['get_brand', 'Tokens da marca (cores, fontes, espaçamentos) numa linha por token, antes de mexer no frontend'],
@@ -86,6 +87,7 @@ export const MCP_TOOL_PROFILES = {
     'export_docs',
     'lint_project',
     'sync_code',
+    'backend_contract',
     'get_brand'
   ]
 } as const satisfies Record<string, readonly string[]>
