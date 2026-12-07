@@ -44,6 +44,16 @@ jobs:
           sudo systemctl start mysql.service
           mysql -uroot -proot -e "create database if not exists vv"
           echo "VVPOST_TEST_MYSQL=mysql://root:root@127.0.0.1:3306/vv" >> "$GITHUB_ENV"
+      # A ponte JDBC: as classes geradas são as da fonte, e o driver JDBC do Postgres (o mesmo .jar que
+      # o DBeaver baixa, conferido pelo SHA-256) roda contra o Postgres do runner.
+      - name: Ponte JDBC (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/build-jdbc-bridge.mjs --check
+          mkdir -p "$RUNNER_TEMP/jdbc"
+          curl -sSfL -o "$RUNNER_TEMP/jdbc/postgresql-42.7.2.jar" https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.2/postgresql-42.7.2.jar
+          echo "0c244ac7d02cf89d8e29852eace6595d75bc4d78581b85b2768460081646a57b  $RUNNER_TEMP/jdbc/postgresql-42.7.2.jar" | sha256sum -c -
+          echo "VVPOST_TEST_JDBC_DIR=$RUNNER_TEMP/jdbc" >> "$GITHUB_ENV"
       # O driver Oracle leva o node-oracledb empacotado: o index.js tem de ser o que a fonte gera.
       - name: Drivers montados da fonte (Linux)
         if: runner.os == 'Linux'

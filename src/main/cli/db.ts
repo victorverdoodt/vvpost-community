@@ -3,7 +3,7 @@ import { resolve, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
-import { driversBaseUrl, installDriver, installDriverFrom, localDriverDirs, OFFICIAL_DRIVERS, officialDriver, rememberDriverFolder } from '@vvpost/core/database/drivers'
+import { driversBaseUrl, installDriver, installDriverFrom, OFFICIAL_DRIVERS, officialDriver, rememberDriverFolder, rememberJdbcEngine } from '@vvpost/core/database/drivers'
 import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { defaultUserDataDir, pluginLocations } from '@vvpost/core/paths'
@@ -13,7 +13,7 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PluginManager } from '@vvpost/core/plugins/manager'
 import { t } from '../i18n'
-import { DatabaseCallError, databaseRequest, driverRunner, resolveDatabaseCall, type DatabaseCall } from '../database-call'
+import { DatabaseCallError, databaseRequest, driverPlaces, driverRunner, jdbcFor, resolveDatabaseCall, type DatabaseCall } from '../database-call'
 import type { Io } from './index'
 import { createWriteStream } from 'node:fs'
 import { Writable } from 'node:stream'
@@ -55,7 +55,9 @@ O SQL só lê, numa transação só leitura, a menos que o ambiente libere escri
 ambiente protegido (produção) nunca escreve fora do app. Valores entram por :nome, nunca no texto do
 SQL. Colunas de dado pessoal (cpf, email, telefone...) saem mascaradas. O driver é baixado na primeira
 consulta e conferido pelo SHA-256 fixado no VVPost. Sem rede, ele procura o mesmo pacote nas pastas de
-VVPOST_DRIVERS_DIR e nas já usadas com --from (ou escolhidas no app).
+VVPOST_DRIVERS_DIR e nas já usadas com --from (ou escolhidas no app); sem o pacote, a consulta roda pela
+ponte JDBC com o .jar que o DBeaver baixou (ou um .jar nessas pastas) e o Java do DBeaver ou do sistema
+(VVPOST_JAVA escolhe outro; VVPOST_JDBC=off desliga).
 `
 
 const OPTIONS = {
@@ -126,7 +128,7 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
       stagingDir,
       install: !values['no-install'],
       baseUrl: driversBaseUrl(io.env),
-      localDirs: await localDriverDirs(userData, io.env),
+      ...(await driverPlaces(userData, io.env, (setup) => io.stderr(`[vvpost] ${t('sem o driver oficial: ponte JDBC com {jar}', { jar: setup.jar })}\n`))),
       ...(io.signal && { signal: io.signal }),
       onInstall: (driver) => io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
     })
@@ -224,18 +226,36 @@ async function driversCommand(manager: PluginManager, install: string | undefine
   if (install) {
     const driver = officialDriver(install)
     if (!driver) throw new UsageError(t('não há driver oficial para {name} (há: {list})', { name: install, list: OFFICIAL_DRIVERS.map((d) => d.engine).join(', ') }))
-    const done = from
-      ? await installDriverFrom(manager, driver, resolve(io.cwd, from), { stagingDir })
-      : await installDriver(manager, driver, { stagingDir, baseUrl: driversBaseUrl(io.env), localDirs: await localDriverDirs(userData, io.env) })
+    let done: Awaited<ReturnType<typeof installDriver>>
+    try {
+      done = from
+        ? await installDriverFrom(manager, driver, resolve(io.cwd, from), { stagingDir })
+        : await installDriver(manager, driver, { stagingDir, baseUrl: driversBaseUrl(io.env), localDirs: (await driverPlaces(userData, io.env)).localDirs })
+    } catch (err) {
+      // Sem o pacote oficial: a ponte JDBC, com o .jar da pasta do --from ou do DBeaver.
+      const places = await driverPlaces(userData, io.env)
+      const setup = await jdbcFor(driver.engine, { ...places.jdbc, dirs: [...(from ? [resolve(io.cwd, from)] : []), ...places.jdbc.dirs] })
+      if (typeof setup === 'string') throw new Error(`${(err as Error).message} ${t('Ponte JDBC: {reason}.', { reason: setup })}`)
+      if (from) await rememberDriverFolder(userData, resolve(io.cwd, from))
+      await rememberJdbcEngine(userData, driver.engine)
+      io.stdout(`${t('Sem o driver oficial: {engine} roda pela ponte JDBC com {jar} (Java: {java}).', { engine: driver.engine, jar: setup.jar, java: setup.java })}\n`)
+      return 0
+    }
     if (from) await rememberDriverFolder(userData, resolve(io.cwd, from))
     if (done.from) io.stderr(`[vvpost] ${t('pacote local: {file}', { file: done.from })}\n`)
     io.stdout(done.installed ? `${t('Instalado: {plugin}@{version}', { plugin: driver.plugin, version: done.version })}\n` : `${t('Já instalado: {plugin}@{version}', { plugin: driver.plugin, version: done.version })}\n`)
     return 0
   }
   const plugins = (await manager.catalog()).plugins
+  const places = await driverPlaces(userData, io.env)
   for (const d of OFFICIAL_DRIVERS) {
     const have = plugins.find((p) => p.id === d.plugin)
-    const state = have ? (have.version === d.version ? t('instalado') : t('instalado {version} (há {latest})', { version: have.version, latest: d.version })) : t('não instalado')
+    let state = have ? (have.version === d.version ? t('instalado') : t('instalado {version} (há {latest})', { version: have.version, latest: d.version })) : t('não instalado')
+    if (!have) {
+      // Sem o oficial: diz se a ponte JDBC atende (o .jar do DBeaver ou de uma pasta escolhida).
+      const setup = await jdbcFor(d.engine, places.jdbc)
+      if (typeof setup !== 'string') state += `; ${t('ponte JDBC: {jar}', { jar: setup.jar })}`
+    }
     io.stdout(`${d.engine.padEnd(12)} ${`${d.plugin}@${d.version}`.padEnd(32)} ${d.license.padEnd(12)} ${state}\n`)
   }
   return 0

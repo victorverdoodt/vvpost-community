@@ -362,6 +362,20 @@ the extracted driver folder or a clone of the repository (`drivers/pacotes/`). T
 same SHA-256 as the download: another version is not installed, and the message says which file it found. The
 chosen folder is kept in `driver-folders.json`, in VVPost's data directory, for the next installs and updates.
 
+**JDBC bridge (the driver DBeaver already downloaded).** Without the official driver and without the package in a
+folder, the query runs through the JDBC driver already on the machine: the `.jar` DBeaver downloaded
+(`%APPDATA%\DBeaverData\drivers` on Windows, `~/Library/DBeaverData/drivers` on macOS,
+`~/.local/share/DBeaverData/drivers` on Linux) or a `.jar` in a chosen folder. Java is the one bundled with DBeaver,
+the one in `JAVA_HOME` or the one in `PATH` (`VVPOST_JAVA` picks another). It covers Postgres (`postgresql-*.jar`),
+MySQL and MariaDB (`mysql-connector-j`, `mariadb-java-client`), SQL Server (`mssql-jdbc`) and Oracle (`ojdbc*`). The
+SQL reaches the bridge already checked by VVPost, as with the official drivers: read-only transaction, row limit,
+timeout, personal data masking, export in batches and the flow's test transaction. The bridge runs outside the plugins'
+isolated process (Java doesn't fit in it): it only starts with a `.jar` from those folders, gets none of the app's
+variables and receives the password through standard input, never on the command line. Using the bridge once remembers
+the database (`driver-folders.json`): while the official driver is not installed, the next queries go straight to it.
+`VVPOST_JDBC=off` turns it off. `vvpost db drivers` shows, for each database without the official driver, the `.jar`
+the bridge would use.
+
 ### MySQL and MariaDB
 
 The connector's `baseUrl` is `mysql://host:3306/database` or `mariadb://host:3306/database` (both use the same

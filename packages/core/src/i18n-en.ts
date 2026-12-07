@@ -1054,6 +1054,22 @@ const messages: Catalog = {
   "usa o Plugin SDK {apiVersion}, e este VVPost carrega o {supported}": "uses Plugin SDK {apiVersion}, and this VVPost loads {supported}",
   "{cmd} n\u00e3o foi encontrado: instale-o para montar plugins da fonte": "{cmd} was not found: install it to build plugins from source",
   "{where}: JSON inv\u00e1lido ({message})": "{where}: invalid JSON ({message})",
+  "não há ponte JDBC para {engine}": "there is no JDBC bridge for {engine}",
+  "nenhum driver JDBC de {engine} no DBeaver nem nas pastas escolhidas": "no {engine} JDBC driver in DBeaver or in the chosen folders",
+  "achei {jar}, mas não o Java para rodá-lo (instale o DBeaver ou um Java 11+, ou defina VVPOST_JAVA)": "found {jar}, but no Java to run it (install DBeaver or Java 11+, or set VVPOST_JAVA)",
+  "a ponte JDBC não subiu ({java}): {message}": "the JDBC bridge did not start ({java}): {message}",
+  "a ponte JDBC saiu (código {code}): {stderr}": "the JDBC bridge exited (code {code}): {stderr}",
+  "a ponte JDBC não respondeu em {timeoutMs} ms": "the JDBC bridge did not answer in {timeoutMs} ms",
+  "a ponte JDBC foi encerrada": "the JDBC bridge was stopped",
+  "Um comando. Valores entram por parâmetro (:nome), nunca no texto do SQL.": "One statement. Values go in as parameters (:name), never in the SQL text.",
+  "Parâmetros": "Parameters",
+  "Linhas no máximo": "Maximum rows",
+  "{engine} pela ponte JDBC": "{engine} through the JDBC bridge",
+  "{jar} com o Java de {java}": "{jar} with the Java at {java}",
+  "Ponte JDBC ({file})": "JDBC bridge ({file})",
+  "a ponte JDBC só roda pelo VVPost (falta ctx.database)": "the JDBC bridge only runs through VVPost (ctx.database is missing)",
+  "escolha um conector com a baseUrl do banco": "choose a connector with the database baseUrl",
+  "{command}: {n} linha(s) pela ponte JDBC ({file})": "{command}: {n} row(s) through the JDBC bridge ({file})",
 }
 
 export default messages

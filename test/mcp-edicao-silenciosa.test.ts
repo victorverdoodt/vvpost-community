@@ -87,4 +87,20 @@ describe('edit_project não estraga o catálogo em silêncio', () => {
     await call(s, 'edit_project', { ops: [{ op: 'upsertExample', connectorId: 'loja-api', endpointId: 'listarPedidos', example: { ...semSchema, name: '200 Lista' } }] })
     expect(flow(dir, 'listarPedidos').examples[0]).toMatchObject({ name: '200 Lista', schema: { properties: { pedidos: { items: { $ref: 'schema:Pedido' } } } } })
   })
+
+  it('o exemplo reenviado sem schema diz que manteve o de antes e ainda avisa se estiver fora dele; null tira', async () => {
+    const dir = project()
+    const s = server(dir)
+    const ok = flow(dir, 'listarPedidos').examples[0]
+    const { schema: _s, ...semSchema } = ok
+    // O agente errou o schema (o Pedido no lugar da lista) e reenviou sem schema achando que tirava.
+    const errado = await call(s, 'edit_project', { ops: [{ op: 'upsertExample', connectorId: 'loja-api', endpointId: 'listarPedidos', example: { ...ok, schema: { $ref: 'schema:Pedido' } } }] })
+    expect(JSON.stringify(errado.data.warnings)).toContain('fora do schema dele')
+    const de_novo = await call(s, 'edit_project', { ops: [{ op: 'upsertExample', connectorId: 'loja-api', endpointId: 'listarPedidos', example: semSchema }] })
+    const msgs = de_novo.data.warnings.map((w: { message: string }) => w.message)
+    expect(msgs).toEqual(expect.arrayContaining([expect.stringContaining('manteve o schema de antes (Pedido)'), expect.stringContaining('fora do schema dele')]))
+    const tira = await call(s, 'edit_project', { ops: [{ op: 'upsertExample', connectorId: 'loja-api', endpointId: 'listarPedidos', example: { ...semSchema, schema: null } }] })
+    expect(tira.data.ok).toBe(true)
+    expect(flow(dir, 'listarPedidos').examples[0].schema).toBeUndefined()
+  })
 })

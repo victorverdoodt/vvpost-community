@@ -123,7 +123,7 @@ import type { HistoryStore, NewHistoryRun } from './history/store'
 import type { ExchangeRecorder, RecordedExchange, RecorderLimits } from '@vvpost/core/recorder'
 import type { SecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PiiMasker } from '@vvpost/core/pii'
-import type { PluginManager } from '@vvpost/core/plugins'
+import type { FlowPluginRunner, PluginManager } from '@vvpost/core/plugins'
 import type { ImportTarget, PreparedImport } from './importers'
 import type { RunningAppMcp } from './mcp/app'
 import { setSharedConnectors } from '@vvpost/core/connectors/shared'
@@ -448,7 +448,7 @@ export async function sendPluginRequest(input: PluginRequestInput): Promise<Http
           ...(typeof input.timeoutMs === 'number' && { timeoutMs: input.timeoutMs }),
           ...(typeof input.query === 'string' && input.query && { query: input.query })
         },
-        { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: await plugins.runner(), signal: controller.signal }
+        { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: await queryRunner(String(input.adapter), plugins), signal: controller.signal }
       )
     } finally {
       tt.recorder.take(input.id)
@@ -492,7 +492,7 @@ export async function exportDatabaseQuery(
       const ws = await loadCatalog()
       const runner = await driverRunner(plugins, String(input.adapter), {
         stagingDir: join(app.getPath('temp'), 'vvpost-drivers'),
-        localDirs: await driverDirs(),
+        ...(await places()),
         requireLatest: true,
         signal: controller.signal
       })
@@ -548,7 +548,7 @@ export async function refreshDatabaseSchema(input: { adapter: string; connectorI
     const [{ introspectDatabase, writeSchemaSnapshot }, { driverRunner }] = await Promise.all([import('@vvpost/core/database/schema'), import('./database-call')])
     const [tt, mod, plugins] = await Promise.all([getTraced(), getConnectors(), getPlugins()])
     const ws = await loadCatalog()
-    const runner = await driverRunner(plugins, String(input.adapter), { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: await driverDirs(), requireLatest: true })
+    const runner = await driverRunner(plugins, String(input.adapter), { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), ...(await places()), requireLatest: true })
     const result = await introspectDatabase(
       { adapter: String(input.adapter), connectorId: String(input.connectorId), ...(input.environmentId && { environmentId: String(input.environmentId) }) },
       { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: runner }
@@ -2575,7 +2575,7 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
       signal: controller.signal,
       onEvent,
       // O driver oficial de um nó Consulta é baixado na hora, como no editor de consultas.
-      plugins: async () => (await import('./database-call')).flowDriverRunner(await getPlugins(), input.flow, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: await driverDirs() }),
+      plugins: async () => (await import('./database-call')).flowDriverRunner(await getPlugins(), input.flow, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), ...(await places()) }),
       // O nó webhook liga o servidor sozinho: rodar o fluxo é a ação do usuário.
       webhooks: () => ensureWebhookServer()
     })
@@ -2688,41 +2688,85 @@ export const installPlugin = (previewId: string, options: { trustKey?: boolean }
 
 export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => refreshing(attempt(async () => (await getPlugins()).remove(id)))
 
-/** As pastas onde procurar o driver quando o download falha: VVPOST_DRIVERS_DIR e as já escolhidas. */
-const driverDirs = async (): Promise<string[]> => (await import('@vvpost/core/database/drivers')).localDriverDirs(app.getPath('userData'))
+/** As pastas onde procurar o driver quando o download falha (VVPOST_DRIVERS_DIR e as escolhidas) e a ponte JDBC. */
+const places = async () => (await import('./database-call')).driverPlaces(app.getPath('userData'))
 
-/** Driver oficial de banco sob demanda (o mesmo do `vvpost db`): baixa, confere o SHA-256 e instala; sem rede, procura nas pastas locais. */
-export const installDatabaseDriver = (engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from?: string }>> =>
+type DriverInstalled = { plugin: string; version: string; installed: boolean; from?: string; jdbc?: { jar: string; java: string } }
+
+/**
+ * Sem o driver oficial (o download falhou), o banco roda pela ponte JDBC com o .jar do DBeaver ou de
+ * uma pasta escolhida: lembra o banco para as próximas consultas. undefined: não há .jar ou Java.
+ */
+async function useJdbcBridge(engine: string, extraDirs: string[] = []): Promise<DriverInstalled | string> {
+  const [{ jdbcFor }, { rememberJdbcEngine }, p] = await Promise.all([import('./database-call'), import('@vvpost/core/database/drivers'), places()])
+  const setup = await jdbcFor(engine, { ...p.jdbc, dirs: [...extraDirs, ...p.jdbc.dirs] })
+  if (typeof setup === 'string') return setup
+  await rememberJdbcEngine(app.getPath('userData'), engine)
+  const { JDBC_BRIDGE_ID } = await import('@vvpost/core/database/jdbc')
+  return { plugin: JDBC_BRIDGE_ID, version: setup.version, installed: true, from: setup.jar, jdbc: { jar: setup.jar, java: setup.java } }
+}
+
+/**
+ * Driver oficial de banco sob demanda (o mesmo do `vvpost db`): baixa, confere o SHA-256 e instala; sem
+ * rede, procura o pacote nas pastas locais e, sem ele, usa a ponte JDBC com o driver do DBeaver.
+ */
+export const installDatabaseDriver = (engine: string): Promise<WorkspaceResult<DriverInstalled>> =>
   attempt(async () => {
     const { installDriver, officialDriver } = await import('@vvpost/core/database/drivers')
     const driver = officialDriver(engine)
     if (!driver) throw new Error(t('não há driver oficial para "{engine}"', { engine }))
-    const done = await installDriver(await getPlugins(), driver, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: await driverDirs() })
-    return { plugin: driver.plugin, ...done }
+    try {
+      const done = await installDriver(await getPlugins(), driver, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: (await places()).localDirs })
+      return { plugin: driver.plugin, ...done }
+    } catch (err) {
+      const bridged = await useJdbcBridge(driver.engine)
+      if (typeof bridged === 'string') throw new Error(`${(err as Error).message} ${t('Ponte JDBC: {reason}.', { reason: bridged })}`)
+      return bridged
+    }
   })
 
 /**
- * "Escolher pasta" quando o download do driver falha: a pessoa aponta a pasta (ou o .zip) com o pacote
- * oficial, o VVPost confere o SHA-256 e lembra a pasta para as próximas instalações. null: cancelou.
+ * "Escolher pasta" quando o download do driver falha: a pessoa aponta a pasta com o pacote oficial
+ * (conferido pelo SHA-256) ou com o .jar de um driver JDBC (a ponte). A pasta fica lembrada. null: cancelou.
  */
-export async function installDatabaseDriverFrom(win: BrowserWindow | null, engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from: string } | null>> {
+export async function installDatabaseDriverFrom(win: BrowserWindow | null, engine: string): Promise<WorkspaceResult<DriverInstalled | null>> {
   return attempt(async () => {
     const { installDriverFrom, officialDriver, rememberDriverFolder } = await import('@vvpost/core/database/drivers')
     const driver = officialDriver(engine)
     if (!driver) throw new Error(t('não há driver oficial para "{engine}"', { engine }))
     const options: OpenDialogOptions = {
       title: t('Pasta com o driver {plugin}', { plugin: driver.plugin }),
-      message: t('Escolha a pasta com {file} (ou o .zip, ou a pasta {plugin} extraída).', { file: driver.file, plugin: driver.plugin }),
+      message: t('Escolha a pasta com {file} (ou o .zip, a pasta {plugin} extraída, ou o .jar do driver JDBC).', { file: driver.file, plugin: driver.plugin }),
       buttonLabel: t('Usar esta pasta'),
       properties: ['openDirectory']
     }
     const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
     const path = picked.canceled ? undefined : picked.filePaths[0]
     if (!path) return null
-    const done = await installDriverFrom(await getPlugins(), driver, path, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') })
-    await rememberDriverFolder(app.getPath('userData'), path)
-    return { plugin: driver.plugin, ...done }
+    try {
+      const done = await installDriverFrom(await getPlugins(), driver, path, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') })
+      await rememberDriverFolder(app.getPath('userData'), path)
+      return { plugin: driver.plugin, ...done }
+    } catch (err) {
+      const bridged = await useJdbcBridge(driver.engine, [path])
+      if (typeof bridged === 'string') throw err
+      await rememberDriverFolder(app.getPath('userData'), path)
+      return bridged
+    }
   })
+}
+
+/** O editor de consultas sem o driver oficial: o banco que já usa a ponte JDBC roda por ela. */
+async function queryRunner(adapter: string, plugins: PluginManager): Promise<FlowPluginRunner> {
+  const runner = await plugins.runner()
+  const { officialDriver } = await import('@vvpost/core/database/drivers')
+  const driver = officialDriver(adapter)
+  if (!driver || typeof runner.find('adapter', adapter) !== 'string') return runner
+  const p = await places()
+  if (!p.jdbc.preferred?.includes(driver.engine)) return runner
+  const [{ jdbcFor }, { withJdbcBridge }] = await Promise.all([import('./database-call'), import('@vvpost/core/database/jdbc')])
+  const setup = await jdbcFor(driver.engine, p.jdbc)
+  return typeof setup === 'string' ? runner : withJdbcBridge(runner, adapter, driver.engine, setup, p.jdbc.cacheDir)
 }
 
 /**
@@ -2960,7 +3004,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
       },
       // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
-      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, driverDirs).runner(adapter, signal) },
+      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })

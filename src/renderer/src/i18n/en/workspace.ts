@@ -986,7 +986,6 @@ const messages: Catalog = {
   "Ctrl+Enter executa a consulta": "Ctrl+Enter runs the query",
   "Driver {plugin} {version} instalado.": "Driver {plugin} {version} installed.",
   "Driver {plugin} {version} instalado da pasta local ({file}).": "Driver {plugin} {version} installed from the local folder ({file}).",
-  "O download do driver falhou (sem rede ou bloqueado). Escolha a pasta com o pacote oficial: o VVPost confere o SHA-256 e lembra a pasta para as próximas vezes.": "The driver download failed (no network or blocked). Choose the folder with the official package: VVPost checks its SHA-256 and remembers the folder for next time.",
   "Tentar baixar de novo": "Try downloading again",
   "Escolher pasta com o driver": "Choose the driver folder",
   "Duplo clique copia a linha": "Double-click copies the row",
@@ -1158,6 +1157,8 @@ const messages: Catalog = {
   "\u00edndice assinado (chave n\u00e3o fixada no app)": "index signed (key not pinned in the app)",
   "\u00edndice assinado pela curadoria": "index signed by the curators",
   "\u00edndice sem assinatura": "unsigned index",
+  "Sem o driver oficial, o banco roda pela ponte JDBC: {jar}, com o Java de {java}.": "Without the official driver, the database runs through the JDBC bridge: {jar}, with the Java at {java}.",
+  "O download do driver falhou (sem rede ou bloqueado) e o DBeaver não tem o driver JDBC deste banco. Escolha a pasta com o pacote oficial (o VVPost confere o SHA-256) ou com o .jar do driver JDBC: a pasta fica lembrada.": "The driver download failed (no network or blocked) and DBeaver doesn't have this database's JDBC driver. Choose the folder with the official package (VVPost checks its SHA-256) or with the JDBC driver .jar: the folder is remembered.",
 }
 
 export default messages

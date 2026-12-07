@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Database, Download, FileDown, FolderOpen, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
+import type { DatabaseDriverInstalled } from '@shared/ipc'
 import type { Endpoint } from '@vvpost/schemas'
 import { checkSql, compileSqlTemplates, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from '@vvpost/core/database/sql'
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
@@ -217,16 +218,18 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
       return notify(r.message, 'danger')
     }
     setInstallFailed(false)
-    notify(
-      r.value.from
-        ? t('Driver {plugin} {version} instalado da pasta local ({file}).', { plugin: r.value.plugin, version: r.value.version, file: r.value.from })
-        : t('Driver {plugin} {version} instalado.', { plugin: r.value.plugin, version: r.value.version }),
-      'success'
-    )
+    notify(installedMessage(r.value), 'success')
     void run()
   }
 
-  /** Sem rede: a pessoa aponta a pasta com o pacote oficial (conferido pelo mesmo SHA-256). */
+  const installedMessage = (v: DatabaseDriverInstalled) =>
+    v.jdbc
+      ? t('Sem o driver oficial, o banco roda pela ponte JDBC: {jar}, com o Java de {java}.', { jar: v.jdbc.jar, java: v.jdbc.java })
+      : v.from
+        ? t('Driver {plugin} {version} instalado da pasta local ({file}).', { plugin: v.plugin, version: v.version, file: v.from })
+        : t('Driver {plugin} {version} instalado.', { plugin: v.plugin, version: v.version })
+
+  /** Sem rede: a pessoa aponta a pasta com o pacote oficial (conferido pelo mesmo SHA-256) ou com o .jar JDBC. */
   const installFrom = async () => {
     if (!engine) return
     setInstalling(true)
@@ -235,7 +238,7 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
     if (!r.ok) return notify(r.message, 'danger')
     if (!r.value) return
     setInstallFailed(false)
-    notify(t('Driver {plugin} {version} instalado da pasta local ({file}).', { plugin: r.value.plugin, version: r.value.version, file: r.value.from }), 'success')
+    notify(installedMessage(r.value), 'success')
     void run()
   }
 
@@ -506,7 +509,7 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
               {...(env && { environmentId: env.id })}
               {...(outcome.code === 'PLUGIN_UNAVAILABLE' && {
                 hint: installFailed
-                  ? t('O download do driver falhou (sem rede ou bloqueado). Escolha a pasta com o pacote oficial: o VVPost confere o SHA-256 e lembra a pasta para as próximas vezes.')
+                  ? t('O download do driver falhou (sem rede ou bloqueado) e o DBeaver não tem o driver JDBC deste banco. Escolha a pasta com o pacote oficial (o VVPost confere o SHA-256) ou com o .jar do driver JDBC: a pasta fica lembrada.')
                   : t('O driver do banco ainda não está instalado. O VVPost baixa o pacote oficial e confere o SHA-256 antes de instalar.'),
                 actions: (
                   <>

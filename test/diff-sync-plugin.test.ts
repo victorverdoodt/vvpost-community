@@ -97,6 +97,8 @@ describe('sync pelo diff com os fatos de um extrator de plugin', () => {
     expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
     write(dir, { 'api/docs/perfis.md': '# Perfis\n\n{{> endpoint conduit.stats}}\n' })
     expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\n{{> endpoint conduit/stats}}\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
     write(dir, { 'api/docs/perfis.md': '# Perfis\n\nNada sobre os números.\n' })
     expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([expect.objectContaining({ name: 'GET /profiles/{}/stats', action: expect.stringContaining('nenhuma página cita') })])
   })

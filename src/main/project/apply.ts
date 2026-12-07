@@ -113,6 +113,8 @@ interface FlowBacking {
 /** O projeto em memória durante o lote. */
 export interface Draft {
   dir: string
+  /** Os exemplos que um upsertExample do lote gravou (`conector/endpoint#exemplo`): conferidos com o schema mesmo sem mudança. */
+  upsertedExamples?: Set<string>
   /** O projeto já tem arquivos em .obk: os arquivos novos do lote nascem em .obk (open-backend/files.ts). */
   obk?: boolean
   connectors: Map<string, Entry<Connector>>
@@ -1448,9 +1450,15 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       if (!example || typeof example.id !== 'string') throw new OpError(t('example precisa de um id'))
       const list = (endpoint.examples ??= [])
       const at = list.findIndex((e) => e.id === example.id)
-      if (example.schema !== undefined) example.schema = exampleSchema(draft, example.schema) as typeof example.schema
-      // O exemplo trocado sem schema fica com o de antes: o schema não sai sem querer.
-      else if (at >= 0 && list[at]!.schema !== undefined) example.schema = list[at]!.schema
+      if (example.schema === null) delete example.schema
+      else if (example.schema !== undefined) example.schema = exampleSchema(draft, example.schema) as typeof example.schema
+      // O exemplo trocado sem schema fica com o de antes: o schema não sai sem querer, e a resposta diz que ficou.
+      else if (at >= 0 && list[at]!.schema !== undefined) {
+        example.schema = list[at]!.schema
+        const kept = rootSchemaName(example.schema as never) ?? JSON.stringify(example.schema).slice(0, 80)
+        warnings.push({ op: i, message: t('exemplo "{id}": manteve o schema de antes ({kept}); para trocar, mande schema; para tirar, schema: null', { id: example.id, kept }) })
+      }
+      ;(draft.upsertedExamples ??= new Set()).add(`${op.connectorId}/${op.endpointId}#${example.id}`)
       if (at >= 0) list[at] = example
       else list.push(example)
       touch(entry, i)
@@ -2218,7 +2226,8 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
   for (const [key, now] of responseExamples(new Map([...draft.connectors].map(([id, e]) => [id, e.doc] as const)), compiled, lookup)) {
     const [connectorId] = key.split('/') as [string]
     const was = examplesBefore.get(`${draft.renamed.get(connectorId) ?? connectorId}${key.slice(connectorId.length)}`)
-    if (was && isDeepStrictEqual(was.value, now.value)) continue
+    // O exemplo que o lote gravou de novo, igual, também confere: o agente o reenviou achando que corrigia.
+    if (was && isDeepStrictEqual(was.value, now.value) && !draft.upsertedExamples?.has(key)) continue
     const issues = checkExample(now.value)
     if (!issues.length) continue
     const op = now.file ? (flowOps.get(now.file) ?? -1) : (draft.connectors.get(connectorId)?.op ?? -1)

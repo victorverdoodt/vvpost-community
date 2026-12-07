@@ -1,7 +1,9 @@
+import { basename, join } from 'node:path'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import { interpolate } from '@vvpost/core/connectors/template'
 import { environmentScope, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
-import { driversBaseUrl, installDriver, officialDriver, type OfficialDriver } from '@vvpost/core/database/drivers'
+import { driversBaseUrl, installDriver, jdbcEngines, localDriverDirs, officialDriver, rememberJdbcEngine, type OfficialDriver } from '@vvpost/core/database/drivers'
+import { dbeaverDriverDirs, findJdbc, JDBC_BRIDGE_ID, JDBC_ENGINES, withJdbcBridge, type JdbcSetup } from '@vvpost/core/database/jdbc'
 import { databaseScheme } from '@vvpost/core/database/url'
 import type { FlowPluginRunner, PluginManager } from '@vvpost/core/plugins/manager'
 import { featureDenial } from '@vvpost/core/policy/features'
@@ -110,6 +112,27 @@ export interface DriverRunnerOptions {
   officialOnly?: boolean
   /** Falha se o driver oficial instalado é antigo e a atualização não baixou (a exportação precisa da versão nova). */
   requireLatest?: boolean
+  /** Sem o driver oficial (download falhou), a ponte JDBC com o .jar do DBeaver ou de uma pasta escolhida. */
+  jdbc?: JdbcOptions
+}
+
+export interface JdbcOptions {
+  /** Onde ficam as classes da ponte (userData). */
+  cacheDir: string
+  /** Pastas onde procurar o .jar, além das do DBeaver (as escolhidas pela pessoa). */
+  dirs: readonly string[]
+  /** Bancos que já rodaram pela ponte: vão direto a ela, sem tentar o download antes. */
+  preferred?: readonly string[]
+  env?: NodeJS.ProcessEnv
+  /** A ponte vai atender: para avisar a pessoa (o .jar e o Java). */
+  onUse?: (setup: JdbcSetup) => void
+}
+
+/** A ponte JDBC para o banco, ou o motivo de não haver. VVPOST_JDBC=off desliga. */
+export async function jdbcFor(engine: string, jdbc: JdbcOptions): Promise<JdbcSetup | string> {
+  const env = jdbc.env ?? process.env
+  if (env['VVPOST_JDBC'] === 'off') return t('a ponte JDBC está desligada (VVPOST_JDBC=off)')
+  return findJdbc(engine, [...dbeaverDriverDirs(env), ...jdbc.dirs], env)
 }
 
 /** O runner de plugins com o driver do adapter instalado: o oficial que faltar é baixado e conferido pelo SHA-256 fixado. */
@@ -118,12 +141,35 @@ export async function driverRunner(manager: PluginManager, adapter: string, opti
   let runner = await manager.runner()
   const install = () => installDriver(manager, driver!, { stagingDir: options.stagingDir, baseUrl: options.baseUrl ?? driversBaseUrl(), ...(options.localDirs && { localDirs: options.localDirs }), ...(options.signal && { signal: options.signal }) })
   const found = runner.find('adapter', adapter)
+  const bridge = async (failure: Error): Promise<FlowPluginRunner> => {
+    if (!options.jdbc || !driver) throw failure
+    const setup = await jdbcFor(driver.engine, options.jdbc)
+    if (typeof setup === 'string') throw new DatabaseCallError(`${failure.message} ${t('Ponte JDBC: {reason}.', { reason: setup })}`)
+    options.jdbc.onUse?.(setup)
+    return withJdbcBridge(runner, adapter, driver.engine, setup, options.jdbc.cacheDir)
+  }
   if (typeof found === 'string') {
     if (!driver) throw new DatabaseCallError(t('nenhum driver instalado fala {adapter}', { adapter }))
-    if (options.install === false) throw new DatabaseCallError(t('o driver {plugin} não está instalado', { plugin: driver.plugin }))
-    options.onInstall?.(driver)
-    await install()
-    runner = await manager.runner()
+    if (options.jdbc?.preferred?.includes(driver.engine)) {
+      const setup = await jdbcFor(driver.engine, options.jdbc)
+      if (typeof setup !== 'string') {
+        options.jdbc.onUse?.(setup)
+        runner = withJdbcBridge(runner, adapter, driver.engine, setup, options.jdbc.cacheDir)
+        return options.officialOnly ? officialOnlyRunner(runner) : runner
+      }
+    }
+    if (options.install === false) {
+      runner = await bridge(new DatabaseCallError(t('o driver {plugin} não está instalado', { plugin: driver.plugin })))
+      return options.officialOnly ? officialOnlyRunner(runner) : runner
+    }
+    try {
+      options.onInstall?.(driver)
+      await install()
+      runner = await manager.runner()
+    } catch (err) {
+      if (options.signal?.aborted) throw err
+      runner = await bridge(err as Error)
+    }
   } else if (driver && !('denied' in found) && found.pluginId === driver.plugin && options.install !== false) {
     // O oficial numa versão antiga (sem exportação aos poucos, por exemplo): sobe para a fixada no VVPost.
     const installed = (await manager.catalog()).plugins.find((p) => p.id === driver.plugin)?.version
@@ -138,13 +184,16 @@ export async function driverRunner(manager: PluginManager, adapter: string, opti
       }
     }
   }
-  if (!options.officialOnly) return runner
-  const inner = runner
+  return options.officialOnly ? officialOnlyRunner(runner) : runner
+}
+
+/** Só o driver oficial (ou a ponte JDBC no lugar dele) atende o adapter: o MCP não manda a consulta do agente a plugin de terceiros. */
+function officialOnlyRunner(inner: FlowPluginRunner): FlowPluginRunner {
   return {
     find(kind, name) {
       const found = inner.find(kind, name)
       if (typeof found === 'string' || 'denied' in found) return found
-      if (kind !== 'adapter' || !found.contribution.database || officialDriver(name)?.plugin !== found.pluginId) {
+      if (kind !== 'adapter' || !found.contribution.database || (officialDriver(name)?.plugin !== found.pluginId && found.pluginId !== JDBC_BRIDGE_ID)) {
         return t('{name} não é um driver oficial de banco: o agente só usa os drivers oficiais', { name })
       }
       return found
@@ -158,36 +207,74 @@ export async function driverRunner(manager: PluginManager, adapter: string, opti
  * pessoa, como no editor de consultas. Com a transação de teste, o driver antigo sobe para o fixado
  * (o antigo não segura a transação). Sem rede, o nó diz o motivo.
  */
-export async function flowDriverRunner(manager: PluginManager, flow: Flow | undefined, options: { stagingDir: string; baseUrl?: string; localDirs?: readonly string[] }): Promise<FlowPluginRunner> {
+export async function flowDriverRunner(
+  manager: PluginManager,
+  flow: Flow | undefined,
+  options: { stagingDir: string; baseUrl?: string; localDirs?: readonly string[]; jdbc?: JdbcOptions }
+): Promise<FlowPluginRunner> {
   const adapters = new Set((flow?.nodes ?? []).flatMap((n) => (n.type === 'plugin' && n.plugin.adapter && officialDriver(n.plugin.adapter) ? [n.plugin.adapter] : [])))
-  let runner: FlowPluginRunner | undefined
+  // Cada banco com o seu runner: um pode estar no driver oficial e outro na ponte JDBC.
+  const byAdapter = new Map<string, FlowPluginRunner>()
   for (const adapter of adapters) {
     try {
-      runner = await driverRunner(manager, adapter, { ...options, ...(flow?.database?.rollback && { requireLatest: true }) })
+      byAdapter.set(adapter, await driverRunner(manager, adapter, { ...options, ...(flow?.database?.rollback && { requireLatest: true }) }))
     } catch {
       // O nó falha com PLUGIN_UNAVAILABLE e o motivo.
     }
   }
-  return runner ?? manager.runner()
+  const base = await manager.runner()
+  if (!byAdapter.size) return base
+  return {
+    find: (kind, name) => ((kind === 'adapter' && byAdapter.get(name)) || base).find(kind, name),
+    invoke: (pluginId, invocation) => ((invocation.kind === 'adapter' && byAdapter.get(invocation.name)) || base).invoke(pluginId, invocation)
+  }
+}
+
+/** O que muda por máquina na busca dos drivers: as pastas escolhidas e a ponte JDBC. */
+export type DriverPlaces = () => Promise<{ localDirs?: readonly string[]; jdbc?: JdbcOptions }>
+
+/**
+ * As pastas escolhidas (e as de VVPOST_DRIVERS_DIR) e a ponte JDBC, lidas do userData: o mesmo no app,
+ * no CLI e no MCP. Usar a ponte uma vez lembra o banco, para a próxima não esperar o download falhar.
+ */
+export async function driverPlaces(userData: string, env: NodeJS.ProcessEnv = process.env, onUse?: (setup: JdbcSetup, engine: string) => void): Promise<{ localDirs: string[]; jdbc: JdbcOptions }> {
+  const [localDirs, preferred] = await Promise.all([localDriverDirs(userData, env), jdbcEngines(userData)])
+  return {
+    localDirs,
+    jdbc: {
+      cacheDir: join(userData, 'jdbc'),
+      dirs: localDirs,
+      preferred,
+      env,
+      onUse: (setup) => {
+        const engine = JDBC_ENGINES.find((e) => e.jar.test(basename(setup.jar)))?.engine
+        if (engine) {
+          onUse?.(setup, engine)
+          void rememberJdbcEngine(userData, engine).catch(() => undefined)
+        }
+      }
+    }
+  }
 }
 
 /**
- * Os drivers para o agente (query_database): só os oficiais, baixados e conferidos se faltarem. O
- * gerenciador de plugins sobe na primeira consulta (`manager`), para o servidor MCP não pagar por ele.
+ * Os drivers para o agente (query_database): só os oficiais (ou a ponte JDBC no lugar deles), baixados
+ * e conferidos se faltarem. O gerenciador de plugins sobe na primeira consulta (`manager`), para o
+ * servidor MCP não pagar por ele.
  */
 export function agentDatabases(
   manager: () => Promise<PluginManager>,
   stagingDir: string,
   baseUrl?: string,
-  localDirs?: () => Promise<readonly string[]>
+  places?: DriverPlaces
 ): { runner(adapter: string, signal?: AbortSignal): Promise<FlowPluginRunner> } {
   return {
     runner: async (adapter, signal) => {
       // A organização pode desligar os plugins a qualquer momento (política do Control Plane).
       const off = featureDenial('plugins')
       if (off) throw new DatabaseCallError(off)
-      const dirs = localDirs ? await localDirs() : undefined
-      return driverRunner(await manager(), adapter, { stagingDir, officialOnly: true, ...(baseUrl && { baseUrl }), ...(dirs && { localDirs: dirs }), ...(signal && { signal }) })
+      const extra = places ? await places() : {}
+      return driverRunner(await manager(), adapter, { stagingDir, officialOnly: true, ...(baseUrl && { baseUrl }), ...extra, ...(signal && { signal }) })
     }
   }
 }

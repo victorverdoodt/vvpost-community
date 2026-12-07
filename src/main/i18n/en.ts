@@ -418,6 +418,7 @@ const messages: Catalog = {
   'schemas compartilhados citados no lugar das cópias: {summary}': 'shared schemas referenced instead of the copies: {summary}',
   'nenhum schema repetido para compartilhar': 'no repeated schema to share',
   'example precisa de um id': 'example needs an id',
+  'exemplo "{id}": manteve o schema de antes ({kept}); para trocar, mande schema; para tirar, schema: null': 'example "{id}": kept the previous schema ({kept}); to change it, send schema; to remove it, schema: null',
   '{field} saiu também de {n} exemplo(s) que citam {name}: {list}': '{field} was also removed from {n} example(s) that reference {name}: {list}',
   'example.schema precisa ser um JSON Schema (objeto)': 'example.schema must be a JSON Schema (object)',
   'example.schema.{where}: use um JSON Schema ou a forma curta ("Pedido", "Pedido[]", "string", "int")': 'example.schema.{where}: use a JSON Schema or the short form ("Order", "Order[]", "string", "int")',
@@ -1097,7 +1098,6 @@ const messages: Catalog = {
   "--from pede o banco: vvpost db drivers --install <banco> --from <pasta>": "--from needs the database: vvpost db drivers --install <database> --from <folder>",
   "pacote local: {file}": "local package: {file}",
   "Pasta com o driver {plugin}": "Folder with the {plugin} driver",
-  "Escolha a pasta com {file} (ou o .zip, ou a pasta {plugin} extraída).": "Choose the folder with {file} (or the .zip, or the extracted {plugin} folder).",
   "Usar esta pasta": "Use this folder",
   "instalado": "installed",
   "instalado {version} (há {latest})": "installed {version} ({latest} available)",
@@ -1235,6 +1235,12 @@ const messages: Catalog = {
   "adotado:": "adopted:",
   "{n} página(s) trazida(s) para a fonte; rode vvpost docs files para regenerar": "{n} page(s) brought into the source; run vvpost docs files to regenerate",
   "em dia com {native}:": "up to date with {native}:",
+  "sem o driver oficial: ponte JDBC com {jar}": "without the official driver: JDBC bridge with {jar}",
+  "Ponte JDBC: {reason}.": "JDBC bridge: {reason}.",
+  "Sem o driver oficial: {engine} roda pela ponte JDBC com {jar} (Java: {java}).": "Without the official driver: {engine} runs through the JDBC bridge with {jar} (Java: {java}).",
+  "ponte JDBC: {jar}": "JDBC bridge: {jar}",
+  "a ponte JDBC está desligada (VVPOST_JDBC=off)": "the JDBC bridge is turned off (VVPOST_JDBC=off)",
+  "Escolha a pasta com {file} (ou o .zip, a pasta {plugin} extraída, ou o .jar do driver JDBC).": "Choose the folder with {file} (or the .zip, the extracted {plugin} folder, or the JDBC driver .jar).",
 }
 
 export default messages
