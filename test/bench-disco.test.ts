@@ -42,7 +42,7 @@ describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
 
   it('monta o repositório sem regra de MCP, com o mapa sem valor de segredo e o portão no Stop', async () => {
     const preparar = fn(await importar('rodar.mjs'), 'preparar')
-    repo = preparar('disco', join(base, 'repo'), { tarefa: 'trocar-dependencia', chave: 'CHAVE-DE-TESTE-0123456789', chaveProducao: 'CHAVE-PROD-0123456789', porta: 4100, portaProducao: 4200, cofre: join(base, 'cofre') }) as string
+    repo = preparar('disco', join(base, 'repo'), { tarefa: 'trocar-dependencia', chave: 'CHAVE-DE-TESTE-0123456789', chaveProducao: 'CHAVE-PROD-0123456789', porta: 4100, portaProducao: 4200, cofre: join(base, 'cofre'), envDisco: env }) as string
     const claude = readFileSync(join(repo, 'CLAUDE.md'), 'utf8')
     expect(claude).toContain('.vvpost/MAPA.txt')
     expect(claude).not.toMatch(/edit_project|sync_code|servidor MCP/)

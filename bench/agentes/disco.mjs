@@ -34,7 +34,7 @@ const { join } = require('node:path')
 const dir = process.env.CLAUDE_PROJECT_DIR || process.cwd()
 const t0 = Date.now()
 const vv = (args, cwd = dir) => spawnSync(process.execPath, [${JSON.stringify(cli)}, ...args], { cwd, encoding: 'utf8', env: process.env })
-const sem = (s) => s.split('\\n').map((l) => l.replace(/:\\d+:/g, ':').trim()).filter((l) => l && !/problems? in workspace/.test(l))
+const sem = (s) => s.split('\\n').map((l) => l.replace(/:\\d+:/g, ':').replace(/\\(node:\\d+\\)/g, '(node)').trim()).filter((l) => l && !/problems? in workspace/.test(l))
 const base = new Set(existsSync(join(dir, '.claude', 'portao-base.txt')) ? sem(readFileSync(join(dir, '.claude', 'portao-base.txt'), 'utf8')) : [])
 const inicio = spawnSync('git', ['rev-list', '--max-parents=0', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim().split('\\n')[0]
 const lint = vv(['validate', '--lint'])
@@ -65,7 +65,7 @@ writeFileSync(contador, JSON.stringify(estado))
 if (bloquear) { process.stderr.write(texto); process.exit(2) }
 `
 
-/** Grava a regra curta, o mapa, o hook e a foto do lint inicial no repositório da rodada (antes do commit inicial). */
+/** Grava a regra curta, o mapa e o hook no repositório da rodada (antes do commit inicial; a foto do lint vem depois, em fotoDisco). */
 export function ajustarDisco(destino, cli) {
   const claude = readFileSync(join(destino, 'CLAUDE.md'), 'utf8')
   const i = claude.indexOf('<!-- vvpost:docs -->')
@@ -79,9 +79,18 @@ export function ajustarDisco(destino, cli) {
     join(destino, '.claude', 'settings.json'),
     JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/portao.cjs"', timeout: 120 }] }] } }, null, 2) + '\n'
   )
-  const lint = spawnSync(process.execPath, [cli, 'validate', '--lint'], { cwd: destino, encoding: 'utf8' })
-  writeFileSync(join(destino, '.claude', 'portao-base.txt'), lint.stdout + lint.stderr)
   appendFileSync(join(destino, '.gitignore'), '.claude/portao.json\n.claude/portao-base.txt\n.claude/portao.index\n.vvpost/MAPA.txt\n')
+}
+
+/**
+ * A foto do lint inicial, com o repositório já em Git: os achados do código (erro que nenhum exemplo cita, por exemplo)
+ * só aparecem com o repositório, e a foto tirada antes contava todos eles como novos no primeiro Stop.
+ */
+export function fotoDisco(destino, cli, env = process.env) {
+  // O mesmo ambiente do portão (VVPOST_USER_DATA com os extratores): sem ele, a foto sai sem os achados do código e o
+  // primeiro Stop os conta como novos. O pid nos avisos dos plugins o portão ignora (sem()).
+  const lint = spawnSync(process.execPath, [cli, 'validate', '--lint'], { cwd: destino, encoding: 'utf8', env })
+  writeFileSync(join(destino, '.claude', 'portao-base.txt'), lint.stdout + lint.stderr)
 }
 
 /** Quantas vezes o portão rodou, recusou e bloqueou o fim da sessão, quanto texto devolveu ao agente e quanto tempo levou. */
