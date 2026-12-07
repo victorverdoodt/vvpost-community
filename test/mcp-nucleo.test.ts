@@ -71,6 +71,6 @@ describe('instruções curtas com a regra no repositório', () => {
     const perfil = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo, toolNames: new Set(['get_api_catalog', 'execute_dry_run']) })
     const init = (await perfil.handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-06-18' } })) as { result: { instructions: string } }
     expect(init.result.instructions).toContain('Regra no CLAUDE.md ou AGENTS.md')
-    expect(init.result.instructions.length).toBeLessThan(1200)
+    expect(init.result.instructions.length).toBeLessThan(2000)
   })
 })

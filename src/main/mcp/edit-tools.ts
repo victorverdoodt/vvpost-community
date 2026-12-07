@@ -475,6 +475,9 @@ const flowReviewNote =
 
 const editProject: McpTool = {
   name: 'edit_project',
+  // Benchmark de 07/12 (H2): sempre carregada, o ToolSearch caiu de 1,19 para 0,35 por rodada e o custo 9%. Quase toda
+  // tarefa de manutenção grava; a chamada da API (execute_dry_run) é a que fica adiada.
+  alwaysLoad: true,
   title: 'Editar o projeto do VVPost',
   description: EDIT_PROJECT_DESCRIPTION,
   inputSchema: {

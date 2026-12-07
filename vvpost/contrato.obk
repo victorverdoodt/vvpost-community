@@ -81,7 +81,7 @@ error PLUGIN_ERROR origin=extracted @packages/core/src/flows/adapter-request.ts:
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
-error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1777
+error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1780
 error PROTO_DECODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:276
 error PROTO_ENCODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:319
 error PROTO_ERROR origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:46
@@ -97,7 +97,7 @@ error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sq
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:745
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
-error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:516
+error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:526
 route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:129
 route "GET /v1/auth/token/lookup-self" "The emulated Vault token describes itself" origin=extracted @src/main/secret-engine/vault.ts:39
 route "GET /v1/sys/health" "Health of the Vault emulated by the local Secret Engine" origin=extracted @src/main/secret-engine/vault.ts:17

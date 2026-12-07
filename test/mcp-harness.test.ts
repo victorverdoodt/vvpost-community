@@ -250,8 +250,10 @@ describe('MCP: harness para agentes', () => {
     const after = (await s.handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })) as { result: { instructions: string } }
     expect(after.result.instructions.startsWith('VVPost:')).toBe(true)
     expect(after.result.instructions).not.toContain('ainda não tem a regra')
-    // A regra já está no repositório: as instruções não a repetem.
-    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 800)
+    // A regra já está no repositório: as instruções não a repetem; ficam o exemplo em .obk e a forma das ops mais usadas
+    // (benchmark de 07/12: menos help e dryRun).
+    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 1600)
+    expect(after.result.instructions).toContain('setSchemaField { name, path')
     // Trazem a forma das chamadas comuns, para o agente chamar sem carregar a definição.
     expect(after.result.instructions).toContain('execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>"')
     expect(after.result.instructions).toContain('.claude/skills')

@@ -855,7 +855,6 @@ const aliasSchema = { type: 'object', description: '{"VAR_DO_CONECTOR":"VAR_DO_A
 
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
-  alwaysLoad: true,
   title: 'Executar testes pelo motor do VVPost',
   description:
     'Roda requisições (herança e auth). Sem request: os cenários do conector. Com request: um endpoint com overrides e assertions. Lote (requests, data, where): resumo e o select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',
