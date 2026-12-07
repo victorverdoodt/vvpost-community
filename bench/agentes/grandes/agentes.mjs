@@ -192,7 +192,11 @@ async function rodada(item, tentativa = 0) {
   const infra = ehInfra(linhas, err, saidaCli)
   registrar(`grandes.${nome}`, metricas.custoUsd, infra.infra ? { infra: infra.motivo } : {})
   if (infra.infra) {
-    rmSync(base, { recursive: true, force: true })
+    // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
+    // no temp em vez de derrubar a célula.
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+    } catch {}
     console.log(`${nome}: infraestrutura (${infra.motivo.slice(0, 120)})`)
     return tentativa < REFAZER_INFRA ? rodada(item, tentativa + 1) : undefined
   }
@@ -207,7 +211,11 @@ async function rodada(item, tentativa = 0) {
   mkdirSync(join(saida, 'transcricoes'), { recursive: true })
   writeFileSync(join(saida, 'transcricoes', `${nome}.jsonl`), out)
   writeFileSync(arquivo, JSON.stringify(dado, null, 2))
-  rmSync(base, { recursive: true, force: true })
+  // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
+  // no temp em vez de derrubar a célula.
+  try {
+    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  } catch {}
   console.log(`${nome}: ${correcao.ok ? 'ok' : 'FALHOU'} · ${metricas.requisicoes} req · US$ ${metricas.custoUsd?.toFixed(3)}`)
   resumir(saida)
 }

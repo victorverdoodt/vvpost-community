@@ -316,7 +316,11 @@ async function rodada({ tarefa, formato, layout, n, modelo, saida, copias, origi
   writeFileSync(join(saida, 'transcricoes', `${nome}.jsonl`), out)
   writeFileSync(arquivo, JSON.stringify(dado, null, 2))
   registrar(`formato.${nome}`, dado.metricas?.custoUsd)
-  rmSync(base, { recursive: true, force: true })
+  // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
+  // tempo: tenta de novo e, sem conseguir, deixa a pasta no temp em vez de derrubar a célula.
+  try {
+    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  } catch {}
   console.log(`${nome}: ${correcao.ok ? 'ok' : 'FALHOU'} · ${metricas.requisicoes} req · US$ ${metricas.custoUsd?.toFixed(3)}`)
   resumir(saida)
 }
