@@ -200,7 +200,7 @@ describe('detecção', () => {
 
 describe('auditor: tabela que compara versões', () => {
   it('tira a tabela com duas versões no cabeçalho e mantém as outras', async () => {
-    const { semTabelaDeVersoes } = (await import('../bench/agentes/prolongado.mjs')) as { semTabelaDeVersoes: (t: string) => string }
+    const { semTabelaDeVersoes } = (await import(/* @vite-ignore */ join(__dirname, '../bench/agentes/prolongado.mjs'))) as { semTabelaDeVersoes: (t: string) => string }
     const texto = [
       '| Situação | Na 1.3.0 | Na 2.0.0 |',
       '|---|---|---|',
