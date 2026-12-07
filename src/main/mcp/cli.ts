@@ -19,7 +19,7 @@ import { readStats, usageReport } from './usage'
 import { createActivityWriter, registerPresence } from './activity'
 import { historyFile } from './agent-runs'
 import { defaultUserDataDir } from '@vvpost/core/paths'
-import { driversBaseUrl } from '@vvpost/core/database/drivers'
+import { driversBaseUrl, localDriverDirs } from '@vvpost/core/database/drivers'
 import { agentDatabases } from '../database-call'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
@@ -309,7 +309,7 @@ async function main(): Promise<void> {
     ...(toolNames && { toolNames }),
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
-    databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env)),
+    databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env), () => localDriverDirs(userData)),
     surface: 'stdio',
     log
   })

@@ -365,7 +365,9 @@ function routeCitations(docs: DocFile[], fact: Pick<BackendFact, 'kind' | 'name'
   }
   if (endpoint) {
     const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const embed = new RegExp(`\\{\\{>\\s*endpoint\\s+${esc(endpoint.connectorId)}[./]${esc(endpoint.endpointId)}(?![\\w.-])`)
+    // O id com / ou . em qualquer separação (`conector.filho/endpoint`, `conector/filho.endpoint`): os agentes trocam.
+    const id = `${endpoint.connectorId}.${endpoint.endpointId}`.split(/[./]/).map(esc).join('[./]')
+    const embed = new RegExp(`\\{\\{>\\s*endpoint\\s+${id}(?![\\w.-])`)
     for (const d of docs) d.text.split('\n').forEach((line, i) => embed.test(line) && out.push({ file: d.file, line: i + 1, text: line.trim().slice(0, 160) }))
   }
   return out
