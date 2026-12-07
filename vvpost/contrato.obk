@@ -36,10 +36,10 @@ config VVPOST_WRITE_LEDGER "File of the write ledger (tests)" origin=extracted @
 config XZ_DEFAULTS "Set by the build to one xz thread, for reproducible .deb files" origin=extracted @electron-builder.config.cjs:22
 database mongodb detail=MongoDB origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:19
 database mysql detail=MySQL origin=extracted @drivers/vvpost-driver-mysql/index.js:5
-database oracle detail=Oracle origin=extracted @packages/core/src/database/jdbc.ts:152
+database oracle detail=Oracle origin=extracted @packages/core/src/database/jdbc.ts:155
 database postgres detail=PostgreSQL origin=extracted @drivers/vvpost-driver-postgres/index.js:197
 database sqlite "The local history database" detail=SQLite origin=extracted @src/main/history/store.ts:1024
-database sqlserver detail="SQL Server" origin=extracted @packages/core/src/database/jdbc.ts:149
+database sqlserver detail="SQL Server" origin=extracted @packages/core/src/database/jdbc.ts:152
 error AUTH_FAILED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:38
 error CONFIG_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:55
 error CONFIRM_WRITE origin=extracted @src/main/mcp/database-tools.ts:111
@@ -80,7 +80,7 @@ error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
 error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:54
 error ORACLE_ERROR origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:45
 error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:360
-error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:398
+error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:401
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
