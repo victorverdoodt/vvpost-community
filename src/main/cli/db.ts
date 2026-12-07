@@ -3,7 +3,7 @@ import { resolve, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
-import { driversBaseUrl, installDriver, OFFICIAL_DRIVERS, officialDriver } from '@vvpost/core/database/drivers'
+import { driversBaseUrl, installDriver, installDriverFrom, localDriverDirs, OFFICIAL_DRIVERS, officialDriver, rememberDriverFolder } from '@vvpost/core/database/drivers'
 import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { defaultUserDataDir, pluginLocations } from '@vvpost/core/paths'
@@ -35,12 +35,15 @@ Uso:
                                                   databases/<conector>.schema.json, para o {{> schema}}
                                                   da documentação (--json mostra em vez de gravar)
   vvpost db drivers [--install <banco>]           Os drivers oficiais e quais estão instalados
+  vvpost db drivers --install <banco> --from <pasta|zip>
+                                                  Instala sem rede, do pacote oficial numa pasta
 
   --env <id>              Ambiente (padrão: o único que não é protegido)
   -p, --param k=v         Valor de um :nome do SQL (repetível); JSON quando é JSON (42, true, null)
   --limit <n>             Linhas no máximo (até o limite do ambiente, padrão 200)
   --json                  O resultado inteiro em JSON (rows, fields, rowCount, truncated)
   --no-install            Não baixa o driver que faltar
+  --from <pasta|zip>      drivers --install: o pacote vem desta pasta (conferido pelo mesmo SHA-256)
   --format <f>            export: csv, tsv, json, jsonl, xlsx, sql (INSERT) ou markdown
   --out <arquivo>         export: o arquivo (padrão: a saída padrão; xlsx pede arquivo)
   --table <nome>          export sql: a tabela do INSERT (padrão: resultado)
@@ -51,7 +54,8 @@ Uso:
 O SQL só lê, numa transação só leitura, a menos que o ambiente libere escrita (database.allowWrite);
 ambiente protegido (produção) nunca escreve fora do app. Valores entram por :nome, nunca no texto do
 SQL. Colunas de dado pessoal (cpf, email, telefone...) saem mascaradas. O driver é baixado na primeira
-consulta e conferido pelo SHA-256 fixado no VVPost.
+consulta e conferido pelo SHA-256 fixado no VVPost. Sem rede, ele procura o mesmo pacote nas pastas de
+VVPOST_DRIVERS_DIR e nas já usadas com --from (ou escolhidas no app).
 `
 
 const OPTIONS = {
@@ -63,6 +67,7 @@ const OPTIONS = {
   json: { type: 'boolean' },
   install: { type: 'string' },
   'no-install': { type: 'boolean' },
+  from: { type: 'string' },
   format: { type: 'string' },
   out: { type: 'string' },
   table: { type: 'string' },
@@ -106,7 +111,8 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
   const manager = managerFor?.() ?? new (await import('@vvpost/core/plugins/manager')).PluginManager(pluginLocations(io.appDir, userData))
   const stagingDir = join(userData, 'drivers.staging')
   try {
-    if (sub === 'drivers') return await driversCommand(manager, values.install, stagingDir, io)
+    if (sub === 'drivers') return await driversCommand(manager, values.install, values.from, stagingDir, userData, io)
+    if (values.from) throw new UsageError(t('--from vale só com vvpost db drivers --install <banco>'))
     if (sub !== 'query' && sub !== 'export' && sub !== 'schema') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
     const format = values.format
     if (sub === 'export' && !isExportFormat(format)) throw new UsageError(t('--format espera um de: {list}', { list: EXPORT_FORMATS.join(', ') }))
@@ -120,6 +126,7 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
       stagingDir,
       install: !values['no-install'],
       baseUrl: driversBaseUrl(io.env),
+      localDirs: await localDriverDirs(userData, io.env),
       ...(io.signal && { signal: io.signal }),
       onInstall: (driver) => io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
     })
@@ -212,11 +219,16 @@ async function schemaCommand(call: DatabaseCall, ctx: AdapterRequestContext, jso
   return 0
 }
 
-async function driversCommand(manager: PluginManager, install: string | undefined, stagingDir: string, io: Io): Promise<number> {
+async function driversCommand(manager: PluginManager, install: string | undefined, from: string | undefined, stagingDir: string, userData: string, io: Io): Promise<number> {
+  if (from && !install) throw new UsageError(t('--from pede o banco: vvpost db drivers --install <banco> --from <pasta>'))
   if (install) {
     const driver = officialDriver(install)
     if (!driver) throw new UsageError(t('não há driver oficial para {name} (há: {list})', { name: install, list: OFFICIAL_DRIVERS.map((d) => d.engine).join(', ') }))
-    const done = await installDriver(manager, driver, { stagingDir, baseUrl: driversBaseUrl(io.env) })
+    const done = from
+      ? await installDriverFrom(manager, driver, resolve(io.cwd, from), { stagingDir })
+      : await installDriver(manager, driver, { stagingDir, baseUrl: driversBaseUrl(io.env), localDirs: await localDriverDirs(userData, io.env) })
+    if (from) await rememberDriverFolder(userData, resolve(io.cwd, from))
+    if (done.from) io.stderr(`[vvpost] ${t('pacote local: {file}', { file: done.from })}\n`)
     io.stdout(done.installed ? `${t('Instalado: {plugin}@{version}', { plugin: driver.plugin, version: done.version })}\n` : `${t('Já instalado: {plugin}@{version}', { plugin: driver.plugin, version: done.version })}\n`)
     return 0
   }
