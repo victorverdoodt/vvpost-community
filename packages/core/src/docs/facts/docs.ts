@@ -14,7 +14,7 @@ import { docText } from '../output-text'
 import { accessModel, routesFromFacts, type AccessModel } from './access'
 import { integrationsModel, type Integration } from './integrations'
 import { messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
-import { codeWhere } from './where'
+import { codeWhere, snapshotConnector } from './where'
 
 /**
  * Os fatos do backend na documentação: a citação `<tipo>:<nome>` em código inline, que o validate confere contra o
@@ -226,7 +226,7 @@ export function factsDrift(file: string, text: string, facts: RepoFacts): DriftI
       const fact = same[0]!
       items.push({
         code: 'doc-fact-copied',
-        message: `${token} é ${KIND_WORD[fact.kind] ?? `um fato ${fact.kind}`} do código (${fact.file}:${fact.line}) escrito à mão`,
+        message: `${token} é ${KIND_WORD[fact.kind] ?? `um fato ${fact.kind}`} ${snapshotConnector(fact.file) ? `do snapshot do banco ${snapshotConnector(fact.file)}` : `do código (${fact.file}:${fact.line})`} escrito à mão`,
         hint: `Cite \`${fact.kind}:${fact.name}\`: o texto sai igual, e o validate avisa quando o código mudar.`,
         file,
         line: i + 1,
@@ -292,7 +292,7 @@ export function renderFactsMarkdown(facts: RepoFacts, arg: string, lang?: string
   return [
     `| ${facts.titles?.[kind] ?? (KIND_TITLE[kind] ? T(KIND_TITLE[kind]) : kind)} | ${T('Detalhe')} | ${T('Onde')} |`,
     '| --- | --- | --- |',
-    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, factDetail(f)].filter(Boolean).join(' · '))} | ${codeWhere(f.file, f.line) ?? '—'} |`)
+    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, factDetail(f)].filter(Boolean).join(' · '))} | ${codeWhere(f.file, f.line, T) ?? '—'} |`)
   ].join('\n')
 }
 

@@ -102,7 +102,7 @@ describe('{{> query}}: a consulta salva de um banco na documentação', () => {
     })
     const all = await compose('# Banco\n\n{{> schema db.loja}}\n')
     expect(all.diagnostics).toEqual([])
-    expect(all.markdown).toContain('Lido do banco em 2026-12-03 (ambiente `dev`).')
+    expect(all.markdown).toContain('Snapshot do banco `db.loja`, lido em 2026-12-03 (ambiente `dev`): a estrutura real do banco, não o código.')
     expect(all.markdown).toContain('```mermaid\nerDiagram\n  public_clientes["public.clientes"] {\n    integer id PK\n    varchar(120) email\n  }')
     expect(all.markdown).toContain('public_clientes ||--o{ public_pedidos : "cliente_id"')
     expect(all.markdown).toContain('| `relatorios.vendas` | visão | 1 |  |')

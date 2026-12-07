@@ -726,7 +726,7 @@ export async function composeDocumentation(
           if (!schema) throw new DocsError(`"${connectorId}" ainda não tem o schema guardado (${schemaFile(connectorId)}): rode vvpost db schema ${connectorId}, ou Atualizar o schema no editor de consultas`)
           includes.add(schemaFile(connectorId))
           try {
-            out.push('', shiftHeadings(renderSchemaMarkdown(schema, tableArg, doc.lang), target), '')
+            out.push('', shiftHeadings(renderSchemaMarkdown(schema, tableArg, doc.lang, await schemaCodeLookup(loadFacts)), target), '')
           } catch (err) {
             if (err instanceof QueryDocError) throw new DocsError(err.message)
             throw err
@@ -1350,4 +1350,25 @@ function renderTitleBlock(title: string, config: DocsConfig, doc: ApiDocument, T
 
 function escapeText(text: string): string {
   return text.replace(/[<>]/g, (c) => (c === '<' ? '&lt;' : '&gt;')).replace(/[\r\n]+/g, ' ')
+}
+
+/**
+ * Onde o código declara cada tabela do snapshot do banco: os fatos `table`/`view` do código (migration, entidade,
+ * DbContext), sem os que vêm do próprio snapshot. O nome casa sem diferença de maiúsculas, com ou sem o esquema.
+ */
+async function schemaCodeLookup(loadFacts: () => Promise<{ facts: { kind: string; name: string; file: string; line: number }[] }>): Promise<(t: { schema: string; name: string }) => { file: string; line: number } | undefined> {
+  const { SCHEMA_SNAPSHOT, isContractFile } = await import('./facts/where')
+  let facts: { kind: string; name: string; file: string; line: number }[] = []
+  try {
+    facts = (await loadFacts()).facts
+  } catch {
+    facts = []
+  }
+  const byName = new Map<string, { file: string; line: number }>()
+  for (const f of facts) {
+    if ((f.kind !== 'table' && f.kind !== 'view') || SCHEMA_SNAPSHOT.test(f.file) || isContractFile(f.file)) continue
+    const key = f.name.toLowerCase()
+    if (!byName.has(key)) byName.set(key, { file: f.file, line: f.line })
+  }
+  return (t) => byName.get(`${t.schema}.${t.name}`.toLowerCase()) ?? (t.schema === 'public' || t.schema === 'dbo' ? byName.get(t.name.toLowerCase()) : undefined)
 }

@@ -281,6 +281,9 @@ No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`
 
 O schema guardado também vira fato citável: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` e
 `` `column:pedidos.status` `` numa página são conferidos contra ele, e `{{> facts column pedidos.}}` lista as colunas.
+A fonte é o código: a tabela que o código declara (migration, entidade, DbContext) leva ao arquivo dele, no "Onde" dos
+fatos e na coluna "Código" do `{{> schema}}`; o que só o banco tem aparece como "snapshot do banco `db.loja`", nunca
+com o caminho do JSON. O `{{> schema}}` abre dizendo que é um snapshot do banco, com a data e o ambiente.
 O lint cruza código e banco: `db-table-missing` quando o modelo do código mapeia uma tabela que o banco não tem, e
 `db-table-unmapped` (info) quando o banco tem uma tabela sem entidade no código. Com EF Core, o snapshot do modelo das
 migrations (`*ModelSnapshot.cs`) é comparado coluna a coluna: `db-column-drift` quando uma coluna do modelo falta no
