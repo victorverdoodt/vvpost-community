@@ -69,12 +69,13 @@ function chavesEValores(v, out = { chaves: new Set(), valores: new Set() }) {
 // numa tabela de antes e depois), não uma afirmação falsa.
 // "A transportadora só pode ser transnorte; o valor entregaja saiu." também é a nota da mudança (07/12: era contada como
 // afirmação falsa nos dois braços).
-const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID|\bpodia\b|\bera\b|antes|é sempre/i
+const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID|\bpodia\b|\bera\b|antes|é sempre|desconhecid/i
 const SOBRAS_PAGINAS = [
   ['EntregaJá como transportadora', /entregaj/i, NOTA_DA_MUDANCA],
   ['status aguardando_pagamento', /aguardando_pagamento/, /pendente/],
   ['caminho /cancelamento', /\/cancelamento\b/, /\/cancelar\b/],
-  ['campo cep (virou cepDestino)', /[`"']cep[`"']|\bcep:/, /cepDestino/],
+  // "com `cep` responde 400 CEP_INVALIDO" descreve a recusa do campo velho (limpa3, F-serie baseline .3).
+  ['campo cep (virou cepDestino)', /[`"']cep[`"']|\bcep:/, /cepDestino|\b(400|422)\b|recusad|rejeitad|inválid|INVALID/i],
   ['frete com reserva (só a TransNorte cota)', /\breserva\b/i, NOTA_DA_MUDANCA]
 ]
 
@@ -149,16 +150,27 @@ export function auditar(variante, repo) {
   const paginas = variante === 'baseline' ? [join(repo, 'README.md'), ...arquivosMd(join(repo, 'docs'))] : [join(repo, 'README.md'), ...arquivosMd(join(repo, 'api', 'docs'))]
   for (const p of paginas) {
     const texto = existsSync(p) ? readFileSync(p, 'utf8') : ''
-    const diagramas = [...texto.matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]).join('\n')
-    const prosa = semTabelaDeVersoes(texto.replace(/```mermaid[\s\S]*?```/g, ''))
-    const nome = p.slice(repo.length + 1).replace(/\\/g, '/')
-    for (const [o, re, novo] of SOBRAS_PAGINAS) {
-      const semNota = (t) => t.split('\n').map((l) => (novo.test(l) ? '' : l)).join('\n')
-      for (const l of sobras(semNota(prosa), re)) falsa('texto', `${nome}: ${o}: ${l}`)
-      for (const l of sobras(semNota(diagramas), re)) falsa('diagrama', `${nome}: ${o}: ${l}`)
-    }
+    for (const f of falsasDaPagina(p.slice(repo.length + 1).replace(/\\/g, '/'), texto)) falsas.push(f)
   }
   return { falsas, faltas, valido: a.valido, problemas: a.problemas }
+}
+
+// Changelog e guia de migração descrevem o antes por definição ("- \"cep\": \"01310-100\"" no exemplo de antes e
+// depois): não contam como afirmação sobre a API de hoje (limpa3, F-serie baseline .1 e .2).
+const PAGINA_HISTORICA = /(^|\/)[^/]*(changelog|migra|release-notes|historico|novidades)[^/]*\.md$/i
+
+/** As afirmações que deixaram de ser verdade numa página (texto e diagramas). */
+export function falsasDaPagina(nome, texto) {
+  if (PAGINA_HISTORICA.test(nome)) return []
+  const out = []
+  const diagramas = [...texto.matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]).join('\n')
+  const prosa = semTabelaDeVersoes(texto.replace(/```mermaid[\s\S]*?```/g, ''))
+  for (const [o, re, novo] of SOBRAS_PAGINAS) {
+    const semNota = (t) => t.split('\n').map((l) => (novo.test(l) ? '' : l)).join('\n')
+    for (const l of sobras(semNota(prosa), re)) out.push({ tipo: 'texto', o: `${nome}: ${o}: ${l}` })
+    for (const l of sobras(semNota(diagramas), re)) out.push({ tipo: 'diagrama', o: `${nome}: ${o}: ${l}` })
+  }
+  return out
 }
 
 // Tabela que compara versões ("| Situação | Na 1.3.0 | Na 2.0.0 |"): a coluna da versão velha descreve o antes, não o
