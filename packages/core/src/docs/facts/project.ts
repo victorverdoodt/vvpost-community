@@ -171,7 +171,16 @@ export function projectFactSources(config: ProjectFactsConfig | undefined, base:
     rules.some((r) => (!r.kind || r.kind === f.kind) && (!r.name || r.name.test(f.name) || (!!f.id && r.name.test(f.id))) && (!r.files.length || r.files.some((g) => g.test(f.file))))
   const tag = hash(JSON.stringify(config?.exclude))
   return {
-    sources: all.map((s) => ({ ...s, id: `${s.id}~${tag}`, facts: (file: string, text: string) => s.facts(file, text).filter((f) => !excluded(f)) })),
+    sources: all.map((s) => {
+      const extract = s.extract
+      return {
+        ...s,
+        id: `${s.id}~${tag}`,
+        facts: (file: string, text: string) => s.facts(file, text).filter((f) => !excluded(f)),
+        // O extrator de plugin (o núcleo não tem extrator) devolve os fatos por lote: a exclusão vale para eles também.
+        ...(extract && { extract: async (...args: Parameters<typeof extract>) => (await extract(...args)).filter((f) => !excluded(f)) })
+      }
+    }),
     kinds,
     issues,
     ...access

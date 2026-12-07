@@ -26,6 +26,20 @@ export function docText(lang?: string): DocText {
 }
 
 const EN: Record<string, string> = {
+  // {{> facts}}: o cabeçalho da tabela (facts/docs.ts)
+  Detalhe: 'Detail',
+  Onde: 'Where',
+  Migration: 'Migration',
+  Fila: 'Queue',
+  'Publica em': 'Publishes to',
+  Mensagem: 'Message',
+  Webhook: 'Webhook',
+  Papel: 'Role',
+  Job: 'Job',
+  Permissão: 'Permission',
+  Pacote: 'Package',
+  Recurso: 'Resource',
+  'Código de erro': 'Error code',
   // Documento gerado (markdown.ts e build.ts)
   Projeto: 'Project',
   Conector: 'Connector',

@@ -759,7 +759,7 @@ export async function composeDocumentation(
         if (kind === 'facts') {
           const { renderFactsMarkdown, CITABLE_KINDS } = await import('./facts/docs')
           if (!arg) throw new DocsError(`facts precisa do tipo: ${usage('facts')}`)
-          const md = renderFactsMarkdown(await loadFacts(), arg)
+          const md = renderFactsMarkdown(await loadFacts(), arg, doc.lang)
           if (md === null) throw new DocsError(`facts não conhece "${arg.split(/\s+/)[0]}"; use ${[...CITABLE_KINDS, ...(await loadProjectKinds())].join(', ')}`)
           if (!md) throw new DocsError(`nenhum fato "${arg}" no código do repositório`)
           out.push('', md, '')

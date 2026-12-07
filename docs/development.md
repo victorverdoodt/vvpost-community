@@ -131,8 +131,10 @@ separate chunk, loaded before the first render only when the language is English
   `docs/assets/screenshots/en` and `docs/assets/gifs/en`, used by the English docs) and the
   Portuguese ones without it.
 - `npm run docs` writes the repository's `.md` files (README, `docs/`, package READMEs) and the
-  diagram images from the VVPost project in `vvpost/` (sources in `vvpost/docs/repo/`), and
-  `npm run docs:check` fails when one is out of date ([Repository files](documentation.md#repository-files)).
+  diagram images from the VVPost project in `vvpost/` (sources in `vvpost/docs/repo/`), and brings the backend
+  contract of VVPost itself (`vvpost/contrato.obk`) up to date with the code, with the Node.js extractor built
+  from `packages/extractors`. `npm run docs:check` fails when one of them is out of date or an object of the
+  contract is gone from the code ([Repository files](documentation.md#repository-files)).
 - `npm run site:benchmark` draws the agent benchmark chart (`site/img/benchmark-*.svg` and
   `site/pt-BR/img/benchmark-*.svg`, light and dark, used by the README and the site) from the tables in
   `docs/benchmark-agentes(.pt-BR).md`. Changed a number in the table? Run it again:

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { loadContract, mergeContract } from '@vvpost/core/docs/facts/contract'
 import { contractText, parseContractText } from '@vvpost/core/docs/facts/contract-format'
+import { syncContract } from '@vvpost/core/docs/facts/contract-sync'
 import type { BackendContract } from '@vvpost/schemas'
 import { workspaceFacts, factsDrift, renderFactsMarkdown } from '@vvpost/core/docs/facts/docs'
 import { workspaceCoverage } from '@vvpost/core/docs/facts/workspace-coverage'
@@ -62,6 +63,18 @@ describe('fusão do contrato com o código', () => {
     expect(drift.find((d) => d.code === 'backend-drift')!.message).toContain('base no contrato é ["viacep.com.br/ws"], no código ["viacep.com.br"]')
     expect(facts.byName.get('integration:Correios')).toMatchObject({ stale: true })
     expect(facts.byName.has('schedule:LimpezaAnexos')).toBe(false)
+  })
+
+  it('sem extrator que leia o tipo, o objeto extraído não é dado como sumido (nem no lint, nem no sync)', () => {
+    const objects = { integration: { Correios: { attributes: { technology: 'HttpClient' }, source: [{ file: 'src/Correios.cs', line: 4 }], origin: 'extracted' } } }
+    const lido = mergeContract(repo([]), contract(objects), undefined, (kind, file) => kind === 'integration' && file.endsWith('.cs'))
+    expect(lido.drift.map((d) => d.code)).toEqual(['backend-stale'])
+    const semExtrator = mergeContract(repo([]), contract(objects), undefined, (kind, file) => kind === 'integration' && file.endsWith('.js'))
+    expect(semExtrator.drift).toEqual([])
+    expect(semExtrator.facts.byName.get('integration:Correios')).toMatchObject({ file: 'vvpost/vvpost.backend.json', origin: 'extracted' })
+    const files = [{ file: 'contrato.obk', contract: { objects } as BackendContract }]
+    expect(syncContract(files, [], {}).changes.map((c) => c.change)).toEqual(['stale'])
+    expect(syncContract(files, [], { reads: (kind) => kind === 'table' }).changes).toEqual([])
   })
 
   it('strict avisa o que o código tem e o contrato não declara; arquivo inválido, repetido e attributes errados viram backend-invalid', () => {
@@ -275,6 +288,23 @@ describe('vvpost backend init | sync', () => {
     expect(stale.code).toBe(1)
     expect(JSON.parse(stale.out).changes).toEqual([{ change: 'stale', kind: 'integration', name: 'Gotenberg', file: 'contrato.obk' }])
   })
+  it('init --kind route grava as rotas, e o sync de um contrato com rotas não as dá por sumidas', async () => {
+    const root = mkdtempSync(join(base, 'rotas-'))
+    write(root, {
+      'src/app.js': "const express = require('express')\nconst app = express()\napp.get('/saude', (req, res) => res.send('ok'))\n",
+      'vvpost/docs/projeto.md': '# Projeto\n'
+    })
+    mkdirSync(join(root, '.git'))
+    const ws = join(root, 'vvpost')
+    const init = await run(['backend', 'init', '--workspace', ws, '--kind', 'route'], root)
+    expect(init.code).toBe(0)
+    const contract = parseContractText('contrato.obk', readFileSync(join(ws, 'contrato.obk'), 'utf8')) as any
+    expect(Object.keys(contract.objects.route)).toEqual(['GET /saude'])
+    const check = await run(['backend', 'sync', '--workspace', ws, '--check', '--json', '-'], root)
+    expect(JSON.parse(check.out).changes).toEqual([])
+    expect(check.code).toBe(0)
+  })
+
   it('migrate importa o vvpost.backend.json de antes para o contrato.obk sem perda; export devolve o JSON', async () => {
     const root = mkdtempSync(join(base, 'migrate-'))
     const antigo: BackendContract = {

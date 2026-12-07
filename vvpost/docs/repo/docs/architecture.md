@@ -33,6 +33,24 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 {{> c4 components packages/core/src}}
 
+### What the code declares
+
+The backend contract of VVPost itself, [`vvpost/contrato.obk`](../vvpost/contrato.obk), holds what the extractors read
+from the code (routes of the local servers, tables, environment variables, error codes) with a summary written on top.
+The tables below come from it, and `vvpost backend sync --check` in CI fails when the code moves ahead of it.
+
+Routes of the local servers:
+
+{{> facts route}}
+
+Tables of the local history:
+
+{{> facts table}}
+
+Environment variables:
+
+{{> facts config}}
+
 ## Extension points for the Enterprise module
 
 VVPost is **local-first**: the core requires no backend at all, and the HTTP engine, the editor and

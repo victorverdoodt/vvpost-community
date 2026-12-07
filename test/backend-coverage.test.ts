@@ -130,6 +130,22 @@ describe('fontes de fatos declaradas no vvpost.docs.json', () => {
     expect(factsInText('a.ts', 'Feature("Beta"); Feature("Beta")', r.sources).filter((f) => f.kind === 'ok')).toEqual([{ kind: 'ok', name: 'Beta', file: 'a.ts', line: 1 }])
   })
 
+  it('a exclusão vale também para o extrator de plugin (extract), que roda fora do núcleo', async () => {
+    const plugin = {
+      id: 'plugin:x@1:node',
+      kinds: ['table'],
+      matches: () => true,
+      facts: () => [],
+      extract: async () => [
+        { kind: 'table', name: 'pedidos', file: 'src/db.ts', line: 1 },
+        { kind: 'table', name: 'x', file: 'packages/extractors/src/tables.ts', line: 5 }
+      ]
+    }
+    const r = projectFactSources({ exclude: [{ files: 'packages/extractors/**' }] }, [plugin])
+    const out = await r.sources[0]!.extract!([], undefined)
+    expect(out.map((f) => f.name)).toEqual(['pedidos'])
+  })
+
   it('glob de arquivo: sem barra vale o nome em qualquer pasta', () => {
     expect(fileGlob('*.cs').test('src/a/B.cs')).toBe(true)
     expect(fileGlob('src/**/*.cs').test('src/B.cs')).toBe(true)

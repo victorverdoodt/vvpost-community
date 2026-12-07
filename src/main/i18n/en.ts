@@ -1199,6 +1199,7 @@ const messages: Catalog = {
   "{file} gravado com {n} objetos do código ({kinds})": "{file} written with {n} objects from the code ({kinds})",
   "o projeto não tem contrato do backend; comece com vvpost backend init": "the project has no backend contract; start with vvpost backend init",
   "o contrato está em dia com o código": "the contract is up to date with the code",
+  "nenhum extrator instalado lê {kinds}: esses objetos do contrato não foram conferidos": "no installed extractor reads {kinds}: those contract objects were not checked",
   "renomeado": "renamed",
   "sumiu do código": "gone from the code",
   "era": "was",
