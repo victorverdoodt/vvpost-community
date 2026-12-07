@@ -558,6 +558,7 @@ export function endpointAliases(endpoint: unknown): void {
   }
   if (typeof e['method'] === 'string') e['method'] = e['method'].toUpperCase()
   queryAliases(e)
+  jsonBodyAlias(e)
   // A URL inteira (https://host/v2/envios) vira o caminho; a base fica no conector.
   if (typeof e['path'] === 'string' && /^https?:\/\//i.test(e['path'])) {
     try {
@@ -610,6 +611,47 @@ export function queryAliases(request: Record<string, unknown>): void {
   }
   if (list.length) request['queryParams'] = list
   else if (params !== undefined && Array.isArray(params) && !params.length) delete request['queryParams']
+}
+
+/**
+ * O corpo JSON mandado como texto ("{\"itens\": ...}") vira o objeto: gravado como string, ele ia para o .obk como bloco
+ * de texto e o pedido saía com outro Content-Type. Só quando o texto é um objeto ou uma lista JSON e o pedido não
+ * declara um Content-Type que não seja JSON.
+ */
+export function jsonBodyAlias(request: Record<string, unknown>): void {
+  const body = request['body']
+  if (typeof body !== 'string' || !/^\s*[[{]/.test(body)) return
+  const headers = request['headers']
+  const type = headers && typeof headers === 'object' && !Array.isArray(headers) ? Object.entries(headers).find(([k]) => k.toLowerCase() === 'content-type')?.[1] : undefined
+  if (typeof type === 'string' && !/json/i.test(type)) return
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (parsed && typeof parsed === 'object') request['body'] = parsed
+  } catch {
+    // não é JSON: fica o texto
+  }
+}
+
+/** O que descreve o pedido e o agente costuma não repetir ao reescrever o endpoint ou o nó inteiro. */
+const KEPT_REQUEST_KEYS = ['bodySchema', 'query', 'queryParams'] as const
+
+/**
+ * Reescrever o endpoint, o nó de requisição ou o fluxo inteiro sem `bodySchema`, `query` ou `queryParams` mantém o que
+ * já estava declarado; `null` tira. No piloto do v2, o agente que mandava o nó de novo só com o corpo apagava em
+ * silêncio a ligação com o schema e o filtro documentado. Devolve as chaves mantidas, para o aviso.
+ */
+export function keepRequestKeys(prev: unknown, next: unknown): string[] {
+  const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+  if (!isObj(prev) || !isObj(next)) return []
+  const kept: string[] = []
+  for (const k of KEPT_REQUEST_KEYS) {
+    if (next[k] === null) delete next[k]
+    else if (next[k] === undefined && prev[k] !== undefined) {
+      next[k] = clone(prev[k])
+      kept.push(k)
+    }
+  }
+  return kept
 }
 
 /** O schema do projeto que se edita pelo nome; o do Compartilhado diz onde editar. */
@@ -1090,6 +1132,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const list = (entry.doc.endpoints ??= [])
       const at = list.findIndex((e) => e.id === endpoint.id)
       if (at >= 0) {
+        const kept = keepRequestKeys(list[at], endpoint)
+        if (kept.length) warnings.push({ op: i, message: t('o endpoint "{endpointId}" de "{connectorId}" manteve {keys}, que a op não trouxe; para tirar, mande null', { endpointId: endpoint.id, connectorId: op.connectorId, keys: kept.join(', ') }) })
         if (endpoint.scenarios === undefined && op.keepScenarios !== false && list[at]!.scenarios) {
           endpoint.scenarios = list[at]!.scenarios
         }
@@ -1454,6 +1498,12 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const file = op.file ? cleanPath(op.file, FLOW_SUFFIX, 'fluxo') : (existing?.file ?? `flows/${doc.id}${FLOW_SUFFIX}`)
       if (existing) {
         if (file !== existing.file) moveFile(draft, existing, file)
+        for (const node of doc.nodes ?? []) {
+          const prev = existing.doc.nodes.find((n) => n.id === node.id)
+          if (prev?.type !== 'request' || node.type !== 'request') continue
+          const kept = keepRequestKeys(prev.request, node.request)
+          if (kept.length) warnings.push({ op: i, message: t('o nó "{nodeId}" de "{flowId}" manteve {keys}, que a op não trouxe; para tirar, mande null', { nodeId: node.id, flowId: doc.id, keys: kept.join(', ') }) })
+        }
         existing.doc = doc
         touch(existing, i)
       } else draft.flows.set(doc.id, { file, doc, dirty: true, op: i })
@@ -1562,10 +1612,18 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const entry = flowEntry(draft, op.flowId)
       const node = clone(op.node)
       if (!node || typeof node.id !== 'string') throw new OpError(t('node precisa de um id'))
-      if (node.type === 'request' && typeof node.request === 'object' && node.request !== null) queryAliases(node.request as unknown as Record<string, unknown>)
+      if (node.type === 'request' && typeof node.request === 'object' && node.request !== null) {
+        queryAliases(node.request as unknown as Record<string, unknown>)
+        jsonBodyAlias(node.request as unknown as Record<string, unknown>)
+      }
       if (node.type === 'request' && node.cache) readOnlyRefused(draft, op.flowId)
       const nodes = [...entry.doc.nodes]
       const at = nodes.findIndex((n) => n.id === node.id)
+      const prev = at >= 0 ? nodes[at] : undefined
+      if (prev?.type === 'request' && node.type === 'request') {
+        const kept = keepRequestKeys(prev.request, node.request)
+        if (kept.length) warnings.push({ op: i, message: t('o nó "{nodeId}" de "{flowId}" manteve {keys}, que a op não trouxe; para tirar, mande null', { nodeId: node.id, flowId: op.flowId, keys: kept.join(', ') }) })
+      }
       if (at >= 0) nodes[at] = node
       else {
         if (op.after !== undefined && !nodes.some((n) => n.id === op.after)) throw new OpError(t('nó "{nodeId}" não existe em "{flowId}"', { nodeId: op.after, flowId: op.flowId }))
