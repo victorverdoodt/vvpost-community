@@ -90,3 +90,20 @@ describe('corretor da página de frete', () => {
     expect(pesoDaCotacao('# Frete\n\nA cotação usa `POST /cotacoes` com o peso em gramas.\n\nO peso em kg vai em outro lugar.\n')).not.toMatch(/kg/)
   })
 })
+
+describe('notas históricas na documentação (rodada limpa, nos dois braços)', () => {
+  it('a nota que diz que a EntregaJá saiu não conta como menção; a descrição como se valesse conta', async () => {
+    const { sobras } = (await import(/* @vite-ignore */ join(AGENTES, 'manutencao.mjs'))) as { sobras: (t: string, re: RegExp) => string[] }
+    const re = /entrega\s*j[aá]|ENTREGAJA/i
+    expect(sobras('Até a versão 1.3.0 a loja também cotava pela EntregaJá.', re)).toEqual([])
+    expect(sobras('O contrato com a EntregaJá acabou em novembro.', re)).toEqual([])
+    expect(sobras('A EntregaJá cota o frete expresso.', re)).toHaveLength(1)
+  })
+
+  it('"na versão 2.0 o campo `cep` virou `cepEntrega`" é nota de migração', async () => {
+    const { NOTA_DO_CEP } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { NOTA_DO_CEP: RegExp }
+    expect(NOTA_DO_CEP.test('Na versão 2.0 o campo `cep` virou `cepEntrega`.')).toBe(true)
+    expect(NOTA_DO_CEP.test('O corpo leva o `cep` do cliente.')).toBe(false)
+  })
+})
+

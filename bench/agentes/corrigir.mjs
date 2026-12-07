@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { formas, SEGURANCA } from './seguranca.mjs'
-import { criarManutencao } from './manutencao.mjs'
+import { criarManutencao, sobras } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
 import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
@@ -47,7 +47,7 @@ const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
 // Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
-export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid/i
+export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid|vir(ou|a)\b|na vers[aã]o \d|até a vers[aã]o/i
 
 export function deref(spec, no, prof = 0) {
   if (!no || typeof no !== 'object' || prof > 20) return no
@@ -243,8 +243,10 @@ const TAREFAS = {
     },
     docs(a) {
       const f = []
-      const sobra = a.todos.match(/.{0,50}(entrega\s*j[aá]|ENTREGAJA).{0,50}/i)
-      if (sobra) f.push(`ainda há menção à EntregaJá: "${sobra[0].trim()}"`)
+      // A nota histórica ("Até a versão 1.3.0 a loja também cotava pela EntregaJá") é documentação correta, como nas
+      // outras tarefas de manutenção: conta só a menção que descreve a EntregaJá como se ela ainda valesse.
+      const sobra = sobras(a.todos, /entrega\s*j[aá]|ENTREGAJA/i)
+      if (sobra.length) f.push(`ainda há menção à EntregaJá: "${sobra[0]}"`)
       if (!/TransNorte/.test(a.texto)) f.push('a documentação deixou de citar a TransNorte')
       return f
     }
