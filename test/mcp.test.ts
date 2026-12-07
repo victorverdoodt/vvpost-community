@@ -439,6 +439,7 @@ describe('protocolo MCP', () => {
       'find_references',
       'replace_references',
       'export_docs',
+      'backend_contract',
       'generate_data',
       'lint_project',
       'get_brand',

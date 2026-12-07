@@ -8,6 +8,7 @@ import { projectLayout } from '@vvpost/core/projects'
 import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './central'
 import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
+import { BACKEND_TOOLS } from './backend-tools'
 import { generateData } from './generate-data'
 import { warmSearch } from './search-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
@@ -271,7 +272,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...WEBHOOK_TOOLS]
+  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...WEBHOOK_TOOLS]
   const selected = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
   // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
   const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []
