@@ -384,6 +384,12 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
         {p.map && (
           <Sub title={t('Mapa do projeto')}>
             <MermaidDiagram source={p.map} label={t('Mapa do projeto {name}', { name: p.name })} />
+            {(p.mapParts ?? []).map((part) => (
+              <div key={part.title} className="mt-3">
+                <div className="mb-1 text-xs text-muted">{t('Endpoints de {name}', { name: part.title })}</div>
+                <MermaidDiagram source={part.diagram} label={t('Endpoints de {name}', { name: part.title })} />
+              </div>
+            ))}
           </Sub>
         )}
         {p.environments.length > 0 && (

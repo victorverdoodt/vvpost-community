@@ -116,21 +116,28 @@ export function flowDiagram(flow: Flow, highlight: ReadonlySet<string>, T: DocTe
   return lines.join('\n')
 }
 
-/** Endpoints a partir dos quais o mapa do projeto mostra só a contagem por conector. */
-const MAX_MAP_ENDPOINTS = 40
+/**
+ * Até aqui o mapa do projeto mostra os endpoints dentro do próprio diagrama. Com mais, a coluna de
+ * endpoints sai mais alta que uma página (no PDF, cortada e com uma página em branco antes): o mapa
+ * fica com a contagem por conector e os endpoints vão em diagramas por conector (projectMapParts).
+ */
+export const MAP_DETAIL_ENDPOINTS = 12
+/** Endpoints por diagrama de conector: uma coluna que cabe numa página com a letra legível. */
+export const MAP_PART_ENDPOINTS = 10
+
+type MapInput = {
+  connectors: { id: string; name: string; extends?: string; endpoints: { id: string; method: string; path: string }[] }[]
+  flows: { id: string; name: string; connectors: string[] }[]
+}
 
 /**
  * Mapa do projeto: a herança entre os conectores, os endpoints de cada um (ou a contagem,
  * em projetos grandes) e os fluxos ligados aos conectores que chamam.
  */
-export function projectMap(input: {
-  connectors: { id: string; name: string; extends?: string; endpoints: { id: string; method: string; path: string }[] }[]
-  flows: { id: string; name: string; connectors: string[] }[]
-}, T: DocText = docText()): string {
+export function projectMap(input: MapInput, T: DocText = docText()): string {
   const lines = ['graph LR']
   const cid = new Map(input.connectors.map((c, i) => [c.id, `c${i}`]))
-  const total = input.connectors.reduce((n, c) => n + c.endpoints.length, 0)
-  const detailed = total <= MAX_MAP_ENDPOINTS
+  const detailed = mapIsDetailed(input)
   for (const c of input.connectors) {
     const count = detailed || c.endpoints.length === 0 ? '' : `<br/>${c.endpoints.length} endpoint(s)`
     lines.push(`  ${cid.get(c.id)}["${label(c.name)}${count}"]:::connector`)
@@ -150,10 +157,36 @@ export function projectMap(input: {
     lines.push(`  f${i}(["${label(f.name)}"]):::flow`)
     for (const c of f.connectors) if (cid.has(c)) lines.push(`  f${i} -.->|${T('usa')}| ${cid.get(c)}`)
   })
-  lines.push('  classDef connector stroke:#8b7cff,stroke-width:2px')
-  lines.push('  classDef endpoint stroke:#6aa9ff')
-  lines.push('  classDef flow stroke:#39c69a,stroke-dasharray:4 3')
+  lines.push(...MAP_CLASSES)
   return lines.join('\n')
+}
+
+const MAP_CLASSES = ['  classDef connector stroke:#8b7cff,stroke-width:2px', '  classDef endpoint stroke:#6aa9ff', '  classDef flow stroke:#39c69a,stroke-dasharray:4 3']
+
+function mapIsDetailed(input: MapInput): boolean {
+  return input.connectors.reduce((n, c) => n + c.endpoints.length, 0) <= MAP_DETAIL_ENDPOINTS
+}
+
+/**
+ * Os endpoints do mapa de um projeto grande: um diagrama por conector (o conector e os endpoints
+ * dele), em partes de até MAP_PART_ENDPOINTS. Vazio quando o mapa já mostra os endpoints.
+ */
+export function projectMapParts(input: MapInput, T: DocText = docText()): { title: string; diagram: string }[] {
+  if (mapIsDetailed(input)) return []
+  const parts: { title: string; diagram: string }[] = []
+  for (const c of input.connectors) {
+    const chunks = Math.ceil(c.endpoints.length / MAP_PART_ENDPOINTS)
+    for (let k = 0; k < chunks; k++) {
+      const list = c.endpoints.slice(k * MAP_PART_ENDPOINTS, (k + 1) * MAP_PART_ENDPOINTS)
+      const lines = ['graph LR', `  c["${label(c.name)}"]:::connector`]
+      // Método e caminho numa linha só (#160; é o espaço que não quebra): a coluna fica com metade da altura.
+      list.forEach((e, j) => lines.push(`  e${j}["${label(e.method)}#160;${label(e.path)}"]:::endpoint`, `  c --- e${j}`))
+      lines.push(...MAP_CLASSES.slice(0, 2))
+      const title = chunks > 1 ? T('{name} ({x1} de {n})', { name: c.name, x1: k + 1, n: chunks }) : c.name
+      parts.push({ title, diagram: lines.join('\n') })
+    }
+  }
+  return parts
 }
 
 const MAX_QUEUES = 8

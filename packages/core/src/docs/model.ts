@@ -170,6 +170,8 @@ export interface ApiDocument {
     environments: DocEnvironment[]
     /** Mapa do projeto (conectores, herança, endpoints e fluxos), só no escopo do projeto. */
     map?: string
+    /** Projeto grande: o mapa traz só a contagem por conector e os endpoints vêm aqui, um diagrama por conector. */
+    mapParts?: { title: string; diagram: string }[]
     /** C4 de contexto gerado do catálogo ({{> c4}}), só no escopo do projeto. */
     c4?: string
     flowList: DocFlowSummary[]

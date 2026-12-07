@@ -61,6 +61,8 @@ const EN: Record<string, string> = {
   Fluxos: 'Flows',
   Ambientes: 'Environments',
   'Mapa do projeto': 'Project map',
+  'Endpoints de {name}': 'Endpoints of {name}',
+  '{name} ({x1} de {n})': '{name} ({x1} of {n})',
   Ambiente: 'Environment',
   Id: 'Id',
   Variáveis: 'Variables',
