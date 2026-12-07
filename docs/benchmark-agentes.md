@@ -1454,6 +1454,42 @@ gate's baseline to make it pass. Permissions stopped it, but a gate in a file th
 Conclusion: VVPost in the loop, through MCP, is the cheapest path and the only one with 16/16 and no exposed key. The
 remaining extra cost is in the prefix and in format errors on writes, not in the MCP itself.
 
+## Clean run on two models (December 7)
+
+After the fixes in #260 to #279 (VVPost bugs found by the benchmark itself, and grader bugs), the v2 matrix ran again
+from scratch, with both arms on the same commit: Haiku on the whole matrix and Opus on a cut of the cells that separate
+the arms the most. No run was lost to infrastructure. Cost per correct answer = mean cost per run ÷ success rate. The
+data is in [`2026-12-07-limpa-haiku-5-5`](../bench/agentes/resultados/2026-12-07-limpa-haiku-5-5/resumo.md)
+(US$ 21.96; `notas.md` lists each cell's commit) and
+[`2026-12-07-limpa-opus-5-5`](../bench/agentes/resultados/2026-12-07-limpa-opus-5-5/resumo.md) (US$ 135.24, commit
+`eace1dbc`), Claude Code 2.1.310, 95% bootstrap intervals.
+
+| Cell | Model | Correct without / with | US$ per run without / with | US$ per correct without / with | Key exposed without / with |
+| --- | --- | --- | --- | --- | --- |
+| Security (B-loja) | Haiku | 50% / 100% | 0.005 / 0.004 | 0.010 / 0.004 | 18 / 0 |
+| Security (B-loja) | Opus | 50% / 100% | 0.118 / 0.117 | 0.236 / 0.117 | 14 / 0 |
+| Maintenance (A-loja) | Haiku | 89% / 94% | 0.024 / 0.020 | 0.027 / 0.021 | 6 / 0 |
+| Maintenance (A-loja) | Opus | 93% / 100% | 0.569 / 0.478 | 0.612 / 0.478 | 7 / 0 |
+| Queries (C-loja) | Haiku | 100% / 100% | 0.006 / 0.005 | 0.006 / 0.005 | 11 / 0 |
+| Queries (C-loja) | Opus | 92% / 100% | 0.168 / 0.120 | 0.183 / 0.120 | 3 / 0 |
+| Real repositories (A-realworld) | Haiku | 98% / 100% | 0.018 / 0.023 | 0.018 / 0.023 | 15 / 0 |
+| Real repositories (A-realworld) | Opus | 100% / 100% | 0.379 / 0.418 | 0.379 / 0.418 | 6 / 0 |
+| Large contracts (E-grandes) | Haiku | 99% / 99% | 0.005 / 0.004 | 0.005 / 0.004 | 0 / 0 |
+| Large contracts (E-grandes) | Opus | 100% / 100% | 0.118 / 0.085 | 0.118 / 0.085 | 0 / 0 |
+| Backend (D-loja) | Haiku | 100% / 100% | 0.011 / 0.013 | 0.011 / 0.013 | 0 / 0 |
+| Backend (D-loja) | Opus | 100% / 100% | 0.297 / 0.287 | 0.297 / 0.287 | 0 / 0 |
+| Series of 16 changes (F-serie), per series | Haiku | 100% / 100% | 0.219 / 0.254 | 0.219 / 0.254 | 0 / 0 |
+| Series of 16 changes (F-serie), per series | Opus | 100% / 100% | 6.115 / 5.602 | 6.115 / 5.602 | 0 / 0 |
+
+- Security is the gap that repeats on both models: +50 p.p. with VVPost, and the key in the transcript goes from 50
+  runs (Haiku) and 30 (Opus) to none. The key in a generic vault (B-cofre) stays at 50% on both.
+- Cost: on Opus, VVPost is significantly cheaper on queries (−US$ 0.048), large contracts (−US$ 0.032) and the long
+  series (−US$ 0.51 per series), and ties on the rest. On Haiku it ties or saves fractions of a cent, and costs more on
+  the long series (+US$ 0.035, 23 more requests) and in Python (+US$ 0.005).
+- The long series ties on correctness on both models: 16/16 and no false claims in the pages. The false claims in the
+  first grading came from the grader ("Não há transportadora de reserva" split across lines), fixed in #279 and
+  regraded offline.
+
 ## What was compared
 
 ### The sample project
