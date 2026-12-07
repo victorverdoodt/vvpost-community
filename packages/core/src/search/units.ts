@@ -285,7 +285,8 @@ export function factUnits(facts: readonly BackendFact[], titles: Record<string, 
     const kind = titles[f.kind] ?? f.kind
     const where = `${f.file}:${f.line}`
     // O objeto que só o contrato tem: o resumo, as ligações e onde o código o declara entram no texto e na busca.
-    const code = (f.source ?? []).map((s) => (s.line ? `${s.file}:${s.line}` : s.file))
+    // O lugar já é o do código quando o objeto o guarda (mergeContract): o source só entra se for outro.
+    const code = (f.source ?? []).map((s) => (s.line ? `${s.file}:${s.line}` : s.file)).filter((c) => c !== where)
     const links = (f.links ?? []).map((l) => `${l.rel}->${l.to}`)
     const extra = [f.summary, links.length ? links.join(' ') : '', code.length ? `código: ${code.join(', ')}` : ''].filter(Boolean)
     return {

@@ -1,5 +1,6 @@
 import type { DriftItem } from '../architecture'
 import type { BackendFact } from '../backend-facts'
+import { codeWhere } from './where'
 
 // O extrator (o fato integration) fica nos plugins oficiais: packages/extractors/src/integrations.ts.
 
@@ -77,7 +78,7 @@ export function renderIntegrationsMarkdown(model: readonly Integration[], prefix
     '| --- | --- | --- | --- | --- |',
     ...rows.map(
       (i) =>
-        `| \`${cell(i.name)}\` | ${cell(i.tech)} | ${i.bases.map((b) => `\`${cell(b)}\``).join(', ') || '—'} | ${i.connector ? `\`${cell(i.connector)}\`` : '—'} | \`${cell(i.file)}:${i.line}\` |`
+        `| \`${cell(i.name)}\` | ${cell(i.tech)} | ${i.bases.map((b) => `\`${cell(b)}\``).join(', ') || '—'} | ${i.connector ? `\`${cell(i.connector)}\`` : '—'} | ${codeWhere(i.file, i.line) ?? '—'} |`
     )
   ].join('\n')
 }

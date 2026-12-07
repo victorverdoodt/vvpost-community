@@ -40,6 +40,8 @@ export interface BackendFact {
   links?: { rel: string; to: string }[]
   /** Do contrato, para o objeto que só o contrato tem: onde o código o declara. */
   source?: { file: string; line?: number }[]
+  /** Para o objeto que só o contrato tem: a linha dele no contrato. O file/line acima é o do código (o source); a página nunca cita o contrato. */
+  contract?: { file: string; line: number }
 }
 
 /**

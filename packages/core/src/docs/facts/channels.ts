@@ -1,5 +1,6 @@
 import type { DriftItem } from '../architecture'
 import type { BackendFact } from '../backend-facts'
+import { codeWhere } from './where'
 
 /**
  * Os canais de mensagem do backend: a fila ou o tópico com quem publica nele (`publish`), quem o consome (`queue`), as
@@ -150,7 +151,7 @@ export function channelsDrift(facts: readonly Fact[], fromRoot: (file: string) =
 }
 
 const cell = (s: string) => s.replace(/\|/g, '\\|')
-const where = (s: ChannelSide) => `\`${cell(s.file)}:${s.line}\``
+const where = (s: ChannelSide) => codeWhere(s.file, s.line) ?? '—'
 
 /** O que o `{{> events [channels|messages|events|webhooks]}}` mostra; sem argumento, tudo. */
 export const EVENT_SECTIONS = ['channels', 'messages', 'events', 'webhooks'] as const
@@ -187,7 +188,7 @@ export function renderEventsMarkdown(model: MessagingModel, schemas: ReadonlyMap
         '| --- | --- | --- |',
         ...messages.map((m) => {
           const s = schemas.get(m)
-          return `| \`${cell(m)}\` | ${s ? s.fields.map((f) => `\`${cell(f.name)}\`${f.type ? ` ${cell(f.type)}` : ''}${f.optional ? '?' : ''}`).join(', ') : '—'} | ${s ? `\`${cell(s.file)}:${s.line}\`` : '—'} |`
+          return `| \`${cell(m)}\` | ${s ? s.fields.map((f) => `\`${cell(f.name)}\`${f.type ? ` ${cell(f.type)}` : ''}${f.optional ? '?' : ''}`).join(', ') : '—'} | ${s ? (codeWhere(s.file, s.line) ?? '—') : '—'} |`
         })
       ].join('\n')
     )
