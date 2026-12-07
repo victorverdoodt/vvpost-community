@@ -118,7 +118,7 @@ describe('modo enxuto (--enxuto)', () => {
 
   it('as poucas que quase toda tarefa usa vão sempre carregadas (anthropic/alwaysLoad), sem a busca de ferramentas', async () => {
     const tools = (await listed(serverWith())).tools as { name: string; _meta?: Record<string, unknown> }[]
-    expect(tools.filter((t) => t._meta?.['anthropic/alwaysLoad'] === true).map((t) => t.name).sort()).toEqual(['execute_dry_run', 'get_api_catalog', 'search_docs', 'sync_code'])
+    expect(tools.filter((t) => t._meta?.['anthropic/alwaysLoad'] === true).map((t) => t.name).sort()).toEqual(['edit_project', 'get_api_catalog', 'search_docs', 'sync_code'])
   })
 
   it('cabe no orçamento enxuto, abaixo de um terço do catálogo inteiro', async () => {
