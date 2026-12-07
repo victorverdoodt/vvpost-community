@@ -64,19 +64,21 @@ const INSTRUCTIONS_DETAIL =
 const INSTRUCTIONS_WITH_RULE =
   // Benchmark de 07/12 (V2): com o exemplo em .obk e a forma das ops mais usadas, o agente pulou help e dryRun, e o
   // custo caiu 14% com o mesmo acerto.
-  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Mudou uma API: atualize junto, só pelo edit_project. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
-  'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez.\n' +
+  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e skill://. Mudou a API: atualize junto, só pelo edit_project. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
+  'Definições sob demanda: carregue as da tarefa juntas.\n' +
   'Ler: get_api_catalog { view: "ob" } e get_source { ids }. O contrato em .obk é assim:\n' +
   'flow loja.criarPedido "Cria um pedido" extends=loja\n  node request "Request" type=request\n    request method=POST url=/pedidos body={"itens":[...]}\n      bodySchema: NovoPedido\n  example ok-201 "201 Criado" status=201\n    schema: Pedido\n' +
-  'Ops mais usadas (edit_project { ops: [...] }):\n' +
-  '- setSchemaField { name, path, field: { type, required?, description? }, fillExamples: true } (field null remove)\n' +
-  '- setQueryParam { connectorId, endpointId, name, param: { type, description } } (param null remove)\n' +
+  'Ops comuns (edit_project { ops: [...] }):\n' +
+  '- setSchemaField { name, path, field: { type, required?, description? }, fillExamples: true } (null remove)\n' +
+  '- setQueryParam { connectorId, endpointId, name, param: { type, description } } (null remove)\n' +
   '- upsertExample { connectorId, endpointId, example: { id, name, status, body, schema: { "$ref": "schema:Nome" } } }\n' +
-  '- replaceReferences { from, to, code: true } (renomeia no catálogo, no código, nos testes e no README)\n' +
+  '- replaceReferences { from, to, code: true } (troca no catálogo, código, testes e README)\n' +
   '- writePage { file, edits: [{ find, replace }] }\n' +
+  // limpa3 (07/12, E-grandes): sem esta linha o agente não achava a op do contrato do backend e desistia.
+  '- upsertBackend { kind, name, summary?, addLinks?: [{ rel, to: "tipo:nome" }] } (contrato.obk)\n' +
   'Outra op: edit_project { help: ["<op>"] }. Código mudado à mão: no fim, sync_code.\n' +
-  'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl; conta (soma, quantos, por grupo) no aggregate. ' +
-  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
+  'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl; soma, contagem e grupo no aggregate. ' +
+  'Credencial: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
 
 /**
  * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
