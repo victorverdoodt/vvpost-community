@@ -47,4 +47,26 @@ describe('stacks do benchmark', () => {
     )
     expect(await aceiteHttp('atualizar-integracao', 'python', repo)).toEqual({ ok: true, falhas: [] })
   }, 60_000)
+
+  it('aceita uma stack de fora pela BENCH_STACK_EXTRA, com o acerto da pasta que ela traz', () => {
+    const modulo = join(base, 'extra.mjs')
+    writeFileSync(
+      modulo,
+      `import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+export default {
+  nome: 'de-fora',
+  codigo: ${JSON.stringify(join(AGENTES, 'stacks/python/codigo'))},
+  trocas: { 'npm test': 'make teste' },
+  montar: (destino, variante) => writeFileSync(join(destino, 'MONTADO'), variante)
+}
+`
+    )
+    const repo = join(base, 'fora')
+    const r = spawnSync(process.execPath, [join(AGENTES, 'rodar.mjs'), '--preparar', 'baseline', repo, '--stack', 'de-fora'], { encoding: 'utf8', env: { ...process.env, BENCH_STACK_EXTRA: modulo } })
+    expect(r.stderr).toBe('')
+    expect(readFileSync(join(repo, 'MONTADO'), 'utf8')).toBe('baseline')
+    expect(readFileSync(join(repo, 'README.md'), 'utf8')).toContain('make teste')
+    expect(readFileSync(join(repo, 'loja/app.py'), 'utf8')).toContain('class App')
+  })
 })

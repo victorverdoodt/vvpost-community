@@ -67,6 +67,12 @@ mentira (`TRANSNORTE_URL`, `ENTREGAJA_URL`) e confere pelo HTTP o que os testes 
 código. Precisa do Python 3.11+, do JDK 21 com o Maven (as dependências no `~/.m2`, que o `-o` usa sem rede) ou do
 SDK do .NET 10.
 
+Uma stack de fora da árvore entra pela variável `BENCH_STACK_EXTRA`, que aponta um módulo cujo `default` tem a forma
+das de `stacks/stacks.mjs` mais o `nome`. Ela pode trazer `extensoes` (os arquivos de código que o aceite lê),
+`montar(destino, variante)` (acerta a pasta depois da cópia) e `artefatos(variante, repo, padrao)` (de onde sai a
+descrição da API na correção). Serve para medir um runtime ou uma linguagem em avaliação com as mesmas tarefas e a
+mesma correção, sem pôr o código dele aqui.
+
 `--sem-busca` desliga a busca de ferramentas do Claude Code (`ENABLE_TOOL_SEARCH=false`): as definições do MCP vão
 em todo pedido, como nos agentes que carregam todas as ferramentas. O resumo traz também o custo sem cache (todo
 token de contexto pelo preço de entrada), o caso dos agentes e provedores que não guardam o prefixo.
