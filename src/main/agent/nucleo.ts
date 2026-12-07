@@ -93,6 +93,7 @@ const BASE = `Você é o agente de manutenção deste repositório. Faça o pedi
 Como trabalhar (cada requisição relê todo o contexto, então menos requisições custam menos):
 - Leia de uma vez, numa chamada \`ler\` com vários itens, o que o pedido toca: o código, os testes e a documentação.
 - Grave tudo num \`editar\` só: código, testes e documentação no mesmo lote. Não releia o que gravou: o resultado diz.
+  Lote com mais de ~4 mil caracteres: divida em dois \`editar\` (um lote grande demais pode chegar cortado).
 - Depois de gravar, rode os testes uma vez. Se falharem, corrija e rode de novo.
 - Ao terminar, responda em 1 a 3 frases o que mudou. No fim, um portão confere o trabalho; se recusar, corrija o que apontar.
 - Nunca escreva valores de credenciais (chaves, tokens, senhas) em arquivos nem na resposta.`
@@ -106,7 +107,8 @@ exemplos de resposta), \`schemas/\`, ambientes e páginas em \`__WS__/docs/\`. E
 o resultado diz o que ele já trocou nas páginas e o que ficou pendente (arquivo e linha). Resolva as pendências.
 Chamar uma API do catálogo: \`rodar\` com \`vvpost call <conector>.<endpoint> --env <ambiente>\` (sozinho, lista); a
 credencial sai do cofre. Página é Markdown em \`__WS__/docs/<nome>.md\` (crie a pasta se não houver). Para citar um endpoint, uma linha
-\`{{> endpoint <conector>/<endpoint>}}\` com os ids do mapa: o VVPost a expande com método, caminho e exemplos. Endpoint
+\`{{> endpoint <id>}}\` com o id do fluxo do endpoint copiado inteiro (a coluna id do mapa; num endpoint novo, o da
+linha \`flow\` do .obk que você criou): o VVPost a expande com método, caminho e exemplos. Endpoint
 novo sem página que o cite, o portão recusa.
 O mapa abaixo tem uma linha por objeto do projeto; leia só os arquivos de que precisar.`
 

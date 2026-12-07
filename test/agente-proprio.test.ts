@@ -238,7 +238,8 @@ describe('portão: o limite de recusas', () => {
   it('o prompt do modo vvpost diz como a página cita um endpoint e mapeia o write_docs_page', () => {
     const dir = repo({ 'api/x.env.obk': 'openbackend 1 x\nenvironment id=homolog name=Homolog\n' })
     const s = new Sessao({ raiz: dir, modo: 'vvpost', permitidos: [], workspace: 'api', cli: join(__dirname, '../out/main/cli.js') }).sistema()
-    expect(s).toContain('{{> endpoint <conector>/<endpoint>}}')
+    expect(s).toContain('{{> endpoint <id>}}')
+    expect(s).toContain('divida em dois')
     expect(s).toContain('`write_docs_page`')
   })
 })

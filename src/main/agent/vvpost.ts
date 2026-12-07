@@ -62,7 +62,7 @@ export function mapaDoProjeto(raiz: string, ws: string): string {
     const j = lerProjeto(f)
     if (j) L.push(`${String(j.id ?? '')} | ${String(j.name ?? '')} | ${String(j.baseUrl ?? '')} | ${auth(obj(j.auth))} | ${rel(f)}`)
   }
-  L.push('', '## Endpoints: id | MÉTODO caminho | respostas (status:schema) | arquivo')
+  L.push('', '## Endpoints: id (o que a página cita) | MÉTODO caminho | respostas (status:schema) | arquivo')
   for (const { f, j } of flows.filter((x) => x.j.extends)) {
     const no = (Array.isArray(j.nodes) ? j.nodes : []).map(obj).find((n) => n.type === 'request')
     const req = obj(no?.request)
