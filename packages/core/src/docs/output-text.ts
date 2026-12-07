@@ -262,5 +262,18 @@ const EN: Record<string, string> = {
   Coluna: 'Column',
   Nulo: 'Null',
   Chave: 'Key',
-  Padrão: 'Default'
+  Padrão: 'Default',
+  // {{> schema}} de banco grande: os grupos (database.ts, schema-groups.ts)
+  'Tabelas centrais': 'Core tables',
+  Grupo: 'Group',
+  Tabelas: 'Tables',
+  '{tables} tabelas, em {groups} grupos pelas chaves estrangeiras. O diagrama de cada grupo mostra as chaves e as primeiras colunas, e a lista diz quantas colunas cada tabela tem.':
+    '{tables} tables, in {groups} groups by foreign key. The diagram of each group shows the keys and the first columns, and the list says how many columns each table has.',
+  'Sem chave estrangeira': 'No foreign key',
+  'Grupo {name}': 'Group {name}',
+  'Liga-se a': 'Linked to',
+  '{n} tabelas': '{n} tables',
+  'citadas por {n} grupos': 'referenced by {n} groups',
+  '{tables} tabelas, em {groups} grupos pelas chaves estrangeiras. O mapa mostra os grupos e quantas chaves ligam um ao outro; o diagrama de cada grupo mostra as chaves e as primeiras colunas, e a lista diz quantas colunas cada tabela tem.':
+    '{tables} tables, in {groups} groups by foreign key. The map shows the groups and how many keys link one to another; the diagram of each group shows the keys and the first columns, and the list says how many columns each table has.'
 }

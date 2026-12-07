@@ -272,7 +272,7 @@ Só a estrutura vai para o arquivo, nunca uma linha de dado. Sem mudança, o arq
 
 | Diretiva | O que monta |
 | --- | --- |
-| `{{> schema db.loja}}` | O diagrama ER (Mermaid) do banco inteiro, com as chaves estrangeiras, e a lista das tabelas. |
+| `{{> schema db.loja}}` | O diagrama ER (Mermaid) do banco inteiro, com as chaves estrangeiras, e a lista das tabelas. Passou de 12 tabelas (ou 90 colunas), um diagrama só não caberia na página: as tabelas se dividem em grupos de até 8 pelas chaves estrangeiras, com um mapa dos grupos (quantas chaves ligam um ao outro) e, por grupo, um diagrama com as chaves e as 6 primeiras colunas, as 2 tabelas de outros grupos mais ligadas a ele e a lista das tabelas. As tabelas citadas por muitas (como `usuarios`) ficam num grupo só delas. |
 | `{{> schema db.loja/relatorios}}` | O mesmo, só com as tabelas de um esquema. |
 | `{{> schema db.loja/pedidos}}` | A tabela (ou `relatorios.vendas`, com o esquema): as colunas, as chaves e o diagrama com as tabelas ligadas a ela. |
 
