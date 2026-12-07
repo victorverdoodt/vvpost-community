@@ -109,14 +109,19 @@ export function opNamed(name: string): string | undefined {
   return undefined
 }
 
+// Benchmark de 07/12 (limpa3, E-grandes): para ligar dois objetos do contrato.obk ou dar resumo a um, o agente pedia
+// help de link, upsertLink, upsertRelation... e desistia com a lista de nomes, sem achar o upsertBackend.
+const BACKEND_WORDS = /link|liga|rel(ation|acao|ação)?s?$|summar|resum|backend|obk|contrat/i
+const BACKEND_HINT = 'Objeto do contrato.obk (rota, tabela, fila; ligações e resumo): upsertBackend { kind, name, summary?, addLinks? }.'
+
 /** O formato das ops pedidas; nome parecido com uma op (addEndpoint) traz o da op certa, desconhecido a lista de nomes. */
 export function opFormats(names: unknown[]): Record<string, string> {
   return Object.fromEntries(
     names
       .filter((n): n is string => typeof n === 'string')
       .map((n) => {
-        const op = opNamed(n)
-        if (!op) return [n, `op desconhecida; as ops: ${Object.keys(OP_FORMATS).join(', ')}`]
+        const op = opNamed(n) ?? (BACKEND_WORDS.test(n) ? 'upsertBackend' : undefined)
+        if (!op) return [n, `op desconhecida; as ops: ${Object.keys(OP_FORMATS).join(', ')}. ${BACKEND_HINT}`]
         return [n, op === n ? OP_FORMATS[n]! : `a op é ${op}: ${OP_FORMATS[op]!}`]
       })
   )

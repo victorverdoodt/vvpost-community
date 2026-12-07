@@ -47,6 +47,13 @@ describe('edit_project: formato das ops', () => {
     expect(data.formats.UPSERTSCENARIO).toMatch(/^a op é upsertScenario: /)
   })
 
+  it('regressão E-grandes (limpa3): ligar objetos ou dar resumo no contrato.obk leva ao upsertBackend', async () => {
+    const data = await call({ help: ['link', 'upsertLink', 'addLink', 'upsertRelation', 'setSummary', 'naoExiste'] })
+    for (const n of ['link', 'upsertLink', 'addLink', 'upsertRelation', 'setSummary']) expect(data.formats[n], n).toMatch(/^a op é upsertBackend: .*addLinks/)
+    expect(data.formats.naoExiste).toContain('contrato.obk')
+    expect(data.formats.naoExiste).toContain('upsertBackend')
+  })
+
   it('o erro de validação traz o formato da op errada', async () => {
     const data = await call({ ops: [{ op: 'upsertScenario', connectorId: 'loja-api', endpointId: 'nao-existe', scenario: { id: 'x', name: 'x', assertions: [] } }] })
     expect(data.ok).toBe(false)
