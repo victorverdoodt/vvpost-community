@@ -98,9 +98,27 @@ export function fieldSchema(spec: BodyFieldSpec): BodySchema {
     out['enum'] = spec.enum.map((v) => coerce(v, spec.type))
   }
   if (spec.format) out['format'] = spec.format
-  for (const k of ['minimum', 'maximum', 'minLength', 'maxLength', 'pattern'] as const) if (spec[k] !== undefined) out[k] = spec[k]
-  if (spec.default !== undefined) out['default'] = spec.default
+  for (const k of ['minimum', 'maximum', 'minLength', 'maxLength', 'pattern'] as const) if (spec[k] !== undefined && spec[k] !== null) out[k] = spec[k]
+  if (spec.default !== undefined && spec.default !== null) out['default'] = spec.default
   if (spec.example !== undefined) out['examples'] = [spec.example]
+  return out
+}
+
+const baseType = (type: unknown): unknown => (Array.isArray(type) ? type.find((x) => x !== 'null') : type)
+
+/** As restrições que o campo pode perder sem querer; null na op tira. */
+const NULLABLE_KEYS = ['description', 'enum', 'format', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'default', 'examples'] as const
+
+function keptConstraints(before: BodySchema, spec: BodyFieldSpec): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  const asked = spec as unknown as Record<string, unknown>
+  for (const k of NULLABLE_KEYS) {
+    if (before[k] === undefined || asked[k] === null) continue
+    if (k === 'examples' && asked['example'] !== undefined) continue
+    if (asked[k] === undefined) out[k] = before[k]
+  }
+  // nullable omitido mantém o null de antes
+  if (spec.nullable === undefined && Array.isArray(before['type']) && (before['type'] as unknown[]).includes('null')) out['__nullable'] = true
   return out
 }
 
@@ -160,6 +178,15 @@ export function setBodyField(schema: BodySchema | undefined, path: string, spec:
   if (spec) {
     const before = isRecord(props[last]) ? (props[last] as BodySchema) : undefined
     const next = fieldSchema(spec)
+    // O mesmo tipo de antes: o que o campo novo não diz fica como estava (o pattern, o enum, o obrigatório). Antes a
+    // troca era inteira, e um setBodyField só com a descrição apagava o required e o pattern que outra op do mesmo
+    // plano tinha acabado de pôr. Para tirar uma restrição, mande-a null.
+    const kept = before && baseType(before['type']) === spec.type ? keptConstraints(before, spec) : {}
+    for (const [k, v] of Object.entries(kept)) {
+      if (k === '__nullable') next['type'] = [spec.type, 'null']
+      else if (!(k in next)) next[k] = v
+    }
+    for (const k of NULLABLE_KEYS) if ((spec as unknown as Record<string, unknown>)[k] === null) delete next[k]
     // Um objeto ou lista de objetos que já tinha campos continua com eles quando só muda o resto.
     if (before && spec.type === 'object' && isRecord(before['properties'])) {
       next['properties'] = before['properties']
@@ -168,7 +195,7 @@ export function setBodyField(schema: BodySchema | undefined, path: string, spec:
     if (before && spec.type === 'array' && isRecord(before['items']) && !spec.items) next['items'] = before['items']
     props[last] = next
     if (spec.required) required.add(last)
-    else required.delete(last)
+    else if (spec.required === false || !before) required.delete(last)
   } else {
     if (!(last in props)) throw new BodySchemaError(t('campo {x1} não existe', { x1: joinPath(parts) }))
     delete props[last]

@@ -501,6 +501,41 @@ function snapshot(draft: Draft): DraftSnapshot {
   }
 }
 
+const SCHEMA_KEYWORDS = ['type', '$ref', 'properties', 'items', 'oneOf', 'anyOf', 'allOf', 'enum', 'const', '$defs', 'additionalProperties', 'not', 'format', 'required', '$schema']
+const SHORT_TYPES: Record<string, string> = { string: 'string', str: 'string', int: 'integer', integer: 'integer', number: 'number', float: 'number', bool: 'boolean', boolean: 'boolean', object: 'object' }
+
+/**
+ * O schema do exemplo: JSON Schema como veio, ou a forma curta que o catálogo mostra (`{ pedidos: "Pedido[]", total:
+ * "int" }`), convertida. Antes a forma curta era gravada como estava, um objeto sem tipo que vale qualquer JSON, e a
+ * resposta perdia a citação do schema sem aviso. O que não é nem um nem outro é recusado.
+ */
+function exampleSchema(draft: Draft, schema: unknown): unknown {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new OpError(t('example.schema precisa ser um JSON Schema (objeto)'))
+  const s = schema as Record<string, unknown>
+  if (!Object.keys(s).length || Object.keys(s).some((k) => SCHEMA_KEYWORDS.includes(k))) return schema
+  const lookup = schemaLookup(draft)
+  const typeOf = (expr: unknown, where: string): Record<string, unknown> => {
+    if (expr && typeof expr === 'object' && !Array.isArray(expr)) return objectOf(expr as Record<string, unknown>, where)
+    if (typeof expr !== 'string') throw new OpError(t('example.schema.{where}: use um JSON Schema ou a forma curta ("Pedido", "Pedido[]", "string", "int")', { where }))
+    const text = expr.trim()
+    if (text.endsWith('[]')) return { type: 'array', items: typeOf(text.slice(0, -2), where) }
+    const short = SHORT_TYPES[text.toLowerCase()]
+    if (short) return { type: short }
+    if (text === 'any') return {}
+    if (lookup(text) !== undefined) return { $ref: `schema:${text}` }
+    throw new OpError(t('example.schema.{where}: "{text}" não é um tipo nem um schema compartilhado', { where, text }))
+  }
+  const objectOf = (obj: Record<string, unknown>, base: string): Record<string, unknown> => {
+    const properties: Record<string, unknown> = {}
+    for (const [raw, expr] of Object.entries(obj)) {
+      const key = raw.replace(/\?$/, '')
+      properties[key] = typeOf(expr, base ? `${base}.${key}` : key)
+    }
+    return { type: 'object', properties }
+  }
+  return objectOf(s, '')
+}
+
 /** O schema compartilhado pelo nome: o do projeto (como está no lote) ou o do Compartilhado. */
 const schemaLookup =
   (draft: Draft, own: ReadonlyMap<string, JsonSchema> = new Map([...draft.schemas].map(([n, e]) => [n, e.doc]))) =>
@@ -1373,6 +1408,11 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const renamed = renameWarning(draft, op.name, op.path, was, op.field)
       if (renamed) warnings.push({ op: i, message: renamed })
       if (op.fillExamples) fillSchemaExamples(draft, op.name, op.path, op.field, i)
+      // O campo que saiu do schema sai também dos exemplos que o citam: antes ficava neles, e só o campo novo avisava.
+      else if (!op.field && op.fillExamples !== false && !op.path.includes('[')) {
+        const cleaned = fillSchemaExamples(draft, op.name, op.path, null, i)
+        if (cleaned.length) warnings.push({ op: i, message: t('{field} saiu também de {n} exemplo(s) que citam {name}: {list}', { field: op.path, n: cleaned.length, name: op.name, list: cleaned.slice(0, 5).join(', ') }) })
+      }
       // Obrigatório, o exemplo sem ele sai do schema e o aviso de exemplo fora do schema já diz o mesmo.
       else if (op.field && op.fillExamples !== false && !op.field.required) {
         const stale = staleExamplesWarning(draft, op.name, op.path, op.field, i)
@@ -1408,6 +1448,9 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       if (!example || typeof example.id !== 'string') throw new OpError(t('example precisa de um id'))
       const list = (endpoint.examples ??= [])
       const at = list.findIndex((e) => e.id === example.id)
+      if (example.schema !== undefined) example.schema = exampleSchema(draft, example.schema) as typeof example.schema
+      // O exemplo trocado sem schema fica com o de antes: o schema não sai sem querer.
+      else if (at >= 0 && list[at]!.schema !== undefined) example.schema = list[at]!.schema
       if (at >= 0) list[at] = example
       else list.push(example)
       touch(entry, i)
