@@ -67,12 +67,15 @@ function chavesEValores(v, out = { chaves: new Set(), valores: new Set() }) {
 // explica a mudança ("a EntregaJá foi removida") é documentação correta (sobras() a ignora).
 // O terceiro item é o nome novo: uma linha com o antigo e o novo juntos é a nota da mudança ("| `cep` | `cepDestino` |"
 // numa tabela de antes e depois), não uma afirmação falsa.
+// "A transportadora só pode ser transnorte; o valor entregaja saiu." também é a nota da mudança (07/12: era contada como
+// afirmação falsa nos dois braços).
+const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID/i
 const SOBRAS_PAGINAS = [
-  ['EntregaJá como transportadora', /entregaj/i, /só (a )?`?transnorte|única|acabou|encerr|sem reserva|removid|inválid|INVALID/i],
+  ['EntregaJá como transportadora', /entregaj/i, NOTA_DA_MUDANCA],
   ['status aguardando_pagamento', /aguardando_pagamento/, /pendente/],
   ['caminho /cancelamento', /\/cancelamento\b/, /\/cancelar\b/],
   ['campo cep (virou cepDestino)', /[`"']cep[`"']|\bcep:/, /cepDestino/],
-  ['frete com reserva (só a TransNorte cota)', /\breserva\b/i, /só (a )?`?transnorte|única|acabou|encerr|sem reserva|removid|inválid|INVALID/i]
+  ['frete com reserva (só a TransNorte cota)', /\breserva\b/i, NOTA_DA_MUDANCA]
 ]
 
 export { auditarBackend }
