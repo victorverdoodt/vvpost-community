@@ -101,6 +101,8 @@ export interface DriverRunnerOptions {
   /** false: não baixa o driver que faltar (lança com a mensagem). */
   install?: boolean
   baseUrl?: string
+  /** Pastas onde procurar o pacote se o download falhar (localDriverDirs). */
+  localDirs?: readonly string[]
   signal?: AbortSignal
   /** Antes de baixar, para avisar a pessoa. */
   onInstall?: (driver: OfficialDriver) => void
@@ -114,7 +116,7 @@ export interface DriverRunnerOptions {
 export async function driverRunner(manager: PluginManager, adapter: string, options: DriverRunnerOptions): Promise<FlowPluginRunner> {
   const driver = officialDriver(adapter)
   let runner = await manager.runner()
-  const install = () => installDriver(manager, driver!, { stagingDir: options.stagingDir, baseUrl: options.baseUrl ?? driversBaseUrl(), ...(options.signal && { signal: options.signal }) })
+  const install = () => installDriver(manager, driver!, { stagingDir: options.stagingDir, baseUrl: options.baseUrl ?? driversBaseUrl(), ...(options.localDirs && { localDirs: options.localDirs }), ...(options.signal && { signal: options.signal }) })
   const found = runner.find('adapter', adapter)
   if (typeof found === 'string') {
     if (!driver) throw new DatabaseCallError(t('nenhum driver instalado fala {adapter}', { adapter }))
@@ -156,7 +158,7 @@ export async function driverRunner(manager: PluginManager, adapter: string, opti
  * pessoa, como no editor de consultas. Com a transação de teste, o driver antigo sobe para o fixado
  * (o antigo não segura a transação). Sem rede, o nó diz o motivo.
  */
-export async function flowDriverRunner(manager: PluginManager, flow: Flow | undefined, options: { stagingDir: string; baseUrl?: string }): Promise<FlowPluginRunner> {
+export async function flowDriverRunner(manager: PluginManager, flow: Flow | undefined, options: { stagingDir: string; baseUrl?: string; localDirs?: readonly string[] }): Promise<FlowPluginRunner> {
   const adapters = new Set((flow?.nodes ?? []).flatMap((n) => (n.type === 'plugin' && n.plugin.adapter && officialDriver(n.plugin.adapter) ? [n.plugin.adapter] : [])))
   let runner: FlowPluginRunner | undefined
   for (const adapter of adapters) {
@@ -173,13 +175,19 @@ export async function flowDriverRunner(manager: PluginManager, flow: Flow | unde
  * Os drivers para o agente (query_database): só os oficiais, baixados e conferidos se faltarem. O
  * gerenciador de plugins sobe na primeira consulta (`manager`), para o servidor MCP não pagar por ele.
  */
-export function agentDatabases(manager: () => Promise<PluginManager>, stagingDir: string, baseUrl?: string): { runner(adapter: string, signal?: AbortSignal): Promise<FlowPluginRunner> } {
+export function agentDatabases(
+  manager: () => Promise<PluginManager>,
+  stagingDir: string,
+  baseUrl?: string,
+  localDirs?: () => Promise<readonly string[]>
+): { runner(adapter: string, signal?: AbortSignal): Promise<FlowPluginRunner> } {
   return {
     runner: async (adapter, signal) => {
       // A organização pode desligar os plugins a qualquer momento (política do Control Plane).
       const off = featureDenial('plugins')
       if (off) throw new DatabaseCallError(off)
-      return driverRunner(await manager(), adapter, { stagingDir, officialOnly: true, ...(baseUrl && { baseUrl }), ...(signal && { signal }) })
+      const dirs = localDirs ? await localDirs() : undefined
+      return driverRunner(await manager(), adapter, { stagingDir, officialOnly: true, ...(baseUrl && { baseUrl }), ...(dirs && { localDirs: dirs }), ...(signal && { signal }) })
     }
   }
 }

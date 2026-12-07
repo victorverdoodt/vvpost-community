@@ -492,6 +492,7 @@ export async function exportDatabaseQuery(
       const ws = await loadCatalog()
       const runner = await driverRunner(plugins, String(input.adapter), {
         stagingDir: join(app.getPath('temp'), 'vvpost-drivers'),
+        localDirs: await driverDirs(),
         requireLatest: true,
         signal: controller.signal
       })
@@ -547,7 +548,7 @@ export async function refreshDatabaseSchema(input: { adapter: string; connectorI
     const [{ introspectDatabase, writeSchemaSnapshot }, { driverRunner }] = await Promise.all([import('@vvpost/core/database/schema'), import('./database-call')])
     const [tt, mod, plugins] = await Promise.all([getTraced(), getConnectors(), getPlugins()])
     const ws = await loadCatalog()
-    const runner = await driverRunner(plugins, String(input.adapter), { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), requireLatest: true })
+    const runner = await driverRunner(plugins, String(input.adapter), { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: await driverDirs(), requireLatest: true })
     const result = await introspectDatabase(
       { adapter: String(input.adapter), connectorId: String(input.connectorId), ...(input.environmentId && { environmentId: String(input.environmentId) }) },
       { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: runner }
@@ -2574,7 +2575,7 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
       signal: controller.signal,
       onEvent,
       // O driver oficial de um nó Consulta é baixado na hora, como no editor de consultas.
-      plugins: async () => (await import('./database-call')).flowDriverRunner(await getPlugins(), input.flow, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') }),
+      plugins: async () => (await import('./database-call')).flowDriverRunner(await getPlugins(), input.flow, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: await driverDirs() }),
       // O nó webhook liga o servidor sozinho: rodar o fluxo é a ação do usuário.
       webhooks: () => ensureWebhookServer()
     })
@@ -2687,15 +2688,42 @@ export const installPlugin = (previewId: string, options: { trustKey?: boolean }
 
 export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => refreshing(attempt(async () => (await getPlugins()).remove(id)))
 
-/** Driver oficial de banco sob demanda (o mesmo do `vvpost db`): baixa, confere o SHA-256 e instala. */
-export const installDatabaseDriver = (engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean }>> =>
+/** As pastas onde procurar o driver quando o download falha: VVPOST_DRIVERS_DIR e as já escolhidas. */
+const driverDirs = async (): Promise<string[]> => (await import('@vvpost/core/database/drivers')).localDriverDirs(app.getPath('userData'))
+
+/** Driver oficial de banco sob demanda (o mesmo do `vvpost db`): baixa, confere o SHA-256 e instala; sem rede, procura nas pastas locais. */
+export const installDatabaseDriver = (engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from?: string }>> =>
   attempt(async () => {
     const { installDriver, officialDriver } = await import('@vvpost/core/database/drivers')
     const driver = officialDriver(engine)
     if (!driver) throw new Error(t('não há driver oficial para "{engine}"', { engine }))
-    const done = await installDriver(await getPlugins(), driver, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') })
+    const done = await installDriver(await getPlugins(), driver, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers'), localDirs: await driverDirs() })
     return { plugin: driver.plugin, ...done }
   })
+
+/**
+ * "Escolher pasta" quando o download do driver falha: a pessoa aponta a pasta (ou o .zip) com o pacote
+ * oficial, o VVPost confere o SHA-256 e lembra a pasta para as próximas instalações. null: cancelou.
+ */
+export async function installDatabaseDriverFrom(win: BrowserWindow | null, engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from: string } | null>> {
+  return attempt(async () => {
+    const { installDriverFrom, officialDriver, rememberDriverFolder } = await import('@vvpost/core/database/drivers')
+    const driver = officialDriver(engine)
+    if (!driver) throw new Error(t('não há driver oficial para "{engine}"', { engine }))
+    const options: OpenDialogOptions = {
+      title: t('Pasta com o driver {plugin}', { plugin: driver.plugin }),
+      message: t('Escolha a pasta com {file} (ou o .zip, ou a pasta {plugin} extraída).', { file: driver.file, plugin: driver.plugin }),
+      buttonLabel: t('Usar esta pasta'),
+      properties: ['openDirectory']
+    }
+    const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    const path = picked.canceled ? undefined : picked.filePaths[0]
+    if (!path) return null
+    const done = await installDriverFrom(await getPlugins(), driver, path, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') })
+    await rememberDriverFolder(app.getPath('userData'), path)
+    return { plugin: driver.plugin, ...done }
+  })
+}
 
 /**
  * Secret Manager Engine, modo Local Mock. Fastify e os emuladores são
@@ -2932,7 +2960,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
       },
       // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
-      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers')).runner(adapter, signal) },
+      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, driverDirs).runner(adapter, signal) },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })

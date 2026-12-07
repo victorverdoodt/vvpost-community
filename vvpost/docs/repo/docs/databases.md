@@ -220,6 +220,7 @@ vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedi
 vvpost db schema db.loja --env hml     # tables, columns and keys in databases/db.loja.schema.json
 vvpost db drivers                     # official drivers and which are installed
 vvpost db drivers --install postgres  # download ahead of time (CI)
+vvpost db drivers --install postgres --from ./drivers-offline  # offline: the official package in a folder
 ```
 
 | Option | Effect |
@@ -352,6 +353,14 @@ VVPost knows each official version by the SHA-256 of its package, pinned in its 
 plugin: a package that doesn't match is not installed, wherever it came from. `VVPOST_DRIVERS_URL` points to a
 company mirror. The driver runs in a plugin process that can only reach the connector's host and receives the
 connection already resolved, never the vault.
+
+**Offline (or with the download blocked).** When the download fails, VVPost looks for the same package in the
+folders of `VVPOST_DRIVERS_DIR` (separated like `PATH`) and in the ones already chosen. In the app, the query notice
+gets a **Choose the driver folder** button; in the terminal, `vvpost db drivers --install <database> --from
+<folder>`. It accepts the folder with the official `.zip` (`vvpost-driver-postgres-1.2.0.zip`), a renamed `.zip`,
+the extracted driver folder or a clone of the repository (`drivers/pacotes/`). The local package goes through the
+same SHA-256 as the download: another version is not installed, and the message says which file it found. The
+chosen folder is kept in `driver-folders.json`, in VVPost's data directory, for the next installs and updates.
 
 ### MySQL and MariaDB
 

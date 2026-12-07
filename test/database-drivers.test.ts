@@ -1,9 +1,20 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { installDriver, OFFICIAL_DRIVERS, officialDriver, packPluginDir } from '@vvpost/core/database/drivers'
+import {
+  DriverDownloadError,
+  findLocalDriver,
+  installDriver,
+  installDriverFrom,
+  localDriverDirs,
+  OFFICIAL_DRIVERS,
+  officialDriver,
+  packPluginDir,
+  rememberDriverFolder,
+  savedDriverFolders
+} from '@vvpost/core/database/drivers'
 import { sha256Hex } from '@vvpost/core/plugins/registry'
 import { PluginManager } from '@vvpost/core/plugins/manager'
 
@@ -80,5 +91,67 @@ describe('instalação sob demanda', () => {
       /não confere com o SHA-256.*nada foi instalado/
     )
     expect((await manager.catalog()).plugins.some((p) => p.id === driver.plugin)).toBe(false)
+  })
+})
+
+describe('driver de uma pasta local (sem rede)', () => {
+  let userData: string
+  let manager: PluginManager
+  const driver = OFFICIAL_DRIVERS[0]!
+  const offline = async () => {
+    throw new Error('getaddrinfo ENOTFOUND raw.githubusercontent.com')
+  }
+  beforeEach(() => {
+    userData = mkdtempSync(join(tmpdir(), 'vvpost-drivers-local-'))
+    manager = new PluginManager({ officialDir: join(userData, 'nenhum'), userDir: join(userData, 'plugins'), stateFile: join(userData, 'plugins.json') })
+  })
+  afterEach(async () => {
+    await manager.shutdown()
+    rmSync(userData, { recursive: true, force: true })
+  })
+
+  it('download falhou: instala o pacote achado numa pasta local e diz de onde veio', async () => {
+    const folder = join(userData, 'pendrive')
+    mkdirSync(folder)
+    writeFileSync(join(folder, driver.file), readFileSync(join(DRIVERS, 'pacotes', driver.file)))
+    const done = await installDriver(manager, driver, { fetcher: offline, baseUrl: 'https://espelho.example.com/', stagingDir: join(userData, 'staging'), localDirs: [join(userData, 'nao-existe'), folder] })
+    expect(done).toEqual({ installed: true, version: driver.version, from: join(folder, driver.file) })
+    expect((await manager.catalog()).plugins.find((p) => p.id === driver.plugin)).toMatchObject({ version: driver.version, origin: { kind: 'archive', location: join(folder, driver.file) } })
+  })
+
+  it('download falhou e nenhuma pasta tem o pacote: o erro ensina a apontar a pasta', async () => {
+    const empty = join(userData, 'vazia')
+    mkdirSync(empty)
+    const failure = installDriver(manager, driver, { fetcher: offline, baseUrl: 'https://espelho.example.com/', stagingDir: join(userData, 'staging'), localDirs: [empty] })
+    await expect(failure).rejects.toBeInstanceOf(DriverDownloadError)
+    await expect(failure).rejects.toThrow(/ENOTFOUND.*--from <pasta> ou VVPOST_DRIVERS_DIR.*vazia/s)
+  })
+
+  it('aceita a pasta do driver extraída, um .zip renomeado e um clone do repositório', async () => {
+    // A pasta do driver (o conteúdo do .zip): o pack dela é o mesmo pacote, conferido pelo hash.
+    expect((await findLocalDriver(driver, [join(DRIVERS, driver.plugin)])).found?.location).toBe(join(DRIVERS, driver.plugin))
+    // O clone do repositório: acha em drivers/pacotes/.
+    expect((await findLocalDriver(driver, [ROOT])).found?.location).toBe(join(DRIVERS, 'pacotes', driver.file))
+    const renamed = join(userData, 'downloads')
+    mkdirSync(renamed)
+    writeFileSync(join(renamed, 'driver (1).zip'), readFileSync(join(DRIVERS, 'pacotes', driver.file)))
+    expect((await findLocalDriver(driver, [renamed])).found?.location).toBe(join(renamed, 'driver (1).zip'))
+  })
+
+  it('pacote local de outra versão não é instalado e a mensagem diz qual achou', async () => {
+    const folder = join(userData, 'velho')
+    mkdirSync(folder)
+    const old = join(folder, 'vvpost-driver-postgres-1.0.0.zip')
+    writeFileSync(old, readFileSync(join(DRIVERS, 'pacotes', 'vvpost-driver-postgres-1.0.0.zip')))
+    await expect(installDriverFrom(manager, driver, folder, { stagingDir: join(userData, 'staging') })).rejects.toThrow(/outra versão.*vvpost-driver-postgres-1\.0\.0\.zip/)
+    expect((await manager.catalog()).plugins.some((p) => p.id === driver.plugin)).toBe(false)
+  })
+
+  it('installDriverFrom instala sem rede e a pasta fica lembrada para a próxima vez', async () => {
+    const done = await installDriverFrom(manager, driver, join(DRIVERS, 'pacotes'), { stagingDir: join(userData, 'staging') })
+    expect(done).toMatchObject({ installed: true, version: driver.version })
+    await rememberDriverFolder(userData, join(DRIVERS, 'pacotes', driver.file))
+    expect(await savedDriverFolders(userData)).toEqual([join(DRIVERS, 'pacotes')])
+    expect(await localDriverDirs(userData, { VVPOST_DRIVERS_DIR: ['/a', '/b'].join(delimiter) })).toEqual(['/a', '/b', join(DRIVERS, 'pacotes')])
   })
 })

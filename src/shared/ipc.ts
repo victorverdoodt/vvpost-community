@@ -280,6 +280,7 @@ export const IpcChannel = {
   PluginsRemoveSource: 'plugins:remove-source',
   PluginsSetSourceEnabled: 'plugins:set-source-enabled',
   DatabaseInstallDriver: 'database:install-driver',
+  DatabaseInstallDriverFrom: 'database:install-driver-from',
   DatabaseExport: 'database:export',
   DatabaseExportProgress: 'database:export-progress',
   DatabaseSchema: 'database:schema',
@@ -1800,7 +1801,9 @@ export interface VvpostApi {
    * Baixa e instala o driver oficial do banco (postgres...), conferido pelo SHA-256 fixado no app
    * (docs/databases.md). `installed: false` quando a versão já estava instalada.
    */
-  installDatabaseDriver(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean }>>
+  installDatabaseDriver(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from?: string }>>
+  /** Instala o driver de uma pasta escolhida pela pessoa (sem rede). null: cancelou. */
+  installDatabaseDriverFrom(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from: string } | null>>
   /**
    * Pergunta onde salvar e grava o resultado inteiro da consulta, lido do banco aos poucos (sem o limite
    * de linhas; só consulta que lê). null: a pessoa cancelou a escolha do arquivo. Para com cancelRequest(id).

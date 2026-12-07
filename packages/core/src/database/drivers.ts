@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { writeZip } from '../plugins/archive'
 import type { PluginManager } from '../plugins/manager'
+import type { PluginOrigin } from '../types'
 import { defaultFetcher, sha256Hex, type Fetcher } from '../plugins/registry'
 import { listPluginFiles } from '../plugins/signature'
 import { t } from '../i18n'
@@ -107,39 +108,213 @@ export interface InstallDriverOptions {
   /** Onde o pacote baixado espera a prévia (padrão: a pasta temporária do sistema). */
   stagingDir: string
   signal?: AbortSignal
+  /**
+   * Pastas (ou .zip) onde procurar o pacote quando o download falha: as de `VVPOST_DRIVERS_DIR` e as
+   * que a pessoa já escolheu (localDriverDirs). O pacote local passa pelo mesmo SHA-256.
+   */
+  localDirs?: readonly string[]
 }
 
 /**
  * Baixa, confere e instala o driver oficial. Devolve o que foi instalado; lança com a mensagem para
- * a pessoa (rede, hash, prévia recusada). Já instalado na mesma versão: não baixa de novo.
+ * a pessoa (rede, hash, prévia recusada). Já instalado na mesma versão: não baixa de novo. Sem rede
+ * (ou com um proxy que troca o pacote), procura o mesmo pacote nas pastas locais antes de desistir.
  */
-export async function installDriver(manager: PluginManager, driver: OfficialDriver, options: InstallDriverOptions): Promise<{ installed: boolean; version: string }> {
+export async function installDriver(manager: PluginManager, driver: OfficialDriver, options: InstallDriverOptions): Promise<{ installed: boolean; version: string; from?: string }> {
   const catalog = await manager.catalog()
   const current = catalog.plugins.find((p) => p.id === driver.plugin)
   if (current && current.version === driver.version) return { installed: false, version: current.version }
   const base = options.baseUrl ?? driversBaseUrl()
   const url = new URL(driver.file, base.endsWith('/') ? base : `${base}/`).toString()
   const fetcher = options.fetcher ?? defaultFetcher
-  let data: Buffer
+  let failure: Error
   try {
-    data = await fetcher(url, { maxBytes: MAX_DRIVER_BYTES, ...(options.signal && { signal: options.signal }) })
+    const data = await fetcher(url, { maxBytes: MAX_DRIVER_BYTES, ...(options.signal && { signal: options.signal }) })
+    if (sha256Hex(data) === driver.sha256) {
+      await installPackage(manager, driver, data, options.stagingDir, { kind: 'registry', location: url, registry: base })
+      return { installed: true, version: driver.version }
+    }
+    failure = new Error(t('o pacote baixado de {url} não confere com o SHA-256 do driver {plugin}: nada foi instalado', { url, plugin: `${driver.plugin}@${driver.version}` }))
   } catch (err) {
-    throw new Error(t('não baixou o driver {plugin} de {url}: {message}', { plugin: `${driver.plugin}@${driver.version}`, url, message: (err as Error).message }))
+    failure = new Error(t('não baixou o driver {plugin} de {url}: {message}', { plugin: `${driver.plugin}@${driver.version}`, url, message: (err as Error).message }))
   }
-  if (sha256Hex(data) !== driver.sha256) {
-    throw new Error(t('o pacote baixado de {url} não confere com o SHA-256 do driver {plugin}: nada foi instalado', { url, plugin: `${driver.plugin}@${driver.version}` }))
+  if (options.signal?.aborted) throw failure
+  const local = await findLocalDriver(driver, options.localDirs ?? [])
+  if (!local.found) throw new DriverDownloadError(`${failure.message}. ${localHint(driver, local.looked)}`, driver)
+  await installPackage(manager, driver, local.found.data, options.stagingDir, { kind: 'archive', location: local.found.location })
+  return { installed: true, version: driver.version, from: local.found.location }
+}
+
+/** O download falhou e nenhuma pasta local tinha o pacote: a interface oferece escolher a pasta. */
+export class DriverDownloadError extends Error {
+  readonly code = 'DRIVER_DOWNLOAD_FAILED'
+  constructor(message: string, readonly driver: OfficialDriver) {
+    super(message)
   }
-  await mkdir(options.stagingDir, { recursive: true })
-  const file = join(options.stagingDir, `${randomUUID()}.zip`)
+}
+
+function localHint(driver: OfficialDriver, looked: readonly string[]): string {
+  const where = looked.length ? t('Procurado também em: {dirs}.', { dirs: looked.join(', ') }) : ''
+  return `${t('Sem rede, aponte uma pasta com o pacote {file} (ou a pasta {plugin} extraída): no app, "Escolher pasta com o driver"; no terminal, --from <pasta> ou VVPOST_DRIVERS_DIR.', { file: driver.file, plugin: driver.plugin })}${where ? ` ${where}` : ''}`
+}
+
+/**
+ * Instala o driver a partir de uma pasta (ou de um .zip) escolhida pela pessoa, sem rede. Vale o
+ * pacote oficial com o nome de sempre, um .zip renomeado e a pasta do driver extraída: tudo é conferido
+ * pelo SHA-256 fixado no código, como o download.
+ */
+export async function installDriverFrom(manager: PluginManager, driver: OfficialDriver, path: string, options: { stagingDir: string }): Promise<{ installed: boolean; version: string; from: string }> {
+  const local = await findLocalDriver(driver, [path])
+  if (!local.found) {
+    const wrong = local.mismatched.length ? ` ${t('Há pacote do driver, mas de outra versão (não confere com o SHA-256 de {plugin}@{version}): {files}.', { plugin: driver.plugin, version: driver.version, files: local.mismatched.join(', ') })}` : ''
+    throw new Error(`${t('{path} não tem o pacote {file} nem a pasta {plugin}.', { path: resolve(path), file: driver.file, plugin: driver.plugin })}${wrong}`)
+  }
+  const catalog = await manager.catalog()
+  const current = catalog.plugins.find((p) => p.id === driver.plugin)
+  if (current && current.version === driver.version) return { installed: false, version: current.version, from: local.found.location }
+  await installPackage(manager, driver, local.found.data, options.stagingDir, { kind: 'archive', location: local.found.location })
+  return { installed: true, version: driver.version, from: local.found.location }
+}
+
+async function installPackage(manager: PluginManager, driver: OfficialDriver, data: Buffer, stagingDir: string, origin: PluginOrigin): Promise<void> {
+  await mkdir(stagingDir, { recursive: true })
+  const file = join(stagingDir, `${randomUUID()}.zip`)
   await writeFile(file, data)
   try {
-    const preview = await manager.previewArchive(file, { kind: 'registry', location: url, registry: base })
+    const preview = await manager.previewArchive(file, origin)
     if (!preview.canInstall || preview.plugin?.id !== driver.plugin || preview.plugin.version !== driver.version) {
       throw new Error(t('o driver {plugin} não pôde ser instalado: {problems}', { plugin: driver.plugin, problems: preview.problems.join('; ') || t('pacote diferente do esperado') }))
     }
     await manager.install(preview.id)
-    return { installed: true, version: driver.version }
   } finally {
     await rm(file, { force: true })
   }
+}
+
+export interface LocalDriverSearch {
+  found?: { data: Buffer; location: string }
+  /** Pastas olhadas (para a mensagem de erro). */
+  looked: string[]
+  /** Pacotes do driver que existem mas não conferem com o hash (outra versão). */
+  mismatched: string[]
+}
+
+/** Até quantos .zip de uma pasta são abertos para achar um pacote renomeado. */
+const MAX_ZIPS_PER_DIR = 64
+
+/**
+ * Procura o pacote do driver em cada caminho: um .zip; numa pasta, o arquivo com o nome oficial,
+ * qualquer .zip com o hash certo, a pasta do driver extraída (ou a própria pasta, se for ela) e as
+ * subpastas pacotes/ e drivers/pacotes/ (um clone do repositório). Só devolve o que confere com o SHA-256.
+ */
+export async function findLocalDriver(driver: OfficialDriver, paths: readonly string[]): Promise<LocalDriverSearch> {
+  const result: LocalDriverSearch = { looked: [], mismatched: [] }
+  const check = async (data: Buffer, location: string): Promise<boolean> => {
+    if (sha256Hex(data) === driver.sha256) {
+      result.found = { data, location }
+      return true
+    }
+    if (!result.mismatched.includes(location)) result.mismatched.push(location)
+    return false
+  }
+  const kind = async (p: string): Promise<'file' | 'dir' | undefined> => {
+    try {
+      const s = await stat(p)
+      return s.isDirectory() ? 'dir' : s.isFile() ? 'file' : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const readZip = async (file: string): Promise<Buffer | undefined> => {
+    try {
+      const s = await stat(file)
+      return s.size > MAX_DRIVER_BYTES ? undefined : await readFile(file)
+    } catch {
+      return undefined
+    }
+  }
+  const pluginId = async (dir: string): Promise<string | undefined> => {
+    try {
+      return (JSON.parse(await readFile(join(dir, 'vvpost-plugin.json'), 'utf8')) as { id?: string }).id
+    } catch {
+      return undefined
+    }
+  }
+  const searchDir = async (dir: string): Promise<boolean> => {
+    if ((await pluginId(dir)) === driver.plugin) return check(await packPluginDir(dir), dir)
+    const named = join(dir, driver.file)
+    if ((await kind(named)) === 'file') {
+      const data = await readZip(named)
+      if (data && (await check(data, named))) return true
+    }
+    const sub = join(dir, driver.plugin)
+    if ((await kind(sub)) === 'dir' && (await pluginId(sub)) === driver.plugin && (await check(await packPluginDir(sub), sub))) return true
+    let entries: string[]
+    try {
+      entries = await readdir(dir)
+    } catch {
+      return false
+    }
+    const zips = entries.filter((e) => e.toLowerCase().endsWith('.zip') && e !== driver.file).slice(0, MAX_ZIPS_PER_DIR)
+    for (const zip of zips) {
+      const file = join(dir, zip)
+      const data = await readZip(file)
+      if (data && sha256Hex(data) === driver.sha256) return check(data, file)
+      // Um pacote do mesmo driver em outra versão: a mensagem diz que existe, mas não serve.
+      if (data && zip.startsWith(`${driver.plugin}-`)) result.mismatched.push(file)
+    }
+    return false
+  }
+  for (const raw of paths) {
+    const path = resolve(raw)
+    const what = await kind(path)
+    if (!what) continue
+    result.looked.push(path)
+    if (what === 'file') {
+      const data = path.toLowerCase().endsWith('.zip') ? await readZip(path) : undefined
+      if (data && (await check(data, path))) return result
+      continue
+    }
+    for (const dir of [path, join(path, 'pacotes'), join(path, 'drivers', 'pacotes'), join(path, 'drivers')]) {
+      if (dir !== path && (await kind(dir)) !== 'dir') continue
+      if (await searchDir(dir)) return result
+    }
+  }
+  return result
+}
+
+/** As pastas de `VVPOST_DRIVERS_DIR` (separadas como o PATH do sistema). */
+export function driversDirsFromEnv(env: NodeJS.ProcessEnv = process.env): string[] {
+  return (env['VVPOST_DRIVERS_DIR'] ?? '').split(delimiter).map((d) => d.trim()).filter(Boolean)
+}
+
+const FOLDERS_FILE = 'driver-folders.json'
+const MAX_SAVED_FOLDERS = 8
+
+/** As pastas que a pessoa escolheu para os drivers (a mais recente primeiro), em userData. */
+export async function savedDriverFolders(userDataDir: string): Promise<string[]> {
+  try {
+    const parsed = JSON.parse(await readFile(join(userDataDir, FOLDERS_FILE), 'utf8')) as { folders?: unknown }
+    return Array.isArray(parsed.folders) ? parsed.folders.filter((f): f is string => typeof f === 'string' && f.length > 0) : []
+  } catch {
+    return []
+  }
+}
+
+/** Lembra a pasta escolhida: a próxima instalação ou atualização sem rede procura nela também. */
+export async function rememberDriverFolder(userDataDir: string, path: string): Promise<void> {
+  const folder = resolve(path).toLowerCase().endsWith('.zip') ? dirname(resolve(path)) : resolve(path)
+  const folders = [folder, ...(await savedDriverFolders(userDataDir)).filter((f) => f !== folder)].slice(0, MAX_SAVED_FOLDERS)
+  await mkdir(userDataDir, { recursive: true })
+  await writeFile(join(userDataDir, FOLDERS_FILE), `${JSON.stringify({ folders }, null, 2)}\n`)
+}
+
+/** Onde procurar sem rede: VVPOST_DRIVERS_DIR e as pastas já escolhidas. */
+export async function localDriverDirs(userDataDir: string, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
+  return [...new Set([...driversDirsFromEnv(env), ...(await savedDriverFolders(userDataDir))])]
+}
+
+/** O nome do arquivo, para as mensagens curtas. */
+export function driverSourceLabel(location: string): string {
+  return basename(location) || location
 }
