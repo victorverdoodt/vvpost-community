@@ -64,8 +64,8 @@ const INSTRUCTIONS_DETAIL =
 const INSTRUCTIONS_WITH_RULE =
   // Benchmark de 07/12 (V2): com o exemplo em .obk e a forma das ops mais usadas, o agente pulou help e dryRun, e o
   // custo caiu 14% com o mesmo acerto.
-  'Regra no CLAUDE.md/AGENTS.md; receitas em .claude/skills e skill://. Mudou a API: atualize junto, só pelo edit_project. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
-  'Definições sob demanda: carregue as da tarefa de uma vez.\n' +
+  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e skill://. Mudou a API: atualize junto, só pelo edit_project. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
+  'Definições sob demanda: carregue as da tarefa juntas.\n' +
   'Ler: get_api_catalog { view: "ob" } e get_source { ids }. O contrato em .obk é assim:\n' +
   'flow loja.criarPedido "Cria um pedido" extends=loja\n  node request "Request" type=request\n    request method=POST url=/pedidos body={"itens":[...]}\n      bodySchema: NovoPedido\n  example ok-201 "201 Criado" status=201\n    schema: Pedido\n' +
   'Ops comuns (edit_project { ops: [...] }):\n' +
