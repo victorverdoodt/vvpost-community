@@ -453,7 +453,11 @@ async function rodada({ tarefa, variante, n, i, modelo, saida, obk }, tentativa 
   const { transcricao, metricas, infra } = await sessao({ repo, variante: variante === 'baseline' ? 'baseline' : 'vvpost', texto: ler(join(AQUI, 'tarefas', `${tarefa}.md`)).trim(), pasta, base, modelo, chaves: {}, projeto: 'dos serviços da clínica' })
   registrar(`escala.${nome}`, metricas.custoUsd, infra.infra ? { infra: infra.motivo } : {})
   if (infra.infra) {
-    rmSync(base, { recursive: true, force: true })
+    // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
+    // tempo: tenta de novo e, sem conseguir, deixa a pasta no temp em vez de derrubar a célula.
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+    } catch {}
     const destino = `${pasta}.infra${tentativa + 1}`
     rmSync(destino, { recursive: true, force: true })
     cpSync(pasta, destino, { recursive: true })
@@ -468,7 +472,11 @@ async function rodada({ tarefa, variante, n, i, modelo, saida, obk }, tentativa 
   delete linha.ferramentasDisponiveis
   writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(linha, null, 2))
   appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(linha) + '\n')
-  rmSync(base, { recursive: true, force: true })
+  // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
+  // tempo: tenta de novo e, sem conseguir, deixa a pasta no temp em vez de derrubar a célula.
+  try {
+    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  } catch {}
   console.log(`${nome}: ${metricas.passos} passos, US$ ${(metricas.custoUsd ?? 0).toFixed(2)}${qualidade.ok ? ' ✓' : ''}`)
 }
 
