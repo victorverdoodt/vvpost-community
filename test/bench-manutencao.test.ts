@@ -113,5 +113,14 @@ describe('notas históricas na documentação (rodada limpa, nos dois braços)',
     expect(NOTA_DO_CEP.test('Na versão 2.0 o campo `cep` virou `cepEntrega`.')).toBe(true)
     expect(NOTA_DO_CEP.test('O corpo leva o `cep` do cliente.')).toBe(false)
   })
+
+  it('regressão fable1 alterar-endpoint: "o campo `cep` não existe mais" é nota, também quebrada de linha', async () => {
+    const { NOTA_DO_CEP } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { NOTA_DO_CEP: RegExp }
+    const { semNotaQuebrada } = (await import(/* @vite-ignore */ join(AGENTES, 'manutencao.mjs'))) as { semNotaQuebrada: (t: string, re: RegExp) => string }
+    expect(NOTA_DO_CEP.test('O campo `cep` não existe mais, nem no corpo nem no pedido.')).toBe(true)
+    expect(NOTA_DO_CEP.test('O campo `cep` deixou de existir.')).toBe(true)
+    expect(semNotaQuebrada('O campo `cep` não existe\nmais, nem no corpo.', NOTA_DO_CEP)).not.toContain('`cep`')
+    expect(semNotaQuebrada('O corpo leva o `cep` do cliente.', NOTA_DO_CEP)).toContain('`cep`')
+  })
 })
 

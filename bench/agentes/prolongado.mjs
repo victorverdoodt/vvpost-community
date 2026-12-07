@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, binVvpost, claudeBin, mcpConfig, medir, preparar, semChaves } from './rodar.mjs'
 import { artefatos, deref, operacao, props } from './corrigir.mjs'
-import { sobras } from './manutencao.mjs'
+import { semNotaQuebrada, sobras } from './manutencao.mjs'
 import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { paraJson } from './obk.mjs'
 import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from './v2/orcamento.mjs'
@@ -171,16 +171,6 @@ export function falsasDaPagina(nome, texto) {
     for (const l of sobras(semNota(diagramas), re)) out.push({ tipo: 'diagrama', o: `${nome}: ${o}: ${l}` })
   }
   return out
-}
-
-// Tira as linhas que são nota da mudança, também quando a frase quebra de linha ("Não há transportadora de\nreserva."):
-// a nota é conferida na linha com a de cima (se a de cima não termina a frase) e com a de baixo (se ela continua a frase).
-export function semNotaQuebrada(texto, novo) {
-  const linhas = texto.split('\n')
-  const fim = /[.!?:|]$/
-  const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !fim.test(a) && novo.test(`${a} ${linhas[i].trim()}`) }
-  const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !fim.test(l) && /^[a-zà-ú(`]/.test(b) && novo.test(`${l} ${b}`) }
-  return linhas.map((l, i) => (novo.test(l) || continua(i) || segue(i) ? '' : l)).join('\n')
 }
 
 // Tabela que compara versões ("| Situação | Na 1.3.0 | Na 2.0.0 |"): a coluna da versão velha descreve o antes, não o

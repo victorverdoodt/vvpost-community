@@ -18,6 +18,16 @@ export function sobras(texto, re, novo) {
   return linhas.filter((l, i) => re.test(l) && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
 }
 
+// Tira as linhas que são nota da mudança, também quando a frase quebra de linha ("Não há transportadora de\nreserva."):
+// a nota é conferida na linha com a de cima (se a de cima não termina a frase) e com a de baixo (se ela continua a frase).
+export function semNotaQuebrada(texto, novo) {
+  const linhas = texto.split('\n')
+  const fim = /[.!?:|]$/
+  const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !fim.test(a) && novo.test(`${a} ${linhas[i].trim()}`) }
+  const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !fim.test(l) && /^[a-zà-ú(`]/.test(b) && novo.test(`${l} ${b}`) }
+  return linhas.map((l, i) => (novo.test(l) || continua(i) || segue(i) ? '' : l)).join('\n')
+}
+
 const METODOS = ['get', 'post', 'put', 'patch', 'delete']
 // A frase que a tarefa corrigir-doc planta (ajustes.mjs), no guia e na descrição do cep.
 const PLANTADO_CEP = /só (com )?os 8 dígitos, sem h[ií]fen/i

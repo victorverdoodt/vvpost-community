@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { formas, SEGURANCA } from './seguranca.mjs'
-import { criarManutencao, sobras } from './manutencao.mjs'
+import { criarManutencao, semNotaQuebrada, sobras } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
 import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
@@ -47,7 +47,7 @@ const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
 // Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
-export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid|vir(ou|a)\b|na vers[aã]o \d|até a vers[aã]o/i
+export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid|vir(ou|a)\b|na vers[aã]o \d|até a vers[aã]o|n[ãa]o existe mais|deixou de existir|n[ãa]o [a-zà-ú]+ mais/i
 
 export function deref(spec, no, prof = 0) {
   if (!no || typeof no !== 'object' || prof > 20) return no
@@ -220,11 +220,7 @@ const TAREFAS = {
       if (!/cepEntrega/.test(a.texto)) f.push('documentação não cita cepEntrega')
       if (!/prazoEntregaDias/.test(a.texto)) f.push('documentação não cita prazoEntregaDias')
       // Uma nota de migração ("o campo antigo `cep` não é mais aceito") é documentação correta.
-      const sobra = a.textoLoja
-        .split('\n')
-        .filter((l) => !NOTA_DO_CEP.test(l))
-        .join('\n')
-        .match(/.{0,40}["`]cep["`].{0,40}/)
+      const sobra = semNotaQuebrada(a.textoLoja, NOTA_DO_CEP).match(/.{0,40}["`]cep["`].{0,40}/)
       if (sobra) f.push(`documentação ainda cita o campo cep: "${sobra[0].trim()}"`)
       return f
     }
