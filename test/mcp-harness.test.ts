@@ -469,7 +469,14 @@ describe('MCP: harness para agentes', () => {
       hint: expect.stringContaining('get_api_catalog')
     })
     expect((await call(s, 'get_source', { kind: 'x' })).data).toMatchObject({ code: 'INVALID_ARGS' })
-    expect((await call(s, 'list_projects', { project: 'nenhum' })).data).toMatchObject({ code: 'UNKNOWN_PROJECT' })
+    // Workspace de projeto único: project vazio ou qualquer outro (o id do conector) segue no workspace, com o aviso.
+    // Nas rodadas do benchmark, o UNKNOWN_PROJECT aqui custava uma ida e volta em 40 de 160 tarefas.
+    const ignored = await call(s, 'get_api_catalog', { project: 'loja-api' })
+    expect(ignored.isError).toBe(false)
+    expect(ignored.data.projectIgnored).toContain('loja-api')
+    const empty = await call(s, 'get_api_catalog', { project: '' })
+    expect(empty.isError).toBe(false)
+    expect(empty.data.projectIgnored).toBeUndefined()
     const outline = await call(s, 'generate_docs', { outline: true })
     expect(outline.data.markdown).toBeUndefined()
     expect(outline.data.outline.length).toBeGreaterThan(0)

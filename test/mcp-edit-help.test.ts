@@ -38,6 +38,15 @@ describe('edit_project: formato das ops', () => {
     expect(data.formats.naoExiste).toContain('op desconhecida')
   })
 
+  it('nome parecido com uma op (addEndpoint, removeScenario) traz o formato da op certa', async () => {
+    // Benchmark de 07/12: help com addFlow, addEndpoint, addExample... só recebia a lista de nomes e pedia de novo.
+    const data = await call({ help: ['addEndpoint', 'createExample', 'removeScenario', 'UPSERTSCENARIO'] })
+    expect(data.formats.addEndpoint).toMatch(/^a op é upsertEndpoint: /)
+    expect(data.formats.createExample).toMatch(/^a op é upsertExample: /)
+    expect(data.formats.removeScenario).toMatch(/^a op é deleteScenario: /)
+    expect(data.formats.UPSERTSCENARIO).toMatch(/^a op é upsertScenario: /)
+  })
+
   it('o erro de validação traz o formato da op errada', async () => {
     const data = await call({ ops: [{ op: 'upsertScenario', connectorId: 'loja-api', endpointId: 'nao-existe', scenario: { id: 'x', name: 'x', assertions: [] } }] })
     expect(data.ok).toBe(false)

@@ -355,6 +355,34 @@ describe('exportação para OpenAPI', () => {
     expect(spec.paths['/z'].get.tags).toEqual(['B'])
   })
 
+  it('exemplo de resposta só com schema (sem body) documenta o schema', async () => {
+    // Benchmark de 07/12 (corrigir-doc): upsertExample com schema e sem body gravava, e o export tirava o 200 da spec.
+    const dir = workspace({
+      'schemas/Pedido.schema.json': { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+      'connectors/loja.connector.vvpost.json': {
+        id: 'loja',
+        name: 'Loja',
+        version: '1.0.0',
+        config: { baseUrl: 'https://loja.exemplo.com' },
+        endpoints: [
+          {
+            id: 'cancelar',
+            name: 'Cancelar',
+            method: 'POST',
+            path: '/pedidos/{id}/cancelar',
+            examples: [{ id: 'ok-200', name: '200 Pedido cancelado', status: 200, headers: { 'Content-Type': 'application/json' }, schema: { $ref: 'schema:Pedido' } }]
+          }
+        ]
+      }
+    })
+    const spec = (await exportAs(dir, { format: 'openapi' })).files[0].data as Obj
+    const ok = spec.paths['/pedidos/{id}/cancelar'].post.responses['200']
+    expect(ok.description).toBe('200 Pedido cancelado')
+    expect(ok.content['application/json'].schema).toBeDefined()
+    expect(JSON.stringify(ok.content['application/json'].schema)).toMatch(/Pedido|"id"/)
+    expect(ok.content['application/json'].examples).toBeUndefined()
+  })
+
   it('recusa quando um exemplo carrega o valor de um segredo do vault', async () => {
     const dir = seeded({
       'connectors/vazou.connector.vvpost.json': {

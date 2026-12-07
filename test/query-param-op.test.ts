@@ -77,4 +77,18 @@ describe('setQueryParam e o parâmetro de query posto em query', () => {
     expect(r.errors).toEqual([])
     expect(await params(dir)).toEqual([{ name: 'tag' }, { name: 'search', description: 'Busca' }])
   })
+
+  it('param null tira o parâmetro que o pedido manda em query (nos dois formatos)', async () => {
+    for (const fluxos of [false, true]) {
+      const dir = workspace()
+      const withQuery = { ...connector, endpoints: [{ ...connector.endpoints![0]!, query: { situacao: 'cancelado', limite: '10' } }] }
+      writeFileSync(join(dir, 'connectors/conduit.connector.vvpost.json'), JSON.stringify(withQuery, null, 2))
+      if (fluxos) expect((await applyProjectOps(dir, [{ op: 'migrateConnector', id: 'conduit' }])).errors).toEqual([])
+      const r = await applyProjectOps(dir, [{ op: 'setQueryParam', ...at, name: 'situacao', param: null }])
+      expect(r.errors).toEqual([])
+      const e = (await loadWorkspace(dir)).connectors.get('conduit')!.endpoints!.find((x) => x.id === 'listarArtigos')!
+      expect(e.query).toEqual({ limite: '10' })
+      expect(e.queryParams).toEqual([{ name: 'tag' }])
+    }
+  })
 })

@@ -499,15 +499,23 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     // Sem project, vale o projeto que o agente abriu (list_projects { open }), ou a pasta do servidor.
     const { project, ...toolArgs } = args
     const base = home
-    const wanted = typeof project === 'string' ? project : opened
+    // project "" vale como ausente: os agentes mandam o argumento vazio quando não há o que escolher.
+    const given = typeof project === 'string' && project.trim() !== '' ? project : undefined
+    const wanted = given ?? opened
     let workspaceDir = base
     let reference: ProjectTarget['reference']
+    let projectNote: Record<string, unknown> | null = null
     if (wanted !== null) {
       try {
         ;({ dir: workspaceDir, reference } = await resolveProject(base, wanted))
         activityDir = workspaceDir
       } catch (err) {
-        return toolResult({ error: (err as Error).message, code: 'UNKNOWN_PROJECT', hint: 'list_projects mostra os ids dos projetos' }, true)
+        // Num workspace de projeto único, um project qualquer (o id do conector, o nome da pasta) não tem o que
+        // escolher: a chamada segue no workspace, com o aviso, em vez de um erro que só custava outra ida e volta.
+        if (given === undefined || projectLayout(base).projects.length) {
+          return toolResult({ error: (err as Error).message, code: 'UNKNOWN_PROJECT', hint: 'list_projects mostra os ids dos projetos' }, true)
+        }
+        projectNote = { projectIgnored: `este workspace tem um projeto só: project "${given}" foi ignorado; mande sem project` }
       }
     }
     if (options.piiPolicy) pii.addDetect(options.piiPolicy())
@@ -567,11 +575,12 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           return toolResult({
             ...result,
             ...edited,
+            ...projectNote,
             agentRules: { repo, installed: false, hint: `ofereça à pessoa install_agent_rules { repo: ${JSON.stringify(repo)} }: sem a regra no CLAUDE.md ou AGENTS.md, a próxima sessão pode mudar o código e esquecer a documentação` }
           })
         }
       }
-      return toolResult(edited && isObject ? { ...result, ...edited } : result)
+      return toolResult((edited || projectNote) && isObject ? { ...result, ...edited, ...projectNote } : result)
     } catch (err) {
       if (!(err instanceof ToolError)) {
         log(`erro em ${tool.name}: ${sanitizer.text((err as Error).stack ?? String(err))}`)

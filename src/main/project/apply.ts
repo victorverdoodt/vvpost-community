@@ -1201,9 +1201,18 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const endpoint = endpointOf(draft, entry, op.endpointId)
       const list = [...(endpoint.queryParams ?? [])]
       const at = list.findIndex((p) => p.name === op.name)
+      // O parâmetro que o pedido manda fica em query (com valor), não em queryParams: tirar com param null tira de lá
+      // também, em vez de um erro que mandava o agente procurar outra op (benchmark de 07/12, corrigir-doc).
+      const sent = endpoint.query && Object.prototype.hasOwnProperty.call(endpoint.query, op.name)
+      if (op.param === null && sent) {
+        const query = { ...endpoint.query }
+        delete query[op.name]
+        if (Object.keys(query).length) endpoint.query = query
+        else delete endpoint.query
+      }
       if (op.param === null) {
-        if (at < 0) throw new OpError(t('o endpoint "{endpointId}" não tem o parâmetro de query "{name}"', { endpointId: op.endpointId, name: op.name }))
-        list.splice(at, 1)
+        if (at < 0 && !sent) throw new OpError(t('o endpoint "{endpointId}" não tem o parâmetro de query "{name}"', { endpointId: op.endpointId, name: op.name }))
+        if (at >= 0) list.splice(at, 1)
       } else {
         const param = queryParamOf(op.name, op.param)
         if (at >= 0) list[at] = param

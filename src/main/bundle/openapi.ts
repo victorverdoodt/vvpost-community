@@ -295,16 +295,20 @@ class OpenApiWriter {
       if (Object.keys(headers).length) response['headers'] = headers
       const content: Obj = {}
       for (const x of list) {
-        if (x.body === undefined) continue
+        // Exemplo só com schema (sem body): a resposta documentada é o schema, sem valor de exemplo. Antes ele saía
+        // da spec inteiro, e o 200 ficava só com a descrição.
+        if (x.body === undefined && !x.schema) continue
         const type = headerValue(x.headers, 'content-type') ?? (typeof x.body === 'string' ? 'text/plain' : 'application/json')
         const media = (content[type] ??= { examples: {} }) as { schema?: Obj; examples: Obj }
         if (x.schema && !media.schema) media.schema = this.schema(x.schema, trail)
+        if (x.body === undefined) continue
         media.examples[x.id] = {
           summary: x.name,
           ...(x.description && { description: x.description }),
           value: x.body
         }
       }
+      for (const media of Object.values(content) as { examples: Obj }[]) if (!Object.keys(media.examples).length) delete (media as Partial<typeof media>).examples
       if (Object.keys(content).length) response['content'] = content
       out[String(status)] = response
     }
