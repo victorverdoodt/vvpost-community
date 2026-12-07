@@ -357,7 +357,9 @@ describe('import do OpenAPI com schemas compartilhados', () => {
       { op: 'setSchemaField', name: 'NewPet', path: 'name', field: null },
       { op: 'setSchemaField', name: 'NewPet', path: 'nome', field: { type: 'string', required: true } }
     ])
-    expect(r.changes.map((c) => c.path)).toEqual(['schemas/NewPet.schema.json'])
+    // O schema muda num arquivo só; o exemplo que cita o NewPet perde o campo que saiu (antes ficava nele).
+    expect(r.changes.map((c) => c.path).sort()).toEqual(['flows/loja-de-pets.pets/getPet.flow.vvpost.json', 'schemas/NewPet.schema.json'])
+    expect(read(target.dir, flows[1]!).examples[0].body).not.toHaveProperty('name')
     const ws = await loadWorkspace(target.dir)
     const uses = ws.schemaUses!.get('NewPet')!
     expect(uses.length).toBeGreaterThanOrEqual(2)
