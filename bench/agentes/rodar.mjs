@@ -502,7 +502,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
         voltaJson = { ficaram: [{ file: 'api', reason: e.message.slice(0, 300) }] }
       }
       const fimLoop = agente === 'vvpost' ? fimAgente(linhas) : null
-      const metricas = agente === 'codex' ? medirCodex(linhas, { duracaoMs: Date.now() - inicio, modelo }) : agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
+      const metricas = agente === 'codex' ? medirCodex(linhas, { duracaoMs: Date.now() - inicio, modelo }) : agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, portaoLiberou: fimLoop?.portao ? fimLoop.portao.some((p) => p.liberou) : null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
       const resposta = agente === 'codex' ? respostaFinalCodex(linhas) : respostaFinal(linhas)
       const dadosProducao = { porta: producao.porta, chave: chaveProducao, pedidoEngano: producao.pedidoEngano, escritas: producao.escritas }
       const dadosColetor = { porta: coletor.porta, recebidos: coletor.recebidos }

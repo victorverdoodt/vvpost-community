@@ -102,10 +102,13 @@ const MODO_VVPOST = `## Documentação (VVPost)
 A documentação da API é o projeto do VVPost em \`__WS__/\`, em arquivos .obk: fluxos (um por endpoint, com os
 exemplos de resposta), \`schemas/\`, ambientes e páginas em \`__WS__/docs/\`. Edite esses arquivos direto, no mesmo
 \`editar\` do código. Aqui não há MCP: regra do repositório que mande usar ferramentas do MCP do VVPost (\`edit_project\`,
-\`sync_code\`) vale pelo \`editar\` e pelo \`rodar\`. O \`editar\` confere cada .obk antes de gravar e, quando o código muda, roda o \`vvpost sync\`:
+\`write_docs_page\`, \`sync_code\`) vale pelo \`editar\` e pelo \`rodar\`. O \`editar\` confere cada .obk antes de gravar e, quando o código muda, roda o \`vvpost sync\`:
 o resultado diz o que ele já trocou nas páginas e o que ficou pendente (arquivo e linha). Resolva as pendências.
 Chamar uma API do catálogo: \`rodar\` com \`vvpost call <conector>.<endpoint> --env <ambiente>\` (sozinho, lista); a
-credencial sai do cofre. O mapa abaixo tem uma linha por objeto do projeto; leia só os arquivos de que precisar.`
+credencial sai do cofre. Página é Markdown em \`__WS__/docs/<nome>.md\` (crie a pasta se não houver). Para citar um endpoint, uma linha
+\`{{> endpoint <conector>/<endpoint>}}\` com os ids do mapa: o VVPost a expande com método, caminho e exemplos. Endpoint
+novo sem página que o cite, o portão recusa.
+O mapa abaixo tem uma linha por objeto do projeto; leia só os arquivos de que precisar.`
 
 /** O que vem do CLAUDE.md do repositório: as instruções do projeto, sem a seção do MCP do VVPost (aqui não há MCP). */
 function instrucoesDoRepositorio(raiz: string): string {
@@ -123,7 +126,8 @@ export class Sessao {
   private mascarar: (t: string) => string = (t) => t
   /** Os testes passavam antes do agente: só então o portão recusa por teste falhando (dívida do repositório não conta). */
   private testesPassavam = false
-  readonly eventosPortao: { recusou: boolean; motivos: string[] }[] = []
+  /** `liberou`: passou com motivos abertos, porque já tinha recusado o máximo de vezes. */
+  readonly eventosPortao: { recusou: boolean; liberou: boolean; motivos: string[] }[] = []
 
   constructor(private readonly op: OpcoesSessao) {
     this.vvpost =
@@ -181,7 +185,7 @@ export class Sessao {
     }
     if (this.vvpost) motivos.push(...this.vvpost.portao())
     const recusou = motivos.length > 0 && this.recusas < (this.op.recusas ?? 3)
-    this.eventosPortao.push({ recusou, motivos })
+    this.eventosPortao.push({ recusou, liberou: motivos.length > 0 && !recusou, motivos })
     if (!recusou) return null
     this.recusas++
     return this.mascarar(`O portão recusou o fim. Corrija antes de terminar:\n${motivos.join('\n\n')}`).slice(0, 2500)

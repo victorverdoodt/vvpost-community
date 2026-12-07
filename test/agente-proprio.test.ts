@@ -222,3 +222,23 @@ describe('agente próprio: rodar no Windows', () => {
     expect(acharExecutavel('nada', env, 'C:\\repo', existe)).toBeNull()
   })
 })
+
+describe('portão: o limite de recusas', () => {
+  it('depois de recusar o máximo, passa e marca que liberou com pendência', async () => {
+    const dir = repo({ 'a.txt': 'x' })
+    const sessao = new Sessao({ raiz: dir, modo: 'controle', permitidos: ['node -e'], testes: `node -e "process.exit(require('fs').readFileSync('a.txt','utf8')==='x'?0:1)"`, recusas: 2 })
+    await sessao.preparar()
+    writeFileSync(join(dir, 'a.txt'), 'quebrado')
+    expect(await sessao.portao()).toContain('O portão recusou o fim')
+    expect(await sessao.portao()).toContain('O portão recusou o fim')
+    expect(await sessao.portao()).toBeNull()
+    expect(sessao.eventosPortao.map((p) => [p.recusou, p.liberou])).toEqual([[true, false], [true, false], [false, true]])
+  })
+
+  it('o prompt do modo vvpost diz como a página cita um endpoint e mapeia o write_docs_page', () => {
+    const dir = repo({ 'api/x.env.obk': 'openbackend 1 x\nenvironment id=homolog name=Homolog\n' })
+    const s = new Sessao({ raiz: dir, modo: 'vvpost', permitidos: [], workspace: 'api', cli: join(__dirname, '../out/main/cli.js') }).sistema()
+    expect(s).toContain('{{> endpoint <conector>/<endpoint>}}')
+    expect(s).toContain('`write_docs_page`')
+  })
+})

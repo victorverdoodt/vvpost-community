@@ -36,7 +36,7 @@ for (const nome of readdirSync(dir).filter((n) => n.startsWith('loop.') && n.inc
         if (b.is_error || /Pendente|recusou|Nada gravado|problemas novos|erros novos|avisos novos/.test(t)) console.log(`   ${b.is_error ? 'ERRO' : 'aviso'}: ${t.replace(/\s+/g, ' ').slice(0, 300)}`)
       }
     } else if (e.type === 'vvpost_agente') {
-      for (const p of e.portao ?? []) console.log(`   portão ${p.recusou ? 'recusou' : 'passou'}${p.motivos.length ? `: ${p.motivos.join(' | ').replace(/\s+/g, ' ').slice(0, 400)}` : ''}`)
+      for (const p of e.portao ?? []) console.log(`   portão ${p.recusou ? 'recusou' : p.liberou ? 'liberou com pendência (limite de recusas)' : 'passou'}${p.motivos.length ? `: ${p.motivos.join(' | ').replace(/\s+/g, ' ').slice(0, 400)}` : ''}`)
     }
   }
 }
