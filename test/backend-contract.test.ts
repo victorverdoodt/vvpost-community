@@ -71,7 +71,7 @@ describe('fusão do contrato com o código', () => {
     expect(lido.drift.map((d) => d.code)).toEqual(['backend-stale'])
     const semExtrator = mergeContract(repo([]), contract(objects), undefined, (kind, file) => kind === 'integration' && file.endsWith('.js'))
     expect(semExtrator.drift).toEqual([])
-    expect(semExtrator.facts.byName.get('integration:Correios')).toMatchObject({ file: 'vvpost/vvpost.backend.json', origin: 'extracted' })
+    expect(semExtrator.facts.byName.get('integration:Correios')).toMatchObject({ file: 'src/Correios.cs', line: 4, origin: 'extracted' })
     const files = [{ file: 'contrato.obk', contract: { objects } as BackendContract }]
     expect(syncContract(files, [], {}).changes.map((c) => c.change)).toEqual(['stale'])
     expect(syncContract(files, [], { reads: (kind) => kind === 'table' }).changes).toEqual([])

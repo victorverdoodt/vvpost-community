@@ -1,6 +1,7 @@
 import type { DriftItem } from '../architecture'
 import type { BackendFact } from '../backend-facts'
 import { normalizePath, same, type CatalogEndpoint } from '../code-http'
+import { codeWhere } from './where'
 
 /**
  * Autenticação e acesso por rota. Dois fatos citáveis: o esquema de autenticação da API (`auth`: Identity, JWT,
@@ -142,7 +143,7 @@ export function renderAccessMarkdown(model: AccessModel, prefix = ''): string {
   const roles = model.roles.slice(0, 12)
   const parts: string[] = []
   if (model.schemes.length && !prefix) {
-    parts.push(['| Autenticação | Detalhe | Onde |', '| --- | --- | --- |', ...model.schemes.map((s) => `| \`${cell(s.name)}\` | ${cell(s.detail ?? '')} | \`${cell(s.file)}:${s.line}\` |`)].join('\n'))
+    parts.push(['| Autenticação | Detalhe | Onde |', '| --- | --- | --- |', ...model.schemes.map((s) => `| \`${cell(s.name)}\` | ${cell(s.detail ?? '')} | ${codeWhere(s.file, s.line) ?? '—'} |`)].join('\n'))
   }
   const mark = (r: RouteAccess, role: string) => {
     if (r.anonymous) return '✓'

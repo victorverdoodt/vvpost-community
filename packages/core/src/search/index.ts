@@ -197,7 +197,7 @@ async function factIndex(ws: LoadedWorkspace): Promise<Indexed[]> {
   if (!read) return []
   // Fora dos tipos de sempre, entra o que só o contrato tem (contrato.obk e backend/*.obk): sem o código ao lado,
   // as rotas e os tipos do projeto não chegam por outro caminho.
-  const facts = read.facts.filter((f) => FACT_KINDS.has(f.kind) || (f.file.endsWith('.obk') && f.kind !== 'dependency'))
+  const facts = read.facts.filter((f) => FACT_KINDS.has(f.kind) || (!!f.contract && f.kind !== 'dependency'))
   const sig = facts.map((f) => `${f.kind}:${f.name}:${f.file}:${f.line}:${f.detail ?? ''}`).join('|')
   const cached = factCache.get(read.root)
   const units = cached?.facts === sig ? cached.units : factUnits(facts, KIND_TITLE).map(index)

@@ -288,7 +288,9 @@ JSON, in the `https://vvpost.dev/schemas/v1/backend.json` schema, for another to
 attributes, links and sources; `status`, `owner`, `tags`, `origin` and `ignore` go as attributes. The contract and the code merge into
 one model that citations, `{{> facts}}`, `{{> integrations}}`, `{{> jobs}}`, the C4 and the coverage read: the contract
 wins field by field, the code fills what the contract doesn't say, and `ignore=true` takes the object out even if the
-code has it. Without the file nothing changes.
+code has it. Without the file nothing changes. A page cites the code, never the contract: the "Where" of the tables,
+the search and the C4 lead to the file and line in the code (the object's `@file:line`, relative to the code repository,
+also with `code.root`); an object declared without code shows no path.
 
 The contract is extensible without changing VVPost: `kinds` declares a new kind (the table outbox above) with the JSON
 Schema of its `attributes`; it is citable, listed by `{{> facts outbox}}` and counted in the coverage. A plugin fact

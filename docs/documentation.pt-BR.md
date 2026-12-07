@@ -290,7 +290,9 @@ no esquema `https://vvpost.dev/schemas/v1/backend.json`, para outra ferramenta.
 ligações e fontes; `status`, `owner`, `tags`, `origin` e `ignore` vão como atributos. O contrato e o código se fundem num
 modelo só, que a citação, o `{{> facts}}`, o `{{> integrations}}`, o `{{> jobs}}`, o C4 e a cobertura leem: o contrato
 vence campo a campo, o código preenche o que o contrato não diz, e `ignore=true` tira o objeto mesmo que o código o
-tenha. Sem o arquivo, nada muda.
+tenha. Sem o arquivo, nada muda. A página cita o código, nunca o contrato: o "Onde" das tabelas, a busca e o C4 levam
+ao arquivo e à linha do código (o `@arquivo:linha` do objeto, relativo ao repositório do código, também com o
+`code.root`); o objeto declarado sem código fica sem caminho.
 
 O contrato é extensível sem mudar o VVPost: `kinds` declara um tipo novo (o outbox em tabela acima) com o JSON Schema
 dos `attributes`; ele é citável, listado pelo `{{> facts outbox}}` e contado na cobertura. Uma fonte de fatos de plugin

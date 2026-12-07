@@ -1,4 +1,5 @@
 import type { BackendFact } from '../backend-facts'
+import { codeWhere } from './where'
 
 // O extrator (o fato schedule) fica nos plugins oficiais: packages/extractors/src/schedules.ts.
 
@@ -108,8 +109,8 @@ export function renderJobsMarkdown(rows: readonly JobRow[], lang?: string, prefi
     '| --- | --- | --- | --- | --- | --- |',
     ...list.map((r) => {
       const s = r.schedules
-      const by = s.map((x) => (x.name === r.job?.name && x.file === r.job?.file ? (en ? 'code' : 'código') : `\`${cell(x.name)}\` (\`${cell(x.file)}:${x.line}\`)`))
-      return `| ${r.job ? `\`${cell(r.job.name)}\`` : '—'} | ${cell(r.job?.detail && !s.some((x) => x.expr === r.job!.detail) ? r.job.detail : r.job ? '' : (s[0]!.target ?? ''))} | ${s.map(when).join('<br>') || '—'} | ${s.map((x) => cell(x.tz ?? '—')).join('<br>') || '—'} | ${by.join('<br>') || '—'} | ${r.job ? `\`${cell(r.job.file)}:${r.job.line}\`` : '—'} |`
+      const by = s.map((x) => (x.name === r.job?.name && x.file === r.job?.file ? (en ? 'code' : 'código') : `\`${cell(x.name)}\`${codeWhere(x.file, x.line) ? ` (${codeWhere(x.file, x.line)})` : ''}`))
+      return `| ${r.job ? `\`${cell(r.job.name)}\`` : '—'} | ${cell(r.job?.detail && !s.some((x) => x.expr === r.job!.detail) ? r.job.detail : r.job ? '' : (s[0]!.target ?? ''))} | ${s.map(when).join('<br>') || '—'} | ${s.map((x) => cell(x.tz ?? '—')).join('<br>') || '—'} | ${by.join('<br>') || '—'} | ${r.job ? (codeWhere(r.job.file, r.job.line) ?? '—') : '—'} |`
     })
   ].join('\n')
 }

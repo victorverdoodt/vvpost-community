@@ -14,6 +14,7 @@ import { docText } from '../output-text'
 import { accessModel, routesFromFacts, type AccessModel } from './access'
 import { integrationsModel, type Integration } from './integrations'
 import { messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
+import { codeWhere } from './where'
 
 /**
  * Os fatos do backend na documentação: a citação `<tipo>:<nome>` em código inline, que o validate confere contra o
@@ -291,7 +292,7 @@ export function renderFactsMarkdown(facts: RepoFacts, arg: string, lang?: string
   return [
     `| ${facts.titles?.[kind] ?? (KIND_TITLE[kind] ? T(KIND_TITLE[kind]) : kind)} | ${T('Detalhe')} | ${T('Onde')} |`,
     '| --- | --- | --- |',
-    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, factDetail(f)].filter(Boolean).join(' · '))} | \`${cell(f.file)}:${f.line}\` |`)
+    ...list.map((f) => `| \`${cell(f.name)}\` | ${cell([f.summary, factDetail(f)].filter(Boolean).join(' · '))} | ${codeWhere(f.file, f.line) ?? '—'} |`)
   ].join('\n')
 }
 

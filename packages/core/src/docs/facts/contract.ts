@@ -255,16 +255,19 @@ export function mergeContract(
     const stale = c.object.origin === 'extracted' && !!source && (!reads || reads(c.kind, source.file))
     if (stale)
       drift.push({ code: 'backend-stale', file: c.file, line: c.line, label: key, message: `${key} veio do código (${source!.file}), que não o tem mais`, hint: 'Tire o objeto do contrato, renomeie para o nome novo, ou troque origin para "declared" se ele existe fora do código.' })
+    // O lugar é o do código (o source que o objeto guarda), nunca o do contrato: a página cita o código. Só o objeto
+    // declarado sem código fica com o arquivo do contrato, que as páginas mostram sem caminho (codeWhere).
     push({
       kind: c.kind,
       name: c.name,
-      file: c.file,
-      line: c.line,
+      file: source?.file ?? c.file,
+      line: source ? (source.line ?? 1) : c.line,
       ...(detail && { detail }),
       ...(Object.keys(attributes).length && { attributes }),
       ...(c.object.summary && { summary: c.object.summary }),
       ...(c.object.links?.length && { links: c.object.links }),
       ...(c.object.source?.length && { source: c.object.source }),
+      contract: { file: c.file, line: c.line },
       origin: c.object.origin ?? 'declared',
       ...(stale && { stale: true as const })
     })

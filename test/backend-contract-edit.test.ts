@@ -129,11 +129,11 @@ describe('contrato do backend pelo edit_project', () => {
 })
 
 describe('contrato do backend no search_docs', () => {
-  it('acha a rota e a tabela do contrato sem o código ao lado, com onde o código as declara', async () => {
+  it('acha a rota e a tabela do contrato sem o código ao lado, no lugar do código (nunca no contrato)', async () => {
     const dir = projeto()
     const ws = await loadWorkspace(dir)
     const rota = (await searchWorkspace(dir, ws, 'GET /pedidos')).hits[0]!
-    expect(rota).toMatchObject({ id: 'route:GET /pedidos', kind: 'fact', file: 'contrato.obk', line: 3 })
+    expect(rota).toMatchObject({ id: 'route:GET /pedidos', kind: 'fact', file: 'src/pedidos/rotas.ts', line: 14 })
     expect(rota.snippet).toContain('src/pedidos/rotas.ts:14')
     expect((await searchWorkspace(dir, ws, 'pedidos da loja')).hits.map((h) => h.id)).toContain('table:pedidos')
     expect((await searchWorkspace(dir, ws, 'src/db/schema.ts')).hits.map((h) => h.id).slice(0, 2).sort()).toEqual(['table:clientes', 'table:pedidos'])
