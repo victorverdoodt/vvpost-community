@@ -34,7 +34,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | Diretiva | Trecho |
 | --- | --- |
 | `{{> summary}}` | Resumo do projeto (conectores, endpoints, fluxos, ambientes). |
-| `{{> map}}` | Mapa do projeto em Mermaid. |
+| `{{> map}}` | Mapa do projeto em Mermaid. Com mais de 12 endpoints, o mapa mostra a contagem por conector e os endpoints vão num diagrama por conector, de até 10. |
 | `{{> c4}}` | Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores (dentro da fronteira do conector-base) e os fluxos que chamam cada um, e o banco e as filas do código ([fatos do backend](#fatos-do-backend)). |
 | `{{> c4 containers}}` | O diagrama C4 de contêineres montado do código ([níveis do C4 pelo código](#níveis-do-c4-pelo-código)): os serviços do compose e os Dockerfiles, os bancos e as filas, a API do catálogo que cada um expõe e as APIs que cada um chama. |
 | `{{> c4 components <pasta>}}` | O diagrama C4 de componentes de uma pasta do código: cada área (a mesma do `{{> codemap}}`) com as rotas, as tabelas e as tarefas em segundo plano, quem usa quem, e o banco e as APIs que cada área usa. |
@@ -600,6 +600,9 @@ escrito em etapas (um `subgraph` de primeiro nível por etapa e nenhum nó fora 
 um diagrama por etapa, com o título "Etapa 2 de 5 · …" e pontas que dizem de qual etapa um passo
 vem e em qual ele segue. Um fluxograma grande sem etapas gera um aviso na linha dele, com a
 sugestão de dividir.
+Qualquer outro diagrama que só caberia numa página encolhido abaixo de 60% do tamanho sai em faixas
+da altura de uma página, com o corte no vão entre os nós (nada fica cortado nem deixa página em
+branco).
 
 ## Diagramas
 

@@ -78,7 +78,11 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[], na
         ''
       )
     } else if (part === 'map') {
-      if (p.map && shows('diagrams')) out.push(`### ${T('Mapa do projeto')}`, '', mermaid(p.map), '')
+      if (p.map && shows('diagrams')) {
+        out.push(`### ${T('Mapa do projeto')}`, '', mermaid(p.map), '')
+        // Projeto grande: os endpoints de cada conector, um diagrama por conector.
+        for (const part of p.mapParts ?? []) out.push(`#### ${T('Endpoints de {name}', { name: escapeHeading(part.title) })}`, '', mermaid(part.diagram), '')
+      }
     } else if (part === 'c4') {
       if (p.c4 && shows('diagrams')) out.push(mermaid(p.c4), '')
     } else if (part === 'environments') {

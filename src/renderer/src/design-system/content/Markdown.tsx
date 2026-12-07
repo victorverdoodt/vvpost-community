@@ -6,6 +6,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { isWorkspaceLink } from '@vvpost/core/docs/publish/blocks'
 import { splitFlowchart } from '@vvpost/core/docs/mermaid-split'
+import { sliceTallSvg } from '@vvpost/core/docs/svg-slices'
 import { markdownWithLines } from './markdown-lines'
 import {
   DIAGRAM_CACHE_LIMIT,
@@ -247,10 +248,39 @@ function handleLinks(e: MouseEvent<HTMLElement>) {
   }
 }
 
-/** Altura sobre largura a partir da qual o diagrama não é encolhido para caber numa página. */
-const TALL_DIAGRAM_RATIO = 2
+/**
+ * Página A4 em retrato com as margens, em px de tela (96 por polegada): o diagrama mais alto que
+ * isso é encolhido pelo CSS até caber; se precisaria encolher abaixo de MIN_DIAGRAM_SCALE do
+ * tamanho natural (letra pequena demais), ele sai em faixas de uma página em vez disso.
+ */
+const PAGE_PX = { width: 660, height: 860 }
+const MIN_DIAGRAM_SCALE = 0.6
 /** A partir daqui, um fluxograma com etapas sai dividido (um diagrama por etapa) no PDF. */
 const SPLIT_DIAGRAM_RATIO = 1.6
+
+/**
+ * As faixas de altura ocupadas pelos nós, grupos e textos do diagrama, nas coordenadas do viewBox:
+ * o corte entre as páginas passa entre elas. Mede num nó fora da tela; sem layout (jsdom), nenhuma.
+ */
+function diagramBlocks(svg: string): [number, number][] {
+  const host = document.createElement('div')
+  host.style.cssText = 'position:absolute;left:-100000px;top:0;width:1000px;visibility:hidden'
+  host.innerHTML = svg
+  document.body.appendChild(host)
+  try {
+    const el = host.querySelector('svg')
+    const box = el?.viewBox.baseVal
+    const frame = el?.getBoundingClientRect()
+    if (!el || !box || !frame || !frame.height || !box.height) return []
+    const scale = box.height / frame.height
+    return [...el.querySelectorAll('g.node, g.cluster, g.edgeLabel, g.label, text, foreignObject')]
+      .map((n) => n.getBoundingClientRect())
+      .filter((r) => r.height > 0)
+      .map((r) => [box.y + (r.top - frame.top) * scale, box.y + (r.bottom - frame.top) * scale] as [number, number])
+  } finally {
+    host.remove()
+  }
+}
 
 /**
  * HTML de impressão do Markdown (PDF da documentação): o mesmo marked + DOMPurify da tela e
@@ -265,6 +295,14 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
     const [, , w, h] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? '').split(/\s+/).map(Number)
     return w && h ? h / w : 0
   }
+  // Quanto o diagrama alto encolhe (sobre o tamanho natural) para caber numa página. O largo já
+  // encolhe para a largura de qualquer jeito: dividir na altura não ajuda, então conta como 1.
+  const fitScale = (svg: string) => {
+    const [, , w, h] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? '').split(/\s+/).map(Number)
+    if (!w || !h) return 1
+    const byWidth = Math.min(1, PAGE_PX.width / w)
+    return h * byWidth <= PAGE_PX.height ? 1 : PAGE_PX.height / h
+  }
   const figureOf = (svg: string, caption?: string) => {
     const figure = document.createElement('figure')
     figure.className = 'mermaid-diagram'
@@ -274,11 +312,19 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
       label.textContent = caption
       figure.prepend(label)
     }
-    // Um fluxograma muito alto encolhido para uma página fica ilegível: ele segue para a próxima
-    // página no tamanho dele (o CSS do modelo trata .mermaid-tall). Uma etapa de um diagrama
-    // dividido cabe numa página: encolhe, para a etapa não ser cortada de novo.
-    if (!caption && ratio(svg) > TALL_DIAGRAM_RATIO) figure.classList.add('mermaid-tall')
     return figure
+  }
+  // Um diagrama muito alto encolhido para uma página fica ilegível, e inteiro ele não cabe numa
+  // página (o Chrome não divide um SVG: a página de antes ficava em branco e o fim era cortado).
+  // Ele sai em faixas da altura de uma página, cortadas no vão entre os nós (svg-slices.ts).
+  const figuresOf = (svg: string): HTMLElement[] => {
+    if (fitScale(svg) >= MIN_DIAGRAM_SCALE) return [figureOf(svg)]
+    const slices = sliceTallSvg(svg, { blocks: diagramBlocks(svg) })
+    return slices.map((slice, i) => {
+      const figure = figureOf(slice)
+      if (i > 0) figure.classList.add('mermaid-slice')
+      return figure
+    })
   }
   for (const code of root.querySelectorAll<HTMLElement>('pre > code.language-mermaid')) {
     const text = code.textContent ?? ''
@@ -298,7 +344,7 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
     if (parts && drawn.every((d) => 'svg' in d)) {
       const figures = drawn.map((d, i) => figureOf((d as { svg: string }).svg, t('Etapa {x1} de {length} · {title}', { x1: i + 1, length: parts.length, title: parts[i]!.title })))
       code.parentElement!.replaceWith(...figures)
-    } else code.parentElement!.replaceWith(figureOf(result.svg))
+    } else code.parentElement!.replaceWith(...figuresOf(result.svg))
   }
   // No papel não dá para abrir um <details>: tudo sai aberto.
   for (const details of root.querySelectorAll('details')) details.open = true

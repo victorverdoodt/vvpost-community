@@ -33,7 +33,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | Directive | Excerpt |
 | --- | --- |
 | `{{> summary}}` | Project summary (connectors, endpoints, flows, environments). |
-| `{{> map}}` | Project map in Mermaid. |
+| `{{> map}}` | Project map in Mermaid. Past 12 endpoints, the map shows the count per connector and the endpoints go in one diagram per connector, of up to 10. |
 | `{{> c4}}` | A C4 context diagram generated from the catalog: the project, the connectors (inside the base connector's boundary) and the flows that call each one, plus the database and queues of the code ([backend facts](#backend-facts)). |
 | `{{> c4 containers}}` | The C4 container diagram assembled from the code ([C4 levels from the code](#c4-levels-from-the-code)): the compose services and Dockerfiles, the databases and queues, the catalog API each one exposes and the APIs each one calls. |
 | `{{> c4 components <folder>}}` | The C4 component diagram of a code folder: each area (the same as `{{> codemap}}`) with its routes, tables and background jobs, who uses whom, and the database and APIs each area uses. |
@@ -600,6 +600,8 @@ written in stages (one top-level `subgraph` per stage and no node outside them),
 diagram per stage, titled "Etapa 2 de 5 · …" ("Stage 2 of 5 · …"), with connectors saying which stage
 a step comes from and which one it continues in. A large flowchart without stages produces a warning
 on its line, suggesting it be split.
+Any other diagram that would only fit on a page shrunk below 60% of its size comes out in page-high
+bands, cut in the gap between nodes (nothing gets cut off or leaves a blank page).
 
 ## Diagrams
 

@@ -8,7 +8,7 @@ import { createSecretSanitizer } from '../sanitizer'
 import { isSensitiveName } from '../secrets'
 import type { FlowCatalog, RegistryConnector, RegistryEndpoint } from '../types'
 import { plainFlows } from '../flows/workspace'
-import { c4Context, endpointSequence, flowDiagram, projectMap } from './diagrams'
+import { c4Context, endpointSequence, flowDiagram, projectMap, projectMapParts } from './diagrams'
 import { docText, type DocText } from './output-text'
 import { projectDocsLanguage } from './project-language'
 import { renderDocMarkdown } from './markdown'
@@ -172,7 +172,7 @@ export async function generateDocumentation(
         return { id: env.id, name: env.name, variables: vars.length, secrets: vars.filter((v) => v.isSecret).length }
       }),
       ...(scope.kind === 'project' && {
-        map: projectMap({
+        ...projectMaps({
           connectors: registry.connectors.map((c) => ({
             id: c.id,
             name: c.name,
@@ -533,4 +533,10 @@ async function codeStores(ws: LoadedWorkspace): Promise<{ kind: 'database' | 'qu
   } catch {
     return []
   }
+}
+
+/** O mapa do projeto e, num projeto grande, os endpoints de cada conector em diagramas à parte. */
+function projectMaps(input: Parameters<typeof projectMap>[0], T: DocText): { map: string; mapParts?: { title: string; diagram: string }[] } {
+  const parts = projectMapParts(input, T)
+  return { map: projectMap(input, T), ...(parts.length && { mapParts: parts }) }
 }
