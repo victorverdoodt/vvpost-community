@@ -48,7 +48,7 @@ const joinPath = (...parts: string[]) => `/${parts.map((p) => p.replace(/^\/+|\/
  * o prefixo e o roteador pai. Aqui os prefixos se somam pela cadeia de montagens (um roteador montado em dois lugares
  * dá as duas rotas), e as montagens saem da lista. Sem montagem achada, a rota fica com o caminho relativo.
  */
-function mountRoutes(hits: ({ facts: BackendFact[] } | null)[]): ({ facts: BackendFact[] } | null)[] {
+export function mountRoutes(hits: ({ facts: BackendFact[] } | null)[]): ({ facts: BackendFact[] } | null)[] {
   const mounts = new Map<string, { parent?: string; prefix: string }[]>()
   // O valor padrão dos prefixos de configuração (`api_prefix: str = "/api"`): só quando o nome tem um valor só no repositório.
   const refs = new Map<string, Set<string>>()

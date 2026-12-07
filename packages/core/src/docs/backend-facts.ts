@@ -138,6 +138,12 @@ export function factsInText(file: string, text: string, sources: readonly FactSo
  * leitura do repositório. O que o extrator devolve fora do lote ou de outro tipo fica de fora.
  */
 export async function factsInFiles(files: readonly { path: string; text: string }[], sources: readonly FactSource[] = factSources(), config?: FactConfig): Promise<BackendFact[]> {
+  // route-mount é interno (a leitura do repositório soma os prefixos com ele): o diff de arquivos soltos não o compara.
+  return (await factsWithMounts(files, sources, config)).filter((f) => f.kind !== 'route-mount')
+}
+
+/** O mesmo, com as montagens de roteador (route-mount): o sync pelo diff soma os prefixos como a leitura do repositório. */
+export async function factsWithMounts(files: readonly { path: string; text: string }[], sources: readonly FactSource[] = factSources(), config?: FactConfig): Promise<BackendFact[]> {
   const ok = files.filter((f) => f.text && !f.text.includes('\0'))
   const out: BackendFact[] = ok.flatMap((f) => factsInText(f.path, f.text, sources.filter((s) => !s.extract), config))
   for (const s of sources) {
@@ -153,8 +159,7 @@ export async function factsInFiles(files: readonly { path: string; text: string 
     }
     for (const f of Array.isArray(found) ? found : []) if (f && typeof f.name === 'string' && f.name && s.kinds.includes(f.kind) && paths.has(f.file)) out.push({ ...f, line: Number.isInteger(f.line) && f.line > 0 ? f.line : 1 })
   }
-  // route-mount é interno (a leitura do repositório soma os prefixos com ele): o diff de arquivos soltos não o compara.
-  return out.filter((f) => f.kind !== 'route-mount')
+  return out
 }
 
 /** Os tipos que só saem quando pedidos (FactSource.onDemand), inclusive nos extratores de plugin: vão em config.kinds. */
@@ -277,10 +282,19 @@ function groupOf(groups: Map<string, { removed: BackendFact[]; added: BackendFac
 
 /** Como achar a citação de um fato num texto da documentação: o da fonte, ou a palavra inteira. */
 export function citationPattern(fact: Pick<BackendFact, 'kind' | 'name'>, sources: readonly FactSource[] = factSources()): RegExp {
+  // Duas fontes do mesmo tipo (a embutida e a de um plugin ou do projeto): vale a citação de qualquer uma. Antes valia
+  // só a primeira, e a de um extrator de plugin (só o nome) não aceitava a migration citada pelo arquivo (`0003_x.sql`).
+  const found: RegExp[] = []
   for (const s of sources) {
     if (!s.kinds.includes(fact.kind)) continue
     const re = s.citation?.(fact)
-    if (re) return re
+    if (re && !found.some((f) => f.source === re.source && f.flags === re.flags)) found.push(re)
+  }
+  if (found.length === 1) return found[0]!
+  if (found.length) {
+    // As flags que mudam o casamento (i, u, s, m) valem para todas; g e y ficam com quem chama (o rename põe o g).
+    const flags = [...new Set(found.flatMap((f) => [...f.flags].filter((c) => 'iusm'.includes(c))))].join('')
+    return new RegExp(found.map((f) => `(?:${f.source})`).join('|'), flags)
   }
   return new RegExp(`(?<![\\w.-])${esc(fact.name)}(?![\\w-])`)
 }
