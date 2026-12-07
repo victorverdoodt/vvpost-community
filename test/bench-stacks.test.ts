@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -29,6 +29,17 @@ describe('stacks do benchmark', () => {
     expect(arquitetura).not.toMatch(/src\/.*\.js/)
     expect(readFileSync(join(repo, 'README.md'), 'utf8')).toContain('python3 -m loja.server')
     expect(readFileSync(join(repo, 'CLAUDE.md'), 'utf8')).toContain('Os testes ficam em `tests/` (`python3 -m unittest')
+  })
+
+  it('a saída do build fica fora do git: o diff não leva o Loja.dll (recorrigir offline)', async () => {
+    const { preparar } = await carregar()
+    const repo = preparar('baseline', join(base, 'dotnet'), { stack: 'dotnet' })
+    mkdirSync(join(repo, 'src/Loja/bin/Debug'), { recursive: true })
+    writeFileSync(join(repo, 'src/Loja/bin/Debug/Loja.dll'), 'x')
+    mkdirSync(join(repo, 'src/Loja/obj'), { recursive: true })
+    writeFileSync(join(repo, 'src/Loja/obj/x.json'), '{}')
+    const st = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: repo, encoding: 'utf8' }).stdout
+    expect(st).not.toMatch(/bin\/|obj\//)
   })
 
   it.runIf(temPython)('o aceite pela API reprova o código intacto e aprova a mudança', async () => {

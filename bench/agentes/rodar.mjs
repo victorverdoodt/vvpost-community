@@ -235,6 +235,9 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
     const r = spawnSync(process.execPath, [join(RAIZ, 'out/main/cli.js'), 'docs', 'skills', '--out', destino], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error(`vvpost docs skills: ${r.stderr || r.stdout}`)
   }
+  // A saída do build das outras linguagens fica fora do git: sem isso o diff.patch levava o Loja.dll do dotnet e o
+  // recorrigir (git apply) recusava a rodada.
+  if (s) appendFileSync(join(destino, '.gitignore'), '\n# benchmark: saída do build\nbin/\nobj/\ntarget/\n__pycache__/\n')
   git(destino, 'init', '-q', '-b', 'main')
   git(destino, 'add', '-A')
   git(destino, 'commit', '-qm', 'estado inicial')
