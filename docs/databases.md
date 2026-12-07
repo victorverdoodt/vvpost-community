@@ -275,7 +275,7 @@ connection. Only the structure goes into the file, never a data row. With no cha
 
 | Directive | What it builds |
 | --- | --- |
-| `{{> schema db.loja}}` | The ER diagram (Mermaid) of the whole database, with the foreign keys, and the list of tables. |
+| `{{> schema db.loja}}` | The ER diagram (Mermaid) of the whole database, with the foreign keys, and the list of tables. Past 12 tables (or 90 columns), one diagram would no longer fit on the page: the tables are split into groups of up to 8 by foreign key, with a map of the groups (how many keys link one to another) and, per group, a diagram with the keys and the first 6 columns, the 2 most linked tables of other groups and the list of tables. The tables referenced by many (such as `users`) get a group of their own. |
 | `{{> schema db.loja/relatorios}}` | The same, only with the tables of one schema. |
 | `{{> schema db.loja/pedidos}}` | The table (or `relatorios.vendas`, with the schema): the columns, the keys and the diagram with the tables linked to it. |
 
