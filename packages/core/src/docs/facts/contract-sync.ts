@@ -39,7 +39,10 @@ function extractedAttributes(f: BackendFact): Record<string, unknown> | undefine
 function extractedObject(f: BackendFact, base?: BackendObject): BackendObject {
   const attributes = extractedAttributes(f)
   const { attributes: _a, source: _s, origin: _o, ...kept } = base ?? {}
-  return { ...kept, ...(attributes && { attributes }), source: [{ file: f.file, line: f.line }], origin: 'extracted' }
+  // O contrato só aceita caminho relativo dentro do repositório: um fato de fora dele (absoluto ou com "..") fica sem
+  // source em vez de gravar um contrato que o próprio VVPost recusa na leitura.
+  const valid = !!f.file && !/^([/\\]|[A-Za-z]:)/.test(f.file) && !/(^|[/\\])\.\.([/\\]|$)/.test(f.file)
+  return { ...kept, ...(attributes && { attributes }), ...(valid && { source: [{ file: f.file, line: f.line }] }), origin: 'extracted' }
 }
 
 const sortObject = <T>(o: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))

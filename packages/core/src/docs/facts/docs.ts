@@ -1,10 +1,10 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { join, relative, resolve, sep } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { citationPattern, DEPENDENCY_FACTS, factKinds, factSources, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
 import { BUILTIN_FACT_SOURCES } from './index'
 import { CONTRACT_JSON, CONTRACT_OBK } from './contract-format'
 import type { DriftItem } from '../architecture'
-import { codeRoot } from '../codemap'
+import { codeRoot, repoRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
 import { databaseSchemaSource } from './db-schema'
 import { factDetail, loadContract, mergeContract, type ContractFile } from './contract'
@@ -127,11 +127,15 @@ export async function workspaceFacts(
   const facts = await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], kinds, sources: project.sources })
   facts.kinds = project.kinds
   if (project.issues.length) facts.issues = project.issues
-  // O schema guardado dos bancos (databases/*.schema.json) fica no workspace, que a leitura do código pula.
+  // O schema guardado dos bancos (databases/*.schema.json) fica no workspace, que a leitura do código pula. Com a
+  // documentação num repositório separado do código (code.root), o caminho é o do repositório da documentação: relativo
+  // à raiz do código ele começaria com "..", que o contrato recusa (e o backend init gravava assim).
   if (!inside) {
     const db = await readBackendFacts(ws.dir, { sources: [databaseSchemaSource] })
+    const outside = prefix === '..' || prefix.startsWith('../') || isAbsolute(prefix)
+    const dbPrefix = outside ? relative(repoRoot(ws.dir), ws.dir).split(sep).join('/') : prefix
     for (const f of db.facts) {
-      const fact = { ...f, file: prefix ? `${prefix}/${f.file}` : f.file }
+      const fact = { ...f, file: dbPrefix ? `${dbPrefix}/${f.file}` : f.file }
       const key = factKey(fact)
       if (facts.byName.has(key)) continue
       facts.byName.set(key, fact)
