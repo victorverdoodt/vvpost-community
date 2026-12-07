@@ -2739,7 +2739,9 @@ const syncCode: McpTool = {
       if (!head) throw new ToolError('done: o repositório ainda não tem commit')
       return { done: true, base: head }
     }
-    if (args['since'] !== undefined && (typeof args['since'] !== 'string' || !args['since'].trim())) throw new ToolError('since: um commit, tag ou branch')
+    // since "" (ou só espaço) é o mesmo que não mandar, como o project "": o agente preenche o campo vazio.
+    if (typeof args['since'] === 'string' && !args['since'].trim()) delete args['since']
+    if (args['since'] !== undefined && args['since'] !== null && typeof args['since'] !== 'string') throw new ToolError('since: um commit, tag ou branch')
     const apply = args['apply'] !== false
     if (apply) {
       writesBlocked(ctx)
