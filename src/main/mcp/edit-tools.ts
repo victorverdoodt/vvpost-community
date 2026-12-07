@@ -88,9 +88,38 @@ const OP_FORMATS: Record<string, string> = (() => {
   return out
 })()
 
-/** O formato das ops pedidas (nome desconhecido: a lista de nomes). */
+/**
+ * A op que o agente quis dizer com um nome que não existe: addEndpoint, createFlow, updateExample, removeScenario...
+ * (benchmark de 07/12: help com esses nomes em boa parte das rodadas, e a resposta só listava as ops, outra ida e volta).
+ */
+export function opNamed(name: string): string | undefined {
+  if (OP_FORMATS[name]) return name
+  const lower = name.toLowerCase()
+  const exact = Object.keys(OP_FORMATS).find((n) => n.toLowerCase() === lower)
+  if (exact) return exact
+  const m = /^(add|create|new|insert|update|put|edit|modify|change|remove|drop|del|set|patch|upsert|delete)(.+)$/i.exec(name)
+  if (!m) return undefined
+  const verb = m[1]!.toLowerCase()
+  const rest = m[2]!
+  const tries = /^(remove|drop|del|delete)$/.test(verb) ? ['delete'] : verb === 'set' ? ['set', 'upsert', 'patch'] : verb === 'patch' ? ['patch', 'upsert', 'set'] : ['upsert', 'patch', 'set']
+  for (const prefix of tries) {
+    const hit = Object.keys(OP_FORMATS).find((n) => n.toLowerCase() === `${prefix}${rest}`.toLowerCase())
+    if (hit) return hit
+  }
+  return undefined
+}
+
+/** O formato das ops pedidas; nome parecido com uma op (addEndpoint) traz o da op certa, desconhecido a lista de nomes. */
 export function opFormats(names: unknown[]): Record<string, string> {
-  return Object.fromEntries(names.filter((n): n is string => typeof n === 'string').map((n) => [n, OP_FORMATS[n] ?? `op desconhecida; as ops: ${Object.keys(OP_FORMATS).join(', ')}`]))
+  return Object.fromEntries(
+    names
+      .filter((n): n is string => typeof n === 'string')
+      .map((n) => {
+        const op = opNamed(n)
+        if (!op) return [n, `op desconhecida; as ops: ${Object.keys(OP_FORMATS).join(', ')}`]
+        return [n, op === n ? OP_FORMATS[n]! : `a op é ${op}: ${OP_FORMATS[op]!}`]
+      })
+  )
 }
 
 /**
@@ -109,6 +138,9 @@ const EDIT_PROJECT_DESCRIPTION =
     .filter((n) => !COMMON_OPS.includes(n))
     .join(', ') +
   '.'
+
+/** Vai na resposta da gravação: o catálogo já vem conferido nela. */
+const WROTE_NOTE = 'gravado e conferido (catalog): não reconsulte'
 
 const getSchema: McpTool = {
   name: 'get_schema',
@@ -426,7 +458,7 @@ const editProject: McpTool = {
         items: { type: 'object', properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS, 'help'] } } }
       },
       help: { type: 'array', items: { type: 'string' }, description: 'Nomes de ops: devolve os campos de cada uma, sem gravar.' },
-      dryRun: { type: 'boolean', description: 'true: só valida e mostra o que mudaria, e devolve planId.' },
+      dryRun: { type: 'boolean', description: 'Só se pedirem para ver antes; sem ele já valida.' },
       planId: {
         type: 'string',
         description: 'Aplica o lote de um dryRun ou recusado sem reenviar ops.'
@@ -506,7 +538,9 @@ const editProject: McpTool = {
       return { ...out, planId: id, note: 'nada foi gravado; corrija só as ops dos erros com edit_project { planId, fix: [{ at, op }] }' }
     }
     // Gravado: o catálogo já conferido vai junto, e o agente não precisa de outro get_api_catalog.
-    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), ...(await reviewOf(ctx, before, ops)), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
+    // A nota curta: no benchmark de 07/12, o agente reconsultava (get_source, get_api_catalog) o que acabara de gravar
+    // em 24 de 40 rodadas.
+    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), ...(await reviewOf(ctx, before, ops)), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)), ...(!('note' in out) && { note: WROTE_NOTE }) }
     if (!result.dryRun || !result.ok || !result.changes.length) return out
     // O lote validado fica guardado: aplicar é mandar só o planId, sobre os mesmos arquivos.
     const id = savePlan(ctx.workspaceDir, ops, { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) })
@@ -2640,7 +2674,7 @@ const syncCode: McpTool = {
   alwaysLoad: true,
   title: 'Sync do código num passo só',
   description:
-    'Leva o código ao catálogo. Regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, terminou. done: true marca o sync.',
+    'Leva o código ao catálogo. Regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, terminou.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2650,9 +2684,9 @@ const syncCode: McpTool = {
         items: { type: 'object' },
         description: 'Ops do edit_project gravadas antes: writePage {file, edits}, setSchemaField {name, path, field}.'
       },
-      apply: { type: 'boolean' },
+      apply: { type: 'boolean', description: 'Padrão true.' },
       since: { type: 'string' },
-      done: { type: 'boolean' }
+      done: { type: 'boolean', description: 'Só após commit.' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -2789,7 +2823,7 @@ const importCollection: McpTool = {
   name: 'import_collection',
   title: 'Importar do Insomnia, Bruno, HAR ou WSDL',
   description:
-    'Importa Insomnia (v4 JSON, v5 YAML), Bruno (pasta, .bru ou JSON), HAR ou WSDL 1.1 de location (URL, arquivo ou pasta no projeto) ou de content (com file dando o nome), pelo plano da revisão do app: pastas viram conectores filhos, requisições viram endpoints. conflicts, environmentConflicts e adjustments como no import_bundle. Sem apply mostra o plano; com apply: true grava. Segredos ficam pendentes.',
+    'Importa Insomnia (v4, v5), Bruno, HAR ou WSDL 1.1 de location (URL, arquivo ou pasta no projeto) ou de content (com file dando o nome): pastas viram conectores filhos, requisições viram endpoints. conflicts e adjustments como no import_bundle. Sem apply mostra o plano; apply: true grava. Segredos ficam pendentes.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
