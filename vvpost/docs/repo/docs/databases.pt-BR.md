@@ -218,6 +218,7 @@ vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedi
 vvpost db schema db.loja --env hml     # tabelas, colunas e chaves em databases/db.loja.schema.json
 vvpost db drivers                     # os drivers oficiais e quais estão instalados
 vvpost db drivers --install postgres  # baixa antes (CI)
+vvpost db drivers --install postgres --from ./drivers-offline  # sem rede: o pacote oficial numa pasta
 ```
 
 | Opção | Efeito |
@@ -350,6 +351,14 @@ O VVPost conhece cada versão oficial pelo SHA-256 do pacote, fixado no código
 pacote que não confere não é instalado, venha de onde vier. `VVPOST_DRIVERS_URL` aponta para o espelho de uma
 empresa. O driver roda num processo de plugin que só alcança o host do conector e recebe a conexão já resolvida,
 nunca o cofre.
+
+**Sem rede (ou com o download bloqueado).** Quando o download falha, o VVPost procura o mesmo pacote nas pastas de
+`VVPOST_DRIVERS_DIR` (separadas como o `PATH`) e nas que a pessoa já escolheu. No app, o aviso da consulta ganha o
+botão **Escolher pasta com o driver**; no terminal, `vvpost db drivers --install <banco> --from <pasta>`. Vale a
+pasta com o `.zip` oficial (`vvpost-driver-postgres-1.2.0.zip`), um `.zip` renomeado, a pasta do driver extraída ou
+um clone do repositório (`drivers/pacotes/`). O pacote local passa pelo mesmo SHA-256 do download: outra versão não
+é instalada, e a mensagem diz qual arquivo achou. A pasta escolhida fica em `driver-folders.json`, no diretório de
+dados do VVPost, para as próximas instalações e atualizações.
 
 ### MySQL e MariaDB
 

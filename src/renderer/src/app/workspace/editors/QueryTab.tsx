@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Database, Download, FileDown, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
+import { Database, Download, FileDown, FolderOpen, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
 import type { Endpoint } from '@vvpost/schemas'
 import { checkSql, compileSqlTemplates, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from '@vvpost/core/database/sql'
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
@@ -79,6 +79,8 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
   const [running, setRunning] = useState<string | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [installing, setInstalling] = useState(false)
+  /** O download do driver falhou: o aviso oferece escolher a pasta com o pacote. */
+  const [installFailed, setInstallFailed] = useState(false)
   const [exporting, setExporting] = useState<{ id: string; rows: number } | null>(null)
   const exportMenu = useContextMenu()
   const root = useRef<HTMLDivElement>(null)
@@ -210,8 +212,30 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
     setInstalling(true)
     const r = await window.vvpost.installDatabaseDriver(engine)
     setInstalling(false)
+    if (!r.ok) {
+      setInstallFailed(true)
+      return notify(r.message, 'danger')
+    }
+    setInstallFailed(false)
+    notify(
+      r.value.from
+        ? t('Driver {plugin} {version} instalado da pasta local ({file}).', { plugin: r.value.plugin, version: r.value.version, file: r.value.from })
+        : t('Driver {plugin} {version} instalado.', { plugin: r.value.plugin, version: r.value.version }),
+      'success'
+    )
+    void run()
+  }
+
+  /** Sem rede: a pessoa aponta a pasta com o pacote oficial (conferido pelo mesmo SHA-256). */
+  const installFrom = async () => {
+    if (!engine) return
+    setInstalling(true)
+    const r = await window.vvpost.installDatabaseDriverFrom(engine)
+    setInstalling(false)
     if (!r.ok) return notify(r.message, 'danger')
-    notify(t('Driver {plugin} {version} instalado.', { plugin: r.value.plugin, version: r.value.version }), 'success')
+    if (!r.value) return
+    setInstallFailed(false)
+    notify(t('Driver {plugin} {version} instalado da pasta local ({file}).', { plugin: r.value.plugin, version: r.value.version, file: r.value.from }), 'success')
     void run()
   }
 
@@ -481,11 +505,20 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
               message={outcome.message}
               {...(env && { environmentId: env.id })}
               {...(outcome.code === 'PLUGIN_UNAVAILABLE' && {
-                hint: t('O driver do banco ainda não está instalado. O VVPost baixa o pacote oficial e confere o SHA-256 antes de instalar.'),
+                hint: installFailed
+                  ? t('O download do driver falhou (sem rede ou bloqueado). Escolha a pasta com o pacote oficial: o VVPost confere o SHA-256 e lembra a pasta para as próximas vezes.')
+                  : t('O driver do banco ainda não está instalado. O VVPost baixa o pacote oficial e confere o SHA-256 antes de instalar.'),
                 actions: (
-                  <Button size="sm" variant="primary" icon={installing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} disabled={installing} onClick={() => void install()}>
-                    {t('Instalar o driver e executar')}
-                  </Button>
+                  <>
+                    <Button size="sm" variant="primary" icon={installing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} disabled={installing} onClick={() => void install()}>
+                      {installFailed ? t('Tentar baixar de novo') : t('Instalar o driver e executar')}
+                    </Button>
+                    {installFailed && (
+                      <Button size="sm" icon={<FolderOpen size={14} aria-hidden />} disabled={installing} onClick={() => void installFrom()}>
+                        {t('Escolher pasta com o driver')}
+                      </Button>
+                    )}
+                  </>
                 )
               })}
             />

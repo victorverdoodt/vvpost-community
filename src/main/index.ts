@@ -451,6 +451,7 @@ function registerIpc(): void {
   )
   ipcMain.handle(IpcChannel.PluginsRemove, (_e, id: string) => services.removePlugin(String(id)))
   ipcMain.handle(IpcChannel.DatabaseInstallDriver, (_e, engine: string) => services.installDatabaseDriver(String(engine)))
+  ipcMain.handle(IpcChannel.DatabaseInstallDriverFrom, (e, engine: string) => services.installDatabaseDriverFrom(BrowserWindow.fromWebContents(e.sender), String(engine)))
   ipcMain.handle(IpcChannel.DatabaseExport, (e, input: DatabaseExportInput) =>
     services.exportDatabaseQuery(BrowserWindow.fromWebContents(e.sender), input, (progress) => {
       if (!e.sender.isDestroyed()) e.sender.send(IpcChannel.DatabaseExportProgress, progress)
