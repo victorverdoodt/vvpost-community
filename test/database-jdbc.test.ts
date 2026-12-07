@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Flow, FlowNode } from '@vvpost/schemas'
@@ -38,16 +38,16 @@ describe('ponte JDBC: onde achar o driver e o Java', () => {
   })
 
   it('pastas de drivers do DBeaver em cada sistema', () => {
-    expect(dbeaverDriverDirs({ APPDATA: 'C:\\Users\\v\\AppData\\Roaming' }, 'win32', 'C:\\Users\\v')).toEqual([join('C:\\Users\\v\\AppData\\Roaming', 'DBeaverData', 'drivers')])
-    expect(dbeaverDriverDirs({}, 'darwin', '/Users/v')).toEqual([join('/Users/v', 'Library', 'DBeaverData', 'drivers')])
-    expect(dbeaverDriverDirs({}, 'linux', '/home/v')[0]).toBe(join('/home/v', '.local', 'share', 'DBeaverData', 'drivers'))
+    expect(dbeaverDriverDirs({ APPDATA: 'C:\\Users\\v\\AppData\\Roaming' }, 'win32', 'C:\\Users\\v')).toEqual([win32.join('C:\\Users\\v\\AppData\\Roaming', 'DBeaverData', 'drivers')])
+    expect(dbeaverDriverDirs({}, 'darwin', '/Users/v')).toEqual([posix.join('/Users/v', 'Library', 'DBeaverData', 'drivers')])
+    expect(dbeaverDriverDirs({}, 'linux', '/home/v')[0]).toBe(posix.join('/home/v', '.local', 'share', 'DBeaverData', 'drivers'))
   })
 
   it('o Java: VVPOST_JAVA, o JRE do DBeaver, o JAVA_HOME e o PATH, nessa ordem', () => {
     const win = javaCandidates({ VVPOST_JAVA: 'X:\\java.exe', LOCALAPPDATA: 'C:\\L', JAVA_HOME: 'C:\\jdk', PATH: '' }, 'win32', 'C:\\Users\\v')
     expect(win[0]).toBe('X:\\java.exe')
-    expect(win[1]).toBe(join('C:\\L', 'DBeaver', 'jre', 'bin', 'java.exe'))
-    expect(win.indexOf(join('C:\\jdk', 'bin', 'java.exe'))).toBeGreaterThan(1)
+    expect(win[1]).toBe(win32.join('C:\\L', 'DBeaver', 'jre', 'bin', 'java.exe'))
+    expect(win.indexOf(win32.join('C:\\jdk', 'bin', 'java.exe'))).toBeGreaterThan(1)
     expect(javaCandidates({}, 'darwin', '/Users/v')).toContain('/Applications/DBeaver.app/Contents/Eclipse/jre/Contents/Home/bin/java')
     expect(javaCandidates({}, 'linux', '/home/v')).toContain('/usr/share/dbeaver-ce/jre/bin/java')
   })

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, delimiter, join } from 'node:path'
+import { basename, delimiter, join, posix, win32 } from 'node:path'
 import { createInterface } from 'node:readline'
 import { t } from '../i18n'
 import type { FlowPluginRunner } from '../plugins/manager'
@@ -40,6 +40,8 @@ export const jdbcEngine = (engine: string): JdbcEngine | undefined => JDBC_ENGIN
 
 /** As pastas onde o DBeaver guarda os drivers que baixa (Windows, macOS, Linux e o Flatpak). */
 export function dbeaverDriverDirs(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform, home = homedir()): string[] {
+  // Os caminhos do sistema pedido, não do que roda (os testes simulam os três).
+  const join = platform === 'win32' ? win32.join : posix.join
   if (platform === 'win32') return [join(env['APPDATA'] ?? join(home, 'AppData', 'Roaming'), 'DBeaverData', 'drivers')]
   if (platform === 'darwin') return [join(home, 'Library', 'DBeaverData', 'drivers')]
   return [
@@ -52,6 +54,7 @@ export function dbeaverDriverDirs(env: NodeJS.ProcessEnv = process.env, platform
 /** O Java: VVPOST_JAVA, o que vem com o DBeaver, o JAVA_HOME e o do PATH, nessa ordem. */
 export function javaCandidates(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform, home = homedir()): string[] {
   const exe = platform === 'win32' ? 'java.exe' : 'java'
+  const join = platform === 'win32' ? win32.join : posix.join
   const list: string[] = []
   if (env['VVPOST_JAVA']) list.push(env['VVPOST_JAVA'])
   if (platform === 'win32') {
@@ -64,7 +67,7 @@ export function javaCandidates(env: NodeJS.ProcessEnv = process.env, platform: N
     list.push('/usr/share/dbeaver-ce/jre/bin/java', '/opt/dbeaver/jre/bin/java', '/opt/dbeaver-ce/jre/bin/java', '/snap/dbeaver-ce/current/usr/share/dbeaver-ce/jre/bin/java')
   }
   if (env['JAVA_HOME']) list.push(join(env['JAVA_HOME'], 'bin', exe))
-  for (const dir of (env['PATH'] ?? env['Path'] ?? '').split(delimiter)) if (dir) list.push(join(dir, exe))
+  for (const dir of (env['PATH'] ?? env['Path'] ?? '').split(platform === 'win32' ? ';' : platform === process.platform ? delimiter : ':')) if (dir) list.push(join(dir, exe))
   return [...new Set(list)]
 }
 
