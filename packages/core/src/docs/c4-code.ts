@@ -7,7 +7,7 @@ import { flowConnectors } from './architecture'
 import { connectorDatabases } from './build'
 import { codeContainers, c4Components, withInfra, c4Containers, dockerfileImages, importsOf, parseCompose, type C4CodeInput, type ComponentArea, type ComposeService } from './c4-levels'
 import { catalogEndpoints, ownConnectors, readCodeHttp } from './code-http'
-import { readCodeMap, repoRoot } from './codemap'
+import { codeRoot, readCodeMap } from './codemap'
 import { workspaceFacts } from './facts/docs'
 import type { BackendFact } from './backend-facts'
 import { infraFromFact, type InfraResource } from './facts/infra'
@@ -67,7 +67,7 @@ function infraOf(facts: readonly BackendFact[]): (InfraResource & { file: string
 
 /** O que os diagramas dos níveis 2 e 3 leem do workspace e do código do repositório. */
 async function codeInput(ws: LoadedWorkspace, flows: FlowCatalog, projectName: string): Promise<C4CodeInput & { root: string }> {
-  const root = repoRoot(ws.root ?? ws.dir)
+  const root = codeRoot(ws.dir, ws.root)
   const inside = resolve(root) === resolve(ws.dir)
   const [compose, docker, http, facts, databases] = await Promise.all([
     composeServices(root),

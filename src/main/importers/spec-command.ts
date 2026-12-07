@@ -1,9 +1,9 @@
 import { execFile, spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
-import { repoRoot } from '@vvpost/core/docs/codemap'
+import { codeRoot, repoRoot } from '@vvpost/core/docs/codemap'
 import { specRoot } from './index'
 import { isUrl, parseImportText } from './source'
 import { t } from '../i18n'
@@ -91,13 +91,15 @@ async function gitText(root: string, path: string): Promise<string | null> {
 }
 
 /**
- * Regenera as specs locais vinculadas (só as que têm `source.command`, cada comando uma vez, na raiz do repositório)
+ * Regenera as specs locais vinculadas (só as que têm `source.command`, cada comando uma vez, na raiz do repositório do código)
  * e devolve os campos renomeados entre a spec de antes e a de agora. A de antes é a do disco antes do comando; se o
  * comando não mudou nada (a spec já tinha sido regenerada), a do último commit.
  */
 export async function regenerateSpecs(dir: string, options: { connectors?: readonly string[]; run?: boolean; signal?: AbortSignal } = {}): Promise<SpecRegeneration> {
   const files = await linkedSpecFiles(dir, options.connectors)
-  const root = repoRoot(dir)
+  // O comando roda no repositório do código (code.root, com a documentação num repositório separado); a spec de antes
+  // sai do Git do repositório em que ela está.
+  const root = codeRoot(dir)
   const before = new Map<string, string | null>()
   for (const f of files) before.set(f.path, await readFile(f.path, 'utf8').catch(() => null))
   const ran: SpecCommandRun[] = []
@@ -115,7 +117,7 @@ export async function regenerateSpecs(dir: string, options: { connectors?: reado
     const now = await readFile(f.path, 'utf8').catch(() => null)
     if (now === null) continue
     let old = before.get(f.path) ?? null
-    if (old === now) old = await gitText(root, f.path)
+    if (old === now) old = (await gitText(root, f.path)) ?? (await gitText(repoRoot(dirname(f.path)), f.path))
     if (old === null || old === now) continue
     try {
       renames.push(...fieldRenames(parseImportText(old, f.path), parseImportText(now, f.path)))

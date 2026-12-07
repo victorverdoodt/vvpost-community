@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { repoRoot } from '@vvpost/core/docs/codemap'
+import { resolve } from 'node:path'
+import { codeGitProblem } from '@vvpost/core/docs/codemap'
 import { isUrl } from '../importers/source'
 import { syncSpecSources, type SpecSyncEndpoint, type SpecSyncReport } from '../importers/spec-sync'
 import type { Io } from './index'
@@ -75,7 +74,7 @@ export async function syncCommand(dir: string, io: Io, values: SyncValues): Prom
   // Sem opção nenhuma, o sync também lê o diff do código (docs/documentation.md#sync-pelo-diff): troca nas páginas o
   // nome que mudou e lista o que sobrou. O --check segue só a spec, para o CI de quem já usa.
   const plain = apply && values.link === undefined && !connectors.length
-  const fromCode = plain && inGit(dir) ? await (await import('@vvpost/core/docs/diff-sync')).diffSync(dir) : undefined
+  const fromCode = plain && !codeGitProblem(dir) ? await (await import('@vvpost/core/docs/diff-sync')).diffSync(dir) : undefined
   // Sem spec vinculada, o sync pelo diff basta: não é erro.
   const specless = !!fromCode && !report.results.length
   const code = specless ? 0 : !report.ok ? 2 : failed ? 1 : 0
@@ -139,7 +138,6 @@ async function inProcessTool(dir: string, name: string, args: Record<string, unk
   return { isError: !reply?.result || !!reply.result.isError, text, ...(payload && { payload }) }
 }
 
-const inGit = (dir: string) => existsSync(join(repoRoot(dir), '.git'))
 
 /**
  * vvpost sync --code: só o diff do código desde o último sync concluído (ou --since <ref>). Aplica o mecânico e lista o
@@ -147,8 +145,9 @@ const inGit = (dir: string) => existsSync(join(repoRoot(dir), '.git'))
  */
 async function codeSync(dir: string, io: Io, values: SyncValues): Promise<number> {
   const { diffSync, diffSyncText } = await import('@vvpost/core/docs/diff-sync')
-  if (!inGit(dir)) {
-    io.stderr(`vvpost: ${t('o sync pelo diff precisa de um repositório Git acima do workspace')}\n`)
+  const problem = codeGitProblem(dir)
+  if (problem) {
+    io.stderr(`vvpost: ${problem}\n`)
     return 2
   }
   let result

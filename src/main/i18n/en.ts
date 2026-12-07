@@ -345,7 +345,6 @@ const messages: Catalog = {
   'não deu para ler o ruleset {path}: {message}': 'couldn\'t read the ruleset {path}: {message}',
   '{path}: YAML/JSON inválido ({message})': '{path}: invalid YAML/JSON ({message})',
   'o histórico do Git não foi lido para doc-stale-since-change ({message})': 'Git history wasn\'t read for doc-stale-since-change ({message})',
-  'o sync pelo diff precisa de um repositório Git acima do workspace': 'the diff sync needs a Git repository above the workspace',
   '--done precisa de um repositório Git com ao menos um commit': '--done needs a Git repository with at least one commit',
   'Spec regenerada: {command}': 'Spec regenerated: {command}',
   'o comando que regenera a spec falhou: {command}': 'the command that regenerates the spec failed: {command}',

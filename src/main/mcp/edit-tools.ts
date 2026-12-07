@@ -2726,12 +2726,14 @@ const syncCode: McpTool = {
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   async call(args, ctx) {
     const { diffSync, markDocsSynced } = await import('@vvpost/core/docs/diff-sync')
-    const { repoRoot } = await import('@vvpost/core/docs/codemap')
-    const inGit = existsSync(join(repoRoot(ctx.workspaceDir), '.git'))
+    const { codeGitProblem, codeRoot } = await import('@vvpost/core/docs/codemap')
+    // O código pode estar num repositório separado da documentação (code.root no vvpost.docs.json).
+    const gitProblem = codeGitProblem(ctx.workspaceDir)
+    const inGit = !gitProblem
     // Carrega o workspace: os segredos dele entram no sanitizer, e uma página citada com um deles sai mascarada.
     await load(ctx).catch(() => undefined)
     if (args['done'] === true) {
-      if (!inGit) throw new ToolError('done: o sync pelo diff precisa de um repositório Git acima do workspace')
+      if (gitProblem) throw new ToolError(`done: ${gitProblem}`)
       writesBlocked(ctx)
       const head = await markDocsSynced(ctx.workspaceDir)
       if (!head) throw new ToolError('done: o repositório ainda não tem commit')
@@ -2827,7 +2829,7 @@ const syncCode: McpTool = {
       if (!regen.ran.length) {
         const { catalogFields, codeFieldsGone } = await import('./code-fields')
         const ws = await load(ctx).catch(() => undefined)
-        const gone = ws ? await codeFieldsGone(repoRoot(ctx.workspaceDir), ctx.workspaceDir, result.base, catalogFields(ws)) : []
+        const gone = ws ? await codeFieldsGone(codeRoot(ctx.workspaceDir), ctx.workspaceDir, result.base, catalogFields(ws)) : []
         for (const g of gone) {
           pending.push({
             kind: 'field',
@@ -2837,7 +2839,7 @@ const syncCode: McpTool = {
           })
         }
       }
-    } else if (!spec?.results.length) throw new ToolError('o sync pelo diff precisa de um repositório Git acima do workspace')
+    } else if (!spec?.results.length) throw new ToolError(gitProblem ?? '')
     // Com pendência só das páginas (o diff do Git), a escrita seguinte já diz se sobrou alguma: o agente não chama de novo.
     if (apply && pending.length && pending.every((p) => fromDiff.has(p))) openSyncs.add(ctx.workspaceDir)
     else openSyncs.delete(ctx.workspaceDir)

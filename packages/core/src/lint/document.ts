@@ -9,7 +9,7 @@ import { authHeaderName } from '../connectors/auth-contract'
 import { resolveConnector } from '../connectors/resolve'
 import { SENSITIVE_HEADERS } from '../secrets'
 import { loadBrand } from '../brand/load'
-import { agentFilesCodeMapDrift, codeMapDrift, repoRoot } from '../docs/codemap'
+import { agentFilesCodeMapDrift, codeMapDrift, codeRoot } from '../docs/codemap'
 import { parseTranslation } from '../docs/languages'
 import { splitDirectiveOptions } from '../docs/directive-options'
 import { canonicalDirective, deprecatedSyntax } from '../docs/syntax-aliases'
@@ -106,7 +106,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
   const { pages: docs, diagramFiles } = await readDocPages(ws.dir, connectors)
   const catalog: ArchitectureCatalog = { connectors: [...ws.connectors.values()], ownConnectors: connectors, flows: flowEntries }
   const diagrams = [...docs.map((p) => ({ file: p.file, text: p.text })), ...diagramFiles].flatMap((f) => architectureDiagrams(f.file, f.text))
-  const root = repoRoot(ws.root ?? ws.dir)
+  const root = codeRoot(ws.dir, ws.root)
   const codeMaps = [
     ...(await Promise.all(docs.map((p) => codeMapDrift(root, p.file, p.text)))).flat(),
     ...(await agentFilesCodeMapDrift(ws.dir, root))

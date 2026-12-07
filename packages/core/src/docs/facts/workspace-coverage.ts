@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { resolveConnector } from '../../connectors/resolve'
 import type { LoadedWorkspace } from '../../connectors/workspace'
 import { catalogEndpoints } from '../code-http'
-import { repoRoot } from '../codemap'
+import { codeRoot } from '../codemap'
 import { parseTranslation } from '../languages'
 import { backendCoverage, type BackendCoverage } from './coverage'
 import { CITABLE_KINDS, workspaceAccess, workspaceFactSources, workspaceFacts } from './docs'
@@ -59,7 +59,7 @@ export async function workspaceCoverage(
     references?: readonly Pick<LoadedWorkspace, 'connectors' | 'connectorFiles'>[]
   } = {}
 ): Promise<WorkspaceCoverage> {
-  const root = repoRoot(ws.root ?? ws.dir)
+  const root = codeRoot(ws.dir, ws.root)
   const inside = resolve(root) === resolve(ws.dir)
   const project = await workspaceFactSources(ws.dir)
   const [facts, http, pages] = await Promise.all([

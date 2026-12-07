@@ -174,18 +174,21 @@ async function profileDrift(ws: LoadedWorkspace, flows: FlowCatalog): Promise<Dr
  * repositório Git, nada.
  */
 async function codePendingDrift(dir: string): Promise<DriftItem[]> {
-  const { repoRoot } = await import('@vvpost/core/docs/codemap')
-  const root = repoRoot(dir)
-  if (root === resolve(dir) && !existsSync(join(root, '.git'))) return []
+  const { codeGitProblem, codeRoot, repoRoot } = await import('@vvpost/core/docs/codemap')
+  // Sem Git (nem code.root apontando um), não há diff a comparar.
+  if (codeGitProblem(dir)) return []
+  const root = codeRoot(dir)
+  const docsRoot = repoRoot(dir)
   const { diffSync } = await import('@vvpost/core/docs/diff-sync')
   const result = await diffSync(dir, { apply: false })
-  const fromWs = (file: string) => relative(dir, join(root, file)).split(sep).join('/')
+  // As citações são da raiz da documentação; o lugar no código, da raiz do código (as duas iguais sem code.root).
+  const fromWs = (file: string, base = docsRoot) => relative(dir, join(base, file)).split(sep).join('/')
   const hint = t('vvpost sync (ou sync_code no MCP) troca sozinho o nome renomeado; o resto é escrever. Depois, vvpost sync --done marca o sync como concluído.')
   return result.pending.flatMap((p): DriftItem[] => {
     const label = `${p.kind} ${p.from ? `${p.from} → ` : ''}${p.name}`
     const message = `${label}: ${p.action}${p.proposal ? ` ${t('(previsto na proposta {id}, {file})', { id: p.proposal.id, file: fromWs(p.proposal.file) })}` : ''}`
     if (p.cites?.length) return p.cites.map((c) => ({ code: 'doc-code-pending', message, hint, file: fromWs(c.file), line: c.line, label }))
-    return [{ code: 'doc-code-pending', message, hint, file: fromWs(p.code?.file ?? '.'), ...(p.code?.line !== undefined && { line: p.code.line }), label }]
+    return [{ code: 'doc-code-pending', message, hint, file: fromWs(p.code?.file ?? '.', root), ...(p.code?.line !== undefined && { line: p.code.line }), label }]
   })
 }
 

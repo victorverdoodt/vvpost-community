@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { DriftItem } from './architecture'
 
 /**
@@ -42,6 +42,42 @@ export function repoRoot(from: string): string {
     if (parent === current) return resolve(from)
     current = parent
   }
+}
+
+/** O `code.root` do vvpost.docs.json da pasta, resolvido; null sem ele (ou com o arquivo ilegível: o validate acusa). */
+export function configuredCodeRoot(dir: string): string | null {
+  let config: unknown
+  try {
+    config = JSON.parse(readFileSync(join(dir, 'vvpost.docs.json'), 'utf8'))
+  } catch {
+    return null
+  }
+  const root = (config as { code?: { root?: unknown } } | null)?.code?.root
+  if (typeof root !== 'string' || !root.trim()) return null
+  return isAbsolute(root.trim()) ? resolve(root.trim()) : resolve(dir, root.trim())
+}
+
+/**
+ * A raiz do código que a documentação descreve: o `code.root` do vvpost.docs.json do projeto (ou da raiz do workspace),
+ * quando a documentação fica num repositório separado do código; sem ele, o repositório Git que contém o workspace.
+ */
+export function codeRoot(dir: string, root?: string): string {
+  for (const d of root && resolve(root) !== resolve(dir) ? [dir, root] : [dir]) {
+    const configured = configuredCodeRoot(d)
+    // Uma pasta dentro do repositório do código conta como o repositório inteiro: os caminhos do Git são da raiz dele.
+    if (configured) return repoRoot(configured)
+  }
+  return repoRoot(root ?? dir)
+}
+
+/** Por que o código não pode ser comparado pelo Git, ou null quando pode. */
+export function codeGitProblem(dir: string, root?: string): string | null {
+  const code = codeRoot(dir, root)
+  const configured = configuredCodeRoot(dir) ?? (root ? configuredCodeRoot(root) : null)
+  if (configured && !existsSync(configured)) return `code.root do vvpost.docs.json aponta para ${configured}, que não existe: clone o repositório do código ali ou corrija o caminho`
+  if (existsSync(join(code, '.git'))) return null
+  if (configured) return `code.root do vvpost.docs.json (${configured}) não é um repositório Git: o sync pelo diff compara os commits do código`
+  return 'o sync pelo diff precisa de um repositório Git acima do workspace ou, com a documentação num repositório separado, de "code": { "root": "<pasta do código>" } no vvpost.docs.json'
 }
 
 /** As áreas de `folder` (relativa à raiz) e os arquivos de código de cada uma, em ordem alfabética. */

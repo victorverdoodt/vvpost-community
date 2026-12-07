@@ -71,6 +71,15 @@ export interface DocsConfig {
     banner?: boolean
   }
   /**
+   * Onde está o código que a documentação descreve, quando a documentação fica num repositório separado. Sem ele, o código é o repositório Git que contém o workspace.
+   */
+  code?: {
+    /**
+     * Pasta do repositório do código, relativa ao workspace ou absoluta (ex.: ../meu-backend). Os fatos, o contrato, o codemap, o lint e o sync pelo diff (vvpost sync --code, sync_code) leem e comparam o código ali.
+     */
+    root: string
+  }
+  /**
    * Nome do modelo de documentação aplicado por último (ex.: C4, arc42), mostrado no estilo da documentação. Não muda o documento.
    */
   methodology?: string

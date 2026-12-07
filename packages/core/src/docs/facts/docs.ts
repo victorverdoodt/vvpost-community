@@ -4,7 +4,7 @@ import { citationPattern, DEPENDENCY_FACTS, factKinds, factSources, parseFactCit
 import { BUILTIN_FACT_SOURCES } from './index'
 import { CONTRACT_JSON, CONTRACT_OBK } from './contract-format'
 import type { DriftItem } from '../architecture'
-import { repoRoot } from '../codemap'
+import { codeRoot } from '../codemap'
 import { similarVariable } from '../../connectors/template'
 import { databaseSchemaSource } from './db-schema'
 import { factDetail, loadContract, mergeContract, type ContractFile } from './contract'
@@ -114,7 +114,7 @@ export async function workspaceFacts(
   /** `kinds`: tipos lidos além dos citáveis (o `backend init --kind route` pede as rotas, que não se citam por nome). */
   options: { contract?: boolean; kinds?: readonly string[] } = {}
 ): Promise<RepoFacts & { root: string }> {
-  const root = repoRoot(ws.root ?? ws.dir)
+  const root = codeRoot(ws.dir, ws.root)
   const inside = resolve(root) === resolve(ws.dir)
   const project = await workspaceFactSources(ws.dir)
   const fromSources = sourceKinds(project.sources)
