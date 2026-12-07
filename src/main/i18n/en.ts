@@ -377,6 +377,7 @@ const messages: Catalog = {
   '{n} exemplo(s) de resposta citam schema:{name} e não têm "{path}" ({shown}): setSchemaField {args} os completa; se a API nem sempre devolve o campo, ignore':
     '{n} response example(s) reference schema:{name} and lack "{path}" ({shown}): setSchemaField {args} fills them in; if the API doesn\'t always return the field, ignore this',
   'o nó "{nodeId}" de "{flowId}" manteve {keys}, que a op não trouxe; para tirar, mande null': 'node "{nodeId}" of "{flowId}" kept {keys}, which the op didn\'t bring; to remove, send null',
+  'o campo obrigatório {removed} saiu de "{schema}" e {added} entrou sem required: se é um renome, mande required: true no setSchemaField de {added}': 'the required field {removed} left "{schema}" and {added} came in without required: if it is a rename, send required: true in the setSchemaField of {added}',
   'o endpoint "{endpointId}" de "{connectorId}" manteve {keys}, que a op não trouxe; para tirar, mande null': 'endpoint "{endpointId}" of "{connectorId}" kept {keys}, which the op didn\'t bring; to remove, send null',
   'setQueryParam precisa de name (o nome do parâmetro de query)': 'setQueryParam needs name (the query parameter name)',
   'o endpoint "{endpointId}" não tem o parâmetro de query "{name}"': 'endpoint "{endpointId}" has no query parameter "{name}"',
