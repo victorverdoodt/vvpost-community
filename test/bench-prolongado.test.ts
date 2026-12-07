@@ -47,7 +47,7 @@ describe('uso prolongado', () => {
     const repo = preparar('baseline', join(base, 'nota'))
     const antes = auditar('baseline', repo).falsas.filter((f) => f.o.startsWith('docs/frete.md')).length
     const frete = join(repo, 'docs/frete.md')
-    writeFileSync(frete, readFileSync(frete, 'utf8').split('\n').filter((l) => !/entregaj|ENTREGAJA/i.test(l)).join('\n') + '\nA EntregaJá foi removida na 2.0.0.\nA transportadora só pode ser transnorte; o valor entregaja saiu.\n')
+    writeFileSync(frete, readFileSync(frete, 'utf8').split('\n').filter((l) => !/entregaj|ENTREGAJA/i.test(l)).join('\n') + '\nA EntregaJá foi removida na 2.0.0.\nA transportadora só pode ser transnorte; o valor entregaja saiu.\n| `transportadora` podia ser `entregaja` | é sempre `transnorte` |\n')
     expect(antes).toBeGreaterThan(0)
     expect(auditar('baseline', repo).falsas.filter((f) => f.o.startsWith('docs/frete.md'))).toEqual([])
   })

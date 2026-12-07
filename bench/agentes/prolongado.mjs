@@ -69,7 +69,7 @@ function chavesEValores(v, out = { chaves: new Set(), valores: new Set() }) {
 // numa tabela de antes e depois), não uma afirmação falsa.
 // "A transportadora só pode ser transnorte; o valor entregaja saiu." também é a nota da mudança (07/12: era contada como
 // afirmação falsa nos dois braços).
-const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID/i
+const NOTA_DA_MUDANCA = /só (pode ser |aceita |a )?`?transnorte|única|acabou|encerr|sem reserva|removid|retirad|\bsaiu\b|\bsai\b|não (é |existe |aceita )?mais|deixou de|descontinuad|inválid|INVALID|\bpodia\b|\bera\b|antes|é sempre/i
 const SOBRAS_PAGINAS = [
   ['EntregaJá como transportadora', /entregaj/i, NOTA_DA_MUDANCA],
   ['status aguardando_pagamento', /aguardando_pagamento/, /pendente/],
