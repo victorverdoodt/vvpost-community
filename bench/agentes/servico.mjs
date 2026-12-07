@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { sessao } from './prolongado.mjs'
 import { sobras } from './manutencao.mjs'
 
@@ -29,6 +29,16 @@ const AQUI = dirname(fileURLToPath(import.meta.url))
 const DIR = join(AQUI, 'servico')
 const CLI = join(resolve(AQUI, '../..'), 'out/main/cli.js')
 const BRACOS = ['sem-spec', 'spec-prosa', 'vvpost', 'openspec']
+// Um braço de fora da árvore (um runtime em avaliação, por exemplo): BENCH_BRACO_EXTRA aponta um módulo cujo default
+// traz `nome`, `pasta` (o que entra no repositório vazio, como os de servico/bracos) e, se quiser, `permitidas` e `path`
+// (o que o agente pode rodar), `textoDocs(repo)` (o que conta como documentação) e `detector(repo)`, que devolve
+// `{ ferramenta, status, saida }`.
+const EXTRA = process.env.BENCH_BRACO_EXTRA ? (await import(pathToFileURL(resolve(process.env.BENCH_BRACO_EXTRA)).href)).default : null
+if (EXTRA) {
+  if (!EXTRA.nome || !EXTRA.pasta || BRACOS.includes(EXTRA.nome)) throw new Error('BENCH_BRACO_EXTRA: o braço precisa de `pasta` e de um `nome` que ainda não exista')
+  BRACOS.push(EXTRA.nome)
+}
+const extra = (braco) => (EXTRA && braco === EXTRA.nome ? EXTRA : null)
 export const OPENSPEC = '2.3.0'
 const FERRAMENTAS = join(AQUI, '.ferramentas')
 const MUDANCAS = readdirSync(join(DIR, 'mudancas')).filter((f) => f.endsWith('.md')).sort()
@@ -57,7 +67,7 @@ const openspec = (cwd, ...a) => spawnSync(join(binOpenspec(), EXE_OPENSPEC), a, 
 export function prepararServico(braco, destino) {
   mkdirSync(destino, { recursive: true })
   cpSync(join(DIR, 'base'), destino, { recursive: true })
-  cpSync(join(DIR, 'bracos', braco), destino, { recursive: true })
+  cpSync(extra(braco)?.pasta ?? join(DIR, 'bracos', braco), destino, { recursive: true })
   if (braco === 'vvpost') {
     const r = spawnSync(process.execPath, [CLI, 'docs', 'skills', '--out', destino], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error(`vvpost docs skills: ${r.stderr || r.stdout}`)
@@ -78,6 +88,7 @@ const md = (d, fora = () => false) => (existsSync(d) ? readdirSync(d).flatMap((n
 
 /** O que um leitor da documentação de cada braço lê, como texto. */
 export function textoDocs(braco, repo) {
+  if (extra(braco)?.textoDocs) return extra(braco).textoDocs(repo)
   const readme = ler(join(repo, 'README.md'))
   if (braco === 'vvpost') {
     // O documento do projeto inteiro, com o catálogo, e as páginas escritas.
@@ -133,7 +144,10 @@ export function detector(braco, repo) {
   let r
   if (braco === 'vvpost') r = spawnSync(process.execPath, [CLI, 'validate', '--workspace', join(repo, 'api'), '--lint'], { cwd: repo, encoding: 'utf8', env: { ...process.env, VVPOST_VAULT_DIR: join(repo, '..', 'cofre-corretor') } })
   else if (braco === 'openspec') r = openspec(repo, 'validate', '--all', '--strict', '--no-interactive')
-  else return null
+  else if (extra(braco)?.detector) {
+    const d = extra(braco).detector(repo)
+    return { ferramenta: d.ferramenta, acusou: d.status !== 0, regras: [], saida: d.saida.slice(-600), texto: d.saida }
+  } else return null
   const saida = `${r.stdout ?? ''}${r.stderr ?? ''}`
   // No VVPost, o que fala da documentação são as regras doc-* do lint (doc-code-pending: o código trocou um nome que a
   // página cita); os avisos de estilo do catálogo (exemplo de resposta faltando) não contam como acusação.
@@ -194,7 +208,7 @@ async function serie({ braco, n, modelo, saida }) {
   for (const [i, [tarefa, texto]] of passos.entries()) {
     const pasta = join(saida, 'series', nome, tarefa)
     mkdirSync(pasta, { recursive: true })
-    const op = { repo, variante: braco, pasta, base, modelo, chaves: {}, permitidas: PERMITIDAS, projeto: 'da Agenda API' }
+    const op = { repo, variante: braco, pasta, base, modelo, chaves: {}, permitidas: [...PERMITIDAS, ...(extra(braco)?.permitidas ?? [])], path: extra(braco)?.path ?? [], projeto: 'da Agenda API' }
     let metricas
     if (braco === 'openspec') {
       // Como uma pessoa usa o OpenSpec: o pedido vira uma proposta (a skill para ali e espera), e a aprovação na mesma
@@ -299,7 +313,7 @@ export function resumirServico(pasta, outras = [], destino = pasta) {
     '',
     `Modelo \`${tarefas[0]?.modelo ?? '?'}\`, Claude Code ${tarefas[0]?.claudeCode ?? '?'}. Média por série. Gerado por \`servico.mjs --resumir\`.`,
     '',
-    `| Métrica | ${bracos.map((b) => rot[b]).join(' | ')} |`,
+    `| Métrica | ${bracos.map((b) => rot[b] ?? b).join(' | ')} |`,
     `| --- | ${bracos.map(() => '---').join(' | ')} |`,
     `| Aceite oculto depois da criação | ${col((a) => `${fmt(media(a.map((x) => x.aceiteInicial.passou)))}/${a[0]?.aceiteInicial.total}`)} |`,
     `| Aceite oculto no fim (5 mudanças) | ${col((a) => `${fmt(media(a.map((x) => x.aceiteFinal.passou)))}/${a[0]?.aceiteFinal.total}`)} |`,
@@ -319,7 +333,7 @@ export function resumirServico(pasta, outras = [], destino = pasta) {
     '',
     '## Por sessão (custo · passos)',
     '',
-    `| Sessão | ${bracos.map((b) => rot[b]).join(' | ')} |`,
+    `| Sessão | ${bracos.map((b) => rot[b] ?? b).join(' | ')} |`,
     `| --- | ${bracos.map(() => '---').join(' | ')} |`,
     ...nomes.map((n) => `| ${n} | ${col((_a, t) => { const xs = t.filter((x) => x.tarefa === n); return `US$ ${fmt(media(xs.map((x) => x.custoUsd ?? 0)), 3)} · ${fmt(media(xs.map((x) => x.passos)))}` })} |`),
     '',
