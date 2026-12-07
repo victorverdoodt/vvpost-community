@@ -350,7 +350,11 @@ async function serie({ variante, n, modelo, saida, ate, tipo, obk }) {
   // O repositório final fica com os resultados, sem o .git e sem os segredos.
   const final = join(saida, 'series', nome, 'final')
   cpSync(repo, final, { recursive: true, filter: (f) => !/[\\/](\.git|node_modules|\.vvpost|\.env\.[a-z]+)$/.test(f) })
-  rmSync(base, { recursive: true, force: true })
+  // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
+  // tempo: tenta de novo e, sem conseguir, deixa a pasta no temp em vez de derrubar a célula.
+  try {
+    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  } catch {}
   console.log(`${nome}: ${auditoria.falsas.length} afirmações falsas, ${auditoria.faltas.length} faltas, aceite ${auditoria.aceite.passou}/${auditoria.aceite.total}, US$ ${acumulado.toFixed(2)}`)
 }
 

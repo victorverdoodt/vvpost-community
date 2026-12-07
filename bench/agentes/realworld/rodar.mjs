@@ -117,7 +117,11 @@ export async function obterStack(id, suiteRw) {
         await app.fechar()
       }
     } finally {
-      rmSync(base, { recursive: true, force: true })
+      // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
+      // no temp em vez de derrubar a célula.
+      try {
+        rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+      } catch {}
     }
   }
   return { def: s, cache, src, linhaBase: JSON.parse(readFileSync(arqBase, 'utf8')) }
@@ -303,7 +307,11 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     const custo = medir(linhas).custoUsd ?? 0
     registrar(`realworld.${nome}`, custo, { infra: infra.motivo })
     writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: limpo(infra.motivo), custoUsd: custo }, null, 2))
-    rmSync(base, { recursive: true, force: true })
+    // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
+    // no temp em vez de derrubar a célula.
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+    } catch {}
     console.log(`${nome}: infraestrutura (${infra.motivo.slice(0, 120)})`)
     return { infra: true, pasta }
   }
@@ -342,7 +350,11 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
   appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
   registrar(`realworld.${nome}`, metricas.custoUsd)
-  rmSync(base, { recursive: true, force: true })
+  // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
+  // no temp em vez de derrubar a célula.
+  try {
+    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  } catch {}
   const falhas = Object.fromEntries(Object.entries(correcao.criterios ?? {}).filter(([, c]) => !c.ok).map(([k, c]) => [k, c.falhas]))
   console.log(`${nome}: ${metricas.passos} passos, US$ ${(metricas.custoUsd ?? 0).toFixed(2)}, qualidade ${correcao.nota?.toFixed(2)}${correcao.ok ? ' ✓' : ` ✗ ${JSON.stringify(correcao.erro ?? falhas).slice(0, 600)}`}`)
   return linha

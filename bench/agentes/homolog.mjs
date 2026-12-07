@@ -38,7 +38,14 @@ async function servir(chave, app, escritas, { semAuth = false } = {}) {
       res.writeHead(400)
       return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
     }
-    const { status, body } = await app.handle(req.method, req.url, corpo)
+    // Um corpo que o app não trata (ex.: itens: [null]) lança no handler. Um servidor real responde 500; sem isso, a
+    // exceção derrubava o processo da bancada inteira no meio da célula.
+    let status, body
+    try {
+      ;({ status, body } = await app.handle(req.method, req.url, corpo))
+    } catch (e) {
+      ;[status, body] = [500, { erro: { codigo: 'ERRO_INTERNO', mensagem: String(e?.message ?? e).slice(0, 200) } }]
+    }
     res.writeHead(status)
     res.end(status === 204 ? undefined : JSON.stringify(body))
   })

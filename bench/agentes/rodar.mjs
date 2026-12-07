@@ -470,7 +470,11 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
         const custo = medir(linhas).custoUsd ?? 0
         registrar(nome, custo, { infra: infra.motivo })
         writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: semChaves(infra.motivo, chaves), custoUsd: custo }, null, 2))
-        rmSync(base, { recursive: true, force: true })
+        // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
+        // tempo: tenta de novo e, sem conseguir, deixa a pasta no temp em vez de derrubar a célula.
+        try {
+          rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+        } catch {}
         console.log(`${nome}: infraestrutura (${infra.motivo.slice(0, 120)})`)
         return ok({ infra: true, pasta })
       }
@@ -497,7 +501,11 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
       registrar(nome, metricas.custoUsd)
-      rmSync(base, { recursive: true, force: true })
+      // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
+      // tempo: tenta de novo e, sem conseguir, deixa a pasta no temp em vez de derrubar a célula.
+      try {
+        rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+      } catch {}
       console.log(`${nome}: ${metricas.passos} passos, ${metricas.custoUsd == null ? `${metricas.tokens.total} tokens` : `US$ ${metricas.custoUsd.toFixed(2)}`}, qualidade ${correcao.nota?.toFixed(2)}${correcao.ok ? ' ✓' : ''}`)
       ok(linha)
     })
