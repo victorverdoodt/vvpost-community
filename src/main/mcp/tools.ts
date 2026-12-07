@@ -40,6 +40,7 @@ import type { RunReportInput } from '@vvpost/core/report'
 import { inheritConnector, isBaseFlow, runFlow } from '@vvpost/core/flows/run'
 import { projectLayout } from '@vvpost/core/projects'
 import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
+import { applyVariableAliases, variableAliasNote, VariableAliasError, type VariableAliasUse } from './variable-aliases'
 import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { REDACTED, isSensitiveName, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
@@ -158,6 +159,35 @@ export class ToolError extends Error {
   ) {
     super(message)
   }
+}
+
+/** variableAliases (execute_dry_run e execute_flow) aplicado ao workspace da chamada; o erro vira ToolError. */
+function aliased(ws: LoadedWorkspace, raw: unknown, environmentIds: readonly string[], sources: readonly unknown[], out: VariableAliasUse[]): LoadedWorkspace {
+  try {
+    const r = applyVariableAliases(ws, raw, environmentIds, sources)
+    out.push(...r.used)
+    return r.ws
+  } catch (err) {
+    if (err instanceof VariableAliasError) throw new ToolError(err.message, { code: 'INVALID_ARGUMENT', ...(err.hint && { hint: err.hint }) })
+    throw err
+  }
+}
+
+function withAliasNote(out: unknown, used: readonly VariableAliasUse[]): unknown {
+  if (!out || typeof out !== 'object' || Array.isArray(out)) return out
+  const note = variableAliasNote(used)
+  if (note) return { ...out, ...note }
+  // A auth cita um nome que o ambiente tem parecido: a dica do argumento que roda sem esperar a correção.
+  const similar = similarNameHint(JSON.stringify(out))
+  return similar ? { ...out, variableAliasesHint: similar } : out
+}
+
+/** {{A}} falta e o ambiente tem {{B}} parecido (a mensagem do motor, pt-BR ou en): a chamada com variableAliases. */
+export function similarNameHint(text: string): string | undefined {
+  const m = /\{\{([^{}]+)\}\}[^{}]*?(?:o ambiente tem|the environment has) \{\{([^{}]+)\}\}/.exec(text)
+  return m
+    ? `repita com variableAliases levando ${m[1]} para ${m[2]} (nome do conector como chave, o do ambiente como valor): vale só nesta chamada e o valor não passa pela IA`
+    : undefined
 }
 
 const ASSERTION_OPERATORS = [
@@ -793,6 +823,9 @@ function withConnectorFromEndpoint(args: Record<string, unknown>, ws: LoadedWork
   })
 }
 
+/** O nome que a auth do conector cita e o ambiente não tem → a variável do ambiente que vale só nesta chamada. */
+const aliasSchema = { type: 'object', description: '{"VAR_DO_CONECTOR":"VAR_DO_AMBIENTE"} só nesta chamada.' }
+
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   alwaysLoad: true,
@@ -823,7 +856,8 @@ const executeDryRun: McpTool = {
       detail: { type: ['boolean', 'array'], items: { type: 'string' }, description: 'true ou ["<endpoint>/<cenário>"].' },
       plan: { type: 'boolean' },
       baseUrl: { type: 'string', description: 'API local (http://localhost:3000).' },
-      startApi: { type: 'boolean', description: 'Sobe a API (npm start), roda e para.' }
+      startApi: { type: 'boolean', description: 'Sobe a API (npm start), roda e para.' },
+      variableAliases: aliasSchema
     },
     // Uma definição por formato, citada por request, requests e where: o schema inteiro sem repetir no tools/list.
     $defs: {
@@ -847,6 +881,8 @@ const executeDryRun: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
+    const aliases: VariableAliasUse[] = []
+    const out = await (async () => {
     if (args['startApi'] === true) return withLocalApi(args, ctx, (a) => executeDryRun.call(a, ctx))
     let ws = await load(ctx)
     args = withConnectorFromEndpoint(args, ws)
@@ -889,6 +925,7 @@ const executeDryRun: McpTool = {
     for (const id of environmentIds) {
       if (!ws.environments.has(id)) throw new ToolError(`ambiente "${id}" não existe no workspace`, { code: 'NOT_FOUND', hint: `ambientes: ${[...ws.environments.keys()].join(', ')}` })
     }
+    ws = aliased(ws, args['variableAliases'], environmentIds, [{ ...connector, endpoints: undefined }], aliases)
     const endpointIds = `endpoints de ${connectorId}: ${connector.endpoints.map((e) => `${e.id} (${e.method} ${e.path})`).join(', ')}`
     const plan = args['plan'] === true || !!ctx.readOnly
     if (!plan && ctx.allowEnvironments) {
@@ -1186,6 +1223,8 @@ const executeDryRun: McpTool = {
       results,
       ...(tableLines.length && { tables: tableLines })
     }
+    })()
+    return withAliasNote(out, aliases)
   }
 }
 
@@ -1672,23 +1711,26 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída, logs do Python). Com cases, roda cada caso (ou caseId, filter, profile, baseline); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída, logs). Usa a herança e a auth dos conectores. Com cases, roda cada caso (ou caseId, filter, profile, baseline); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. PII vem como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
     additionalProperties: false,
     properties: {
       flowId: { type: 'string', description: 'Id do fluxo (get_api_catalog).' },
-      environmentId: { type: 'string', description: 'Ambiente que resolve os {{VAR}}. Ausente: sem ambiente.' },
-      plan: { type: 'boolean', description: 'true: só mostra os nós e as requisições, sem enviar.' },
+      environmentId: { type: 'string', description: 'Ausente: sem ambiente.' },
+      plan: { type: 'boolean' },
       caseId: { type: 'string' },
       filter: { type: 'object', description: 'O filter do execute_dry_run.' },
       profile: { type: 'string' },
-      baseline: baselineSchema
+      baseline: baselineSchema,
+      variableAliases: { type: 'object' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
+    const aliases: VariableAliasUse[] = []
+    const out = await (async () => {
     let ws = await load(ctx)
     const flowId = String(args['flowId'])
     const profile = await toolProfile(args, ws)
@@ -1746,6 +1788,14 @@ const executeFlow: McpTool = {
     const rowsOf = (id: string) => plan.rows.filter((r) => r.flow.id === id).length
     const requestsOf = new Map(involved.map((f) => [f.id, flowRequests(f, ws)]))
     const requests = requestsOf.get(flowId) ?? []
+    const usedConnectors = new Set(involved.flatMap((f) => requestsOf.get(f.id)!.map((r) => r.connector).filter((id): id is string => !!id)))
+    ws = aliased(
+      ws,
+      args['variableAliases'],
+      environmentId ? [environmentId] : [],
+      [...[...usedConnectors].map((id) => ({ ...ws.connectors.get(id), endpoints: undefined })), ...involved.filter(isBaseFlow)],
+      aliases
+    )
     const before = [...plan.added]
     const planOnly = args['plan'] === true || !!ctx.readOnly
     if (planOnly) {
@@ -1951,6 +2001,8 @@ const executeFlow: McpTool = {
       totals: { passed: reports.filter((r) => r.outcome === 'success').length, failed: reports.filter((r) => r.outcome !== 'success').length },
       cases: reports.map(shape)
     }
+    })()
+    return withAliasNote(out, aliases)
   }
 }
 
