@@ -218,7 +218,13 @@ async function iniciarHomolog(stk, base) {
   if (!b.ok) throw new Error(`homologação de ${stk.def.id} não constrói: ${b.erro}`)
   const app = await subir(stk.def.id, dir, ctx, { log: join(base, 'homolog.log') })
   if (!app.pronto) throw new Error(`homologação de ${stk.def.id} não sobe: ${app.saida().slice(-1500)}`)
-  const sem = await semearHomolog(app.url)
+  let sem
+  try {
+    sem = await semearHomolog(app.url)
+  } catch (e) {
+    await app.fechar()
+    throw e
+  }
   return { porta: ctx.porta, token: sem.token, esperado: sem.esperado, fechar: app.fechar }
 }
 
@@ -259,7 +265,21 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   mkdirSync(pasta, { recursive: true })
   obk = (obk || agente === 'vvpost') && variante === 'vvpost'
   const base = mkdtempSync(join(tmpdir(), 'vvpost-bench-rw-'))
-  const homolog = tarefa === 'rw-consultar' ? await iniciarHomolog(stk, base) : null
+  let homolog = null
+  try {
+    if (tarefa === 'rw-consultar') homolog = await iniciarHomolog(stk, base)
+  } catch (e) {
+    // A homologação não subiu ou não semeou (ECONNRESET no fastapi): é infraestrutura, sem custo de agente. Refaz a
+    // rodada em vez de derrubar a célula inteira.
+    const motivo = `homologação: ${e.message}${e.cause?.code ? ` (${e.cause.code})` : ''}`.slice(0, 500)
+    registrar(`realworld.${nome}`, 0, { infra: motivo })
+    writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, motivo, custoUsd: 0 }, null, 2))
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+    } catch {}
+    console.log(`${nome}: infraestrutura (${motivo.slice(0, 120)})`)
+    return { infra: true, pasta }
+  }
   const repo = preparar(stk, catalogo, suiteRw, variante, join(base, 'conduit'), { porta: homolog?.porta, token: homolog?.token, cofre: join(base, 'cofre'), obk })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')

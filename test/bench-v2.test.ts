@@ -303,6 +303,17 @@ describe('RealWorld: os aceites ocultos e a descrição', () => {
     expect(r.pronto).toBe(false)
     expect(r.erro).toContain('alembic: sem conexão')
   })
+
+  it('regressão fastapi rw-consultar (limpa3): o ECONNRESET da conexão reaproveitada repete uma vez; outro erro sobe', async () => {
+    const reset = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } })
+    let n = 0
+    expect(await rwApi!.comReenvio(async () => (n++ ? 'ok' : Promise.reject(reset)))).toBe('ok')
+    expect(n).toBe(2)
+    const recusada = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } })
+    await expect(rwApi!.comReenvio(async () => Promise.reject(recusada))).rejects.toBe(recusada)
+    await expect(rwApi!.comReenvio(async () => Promise.reject(reset))).rejects.toBe(reset)
+    expect(rwStacks!.DEFINICOES.fastapi.servir('/d', { venv: '/v', porta: 1, env: {}, segredo: 'x' }).args).toContain('--timeout-keep-alive')
+  })
 })
 
 describe('RealWorld: as ferramentas do ambiente', () => {

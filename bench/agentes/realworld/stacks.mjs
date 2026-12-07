@@ -206,7 +206,9 @@ export const DEFINICOES = {
       rodar(venvPy(ctx.venv), ['-m', 'compileall', '-q', 'app'], { cwd: dir, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } })
       rodar(venvPy(ctx.venv), ['-m', 'alembic', 'upgrade', 'head'], { cwd: dir, env: { ...process.env, ...ctx.env, SECRET_KEY: ctx.segredo } })
     },
-    servir: (dir, ctx) => ({ cmd: venvPy(ctx.venv), args: ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(ctx.porta)], env: { ...ctx.env, SECRET_KEY: ctx.segredo, PYTHONDONTWRITEBYTECODE: '1' } }),
+    // --timeout-keep-alive 75: o padrão do uvicorn (5 s) fecha a conexão ociosa que o fetch do Node ainda reaproveita, e o
+    // aceite e a semeadura da homologação caíam com ECONNRESET sem erro no log do app.
+    servir: (dir, ctx) => ({ cmd: venvPy(ctx.venv), args: ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(ctx.porta), '--timeout-keep-alive', '75'], env: { ...ctx.env, SECRET_KEY: ctx.segredo, PYTHONDONTWRITEBYTECODE: '1' } }),
     ambiente: (ctx) => ({ DATABASE_URL: ctx.urlBanco }),
     caminho: (ctx) => venvBin(ctx.venv),
     // Os testes do projeto usam um Postgres de verdade (DATABASE_URL, com as migrations aplicadas): o agente ganha um

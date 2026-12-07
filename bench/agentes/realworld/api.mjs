@@ -1,13 +1,28 @@
 // O cliente da API RealWorld que o benchmark usa para semear a homologação e para os aceites ocultos das tarefas.
 // Só a especificação (https://realworld-docs.netlify.app/specifications/backend/endpoints/): o mesmo código nas 6 stacks.
 
+/**
+ * O fetch de novo, uma vez, quando a conexão reaproveitada (keep-alive) foi fechada pelo servidor no mesmo instante:
+ * ECONNRESET sem nada no log do app (o uvicorn fecha a ociosa em 5 s). O servidor não leu a requisição, então repetir
+ * não a duplica. Outro erro de rede sobe como antes.
+ */
+export async function comReenvio(fazer) {
+  try {
+    return await fazer()
+  } catch (e) {
+    if (e?.message !== 'fetch failed' || e.cause?.code !== 'ECONNRESET') throw e
+    return fazer()
+  }
+}
+
 export function cliente(url) {
   async function req(metodo, caminho, { token, corpo } = {}) {
-    const r = await fetch(`${url}/api${caminho}`, {
+    const opcoes = {
       method: metodo,
       headers: { ...(corpo && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Token ${token}` }) },
       body: corpo ? JSON.stringify(corpo) : undefined
-    })
+    }
+    const r = await comReenvio(() => fetch(`${url}/api${caminho}`, opcoes))
     const texto = await r.text()
     let json = null
     try {
