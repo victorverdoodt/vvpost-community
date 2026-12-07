@@ -73,6 +73,48 @@ describe('sync pelo diff com os fatos de um extrator de plugin', () => {
     expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
   })
 
+  it('a base da API (`/api` na URL do servidor) que o catálogo não repete sai da rota montada', async () => {
+    const perfil = (stats: boolean) => `from fastapi import APIRouter\nrouter = APIRouter()\n@router.get('/{username}')\ndef obter(username: str): ...\n${stats ? "@router.get('/{username}/stats')\ndef stats(username: str): ...\n" : ''}`
+    // A URL base vem de variável: o `/api` não aparece no catálogo, só no código (prefix=settings.api_prefix).
+    const conector = (extra: object[]) => JSON.stringify({ id: 'conduit', name: 'Conduit', version: '1.0.0', config: { baseUrl: '{{baseUrl}}' }, endpoints: [{ id: 'perfil', name: 'Perfil', method: 'GET', path: '/profiles/{username}' }, ...extra] })
+    const dir = repo({
+      'app/core/config.py': "class Settings:\n    api_prefix: str = '/api'\n",
+      'app/api/routes/profiles.py': perfil(false),
+      'app/api/routes/api.py': "from fastapi import APIRouter\nfrom app.api.routes import profiles\nrouter = APIRouter()\nrouter.include_router(profiles.router, prefix='/profiles')\n",
+      'app/main.py': "from fastapi import FastAPI\nfrom app.api.routes.api import router as api_router\napp = FastAPI()\napp.include_router(api_router, prefix=settings.api_prefix)\n",
+      'api/connectors/conduit.connector.vvpost.json': conector([]),
+      'api/docs/perfis.md': '# Perfis\n\n`GET /profiles/{username}` devolve o perfil.\n'
+    })
+    write(dir, { 'app/api/routes/profiles.py': perfil(true) })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([expect.objectContaining({ kind: 'route', name: 'GET /profiles/{}/stats', action: expect.stringContaining('fora do catálogo') })])
+    write(dir, {
+      'api/connectors/conduit.connector.vvpost.json': conector([{ id: 'stats', name: 'Números', method: 'GET', path: '/profiles/{username}/stats' }]),
+      'api/docs/perfis.md': '# Perfis\n\n`GET /profiles/{username}` devolve o perfil e `GET /profiles/{username}/stats` os números.\n'
+    })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    // A página cita como o código escreve, com a base, ou pelo embed do endpoint: também conta.
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\n`GET /api/profiles/{username}/stats` resume um perfil.\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\n{{> endpoint conduit.stats}}\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\nNada sobre os números.\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([expect.objectContaining({ name: 'GET /profiles/{}/stats', action: expect.stringContaining('nenhuma página cita') })])
+  })
+
+  it('a base também sai da rota de grupo do Gin', async () => {
+    const rotas = (stats: boolean) => `package articles\n\nfunc ProfileRegister(router *gin.RouterGroup) {\n\trouter.GET("/:username", ProfileRetrieve)\n${stats ? '\trouter.GET("/:username/stats", ProfileStats)\n' : ''}}\n`
+    const conector = (extra: object[]) => JSON.stringify({ id: 'conduit', name: 'Conduit', version: '1.0.0', config: { baseUrl: '{{baseUrl}}' }, endpoints: [{ id: 'perfil', name: 'Perfil', method: 'GET', path: '/profiles/{username}' }, ...extra] })
+    const dir = repo({
+      'go.mod': 'module x\n',
+      'articles/routers.go': rotas(false),
+      'main.go': 'package main\n\nimport "x/articles"\n\nfunc main() {\n\tr := gin.Default()\n\tv1 := r.Group("/api")\n\tarticles.ProfileRegister(v1.Group("/profiles"))\n}\n',
+      'api/connectors/conduit.connector.vvpost.json': conector([]),
+      'api/docs/perfis.md': '# Perfis\n\n`GET /profiles/{username}` devolve o perfil.\n'
+    })
+    write(dir, { 'articles/routers.go': rotas(true) })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([expect.objectContaining({ kind: 'route', name: 'GET /profiles/{}/stats' })])
+  })
+
   it('a rota renomeada é trocada na página com o nome do parâmetro que ela usa', async () => {
     const dir = repo({
       'src/app.js': "app.get('/pedidos/:id', obter)\n",
