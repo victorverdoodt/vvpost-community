@@ -92,9 +92,10 @@ export function mapaDoProjeto(raiz: string, ws: string): string {
 }
 
 /** Como se escreve um arquivo do projeto em .obk: vai junto do erro, para o modelo corrigir sem ler um exemplo. */
-const FORMATO_OBK =
-  'Formato .obk: um objeto de topo do tipo do arquivo (`flow nome { ... }`, `schema Nome { ... }`, `environment id { ... }`); ' +
-  'chaves `chave: valor`, listas `[a, b]`, texto entre aspas quando tem espaço ou símbolo. Copie a forma de um arquivo vizinho.'
+export const FORMATO_OBK =
+  'Formato .obk: a 1ª linha é `openbackend 1 <nome>`; depois o objeto do arquivo (`schema ...`, `flow <conector>.<id> "Título" ...`, ' +
+  '`environment ...`) e os filhos por indentação de 2 espaços; atributos `chave=valor` na linha (texto com espaço entre aspas, ' +
+  'listas e objetos em JSON), propriedades de schema como `nome type=string`. Copie a forma de um arquivo vizinho.'
 
 export interface OpcoesVvpost {
   /** O repositório (raiz do Git). */
@@ -115,6 +116,8 @@ const limpar = (s: string) =>
     .join('\n')
     .trim()
 
+const AVISO = /^warning:/
+
 const SEM_LINHA = (s: string) =>
   s
     .split('\n')
@@ -129,7 +132,7 @@ export class ModoVvpost {
   constructor(private readonly op: OpcoesVvpost) {
     this.ws = join(op.raiz, op.workspace)
     this.inicial = spawnSync('git', ['rev-list', '--max-parents=0', 'HEAD'], { cwd: op.raiz, encoding: 'utf8' }).stdout.trim().split('\n')[0] ?? ''
-    this.lintInicial = new Set(SEM_LINHA(this.vv(['validate', '--lint']).saida))
+    this.lintInicial = new Set(SEM_LINHA(this.vv(['validate', '--workspace', this.op.workspace, '--lint']).saida))
   }
 
   private vv(args: string[], env: NodeJS.ProcessEnv = this.op.ambiente ?? process.env, cwd = this.op.raiz): { codigo: number; saida: string } {
@@ -165,21 +168,38 @@ export class ModoVvpost {
           return [`${linha && !msg.startsWith('linha') ? `linha ${linha}: ` : ''}${msg}. ${isObkFile(caminho) ? FORMATO_OBK : ''}`.trim()]
         }
       },
+      // Código mudou: o sync troca o que pode nas páginas e diz o que falta. Projeto mudou: o lint confere o que a
+      // edição quebrou (exemplo fora do schema novo, referência sumida), em vez de deixar para o portão do fim.
       depois: async (caminhos) => {
-        if (!caminhos.some((c) => this.ehCodigo(c))) return ''
-        const r = this.vv(['sync', '--code', ...(this.inicial ? ['--since', this.inicial] : [])])
-        return `vvpost sync --code:\n${r.saida.slice(0, 2500)}`
+        const partes: string[] = []
+        if (caminhos.some((c) => this.ehCodigo(c))) {
+          const r = this.vv(['sync', '--workspace', this.op.workspace, '--code', ...(this.inicial ? ['--since', this.inicial] : [])])
+          partes.push(`vvpost sync --code:\n${r.saida.slice(0, 2500)}`)
+        }
+        if (caminhos.some((c) => this.doProjeto(c))) {
+          const novos = this.lintNovo()
+          const erros = novos.filter((l) => !AVISO.test(l))
+          const avisos = novos.filter((l) => AVISO.test(l))
+          if (erros.length) partes.push(`vvpost validate (erros novos; corrija no próximo editar, o portão do fim recusa):\n${erros.join('\n').slice(0, 2000)}`)
+          if (avisos.length) partes.push(`vvpost lint (avisos novos; opcionais):\n${avisos.join('\n').slice(0, 800)}`)
+        }
+        return partes.join('\n')
       }
     }
+  }
+
+  /** Os problemas do `validate --lint` que não estavam no início (sem o número da linha, que muda com a edição). */
+  private lintNovo(): string[] {
+    return SEM_LINHA(this.vv(['validate', '--workspace', this.op.workspace, '--lint']).saida).filter((l) => !this.lintInicial.has(l))
   }
 
   /** Os motivos de recusa do portão; vazio = passa. */
   portao(): string[] {
     const motivos: string[] = []
-    const lint = this.vv(['validate', '--lint'])
-    const novos = SEM_LINHA(lint.saida).filter((l) => !this.lintInicial.has(l))
-    if (novos.length) motivos.push(`vvpost validate --lint (problemas novos):\n${novos.join('\n')}`)
-    const sync = this.vv(['sync', '--code', '--check', ...(this.inicial ? ['--since', this.inicial] : [])])
+    // Só erro segura o fim: aviso novo de lint (endpoint sem descrição ou sem cenário) já saiu no resultado do editar.
+    const novos = this.lintNovo().filter((l) => !AVISO.test(l))
+    if (novos.length) motivos.push(`vvpost validate (erros novos):\n${novos.join('\n')}`)
+    const sync = this.vv(['sync', '--workspace', this.op.workspace, '--code', '--check', ...(this.inicial ? ['--since', this.inicial] : [])])
     if (sync.codigo !== 0) motivos.push(`vvpost sync --code --check:\n${sync.saida}`)
     // O guard lê o índice do Git: num índice temporário com tudo (inclusive arquivo novo), o da rodada fica intacto.
     const git = join(this.op.raiz, '.git')

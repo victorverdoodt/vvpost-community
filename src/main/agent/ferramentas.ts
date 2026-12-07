@@ -83,7 +83,9 @@ export class Ferramentas {
     raiz: string,
     permitidos: string[],
     private readonly ganchos: Ganchos = {},
-    private readonly ambiente: NodeJS.ProcessEnv = process.env
+    private readonly ambiente: NodeJS.ProcessEnv = process.env,
+    /** Comandos que viram outro executável (ex.: `vvpost` → node cli.js), sem depender do PATH nem de shell. */
+    private readonly apelidos: Record<string, string[]> = {}
   ) {
     this.raiz = realpathSync(resolve(raiz))
     this.permitidos = permitidos.map((p) => argumentos(p))
@@ -151,7 +153,9 @@ export class Ferramentas {
   buscar(padrao: string, glob?: string | null): ResultadoFerramenta {
     let re: RegExp
     try {
-      re = new RegExp(padrao)
+      // `(?i)` do ripgrep e do PCRE: no JavaScript é a flag.
+      const semCaixa = /^\(\?i\)/.test(padrao)
+      re = new RegExp(semCaixa ? padrao.slice(4) : padrao, semCaixa ? 'i' : '')
     } catch (e) {
       return { texto: `padrão inválido: ${(e as Error).message}`, erro: true }
     }
@@ -246,8 +250,9 @@ export class Ferramentas {
     if (!argv.length || !this.permitido(argv)) {
       return { texto: `não permitido. Comandos que começam por: ${this.permitidos.map((p) => p.join(' ')).join(' | ')}`, erro: true }
     }
+    const real = this.apelidos[argv[0]!] ? [...this.apelidos[argv[0]!]!, ...argv.slice(1)] : argv
     return new Promise((ok) => {
-      const p = spawn(argv[0]!, argv.slice(1), { cwd: this.raiz, env: this.ambiente, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] })
+      const p = spawn(real[0]!, real.slice(1), { cwd: this.raiz, env: this.ambiente, shell: process.platform === 'win32' && real === argv, stdio: ['ignore', 'pipe', 'pipe'] })
       let saida = ''
       const juntar = (d: Buffer) => {
         saida += d.toString()

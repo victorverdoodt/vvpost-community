@@ -73,6 +73,13 @@ describe('ferramentas do agente próprio', () => {
     expect(argumentos(`node -e "console.log('a b')"`)).toEqual(['node', '-e', "console.log('a b')"])
   })
 
+  it('busca sem caixa com (?i) e roda um apelido sem depender do PATH', async () => {
+    const dir = repo({ 'a.txt': 'CEP' })
+    const f = new Ferramentas(dir, ['vvpost'], {}, process.env, { vvpost: [process.execPath, '-e', 'console.log(process.argv.slice(1).join(" "))'] })
+    expect(f.buscar('(?i)cep', null).texto).toBe('a.txt:1: CEP')
+    expect((await f.rodar('vvpost validate --lint')).texto).toBe('saída 0\nvalidate --lint')
+  })
+
   it('busca com glob', () => {
     const f = new Ferramentas(repo({ 'src/a.js': 'const cep = 1', 'docs/a.md': 'cep', 'src/sub/b.js': 'cep' }), [])
     expect(f.buscar('cep', 'src/**/*.js').texto.split('\n')).toEqual(['src/a.js:1: const cep = 1', 'src/sub/b.js:1: cep'])

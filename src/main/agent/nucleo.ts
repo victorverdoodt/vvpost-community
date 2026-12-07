@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { argumentos, Ferramentas, type ResultadoFerramenta } from './ferramentas'
-import { ModoVvpost } from './vvpost'
+import { FORMATO_OBK, ModoVvpost } from './vvpost'
 
 export type Modo = 'controle' | 'vvpost'
 
@@ -127,7 +127,8 @@ export class Sessao {
   constructor(private readonly op: OpcoesSessao) {
     this.vvpost =
       op.modo === 'vvpost' ? new ModoVvpost({ raiz: op.raiz, workspace: op.workspace ?? 'api', cli: op.cli ?? join(__dirname, 'cli.js'), ambiente: op.ambiente }) : null
-    this.ferramentas = new Ferramentas(op.raiz, op.permitidos, this.vvpost?.ganchos() ?? {}, op.ambiente)
+    const cli = op.cli ?? join(__dirname, 'cli.js')
+    this.ferramentas = new Ferramentas(op.raiz, op.permitidos, this.vvpost?.ganchos() ?? {}, op.ambiente, this.vvpost ? { vvpost: [process.execPath, cli] } : {})
   }
 
   /** Carrega os segredos do projeto para mascarar os resultados (o SecretSanitizer do VVPost). */
@@ -136,7 +137,9 @@ export class Sessao {
     if (!this.vvpost) return
     try {
       const [{ createSecretSanitizer }, { loadWorkspace }] = await Promise.all([import('@vvpost/core/sanitizer'), import('@vvpost/core/connectors/workspace')])
-      const s = createSecretSanitizer()
+      // Em prosa: só o que tem cara de credencial. Sem isso, `apiKey: 'k'` de um teste vira o marcador no `ler` e o
+      // agente grava o marcador de volta no arquivo.
+      const s = createSecretSanitizer({ prose: true })
       s.addWorkspace(await loadWorkspace(join(this.op.raiz, this.op.workspace ?? 'api')))
       this.mascarar = (t) => s.text(t)
     } catch {
@@ -148,7 +151,7 @@ export class Sessao {
     const partes = [BASE]
     const repo = instrucoesDoRepositorio(this.op.raiz)
     if (repo) partes.push(`## Instruções do repositório\n\n${repo}`)
-    if (this.vvpost) partes.push(MODO_VVPOST.replaceAll('__WS__', this.op.workspace ?? 'api'), this.vvpost.mapa())
+    if (this.vvpost) partes.push(`${MODO_VVPOST.replaceAll('__WS__', this.op.workspace ?? 'api')}\n\n${FORMATO_OBK}`, this.vvpost.mapa())
     partes.push(`## Comandos permitidos no \`rodar\`\n\n${this.op.permitidos.join(' | ')}`)
     partes.push(`## Arquivos do repositório\n\n${this.ferramentas.listar().join('\n')}`)
     return partes.join('\n\n')
