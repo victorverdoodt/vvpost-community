@@ -418,6 +418,7 @@ const messages: Catalog = {
   'schemas compartilhados citados no lugar das cópias: {summary}': 'shared schemas referenced instead of the copies: {summary}',
   'nenhum schema repetido para compartilhar': 'no repeated schema to share',
   'example precisa de um id': 'example needs an id',
+  'exemplo "{id}": manteve o schema de antes ({kept}); para trocar, mande schema; para tirar, schema: null': 'example "{id}": kept the previous schema ({kept}); to change it, send schema; to remove it, schema: null',
   '{field} saiu também de {n} exemplo(s) que citam {name}: {list}': '{field} was also removed from {n} example(s) that reference {name}: {list}',
   'example.schema precisa ser um JSON Schema (objeto)': 'example.schema must be a JSON Schema (object)',
   'example.schema.{where}: use um JSON Schema ou a forma curta ("Pedido", "Pedido[]", "string", "int")': 'example.schema.{where}: use a JSON Schema or the short form ("Order", "Order[]", "string", "int")',
