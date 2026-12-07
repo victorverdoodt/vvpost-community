@@ -155,7 +155,7 @@ export class Ferramentas {
     try {
       // `(?i)` do ripgrep e do PCRE: no JavaScript é a flag.
       const semCaixa = /^\(\?i\)/.test(padrao)
-      re = new RegExp(semCaixa ? padrao.slice(4) : padrao, semCaixa ? 'i' : '')
+      re = new RegExp(semAcento(semCaixa ? padrao.slice(4) : padrao), semCaixa ? 'i' : '')
     } catch (e) {
       return { texto: `padrão inválido: ${(e as Error).message}`, erro: true }
     }
@@ -175,7 +175,8 @@ export class Ferramentas {
       if (texto.includes('\u0000')) continue
       const linhas = texto.split('\n')
       for (let i = 0; i < linhas.length; i++) {
-        if (!re.test(linhas[i]!)) continue
+        // Sem acento dos dois lados: `EntregaJa` acha "EntregaJá" na prosa das páginas e descrições.
+        if (!re.test(semAcento(linhas[i]!))) continue
         total++
         if (achados.length < LIMITE_ACHADOS) achados.push(`${rel}:${i + 1}: ${linhas[i]!.trim().slice(0, 200)}`)
       }
@@ -274,6 +275,9 @@ export class Ferramentas {
     })
   }
 }
+
+/** O texto sem diacríticos (NFD sem as marcas combinantes), para buscar sem depender de acento. */
+export const semAcento = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '')
 
 /** `src/**\/*.ts`, `*.md`, `{a,b}`: o glob como regex sobre o caminho relativo. */
 export function globParaRegex(glob: string): RegExp {

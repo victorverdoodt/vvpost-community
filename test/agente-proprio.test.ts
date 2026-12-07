@@ -77,6 +77,8 @@ describe('ferramentas do agente próprio', () => {
     const dir = repo({ 'a.txt': 'CEP' })
     const f = new Ferramentas(dir, ['vvpost'], {}, process.env, { vvpost: [process.execPath, '-e', 'console.log(process.argv.slice(1).join(" "))'] })
     expect(f.buscar('(?i)cep', null).texto).toBe('a.txt:1: CEP')
+    writeFileSync(join(dir, 'b.md'), 'Cota com a EntregaJá')
+    expect(f.buscar('(?i)entregaja', '*.md').texto).toBe('b.md:1: Cota com a EntregaJá')
     expect((await f.rodar('vvpost validate --lint')).texto).toBe('saída 0\nvalidate --lint')
   })
 
