@@ -210,16 +210,16 @@ const MOUNT_FILES_MAX = 4000
  * vinha sem o prefixo do include_router (`GET /{}/stats`) e nenhuma citação nem endpoint a achava.
  */
 async function mounted(root: string, lists: [BackendFact[], BackendFact[]], sources: readonly FactSource[], ours: (p: string) => boolean): Promise<[BackendFact[], BackendFact[]]> {
-  const scoped = lists.some((l) => l.some((f) => typeof f.attributes?.['routeScope'] === 'string'))
+  const scoped = lists.some((l) => l.some((f) => typeof f.attributes?.['routeScope'] === 'string' || typeof f.attributes?.['apiVersionPath'] === 'string'))
   const own = lists.map((l) => l.filter((f) => f.kind !== 'route-mount')) as [BackendFact[], BackendFact[]]
   if (!scoped) return own
   // As montagens dos arquivos que mudaram já vieram; as dos outros, do que está no disco (o mesmo para o antes e o depois).
   const mountSources = sources.filter((s) => s.kinds.includes('route-mount'))
-  const files = (await git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.py', '*.go').catch(() => '')).split('\0').filter((p) => p && ours(p))
+  const files = (await git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.py', '*.go', '*.cs').catch(() => '')).split('\0').filter((p) => p && ours(p))
   const read: { path: string; text: string }[] = []
   for (const p of [...new Set(files)].slice(0, MOUNT_FILES_MAX)) {
     const text = await readFile(join(root, p), 'utf8').catch(() => '')
-    if (text.length <= MAX_BYTES && /include_router|prefix|Group\(/.test(text)) read.push({ path: p, text })
+    if (text.length <= MAX_BYTES && /include_router|prefix|Group\(|DefaultApiVersion/.test(text)) read.push({ path: p, text })
   }
   const mounts = (await factsWithMounts(read, mountSources)).filter((f) => f.kind === 'route-mount')
   return own.map((facts) => mountRoutes([{ facts: [...facts, ...mounts] }])[0]!.facts) as [BackendFact[], BackendFact[]]

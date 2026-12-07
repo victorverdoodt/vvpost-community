@@ -1,7 +1,9 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { C_LIKE, citeByName, CODE, DOTNET, lineOf, withoutComments } from '../../core/src/docs/facts/shared'
 import { compileMarkers, type AccessMarker, type CompiledMarker, type Requirement, type RouteAccess } from '../../core/src/docs/facts/access'
+import { defaultVersion } from './api-versioning'
 import { httpInText } from './http'
+import { chainAfterCall, statementAt } from './statements'
 
 /**
  * Autenticação e acesso por rota, lidos do código: o esquema de autenticação (`auth`), os papéis (`role`) e o que cada
@@ -192,36 +194,6 @@ function requirementsIn(text: string, markers: readonly CompiledMarker[]): Found
   return found
 }
 
-/** A instrução a partir de `from`, até o `;` fora de parênteses, chaves e textos (a cadeia `.MapGet(...).RequireAuthorization()`). */
-function statementAt(text: string, from: number): string {
-  let depth = 0
-  let quote = ''
-  for (let i = from; i < text.length && i < from + 6000; i++) {
-    const c = text[i]!
-    if (quote) {
-      if (c === '\\') i++
-      else if (c === quote) quote = ''
-      continue
-    }
-    if (c === '"' || c === "'" || c === '`') quote = c
-    else if (c === '(' || c === '{' || c === '[') depth++
-    else if (c === ')' || c === '}' || c === ']') {
-      if (--depth < 0) return text.slice(from, i)
-    } else if (c === ';' && depth === 0) return text.slice(from, i)
-  }
-  return text.slice(from, from + 6000)
-}
-
-/** A cadeia depois da chamada da rota (sem os argumentos, onde o handler pode ter de tudo). */
-function chainAfterCall(stmt: string, open: number): string {
-  let depth = 0
-  for (let i = open; i < stmt.length; i++) {
-    if (stmt[i] === '(') depth++
-    else if (stmt[i] === ')' && --depth === 0) return stmt.slice(i + 1)
-  }
-  return ''
-}
-
 /** As linhas de anotações (`[...]` ou `@...`) coladas a uma linha, acima e abaixo. */
 function annotationBlock(lines: readonly string[], index: number, below = true): string {
   const isAnn = (l: string) => /^\s*(\[|@)/.test(l) || /^\s*$/.test(l)
@@ -277,7 +249,7 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
     const lineText = lines[r.line - 1] ?? ''
     const offset = lines.slice(0, r.line - 1).reduce((n, l) => n + l.length + 1, 0)
     let found: Found = { requires: [] }
-    let full = r.path
+    let full = defaultVersion(r.path)
     let inherited = false
     const minimal = /\b(\w+)\s*\.\s*Map(?:Get|Post|Put|Patch|Delete|Methods)\s*\(/.exec(lineText)
     if (DOTNET.test(file) && minimal) {
@@ -288,7 +260,7 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
       if (group) {
         found = merge(group.found, found)
         // O grupo literal já veio no caminho (mapGroupRoutes); o de parâmetro ou variável, não.
-        if (!r.prefixed) full = joinPath(group.prefix, r.path)
+        if (!r.prefixed) full = joinPath(group.prefix, defaultVersion(r.path))
         inherited = !!group.inherited
       }
     } else if (/^\s*(\[|@)/.test(lineText)) {
@@ -307,7 +279,7 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
     }
     out.push({
       method: r.method,
-      path: r.path,
+      path: defaultVersion(r.path),
       full,
       file,
       line: r.line,
