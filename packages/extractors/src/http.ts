@@ -1,6 +1,7 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { normalizePath, type CodeRoute, type HttpMethod } from '../../core/src/docs/code-http'
 import { routeCitation } from '../../core/src/docs/facts/shared'
+import { csharpApiVersions, expandApiVersion } from './api-versioning'
 import { frameworkRoutes, scopedRoutes, type RouteMount } from './http-frameworks'
 
 /**
@@ -82,7 +83,10 @@ const lineAt = (text: string, index: number) => text.slice(0, index).split('\n')
 export function httpInText(file: string, text: string): { routes: HttpRoute[]; calls: CodeRoute[]; mounts: RouteMount[] } {
   const routes: HttpRoute[] = []
   const calls: CodeRoute[] = []
-  if (/\.cs$/i.test(file)) routes.push(...mvcRoutes(file, text))
+  // ASP.NET API Versioning: `v{version:apiVersion}` vira a versão concreta, uma rota por versão (api-versioning.ts).
+  const versions = /\.cs$/i.test(file) ? csharpApiVersions(text) : null
+  const paths = (raw: string, line: number) => (versions ? expandApiVersion(raw, versions.minimal(line)) : [raw])
+  if (versions) routes.push(...mvcRoutes(file, text, versions.mvc))
   // A rota que o framework prefixou (grupo, classe, roteador montado) vale mais que a mesma linha lida sem o prefixo.
   const prefixed = new Set<number>()
   const scoped = scopedRoutes(file, text)
@@ -93,15 +97,16 @@ export function httpInText(file: string, text: string): { routes: HttpRoute[]; c
   const scopedLines = new Set(prefixed)
   for (const r of frameworkRoutes(file, text)) {
     if (scopedLines.has(r.line)) continue
-    routes.push({ method: r.method as HttpMethod, path: normalizePath(r.path), file, line: r.line, prefixed: true })
+    for (const path of paths(r.path, r.line)) routes.push({ method: r.method as HttpMethod, path: normalizePath(path), file, line: r.line, prefixed: true })
     prefixed.add(r.line)
   }
   for (const p of ROUTE_PATTERNS) {
     for (const m of text.matchAll(p.re)) {
       if (p.skip?.(m as RegExpExecArray)) continue
-      if (prefixed.has(lineAt(text, m.index ?? 0))) continue
-      const raw = p.path(m as RegExpExecArray)
-      routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
+      const line = lineAt(text, m.index ?? 0)
+      if (prefixed.has(line)) continue
+      const method = p.method(m as RegExpExecArray).toUpperCase() as HttpMethod
+      for (const path of paths(p.path(m as RegExpExecArray), line)) routes.push({ method, path: normalizePath(path), file, line })
     }
   }
   for (const p of CALL_PATTERNS) {
@@ -122,9 +127,9 @@ export function httpInText(file: string, text: string): { routes: HttpRoute[]; c
 /**
  * ASP.NET MVC: `[HttpGet("x")]`, `[HttpGet]` (com ou sem `[Route("x")]` na ação), prefixados pelo `[Route]` do
  * controller (`[controller]` vira o nome da classe sem "Controller", `[action]` o do método). Template que começa
- * com `/` ou `~/` ignora o prefixo.
+ * com `/` ou `~/` ignora o prefixo. O segmento `v{version:apiVersion}` sai com cada versão da ação (api-versioning.ts).
  */
-function mvcRoutes(file: string, text: string): CodeRoute[] {
+function mvcRoutes(file: string, text: string, versionsOf: (action: string, cls: string) => string[]): CodeRoute[] {
   const out: CodeRoute[] = []
   const lines = text.split('\n')
   const attrs = (index: number) => {
@@ -136,8 +141,9 @@ function mvcRoutes(file: string, text: string): CodeRoute[] {
   }
   const classes = [...text.matchAll(/^[^\n]*\bclass\s+(\w+)/gm)].map((m) => {
     const line = lineAt(text, m.index ?? 0) - 1
-    const route = /\[(?:Route|RoutePrefix)\(\s*@?"([^"]*)"/.exec(attrs(line).block)?.[1] ?? ''
-    return { at: m.index ?? 0, prefix: route.replace(/\[controller\]/gi, m[1]!.replace(/Controller$/, '')) }
+    const block = attrs(line).block
+    const route = /\[(?:Route|RoutePrefix)\(\s*@?"([^"]*)"/.exec(block)?.[1] ?? ''
+    return { at: m.index ?? 0, prefix: route.replace(/\[controller\]/gi, m[1]!.replace(/Controller$/, '')), block }
   })
   for (const m of text.matchAll(/\[Http(Get|Post|Put|Patch|Delete)\b(?:\s*\(\s*(?:(?:template\s*:\s*)?@?"([^"]*)")?[^)]*\))?(?=\s*[,\]])/g)) {
     const line = lineAt(text, m.index ?? 0)
@@ -149,7 +155,8 @@ function mvcRoutes(file: string, text: string): CodeRoute[] {
     if (!template && !cls?.prefix) continue
     if (/^~?\//.test(template)) template = template.replace(/^~/, '')
     else template = [cls?.prefix ?? '', template].filter(Boolean).join('/')
-    out.push({ method: m[1]!.toUpperCase() as HttpMethod, path: normalizePath(template.replace(/\[action\]/gi, method)), file, line })
+    template = template.replace(/\[action\]/gi, method)
+    for (const path of expandApiVersion(template, versionsOf(block, cls?.block ?? ''))) out.push({ method: m[1]!.toUpperCase() as HttpMethod, path: normalizePath(path), file, line })
   }
   return out
 }
