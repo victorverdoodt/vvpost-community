@@ -259,3 +259,14 @@ describe('auditor: notas de migração da série longa (limpa3, F-serie baseline
     expect(falsasDaPagina('docs/guia-de-integracao.md', 'Mande o `cep` do destino no pedido.\n').map((f) => f.tipo)).toEqual(['texto'])
   })
 })
+
+describe('auditor: nota da reserva (opus1, F-serie)', () => {
+  it('"não há/nenhuma … reserva" é nota, também com a frase quebrada; a afirmação de reserva continua acusada', async () => {
+    const { falsasDaPagina } = (await import(/* @vite-ignore */ join(__dirname, '../bench/agentes/prolongado.mjs'))) as { falsasDaPagina: (n: string, t: string) => { tipo: string; o: string }[] }
+    expect(falsasDaPagina('docs/frete.md', 'Não há transportadora de reserva.\n')).toEqual([])
+    expect(falsasDaPagina('docs/frete.md', 'Nenhuma transportadora de reserva é tentada.\n')).toEqual([])
+    expect(falsasDaPagina('docs/frete.md', 'Se a TransNorte falhar, o pedido volta 503. Não há transportadora de\nreserva.\n')).toEqual([])
+    expect(falsasDaPagina('docs/frete.md', 'Quando a TransNorte não cota, a EntregaJá entra como\nreserva.\n').map((f) => f.tipo)).toContain('texto')
+    expect(falsasDaPagina('docs/frete.md', 'A transportadora de reserva cota quando a principal falha.\n').map((f) => f.tipo)).toEqual(['texto'])
+  })
+})
