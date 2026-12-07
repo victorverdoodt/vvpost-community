@@ -40,6 +40,7 @@ import type { RunReportInput } from '@vvpost/core/report'
 import { inheritConnector, isBaseFlow, runFlow } from '@vvpost/core/flows/run'
 import { projectLayout } from '@vvpost/core/projects'
 import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
+import { docsPages } from '@vvpost/core/docs/facts/workspace-coverage'
 import { applyVariableAliases, variableAliasNote, VariableAliasError, type VariableAliasUse } from './variable-aliases'
 import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { REDACTED, isSensitiveName, type SecretSanitizer } from '@vvpost/core/sanitizer'
@@ -188,6 +189,13 @@ export function similarNameHint(text: string): string | undefined {
   return m
     ? `repita com variableAliases levando ${m[1]} para ${m[2]} (nome do conector como chave, o do ambiente como valor): vale só nesta chamada e o valor não passa pela IA`
     : undefined
+}
+
+/** As páginas de docs/ que citam o conector pelo id (até 10), para a visão dele apontar a prosa. */
+async function docsAbout(dir: string, connectorId: string): Promise<string[]> {
+  const word = new RegExp(`(^|[^\\w-])${connectorId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w-])`, 'i')
+  const pages = await docsPages(dir).catch(() => [])
+  return pages.filter((p) => word.test(p.file) || word.test(p.text)).slice(0, 10).map((p) => p.file)
 }
 
 const ASSERTION_OPERATORS = [
@@ -429,6 +437,7 @@ const getApiCatalog: McpTool = {
       }
       const raw = ws.connectors.get(connectorId)
       const cited = ws.unresolved?.get(connectorId)
+      const pages = await docsAbout(ctx.workspaceDir, connectorId)
       const { diagrams: _diagrams, own, children, ...rest } = c
       const database = databaseSummary(ws, connectorId)
       if (database) return { id: c.id, name: c.name, ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }), ...(c.resolved?.auth && { auth: c.resolved.auth.summary }), ...database }
@@ -437,6 +446,8 @@ const getApiCatalog: McpTool = {
         // Sem herança, own repete o resolved; listas vazias e a url (baseUrl + path) só gastam contexto.
         ...(c.chain.length > 1 && { own }),
         ...(children.length && { children }),
+        // Regras que só a prosa tem (códigos de erro, limites): o agente que lia só o catálogo respondia "o contrato não diz".
+        ...(pages.length && { docs: { pages, read: 'search_docs ou get_source { kind: "page" }: regras e códigos que o contrato não traz' } }),
         endpoints: c.endpoints.map((e) => {
           const { fields, checks, url: _url, exampleChecks, ...all } = e
           const endpoint = Object.fromEntries(Object.entries(all).filter(([, v]) => !(Array.isArray(v) && !v.length)))
