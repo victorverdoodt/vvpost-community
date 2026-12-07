@@ -78,7 +78,7 @@ error PLUGIN_ERROR origin=extracted @packages/core/src/flows/adapter-request.ts:
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
-error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1712
+error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1714
 error PROTO_DECODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:276
 error PROTO_ENCODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:319
 error PROTO_ERROR origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:46
