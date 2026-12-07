@@ -40,7 +40,7 @@ import { inLocale, mainHelpEn } from './help-en'
 import { t, withLocale } from '../i18n'
 import { resolveLocale, type Locale } from '@shared/locale'
 import { syncCommand } from './sync'
-import { callCommand } from './call'
+import { callCommand, workspaceFor } from './call'
 import { dbCommand } from './db'
 import { docsExportCommand, DOCS_EXPORT_HELP_OPTIONS } from './docs-export'
 import { docsFilesCommand, docsTranslatedCommand } from './docs-files'
@@ -525,7 +525,11 @@ async function cli(argv: string[], io: Io): Promise<number> {
   let workspaceDir: string
   const projectId = values.project ?? io.env['VVPOST_PROJECT']
   try {
-    workspaceDir = projectId ? projectDir(enclosingProjectDir(folder) ?? folder, projectId) : (enclosingProjectDir(folder) ?? folder)
+    // Sem --workspace, na raiz de um repositório de código com o workspace numa pasta abaixo (api/, vvpost/), vale essa
+    // pasta, como no vvpost call. Antes, o validate da raiz achava os fluxos de api/flows mas procurava os schemas em
+    // ./schemas, e acusava "o schema X não existe" em todo fluxo que cita um (benchmark de 07/12, portão do loop).
+    const base = values.workspace === undefined && io.env['VVPOST_WORKSPACE'] === undefined && !enclosingProjectDir(folder) ? workspaceFor(folder) : folder
+    workspaceDir = projectId ? projectDir(enclosingProjectDir(base) ?? base, projectId) : (enclosingProjectDir(base) ?? base)
   } catch (err) {
     io.stderr(`vvpost: ${(err as Error).message}\n`)
     return 2

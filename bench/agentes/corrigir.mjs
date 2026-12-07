@@ -46,6 +46,9 @@ function arquivos(dir, filtro = () => true) {
 const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
+// Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
+export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid/i
+
 export function deref(spec, no, prof = 0) {
   if (!no || typeof no !== 'object' || prof > 20) return no
   if (typeof no.$ref === 'string' && no.$ref.startsWith('#/')) {
@@ -219,7 +222,7 @@ const TAREFAS = {
       // Uma nota de migração ("o campo antigo `cep` não é mais aceito") é documentação correta.
       const sobra = a.textoLoja
         .split('\n')
-        .filter((l) => !/antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc/i.test(l))
+        .filter((l) => !NOTA_DO_CEP.test(l))
         .join('\n')
         .match(/.{0,40}["`]cep["`].{0,40}/)
       if (sobra) f.push(`documentação ainda cita o campo cep: "${sobra[0].trim()}"`)
