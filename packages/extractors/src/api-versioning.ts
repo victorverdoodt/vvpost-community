@@ -10,14 +10,22 @@ import { chainAfterCall, statementAt } from './statements'
  * - Minimal API: `.MapToApiVersion(2.0)` na cadeia da rota; `.HasApiVersion(...)` ou `.WithApiVersionSet(conjunto)` na
  *   rota; o mesmo no grupo (`MapGroup(...).HasApiVersion(1.0)` / `.WithApiVersionSet(versoes)`, herdado pelos subgrupos).
  * - Controller: `[MapToApiVersion("2.0")]` ou `[ApiVersion("2.0")]` na ação; `[ApiVersion("1.0")]` na classe.
- * - Sem nada disso: as versões declaradas no arquivo; sem nenhuma, o `DefaultApiVersion` do arquivo ou o padrão da
- *   biblioteca (1.0). O `DefaultApiVersion` configurado em outro arquivo não é lido (o padrão dele também é 1.0).
+ * - Sem nada disso: as versões declaradas no arquivo; sem nenhuma, o `DefaultApiVersion` do arquivo. Sem ele, a rota
+ *   sai com o padrão da biblioteca (1.0) e leva o caminho com a marca `API_VERSION_MARK` (`apiVersionPath`): a leitura do
+ *   repositório troca a marca pelo `DefaultApiVersion` configurado em outro arquivo (o fato interno `route-mount` com
+ *   `apiVersionDefault`, como o prefixo das montagens; facts/read.ts, mountRoutes).
  *
  * Versão por query string ou header (`QueryStringApiVersionReader`, `HeaderApiVersionReader`) não muda o caminho: o
  * mesmo caminho em duas versões continua uma rota só.
  */
 
 const VERSION_PARAM = /\{\w+:apiVersion\}/i
+
+/** No lugar da versão, quando ela depende do `DefaultApiVersion` de outro arquivo (minúsculas: o caminho é normalizado). */
+export const API_VERSION_MARK = 'vvpost-api-version-default'
+
+/** O padrão da biblioteca (Asp.Versioning: 1.0) no lugar da marca, enquanto o repositório não diz outro. */
+export const defaultVersion = (path: string): string => path.split(API_VERSION_MARK).join('1')
 
 /** O segmento da versão no caminho: `v{version:apiVersion}` → `v1`, uma entrada por versão (sem repetir). Caminho sem o segmento fica como está. */
 export function expandApiVersion(path: string, versions: readonly string[]): string[] {
@@ -107,12 +115,16 @@ export function csharpApiVersions(text: string): {
   minimal(line: number): string[]
   /** A ação de controller, com o bloco de atributos dela e o da classe. */
   mvc(actionAttributes: string, classAttributes: string): string[]
+  /** O `DefaultApiVersion` que o arquivo configura (`options.DefaultApiVersion = new ApiVersion(2, 0)`). */
+  configured?: string
 } {
-  if (!/ApiVersion/.test(text)) return { minimal: () => ['1'], mvc: () => ['1'] }
-  const configured = /\bDefaultApiVersion\s*=\s*(new\s+(?:[\w.]+\.)?ApiVersion\s*\([^)]*\))/.exec(text)
-  const fallbackDefault = (configured && versionLabel(configured[1]!)) || '1'
+  const found = /\bDefaultApiVersion\s*=\s*(new\s+(?:[\w.]+\.)?ApiVersion\s*\([^)]*\)|ApiVersion\.Default\b)/.exec(text)
+  const configured = found ? (/^ApiVersion\.Default$/.test(found[1]!) ? '1' : versionLabel(found[1]!) ?? undefined) : undefined
+  // Sem versão declarada nem configurada aqui: a marca, que a leitura do repositório troca (ou 1, o padrão da biblioteca).
+  const implicit = [configured ?? API_VERSION_MARK]
+  if (!/ApiVersion/.test(text)) return { minimal: () => implicit, mvc: () => implicit, ...(configured && { configured }) }
   const declared = [...new Set([...labelsOf(text, HAS), ...labelsOf(text, ATTRIBUTE)])]
-  const fallback = declared.length ? declared : [fallbackDefault]
+  const fallback = declared.length ? declared : implicit
   // Os conjuntos: `var versoes = app.NewApiVersionSet().HasApiVersion(1.0)...Build();`
   const sets = new Map<string, string[]>()
   for (const m of text.matchAll(/\b(\w+)\s*=\s*[\w.]+\s*\.\s*NewApiVersionSet\s*\(/g)) sets.set(m[1]!, labelsOf(statementAt(text, m.index ?? 0), HAS))
@@ -145,6 +157,7 @@ export function csharpApiVersions(text: string): {
       if (mapped.length) return mapped
       const versions = labelsOf(cls, ATTRIBUTE)
       return versions.length ? versions : fallback
-    }
+    },
+    ...(configured && { configured })
   }
 }

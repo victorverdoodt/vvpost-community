@@ -1,7 +1,7 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { normalizePath, type CodeRoute, type HttpMethod } from '../../core/src/docs/code-http'
 import { routeCitation } from '../../core/src/docs/facts/shared'
-import { csharpApiVersions, expandApiVersion } from './api-versioning'
+import { API_VERSION_MARK, csharpApiVersions, defaultVersion, expandApiVersion } from './api-versioning'
 import { frameworkRoutes, scopedRoutes, type RouteMount } from './http-frameworks'
 
 /**
@@ -77,10 +77,11 @@ export interface HttpRoute extends CodeRoute {
   scope?: string
 }
 
+
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
 /** As rotas e as chamadas HTTP de um arquivo de código já lido (o sync pelo diff compara o antes e o depois). */
-export function httpInText(file: string, text: string): { routes: HttpRoute[]; calls: CodeRoute[]; mounts: RouteMount[] } {
+export function httpInText(file: string, text: string): { routes: HttpRoute[]; calls: CodeRoute[]; mounts: RouteMount[]; apiVersionDefault?: string } {
   const routes: HttpRoute[] = []
   const calls: CodeRoute[] = []
   // ASP.NET API Versioning: `v{version:apiVersion}` vira a versão concreta, uma rota por versão (api-versioning.ts).
@@ -121,7 +122,7 @@ export function httpInText(file: string, text: string): { routes: HttpRoute[]; c
       calls.push({ method: method as HttpMethod, path: normalizePath(at), file, line: lineAt(text, m.index ?? 0) })
     }
   }
-  return { routes, calls, mounts: scoped.mounts }
+  return { routes, calls, mounts: scoped.mounts, ...(versions?.configured && { apiVersionDefault: versions.configured }) }
 }
 
 /**
@@ -171,7 +172,12 @@ export const httpSource: FactSource = {
     const http = httpInText(file, text)
     const seen = new Set<string>()
     const out: BackendFact[] = [
-      ...http.routes.map((r) => ({ kind: 'route', name: `${r.method} ${r.path}`, file, line: r.line, ...(r.scope && { attributes: { routeScope: r.scope } }) })),
+      ...http.routes.map((r) => {
+        const attributes = { ...(r.scope && { routeScope: r.scope }), ...(r.path.includes(API_VERSION_MARK) && { apiVersionPath: r.path }) }
+        return { kind: 'route', name: `${r.method} ${defaultVersion(r.path)}`, file, line: r.line, ...(Object.keys(attributes).length && { attributes }) }
+      }),
+      // O DefaultApiVersion configurado neste arquivo vale para as rotas sem versão dos outros (read.ts, mountRoutes).
+      ...(http.apiVersionDefault ? [{ kind: 'route-mount', name: `api-version-default ${http.apiVersionDefault}`, file, line: 1, attributes: { apiVersionDefault: http.apiVersionDefault } }] : []),
       ...http.mounts.map((m) => ({ kind: 'route-mount', name: `${m.scope} ${m.parent ?? ''} ${m.prefix} ${m.prefixRef ?? ''}`.trim(), file, line: m.line, attributes: { routeScope: m.scope, ...(m.parent && { parent: m.parent }), prefix: m.prefix, ...(m.prefixRef && { prefixRef: m.prefixRef }) } })),
       ...http.calls.map((c) => ({ kind: 'call', name: `${c.method} ${c.path}`, file, line: c.line }))
     ]

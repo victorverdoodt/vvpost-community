@@ -72,7 +72,13 @@ export function mountRoutes(hits: ({ facts: BackendFact[] } | null)[]): ({ facts
       if (!list.some((x) => x.parent === m.parent && x.prefix === m.prefix)) list.push(m)
       mounts.set(scope, list)
     }
-  if (!mounts.size && !hits.some((h) => h?.facts.some((f) => f.kind === 'route-mount' || f.attributes?.['routeScope']))) return hits
+  // ASP.NET API Versioning: o DefaultApiVersion configurado num arquivo (`options.DefaultApiVersion = new ApiVersion(2, 0)`)
+  // vale para as rotas `v{version:apiVersion}` sem versão declarada dos outros (`apiVersionPath`, com a marca no lugar da
+  // versão). Só quando o repositório configura uma versão só; senão, fica o padrão da biblioteca (1.0) que a rota já tem.
+  const defaults = new Set<string>()
+  for (const hit of hits) for (const f of hit?.facts ?? []) if (f.kind === 'route-mount' && typeof f.attributes?.['apiVersionDefault'] === 'string') defaults.add(f.attributes['apiVersionDefault'])
+  const apiVersion = defaults.size === 1 ? [...defaults][0]! : undefined
+  if (!mounts.size && !hits.some((h) => h?.facts.some((f) => f.kind === 'route-mount' || f.attributes?.['routeScope'] || f.attributes?.['apiVersionPath']))) return hits
   const memo = new Map<string, string[]>()
   const prefixes = (scope: string, seen: Set<string> = new Set()): string[] => {
     if (memo.has(scope)) return memo.get(scope)!
@@ -87,8 +93,9 @@ export function mountRoutes(hits: ({ facts: BackendFact[] } | null)[]): ({ facts
   return hits.map((hit) => {
     if (!hit) return hit
     const facts: BackendFact[] = []
-    for (const f of hit.facts) {
-      if (f.kind === 'route-mount') continue
+    for (const raw of hit.facts) {
+      if (raw.kind === 'route-mount') continue
+      const f = withApiVersion(raw, apiVersion)
       const scope = f.attributes?.['routeScope']
       if (typeof scope !== 'string' || !scope) {
         facts.push(f)
@@ -108,6 +115,17 @@ export function mountRoutes(hits: ({ facts: BackendFact[] } | null)[]): ({ facts
     }
     return { facts: facts.map((f) => (f.attributes === undefined ? (({ attributes: _a, ...rest }) => rest)(f) : f)) }
   })
+}
+
+const API_VERSION_MARK = 'vvpost-api-version-default'
+
+/** A rota com a versão padrão do repositório no lugar da marca (packages/extractors/src/api-versioning.ts), sem o atributo. */
+function withApiVersion(f: BackendFact, version: string | undefined): BackendFact {
+  const path = f.attributes?.['apiVersionPath']
+  if (typeof path !== 'string') return f
+  const { apiVersionPath: _path, ...attributes } = f.attributes!
+  const name = version ? `${f.name.slice(0, f.name.indexOf(' '))} ${path.split(API_VERSION_MARK).join(version.toLowerCase())}` : f.name
+  return { ...f, name, attributes: Object.keys(attributes).length ? attributes : undefined }
 }
 
 /** Cache por arquivo (mtime e tamanho): o editor monta a documentação a cada tecla. */

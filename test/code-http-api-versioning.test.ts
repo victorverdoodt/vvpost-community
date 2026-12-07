@@ -57,6 +57,20 @@ describe('ASP.NET API Versioning nas rotas do código', () => {
     expect(routes(await readCodeHttp(dir))).toEqual(['GET /api/v1/lojas/{}/ativa', 'GET /api/v1/pedidos', 'GET /api/v1/pedidos/{}', 'POST /api/v1/pedidos'])
   })
 
+  it('o DefaultApiVersion configurado em outro arquivo vale para as rotas sem versão declarada', async () => {
+    const dir = repo({
+      'Api/Extensions/Versionamento.cs': 'services.AddApiVersioning(options =>\n{\n    options.DefaultApiVersion = new ApiVersion(2, 0);\n});\n',
+      'Api/Endpoints/Pedidos.cs': 'var pedidos = app.MapGroup("/api/v{version:apiVersion}/pedidos");\npedidos.MapGet("/", h);\n',
+      'Api/Controllers/NotasController.cs': '[Route("api/v{version:apiVersion}/[controller]")]\npublic class NotasController : ControllerBase\n{\n    [HttpGet]\n    public IActionResult Listar() => Ok();\n}\n',
+      'Api/Endpoints/Recibos.cs': 'var recibos = app.MapGroup("/api/v{version:apiVersion}/recibos").HasApiVersion(3.0);\nrecibos.MapGet("/", h);\n'
+    })
+    const h = await readCodeHttp(dir)
+    expect(routes(h)).toEqual(['GET /api/v2/notas', 'GET /api/v2/pedidos', 'GET /api/v3/recibos'])
+    // Dois padrões diferentes no repositório (duas APIs): fica o da biblioteca, sem chutar um deles.
+    writeFileSync(join(dir, 'Api/Outra.cs'), 'o.DefaultApiVersion = new ApiVersion(4, 0);\n')
+    expect(routes(await readCodeHttp(dir))).toEqual(['GET /api/v1/notas', 'GET /api/v1/pedidos', 'GET /api/v3/recibos'])
+  })
+
   it('Minimal API com conjunto de versões, HasApiVersion no grupo e MapToApiVersion na rota', async () => {
     const dir = repo({
       'Api/Clientes.cs': [
