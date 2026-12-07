@@ -117,6 +117,17 @@ describe('vvpost call', () => {
     expect(r.out).toContain('loja.obterPedido  GET /pedidos/{id}')
   })
 
+  it('acha o endpoint de um conector filho, que tem ponto no id', async () => {
+    const dir = repo()
+    writeFileSync(
+      join(dir, 'api/connectors/loja.extra.connector.vvpost.json'),
+      `${JSON.stringify({ id: 'loja.extra', name: 'Extra', version: '1.0.0', extends: 'loja', endpoints: [{ id: 'listarCupons', name: 'Cupons', method: 'GET', path: '/cupons' }] }, null, 2)}\n`
+    )
+    const r = await run(['loja.extra.listarCupons'], dir)
+    expect(r.err).not.toContain('não existe')
+    expect(new URL(r.sent[0]!.url).pathname).toBe('/cupons')
+  })
+
   it('chama com a chave do cofre, sem mostrá-la, e faz a conta com --where e --sum na lista da resposta', async () => {
     const r = await run(['listarPedidos', '-q', 'status=cancelado', '--where', 'motivo=endereço errado', '--count', '--sum', 'totalCentavos'], repo())
     expect(r.err).toBe('')

@@ -18,7 +18,7 @@ import { isForeignImport, loadProject, prepareSources, type PreparedImport } fro
 import { isBundle } from '../importers/bundle'
 import { isOpenApi } from '../importers/openapi'
 import { planImport } from '../importers/plan'
-import { syncSpecSources } from '../importers/spec-sync'
+import { revertedBySync, syncSpecSources } from '../importers/spec-sync'
 import { convertPostman, type PostmanSource } from '../importers/postman'
 import { fetchImportUrl, isUrl, parseImportText, readImportFile, readSourceLocation } from '../importers/source'
 import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, type ProjectOp } from '../project'
@@ -140,6 +140,35 @@ const EDIT_PROJECT_DESCRIPTION =
   '.'
 
 /** Vai na resposta da gravação: o catálogo já vem conferido nela. */
+// Campo de contrato mudado só no catálogo, num endpoint que segue uma spec: o próximo sync volta a edição. No benchmark
+// (RealWorld, 07/12) o agente editava o catálogo, recebia ok, e o sync do fim da sessão apagava a edição em silêncio.
+const CONTRACT_OPS = new Set(['upsertEndpoint', 'setQueryParam', 'setBodySchema', 'setBodyField'])
+// Num catálogo em fluxos, o endpoint é o fluxo "<conector>.<endpoint>".
+const FLOW_OPS = new Set(['upsertFlowNode', 'patchFlow', 'upsertFlow'])
+const flowKey = (id: string): string | undefined => (id.includes('.') ? `${id.slice(0, id.lastIndexOf('.'))}/${id.slice(id.lastIndexOf('.') + 1)}` : undefined)
+async function specWarning(ctx: ToolContext, ops: ProjectOp[]): Promise<{ specWarning?: string }> {
+  const keys = [...new Set(ops.flatMap((o) => {
+    if (FLOW_OPS.has(o.op)) {
+      const f = o as { flowId?: string; id?: string; flow?: { id: string } }
+      const key = flowKey(f.flowId ?? f.id ?? f.flow?.id ?? '')
+      return key ? [key] : []
+    }
+    if (!CONTRACT_OPS.has(o.op)) return []
+    const r = o as { connectorId: string; endpointId?: string; endpoint?: { id: string } }
+    const id = r.endpointId ?? r.endpoint?.id
+    return id ? [`${r.connectorId}/${id}`] : []
+  }))]
+  let hits: Awaited<ReturnType<typeof revertedBySync>> = []
+  try {
+    hits = await revertedBySync(ctx.workspaceDir, keys)
+  } catch {
+    return {}
+  }
+  if (!hits.length) return {}
+  const where = [...new Set(hits.map((h) => h.location))].join(', ')
+  return { specWarning: `${hits.map((h) => h.key).join(', ')} segue ${where}: o sync volta esta edição. Mude a spec também (e o código), ou sync_openapi { apply: true, keepEdits: true } fica com a edição` }
+}
+
 const WROTE_NOTE = 'gravado e conferido (catalog): não reconsulte'
 
 const getSchema: McpTool = {
@@ -540,7 +569,7 @@ const editProject: McpTool = {
     // Gravado: o catálogo já conferido vai junto, e o agente não precisa de outro get_api_catalog.
     // A nota curta: no benchmark de 07/12, o agente reconsultava (get_source, get_api_catalog) o que acabara de gravar
     // em 24 de 40 rodadas.
-    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), ...(await reviewOf(ctx, before, ops)), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)), ...(!('note' in out) && { note: WROTE_NOTE }) }
+    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), ...(await reviewOf(ctx, before, ops)), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)), ...(await specWarning(ctx, ops)), ...(!('note' in out) && { note: WROTE_NOTE }) }
     if (!result.dryRun || !result.ok || !result.changes.length) return out
     // O lote validado fica guardado: aplicar é mandar só o planId, sobre os mesmos arquivos.
     const id = savePlan(ctx.workspaceDir, ops, { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) })

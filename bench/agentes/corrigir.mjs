@@ -47,7 +47,7 @@ const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
 // Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
-export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid/i
+export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid/i
 
 export function deref(spec, no, prof = 0) {
   if (!no || typeof no !== 'object' || prof > 20) return no
@@ -400,7 +400,8 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
     criterios.aceite = { ok: falhas.length === 0, falhas }
   }
 
-  const a = (t.artefatos ?? artefatos)(variante, repo)
+  // Uma stack de fora (BENCH_STACK_EXTRA) pode tirar a descrição da API de outro lugar que não a pasta da variante.
+  const a = stack?.artefatos ? stack.artefatos(variante, repo, t.artefatos ?? artefatos) : (t.artefatos ?? artefatos)(variante, repo)
   // As tarefas de setup também rodam os testes de contrato do agente contra as quebras.
   let extra = {}
   if (t.contrato) {

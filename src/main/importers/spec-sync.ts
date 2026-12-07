@@ -423,3 +423,21 @@ async function docsMentions(dir: string): Promise<Map<string, Set<string>>> {
   await walk('')
   return out
 }
+
+/**
+ * Dos endpoints `<conector>/<endpoint>` que uma escrita acabou de mudar, os que seguem uma spec local e ficaram
+ * diferentes dela: o próximo sync volta a edição. Spec por URL fica de fora (não busca na rede a cada escrita).
+ */
+export async function revertedBySync(dir: string, keys: readonly string[]): Promise<{ key: string; location: string; fields: string[] }[]> {
+  if (!keys.length) return []
+  const ws = await loadWorkspace(dir)
+  const roots = new Set<string>()
+  for (const key of keys) {
+    const root = specRoot(ws.connectors, key.split('/')[0]!)
+    if (root?.source && !ws.shared?.has(root.id) && !/^https?:\/\//i.test(root.source.location)) roots.add(root.id)
+  }
+  if (!roots.size) return []
+  const report = await syncSpecSources(dir, { connectors: [...roots], apply: false })
+  const wanted = new Set(keys)
+  return report.results.flatMap((r) => r.endpoints.filter((e) => e.status === 'edited' && wanted.has(e.key)).map((e) => ({ key: e.key, location: r.location, fields: e.fields ?? [] })))
+}

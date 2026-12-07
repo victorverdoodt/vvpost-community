@@ -188,6 +188,7 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // As páginas e o CLAUDE.md citam os arquivos e os comandos do Node: na outra stack, os dela.
   if (s) trocarPortas(destino, s.trocas)
+  s?.montar?.(destino, variante)
   if (variante === 'vvpost' && regra) regraDeChamada(destino, regra)
   // O agente próprio não tem o MCP: a seção do VVPost no CLAUDE.md (só pelo edit_project, sync_code...) contradiz o
   // laço dele, que edita o .obk pelo editar. Ela sai; a regra do laço vai no prompt de sistema (src/main/agent).
@@ -476,7 +477,8 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       writeFileSync(join(pasta, 'transcricao.jsonl'), limpo(out))
       if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), limpo(err))
       git(repo, 'add', '-A')
-      writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color').stdout))
+      // Sem o cache do Python: binário sem "full index" faz o git apply do recorrigir recusar o patch inteiro.
+      writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color', '--', '.', ':(exclude,glob)**/__pycache__/**', ':(exclude,glob)**/*.pyc').stdout))
       const linhas = out.split('\n').filter(Boolean)
       // Caiu por infraestrutura: a rodada não mediu o agente e é refeita (main). O que ela gastou conta no teto.
       const infra = agente === 'codex' ? { infra: false } : agente === 'vvpost' && infraAgente(linhas).infra ? infraAgente(linhas) : ehInfra(linhas, err, code)
