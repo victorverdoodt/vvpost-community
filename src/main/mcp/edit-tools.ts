@@ -23,6 +23,7 @@ import { convertPostman, type PostmanSource } from '../importers/postman'
 import { fetchImportUrl, isUrl, parseImportText, readImportFile, readSourceLocation } from '../importers/source'
 import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, type ProjectOp } from '../project'
 import { docsFileOf } from '../project/apply'
+import { contractFiles } from '@vvpost/core/docs/facts/docs'
 import { opsInWorkspaceFormat } from '../project/save-connector'
 import { carryLintRenames, expectCodeRenames, lintAfterWrite, lintBaseline } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
@@ -617,6 +618,8 @@ async function editWithPages(
       }
       if (scan.count === count && !inCode) {
         if (op['optional'] === true) continue
+        const objects = await contractObjects(ctx.workspaceDir, from as string, to as string)
+        if (objects.length) fail(i, `"${String(from)}" é um objeto do contrato do backend (${objects[0]!.file}:${objects[0]!.line}): troque com { op: "renameBackend", kind: "${objects[0]!.op.kind}", name: "${String(from)}", newName: "${String(to)}" }`, 'VALIDATION')
         fail(i, `"${String(from)}" não aparece como palavra inteira${scope ? ` em ${scope.join(', ')}` : ''}`, 'VALIDATION', REPLACE_SCOPE_HINT)
       }
       for (const o of plan.ops) {
@@ -1237,6 +1240,11 @@ const findReferences: McpTool = {
         if (hit(line)) matches.push({ file, line: i + 1, text: clip(line) })
       })
     }
+    for (const { rel, text } of await contractFiles(ctx.workspaceDir).catch(() => [])) {
+      text.split(/\r?\n/).forEach((line, i) => {
+        if (hit(line)) matches.push({ file: rel, line: i + 1, text: clip(line) })
+      })
+    }
     // Nos fluxos e conectores, os textos de cada campo, com o caminho do campo.
     const ws = await load(ctx)
     const walk = (file: string, value: unknown, path: string) => {
@@ -1261,6 +1269,8 @@ const findReferences: McpTool = {
       for (const c of scan.changes) perFile.set(c.file, (perFile.get(c.file) ?? 0) + 1)
       exact[term] = { count: scan.count, files: [...perFile].map(([file, count]) => ({ file, count })) }
     }
+    // Um objeto do contrato com o nome exato: a troca é a op renameBackend, não o replaceReferences.
+    const contract = (await Promise.all((args['terms'] as string[]).map((term) => contractObjects(ctx.workspaceDir, term)))).flat()
     // Muitas ocorrências: o trecho só das primeiras; das outras, o arquivo e onde (a linha ou o campo).
     const shown = matches.slice(0, MAX_REFERENCES)
     const rest = shown.slice(REFERENCES_WITH_TEXT)
@@ -1270,11 +1280,14 @@ const findReferences: McpTool = {
       count: matches.length,
       ...(matches.length > MAX_REFERENCES && { note: `mostrando ${MAX_REFERENCES} de ${matches.length}: use termos mais específicos` }),
       ...(Object.keys(exact).length && { exact }),
+      ...(contract.length && { contract: { objects: contract.map(({ file, line, op }) => ({ file, line, rename: op })), note: CONTRACT_RENAME_NOTE } }),
       matches: shown.slice(0, REFERENCES_WITH_TEXT),
       ...(byFile.size && { more: [...byFile].map(([file, at]) => ({ file, at })) })
     }
   }
 }
+
+const CONTRACT_RENAME_NOTE = 'objetos do contrato do backend: renomeie com edit_project e a op rename (renameBackend), que leva as ligações; a troca de texto não mexe no contrato'
 
 /** Trocas mostradas no dryRun de replace_references e quase-acertos devolvidos (o resto só conta). */
 const MAX_REPLACE_SHOWN = 30
@@ -1362,6 +1375,22 @@ function replaceInText(file: string, text: string, from: string, to: string, sca
  * docs de conector) e as páginas de docs/ com o texto novo. pageText dá o texto atual de uma
  * página quando um lote já a mudou antes.
  */
+/**
+ * Os objetos do contrato do backend (contrato.obk, backend/*.obk) com esse nome, e a troca pronta: o contrato não entra
+ * na troca de texto (as ligações e o extrator dependem do nome), e o find_references e o replace_references diziam que o
+ * nome não existia (rodada cheia do v2, saleor renomear).
+ */
+async function contractObjects(dir: string, name: string, newName = '<novo nome>') {
+  const out: { file: string; line: number; text: string; op: { op: 'renameBackend'; kind: string; name: string; newName: string } }[] = []
+  for (const { rel, text } of await contractFiles(dir).catch(() => [])) {
+    text.split(/\r?\n/).forEach((line, i) => {
+      const m = /^([a-z][\w-]*) (\S+)/.exec(line)
+      if (m && m[1] !== 'openbackend' && m[2] === name) out.push({ file: rel, line: i + 1, text: line.slice(0, 160), op: { op: 'renameBackend', kind: m[1]!, name, newName } })
+    })
+  }
+  return out
+}
+
 async function planReplace(
   ctx: ToolContext,
   from: string,
@@ -1496,7 +1525,13 @@ const replaceReferences: McpTool = {
       ...(scan.skipped.length && { skipped: scan.skipped.slice(0, MAX_REPLACE_SHOWN) })
     }
     const files = [...new Set(scan.changes.map((c) => c.file))].map((file) => ({ file, count: scan.changes.filter((c) => c.file === file).length }))
-    if (!scan.count) return { ok: true, replaced: 0, note: `"${from}" não aparece como palavra inteira no alcance`, hint: REPLACE_SCOPE_HINT, ...shown }
+    const contract = await contractObjects(ctx.workspaceDir, from, to)
+    const inContract = contract.length ? { contract: { objects: contract.map(({ file, line, op }) => ({ file, line, rename: op })), note: CONTRACT_RENAME_NOTE } } : {}
+    if (!scan.count) {
+      return contract.length
+        ? { ok: true, replaced: 0, note: `"${from}" é um objeto do contrato do backend, que o replace_references não troca: use a op renameBackend de contract.objects no edit_project`, ...inContract, ...shown }
+        : { ok: true, replaced: 0, note: `"${from}" não aparece como palavra inteira no alcance`, hint: REPLACE_SCOPE_HINT, ...shown }
+    }
 
     const leak = pages.find((p) => ctx.sanitizer.leaks(p.after))
     if (leak) throw new ToolError(`${leak.file} ficaria com o valor de uma credencial; nada foi gravado`, { code: 'VALIDATION' })

@@ -49,7 +49,7 @@ error GRPC_METHOD_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-p
 error GRPC_PROTOCOL detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/transport.js:57
 error GRPC_SERVICE_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/index.js:47
 error INHERITED_AUTH_NEW_ORIGIN origin=extracted @packages/core/src/connectors/resolve.ts:14
-error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/edit-tools.ts:289
+error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/edit-tools.ts:290
 error INVALID_ARGUMENT detail=ToolError origin=extracted @src/main/mcp/batch.ts:56
 error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:248
 error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:36
@@ -78,7 +78,7 @@ error PLUGIN_ERROR origin=extracted @packages/core/src/flows/adapter-request.ts:
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
-error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1679
+error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1714
 error PROTO_DECODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:276
 error PROTO_ENCODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:319
 error PROTO_ERROR origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:46
@@ -91,7 +91,7 @@ error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/edito
 error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
-error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:729
+error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:745
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:510
