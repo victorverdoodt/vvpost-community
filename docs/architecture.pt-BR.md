@@ -29,7 +29,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 **Processo main** (`src/main`):
 
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-766b1ce576.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-41c515011b.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -38,7 +38,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 C4Component
   title Componentes de VVPost (src/main)
   Container_Boundary(c, "VVPost") {
-    Component(a0, "agent", "", "8 arquivo(s)")
+    Component(a0, "agent", "", "9 arquivo(s)")
     Component(a1, "bundle", "", "5 arquivo(s)")
     Component(a2, "cli", "", "31 arquivo(s)")
     Component(a3, "docs", "", "9 arquivo(s)")
