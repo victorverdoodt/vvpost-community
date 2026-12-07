@@ -30,7 +30,7 @@ import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from '
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
-import { ajustarDisco, lerPortao } from './disco.mjs'
+import { ajustarDisco, fotoDisco, lerPortao } from './disco.mjs'
 import { requisicoes } from './requisicoes.mjs'
 import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { paraJson, paraObk } from './obk.mjs'
@@ -166,7 +166,7 @@ function regraDeChamada(destino, regra) {
   writeFileSync(f, novo)
 }
 
-export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false, stack = null, regra = null, obk = false } = {}) {
+export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false, stack = null, regra = null, obk = false, envDisco } = {}) {
   const variante = layoutDe(varianteRodada)
   const s = stackDe(stack)
   mkdirSync(destino, { recursive: true })
@@ -232,6 +232,7 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   git(destino, 'tag', 'v1.3.0')
   // A tarefa c4-pagamento parte de um commit de código que a documentação não acompanhou.
   if (tarefa) mudarCodigoC4(tarefa, destino)
+  if (varianteRodada === 'disco') fotoDisco(destino, join(RAIZ, 'out/main/cli.js'), envDisco ?? { ...process.env, ...(USER_DATA && { VVPOST_USER_DATA: USER_DATA }) })
   return destino
 }
 

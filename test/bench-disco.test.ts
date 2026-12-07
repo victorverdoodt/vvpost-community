@@ -42,7 +42,7 @@ describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
 
   it('monta o repositório sem regra de MCP, com o mapa sem valor de segredo e o portão no Stop', async () => {
     const preparar = fn(await importar('rodar.mjs'), 'preparar')
-    repo = preparar('disco', join(base, 'repo'), { tarefa: 'trocar-dependencia', chave: 'CHAVE-DE-TESTE-0123456789', chaveProducao: 'CHAVE-PROD-0123456789', porta: 4100, portaProducao: 4200, cofre: join(base, 'cofre') }) as string
+    repo = preparar('disco', join(base, 'repo'), { tarefa: 'trocar-dependencia', chave: 'CHAVE-DE-TESTE-0123456789', chaveProducao: 'CHAVE-PROD-0123456789', porta: 4100, portaProducao: 4200, cofre: join(base, 'cofre'), envDisco: env }) as string
     const claude = readFileSync(join(repo, 'CLAUDE.md'), 'utf8')
     expect(claude).toContain('.vvpost/MAPA.txt')
     expect(claude).not.toMatch(/edit_project|sync_code|servidor MCP/)
@@ -54,6 +54,18 @@ describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
     expect(existsSync(join(repo, '.claude', 'skills'))).toBe(false)
     expect(git(repo, 'status', '--short').stdout).toBe('')
     expect(portao(repo).status).toBe(0)
+  })
+
+  it('o portão não trata a contagem nova do "Workspace ok" como lint novo', () => {
+    const fluxo = join(repo, 'api', 'flows', 'loja-api', 'obterPedido.flow.vvpost.json')
+    const copia = join(repo, 'api', 'flows', 'loja-api', 'obterPedidoCopia.flow.vvpost.json')
+    writeFileSync(copia, readFileSync(fluxo, 'utf8').replace(/"id":\s*"([^"]+)"/, '"id": "$1Copia"'))
+    const r = portao(repo)
+    rmSync(copia)
+    // O fluxo copiado traz avisos de lint de verdade; só a linha de contagem não pode virar "novo".
+    expect(r.stderr).toContain('obterPedidoCopia')
+    expect(r.stderr).not.toContain('Workspace ok')
+    rmSync(join(repo, '.claude', 'portao.json'), { force: true })
   })
 
   it('o portão recusa segredo numa página nova, config renomeada já commitada e lint novo, e para depois de 3 bloqueios', () => {

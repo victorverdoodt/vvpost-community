@@ -173,6 +173,8 @@ try {
   const editor = panel.locator('[aria-label="Editor do script Python"][data-editor="monaco"]')
   await editor.locator('.monaco-editor').waitFor()
   assert.equal(await monacoLoaded(), true)
+  // O Monaco desenha as linhas aos poucos depois de montar: espera o texto do script aparecer, em vez de ler a primeira pintura.
+  await win.waitForFunction(() => /items = nodes\['Cart'\]/.test((document.querySelector('[aria-label="Editor do script Python"] .view-lines')?.textContent ?? '').replace(/\u00a0/g, ' ')), null, { timeout: 15000 })
   assert.match((await editor.locator('.view-lines').textContent()).replace(/\u00a0/g, ' '), /items = nodes\['Cart'\]/)
   // Autocomplete de nodes['Nome'] no Monaco, com os nós anteriores.
   await editor.locator('.view-lines').click()
