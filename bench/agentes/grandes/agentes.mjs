@@ -116,7 +116,7 @@ export function tarefas(ob, repo) {
     },
     novo: {
       tipo: 'escrever',
-      pedido: `Registre no contrato a fila (tipo \`queue\`) \`${novo}\`, resumo "Eventos de auditoria", atributo \`broker\` = \`rabbitmq\`, com um link de rel \`produtor\` para ${ref(tipoRota, r.name)}, declarada em src/auditoria/fila.ts linha 12. Não mude mais nada.`,
+      pedido: `Registre no contrato a fila (tipo \`queue\`) \`${novo}\`, resumo "Eventos de auditoria", atributo \`broker\` = \`rabbitmq\`, com um link de rel \`produtor\` para ${ref(tipoRota, r.name)}. A fila é declarada em src/auditoria/fila.ts linha 12 (a origem dela). Não mude mais nada.`,
       confere: (x) => {
         const o = achar(x, 'queue', novo)
         return !!o && o.summary === 'Eventos de auditoria' && o.attrs?.broker === 'rabbitmq' && (o.links ?? []).some((l) => l.rel === 'produtor' && l.to === `${tipoRota}:${r.name}`) && (o.source ?? []).some((s) => s.file === 'src/auditoria/fila.ts' && Number(s.line) === 12)
