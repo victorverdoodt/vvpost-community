@@ -342,6 +342,15 @@ export const IpcChannel = {
  * Uma chamada de ferramenta do agente pelo MCP: "start" quando começa, "end" quando responde
  * (com o resumo da resposta ou o código do erro). Só resumos, depois do Secret Sanitizer.
  */
+/** O driver que passou a atender o banco: o oficial ou a ponte JDBC (jdbc: o .jar e o Java). */
+export interface DatabaseDriverInstalled {
+  plugin: string
+  version: string
+  installed: boolean
+  from?: string
+  jdbc?: { jar: string; java: string }
+}
+
 export interface McpActivityEvent {
   /** Liga o início ao fim da mesma chamada. */
   call: string
@@ -1801,9 +1810,9 @@ export interface VvpostApi {
    * Baixa e instala o driver oficial do banco (postgres...), conferido pelo SHA-256 fixado no app
    * (docs/databases.md). `installed: false` quando a versão já estava instalada.
    */
-  installDatabaseDriver(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from?: string }>>
+  installDatabaseDriver(engine: string): Promise<WorkspaceResult<DatabaseDriverInstalled>>
   /** Instala o driver de uma pasta escolhida pela pessoa (sem rede). null: cancelou. */
-  installDatabaseDriverFrom(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean; from: string } | null>>
+  installDatabaseDriverFrom(engine: string): Promise<WorkspaceResult<DatabaseDriverInstalled | null>>
   /**
    * Pergunta onde salvar e grava o resultado inteiro da consulta, lido do banco aos poucos (sem o limite
    * de linhas; só consulta que lê). null: a pessoa cancelou a escolha do arquivo. Para com cancelRequest(id).

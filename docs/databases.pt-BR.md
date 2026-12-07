@@ -360,6 +360,18 @@ um clone do repositório (`drivers/pacotes/`). O pacote local passa pelo mesmo S
 é instalada, e a mensagem diz qual arquivo achou. A pasta escolhida fica em `driver-folders.json`, no diretório de
 dados do VVPost, para as próximas instalações e atualizações.
 
+**Ponte JDBC (o driver que o DBeaver já baixou).** Sem o driver oficial e sem o pacote numa pasta, a consulta roda
+pelo driver JDBC que já está na máquina: o `.jar` que o DBeaver baixou (`%APPDATA%\DBeaverData\drivers` no Windows,
+`~/Library/DBeaverData/drivers` no macOS, `~/.local/share/DBeaverData/drivers` no Linux) ou um `.jar` numa pasta
+escolhida. O Java é o que vem com o DBeaver, o do `JAVA_HOME` ou o do `PATH` (`VVPOST_JAVA` escolhe outro). Vale para
+Postgres (`postgresql-*.jar`), MySQL e MariaDB (`mysql-connector-j`, `mariadb-java-client`), SQL Server (`mssql-jdbc`) e
+Oracle (`ojdbc*`). O SQL chega à ponte já conferido pelo VVPost, como nos drivers oficiais: transação só leitura,
+limite de linhas, tempo, máscara de dados pessoais, exportação em lotes e transação de teste do fluxo. A ponte roda
+fora do processo isolado dos plugins (o Java não cabe nele): ela só sobe com um `.jar` dessas pastas, não recebe as
+variáveis do app e recebe a senha pela entrada padrão, nunca na linha de comando. Usar a ponte uma vez lembra o banco
+(`driver-folders.json`): enquanto o driver oficial não estiver instalado, as próximas consultas vão direto a ela.
+`VVPOST_JDBC=off` desliga. `vvpost db drivers` mostra, para cada banco sem o driver oficial, o `.jar` que a ponte usaria.
+
 ### MySQL e MariaDB
 
 A `baseUrl` do conector é `mysql://host:3306/banco` ou `mariadb://host:3306/banco` (os dois usam o mesmo driver,

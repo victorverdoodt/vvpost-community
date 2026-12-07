@@ -29,7 +29,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 **Main process** (`src/main`):
 
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-cef1412a58.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-6491320a31.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -54,7 +54,7 @@ C4Component
     Component(a13, "webhooks", "", "7 file(s)")
     Component(a14, "workspace", "", "13 file(s); used by 10 areas")
   }
-  ContainerDb(d3, "SQLite", "SQLite", "")
+  ContainerDb(d5, "SQLite", "SQLite", "")
   Rel(a0, a2, "Uses")
   Rel(a1, a7, "Uses")
   Rel(a1, a10, "Uses")
@@ -92,7 +92,7 @@ C4Component
   Rel(a12, a4, "Uses")
   Rel(a13, a10, "Uses")
   Rel(a14, a7, "Uses")
-  Rel(a5, d3, "Reads and writes")
+  Rel(a5, d5, "Reads and writes")
 ```
 
 </details>
@@ -101,7 +101,7 @@ C4Component
 **Engine** (`packages/core/src`):
 
 
-![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-5f87635aa2.svg)
+![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-b4b67e8d48.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -112,7 +112,7 @@ C4Component
   Container_Boundary(c, "VVPost") {
     Component(a0, "brand", "", "7 file(s)")
     Component(a1, "connectors", "", "21 file(s); used by 10 areas")
-    Component(a2, "database", "", "10 file(s)")
+    Component(a2, "database", "", "12 file(s)")
     Component(a3, "docs", "", "47 file(s)")
     Component(a4, "flows", "", "16 file(s)")
     Component(a5, "http", "", "5 file(s)")
@@ -127,6 +127,7 @@ C4Component
     Component(a14, "scenarios", "", "8 file(s)")
     Component(a15, "search", "", "6 file(s)")
   }
+  ContainerDb(d3, "SQL Server", "SQL Server", "")
   Rel(a0, a6, "Uses")
   Rel(a1, a2, "Uses")
   Rel(a1, a3, "Uses")
@@ -160,6 +161,7 @@ C4Component
   Rel(a14, a9, "Uses")
   Rel(a14, a10, "Uses")
   Rel(a15, a3, "Uses")
+  Rel(a2, d3, "Reads and writes")
 ```
 
 </details>
@@ -219,10 +221,10 @@ Environment variables:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:2948` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:2992` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:343` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3069` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3113` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:238` |
 | `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:69` |
@@ -230,7 +232,7 @@ Environment variables:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:35` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3128` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3172` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
