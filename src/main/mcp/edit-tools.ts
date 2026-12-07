@@ -67,7 +67,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
-- upsertBackend {kind, name, summary?, description?, attributes? (mescla; null tira), links? (troca) | addLinks? | removeLinks? ([{rel, to: "tipo:nome"}]), source? ([{file, line}]), origin?, status?, owner?, tags?, ignore?, file?} · renameBackend {kind, name, newName} (as ligações acompanham) · deleteBackend {kind, name}: o contrato do backend (contrato.obk, backend/*.obk), um objeto por op; null tira o campo
+- upsertBackend {kind, name, summary?, description?, attributes? (mescla; null tira), links? (troca) | addLinks? | removeLinks? ([{rel, to: "tipo:nome"}]), source? ([{file, line}]), origin?, status?, owner?, tags?, ignore?, file?, create? (true: cria mesmo com nome de outro tipo)} · renameBackend {kind, name, newName} (as ligações acompanham) · deleteBackend {kind, name}: o contrato do backend (contrato.obk, backend/*.obk), um objeto por op; null tira o campo
 - rename {from, to, in?}: renomeia uma integração (conector, variáveis, todas as caixas do nome) e diz onde ele está no código
 - replaceReferences {from, to, in?, code?} (como replace_references, antes das outras ops; code: true|[pastas]: e no código) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
