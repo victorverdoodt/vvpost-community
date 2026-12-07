@@ -55,6 +55,31 @@ describe('contrato do backend: edição por objeto', () => {
     expect(contractChanges(d).errors).toEqual([])
   })
 
+  it('regressão E-grandes saleor link (limpa3): kind errado para um objeto que existe não cria outro em silêncio', () => {
+    const texto = ['openbackend 0 contrato', '', 'operation "mutation orderLineDiscountRemove" @api/mutations.py:10', 'table payment_transactionevent @db/models.py:3', ''].join('\n')
+    const d = contractDraft([{ file: 'contrato.obk', text: texto }])
+    const erro = (() => {
+      try {
+        applyBackendObjectOp(d, { op: 'upsertBackend', kind: 'mutation', name: 'orderLineDiscountRemove', addLinks: [{ rel: 'usa', to: 'table:payment_transactionevent' }] }, 0)
+      } catch (e) {
+        return e
+      }
+      return null
+    })()
+    expect(erro).toBeInstanceOf(ContractEditError)
+    expect((erro as Error).message).toContain('operation:"mutation orderLineDiscountRemove"')
+    expect(contractChanges(d).changes).toEqual([])
+    // Com create: true cria mesmo, e avisa.
+    const avisos = applyBackendObjectOp(d, { op: 'upsertBackend', kind: 'mutation', name: 'orderLineDiscountRemove', create: true }, 1)
+    expect(avisos.join(' ')).toContain('criou mutation:orderLineDiscountRemove')
+    expect(avisos.join(' ')).toContain('tipo novo')
+  })
+
+  it('o objeto novo vem com aviso de que foi criado', () => {
+    const avisos = applyBackendObjectOp(rascunho(), { op: 'upsertBackend', kind: 'table', name: 'faturas' }, 0)
+    expect(avisos).toEqual(['criou table:faturas, que não estava no contrato'])
+  })
+
   it('renomear leva as ligações junto; tirar avisa de quem ainda liga', () => {
     const d = rascunho()
     applyBackendObjectOp(d, { op: 'renameBackend', kind: 'table', name: 'pedidos', newName: 'pedidos_v2' }, 0)
