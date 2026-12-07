@@ -24,15 +24,30 @@ export function gasto(arquivo = caixa()) {
     }, 0)
 }
 
-/** Se ainda cabe uma rodada no teto. Sem livro-caixa (bancada rodada sozinha), sempre. */
+// Rodadas em paralelo começavam todas antes de o caixa registrar a primeira (07/12: teto de US$ 2 no Fable, gasto de
+// US$ 3,30). Cada rodada liberada reserva o custo médio das já registradas (ou BENCH_RESERVA_USD, sem histórico) até
+// registrar o seu.
+let abertas = 0
+function estimativa(arquivo = caixa()) {
+  const custos = arquivo && existsSync(arquivo)
+    ? readFileSync(arquivo, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { const c = JSON.parse(l).custoUsd; return c > 0 ? [c] : [] } catch { return [] } })
+    : []
+  return custos.length ? custos.reduce((a, b) => a + b, 0) / custos.length : Number(process.env.BENCH_RESERVA_USD ?? 0)
+}
+
+/** Se ainda cabe uma rodada no teto, contando a reserva das que já estão rodando. Sem livro-caixa, sempre. */
 export function podeRodar() {
-  return gasto() < teto()
+  if (!caixa()) return true
+  const ok = gasto() + abertas * estimativa() < teto()
+  if (ok) abertas++
+  return ok
 }
 
 /** Grava o custo de uma rodada no livro-caixa (infra também conta: o dinheiro foi gasto). */
 export function registrar(rodada, custoUsd, extra = {}) {
   const arquivo = caixa()
   if (!arquivo) return
+  if (!extra.pulada) abertas = Math.max(0, abertas - 1)
   appendFileSync(arquivo, JSON.stringify({ rodada, custoUsd: custoUsd ?? 0, quando: new Date().toISOString(), ...extra }) + '\n')
 }
 
