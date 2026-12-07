@@ -51,6 +51,23 @@ describe('benchmark v2: teto e infraestrutura', () => {
     expect(readFileSync(caixa, 'utf8')).toContain('"pulada":"teto"')
   })
 
+  it('rodadas em paralelo reservam o custo médio antes de registrar, e não passam do teto', () => {
+    const caixa = join(tmp(), 'caixa.jsonl')
+    process.env.BENCH_CAIXA = caixa
+    process.env.BENCH_TETO_USD = '1.00'
+    registrar('a.1', 0.3)
+    // Gasto 0,30; cada rodada aberta reserva 0,30: a 4ª já não cabe.
+    expect(podeRodar()).toBe(true)
+    expect(podeRodar()).toBe(true)
+    expect(podeRodar()).toBe(true)
+    expect(podeRodar()).toBe(false)
+    registrar('b.1', 0.3)
+    registrar('c.1', 0.3)
+    registrar('d.1', 0.3)
+    delete process.env.BENCH_CAIXA
+    delete process.env.BENCH_TETO_USD
+  })
+
   it('sem livro-caixa (bancada rodada sozinha), roda sempre', () => {
     delete process.env.BENCH_CAIXA
     delete process.env.BENCH_TETO_USD
