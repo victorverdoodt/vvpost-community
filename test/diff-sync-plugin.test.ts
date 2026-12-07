@@ -92,6 +92,13 @@ describe('sync pelo diff com os fatos de um extrator de plugin', () => {
       'api/docs/perfis.md': '# Perfis\n\n`GET /profiles/{username}` devolve o perfil e `GET /profiles/{username}/stats` os números.\n'
     })
     expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    // A página cita como o código escreve, com a base, ou pelo embed do endpoint: também conta.
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\n`GET /api/profiles/{username}/stats` resume um perfil.\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\n{{> endpoint conduit.stats}}\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([])
+    write(dir, { 'api/docs/perfis.md': '# Perfis\n\nNada sobre os números.\n' })
+    expect((await diffSync(join(dir, 'api'), { apply: false, sources })).pending).toEqual([expect.objectContaining({ name: 'GET /profiles/{}/stats', action: expect.stringContaining('nenhuma página cita') })])
   })
 
   it('a base também sai da rota de grupo do Gin', async () => {

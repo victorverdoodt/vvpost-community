@@ -167,7 +167,7 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
     }
   }
   const catalog = await catalogOf(wsDir)
-  const [before, after] = withoutBase(await mounted(root, [(await factsWithMounts(beforeFiles, sources)).map((f) => ({ ...f, file: renamedTo.get(f.file) ?? f.file })), await factsWithMounts(afterFiles, sources)], sources, ours), catalog)
+  const { lists: [before, after], base: apiBase } = withoutBase(await mounted(root, [(await factsWithMounts(beforeFiles, sources)).map((f) => ({ ...f, file: renamedTo.get(f.file) ?? f.file })), await factsWithMounts(afterFiles, sources)], sources, ours), catalog)
   const changes = [...compareFacts(before, after, sources), ...(await moduleChanges(root, base, changed))]
 
   const docs = await docFiles(root, wsDir)
@@ -180,7 +180,7 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
     }
     for (const d of docs) if (d.changed) await writeFile(join(root, d.file), d.text)
   }
-  const pending = pendingOf(changes, docs, catalog, sources, applied, after)
+  const pending = pendingOf(changes, docs, catalog, sources, applied, after, apiBase)
   await besideSiblings(root, pending, docs, sources, [...before, ...after])
   // Migration e código gerado têm fonte de fatos própria (ou nenhuma): cada linha deles repete nomes citados.
   const generated = (p: string) => MIGRATIONS_DIR.test(p) || EF_GENERATED.test(p) || /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.(g|generated|designer)\.\w+$|\.min\.\w+$/i.test(p)
@@ -324,8 +324,8 @@ async function catalogOf(wsDir: string): Promise<Catalog> {
  * vista entre as rotas lidas sai de todas as rotas com ela que não casam como estão, e o nome fica o do catálogo (o
  * que as páginas citam).
  */
-function withoutBase(lists: [BackendFact[], BackendFact[]], catalog: Catalog): [BackendFact[], BackendFact[]] {
-  if (!catalog.length) return lists
+function withoutBase(lists: [BackendFact[], BackendFact[]], catalog: Catalog): { lists: [BackendFact[], BackendFact[]]; base?: string } {
+  if (!catalog.length) return { lists }
   const split = (name: string) => [name.slice(0, name.indexOf(' ')), name.slice(name.indexOf(' ') + 1)] as const
   const known = (method: string, path: string) => catalog.some((e) => (method === '*' || e.method.toUpperCase() === method) && e.paths.some((p) => normalizePath(p) === path))
   const seen = new Map<string, number>()
@@ -344,16 +344,34 @@ function withoutBase(lists: [BackendFact[], BackendFact[]], catalog: Catalog): [
     }
   }
   const base = [...seen.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0]
-  if (!base) return lists
+  if (!base) return { lists }
   const strip = (f: BackendFact): BackendFact => {
     if (f.kind !== 'route') return f
     const [method, path] = split(f.name)
     return path.startsWith(`${base}/`) && !known(method, path) ? { ...f, name: `${method} ${path.slice(base.length)}` } : f
   }
-  return [lists[0].map(strip), lists[1].map(strip)]
+  return { lists: [lists[0].map(strip), lists[1].map(strip)], base }
 }
 
-function pendingOf(changes: FactChange[], docs: DocFile[], catalog: Catalog, sources: readonly FactSource[], applied: Applied[], after: readonly BackendFact[] = []): Pending[] {
+/**
+ * A rota é citada pelo caminho do catálogo, pelo caminho com a base da API (`/api/profiles/{username}`, como o código
+ * escreve) ou pelo embed do endpoint que a descreve (`{{> endpoint conector.endpoint}}`).
+ */
+function routeCitations(docs: DocFile[], fact: Pick<BackendFact, 'kind' | 'name'>, sources: readonly FactSource[], apiBase: string | undefined, endpoint: { connectorId: string; endpointId: string } | undefined): Citation[] {
+  const out = citations(docs, fact, sources)
+  if (apiBase) {
+    const at = fact.name.indexOf(' ')
+    out.push(...citations(docs, { kind: fact.kind, name: `${fact.name.slice(0, at)} ${apiBase}${fact.name.slice(at + 1)}` }, sources))
+  }
+  if (endpoint) {
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const embed = new RegExp(`\\{\\{>\\s*endpoint\\s+${esc(endpoint.connectorId)}[./]${esc(endpoint.endpointId)}(?![\\w.-])`)
+    for (const d of docs) d.text.split('\n').forEach((line, i) => embed.test(line) && out.push({ file: d.file, line: i + 1, text: line.trim().slice(0, 160) }))
+  }
+  return out
+}
+
+function pendingOf(changes: FactChange[], docs: DocFile[], catalog: Catalog, sources: readonly FactSource[], applied: Applied[], after: readonly BackendFact[] = [], apiBase?: string): Pending[] {
   const out: Pending[] = []
   const inCatalog = (name: string) => {
     const [method, path] = [name.slice(0, name.indexOf(' ')), name.slice(name.indexOf(' ') + 1)]
@@ -376,7 +394,7 @@ function pendingOf(changes: FactChange[], docs: DocFile[], catalog: Catalog, sou
       else if (c.change === 'renamed' && old && !inCatalog(`* ${c.name}`)) out.push({ kind: c.kind, change: c.change, name: c.name, from: c.from, code: code(c), action: `mudou de caminho e o catálogo tem o de antes (${old.connectorId}/${old.endpointId}): corrija o path do endpoint` })
       continue
     }
-    const cites = citations(docs, c, sources)
+    const cites = c.kind === 'route' ? routeCitations(docs, c, sources, apiBase, inCatalog(c.name)) : citations(docs, c, sources)
     if (c.change === 'added') {
       if (c.kind === 'route' && !inCatalog(c.name)) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'rota nova fora do catálogo: crie o endpoint (edit_project upsertEndpoint, ou sync_openapi se a spec vem do código) e descreva-o numa página' })
       else if (c.kind === 'call' && !inCatalog(c.name)) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'chamada nova para fora que nenhum conector descreve: documente a integração (conector com o endpoint chamado)' })
