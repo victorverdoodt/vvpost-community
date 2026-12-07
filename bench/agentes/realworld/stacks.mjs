@@ -37,6 +37,23 @@ const NUGET_LIMPO = `<?xml version="1.0" encoding="utf-8"?>
 const nugetLimpo = (dir) => writeFileSync(join(dirname(dir), 'NuGet.Config'), NUGET_LIMPO)
 const exe = (n) => (WIN ? `${n}.exe` : n)
 
+/**
+ * O Gin escuta em ":PORT", todas as interfaces. No Windows, cada rodada gera um app.exe num caminho novo, e o
+ * Firewall abria um alerta por executável (dezenas na tela do Victor, 07/12). O binário da bancada é compilado
+ * escutando só em 127.0.0.1, e o código do agente volta como estava: a troca não aparece no diff que é avaliado.
+ */
+export function comLoopback(arquivo, construir) {
+  const antes = existsSync(arquivo) ? readFileSync(arquivo, 'utf8') : null
+  const depois = antes?.replace(/\.Run\(":" \+ port\)/, '.Run("127.0.0.1:" + port)')
+  if (!antes || depois === antes) return construir()
+  writeFileSync(arquivo, depois)
+  try {
+    return construir()
+  } finally {
+    writeFileSync(arquivo, antes)
+  }
+}
+
 export function rodar(cmd, argv, opts = {}) {
   const r = spawnSync(cmd, argv, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: WIN && !/\.exe$/i.test(cmd), timeout: 20 * 60_000, ...opts })
   if (r.status !== 0) throw new Error(`${cmd} ${argv.join(' ')}: ${(r.error?.message ?? '') + (r.stderr || r.stdout || '').slice(-3000)}`)
@@ -104,7 +121,9 @@ export const DEFINICOES = {
       args: ['-jar', jarSpring(dir), `--server.port=${ctx.porta}`, '--server.address=127.0.0.1', '--server.servlet.context-path=/api', `--spring.datasource.url=jdbc:sqlite:${ctx.arquivoBanco}`],
       env: { ...javaEnv(), JWT_SECRET: ctx.segredo }
     }),
-    ambiente: () => javaEnv(),
+    // SERVER_ADDRESS: o servidor que o agente sobe (./gradlew test com @SpringBootTest, bootRun) também fica em
+    // 127.0.0.1; sem isso o Firewall do Windows perguntava pelo java.exe da bancada.
+    ambiente: () => ({ ...javaEnv(), SERVER_ADDRESS: '127.0.0.1' }),
     testes: './gradlew test',
     comoConstruir: '`./gradlew bootJar -x test` (Java 17, Spring Boot 2.6, MyBatis)'
   },
@@ -127,7 +146,7 @@ export const DEFINICOES = {
     banco: 'sqlite',
     ferramentas: ['Bash(go:*)'],
     instalar: (src) => rodar('go', ['mod', 'download'], { cwd: src }),
-    construir: (dir) => rodar('go', ['build', '-o', join(dir, '.bench', exe('app')), '.'], { cwd: dir }),
+    construir: (dir) => comLoopback(join(dir, 'hello.go'), () => rodar('go', ['build', '-o', join(dir, '.bench', exe('app')), '.'], { cwd: dir })),
     servir: (dir, ctx) => ({ cmd: join(dir, '.bench', exe('app')), args: [], env: { PORT: String(ctx.porta), DB_PATH: ctx.arquivoBanco, JWT_SECRET: ctx.segredo, GIN_MODE: 'release' } }),
     ambiente: () => ({}),
     testes: 'go test ./...',
