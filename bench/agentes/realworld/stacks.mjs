@@ -85,14 +85,39 @@ const dotnet = () => process.env.RW_DOTNET ?? 'dotnet'
 const venvBin = (venv) => join(venv, WIN ? 'Scripts' : 'bin')
 const venvPy = (venv) => join(venvBin(venv), exe('python'))
 
-// Os pacotes `main` do poetry.lock, fixados como estão: o mesmo que `poetry install --only main`, sem o Poetry.
-export function requisitosPoetry(lock) {
-  const pacotes = lock.split('[[package]]').slice(1)
-  return pacotes
-    .map((p) => ({ nome: p.match(/^name = "(.+)"$/m)?.[1], versao: p.match(/^version = "(.+)"$/m)?.[1], cat: p.match(/^category = "(.+)"$/m)?.[1] }))
-    .filter((p) => p.nome && p.cat === 'main')
-    .map((p) => `${p.nome}==${p.versao}`)
+// Os pacotes `main` do poetry.lock, fixados como estão (o mesmo que `poetry install --only main`, sem o Poetry), mais os
+// pacotes de `extras` e as dependências deles, nas versões do lock. Nome comparado como o pip compara (`_` = `-`, caixa).
+const nomePy = (n) => n.toLowerCase().replace(/[-_.]+/g, '-')
+export function requisitosPoetry(lock, extras = []) {
+  const pacotes = lock
+    .split('[[package]]')
+    .slice(1)
+    .map((p) => {
+      const deps = p.match(/\[package\.dependencies\]\n([\s\S]*?)(?:\n\[|$)/)?.[1] ?? ''
+      return {
+        nome: p.match(/^name = "(.+)"$/m)?.[1],
+        versao: p.match(/^version = "(.+)"$/m)?.[1],
+        cat: p.match(/^category = "(.+)"$/m)?.[1],
+        deps: [...deps.matchAll(/^([A-Za-z0-9_.-]+) = /gm)].map((m) => nomePy(m[1]))
+      }
+    })
+    .filter((p) => p.nome)
+  const porNome = new Map(pacotes.map((p) => [nomePy(p.nome), p]))
+  const quer = new Set()
+  const incluir = (n) => {
+    const p = porNome.get(nomePy(n))
+    if (!p || quer.has(p)) return
+    quer.add(p)
+    p.deps.forEach(incluir)
+  }
+  pacotes.filter((p) => p.cat === 'main').forEach((p) => quer.add(p))
+  extras.forEach(incluir)
+  return pacotes.filter((p) => quer.has(p)).map((p) => `${p.nome}==${p.versao}`)
 }
+
+// O que o `pytest` do FastAPI precisa (dev-dependencies de teste do pyproject): sem eles o agente não roda os testes do
+// projeto (o addopts pede --cov, --numprocesses e --asyncio-mode).
+export const TESTES_FASTAPI = ['pytest', 'pytest-cov', 'pytest-asyncio', 'pytest-env', 'pytest-xdist', 'httpx', 'asgi-lifespan']
 
 export const DEFINICOES = {
   express: {
@@ -161,15 +186,16 @@ export const DEFINICOES = {
     // O venv fica no cache, ao lado do código, e entra no PATH do agente.
     instalar(src, cache) {
       const venv = join(cache, 'venv')
-      if (existsSync(join(venv, '.pronto'))) return
+      // `.pronto-testes`: o venv de antes (sem os pacotes de teste) é refeito.
+      if (existsSync(join(venv, '.pronto-testes'))) return
       rmSync(venv, { recursive: true, force: true })
       if (process.env.RW_PYTHON) rodar(process.env.RW_PYTHON, ['-m', 'venv', venv])
       else rodar('uv', ['venv', '-q', '--seed', '-p', '3.10', venv])
       const reqs = join(cache, 'requirements.txt')
       // aiosql 6.2 importa pkg_resources, que saiu do setuptools 70.
-      writeFileSync(reqs, [...requisitosPoetry(readFileSync(join(src, 'poetry.lock'), 'utf8')), 'setuptools<70'].join('\n') + '\n')
+      writeFileSync(reqs, [...requisitosPoetry(readFileSync(join(src, 'poetry.lock'), 'utf8'), TESTES_FASTAPI), 'setuptools<70'].join('\n') + '\n')
       rodar(venvPy(venv), ['-m', 'pip', 'install', '-q', '-r', reqs])
-      writeFileSync(join(venv, '.pronto'), '')
+      writeFileSync(join(venv, '.pronto-testes'), '')
     },
     construir(dir, ctx) {
       rodar(venvPy(ctx.venv), ['-m', 'compileall', '-q', 'app'], { cwd: dir, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } })
@@ -178,6 +204,12 @@ export const DEFINICOES = {
     servir: (dir, ctx) => ({ cmd: venvPy(ctx.venv), args: ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(ctx.porta)], env: { ...ctx.env, SECRET_KEY: ctx.segredo, PYTHONDONTWRITEBYTECODE: '1' } }),
     ambiente: (ctx) => ({ DATABASE_URL: ctx.urlBanco }),
     caminho: (ctx) => venvBin(ctx.venv),
+    // Os testes do projeto usam um Postgres de verdade (DATABASE_URL, com as migrations aplicadas): o agente ganha um
+    // banco só da rodada, igual nos dois braços, apagado no fim.
+    bancoDoAgente(dir, ctx) {
+      rodar(venvPy(ctx.venv), ['-m', 'alembic', 'upgrade', 'head'], { cwd: dir, env: { ...process.env, ...ctx.env, SECRET_KEY: ctx.segredo } })
+      return { DATABASE_URL: ctx.urlBanco }
+    },
     testes: 'pytest',
     comoConstruir: '`python -m compileall -q app` (Python 3.10, FastAPI, asyncpg; as consultas SQL ficam em `app/db/queries/sql`; o ambiente virtual já está no PATH)'
   },

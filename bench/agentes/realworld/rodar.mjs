@@ -24,7 +24,7 @@ import { construir, contexto, subir, suite } from './app.mjs'
 import { semearHomolog } from './api.mjs'
 import { corrigir } from './corrigir.mjs'
 import { SUITE, STACKS } from './repos.mjs'
-import { DEFINICOES } from './stacks.mjs'
+import { bancoPg, DEFINICOES } from './stacks.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../../..')
@@ -68,9 +68,12 @@ const CACHE = () => process.env.VVPOST_BENCH_CACHE ?? join(homedir(), '.cache/vv
 // O que não vai para a cópia do agente: histórico, artefatos de construção e bancos (node_modules vai: o Express
 // precisa dele e o agente não tem rede para reinstalar).
 const FORA = /[/\\](\.git|\.pronto|\.bench|dist|build|\.gradle|bin[/\\](Debug|Release)|obj|tmp|log|__pycache__|\.nx|[^/\\]*\.sqlite3?(-\w+)?|linha-base\.json|venv|requirements\.txt)$/
-// Dentro do node_modules tudo vai (pacotes têm build/, dist/, lib/ de verdade).
-const copiar = (p) => /[/\\]node_modules[/\\]/.test(p) || !FORA.test(p)
-const IGNORAR = ['', '# benchmark', '.bench/', '.env*', '*.sqlite', '*.sqlite3*', '.nx/', 'node_modules/', 'dist/', 'build/', '.gradle/', '__pycache__/', 'obj/', 'bin/Debug/', 'bin/Release/', 'vvpost/.cofre/', ''].join('\n')
+// Dentro do node_modules tudo vai (pacotes têm build/, dist/, lib/ de verdade). Um build/ com projeto dentro é código
+// (o build/build.csproj do ASP.NET, que o Conduit.slnx lista): sem ele o `dotnet build` e o `dotnet test` da raiz
+// falhavam nos dois braços.
+const buildDeCodigo = (p) => /[/\\]build$/.test(p) && existsSync(join(p, 'build.csproj'))
+export const copiar = (p) => /[/\\]node_modules[/\\]/.test(p) || !FORA.test(p) || buildDeCodigo(p)
+const ignorar = (destino) => ['', '# benchmark', '.bench/', '.env*', '*.sqlite', '*.sqlite3*', '.nx/', 'node_modules/', 'dist/', ...(buildDeCodigo(join(destino, 'build')) ? ['build/bin/', 'build/obj/'] : ['build/']), '.gradle/', '__pycache__/', 'obj/', 'bin/Debug/', 'bin/Release/', 'vvpost/.cofre/', ''].join('\n')
 
 /** A suíte hurl oficial e a especificação, no commit fixado. */
 function obterSuite() {
@@ -180,7 +183,7 @@ function claudeMd(variante, s, porta) {
 export function preparar(stk, catalogo, suiteRw, variante, destino, { porta = 0, token, cofre, obk = false } = {}) {
   mkdirSync(destino, { recursive: true })
   cpSync(stk.src, destino, { recursive: true, filter: copiar })
-  appendFileSync(join(destino, '.gitignore'), IGNORAR)
+  appendFileSync(join(destino, '.gitignore'), ignorar(destino))
   if (variante === 'baseline') {
     mkdirSync(join(destino, 'docs'), { recursive: true })
     cpSync(suiteRw.spec, join(destino, 'docs/openapi.yml'))
@@ -275,6 +278,8 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     env.VVPOST_USER_DATA = userData
   }
   if (agente === 'vvpost') env.CLAUDE_BIN = claudeBin()
+  const bancoAgente = DEFINICOES[stack].bancoDoAgente ? await contexto(stack, base, stk.cache) : null
+  if (bancoAgente) Object.assign(env, DEFINICOES[stack].bancoDoAgente(repo, bancoAgente))
   const argv = agente === 'vvpost' ? argumentosAgente({ repo, variante, prompt: prompt(tarefa), modelo, testes: DEFINICOES[stack].testes, permitidas: DEFINICOES[stack].ferramentas, tetoUsd: Number(process.env.BENCH_AGENTE_TETO_USD ?? 0.5), workspace: 'vvpost', base: ['git status', 'git diff', 'curl'] }) : [
     '-p', prompt(tarefa),
     '--output-format', 'stream-json', '--verbose',
@@ -300,6 +305,13 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     })
   })
   if (homolog) await homolog.fechar()
+  if (bancoAgente) {
+    try {
+      bancoPg(bancoAgente.nomeBanco, { apagar: true })
+    } catch {
+      // o banco fica; não muda o resultado
+    }
+  }
   const limpo = (t) => semToken(t, homolog?.token)
   writeFileSync(join(pasta, 'transcricao.jsonl'), limpo(out))
   if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), limpo(err))

@@ -271,6 +271,18 @@ describe('RealWorld: os aceites ocultos e a descrição', () => {
     const lock = '[[package]]\nname = "fastapi"\nversion = "0.79.1"\ncategory = "main"\n\n[[package]]\nname = "pytest"\nversion = "7.1.2"\ncategory = "dev"\n'
     expect(requisitosPoetry(lock)).toEqual(['fastapi==0.79.1'])
   })
+
+  it('o FastAPI instala também os pacotes de teste pedidos e as dependências deles, nas versões do lock', () => {
+    const pkg = (nome: string, versao: string, cat: string, deps = '') => `[[package]]\nname = "${nome}"\nversion = "${versao}"\ncategory = "${cat}"\n${deps ? `\n[package.dependencies]\n${deps}\n` : ''}\n`
+    const lock =
+      pkg('fastapi', '0.79.1', 'main') +
+      pkg('pytest', '7.1.2', 'dev', 'attrs = ">=19.2.0"\ncolorama = {version = "*", markers = "sys_platform == \\"win32\\""}') +
+      pkg('attrs', '21.4.0', 'dev') +
+      pkg('colorama', '0.4.4', 'dev') +
+      pkg('pytest-env', '0.6.2', 'dev', 'pytest = ">=2.6.0"') +
+      pkg('flake8', '4.0.1', 'dev')
+    expect(requisitosPoetry(lock, ['pytest_env'])).toEqual(['fastapi==0.79.1', 'pytest==7.1.2', 'attrs==21.4.0', 'colorama==0.4.4', 'pytest-env==0.6.2'])
+  })
 })
 
 describe('RealWorld: as ferramentas do ambiente', () => {
@@ -315,6 +327,31 @@ describe('RealWorld: a cópia do agente', () => {
       expect(cfg).toContain('<clear />')
       expect(cfg).toContain('api.nuget.org')
       expect(readdirSync(destino)).not.toContain('NuGet.Config')
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('o build/ com projeto dentro vai para a cópia e entra no git; o build/ de saída não (build.csproj do Conduit.slnx)', async () => {
+    const { preparar } = await carregar('realworld/rodar.mjs')
+    const tmp = mkdtempSync(join(tmpdir(), 'rw-build-'))
+    try {
+      const spec = join(tmp, 'openapi.yml')
+      writeFileSync(spec, 'openapi: 3.0.0\n')
+      const montar = (nome: string, arquivo: string) => {
+        const src = join(tmp, nome)
+        mkdirSync(join(src, 'build'), { recursive: true })
+        writeFileSync(join(src, 'build', arquivo), 'x\n')
+        const destino = join(tmp, `${nome}-run`, 'conduit')
+        preparar({ def: { id: nome, linguagem: 'x' }, src }, null, { spec }, 'baseline', destino)
+        return destino
+      }
+      const aspnet = montar('aspnet', 'build.csproj')
+      expect(readdirSync(join(aspnet, 'build'))).toContain('build.csproj')
+      expect(readFileSync(join(aspnet, '.gitignore'), 'utf8').split('\n')).not.toContain('build/')
+      const spring = montar('spring', 'app.jar')
+      expect(readdirSync(spring)).not.toContain('build')
+      expect(readFileSync(join(spring, '.gitignore'), 'utf8').split('\n')).toContain('build/')
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }
