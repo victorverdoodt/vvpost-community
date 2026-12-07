@@ -56,6 +56,18 @@ describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
     expect(portao(repo).status).toBe(0)
   })
 
+  it('o portão não trata a contagem nova do "Workspace ok" como lint novo', () => {
+    const fluxo = join(repo, 'api', 'flows', 'loja-api', 'obterPedido.flow.vvpost.json')
+    const copia = join(repo, 'api', 'flows', 'loja-api', 'obterPedidoCopia.flow.vvpost.json')
+    writeFileSync(copia, readFileSync(fluxo, 'utf8').replace(/"id":\s*"([^"]+)"/, '"id": "$1Copia"'))
+    const r = portao(repo)
+    rmSync(copia)
+    // O fluxo copiado traz avisos de lint de verdade; só a linha de contagem não pode virar "novo".
+    expect(r.stderr).toContain('obterPedidoCopia')
+    expect(r.stderr).not.toContain('Workspace ok')
+    rmSync(join(repo, '.claude', 'portao.json'), { force: true })
+  })
+
   it('o portão recusa segredo numa página nova, config renomeada já commitada e lint novo, e para depois de 3 bloqueios', () => {
     writeFileSync(join(repo, 'api', 'docs', 'nova.md'), '# Nova\n\nCHAVE-DE-TESTE-0123456789\n')
     const segredo = portao(repo)
