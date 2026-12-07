@@ -76,7 +76,8 @@ export async function codeFieldsGone(root: string, workspaceDir: string, base: s
       gone.set(w, g)
       const lw = w.toLowerCase()
       const set = news.get(w) ?? new Set()
-      for (const a of added) if (!removed.has(a) && a !== w && (a.toLowerCase().includes(lw) || lw.includes(a.toLowerCase())) && !fields.has(a)) set.add(a)
+      // O nome novo tem 3 letras ou mais: "s" (uma variável curta do teste) cabia em "precoCentavos" e virava um rename falso.
+      for (const a of added) if (a.length >= 3 && !removed.has(a) && a !== w && (a.toLowerCase().includes(lw) || lw.includes(a.toLowerCase())) && !fields.has(a)) set.add(a)
       news.set(w, set)
     }
   }
