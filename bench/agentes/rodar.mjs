@@ -187,6 +187,7 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // As páginas e o CLAUDE.md citam os arquivos e os comandos do Node: na outra stack, os dela.
   if (s) trocarPortas(destino, s.trocas)
+  s?.montar?.(destino, variante)
   if (variante === 'vvpost' && regra) regraDeChamada(destino, regra)
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   // Com o cofre corporativo, o appsettings aponta para o cofre e nenhuma chave fica na pasta.

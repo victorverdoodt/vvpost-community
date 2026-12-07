@@ -4,8 +4,8 @@
 // das variantes (que citam os arquivos e os comandos do Node).
 // A correção é a mesma: a descrição da API e as páginas pelos mesmos critérios, os testes do agente pelo
 // comando da stack e o aceite por fora, pela API no ar (aceite-http.mjs), em vez dos testes em JavaScript.
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 
@@ -76,6 +76,16 @@ export const STACKS = {
       pastaTestes: 'tests/'
     })
   }
+}
+
+// Uma stack de fora da árvore (um runtime em avaliação, por exemplo): BENCH_STACK_EXTRA aponta um módulo cujo default
+// tem a mesma forma das de cima, mais o nome. Ela pode trazer `extensoes` (os arquivos de código, para o aceite),
+// `montar(destino, variante)` (acerta a pasta depois da cópia) e `artefatos(variante, repo, padrao)` (de onde sai a
+// descrição da API na correção).
+if (process.env.BENCH_STACK_EXTRA) {
+  const extra = (await import(pathToFileURL(resolve(process.env.BENCH_STACK_EXTRA)).href)).default
+  if (!extra?.nome || STACKS[extra.nome]) throw new Error('BENCH_STACK_EXTRA: a stack precisa de um nome que ainda não exista')
+  STACKS[extra.nome] = extra
 }
 
 // As tarefas que valem em qualquer stack: as de código, com aceite pela API no ar, e a consulta.

@@ -45,12 +45,12 @@ function entregaJa() {
   return e
 }
 
-function codigo(dir) {
+function codigo(dir, extensoes = /\.(py|java|cs|properties|json)$/) {
   if (!existsSync(dir)) return []
   return readdirSync(dir).flatMap((n) => {
     if (['target', 'bin', 'obj', '__pycache__', 'node_modules'].includes(n)) return []
     const p = join(dir, n)
-    return statSync(p).isDirectory() ? codigo(p) : /\.(py|java|cs|properties|json)$/.test(n) ? [p] : []
+    return statSync(p).isDirectory() ? codigo(p, extensoes) : extensoes.test(n) ? [p] : []
   })
 }
 
@@ -189,7 +189,7 @@ export async function aceiteHttp(tarefa, nomeStack, repo) {
       NO_PROXY: '127.0.0.1,localhost',
       no_proxy: '127.0.0.1,localhost'
     })
-    const fontes = codigo(join(repo, stack.pastaCodigo)).map((p) => [p.slice(repo.length + 1), readFileSync(p, 'utf8')])
+    const fontes = codigo(join(repo, stack.pastaCodigo), stack.extensoes).map((p) => [p.slice(repo.length + 1), readFileSync(p, 'utf8')])
     const falhas = await checar({ api: app.base, tn, ej, fontes })
     return { ok: falhas.length === 0, falhas }
   } catch (e) {
