@@ -948,6 +948,23 @@ lint sem trocar nada. Com o pendente resolvido e o código commitado, `vvpost sy
 `sync_code { done: true }`) marca a documentação em dia, e a próxima comparação parte dali; versionar
 `.vvpost/docs-base` divide essa base com o time.
 
+#### Documentação num repositório separado do código
+
+Quando a documentação mora num repositório só dela, diga no `vvpost.docs.json` onde está o código:
+
+```json
+{ "code": { "root": "../meu-backend" } }
+```
+
+O caminho é relativo ao workspace (ou absoluto) e aponta o clone do repositório do código; uma pasta dentro dele
+conta como o repositório inteiro. Com ele, o sync pelo diff compara o Git do código (a base em
+`.vvpost/docs-base` passa a ser um commit do código) e troca os nomes nas páginas do repositório da documentação,
+sem gravar nada no do código. As citações (`table:x`, `dependency:x`), o contrato do backend (`vvpost backend`),
+o `{{> codemap}}`, o `{{> facts}}`, o lint e o comando que regenera a spec (`source.command`, que roda na raiz do
+código) leem o código ali. Nos achados, o lugar no código é relativo ao repositório do código e a citação,
+relativa ao da documentação. No CI do repositório da documentação, clone o do código no mesmo caminho antes do
+`vvpost sync --code --check`.
+
 ## Pelo terminal
 
 ```bash

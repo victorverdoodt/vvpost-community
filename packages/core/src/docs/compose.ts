@@ -744,10 +744,10 @@ export async function composeDocumentation(
           continue
         }
         if (kind === 'codemap') {
-          const { CodeMapError, readCodeMap, renderCodeMapMarkdown, repoRoot } = await import('./codemap')
+          const { CodeMapError, readCodeMap, renderCodeMapMarkdown, codeRoot } = await import('./codemap')
           if (!arg) throw new DocsError(`codemap precisa da pasta: ${usage('codemap')}`)
           try {
-            const areas = await readCodeMap(repoRoot(ws.root ?? ws.dir), arg)
+            const areas = await readCodeMap(codeRoot(ws.dir, ws.root), arg)
             if (!areas.length) throw new DocsError(`nenhuma área com código em "${arg}"`)
             out.push('', renderCodeMapMarkdown(areas), '')
           } catch (err) {
@@ -937,9 +937,9 @@ export async function composeDocumentation(
   /** Troca cada {{> value ...}} da linha (fora do código inline) pelo valor do arquivo de dados do repositório. */
   const fillValues = async (line: string, file: string, lineNo: number): Promise<string> => {
     const { INLINE_VALUE, ValueError, parseValueRef, readValue } = await import('./value')
-    const { repoRoot } = await import('./codemap')
-    // A raiz dos arquivos do repositório (repository.root) quando o projeto gera os arquivos; senão, a do Git.
-    const valueRoot = () => (config.repository ? resolve(ws.dir, config.repository.root ?? '..') : repoRoot(ws.root ?? ws.dir))
+    const { codeRoot } = await import('./codemap')
+    // A raiz dos arquivos do repositório (repository.root) quando o projeto gera os arquivos; senão, a do código.
+    const valueRoot = () => (config.repository ? resolve(ws.dir, config.repository.root ?? '..') : codeRoot(ws.dir, ws.root))
     const code = codeSpans(line)
     let out = ''
     let last = 0

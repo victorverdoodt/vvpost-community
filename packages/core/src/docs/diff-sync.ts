@@ -8,7 +8,7 @@ import { loadWorkspace } from '../connectors/workspace'
 import { documentedNames, nameChanges, type NameFile } from './cited-names'
 import { citationPattern, compareFacts, factsInFiles, factsWithMounts, type BackendFact, type FactChange, type FactSource } from './backend-facts'
 import { catalogEndpoints, normalizePath } from './code-http'
-import { repoRoot } from './codemap'
+import { codeGitProblem, codeRoot, repoRoot } from './codemap'
 import { workspaceFactSources } from './facts/docs'
 import { mountRoutes } from './facts/read'
 import { EF_GENERATED, MIGRATIONS_DIR } from './facts/shared'
@@ -34,7 +34,7 @@ const MAX_BYTES = 256 * 1024
 const MAX_FILES = 400
 
 export interface Citation {
-  /** Relativo à raiz do repositório. */
+  /** Relativo à raiz do repositório da documentação (o mesmo do código, sem `code.root`). */
   file: string
   line: number
   text: string
@@ -45,7 +45,7 @@ export interface Pending {
   change: FactChange['change']
   name: string
   from?: string
-  /** Onde está no código (relativo à raiz do repositório). */
+  /** Onde está no código (relativo à raiz do repositório do código). */
   code?: { file: string; line?: number }
   /** O que fazer, em uma frase. */
   action: string
@@ -100,7 +100,7 @@ async function baseOf(root: string, wsDir: string, given?: string): Promise<stri
 
 /** Marca o sync como concluído: a próxima comparação parte do HEAD de agora. */
 export async function markDocsSynced(wsDir: string): Promise<string | null> {
-  const root = repoRoot(wsDir)
+  const root = codeRoot(wsDir)
   let head: string
   try {
     head = (await git(root, 'rev-parse', '--verify', 'HEAD^{commit}')).trim()
@@ -134,10 +134,15 @@ async function changedFiles(root: string, base: string): Promise<Changed[]> {
   return out
 }
 
-/** O sync pelo diff do repositório em que o workspace está. */
+/**
+ * O sync pelo diff do repositório do código: o que contém o workspace ou, com a documentação num repositório separado,
+ * o `code.root` do vvpost.docs.json. As páginas são as do workspace, gravadas no repositório da documentação.
+ */
 export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Promise<DiffSyncResult> {
-  const root = repoRoot(wsDir)
-  if (!existsSync(join(root, '.git'))) throw new Error('o sync pelo diff precisa de um repositório Git acima do workspace')
+  const root = codeRoot(wsDir)
+  const problem = codeGitProblem(wsDir)
+  if (problem) throw new Error(problem)
+  const docsRoot = repoRoot(wsDir)
   // Os padrões e as exclusões do projeto (facts no vvpost.docs.json) valem para o sync como para o lint.
   const sources = options.sources ?? (await workspaceFactSources(wsDir)).sources
   const base = await baseOf(root, wsDir, options.base)
@@ -170,7 +175,7 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
   const { lists: [before, after], base: apiBase } = withoutBase(await mounted(root, [(await factsWithMounts(beforeFiles, sources)).map((f) => ({ ...f, file: renamedTo.get(f.file) ?? f.file })), await factsWithMounts(afterFiles, sources)], sources, ours), catalog)
   const changes = [...compareFacts(before, after, sources), ...(await moduleChanges(root, base, changed))]
 
-  const docs = await docFiles(root, wsDir)
+  const docs = await docFiles(docsRoot, wsDir, docsRoot !== root)
   const applied: Applied[] = []
   if (options.apply !== false) {
     for (const ch of changes) {
@@ -178,14 +183,14 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
       const done = renameInDocs(docs, ch, sources)
       if (done.length) applied.push({ kind: ch.kind, from: ch.from, to: ch.name, files: done })
     }
-    for (const d of docs) if (d.changed) await writeFile(join(root, d.file), d.text)
+    for (const d of docs) if (d.changed) await writeFile(join(docsRoot, d.file), d.text)
   }
   const pending = pendingOf(changes, docs, catalog, sources, applied, after, apiBase)
   await besideSiblings(root, pending, docs, sources, [...before, ...after])
   // Migration e código gerado têm fonte de fatos própria (ou nenhuma): cada linha deles repete nomes citados.
   const generated = (p: string) => MIGRATIONS_DIR.test(p) || EF_GENERATED.test(p) || /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.(g|generated|designer)\.\w+$|\.min\.\w+$/i.test(p)
   const named = all.filter((c) => ours(c.path) && NAMED.test(c.path) && !generated(c.path)).slice(0, MAX_FILES)
-  pending.push(...(await namePending(root, base, wsDir, named, docs, changes, inWorkspace)))
+  pending.push(...(await namePending(root, docsRoot, base, wsDir, named, docs, changes, inWorkspace)))
   // O que uma proposta aberta previu diz qual é: a pendência segue (o catálogo e as páginas de referência ainda
   // precisam dela), mas com o porquê.
   const proposals = proposalsOf(docs.filter((d) => /\.md$/i.test(d.file)))
@@ -242,8 +247,11 @@ interface DocFile {
   changed?: boolean
 }
 
-/** As páginas e os diagramas do workspace e os arquivos de instrução e o README da raiz. */
-async function docFiles(root: string, wsDir: string): Promise<DocFile[]> {
+/**
+ * As páginas e os diagramas do workspace e os arquivos de instrução e o README da raiz do repositório da documentação
+ * (o do código, sem `code.root`), relativos a ela.
+ */
+async function docFiles(root: string, wsDir: string, separate = false): Promise<DocFile[]> {
   const out: DocFile[] = []
   const walk = async (dir: string, depth: number): Promise<void> => {
     if (depth > 6) return
@@ -254,8 +262,9 @@ async function docFiles(root: string, wsDir: string): Promise<DocFile[]> {
       else if (DOC.test(e.name)) out.push({ file: relative(root, p).split(sep).join('/'), text: await readFile(p, 'utf8') })
     }
   }
-  // O workspace na raiz do repositório: só a pasta docs/ dele (o resto é o código).
-  await walk(wsDir !== root ? wsDir : join(wsDir, 'docs'), 0)
+  // O workspace na raiz do repositório do código: só a pasta docs/ dele (o resto é o código). Num repositório só de
+  // documentação, o workspace inteiro.
+  await walk(wsDir !== root || separate ? wsDir : join(wsDir, 'docs'), 0)
   for (const name of ['AGENTS.md', 'CLAUDE.md', 'README.md']) {
     const p = join(root, name)
     if (existsSync(p) && !out.some((d) => d.file === name)) out.push({ file: name, text: await readFile(p, 'utf8') })
@@ -464,7 +473,7 @@ async function besideSiblings(root: string, pending: Pending[], docs: DocFile[],
 }
 
 /** Os nomes que as páginas e o catálogo citam e que o código renomeou, tirou ou ganhou ao lado (cited-names.ts). */
-async function namePending(root: string, base: string, wsDir: string, changed: Changed[], docs: DocFile[], facts: FactChange[], inWorkspace: (p: string) => boolean): Promise<Pending[]> {
+async function namePending(root: string, docsRoot: string, base: string, wsDir: string, changed: Changed[], docs: DocFile[], facts: FactChange[], inWorkspace: (p: string) => boolean): Promise<Pending[]> {
   if (!changed.length) return []
   const catalog: { file: string; text: string; json: unknown }[] = []
   for (const dir of ['flows', 'connectors', 'schemas']) {
@@ -475,7 +484,7 @@ async function namePending(root: string, base: string, wsDir: string, changed: C
         else if (e.name.endsWith('.json')) {
           const text = await readFile(p, 'utf8').catch(() => '')
           try {
-            catalog.push({ file: relative(root, p).split(sep).join('/'), text, json: JSON.parse(text) })
+            catalog.push({ file: relative(docsRoot, p).split(sep).join('/'), text, json: JSON.parse(text) })
           } catch {
             // JSON quebrado: o validate acusa
           }

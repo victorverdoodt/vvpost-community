@@ -45,6 +45,15 @@
         "banner": { "type": "boolean", "default": true, "description": "Comentário HTML na primeira linha de cada arquivo gerado, com a página-fonte (o GitHub não mostra)." }
       }
     },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root"],
+      "description": "Onde está o código que a documentação descreve, quando a documentação fica num repositório separado. Sem ele, o código é o repositório Git que contém o workspace.",
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Pasta do repositório do código, relativa ao workspace ou absoluta (ex.: ../meu-backend). Os fatos, o contrato, o codemap, o lint e o sync pelo diff (vvpost sync --code, sync_code) leem e comparam o código ali." }
+      }
+    },
     "methodology": {
       "type": "string",
       "description": "Nome do modelo de documentação aplicado por último (ex.: C4, arc42), mostrado no estilo da documentação. Não muda o documento.",

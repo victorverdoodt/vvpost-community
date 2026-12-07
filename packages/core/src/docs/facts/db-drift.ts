@@ -1,6 +1,6 @@
 import { relative, resolve, sep } from 'node:path'
 import type { DriftItem } from '../architecture'
-import { repoRoot } from '../codemap'
+import { codeRoot } from '../codemap'
 import { factSources } from '../backend-facts'
 import { databaseSchemaSource } from './db-schema'
 import { readBackendFacts } from './read'
@@ -23,7 +23,7 @@ const last = (name: string) => bare(name).split('.').pop()!
 export async function databaseDrift(ws: { dir: string; root?: string }): Promise<DriftItem[]> {
   const snapshot = (await readBackendFacts(ws.dir, { sources: [databaseSchemaSource], kinds: ['table', 'view'] })).facts
   if (!snapshot.length) return []
-  const root = repoRoot(ws.root ?? ws.dir)
+  const root = codeRoot(ws.dir, ws.root)
   const inside = resolve(root) === resolve(ws.dir)
   const code = (await readBackendFacts(root, { skipDirs: inside ? [] : [ws.dir], sources: codeSources('table'), kinds: ['table'] })).facts.filter((f) => f.kind === 'table')
   if (!code.length) return []
@@ -124,7 +124,7 @@ export async function modelDrift(ws: { dir: string; root?: string }): Promise<Dr
   const ids = [...new Set(files)].map((f) => /([^/]+)\.schema\.json$/.exec(f)?.[1]).filter((id): id is string => !!id)
   const schemas = (await Promise.all(ids.map((id) => readSchemaSnapshot(ws.dir, id).catch(() => undefined)))).filter((s) => !!s)
   if (!schemas.length) return []
-  const root = repoRoot(ws.root ?? ws.dir)
+  const root = codeRoot(ws.dir, ws.root)
   const inside = resolve(root) === resolve(ws.dir)
   const skipDirs = inside ? [] : [ws.dir]
   const fromWs = (file: string) => relative(ws.dir, resolve(root, file)).split(sep).join('/')

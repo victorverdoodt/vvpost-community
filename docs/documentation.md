@@ -951,6 +951,23 @@ app shows in the lint panel without changing anything. With the pending items re
 committed, `vvpost sync --done` (or `sync_code { done: true }`) marks the docs up to date, and the next comparison
 starts from there; committing `.vvpost/docs-base` shares that base with the team.
 
+#### Documentation in a repository separate from the code
+
+When the documentation lives in a repository of its own, tell `vvpost.docs.json` where the code is:
+
+```json
+{ "code": { "root": "../my-backend" } }
+```
+
+The path is relative to the workspace (or absolute) and points to the clone of the code repository; a folder
+inside it counts as the whole repository. With it, the diff sync compares the code's Git history (the base in
+`.vvpost/docs-base` becomes a code commit) and renames in the pages of the documentation repository, writing
+nothing to the code one. Citations (`table:x`, `dependency:x`), the backend contract (`vvpost backend`),
+`{{> codemap}}`, `{{> facts}}`, the lint and the command that regenerates the spec (`source.command`, which runs
+at the code root) read the code there. In findings, the place in the code is relative to the code repository and
+the citation is relative to the documentation one. In the documentation repository's CI, clone the code one at
+the same path before `vvpost sync --code --check`.
+
 ## From the terminal
 
 ```bash
