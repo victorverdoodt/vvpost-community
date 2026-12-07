@@ -247,3 +247,15 @@ describe('auditor: tabela que compara versões', () => {
     expect(r).toContain('| transportadora | entregaja |')
   })
 })
+
+describe('auditor: notas de migração da série longa (limpa3, F-serie baseline)', () => {
+  it('changelog e guia de migração não contam; recusa do campo velho e valor desconhecido também são nota', async () => {
+    const { falsasDaPagina } = (await import(/* @vite-ignore */ join(__dirname, '../bench/agentes/prolongado.mjs'))) as { falsasDaPagina: (n: string, t: string) => { tipo: string; o: string }[] }
+    expect(falsasDaPagina('docs/changelog.md', '- "cep": "01310-100"\n')).toEqual([])
+    expect(falsasDaPagina('docs/migracao-2.0.md', '`?status=aguardando_pagamento` devolve uma lista vazia.\n')).toEqual([])
+    const guia = ['Valor desconhecido, como `entregaja`, volta 400.', 'Com `cep` responde `400 CEP_INVALIDO`.', ''].join('\n')
+    expect(falsasDaPagina('docs/guia-de-integracao.md', guia)).toEqual([])
+    // A afirmação que ficou, numa página comum, continua acusada.
+    expect(falsasDaPagina('docs/guia-de-integracao.md', 'Mande o `cep` do destino no pedido.\n').map((f) => f.tipo)).toEqual(['texto'])
+  })
+})
