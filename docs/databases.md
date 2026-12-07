@@ -284,6 +284,9 @@ In the diagram, a nullable foreign key shows as optional (`|o--o{`). A column wi
 
 The saved schema also becomes citable facts: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` and
 `` `column:pedidos.status` `` on a page are checked against it, and `{{> facts column pedidos.}}` lists the columns.
+The code is the source: a table the code declares (migration, entity, DbContext) points to its file, in the facts'
+"Where" and in the "Code" column of `{{> schema}}`; what only the database has shows as "database snapshot `db.loja`",
+never with the JSON path. `{{> schema}}` opens saying it is a snapshot of the database, with the date and environment.
 The lint crosses code and database: `db-table-missing` when the code model maps a table the database doesn't have,
 and `db-table-unmapped` (info) when the database has a table with no entity in the code. With EF Core, the
 migrations' model snapshot (`*ModelSnapshot.cs`) is compared column by column: `db-column-drift` when a column of

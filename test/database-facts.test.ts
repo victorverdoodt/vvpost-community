@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { composeDocumentation, generateDocumentation } from '@vvpost/core/docs'
 import { workspaceFacts } from '@vvpost/core/docs/facts/docs'
+import { readBackendFacts } from '@vvpost/core/docs/facts/read'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { lintWorkspace } from '../src/main/lint'
 
@@ -69,7 +70,39 @@ describe('o schema guardado do banco como fato citável e o lint código × banc
     expect(markdown).toContain('O `pedidos.status` diz onde o pedido está; a `relatorios.vendas_dia` soma o dia.')
     expect(diagnostics.map((d) => `${d.line} ${d.message}`)).toEqual([expect.stringMatching(/^5 a página cita column:pedidos\.nada, que não existe mais no código/)])
     const listed = await composeDocumentation(ws, await loadFlows(join(dir, 'vvpost')), { projectName: 'Loja', source: '{{> facts column pedidos.}}\n' })
-    expect(listed.markdown).toContain('| `pedidos.status` | text | `vvpost/databases/db.loja.schema.json:')
+    // O snapshot do banco não é arquivo de código: a página diz de onde veio, sem o caminho do JSON.
+    expect(listed.markdown).toContain('| `pedidos.status` | text | snapshot do banco `db.loja` |')
+    expect(listed.markdown).not.toContain('schema.json')
+  })
+
+  it('a tabela que está no código e no snapshot fica com o código, mesmo com o snapshot antes na ordem dos caminhos', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-dbfacts-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'databases'), { recursive: true })
+    mkdirSync(join(dir, 'src/Infra'), { recursive: true })
+    writeFileSync(join(dir, 'databases/db.loja.schema.json'), JSON.stringify(SCHEMA, null, 2))
+    writeFileSync(join(dir, 'src/Infra/Modelo.cs'), MODEL)
+    const facts = await readBackendFacts(dir)
+    expect(facts.byName.get('table:pedidos')?.file).toBe('src/Infra/Modelo.cs')
+    expect(facts.facts.filter((f) => f.kind === 'table' && f.name === 'pedidos')).toHaveLength(1)
+    expect(facts.byName.get('table:clientes')?.file).toBe('databases/db.loja.schema.json')
+  })
+
+  it('{{> schema}} diz que é um snapshot do banco e leva a tabela ao código que a declara', async () => {
+    const dir = repo()
+    const ws = await loadWorkspace(join(dir, 'vvpost'))
+    const flows = await loadFlows(join(dir, 'vvpost'))
+    const table = await composeDocumentation(ws, flows, { projectName: 'Loja', source: '{{> schema db.loja/pedidos}}\n' })
+    expect(table.diagnostics).toEqual([])
+    expect(table.markdown).toMatch(/No código: `src\/Infra\/Modelo\.cs:\d+`/)
+    expect(table.markdown).toContain('Snapshot do banco `db.loja`, lido em')
+    expect(table.markdown).toContain('a estrutura real do banco, não o código.')
+    const all = await composeDocumentation(ws, flows, { projectName: 'Loja', source: '{{> schema db.loja}}\n' })
+    expect(all.markdown).toContain('| Tabela | Tipo | Colunas | Código | Descrição |')
+    expect(all.markdown).toMatch(/\| `public.pedidos` \| tabela \| \d+ \| `src\/Infra\/Modelo\.cs:\d+` \|/)
+    // Sem entidade no código: a célula fica vazia, nunca com o caminho do snapshot.
+    expect(all.markdown).toMatch(/\| `public.clientes` \| tabela \| \d+ \| — \|/)
+    expect(all.markdown).not.toContain('schema.json')
   })
 
   it('o lint acusa a tabela do código que o banco não tem e a do banco sem entidade (sem as tabelas de migration)', async () => {

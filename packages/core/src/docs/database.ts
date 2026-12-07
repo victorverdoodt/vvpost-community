@@ -101,19 +101,25 @@ function escapeHeading(text: string): string {
  * `{{> schema <banco>/<tabela>}}` (ou `<esquema>.<tabela>`): as colunas e as tabelas ligadas a ela.
  * Lê o schema guardado em databases/<banco>.schema.json (vvpost db schema ou o app atualizam).
  */
-export function renderSchemaMarkdown(schema: DatabaseSchema, target: string | undefined, lang?: string): string {
+export function renderSchemaMarkdown(schema: DatabaseSchema, target: string | undefined, lang?: string, code?: CodeOfTable): string {
   const T = docText(lang)
   const schemas = new Set(schema.tables.map((t) => t.schema))
   const label = (t: SchemaTable) => (schemas.size > 1 || t.schema !== 'public' ? `${t.schema}.${t.name}` : t.name)
-  const source = `${T('Lido do banco em {when}', { when: schema.readAt.slice(0, 10) })}${schema.environmentId ? ` (${T('ambiente')} \`${schema.environmentId}\`)` : ''}.`
+  // O que vem aqui é uma foto do banco num ambiente, não o código: a página diz isso, e a tabela que o código
+  // declara (migration, entidade, DbContext) leva ao arquivo dela.
+  const source = `${T('Snapshot do banco {db}, lido em {when}', { db: `\`${schema.connectorId}\``, when: schema.readAt.slice(0, 10) })}${schema.environmentId ? ` (${T('ambiente')} \`${schema.environmentId}\`)` : ''}: ${T('a estrutura real do banco, não o código')}.`
+  const where = (t: SchemaTable) => code?.(t)
   if (target) {
     const table = findTable(schema, target)
-    if (!table && schemas.has(target)) return overview(schema.tables.filter((t) => t.schema === target), label, T, source)
+    if (!table && schemas.has(target)) return overview(schema.tables.filter((t) => t.schema === target), label, T, source, where)
     if (!table) throw new QueryDocError(`tabela "${target}" não está no schema de "${schema.connectorId}" (${schemaFileHint(schema.connectorId)})`)
-    return tableMarkdown(schema, table, label, T, source)
+    return tableMarkdown(schema, table, label, T, source, where)
   }
-  return overview(schema.tables, label, T, source)
+  return overview(schema.tables, label, T, source, where)
 }
+
+/** Onde o código declara a tabela (a migration, a entidade, o DbContext), pelos fatos do código: `src/Pedido.cs:12`. */
+export type CodeOfTable = (table: SchemaTable) => { file: string; line: number } | undefined
 
 function schemaFileHint(connectorId: string): string {
   return `atualize com vvpost db schema ${connectorId}`
@@ -145,23 +151,38 @@ export const SCHEMA_MAP_GROUPS = 24
 /** Tabelas de outros grupos que aparecem num diagrama, só com o nome e a chave. */
 export const SCHEMA_GROUP_NEIGHBOURS = 2
 
-function overview(tables: SchemaTable[], label: (t: SchemaTable) => string, T: DocText, source: string): string {
+type Where = (t: SchemaTable) => { file: string; line: number } | undefined
+
+function overview(tables: SchemaTable[], label: (t: SchemaTable) => string, T: DocText, source: string, where: Where): string {
   const rows = tables.reduce((n, t) => n + t.columns.length, 0)
   if (tables.length <= SCHEMA_SINGLE_DIAGRAM.tables && rows <= SCHEMA_SINGLE_DIAGRAM.rows) {
     const out = [source, '', erDiagram(tables, tables, label), '']
-    out.push(...tableList(tables, label, T))
+    out.push(...tableList(tables, label, T, where))
     return out.join('\n')
   }
-  return groupedOverview(tables, label, T, source)
+  return groupedOverview(tables, label, T, source, where)
 }
 
-function tableList(tables: SchemaTable[], label: (t: SchemaTable) => string, T: DocText): string[] {
-  const out = [`| ${T('Tabela')} | ${T('Tipo')} | ${T('Colunas')} | ${T('Descrição')} |`, '| --- | --- | --- | --- |']
-  for (const t of tables) out.push(`| \`${label(t)}\` | ${t.kind === 'view' ? T('visão') : T('tabela')} | ${t.columns.length} | ${t.comment ? inline(t.comment) : ''} |`)
+/** A lista das tabelas; com a coluna "Código" quando o código declara alguma delas. */
+function tableList(tables: SchemaTable[], label: (t: SchemaTable) => string, T: DocText, where: Where): string[] {
+  const code = tables.map(where)
+  const withCode = code.some(Boolean)
+  const out = [
+    `| ${T('Tabela')} | ${T('Tipo')} | ${T('Colunas')} |${withCode ? ` ${T('Código')} |` : ''} ${T('Descrição')} |`,
+    `| --- | --- | --- |${withCode ? ' --- |' : ''} --- |`
+  ]
+  tables.forEach((t, i) => {
+    const c = code[i]
+    out.push(`| \`${label(t)}\` | ${t.kind === 'view' ? T('visão') : T('tabela')} | ${t.columns.length} |${withCode ? ` ${c ? codeCell(c) : '—'} |` : ''} ${t.comment ? inline(t.comment) : ''} |`)
+  })
   return out
 }
 
-function groupedOverview(tables: SchemaTable[], label: (t: SchemaTable) => string, T: DocText, source: string): string {
+function codeCell(c: { file: string; line: number }): string {
+  return `\`${c.file.replace(/\|/g, '\\|').replace(/`/g, "'")}:${c.line}\``
+}
+
+function groupedOverview(tables: SchemaTable[], label: (t: SchemaTable) => string, T: DocText, source: string, where: Where): string {
   const groups = groupTables(tables, { maxTables: SCHEMA_GROUP_TABLES })
   const byId = new Map(tables.map((t) => [tableId(t), t]))
   const groupOf = new Map<string, number>()
@@ -220,7 +241,7 @@ function groupedOverview(tables: SchemaTable[], label: (t: SchemaTable) => strin
       const list = [...other.entries()].sort(([a, na], [b, nb]) => nb - na || a - b).map(([j, n]) => `${heading(j)} (${n})`)
       out.push(`${T('Liga-se a')}: ${list.map(escapeInline).join(', ')}.`, '')
     }
-    out.push(...tableList(own, label, T), '')
+    out.push(...tableList(own, label, T, where), '')
   })
   return out.join('\n').replace(/\n+$/, '')
 }
@@ -248,9 +269,11 @@ function groupMap(groups: SchemaGroup[], names: string[], between: Map<string, n
   return lines.join('\n')
 }
 
-function tableMarkdown(schema: DatabaseSchema, table: SchemaTable, label: (t: SchemaTable) => string, T: DocText, source: string): string {
+function tableMarkdown(schema: DatabaseSchema, table: SchemaTable, label: (t: SchemaTable) => string, T: DocText, source: string, where: Where): string {
   const out = [`## ${escapeHeading(`${table.kind === 'view' ? T('Visão') : T('Tabela')} ${label(table)}`)}`, '']
   if (table.comment) out.push(inline(table.comment), '')
+  const code = where(table)
+  if (code) out.push(`${T('No código')}: ${codeCell(code)}`, '')
   out.push(source, '')
   const fkOf = new Map<string, string>()
   for (const fk of table.foreignKeys ?? []) fk.columns.forEach((c, i) => fkOf.set(c, `${refLabel(schema, fk.references, label)}.${fk.references.columns[i] ?? ''}`))

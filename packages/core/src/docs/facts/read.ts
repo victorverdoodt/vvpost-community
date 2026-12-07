@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
+import { SCHEMA_SNAPSHOT } from './where'
 import { factSources, factsInText, ON_DEMAND_KINDS, wanted, type BackendFact, type FactConfig, type FactSource } from '../backend-facts'
 
 /** Os fatos do repositório inteiro, por `<tipo>:<nome>`. */
@@ -250,7 +251,14 @@ export async function readBackendFacts(
     for (const f of hit.facts) {
       if (options.kinds && !options.kinds.includes(f.kind)) continue
       const k = factKey(f)
-      if (byName.has(k)) continue
+      const seen = byName.get(k)
+      // A mesma tabela no código e no snapshot do banco: vale o código (o snapshot vem antes pela ordem dos caminhos).
+      if (seen && SCHEMA_SNAPSHOT.test(seen.file) && !SCHEMA_SNAPSHOT.test(f.file)) {
+        facts[facts.indexOf(seen)] = f
+        byName.set(k, f)
+        continue
+      }
+      if (seen) continue
       byName.set(k, f)
       facts.push(f)
     }

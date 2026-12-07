@@ -1,8 +1,9 @@
 import type { BackendFact, FactSource } from '../backend-facts'
 import { citeByName, esc, lineOf } from './shared'
 
-/** O schema de um banco guardado no workspace (database/schema.ts). */
-export const SCHEMA_SNAPSHOT = /(^|\/)databases\/[^/]+\.schema\.json$/
+import { SCHEMA_SNAPSHOT } from './where'
+
+export { SCHEMA_SNAPSHOT }
 
 /**
  * Tabelas, visões e colunas do banco de verdade, do schema guardado por `vvpost db schema` em
