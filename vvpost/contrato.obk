@@ -1,19 +1,13 @@
 openbackend 0 contrato
 
-config ANTHROPIC_API_KEY "Agent: Messages API key; when set, the agent loop calls the API directly" origin=extracted @src/main/agent/cli.ts:77
-config ANTHROPIC_AUTH_TOKEN "Agent: Messages API bearer token, as an alternative to the key" origin=extracted @src/main/agent/cli.ts:77
 config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin=extracted @electron-builder.config.cjs:117
 config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:91
 config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:90
 config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:87
-config CLAUDE_BIN "Agent: the Claude Code executable for the Agent SDK loop (no API key)" origin=extracted @src/main/agent/cli.ts:82
 config ELECTRON_RENDERER_URL "Dev server of the UI, used by the print window in development" origin=extracted @src/main/docs/print-worker.ts:112
 config NO_PROXY origin=extracted @packages/core/src/plugins/source-build.ts:293
-config VVPOST_AGENT_MODEL origin=extracted @src/main/mcp/task-tool.ts:109
 config VVPOST_BENCH "With 1, the app measures cold start and idle RAM (the benchmark)" origin=extracted @src/main/bench.ts:14
 config VVPOST_BENCH_IDLE_MS "Wait after the first paint before measuring idle RAM (default 3000)" origin=extracted @src/main/bench.ts:17
-config VVPOST_CLI_JS origin=extracted @src/main/mcp/task-tool.ts:102
-config VVPOST_DO_TASK origin=extracted @src/main/mcp/task-tool.ts:41
 config VVPOST_ELECTRON "Electron binary used to print PDFs and draw diagrams from the CLI" origin=extracted @src/main/docs/print-spawn.ts:22
 config VVPOST_ENTERPRISE_DIR "Enterprise module folder bundled into the build" origin=extracted @electron-builder.config.cjs:24
 config VVPOST_FUSION "Tuning of the search fusion (MCP search)" origin=extracted @src/main/mcp/search-tools.ts:13
@@ -109,7 +103,7 @@ error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sq
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:751
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
-error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:555
+error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:554
 route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:95
 route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:174
 route "GET /sse" origin=extracted @src/main/mcp/transports.ts:124
