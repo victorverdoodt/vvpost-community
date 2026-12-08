@@ -96,7 +96,8 @@ describe('fontes de fatos declaradas no vvpost.docs.json', () => {
     })
     const ws = await loadWorkspace(join(dir, 'vvpost'))
     const facts = await workspaceFacts(ws)
-    expect(facts.kinds).toEqual(['secao', 'flag'])
+    // flag virou tipo do VVPost (feature flags, lacuna 7): o padrão do projeto com o mesmo tipo soma fatos a ele e não é tipo novo.
+    expect(facts.kinds).toEqual(['secao'])
     expect(facts.byName.get('secao:Tarefas')).toMatchObject({ file: 'src/Features/Tarefas/TarefasEndpoints.cs', line: 3, detail: 'seção do paciente' })
     expect(facts.byName.has('secao:Anexos')).toBe(true)
     expect(facts.byName.has('flag:Atividade')).toBe(true)

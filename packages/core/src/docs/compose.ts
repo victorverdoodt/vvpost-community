@@ -513,6 +513,11 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'access', usage: '{{> access [prefixo]}}', description: 'Acesso por rota lido do código: os esquemas de autenticação e uma linha por rota com o que ela exige (política, papel, permissão, login, anônima), com uma coluna por papel quando o projeto tem papéis (facts.roles no vvpost.docs.json)' },
   { kind: 'integrations', usage: '{{> integrations [prefixo]}}', description: 'Integrações externas lidas do código: cada cliente HTTP tipado (AddHttpClient, Refit, Feign, axios, httpx) e SDK (S3, SMTP, push, pagamento, IA) com a tecnologia, a base (chave de configuração ou host) e o conector do catálogo que descreve a API (cite uma com `integration:<nome>`)' },
   { kind: 'jobs', usage: '{{> jobs [prefixo]}}', description: 'Jobs do código com quando rodam: o intervalo do PeriodicTimer, o cron do código (@Scheduled, Hangfire, Quartz, TimerTrigger, node-cron, Celery beat) e o da IaC que os dispara (EventBridge, Cloud Scheduler, CronJob do Kubernetes), legível e com o fuso (cite um com `job:<nome>` ou `schedule:<nome>`)' },
+  { kind: 'flags', usage: '{{> flags [prefixo]}}', description: 'Feature flags lidas do código (a seção de flags da configuração, IFeatureManager, OpenFeature, LaunchDarkly, Unleash, GrowthBook, FEATURE_X) com o valor ligado ou desligado em cada ambiente (appsettings.<Ambiente>.json, application-<perfil>.yml, .env.<ambiente>, compose e Kubernetes), sem segredo (cite uma com `flag:<nome>`)' },
+  { kind: 'limits', usage: '{{> limits [rate-limit|cache]}}', description: 'Políticas de limite de requisição (AddRateLimiter, express-rate-limit, Throttler, slowapi, Resilience4j) e caches (IMemoryCache, IDistributedCache, Redis, OutputCache, @Cacheable) lidos do código, com as requisições e a janela, o tempo de vida e as rotas que pedem cada um (cite com `rate-limit:<nome>` ou `cache:<chave>`)' },
+  { kind: 'observability', usage: '{{> observability [metrics|spans|logs|alerts|dashboards|slos]}}', description: 'Observabilidade lida do código e da configuração: métricas (Meter, prom-client, Micrometer, OpenTelemetry), spans (ActivitySource, tracer), eventos de log estruturado (LoggerMessage), regras de alerta do Prometheus, dashboards do Grafana e SLOs (OpenSLO, Sloth), para a página `type: runbook` (cite com `metric:<nome>`, `alert:<nome>`...)' },
+  { kind: 'errors', usage: '{{> errors [prefixo]}}', description: 'Códigos de erro que o código devolve (a classe de erro, o campo de código, o type do ProblemDetails) com as respostas do catálogo que os mostram (cite um com `error:<código>`)' },
+  { kind: 'states', usage: '{{> states [prefixo]}}', description: 'Estados do domínio: os enums de status, situação, estado e fase do código, do Prisma, do SQL e do GraphQL, com os valores e as respostas do catálogo que os trazem (cite um com `state:<nome>`)' },
   { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `type: requirement` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
   { kind: 'pages', usage: '{{> pages type=<tipo> [chave=valor ...] [sort=<chave>] [columns=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (type=adr status=accepted, type=requirement proven=no, file=docs/services/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
@@ -801,6 +806,43 @@ export async function composeDocumentation(
           const { workspaceIntegrations } = await import('./facts/docs')
           const md = renderIntegrationsMarkdown((await workspaceIntegrations(ws, await loadFacts())).model, arg || undefined)
           if (!md) throw new DocsError(`nenhuma integração externa${arg ? ` em "${arg}"` : ''} no código do repositório`)
+          out.push('', md, '')
+          continue
+        }
+        if (kind === 'flags') {
+          const { flagsModel, renderFlagsMarkdown } = await import('./facts/flags')
+          // O valor por ambiente (flag-value) não é citável: a leitura de sempre não o traz.
+          const { workspaceFacts } = await import('./facts/docs')
+          const md = renderFlagsMarkdown(flagsModel((await workspaceFacts(ws, { kinds: ['flag-value'] })).facts), arg)
+          if (!md) throw new DocsError(`nenhuma feature flag${arg ? ` em "${arg}"` : ''} no código do repositório`)
+          out.push('', md, '')
+          continue
+        }
+        if (kind === 'limits') {
+          const { limitsModel, renderLimitsMarkdown, LIMIT_SECTIONS } = await import('./facts/limits')
+          if (arg && !(LIMIT_SECTIONS as readonly string[]).includes(arg)) throw new DocsError(`limits não conhece "${arg}": use ${usage('limits')}`)
+          const { workspaceAccess } = await import('./facts/docs')
+          const { workspaceFacts } = await import('./facts/docs')
+          const facts = await workspaceFacts(ws, { kinds: ['rate-limit-ref'] })
+          const md = renderLimitsMarkdown(limitsModel(facts.facts, (await workspaceAccess(ws, facts)).routes), arg || undefined)
+          if (!md) throw new DocsError(`nenhum limite ou cache${arg ? ` (${arg})` : ''} no código do repositório`)
+          out.push('', md, '')
+          continue
+        }
+        if (kind === 'observability') {
+          const { renderObservabilityMarkdown, OBSERVABILITY_SECTIONS } = await import('./facts/observability')
+          if (arg && !OBSERVABILITY_SECTIONS[arg]) throw new DocsError(`observability não conhece "${arg}": use ${usage('observability')}`)
+          const md = renderObservabilityMarkdown((await loadFacts()).facts, arg || undefined)
+          if (!md) throw new DocsError(`nenhuma métrica, span, log, alerta, dashboard ou SLO${arg ? ` (${arg})` : ''} no repositório`)
+          out.push('', md, '')
+          continue
+        }
+        if (kind === 'errors' || kind === 'states') {
+          const m = await import('./facts/domain')
+          const facts = (await loadFacts()).facts
+          const connectors = [...ws.connectors.values()] as unknown as import('./facts/domain').DomainConnector[]
+          const md = kind === 'errors' ? m.renderErrorsMarkdown(m.errorsModel(facts, connectors), arg) : m.renderStatesMarkdown(m.statesModel(facts, connectors), arg)
+          if (!md) throw new DocsError(`nenhum ${kind === 'errors' ? 'código de erro' : 'estado'}${arg ? ` em "${arg}"` : ''} no código do repositório`)
           out.push('', md, '')
           continue
         }

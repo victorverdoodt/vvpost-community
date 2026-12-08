@@ -60,6 +60,10 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> access [prefixo]}}` | O [acesso por rota](#acesso-por-rota): os esquemas de autenticação e uma linha por rota com o que ela exige, com uma coluna por papel. O prefixo filtra pelo começo do caminho. |
 | `{{> integrations [prefixo]}}` | As [integrações externas](#integrações-externas) lidas do código: cada cliente HTTP tipado e SDK com a tecnologia, a base (chave de configuração ou host) e o conector do catálogo que descreve a API. |
 | `{{> jobs [prefixo]}}` | Os [jobs e quando rodam](#agendamento): o intervalo ou o cron do código e o da IaC que dispara cada um, legível e com o fuso. |
+| `{{> flags [prefixo]}}` | As [feature flags](#feature-flags) que o código lê, com o valor (ligada, desligada, condicional) em cada ambiente. |
+| `{{> limits [rate-limit\|cache]}}` | As [políticas de limite e os caches](#cache-e-limites), com as requisições e a janela, o tempo de vida e as rotas que pedem cada um. |
+| `{{> observability [metrics\|spans\|logs\|alerts\|dashboards\|slos]}}` | A [observabilidade](#observabilidade) lida do código e da configuração: métricas, spans, eventos de log estruturado, alertas do Prometheus, dashboards do Grafana e SLOs. |
+| `{{> errors [prefixo]}}` / `{{> states [prefixo]}}` | Os [códigos de erro e estados do domínio](#erros-e-estados-do-domínio), com as respostas do catálogo que os mostram. |
 | `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
 | `{{> pages type=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
@@ -350,6 +354,62 @@ O `{{> jobs [prefixo]}}` junta cada agenda ao job que ela dispara (o mesmo nome,
 do nome do job: `aws_lambda_function.limpeza_anexos` → `LimpezaAnexos`) e mostra uma linha por job, mais as agendas que
 não disparam job do código, com o horário legível (`a cada 15 min`, `todo dia às 03:00`) e o fuso. Ele cita os fatos
 `job` e `schedule`.
+
+### Feature flags
+
+A flag é o fato `flag`, além da chave de configuração: o que o código lê da seção de flags da configuração
+(`cfg.GetValue<bool>("Funcionalidades:Marcadores")`, `FeatureManagement:Beta`, `${features.pix}`), o `IFeatureManager`
+e o `[FeatureGate]` do .NET, os SDKs do OpenFeature, LaunchDarkly, Unleash, GrowthBook, Flagsmith, Django Waffle e FF4j,
+e as variáveis `FEATURE_X`, `FF_X` e `ENABLE_X`. O valor em cada ambiente vem do `appsettings.<Ambiente>.json`, do
+`application-<perfil>.yml`/`.properties`, do `.env.<ambiente>` e do `environment` do compose e do Kubernetes; só ligada,
+desligada, condicional (`EnabledFor`) ou um número é lido, nunca outro valor.
+
+O `{{> flags [prefixo]}}` mostra uma linha por flag com como o código a lê e uma coluna por ambiente; cite uma com
+`` `flag:Marcadores` ``. O lint `code-flag-unread` (aviso) aponta a flag que a configuração define e o código não lê
+mais.
+
+### Kubernetes e Helm
+
+Cada objeto de um manifesto do Kubernetes (Deployment, StatefulSet, DaemonSet, Service, Ingress, HTTPRoute, Gateway,
+CronJob, Job, HorizontalPodAutoscaler, ConfigMap, PersistentVolumeClaim) é um fato `infra` pelo `Tipo/nome`
+(`` `infra:Deployment/api` ``), com a imagem e as referências: o Service aos workloads pelo seletor, o Ingress aos
+Services, o HPA ao alvo, o workload aos ConfigMaps e aos outros serviços do ambiente dele (`value: "cartservice:7070"`).
+No chart do Helm, o nome montado pelo template vira o nome do chart (a pasta do `Chart.yaml`) ou o serviço de
+`.Values.<serviço>.name`; o `Chart.yaml` é o fato `Chart/<nome>` com a versão e as dependências. O
+`{{> c4 containers}}` desenha os workloads (o StatefulSet com imagem de banco ou fila sai como o banco ou a fila) e o
+Ingress, passando pelos Services.
+
+### Cache e limites
+
+Dois fatos: `rate-limit`, a política de limite (`AddRateLimiter` com `AddPolicy` e `AddFixedWindowLimiter`, o
+`RateLimitPartition` de um endpoint, express-rate-limit, o `ThrottlerModule` do NestJS, slowapi, o `@RateLimiter` do
+Resilience4j) com o tipo, as requisições e a janela; e `cache`, a chave que o código grava com cada parâmetro como `{}`
+(`` `cache:cep:{}` ``) e o tempo de vida (`IMemoryCache`, `IDistributedCache`, `HybridCache`, Redis, cache-manager,
+Django), as políticas do OutputCache e o `@Cacheable` do Spring. A política com nome numa constante
+(`public const string Limite = "cep"`) é achada pela rota que usa a constante. Cada rota guarda os limites e os caches
+que pede (`.RequireRateLimiting(x)`, `[EnableRateLimiting]`, `@Throttle`, `.CacheOutput`, `[OutputCache]`,
+`@cache_page`, o middleware de limite no Express), e o `{{> limits [rate-limit|cache]}}` lista cada política com as
+rotas.
+
+### Observabilidade
+
+Seis fatos, para citar numa página `type: runbook`: `metric` (`Meter.CreateCounter`, `CreateHistogram`, prom-client,
+Micrometer, `prometheus_client`, client_golang, OpenTelemetry), `span` (`ActivitySource`, `StartActivity`,
+`tracer.startActiveSpan`, `@WithSpan`), `log-event` (`[LoggerMessage(EventId = 3, ...)]`), `alert` (as regras do
+Prometheus, também num `PrometheusRule`), `dashboard` (o dashboard do Grafana versionado em JSON numa pasta
+`dashboards/` ou `grafana/`, pelo uid, com as métricas que os painéis consultam) e `slo` (OpenSLO `kind: SLO`, Sloth).
+O `{{> observability [metrics|spans|logs|alerts|dashboards|slos]}}` mostra uma tabela por seção. O lint
+`code-metric-missing` (aviso) aponta o alerta ou dashboard que consulta uma métrica do serviço (o mesmo prefixo de uma
+métrica do código) que o código não emite mais.
+
+### Erros e estados do domínio
+
+Os códigos de erro (`error`, da classe de erro, do campo de código e do `type` do ProblemDetails) e os estados do
+domínio (`state`: os enums de status, situação, estado e fase do C#, Java, Kotlin, TypeScript, Python, Go, PHP, Rails,
+Prisma, SQL e GraphQL, com os valores) se ligam às respostas do catálogo: o `{{> errors [prefixo]}}` mostra, para cada
+código, a classe que o lança e os exemplos de resposta que o mostram, e o `{{> states [prefixo]}}` cada estado com os
+valores e as respostas que trazem todos eles. A cobertura conta o estado como citado quando uma resposta do catálogo traz
+todos os valores dele (o `enum` de um schema de resposta).
 
 ### Cabeçalho e herança de páginas
 
@@ -776,6 +836,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
 | `code-integration-uncataloged` | info | Integração HTTP do código (cliente tipado ou host escrito) que nenhum conector do catálogo descreve ([integrações externas](#integrações-externas)). |
+| `code-flag-unread` | aviso | Feature flag que a configuração define e o código não lê mais ([feature flags](#feature-flags)). |
+| `code-metric-missing` | aviso | Alerta ou dashboard que consulta uma métrica do serviço que o código não emite mais ([observabilidade](#observabilidade)). |
 | `backend-invalid` | error | Contrato do backend inválido: JSON, esquema ou attributes do tipo ([contrato do backend](#contrato-do-backend)). |
 | `backend-stale` | error | Objeto do contrato gravado do código (`origin: extracted`) que o código não tem mais. |
 | `backend-drift` | warn | Atributo extraído do contrato que difere do código. |

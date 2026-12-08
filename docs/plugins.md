@@ -660,10 +660,12 @@ merge with the backend contract (`contrato.obk`, [documentation](documentation.m
   `message-schema`), with the project's access markers in `access` and the message types in `messages`.
 - `detect` says when the extractor fits.
 
-**VVPost's core reads no code.** Routes and HTTP calls, tables and migrations, configuration, queues and messages, jobs
-and schedules, permissions and per-route access, integrations, error codes and IaC resources all come from the
-official extractors, one per ecosystem: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`,
-`-iac` and `-contratos` (SQL, Prisma, gRPC `.proto`, GraphQL schema, `.env.example`). The core only keeps the manifests' dependencies, the stored
+**VVPost's core reads no code.** Routes and HTTP calls, tables and migrations, configuration and feature flags, queues
+and messages, jobs and schedules, permissions and per-route access, cache and rate limits, integrations, metrics,
+spans and log events, error codes, domain states and IaC resources (Terraform, CloudFormation, Kubernetes and Helm,
+Prometheus alerts, Grafana dashboards, SLOs) all come from the official extractors, one per ecosystem:
+`vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`, `-iac` and `-contratos` (SQL, Prisma,
+gRPC `.proto`, GraphQL schema, `.env.example` and the `.env` of each environment). The core only keeps the manifests' dependencies, the stored
 database schema and the project's own `facts.patterns`. `vvpost plugin install --detect [folder] --yes` finds the
 repository's stack and installs the ones missing; `vvpost docs coverage` (and the coverage in the MCP) suggests them
 too. They live in `official/` of `victorverdoodt/vvpost-plugins`, generated from `packages/extractors` by

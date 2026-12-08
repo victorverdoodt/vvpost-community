@@ -304,12 +304,14 @@ async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: 
  */
 async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: string) => string | undefined): Promise<DriftItem[]> {
   if (root === ws.dir) return []
-  const [{ workspaceFacts, workspaceAccess, workspaceIntegrations }, { channelsDrift }, { accessDrift }, { catalogEndpoints }, { integrationsDrift }] = await Promise.all([
+  const [{ workspaceFacts, workspaceAccess, workspaceIntegrations }, { channelsDrift }, { accessDrift }, { catalogEndpoints }, { integrationsDrift }, { flagsDrift, flagsModel }, { observabilityDrift }] = await Promise.all([
     import('../docs/facts/docs'),
     import('../docs/facts/channels'),
     import('../docs/facts/access'),
     import('../docs/code-http'),
-    import('../docs/facts/integrations')
+    import('../docs/facts/integrations'),
+    import('../docs/facts/flags'),
+    import('../docs/facts/observability')
   ])
   const facts = await workspaceFacts(ws)
   const fromWs = (file: string) => relative(ws.dir, join(facts.root, file)).split(sep).join('/')
@@ -317,7 +319,9 @@ async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connec
   return [
     ...channelsDrift(facts.facts, fromWs),
     ...accessDrift(await workspaceAccess(ws, facts), catalog, fromWs),
-    ...integrationsDrift((await workspaceIntegrations(ws, facts)).model, fromWs)
+    ...integrationsDrift((await workspaceIntegrations(ws, facts)).model, fromWs),
+    ...flagsDrift(flagsModel((await workspaceFacts(ws, { kinds: ['flag-value'] })).facts), fromWs),
+    ...observabilityDrift(facts.facts, fromWs)
   ]
 }
 

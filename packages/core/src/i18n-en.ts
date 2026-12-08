@@ -393,6 +393,8 @@ const messages: Catalog = {
   'um extrator não faz requisições pelo host': 'an extractor makes no requests through the host',
   'lê o código do repositório ({files}) para achar {kinds}': 'reads the repository code ({files}) to find {kinds}',
   'Integração HTTP do código (cliente tipado ou host escrito) com um conector no catálogo': 'HTTP integration in the code (typed client or written host) with a catalog connector',
+  'Feature flag da configuração que o código ainda lê': 'Feature flag in the configuration that the code still reads',
+  'Métrica do serviço consultada por um alerta ou dashboard que o código emite': 'Service metric queried by an alert or dashboard that the code emits',
   'Fila com quem publica e quem consome no código (e a da IaC usada)': 'Queue with a producer and a consumer in the code (and the IaC queue in use)',
   'Canal em que o código publica com consumidor ou recurso da IaC no repositório': 'Channel the code publishes to with a consumer or IaC resource in the repository',
   'Rota que exige login ou política, ou descrita como pública (requiresAuth: false)': 'Route that requires login or a policy, or is described as public (requiresAuth: false)',
