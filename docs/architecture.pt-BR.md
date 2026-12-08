@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de externo (src/main)](assets/diagrams/docs-architecture-bb27be6d52.svg)
+![Componentes de externo (src/main)](assets/diagrams/docs-architecture-95c2fe30ce.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -39,7 +39,7 @@ C4Component
   Container_Boundary(c, "externo") {
     Component(a0, "agent", "Node.js", "9 arquivo(s)")
     Component(a1, "bundle", "Node.js", "5 arquivo(s)")
-    Component(a2, "cli", "Node.js", "32 arquivo(s)")
+    Component(a2, "cli", "Node.js", "33 arquivo(s)")
     Component(a3, "docs", "Node.js", "9 arquivo(s)")
     Component(a4, "enterprise", "Node.js", "5 arquivo(s)")
     Component(a5, "history", "Node.js", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
@@ -47,7 +47,7 @@ C4Component
     Component(a7, "importers", "Node.js", "20 arquivo(s)")
     Component(a8, "lint", "Node.js", "3 arquivo(s)")
     Component(a9, "mcp", "Node.js", "40 arquivo(s); 4 rota(s)")
-    Component(a10, "project", "Node.js", "10 arquivo(s)")
+    Component(a10, "project", "Node.js", "11 arquivo(s)")
     Component(a11, "search", "Node.js", "2 arquivo(s)")
     Component(a12, "secret-engine", "Node.js", "7 arquivo(s); 6 rota(s)")
     Component(a13, "webhooks", "Node.js", "7 arquivo(s)")

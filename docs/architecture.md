@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![externo components (src/main)](assets/diagrams/docs-architecture-0268dedbb5.svg)
+![externo components (src/main)](assets/diagrams/docs-architecture-aa3848431f.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -39,7 +39,7 @@ C4Component
   Container_Boundary(c, "externo") {
     Component(a0, "agent", "Node.js", "9 file(s)")
     Component(a1, "bundle", "Node.js", "5 file(s)")
-    Component(a2, "cli", "Node.js", "32 file(s)")
+    Component(a2, "cli", "Node.js", "33 file(s)")
     Component(a3, "docs", "Node.js", "9 file(s)")
     Component(a4, "enterprise", "Node.js", "5 file(s)")
     Component(a5, "history", "Node.js", "4 file(s); tables: request_history, history_run, history_exchange +2")
@@ -47,7 +47,7 @@ C4Component
     Component(a7, "importers", "Node.js", "20 file(s)")
     Component(a8, "lint", "Node.js", "3 file(s)")
     Component(a9, "mcp", "Node.js", "40 file(s); 4 route(s)")
-    Component(a10, "project", "Node.js", "10 file(s)")
+    Component(a10, "project", "Node.js", "11 file(s)")
     Component(a11, "search", "Node.js", "2 file(s)")
     Component(a12, "secret-engine", "Node.js", "7 file(s); 6 route(s)")
     Component(a13, "webhooks", "Node.js", "7 file(s)")
