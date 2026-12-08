@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![externo components (src/main)](assets/diagrams/docs-architecture-cb79c34b55.svg)
+![externo components (src/main)](assets/diagrams/docs-architecture-b1c1e549d4.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -44,7 +44,7 @@ C4Component
     Component(a4, "enterprise", "Node.js", "5 file(s)")
     Component(a5, "history", "Node.js", "4 file(s); tables: request_history, history_run, history_exchange +2")
     Component(a6, "i18n", "Node.js", "2 file(s); used by 13 areas")
-    Component(a7, "importers", "Node.js", "18 file(s)")
+    Component(a7, "importers", "Node.js", "20 file(s)")
     Component(a8, "lint", "Node.js", "3 file(s)")
     Component(a9, "mcp", "Node.js", "38 file(s)")
     Component(a10, "project", "Node.js", "10 file(s)")

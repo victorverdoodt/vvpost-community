@@ -776,8 +776,8 @@ export async function previewPostmanImport(win: BrowserWindow | null, folder = f
           properties: ['openFile', 'multiSelections'],
           filters: [
             {
-              name: t('Pacotes do VVPost, Postman, OpenAPI, Insomnia, Bruno, HAR e WSDL'),
-              extensions: ['json', 'yaml', 'yml', 'bru', 'har', 'wsdl', 'xml']
+              name: t('Pacotes do VVPost, Postman, OpenAPI, AsyncAPI, .proto, GraphQL, Insomnia, Bruno, HAR e WSDL'),
+              extensions: ['json', 'yaml', 'yml', 'bru', 'har', 'wsdl', 'xml', 'proto', 'graphql', 'graphqls', 'gql']
             },
             { name: t('Todos os arquivos'), extensions: ['*'] }
           ]

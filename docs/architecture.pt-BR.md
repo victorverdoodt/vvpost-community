@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de externo (src/main)](assets/diagrams/docs-architecture-ee55239b2e.svg)
+![Componentes de externo (src/main)](assets/diagrams/docs-architecture-e3c007b0a5.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -44,7 +44,7 @@ C4Component
     Component(a4, "enterprise", "Node.js", "5 arquivo(s)")
     Component(a5, "history", "Node.js", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
     Component(a6, "i18n", "Node.js", "2 arquivo(s); usada por 13 áreas")
-    Component(a7, "importers", "Node.js", "18 arquivo(s)")
+    Component(a7, "importers", "Node.js", "20 arquivo(s)")
     Component(a8, "lint", "Node.js", "3 arquivo(s)")
     Component(a9, "mcp", "Node.js", "38 arquivo(s)")
     Component(a10, "project", "Node.js", "10 arquivo(s)")

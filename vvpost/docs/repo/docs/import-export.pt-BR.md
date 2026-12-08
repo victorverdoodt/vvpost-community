@@ -212,6 +212,22 @@ no valor, e o que ela recebe vira **Consumir <canal>**. Sem servidor Kafka na sp
 Canais de outros protocolos (amqp, mqtt, ws) ficam de fora com aviso, até o VVPost ter adapter para eles. O
 `vvpost docs asyncapi` gera a spec dos canais lidos do código ([Documentação](documentation.pt-BR.md#mensageria-e-asyncapi)).
 
+## Importar .proto (gRPC) e schema GraphQL
+
+Um `.proto` entra pela mesma revisão: cada `rpc` de cada `service` vira um endpoint do adapter do plugin gRPC, com o
+caminho que o gRPC chama por HTTP/2 (`POST /<pacote>.<Serviço>/<Método>`, o mesmo das rotas que a documentação lê do
+`.proto`), a mensagem de exemplo pelos campos da requisição (camelCase, int64 em texto, enum pelo primeiro valor) e o
+próprio `.proto` no campo do adapter, para a chamada não depender do server reflection. Streaming aparece na descrição, e
+o client streaming manda a mensagem numa lista. Um `.proto` que importa outro arquivo além dos `google/protobuf` vai sem
+o texto (os tipos vêm do reflection), com aviso. A URL base fica `{{GRPC_URL}}`.
+
+Um schema GraphQL em SDL (`.graphql`, `.graphqls`, `.gql`) vira um conector do adapter do plugin GraphQL: cada campo de
+`Query` e `Mutation` (com os `extend type` e os tipos raiz do `schema { ... }`) é um endpoint **query produtos** ou
+**mutation criarPedido**, com a operação (uma variável por argumento e os campos escalares do retorno), as variáveis de
+exemplo dos argumentos obrigatórios e `/graphql` na URL base `{{GRAPHQL_URL}}`. `Subscription` fica de fora com aviso.
+Com os endpoints no catálogo, a cobertura da documentação conta as operações GraphQL e os métodos gRPC lidos do código
+como citados.
+
 ## Importar do Postman
 
 A aba **Importar** lê coleções v2.0/v2.1 e ambientes exportados do Postman (vários

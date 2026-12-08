@@ -16,6 +16,8 @@ import { convertInsomnia, isInsomnia } from './insomnia'
 import { EMPTY_PROJECT, planImport, type ImportOp, type ProjectSnapshot } from './plan'
 import { convertOpenApi, isOpenApi } from './openapi'
 import { convertAsyncApi, isAsyncApi } from './asyncapi'
+import { convertGraphql, isGraphqlText } from './graphql'
+import { convertProto, isProtoText } from './proto'
 import { convertPostman, type PostmanSource } from './postman'
 import { convertWsdl, isWsdlText } from './wsdl'
 import { fetchImportUrl, isUrl, readImportFile, readSourceLocation, storedLocation } from './source'
@@ -45,8 +47,8 @@ export interface ImportTarget {
 
 /**
  * Lê os arquivos escolhidos (coleções e ambientes do Postman, pacotes do VVPost, specs
- * OpenAPI e Swagger em JSON ou YAML, exportações do Insomnia, coleções do Bruno — pasta, .bru
- * ou JSON —, HAR e WSDL), converte e valida. Não grava nada.
+ * OpenAPI e Swagger em JSON ou YAML, AsyncAPI, .proto do gRPC, schema GraphQL em SDL, exportações do Insomnia,
+ * coleções do Bruno — pasta, .bru ou JSON —, HAR e WSDL), converte e valida. Não grava nada.
  */
 export async function prepareImport(paths: string[]): Promise<PreparedImport> {
   const sources: ImportSource[] = []
@@ -126,6 +128,10 @@ function convertForeign(sources: ImportSource[]): { postman: PostmanSource[]; fo
     const d = s.data
     let conv: ForeignConversion | undefined
     if (bru.includes(s)) continue
+    if (isProtoText(s.file, d) || isGraphqlText(s.file, d)) {
+      rest.push(s)
+      continue
+    }
     if (isInsomnia(d)) conv = convertInsomnia(s.file, d)
     else if (isBrunoFolder(d) || isBrunoJson(d)) conv = convertBruno(s.file, d)
     else if (isHar(d)) conv = convertHar(s.file, d)
@@ -155,15 +161,23 @@ function convertForeign(sources: ImportSource[]): { postman: PostmanSource[]; fo
 /** O mesmo que `prepareImport`, com o conteúdo já lido (MCP, CLI, testes). */
 export function prepareSources(input: ImportSource[], readErrors: { file: string; message: string }[] = []): PreparedImport {
   const { postman: converted, foreign, rest: sources } = convertForeign(input)
-  const spec = (d: unknown) => isBundle(d) || isOpenApi(d) || isAsyncApi(d)
-  const postman = [...sources.filter((s) => !spec(s.data)), ...converted]
+  const spec = (s: ImportSource) => isBundle(s.data) || isOpenApi(s.data) || isAsyncApi(s.data) || isProtoText(s.file, s.data) || isGraphqlText(s.file, s.data)
+  const postman = [...sources.filter((s) => !spec(s)), ...converted]
   const result: ImportSourceResult = postman.length
     ? { ...convertPostman(postman), flows: [], docs: {} }
     : { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
   relabelForeign(result, foreign)
   for (const s of sources) {
-    if (!spec(s.data)) continue
-    const b = isBundle(s.data) ? convertBundle(s.file, s.data) : isAsyncApi(s.data) ? convertAsyncApi(s.file, s.data) : convertOpenApi(s.file, s.data, s.location ?? s.file)
+    if (!spec(s)) continue
+    const b = isBundle(s.data)
+      ? convertBundle(s.file, s.data)
+      : isAsyncApi(s.data)
+        ? convertAsyncApi(s.file, s.data)
+        : isProtoText(s.file, s.data)
+          ? convertProto(s.file, s.data.$text)
+          : isGraphqlText(s.file, s.data)
+            ? convertGraphql(s.file, s.data.$text)
+            : convertOpenApi(s.file, s.data, s.location ?? s.file)
     result.sources.push(...b.sources)
     result.warnings.push(...b.warnings)
     result.errors.push(...b.errors)
