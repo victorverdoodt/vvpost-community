@@ -34,6 +34,11 @@ Catálogo de plugins:
   check-entry <plugins/id.json> [versão...] [--signatures <pasta>] [--json -]
                                       Busca o commit de cada versão, monta e confere hash, manifesto e
                                       assinatura contra a entrada (o CI do índice roda este)
+  submit [pasta] --key <arquivo.key> [--github <login>] [--license <spdx>] [--summary <texto>]
+         [--index <dono/repo>] [--index-dir <pasta>] [--dry-run] [--json -]
+                                      Monta do commit, assina e abre o pull request no índice (vvpost-plugins) pelo
+                                      gh, num fork: entrada nova ou a versão no fim, owners e assinatura. Com
+                                      --index-dir, só escreve num checkout do índice; com --dry-run, só mostra
 
 Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Extensões e Plugins):
   search [texto] [--source <nome>] [--json -]
@@ -64,7 +69,22 @@ async function manifestOf(dir: string) {
 export async function pluginCommand(
   io: Io,
   args: string[],
-  values: { key?: string; out?: string; json?: string; signatures?: string; source?: string; name?: string; yes?: boolean; detect?: boolean }
+  values: {
+    key?: string
+    out?: string
+    json?: string
+    signatures?: string
+    source?: string
+    name?: string
+    yes?: boolean
+    detect?: boolean
+    index?: string
+    'index-dir'?: string
+    'dry-run'?: boolean
+    github?: string
+    license?: string
+    summary?: string
+  }
 ): Promise<number> {
   const [sub, target, ...rest] = args
   const path = (p: string) => resolve(io.cwd, p)
@@ -107,6 +127,7 @@ export async function pluginCommand(
     }
     if (sub === 'build') return await pluginBuild(io, target, values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
+    if (sub === 'submit') return await (await import('./plugin-submit')).pluginSubmit(io, target, values)
     if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources') return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)
     if (sub === 'verify') {
       if (!target) throw new Error(`verify: ${t('informe a pasta ou o pacote')}`)

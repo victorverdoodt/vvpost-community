@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
-import type { PluginCatalogItem, PluginCatalogListing, PluginCatalogSource, PluginCatalogStep, PluginRegistryListing } from '@shared/ipc'
-import { ExternalLink, Search } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import type { PluginCatalogItem, PluginCatalogListing, PluginCatalogReadme, PluginCatalogSource, PluginCatalogStep, PluginRegistryListing } from '@shared/ipc'
+import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
 import { Badge, buttonClass as buttonClassFor, EmptyState, type Tone } from '../../design-system'
+import { Markdown } from '../../design-system/content/Markdown'
 import { t } from '../../i18n'
 
 const buttonClass = buttonClassFor('secondary', 'sm')
@@ -65,6 +66,108 @@ function matches(item: PluginCatalogItem, words: string[]): boolean {
   return words.every((w) => hay.includes(w))
 }
 
+const contributionLabel = (kind: string): string =>
+  kind === 'nodes' ? t('nó') : kind === 'adapters' ? t('protocolo') : kind === 'exporters' ? t('exportador') : kind === 'publishers' ? t('publicador') : kind === 'extractors' ? t('extrator') : t('ícones')
+
+/**
+ * O detalhe de um plugin: o README do repositório no commit fixado da versão (do índice, ou do arquivo no
+ * GitHub, guardado depois da primeira vez), com o que o plugin pede e traz e o botão de instalar.
+ */
+export function PluginDetail({ item, busy, onInstall, onBack }: { item: PluginCatalogItem; busy: boolean; onInstall(version?: string): void; onBack(): void }) {
+  const [version, setVersion] = useState('')
+  const [readme, setReadme] = useState<PluginCatalogReadme | { error: string } | null>(null)
+  const shown = version || item.latest || item.versions[0]
+  useEffect(() => {
+    let live = true
+    setReadme(null)
+    void window.vvpost.pluginCatalogReadme(item.source.url, item.id, shown).then((r) => live && setReadme(r.ok ? r.value : { error: r.message }))
+    return () => {
+      live = false
+    }
+  }, [item.source.url, item.id, shown])
+  const net = networkLine(item)
+  const contributes = Object.entries(item.contributes).flatMap(([kind, names]) => names.map((n) => `${contributionLabel(kind)} ${n}`))
+  const commit = readme && 'commit' in readme ? readme.commit : null
+  const canInstall = !busy && !item.official && !(item.installed && !item.installedFromHere) && !!item.latest && !(item.installed && item.installed === (version || item.latest))
+  return (
+    <section aria-label={t('Detalhe de {name}', { name: item.name })} className="mt-4 max-w-4xl">
+      <button type="button" className="inline-flex items-center gap-1 text-xs text-accent hover:underline" onClick={onBack}>
+        <ArrowLeft size={12} aria-hidden />
+        {t('Voltar para Explorar')}
+      </button>
+      <header className="mt-2 flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold">{item.name}</h2>
+            {shown && <span className="text-xs text-muted">{shown}</span>}
+            <SourceTag source={item.source} />
+            {item.team && <Badge tone="accent">{t('oficial')}</Badge>}
+            {item.signed && !item.team && <Badge tone="success">{t('autor assina')}</Badge>}
+          </div>
+          <p className="font-mono text-[11px] text-muted">
+            {item.id} · {item.author.name}
+            {item.author.github ? ` (@${item.author.github})` : ''} · {item.license}
+          </p>
+          <p className="mt-1 text-xs">{item.summary}</p>
+        </div>
+        {item.versions.length > 1 && (
+          <select aria-label={t('Versão de {name}', { name: item.name })} className="rounded border border-border bg-surface px-1 py-0.5 text-xs" value={version} onChange={(e) => setVersion(e.target.value)}>
+            <option value="">{t('Versão recomendada')}</option>
+            {item.versions.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="button" className={buttonClass} disabled={!canInstall} onClick={() => onInstall(version || undefined)}>
+          {version && version !== item.latest ? t('Instalar {version}', { version }) : item.installed && item.installedFromHere && item.latest && item.installed !== item.latest ? t('Atualizar para {latest}', { latest: item.latest }) : t('Instalar')}
+        </button>
+      </header>
+      <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-xs">
+        <dt className="text-muted">{t('Permissões')}</dt>
+        <dd>
+          <Badge tone={net.tone}>{net.text}</Badge>
+        </dd>
+        {!!contributes.length && (
+          <>
+            <dt className="text-muted">{t('Traz')}</dt>
+            <dd>{contributes.join(' · ')}</dd>
+          </>
+        )}
+        <dt className="text-muted">{t('Repositório')}</dt>
+        <dd className="break-all">
+          <a href={item.repository} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+            {item.repository}
+          </a>
+          {commit && <span className="ml-2 font-mono text-[11px] text-muted">{t('commit {commit}', { commit: commit.slice(0, 12) })}</span>}
+        </dd>
+        {item.installed && (
+          <>
+            <dt className="text-muted">{t('Instalado')}</dt>
+            <dd>{item.installedFromHere ? item.installed : t('{version}, de outra origem', { version: item.installed })}</dd>
+          </>
+        )}
+      </dl>
+      {item.incompatible && <p className="mt-2 text-xs text-warning">{t('Não roda neste VVPost: {reason}', { reason: item.incompatible })}</p>}
+      {item.revoked && <p className="mt-2 text-xs text-danger">{t('A fonte revogou a versão instalada ({version}): {reason}', { version: item.installed, reason: item.revoked })}</p>}
+      <article aria-label={t('README de {name}', { name: item.name })} className="mt-4 rounded-md border border-border bg-panel p-4">
+        {!readme ? (
+          <p className="text-xs text-muted">{t('Lendo o README no commit fixado…')}</p>
+        ) : 'error' in readme ? (
+          <p role="alert" className="text-xs text-warning">
+            {t('Não foi possível ler o README: {error}', { error: readme.error })}
+          </p>
+        ) : readme.markdown === null ? (
+          <p className="text-xs text-muted">{t('O índice não publica o README deste plugin. Abra o repositório para ler.')}</p>
+        ) : (
+          <Markdown source={readme.markdown} />
+        )}
+      </article>
+    </section>
+  )
+}
+
 export function ExploreView({
   listings,
   busy,
@@ -79,6 +182,7 @@ export function ExploreView({
   const [query, setQuery] = useState('')
   const [source, setSource] = useState('')
   const [category, setCategory] = useState('')
+  const [detail, setDetail] = useState<{ url: string; id: string } | null>(null)
   const items = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     return (listings ?? [])
@@ -89,6 +193,8 @@ export function ExploreView({
   }, [listings, query, source, category])
 
   if (!listings) return <p className="mt-4 text-sm text-muted">{t('Lendo as fontes…')}</p>
+  const open = detail && listings.find((l) => l.source.url === detail.url)?.plugins.find((p) => p.id === detail.id)
+  if (open) return <PluginDetail item={open} busy={busy} onInstall={(v) => onInstall(open, v)} onBack={() => setDetail(null)} />
   return (
     <section aria-label={t('Explorar')} className="mt-4">
       <div className="flex max-w-4xl flex-wrap items-center gap-2">
@@ -136,14 +242,14 @@ export function ExploreView({
       )}
       <div className="mt-3 grid gap-3 xl:grid-cols-2">
         {items.map((item) => (
-          <CatalogCard key={`${item.source.url}:${item.id}`} item={item} busy={busy} onInstall={(v) => onInstall(item, v)} />
+          <CatalogCard key={`${item.source.url}:${item.id}`} item={item} busy={busy} onInstall={(v) => onInstall(item, v)} onDetail={() => setDetail({ url: item.source.url, id: item.id })} />
         ))}
       </div>
     </section>
   )
 }
 
-function CatalogCard({ item, busy, onInstall }: { item: PluginCatalogItem; busy: boolean; onInstall(version?: string): void }) {
+function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogItem; busy: boolean; onInstall(version?: string): void; onDetail(): void }) {
   const [version, setVersion] = useState('')
   const net = networkLine(item)
   const upToDate = !!item.installed && item.installed === item.latest
@@ -157,13 +263,17 @@ function CatalogCard({ item, busy, onInstall }: { item: PluginCatalogItem; busy:
         : item.installed && item.latest
           ? t('Atualizar para {latest}', { latest: item.latest })
           : t('Instalar')
-  const contributes = Object.entries(item.contributes).flatMap(([kind, names]) => names.map((n) => `${kind === 'nodes' ? t('nó') : kind === 'adapters' ? t('protocolo') : kind === 'exporters' ? t('exportador') : kind === 'publishers' ? t('publicador') : t('ícones')} ${n}`))
+  const contributes = Object.entries(item.contributes).flatMap(([kind, names]) => names.map((n) => `${contributionLabel(kind)} ${n}`))
   return (
     <article aria-label={t('{name} em {source}', { name: item.name, source: item.source.name })} className="rounded-md border border-border bg-panel p-3">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold">{item.name}</h3>
+            <h3 className="text-sm font-semibold">
+              <button type="button" className="hover:underline" aria-label={t('Detalhes de {name}', { name: item.name })} onClick={onDetail}>
+                {item.name}
+              </button>
+            </h3>
             {item.latest && <span className="text-xs text-muted">{item.latest}</span>}
             <SourceTag source={item.source} />
             {item.team && (
@@ -201,6 +311,9 @@ function CatalogCard({ item, busy, onInstall }: { item: PluginCatalogItem; busy:
         {item.categories.map((c) => (
           <span key={c}>{CATEGORY_LABEL[c] ?? c}</span>
         ))}
+        <button type="button" className="text-accent hover:underline" onClick={onDetail}>
+          {t('README e detalhes')}
+        </button>
         <a href={item.homepage ?? item.repository} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
           <ExternalLink size={12} aria-hidden />
           {t('Repositório')}

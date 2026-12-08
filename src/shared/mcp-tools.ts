@@ -38,6 +38,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['lint_project', 'Regras de estilo e erros comuns do projeto (ruleset do time ou vvpost:recommended), com code e hint'],
   ['get_brand', 'Tokens da marca (cores, fontes, espaçamentos) numa linha por token, antes de mexer no frontend'],
   ['query_database', 'Consulta o banco de um conector com a senha do cofre: só leitura por padrão, escrita só com plano'],
+  ['search_plugins', 'Busca plugins nas fontes ligadas do catálogo (Comunidade e índices privados); só a pessoa instala'],
   ['list_webhook_events', 'Eventos recebidos pelo servidor de webhooks'],
   ['get_webhook_event', 'Um evento inteiro, sanitizado']
 ]

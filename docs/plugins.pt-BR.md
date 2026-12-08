@@ -157,6 +157,13 @@ Regras do catálogo:
 - **Revogação.** Uma versão no `revoked.json` da fonte não instala, e quem já tem vê o aviso em
   Instalados.
 
+O nome do plugin (ou **README e detalhes**) abre o detalhe do plugin: o README do repositório **no commit
+que o índice fixa** para a versão, com o mesmo renderizador da documentação (links relativos apontam para o
+repositório naquele commit), as permissões, o que ele traz, o repositório e o commit. O README vem do que
+o índice publica (`readmes/<id>/<versão>.md`) ou, sem isso, do arquivo no GitHub naquele commit; como o
+commit não muda, fica guardado em disco e abre sem rede daí em diante. Fora do GitHub e sem a cópia do
+índice, o detalhe mostra o link do repositório.
+
 ### Fontes
 
 A **Comunidade** (o índice do repositório `vvpost-plugins`, publicado em
@@ -854,6 +861,23 @@ vvpost plugin sources disable Comunidade
 ```
 
 Com o mesmo id em duas fontes, `install` pede `--source <nome>`.
+
+Para mandar uma versão ao índice num comando só, `submit` monta do commit, assina e abre o pull request no
+[vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) pelo seu `gh`, num fork:
+
+```sh
+git push                                   # o CI do índice busca o commit no seu repositório
+vvpost plugin submit . --key acme.key      # Pull request aberto: https://github.com/victorverdoodt/vvpost-plugins/pull/12
+vvpost plugin submit . --key acme.key --index-dir ../vvpost-plugins   # só escreve no seu checkout do índice
+vvpost plugin submit . --key acme.key --dry-run                       # só mostra os arquivos
+```
+
+Na primeira vez ele escreve a entrada (`plugins/<id>.json`, com o nome, a `description` como resumo, a
+`license` do `package.json` ou `--license`, as categorias pelo que o plugin traz, a chave pública e o
+repositório do remoto `origin`), o `owners/<id>.json` com o seu login do GitHub e a assinatura. Nas
+versões seguintes, põe a versão no fim da entrada. Versão já publicada, outra chave ou outro repositório
+são recusados: esses são pull requests à mão, revisados pela curadoria. `--index <dono/repo>` aponta para
+um índice privado com o mesmo layout.
 
 ### Testar o plugin
 

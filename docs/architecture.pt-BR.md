@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de externo (src/main)](assets/diagrams/docs-architecture-0358438620.svg)
+![Componentes de externo (src/main)](assets/diagrams/docs-architecture-bb27be6d52.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -39,14 +39,14 @@ C4Component
   Container_Boundary(c, "externo") {
     Component(a0, "agent", "Node.js", "9 arquivo(s)")
     Component(a1, "bundle", "Node.js", "5 arquivo(s)")
-    Component(a2, "cli", "Node.js", "31 arquivo(s)")
+    Component(a2, "cli", "Node.js", "32 arquivo(s)")
     Component(a3, "docs", "Node.js", "9 arquivo(s)")
     Component(a4, "enterprise", "Node.js", "5 arquivo(s)")
     Component(a5, "history", "Node.js", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
     Component(a6, "i18n", "Node.js", "2 arquivo(s); usada por 13 áreas")
     Component(a7, "importers", "Node.js", "20 arquivo(s)")
     Component(a8, "lint", "Node.js", "3 arquivo(s)")
-    Component(a9, "mcp", "Node.js", "39 arquivo(s); 4 rota(s)")
+    Component(a9, "mcp", "Node.js", "40 arquivo(s); 4 rota(s)")
     Component(a10, "project", "Node.js", "10 arquivo(s)")
     Component(a11, "search", "Node.js", "2 arquivo(s)")
     Component(a12, "secret-engine", "Node.js", "7 arquivo(s); 6 rota(s)")
@@ -221,19 +221,19 @@ Variáveis de ambiente:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:2994` |
-| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:343` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:2998` |
+| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:344` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3115` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3120` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:23` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:238` |
-| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:69` |
+| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:71` |
 | `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:40` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3174` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3179` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

@@ -216,6 +216,8 @@ registryFiles.set(
   })
 )
 
+registryFiles.set('/community/readmes/acme-catalog/1.0.0.md', '# Acme Catalog\n\nUm nó de teste, **montado da fonte**.\n')
+
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 const app = await _electron.launch({
   executablePath: electronBin,
@@ -243,6 +245,12 @@ try {
   await hub.getByLabel('Buscar plugins').fill('catalog')
   const card = hub.getByRole('article', { name: 'Acme Catalog em Comunidade' })
   await card.getByText('Comunidade', { exact: true }).waitFor()
+  // O detalhe mostra o README que o índice publica para a versão, no commit fixado.
+  await card.getByRole('button', { name: 'Detalhes de Acme Catalog' }).click()
+  const detail = hub.getByRole('region', { name: 'Detalhe de Acme Catalog' })
+  await detail.getByRole('article', { name: 'README de Acme Catalog' }).getByText('montado da fonte').waitFor()
+  await detail.getByText(`commit ${built.version.commit.slice(0, 12)}`).waitFor()
+  await detail.getByRole('button', { name: 'Voltar para Explorar' }).click()
   await card.getByRole('button', { name: 'Instalar: Acme Catalog' }).click()
   const fromCatalog = hub.getByRole('dialog', { name: 'Instalar plugin' })
   await fromCatalog.getByText('Instalar Acme Catalog 1.0.0').waitFor()

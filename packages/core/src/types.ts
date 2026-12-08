@@ -906,6 +906,18 @@ export interface PluginInstallPreview {
   build?: PluginBuildInfo
 }
 
+/** O README de um plugin do catálogo, no commit fixado da versão. */
+export interface PluginCatalogReadme {
+  id: string
+  version: string
+  commit: string
+  repository: string
+  /** null: nem o índice nem o repositório (fora do GitHub) servem o README; a aba mostra o link. */
+  markdown: string | null
+  /** index: publicado pelo índice; repository: o arquivo no commit; cache: guardado de antes (o commit não muda). */
+  from?: 'index' | 'repository' | 'cache'
+}
+
 /** Etapas da instalação pelo catálogo, na ordem. */
 export type PluginCatalogStep = 'index' | 'fetch' | 'build' | 'verify'
 

@@ -175,6 +175,7 @@ const api: VvpostApi = {
   previewPluginFromRegistry: (registryUrl, pluginId, version) => ipcRenderer.invoke(IpcChannel.PluginsPreviewRegistry, registryUrl, pluginId, version),
   browsePluginRegistries: () => ipcRenderer.invoke(IpcChannel.PluginsBrowseRegistries),
   browsePluginCatalog: () => ipcRenderer.invoke(IpcChannel.PluginsBrowseCatalog),
+  pluginCatalogReadme: (sourceUrl, pluginId, version) => ipcRenderer.invoke(IpcChannel.PluginsCatalogReadme, sourceUrl, pluginId, version),
   previewPluginFromCatalog: (sourceUrl, pluginId, version) => ipcRenderer.invoke(IpcChannel.PluginsPreviewCatalog, sourceUrl, pluginId, version),
   onPluginCatalogStep: (listener) => {
     const handler = (_e: unknown, step: PluginCatalogStep) => listener(step)

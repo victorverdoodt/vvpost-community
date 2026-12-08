@@ -104,6 +104,12 @@ export interface ToolContext {
   memo?: Map<string, unknown>
   /** Os drivers de banco (query_database); ausente: as consultas só são montadas (plan). */
   databases?: McpDatabases
+  /** O catálogo de plugins (search_plugins), pelas fontes ligadas da pessoa; ausente: a ferramenta responde UNAVAILABLE. */
+  plugins?: McpPlugins
+}
+
+export interface McpPlugins {
+  browse(): Promise<import('@vvpost/core/types').PluginCatalogListing[]>
 }
 
 export interface McpDatabases {

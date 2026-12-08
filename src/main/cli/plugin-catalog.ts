@@ -58,15 +58,6 @@ function sourceFilter(listings: PluginCatalogListing[], source: string | undefin
   return hit
 }
 
-function matches(item: PluginCatalogItem, text: string): boolean {
-  const hay = [item.id, item.name, item.summary, item.author.name, ...item.categories, ...Object.values(item.contributes).flat()].join(' ').toLowerCase()
-  return text
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => hay.includes(w))
-}
-
 function networkText(item: { network: string[]; connectorCredentials: boolean }): string {
   if (!item.network.length) return t('sem rede')
   if (item.network.includes('*')) return t('rede livre')
@@ -142,7 +133,8 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
       for (const l of listings) if (l.error) io.stderr(`${t('Fonte {name}: {error}', { name: l.source.name, error: l.error })}\n`)
       const items = listings.flatMap((l) => l.plugins)
       if (sub === 'search') {
-        const found = items.filter((i) => matches(i, args.join(' ')))
+        const { searchCatalogItems } = await import('@vvpost/core/plugins/catalog')
+        const found = searchCatalogItems(items, args.join(' '))
         if (json) io.stdout(`${JSON.stringify(found, null, 2)}\n`)
         else if (!found.length) io.stdout(`${t('Nenhum plugin encontrado.')}\n`)
         else for (const i of found) io.stdout(itemLine(i))
