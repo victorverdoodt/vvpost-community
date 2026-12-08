@@ -211,6 +211,23 @@ type) as the value, and what it receives becomes **Consumir <channel>**. With no
 is `{{KAFKA_URL}}`. Channels of other protocols (amqp, mqtt, ws) are skipped with a warning until VVPost has an adapter
 for them. `vvpost docs asyncapi` generates the spec of the channels read from the code ([Documentation](documentation.md#messaging-and-asyncapi)).
 
+## Importing .proto (gRPC) and GraphQL schemas
+
+A `.proto` goes through the same review: each `rpc` of each `service` becomes a gRPC plugin adapter endpoint, with the
+path gRPC calls over HTTP/2 (`POST /<package>.<Service>/<Method>`, the same as the routes the documentation reads from
+the `.proto`), an example message built from the request fields (camelCase, int64 as text, enum by its first value) and
+the `.proto` itself in the adapter field, so the call doesn't depend on server reflection. Streaming is noted in the
+description, and client streaming sends the message in a list. A `.proto` that imports another file besides the
+`google/protobuf` ones goes without the text (types come from reflection), with a warning. The base URL is
+`{{GRPC_URL}}`.
+
+A GraphQL schema in SDL (`.graphql`, `.graphqls`, `.gql`) becomes a GraphQL plugin adapter connector: each field of
+`Query` and `Mutation` (with `extend type` and the root types named in `schema { ... }`) is an endpoint
+**query produtos** or **mutation criarPedido**, with the operation (one variable per argument and the return type's
+scalar fields), example variables for the required arguments and `/graphql` on the base URL `{{GRAPHQL_URL}}`.
+`Subscription` is skipped with a warning. With the endpoints in the catalog, documentation coverage counts the GraphQL
+operations and gRPC methods read from the code as cited.
+
 ## Importing from Postman
 
 The **Import** tab reads v2.0/v2.1 collections and environments exported from Postman (several

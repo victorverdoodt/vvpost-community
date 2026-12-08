@@ -15,12 +15,12 @@ export const isUrl = (location: string): boolean => /^https?:\/\//i.test(locatio
 /**
  * Lê o conteúdo de um arquivo de import: JSON e, se não for JSON, YAML (specs OpenAPI e a
  * exportação v5 do Insomnia costumam vir em YAML). Só aceita o YAML quando ele é de um desses,
- * para um JSON quebrado de outro formato continuar mostrando o erro de JSON. `.bru` do Bruno e
- * XML (WSDL) seguem como texto, em `{ $text }`.
+ * para um JSON quebrado de outro formato continuar mostrando o erro de JSON. `.bru` do Bruno, `.proto`, schema
+ * GraphQL (`.graphql`, `.graphqls`, `.gql`) e XML (WSDL) seguem como texto, em `{ $text }`.
  */
 export function parseImportText(text: string, file: string): unknown {
   const content = text.replace(/^\uFEFF/, '')
-  if (/\.bru$/i.test(file) || content.trimStart().startsWith('<')) return { $text: content } satisfies ImportText
+  if (/\.(bru|proto|graphqls?|gql)$/i.test(file) || content.trimStart().startsWith('<')) return { $text: content } satisfies ImportText
   const yamlFile = /\.ya?ml$/i.test(file)
   if (!yamlFile) {
     try {

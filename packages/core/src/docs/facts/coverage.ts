@@ -153,7 +153,9 @@ export function backendCoverage(input: BackendCoverageInput, options: { limit?: 
       // O exemplo de resposta do catálogo é o contrato do código de erro: o sync confere o exemplo.
       (fact.kind === 'error' && !!input.catalogText && wordIn(input.catalogText, fact.name)) ||
       // O estado que o catálogo descreve: todos os valores numa resposta (o enum do schema).
-      (fact.kind === 'state' && !!input.catalogText && stateInCatalog(fact, input.catalogText))
+      (fact.kind === 'state' && !!input.catalogText && stateInCatalog(fact, input.catalogText)) ||
+      // A operação GraphQL que o catálogo tem como endpoint (o import do schema nomeia `query produtos`).
+      (fact.kind === 'operation' && !!input.catalogText && input.catalogText.includes(JSON.stringify(fact.name)))
     )
       state = 'cited'
     else state = mentions(fact, docText, input.sources) ? 'mentioned' : 'missing'
