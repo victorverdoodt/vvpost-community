@@ -10,7 +10,7 @@ const WHAT = 'rotas e chamadas HTTP, tabelas e migrations, configuração e feat
 const code = (ecosystem, name, title, frameworks, files, detect) => ({
   id: `vvpost-extractor-${ecosystem}`,
   name: `Extrator ${name}`,
-  version: '2.2.0',
+  version: '2.2.1',
   title: `${name}: o backend lido do código`,
   description: `Lê o código ${title} para a documentação do backend: ${WHAT}${frameworks ? ` (${frameworks})` : ''}.`.slice(0, 300),
   extractor: ecosystem,
@@ -30,7 +30,7 @@ export const OFFICIAL_EXTRACTOR_PACKAGES = [
   {
     id: 'vvpost-extractor-iac',
     name: 'Extrator IaC',
-    version: '2.2.0',
+    version: '2.2.1',
     title: 'IaC: recursos, agendamento e monitoramento',
     description: 'Lê a infraestrutura como código para a documentação do backend: Terraform, CloudFormation/SAM, Kubernetes e Helm (para o C4), as agendas, as flags por ambiente, os alertas do Prometheus, os dashboards do Grafana e os SLOs.',
     extractor: 'iac',
@@ -41,7 +41,7 @@ export const OFFICIAL_EXTRACTOR_PACKAGES = [
   {
     id: 'vvpost-extractor-contratos',
     name: 'Extrator de contratos',
-    version: '2.2.0',
+    version: '2.2.1',
     title: 'Contratos: SQL, Prisma, gRPC, GraphQL e .env',
     description: 'Lê o que não é de uma linguagem para a documentação do backend: as tabelas, migrations e enums em SQL, o schema do Prisma, os serviços gRPC do .proto, as operações do GraphQL, as variáveis do .env.example e as flags do .env de cada ambiente.',
     extractor: 'contratos',

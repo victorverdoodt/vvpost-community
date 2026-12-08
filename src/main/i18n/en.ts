@@ -4,6 +4,10 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  'Conector {id}: endpoints do código ({n})': 'Connector {id}: endpoints from the code ({n})',
+  'Sem sondar a API: {why}': 'Without probing the API: {why}',
+  'Página: {file}': 'Page: {file}',
+  'Pendente ({n}):': 'Pending ({n}):',
   'Converteria {n} arquivo para .obk.': { one: 'Would convert {n} file to .obk.', other: 'Would convert {n} files to .obk.' },
   '{n} arquivo convertido para .obk.': { one: 'Converted {n} file to .obk.', other: 'Converted {n} files to .obk.' },
   '{obk} já existe': '{obk} already exists',

@@ -178,6 +178,7 @@ vvpost sync --check --fail-on breaking                       # CI: only when som
 | `--code` | Only the [diff sync](documentation.md#sync-from-the-code-diff); with `--check`, exits with 1 if anything is left. |
 | `--since <ref>` | With `--code`: compare with this commit, tag or branch (default: the last `--done`, or `HEAD`). |
 | `--done` | Marks the docs up to date: the next comparison starts from the current commit. |
+| `--create <connector>` | New API, code first: the code's routes the catalog lacks become endpoints of the connector (created with the environment's URL), the API starts (`npm start`) and each route's response becomes an example and a scenario; the source page gets the section citing the endpoints, errors and configuration. The same as the MCP's `sync_code { create }`. |
 
 Without options, `vvpost sync` also reads the Git diff ([diff sync](documentation.md#sync-from-the-code-diff)):
 it swaps in pages and diagrams the name that changed in the code and lists what's left, with file and line. With

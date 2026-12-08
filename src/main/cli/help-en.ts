@@ -241,6 +241,9 @@ sync options (vvpost sync [--check]; guide in docs/openapi-sync.md):
                         what's left, with file and line; with --check, exits with 1 if anything is left
   --since <ref>         With --code: compare with this commit, tag or branch (default: the last --done, or HEAD)
   --done                Mark the docs up to date: the next comparison starts from the current commit
+  --create <connector>  New API, code first: the code's routes the catalog lacks become endpoints of the connector
+                        (created with the environment's URL), the API starts (npm start) and each route's response
+                        becomes an example and a scenario; the source page gets the section citing endpoints and errors
   --command "<command>" With --link: the command that regenerates the spec from the code, run at the repository
                         root on every plain vvpost sync and sync_code; a field renamed in the spec is renamed
                         in flows, examples and pages on its own

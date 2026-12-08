@@ -30,6 +30,8 @@ describe('rotas e chamadas HTTP do código', () => {
     const dir = repo({
       'src/express.js': "app.get('/pedidos', h)\nrouter.post(`/pedidos/:id/cancelar`, h)\n",
       'src/tabela.js': "const rotas = [\n  ['GET', /^\\/produtos$/, f],\n  ['POST', /^\\/pedidos\\/([\\w-]+)\\/cancelamento$/, f],\n  ['DELETE', '/carrinho/{id}', f]\n]\n",
+      // O agente escreve o parâmetro como classe com barra ([^/]+) e às vezes com nome (?<id>...).
+      'src/agenda.js': "const rotas = [\n  ['GET', /^\\/consultas\\/([^/]+)$/, f],\n  ['POST', /^\\/consultas\\/(?<id>[^/]+)\\/cancelamento$/, f]\n]\n",
       'Api/Program.cs': 'app.MapGet("/pacientes/{id:guid}", h);\napp.MapPost("pacientes", h);\n',
       'Api/Controller.cs': '[HttpPut("contas/{id}")]\n',
       'svc/Ctl.java': '@GetMapping("/v1/itens")\n@PostMapping(value = "/v1/itens")\n',
@@ -43,12 +45,14 @@ describe('rotas e chamadas HTTP do código', () => {
     const h = await readCodeHttp(dir)
     expect(routes(h)).toEqual([
       'DELETE /carrinho/{}',
+      'GET /consultas/{}',
       'GET /pacientes/{}',
       'GET /pedidos',
       'GET /produtos',
       'GET /saude',
       'GET /v1/itens',
       'PATCH /perfil/{}',
+      'POST /consultas/{}/cancelamento',
       'POST /login',
       'POST /pacientes',
       'POST /pedidos/{}/cancelamento',

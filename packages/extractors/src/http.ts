@@ -24,7 +24,8 @@ const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path
   // `api.GET('/x')` em maiúsculas é o cliente do openapi-fetch chamando a API, não uma rota: vai para CALL_PATTERNS.
   { re: new RegExp(`\\b(app|router|server|api|fastify|routes?|r|hono|v\\d|m|e|g|group|mux)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\3`, 'gi'), method: (m) => m[2]!, path: (m) => m[4]!, skip: (m) => m[1] === 'api' && m[2] === m[2]!.toUpperCase() },
   // Tabela de rotas: ['GET', '/x'] ou ['GET', /^\/x$/]
-  { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:[^/\n]|\\\/)*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
+  // O corpo da regex aceita classe com barra (`([^/]+)`, como o agente escreve o parâmetro) e barra escapada.
+  { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:\\.|\[(?:\\.|[^\]\n])*\]|[^/\n\\[])*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
   // ASP.NET Minimal API: MapGet("/x"), MapPost("x")
   { re: /\bMap(Get|Post|Put|Patch|Delete)\s*\(\s*@?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
   // ASP.NET MVC ([HttpGet("x")] com o [Route] do controller): mvcRoutes, que precisa da classe.
@@ -55,7 +56,8 @@ function regexPath(source: string): string {
   return source
     .replace(/^\^/, '')
     .replace(/\$$/, '')
-    .replace(/\((?!\?:)[^()]*\)/g, '{}')
+    .replace(/\(\?<(\w+)>(?:\\.|\[(?:\\.|[^\]])*\]|[^()])*\)/g, '{$1}')
+    .replace(/\((?!\?)(?:\\.|\[(?:\\.|[^\]])*\]|[^()])*\)/g, '{}')
     .replace(/\\\//g, '/')
     .replace(/\\(.)/g, '$1')
 }

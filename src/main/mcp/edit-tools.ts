@@ -2551,12 +2551,18 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
  * dela na chamada. Fora dos dois, recusa.
  */
 function importPath(ctx: ToolContext, location: string, what: string): string {
-  const full = resolve(ctx.workspaceDir, location)
-  const inside = (root: string) => {
+  const inside = (root: string, full: string) => {
     const rel = relative(root, full)
     return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
   }
-  if (!inside(ctx.workspaceDir) && !(ctx.codeRepo && inside(ctx.codeRepo))) {
+  let full = resolve(ctx.workspaceDir, location)
+  // O caminho como o agente o vê, a partir da raiz do repositório (entrada/openapi.json, com o projeto em api/): vale
+  // quando não existe a partir da pasta do projeto. Antes, a recusa custava uma chamada a mais (descrição→serviço, 04/12).
+  if (ctx.codeRepo && !isAbsolute(location) && !existsSync(full)) {
+    const fromRepo = resolve(ctx.codeRepo, location)
+    if (inside(ctx.codeRepo, fromRepo) && existsSync(fromRepo)) full = fromRepo
+  }
+  if (!inside(ctx.workspaceDir, full) && !(ctx.codeRepo && inside(ctx.codeRepo, full))) {
     throw new ToolError(`${what}: o caminho precisa estar dentro da pasta do projeto${ctx.codeRepo ? ' ou do repositório' : ''} (ou use uma URL)`, {
       ...(ctx.codeRepo && { hint: `relativo à pasta do projeto: ${relative(ctx.workspaceDir, ctx.codeRepo).split(sep).join('/') || '.'}/<caminho no repositório>` })
     })
@@ -2580,9 +2586,9 @@ const importOpenApi: McpTool = {
     type: 'object',
     additionalProperties: false,
     properties: {
-      location: { type: 'string', description: 'URL ou caminho (../entrada/x.yaml vale).' },
+      location: { type: 'string', description: 'URL ou caminho (do projeto ou da raiz).' },
       locations: { type: 'array', items: { type: 'string' }, description: 'Várias.' },
-      spec: { description: 'A spec já lida (objeto ou texto), no lugar de location.' },
+      spec: { description: 'A spec (objeto ou texto), no lugar de location.' },
       detach: { type: 'boolean', description: 'Sem vínculo à origem.' },
       derive: { type: 'string', description: 'Ambiente: grava os cenários da spec que passam ali; gaps: o que falta.' },
       syncDecisions: { type: 'object', additionalProperties: { enum: ['spec', 'keep'] } },
@@ -2597,8 +2603,25 @@ const importOpenApi: McpTool = {
     const list = [...(typeof args['location'] === 'string' ? [args['location']] : []), ...((args['locations'] as unknown[] | undefined) ?? [])]
       .map((l) => (typeof l === 'string' ? l.trim() : ''))
       .filter(Boolean)
-    if (!list.length) throw new ToolError('location: diga a URL ou o caminho da spec (ou locations, para várias)')
     if (args['spec'] !== undefined && list.length > 1) throw new ToolError('spec vale com uma location só')
+    // A spec já lida sem location (o agente que acabou de escrevê-la): nada a vincular, o import fica sem origem. Antes
+    // vinha a recusa, e o agente gravava a spec num arquivo para importar de novo (descrição→serviço, 04/12).
+    if (!list.length && args['spec'] !== undefined) {
+      let data: unknown = args['spec']
+      if (typeof data === 'string') {
+        if (data.length > MAX_IMPORT_CHARS) throw new ToolError(`spec maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
+        try {
+          data = parseImportText(data, /^\s*[{[]/.test(data) ? 'spec.json' : 'spec.yaml')
+        } catch (err) {
+          throw new ToolError(`spec: ${(err as Error).message}`)
+        }
+      }
+      if (!isOpenApi(data)) throw new ToolError('spec: não é uma spec OpenAPI 3.x nem Swagger 2.0 (falta "openapi": "3.x" ou "swagger": "2.0")')
+      const prepared = prepareSources([{ file: 'spec.json', data }])
+      detachSources(prepared)
+      return importPrepared(prepared, args, ctx, 'a spec')
+    }
+    if (!list.length) throw new ToolError('location: diga a URL ou o caminho da spec (ou locations, para várias), ou mande a spec em spec')
     const sources = []
     for (const location of [...new Set(list)]) {
       const stored = isUrl(location) ? location : relative(ctx.workspaceDir, importPath(ctx, location, 'location')).split(sep).join('/')
@@ -2713,7 +2736,7 @@ const syncCode: McpTool = {
   alwaysLoad: true,
   title: 'Sync do código num passo só',
   description:
-    'Leva o código ao catálogo. Regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, terminou.',
+    'Leva o código ao catálogo. Regenera e aplica a spec, troca o renomeado nos fluxos, exemplos e páginas. pending: o que sobrou (arquivo e linha); vazio, terminou.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2725,7 +2748,9 @@ const syncCode: McpTool = {
       },
       apply: { type: 'boolean', description: 'Padrão true.' },
       since: { type: 'string' },
-      done: { type: 'boolean', description: 'Só após commit.' }
+      done: { type: 'boolean', description: 'Só após commit.' },
+      // API nova, código primeiro (code-first.ts): o formato vem na receita criar-servico, fora do prefixo da sessão.
+      create: {}
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -2755,6 +2780,18 @@ const syncCode: McpTool = {
     const out: Record<string, unknown> = {}
     const pending: object[] = []
     const fromDiff = new Set<object>()
+
+    // Criação código primeiro: o catálogo sai das rotas do código e das respostas da API do repositório (code-first.ts).
+    if (args['create'] !== undefined) {
+      if (!apply) throw new ToolError('create grava: tire o apply: false', { code: 'INVALID_ARGS' })
+      if (gitProblem) throw new ToolError(`create: ${gitProblem}`)
+      const { opsFromCode, parseCreate } = await import('./code-first')
+      const made = await opsFromCode(ctx, parseCreate(args['create']))
+      const options = { actor: 'ai' as const, checkText: (_path: string, content: string) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined) }
+      const wrote = (await editWithPages(ctx, made.ops, false, undefined, options)) as Record<string, unknown>
+      if (wrote['ok'] === false) return { ...wrote, note: 'nada foi gravado: o catálogo derivado do código não passou na validação' }
+      out['created'] = { ...made.summary, ...Object.fromEntries(['warnings', 'review', 'documentErrors'].flatMap((k) => (wrote[k] !== undefined ? [[k, wrote[k]]] : []))) }
+    }
 
     // 0. O que o agente já sabe que muda nas páginas e nos schemas: gravado aqui, o sync confere tudo numa chamada só
     // (antes eram a busca do edit_project, o edit_project e outro sync_code para conferir).

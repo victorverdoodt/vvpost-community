@@ -146,7 +146,7 @@ export async function generateDocumentation(
       : scope.kind === 'connector'
         ? T('Conector {name}', { name: target!.name })
         : scope.kind === 'endpoint'
-          ? `${endpoint!.method} ${endpoint!.path} · ${endpoint!.name}`
+          ? endpoint!.name === `${endpoint!.method} ${endpoint!.path}` ? endpoint!.name : `${endpoint!.method} ${endpoint!.path} · ${endpoint!.name}`
           : T('Request {name} · {method} {path}', { name: endpoint!.scenarios[0]!.name, method: endpoint!.method, path: endpoint!.path })
 
   const issues = registry.issues.filter(

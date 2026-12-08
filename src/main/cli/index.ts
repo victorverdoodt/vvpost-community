@@ -273,6 +273,9 @@ Opções de sync (vvpost sync [--check]; guia em docs/openapi-sync.md):
                         que sobrou, com o arquivo e a linha; com --check, sai com 1 se sobrou algo
   --since <ref>         Com --code: compara com este commit, tag ou branch (padrão: o último --done, ou o HEAD)
   --done                Marca a documentação em dia: a próxima comparação parte do commit de agora
+  --create <conector>   API nova, código primeiro: as rotas do código que o catálogo não tem viram endpoints do
+                        conector (criado com a URL do ambiente), a API sobe (npm start) e a resposta de cada rota
+                        vira exemplo e cenário; a página-fonte ganha a seção que cita os endpoints e os erros
   --command "<comando>" Com --link: o comando que regenera a spec a partir do código, rodado na raiz do
                         repositório a cada vvpost sync (sem opção) e sync_code; o campo renomeado na spec é
                         trocado sozinho nos fluxos, exemplos e páginas
@@ -375,6 +378,7 @@ const OPTIONS = {
   code: { type: 'boolean' },
   done: { type: 'boolean' },
   since: { type: 'string' },
+  create: { type: 'string' },
   link: { type: 'string' },
   command: { type: 'string' },
   'keep-edits': { type: 'boolean' },

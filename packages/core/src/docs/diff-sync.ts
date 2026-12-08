@@ -272,12 +272,16 @@ async function docFiles(root: string, wsDir: string, separate = false): Promise<
   return out
 }
 
+/** `{{> facts <tipo> [prefixo]}}`: a página que lista os fatos do tipo (com o prefixo do nome) cita cada um deles. */
+const FACTS_DIRECTIVE = /\{\{>\s*facts\s+([\w-]+)(?:\s+([^\s}]+))?\s*\}\}/g
+
 function citations(docs: DocFile[], fact: Pick<BackendFact, 'kind' | 'name'>, sources: readonly FactSource[]): Citation[] {
   const re = citationPattern(fact, sources)
+  const listed = (line: string) => [...line.matchAll(FACTS_DIRECTIVE)].some((m) => m[1] === fact.kind && (!m[2] || fact.name.startsWith(m[2])))
   const out: Citation[] = []
   for (const d of docs) {
     d.text.split('\n').forEach((line, i) => {
-      if (re.test(line)) out.push({ file: d.file, line: i + 1, text: line.trim().slice(0, 160) })
+      if (re.test(line) || listed(line)) out.push({ file: d.file, line: i + 1, text: line.trim().slice(0, 160) })
     })
   }
   return out

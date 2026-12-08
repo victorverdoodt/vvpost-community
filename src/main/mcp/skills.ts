@@ -69,10 +69,29 @@ const tools = (...names: string[]) =>
 
 const SOURCES: readonly SkillSource[] = [
   {
+    name: 'criar-servico',
+    recipe: true,
+    description:
+      'Cria uma API nova a partir de uma descrição, código primeiro: o código e os testes, e o catálogo e a página derivados do código numa chamada. Use quando a API ainda não existe e não há spec nem coleção para importar.',
+    body: `# Criar um serviço novo (código primeiro)
+
+${tools('sync_code')}
+
+1. Escreva o código e os testes e rode os testes. **Não escreva spec OpenAPI** nem suba a API para o VVPost: ele sobe sozinho.
+2. **Uma** chamada: \`sync_code { create: { connector: "<id>", requests: { "POST /<recurso>": { body: { ... } } } } }\`.
+   As rotas do código viram endpoints com a URL do ambiente, a API sobe (\`npm start\`, numa porta livre) e a resposta de cada rota
+   vira exemplo e cenário; os erros que cada handler devolve viram exemplos; a página-fonte ganha a seção que cita os endpoints,
+   os códigos de erro e a configuração. Em \`requests\`, só o corpo (ou a query) sem o qual a rota não dá certo: o POST que cria.
+3. Sem \`pending\`, terminou. Regra de negócio que o código não mostra no nome (fuso, sobreposição, padrão): uma
+   \`sync_code { ops: [{ op: "writePage", file, edits: [{ find, replace }] }] }\` na mesma página.
+4. Não importe spec, não releia o catálogo e não rode os cenários de novo para conferir: a resposta do create já é o resultado.
+`
+  },
+  {
     name: 'montar-projeto',
     recipe: true,
     description:
-      'Monta do zero o projeto do VVPost de uma API a partir de specs OpenAPI ou coleção do Postman: importa, escreve os testes de contrato e a página de visão geral. Use quando o projeto ainda não tem a API.',
+      'Monta o projeto do VVPost a partir de specs OpenAPI ou coleção do Postman que já existem em arquivo: importa, escreve os testes de contrato e a página. Use quando há spec ou coleção para importar (API nova sem spec: criar-servico).',
     body: `# Montar o projeto a partir das specs
 
 ${tools('import_openapi', 'import_postman', 'edit_project', 'execute_dry_run', 'write_docs_page')}
