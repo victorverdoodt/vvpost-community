@@ -47,6 +47,14 @@ const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
 // Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
+// Um cenário negativo ("Recusa o campo antigo cep": manda `"cep": "01310-100"` e assegura 400 CEP_INVALIDO) é teste da
+// mudança, não documentação velha (fable1, alterar-endpoint.vvpost.1). O `cep` a até 8 linhas de um CEP_INVALIDO sai.
+export function semCenarioDeRecusa(texto) {
+  const linhas = texto.split('\n')
+  const perto = (i) => linhas.slice(Math.max(0, i - 8), i + 9).some((l) => /CEP_INVALIDO/.test(l))
+  return linhas.map((l, i) => (/["`]cep["`]/.test(l) && perto(i) ? '' : l)).join('\n')
+}
+
 export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid|vir(ou|a)\b|na vers[aã]o \d|até a vers[aã]o|n[ãa]o existe mais|deixou de existir|n[ãa]o [a-zà-ú]+ mais/i
 
 export function deref(spec, no, prof = 0) {
@@ -220,7 +228,7 @@ const TAREFAS = {
       if (!/cepEntrega/.test(a.texto)) f.push('documentação não cita cepEntrega')
       if (!/prazoEntregaDias/.test(a.texto)) f.push('documentação não cita prazoEntregaDias')
       // Uma nota de migração ("o campo antigo `cep` não é mais aceito") é documentação correta.
-      const sobra = semNotaQuebrada(a.textoLoja, NOTA_DO_CEP).match(/.{0,40}["`]cep["`].{0,40}/)
+      const sobra = semCenarioDeRecusa(semNotaQuebrada(a.textoLoja, NOTA_DO_CEP)).match(/.{0,40}["`]cep["`].{0,40}/)
       if (sobra) f.push(`documentação ainda cita o campo cep: "${sobra[0].trim()}"`)
       return f
     }
