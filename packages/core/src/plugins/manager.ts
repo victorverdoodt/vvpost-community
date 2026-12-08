@@ -31,6 +31,7 @@ import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
 import { assertFeature, featureDenial, pluginContributionDenial } from '../policy/features'
+import { notifyPlugin, pluginPolicy, pluginPolicyDenial, sourcePolicyDenial, type PluginPolicySubject } from '../policy/plugins'
 import { PluginWorker, type Invocation, type InvokeOutcome, type PluginWorkerOptions } from './host'
 import type { ContributionKind, PluginHttpRequest, PluginHttpResult } from './protocol'
 import { t } from '../i18n'
@@ -94,6 +95,10 @@ interface PendingInstall {
   version: string
   origin: PluginOrigin
   record: InstallRecord['signature']
+  /** O que a política confere de novo na instalação (pode ter mudado desde a prévia). */
+  subject: PluginPolicySubject
+  replaces?: string
+  artifactSha256?: string
 }
 
 interface Scanned {
@@ -281,6 +286,18 @@ function describeSignature(
   return key ? { status: 'trusted', ...base, signer: key.name } : { status: 'untrusted', ...base }
 }
 
+/** Um plugin instalado que a política da organização proíbe agora (o motivo), ou null. */
+function installedPolicyDenial(manifest: PluginManifest, record: InstallRecord | null): string | null {
+  const origin = record?.origin
+  return pluginPolicyDenial({
+    id: manifest.id,
+    ...(record?.signature.status === 'valid' && { publicKey: record.signature.publicKey }),
+    ...(origin?.registry && { origin: { ...(origin.source && { name: origin.source }), url: origin.registry } }),
+    network: manifest.permissions?.network ?? [],
+    connectorCredentials: manifest.permissions?.connectorCredentials === true
+  })
+}
+
 async function readRecord(dir: string): Promise<InstallRecord | null> {
   try {
     const record = JSON.parse(await readFile(join(dir, INSTALL_RECORD), 'utf8')) as InstallRecord
@@ -342,6 +359,8 @@ export class PluginManager {
   /** Acrescenta uma fonte do catálogo, depois de ler o índice dela. */
   async addSource(url: string, name?: string): Promise<PluginCatalog> {
     const normalized = checkSourceUrl(url, this.allowLocal)
+    const refused = sourcePolicyDenial({ url: normalized, builtin: false })
+    if (refused) throw new Error(refused)
     const state = await this.readState()
     const existing = catalogSources(state)
     if (existing.some((s) => s.url === normalized)) throw new Error(t('A fonte {url} já está na lista.', { url: normalized }))
@@ -356,12 +375,16 @@ export class PluginManager {
   /** Tira uma fonte da lista. A Comunidade não sai, só desliga. */
   async removeSource(url: string): Promise<PluginCatalog> {
     const state = await this.readState()
+    const locked = catalogSources(state).find((s) => s.url === url)?.locked
+    if (locked) throw new Error(locked)
     await this.writeState({ ...state, sources: state.sources.filter((s) => s.url !== url), disabledSources: state.disabledSources.filter((u) => u !== url) })
     return this.catalog()
   }
 
   async setSourceEnabled(url: string, enabled: boolean): Promise<PluginCatalog> {
     const state = await this.readState()
+    const locked = catalogSources(state).find((s) => s.url === url)?.locked
+    if (locked) throw new Error(locked)
     const disabled = new Set(state.disabledSources)
     if (enabled) disabled.delete(url)
     else disabled.add(url)
@@ -391,6 +414,13 @@ export class PluginManager {
           const record = records.get(entry.id)
           const fromHere = !!record && record.origin.kind === 'catalog' && record.origin.registry === source.url
           const revoked = installed && fromHere ? revocation(loaded.index, entry.id, installed.version) : null
+          const blocked = pluginPolicyDenial({
+            id: entry.id,
+            ...(entry.publicKey && { publicKey: entry.publicKey }),
+            origin: { name: source.name, url: source.url },
+            network: shown.permissions?.network ?? [],
+            connectorCredentials: !!shown.permissions?.connectorCredentials
+          })
           return {
             source: { name: source.name, url: source.url, builtin: source.builtin },
             id: entry.id,
@@ -411,7 +441,8 @@ export class PluginManager {
             ...(isTeamPlugin(entry, loaded.indexSignature) && { team: true }),
             ...(installed && { installed: installed.version, installedFromHere: fromHere }),
             ...(installed?.source === 'official' && { official: true }),
-            ...(revoked && { revoked })
+            ...(revoked && { revoked }),
+            ...(blocked && { blocked })
           }
         })
         return { source, indexSignature: loaded.indexSignature, plugins: items }
@@ -462,6 +493,7 @@ export class PluginManager {
         ...(entry.publicKey && { pinnedKey: { publicKey: entry.publicKey, signer: t('fonte {name}', { name: source.name }) } }),
         ...(revoked && { problems: [t('a fonte {name} revogou esta versão: {reason}', { name: source.name, reason: revoked })] })
       })
+      if (this.pendingInstall?.id === preview.id) this.pendingInstall.artifactSha256 = pkg.sha256
       return { ...preview, build }
     } catch (err) {
       return this.failedPreview(origin.location, origin, (err as Error).message)
@@ -585,6 +617,8 @@ export class PluginManager {
     const check = await verifyPluginDir(pending.sourceDir, read.manifest)
     const same = check.status === pending.record.status && (check.status !== 'valid' || (pending.record.status === 'valid' && check.publicKey === pending.record.publicKey))
     if (!same) throw new Error(t('Os arquivos do plugin mudaram depois da prévia. Escolha o plugin de novo.'))
+    const refused = pluginPolicyDenial(pending.subject)
+    if (refused) throw new Error(refused)
     const target = join(this.options.userDir, pending.pluginId)
     await this.stopWorker(pending.pluginId, t('o plugin {pluginId} foi reinstalado', { pluginId: pending.pluginId }))
     await mkdir(this.options.userDir, { recursive: true })
@@ -606,6 +640,18 @@ export class PluginManager {
     }
     await this.writeState({ ...state, disabled, trustedKeys })
     await this.clearStaging()
+    notifyPlugin({
+      action: pending.replaces ? 'update' : 'install', // i18n-ignore
+      id: pending.pluginId,
+      version: pending.version,
+      originKind: pending.origin.kind,
+      ...(pending.origin.source && { source: pending.origin.source }),
+      ...(pending.origin.repository && { repository: pending.origin.repository }),
+      ...(pending.origin.commit && { commit: pending.origin.commit }),
+      ...(pending.artifactSha256 && { artifactSha256: pending.artifactSha256 }),
+      ...(pending.replaces && { previousVersion: pending.replaces }),
+      ...(pending.record.status === 'valid' && { signer: pending.record.fingerprint })
+    })
     return this.catalog()
   }
 
@@ -615,7 +661,9 @@ export class PluginManager {
     const plugin = plugins.find((p) => p.id === id && p.source === 'user')
     if (!plugin) throw new Error(t('Nenhum plugin instalado com o id {id}.', { id }))
     await this.stopWorker(id, t('o plugin {id} foi removido', { id }))
+    const record = await readRecord(plugin.dir)
     await rm(plugin.dir, { recursive: true, force: true })
+    notifyPlugin({ action: 'remove', id, version: plugin.version, originKind: record?.origin.kind ?? 'folder', ...(record?.origin.source && { source: record.origin.source }) })
     return this.catalog()
   }
 
@@ -733,6 +781,15 @@ export class PluginManager {
       check = { status: 'invalid', reason: (err as Error).message }
     }
     const signature = describeSignature(check, state.trustedKeys, registry.pinnedKey)
+    const subject: PluginPolicySubject = {
+      id: manifest.id,
+      ...(check.status === 'valid' && { publicKey: check.publicKey }),
+      ...(origin.registry && { origin: { ...(origin.source && { name: origin.source }), url: origin.registry } }),
+      network: manifest.permissions?.network ?? [],
+      connectorCredentials: manifest.permissions?.connectorCredentials === true
+    }
+    const policyDenial = pluginPolicyDenial(subject)
+    if (policyDenial) problems.push(policyDenial)
     if (check.status === 'invalid') problems.push(t('assinatura inválida: {reason}', { reason: check.reason }))
     if (registry.pinnedKey && signature.status !== 'trusted' && check.status !== 'invalid') {
       problems.push(
@@ -775,7 +832,9 @@ export class PluginManager {
           pluginId: manifest.id,
           version: manifest.version,
           origin,
-          record: check.status === 'valid' ? { status: 'valid', publicKey: check.publicKey, fingerprint: check.fingerprint } : { status: 'unsigned' }
+          record: check.status === 'valid' ? { status: 'valid', publicKey: check.publicKey, fingerprint: check.fingerprint } : { status: 'unsigned' },
+          subject,
+          ...(installed && { replaces: installed.version })
         }
       : null
     return {
@@ -1000,7 +1059,11 @@ export class PluginManager {
       const enabled = !disabled.has(manifest.id)
       let error: string | undefined
       // A organização desligou o recurso (plugins, protocolos ou scripts): o plugin não roda, mesmo ligado aqui.
-      const denied = (s.source === 'user' ? featureDenial('plugins') : null) ?? contributions.map((c) => pluginContributionDenial(c.kind, c.name, s.source, !!c.database)).find((d) => d !== null) ?? null
+      const record = s.source === 'user' ? await readRecord(s.dir) : null
+      const denied =
+        (s.source === 'user' ? featureDenial('plugins') : null) ??
+        contributions.map((c) => pluginContributionDenial(c.kind, c.name, s.source, !!c.database)).find((d) => d !== null) ??
+        (s.source === 'user' && pluginPolicy() ? installedPolicyDenial(manifest, record) : null)
       if (enabled && denied) {
         error = denied
         for (const c of contributions) this.denied.set(`${c.kind}:${c.name}`, denied)
@@ -1067,7 +1130,6 @@ export class PluginManager {
         }
         for (const c of contributions) available.set(`${c.kind}:${c.name}`, { pluginId: manifest.id, pluginName: manifest.name, contribution: c, network, connectorCredentials: manifest.permissions?.connectorCredentials === true })
       }
-      const record = s.source === 'user' ? await readRecord(s.dir) : null
       catalog.plugins.push({
         id: manifest.id,
         name: manifest.name,

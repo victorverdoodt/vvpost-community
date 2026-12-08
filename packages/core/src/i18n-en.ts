@@ -1074,6 +1074,18 @@ const messages: Catalog = {
   "{command}: {n} linha(s) pela ponte JDBC ({file})": "{command}: {n} row(s) through the JDBC bridge ({file})",
   "{n} arquivo(s) do projeto em JSON, que o VVPost não abre mais: converta para .obk sem perda com vvpost migrate --obk (no app, Converter para .obk; pelo MCP, backend_contract { action: \"project\" })": "{n} project file(s) in JSON, which VVPost no longer opens: convert them to .obk without loss with vvpost migrate --obk (in the app, Convert to .obk; over MCP, backend_contract { action: \"project\" })",
   "{target} é JSON, que o VVPost não abre mais: converta o projeto para .obk (vvpost migrate --obk)": "{target} is JSON, which VVPost no longer opens: convert the project to .obk (vvpost migrate --obk)",
+  "fonte da {source}": "source from the {source}",
+  "sem rede própria": "no network of its own",
+  "rede só para o conector": "network only to the connector",
+  "rede para hosts declarados": "network to declared hosts",
+  "rede livre": "any network",
+  "{id} é proibido pela {source}": "{id} is forbidden by the {source}",
+  "{id} não está entre os plugins permitidos pela {source}": "{id} isn't among the plugins allowed by the {source}",
+  "a {source} só deixa instalar plugins pelas fontes de índice": "the {source} only allows installing plugins from index sources",
+  "{id} pede {asked}, e a {source} permite no máximo {max}": "{id} asks for {asked}, and the {source} allows at most {max}",
+  "{id} recebe as credenciais do conector, e a {source} não permite": "{id} receives the connector credentials, and the {source} doesn't allow it",
+  "a fonte Comunidade foi desligada pela {source}": "the Community source was turned off by the {source}",
+  "a {source} só permite as fontes da organização": "the {source} only allows the organization's sources",
 }
 
 export default messages

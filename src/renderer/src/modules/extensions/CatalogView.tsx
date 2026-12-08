@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { PluginCatalogItem, PluginCatalogListing, PluginCatalogReadme, PluginCatalogSource, PluginCatalogStep, PluginRegistryListing } from '@shared/ipc'
-import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Lock, Search } from 'lucide-react'
 import { Badge, buttonClass as buttonClassFor, EmptyState, type Tone } from '../../design-system'
 import { Markdown } from '../../design-system/content/Markdown'
 import { t } from '../../i18n'
@@ -88,7 +88,7 @@ export function PluginDetail({ item, busy, onInstall, onBack }: { item: PluginCa
   const net = networkLine(item)
   const contributes = Object.entries(item.contributes).flatMap(([kind, names]) => names.map((n) => `${contributionLabel(kind)} ${n}`))
   const commit = readme && 'commit' in readme ? readme.commit : null
-  const canInstall = !busy && !item.official && !(item.installed && !item.installedFromHere) && !!item.latest && !(item.installed && item.installed === (version || item.latest))
+  const canInstall = !busy && !item.blocked && !item.official && !(item.installed && !item.installedFromHere) && !!item.latest && !(item.installed && item.installed === (version || item.latest))
   return (
     <section aria-label={t('Detalhe de {name}', { name: item.name })} className="mt-4 max-w-4xl">
       <button type="button" className="inline-flex items-center gap-1 text-xs text-accent hover:underline" onClick={onBack}>
@@ -149,6 +149,12 @@ export function PluginDetail({ item, busy, onInstall, onBack }: { item: PluginCa
           </>
         )}
       </dl>
+      {item.blocked && (
+        <p role="note" className="mt-2 inline-flex items-center gap-1 text-xs text-warning">
+          <Lock size={12} aria-hidden />
+          {item.blocked}
+        </p>
+      )}
       {item.incompatible && <p className="mt-2 text-xs text-warning">{t('Não roda neste VVPost: {reason}', { reason: item.incompatible })}</p>}
       {item.revoked && <p className="mt-2 text-xs text-danger">{t('A fonte revogou a versão instalada ({version}): {reason}', { version: item.installed, reason: item.revoked })}</p>}
       <article aria-label={t('README de {name}', { name: item.name })} className="mt-4 rounded-md border border-border bg-panel p-4">
@@ -294,7 +300,7 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
           type="button"
           className={buttonClass}
           aria-label={`${label}: ${item.name}`}
-          disabled={busy || item.official || otherSource || !item.latest || (upToDate && !version)}
+          disabled={busy || !!item.blocked || item.official || otherSource || !item.latest || (upToDate && !version)}
           onClick={() => onInstall(version || undefined)}
         >
           {version && version !== item.latest ? t('Instalar {version}', { version }) : label}
@@ -304,6 +310,12 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
         <Badge tone={net.tone}>{net.text}</Badge>
       </p>
       {!!contributes.length && <p className="mt-1 text-[11px] text-muted">{contributes.join(' · ')}</p>}
+      {item.blocked && (
+        <p role="note" className="mt-1 inline-flex items-center gap-1 text-xs text-warning">
+          <Lock size={12} aria-hidden />
+          {item.blocked}
+        </p>
+      )}
       {item.incompatible && <p className="mt-1 text-xs text-warning">{t('Não roda neste VVPost: {reason}', { reason: item.incompatible })}</p>}
       {item.revoked && <p className="mt-1 text-xs text-danger">{t('A fonte revogou a versão instalada ({version}): {reason}', { version: item.installed, reason: item.revoked })}</p>}
       {otherSource && <p className="mt-1 text-xs text-muted">{t('A versão instalada ({version}) veio de outra origem: só ela atualiza o plugin.', { version: item.installed })}</p>}
@@ -374,19 +386,25 @@ export function SourcesView({
               <div className="flex items-center gap-2">
                 <SourceTag source={s} />
                 {s.builtin && <span className="text-muted">{t('vem com o VVPost')}</span>}
+                {s.locked && (
+                  <span className="inline-flex items-center gap-1 text-muted" title={s.locked}>
+                    <Lock size={12} aria-label={t('Fonte travada pela organização')} />
+                  </span>
+                )}
                 {sig && <Badge tone={sig.tone}>{sig.text}</Badge>}
                 {listing && !listing.error && <span className="text-muted">{t('{n} plugin', { n: listing.plugins.length, plural: '{n} plugins' })}</span>}
                 <label className="ml-auto flex items-center gap-1">
-                  <input type="checkbox" aria-label={t('Ligar a fonte {name}', { name: s.name })} checked={s.enabled} disabled={busy} onChange={(e) => onToggle(s, e.target.checked)} />
+                  <input type="checkbox" aria-label={t('Ligar a fonte {name}', { name: s.name })} checked={s.enabled} disabled={busy || !!s.locked} onChange={(e) => onToggle(s, e.target.checked)} />
                   {t('Ligada')}
                 </label>
-                {!s.builtin && (
+                {!s.builtin && !s.locked && (
                   <button type="button" className="text-danger hover:underline disabled:opacity-40" disabled={busy} onClick={() => onRemove(s)}>
                     {t('Remover')}
                   </button>
                 )}
               </div>
               <p className="mt-1 break-all font-mono text-[11px] text-muted">{s.url}</p>
+              {s.locked && <p className="mt-1 text-muted">{s.locked}</p>}
               {listing?.error && <p className="mt-1 text-warning">{listing.error}</p>}
             </li>
           )

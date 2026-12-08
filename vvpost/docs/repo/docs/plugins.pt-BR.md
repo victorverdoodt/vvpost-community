@@ -181,6 +181,13 @@ exige pela chave fixada no código) vem com o app e só desliga. Você acrescent
 As fontes ficam em `<userData>/plugins.json`, as mesmas do CLI. `VVPOST_PLUGIN_INDEX_URL` troca a URL
 da Comunidade (um espelho, por exemplo).
 
+Com o VVPost Enterprise, a política da organização (`plugins` no Control Plane) pode impor fontes de índice
+(aparecem com cadeado e não saem nem desligam), desligar a Comunidade, deixar só as fontes da organização,
+proibir a instalação de pasta, `.zip` ou registro e permitir ou proibir plugins por id, chave do autor
+(`key:<chave>`) ou fonte (`source:<nome>`), com um teto de rede e de credenciais do conector. Um plugin proibido
+mostra o motivo no cartão e não instala; um já instalado deixa de subir, com o motivo em Instalados. Cada
+instalação, atualização e remoção vai para a trilha central do Control Plane (id, versão, fonte, commit e hash).
+
 ### Instalados
 
 Instalados lista os plugins oficiais e os instalados, com o estado do processo de cada um (parado,

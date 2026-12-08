@@ -99,7 +99,7 @@ C4Component
 
 **Motor** (`packages/core/src`):
 
-![Componentes de externo (packages/core/src)](assets/diagrams/docs-architecture-cbabfdefb2.svg)
+![Componentes de externo (packages/core/src)](assets/diagrams/docs-architecture-442337d484.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -118,7 +118,7 @@ C4Component
     Component(a7, "mock", "Node.js", "1 arquivo(s)")
     Component(a8, "open-backend", "Node.js", "3 arquivo(s)")
     Component(a9, "plugins", "Node.js", "11 arquivo(s)")
-    Component(a10, "policy", "Node.js", "3 arquivo(s)")
+    Component(a10, "policy", "Node.js", "4 arquivo(s)")
     Component(a11, "realtime", "Node.js", "3 arquivo(s)")
     Component(a12, "report", "Node.js", "5 arquivo(s)")
     Component(a13, "sandbox", "Node.js", "2 arquivo(s)")
@@ -228,7 +228,7 @@ Variáveis de ambiente:
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:23` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:238` |
-| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:71` |
+| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:83` |
 | `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |

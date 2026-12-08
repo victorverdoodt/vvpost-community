@@ -66,7 +66,7 @@ function networkText(item: { network: string[]; connectorCredentials: boolean })
 
 function itemLine(item: PluginCatalogItem): string {
   const version = item.latest ?? t('incompatível')
-  const state = item.revoked ? ` ${t('[revogado: {reason}]', { reason: item.revoked })}` : item.installed ? ` ${t('[instalado {version}]', { version: item.installed })}` : ''
+  const state = item.blocked ? ` [${item.blocked}]` : item.revoked ? ` ${t('[revogado: {reason}]', { reason: item.revoked })}` : item.installed ? ` ${t('[instalado {version}]', { version: item.installed })}` : ''
   return `${`${item.id}@${version}`.padEnd(36)} [${item.source.name}] ${item.summary}${state}\n`
 }
 
@@ -125,7 +125,7 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
       } else if (action && action !== 'list') throw new Error(t('subcomando desconhecido "{sub}"', { sub: `sources ${action}` }))
       const sources = await manager.catalogSources()
       if (json) io.stdout(`${JSON.stringify(sources, null, 2)}\n`)
-      else for (const s of sources) io.stdout(`${s.name.padEnd(20)} ${s.enabled ? t('ligada') : t('desligada')}${s.builtin ? ` (${t('vem com o VVPost')})` : ''}  ${s.url}\n`)
+      else for (const s of sources) io.stdout(`${s.name.padEnd(20)} ${s.enabled ? t('ligada') : t('desligada')}${s.builtin ? ` (${t('vem com o VVPost')})` : ''}${s.locked ? ` [${s.locked}]` : ''}  ${s.url}\n`)
       return 0
     }
     if (sub === 'search' || sub === 'info') {

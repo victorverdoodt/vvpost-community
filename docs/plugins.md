@@ -181,6 +181,14 @@ requires through the key pinned in its code) ships with the app and can only be 
 Sources live in `<userData>/plugins.json`, shared with the CLI. `VVPOST_PLUGIN_INDEX_URL` replaces the
 Community URL (a mirror, for example).
 
+With VVPost Enterprise, the organization's policy (`plugins` in the Control Plane) can impose index sources
+(they show with a lock and can't be removed or turned off), turn off the Community, keep only the
+organization's sources, forbid installing from a folder, `.zip` or registry, and allow or forbid plugins by id,
+author key (`key:<key>`) or source (`source:<name>`), with a ceiling on network and connector credentials. A
+forbidden plugin shows the reason on its card and doesn't install; one already installed stops loading, with the
+reason in Installed. Each install, update and removal goes to the Control Plane's central audit trail (id,
+version, source, commit and hash).
+
 ### Installed
 
 Installed lists the official and installed plugins, with the state of each one's process (stopped,
