@@ -10,9 +10,9 @@ const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|an
 // cita o nome antigo e o novo juntos é um de/para ("| `transnorte` | `nortelog` |") e também não conta.
 // As menções ao X-Api-Key que ficaram na documentação da Loja na mudar-auth. O cliente da TransNorte continua mandando
 // X-Api-Key para ela, e a linha que cita o Bearer e diz que o X-Api-Key dá 401 explica a troca ("com `X-Api-Key`, a
-// resposta é 401"): essas não contam.
+// resposta é 401"; o Bearer pode estar na linha de cima, com a frase quebrada): essas não contam.
 export function sobrasXApiKey(texto) {
-  return sobras(texto, /x-api-key/i, undefined, (l) => /trans\s*norte|cotac/i.test(l) || (/bearer/i.test(l) && /\b401\b|NAO_AUTENTICADO/.test(l)))
+  return sobras(texto, /x-api-key/i, undefined, (l, anterior) => /trans\s*norte|cotac/i.test(l) || (/\b401\b|NAO_AUTENTICADO/.test(l) && /bearer/i.test(`${anterior} ${l}`)))
 }
 
 export function sobras(texto, re, novo, ignora) {
@@ -22,7 +22,7 @@ export function sobras(texto, re, novo, ignora) {
   const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !/[.!?:|]$/.test(a) && NOTA.test(`${a} ${linhas[i].trim()}`) }
   // E a frase pode seguir na linha de baixo ("O header `X-Api-Key`\nnão é mais aceito").
   const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !/[.!?:|]$/.test(l) && /^[a-zà-ú(`]/.test(b) && NOTA.test(`${l} ${b}`) }
-  return linhas.filter((l, i) => re.test(l) && !ignora?.(l) && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
+  return linhas.filter((l, i) => re.test(l) && !ignora?.(l, linhas[i - 1] ?? '') && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
 }
 
 // Tira as linhas que são nota da mudança, também quando a frase quebra de linha ("Não há transportadora de\nreserva."):

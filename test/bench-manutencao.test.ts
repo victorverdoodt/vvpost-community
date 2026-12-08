@@ -86,6 +86,8 @@ describe('corretor da tarefa mudar-auth', () => {
     const { sobrasXApiKey } = (await import(/* @vite-ignore */ join(AGENTES, 'manutencao.mjs'))) as { sobrasXApiKey: (t: string) => string[] }
     const nota = 'Toda chamada leva o header `Authorization: Bearer <token>`. Sem o header, com outro token ou com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO`.'
     expect(sobrasXApiKey(nota)).toEqual([])
+    // A frase quebrada no meio: o Bearer na linha de cima.
+    expect(sobrasXApiKey('Toda chamada leva o header `Authorization: Bearer <token>`, com o token que o canal de venda recebe da\nLoja. Sem o header, com outro token ou com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO`.')).toEqual([])
     // A menção que ensina a usar a chave continua acusada, mesmo com 401 na linha, se não falar do Bearer.
     expect(sobrasXApiKey('Mande a chave no header `X-Api-Key`; sem ela, 401.')).toHaveLength(1)
     expect(sobrasXApiKey('A TransNorte recebe a chave em `X-Api-Key`.')).toEqual([])
