@@ -16,6 +16,11 @@ import * as services from './services'
 
 // Recursos do Chromium que o VVPost não usa. Desligá-los reduz RAM e tempo de boot.
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,MediaRouter')
+// Network service dentro do main, sem o processo utilitário próprio: no Linux o processo custava
+// ~31 MB de PSS e o main cresce ~9 MB com ele dentro (piso do Electron 44 de 176 para 158 MB).
+// O nome certo é NetworkServiceInProcess2; o NetworkServiceInProcess não muda nada.
+// VVPOST_NETWORK_PROCESS=1 volta ao processo à parte.
+if (process.env['VVPOST_NETWORK_PROCESS'] !== '1') app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2')
 
 // Composição por software, com o processo de GPU dentro do main: a interface é de
 // formulários, tabelas e um canvas SVG, que não precisam de aceleração, e o
