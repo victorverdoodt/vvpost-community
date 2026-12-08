@@ -52,7 +52,36 @@
           call: function (method, params) {
             return ask('call', { method: String(method), params: params })
           },
-          /** { pluginId, pageId, connector, environmentId, colorScheme } */
+          /**
+           * O Git do workspace aberto, só para a página que declara repo no manifesto: info(); send(url, { ref, since })
+           * manda o histórico commitado de uma branch ao conector da página; receive(url, { branch }) traz uma branch
+           * de volta (só com o prefixo do manifesto). O conteúdo vai pelo VVPost: a página recebe só o resumo.
+           */
+          repo: Object.freeze({
+            info: function () {
+              return ask('repo', { op: 'info' })
+            },
+            send: function (url, options) {
+              return ask('repo', { op: 'send', url: String(url), options: options || {} })
+            },
+            receive: function (url, options) {
+              return ask('repo', { op: 'receive', url: String(url), options: options || {} })
+            }
+          }),
+          /**
+           * Os achados do workspace aberto, só para a página que declara findings no manifesto: list(kinds) devolve
+           * { history, contract, docs } (o que está vermelho ou instável no Histórico, o que o lint acusa no contrato e
+           * na documentação); evidence(id, runId) devolve o relatório em markdown da execução, sem os segredos.
+           */
+          findings: Object.freeze({
+            list: function (kinds) {
+              return ask('findings', { op: 'list', kinds: Array.isArray(kinds) ? kinds : undefined })
+            },
+            evidence: function (id, runId) {
+              return ask('findings', { op: 'evidence', id: String(id), runId: Number(runId) })
+            }
+          }),
+          /** { pluginId, pageId, connector, repo, findings, environmentId, colorScheme } */
           context: function () {
             return context
           },

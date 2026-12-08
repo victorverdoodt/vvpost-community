@@ -1,0 +1,202 @@
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
+import type { PluginHttpRequest, PluginHttpResult } from '@vvpost/core/plugins/protocol'
+import { git, GitError, repoNameFromUrl, repositoryRoot } from './git'
+import { t } from '../i18n'
+
+/**
+ * O Git do workspace aberto para uma página de plugin que declara `repo` (vvpost.repo): ler o estado, mandar o
+ * histórico de uma branch local ao conector da página num bundle do Git e trazer de volta uma branch, sempre com o
+ * prefixo que o manifesto declara. A página não vê o conteúdo: o bundle vai e volta pelo conector, com a auth do VVPost.
+ * Nada aqui mexe na árvore de trabalho, no index ou na branch atual.
+ */
+
+/** Cada parte do bundle num pedido: 4 MB viram ~5,4 MB em base64, abaixo do teto de 10 MB da resposta. */
+export const PART_BYTES = 4 * 1024 * 1024
+/** Teto do bundle inteiro, para a ida e para a volta. */
+export const MAX_BUNDLE_BYTES = 512 * 1024 * 1024
+const BUNDLE_TIMEOUT_MS = 5 * 60_000
+
+export type PageSend = (request: PluginHttpRequest) => Promise<PluginHttpResult>
+
+export interface PageRepoInfo {
+  /** Nome do repositório: o do remote origin, ou o da pasta. */
+  name: string
+  /** A branch atual; null com HEAD solto. */
+  branch: string | null
+  /** O commit do HEAD; null num repositório sem commits. */
+  head: string | null
+  /** A branch principal do origin (origin/HEAD), ou a atual. */
+  defaultBranch: string | null
+  /** URL do origin sem usuário, senha nem query. */
+  remote: string | null
+  /** Arquivos alterados e não commitados (não vão no bundle). */
+  changes: number
+}
+
+const quiet = async (dir: string, args: string[]): Promise<string | null> => {
+  try {
+    return (await git(dir, args)).trim() || null
+  } catch (err) {
+    if (err instanceof GitError && err.code === 'FAILED') return null
+    throw err
+  }
+}
+
+/** Tira usuário, senha, query e fragmento: o que sai para a página não carrega credencial. */
+export function cleanRemote(url: string): string {
+  try {
+    const u = new URL(url)
+    u.username = ''
+    u.password = ''
+    u.search = ''
+    u.hash = ''
+    return u.toString()
+  } catch {
+    return url.replace(/^[^@/]+@(?=[^:/]+:)/, '') // scp-like (git@host:dono/repo): o usuário sai
+  }
+}
+
+async function root(dir: string): Promise<string> {
+  try {
+    return (await repositoryRoot(dir)).trim()
+  } catch {
+    throw new Error(t('o workspace aberto não é um repositório Git'))
+  }
+}
+
+export async function repoInfo(dir: string): Promise<PageRepoInfo> {
+  const top = await root(dir)
+  const [branch, head, originHead, origin, status] = await Promise.all([
+    quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD']),
+    quiet(top, ['rev-parse', '-q', '--verify', 'HEAD^{commit}']),
+    quiet(top, ['symbolic-ref', '--short', '-q', 'refs/remotes/origin/HEAD']),
+    quiet(top, ['remote', 'get-url', 'origin']),
+    git(top, ['status', '--porcelain'])
+  ])
+  const remote = origin ? cleanRemote(origin) : null
+  return {
+    name: (remote && repoNameFromUrl(remote)) || basename(top),
+    branch,
+    head,
+    defaultBranch: originHead ? originHead.replace(/^origin\//, '') : branch,
+    remote,
+    changes: status.split('\n').filter(Boolean).length
+  }
+}
+
+const withPart = (url: string, part: number): string => `${url}${url.includes('?') ? '&' : '?'}part=${part}`
+
+function ok(result: PluginHttpResult, what: string): string {
+  if (!result.ok) throw new Error(`${what}: ${result.error.message}`)
+  const r = result.response
+  if (r.status < 200 || r.status >= 300) throw new Error(t('{what}: HTTP {status} {body}', { what, status: r.status, body: r.body.slice(0, 300) }))
+  if (r.truncated) throw new Error(t('{what}: a resposta passou do teto de 10 MB (parte grande demais)', { what }))
+  return r.body
+}
+
+async function branchName(top: string, name: unknown, label: string): Promise<string> {
+  if (typeof name !== 'string' || !name || name.startsWith('-')) throw new Error(t('{label}: nome de branch inválido', { label }))
+  try {
+    await git(top, ['check-ref-format', '--branch', name])
+  } catch {
+    throw new Error(t('{label}: nome de branch inválido: {name}', { label, name }))
+  }
+  return name
+}
+
+/**
+ * Manda o histórico da branch local `ref` (padrão: a principal) ao conector, em partes de PART_BYTES:
+ * `POST url` com `{ ref, head, since, part, parts, data }` (data em base64). Com `since` ancestral do head, só o que
+ * veio depois; igual ao head, nada sai. Devolve o que mandou.
+ */
+export async function repoSend(dir: string, url: string, opts: { ref?: unknown; since?: unknown }, send: PageSend) {
+  const top = await root(dir)
+  const info = await repoInfo(top)
+  const ref = await branchName(top, opts.ref ?? info.defaultBranch, 'vvpost.repo.send')
+  const head = await quiet(top, ['rev-parse', '-q', '--verify', `refs/heads/${ref}^{commit}`])
+  if (!head) throw new Error(t('vvpost.repo.send: a branch local {ref} não existe', { ref }))
+  let since = typeof opts.since === 'string' && /^[0-9a-f]{40,64}$/.test(opts.since) ? opts.since : null
+  if (since === head) return { ref, head, since, parts: 0, bytes: 0 }
+  // O since que não é ancestral do head (ou que não existe aqui: outra história, rebase) manda tudo.
+  if (since && !(await isAncestor(top, since, head))) since = null
+  const tmp = await mkdtemp(join(tmpdir(), 'vvpost-repo-'))
+  try {
+    const file = join(tmp, 'repo.bundle')
+    await git(top, ['bundle', 'create', '-q', file, `refs/heads/${ref}`, ...(since ? [`^${since}`] : [])], { timeoutMs: BUNDLE_TIMEOUT_MS })
+    const size = (await stat(file)).size
+    if (size > MAX_BUNDLE_BYTES) throw new Error(t('vvpost.repo.send: o histórico de {ref} passa de 512 MB', { ref }))
+    const bytes = await readFile(file)
+    const parts = Math.max(1, Math.ceil(bytes.length / PART_BYTES))
+    for (let part = 0; part < parts; part++) {
+      const data = bytes.subarray(part * PART_BYTES, (part + 1) * PART_BYTES).toString('base64')
+      const body = JSON.stringify({ ref, head, since, part, parts, data })
+      ok(await send({ method: 'POST', url, headers: [{ name: 'content-type', value: 'application/json' }], body, timeoutMs: 120_000 }), 'vvpost.repo.send')
+    }
+    return { ref, head, since, parts, bytes: bytes.length }
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+}
+
+async function isAncestor(top: string, a: string, b: string): Promise<boolean> {
+  try {
+    await git(top, ['merge-base', '--is-ancestor', a, b])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Traz uma branch do conector: `GET url?part=n` responde `{ parts, data }` (data em base64) até completar o bundle,
+ * que precisa ter uma branch só. Ela vira `branch` no repositório (com o prefixo do manifesto, nunca a atual), sem
+ * mexer na árvore de trabalho. Os commits que o bundle pressupõe precisam existir aqui.
+ */
+export async function repoReceive(dir: string, url: string, opts: { branch?: unknown }, prefix: string, send: PageSend) {
+  const top = await root(dir)
+  const branch = await branchName(top, opts.branch, 'vvpost.repo.receive')
+  if (!branch.startsWith(prefix) || branch.length === prefix.length) {
+    throw new Error(t('vvpost.repo.receive: a página só cria branches com o prefixo {prefix}', { prefix }))
+  }
+  if ((await quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD'])) === branch) {
+    throw new Error(t('vvpost.repo.receive: {branch} é a branch atual; troque de branch antes de trazer de novo', { branch }))
+  }
+  const chunks: Buffer[] = []
+  let total = 0
+  for (let part = 0, parts = 1; part < parts; part++) {
+    const body = ok(await send({ method: 'GET', url: withPart(url, part), headers: [], timeoutMs: 120_000 }), 'vvpost.repo.receive')
+    let parsed: { parts?: unknown; data?: unknown }
+    try {
+      parsed = JSON.parse(body) as typeof parsed
+    } catch {
+      throw new Error(t('vvpost.repo.receive: a resposta não é JSON com parts e data'))
+    }
+    if (typeof parsed.data !== 'string' || typeof parsed.parts !== 'number' || parsed.parts < 1 || !Number.isInteger(parsed.parts)) {
+      throw new Error(t('vvpost.repo.receive: a resposta não é JSON com parts e data'))
+    }
+    parts = parsed.parts
+    const chunk = Buffer.from(parsed.data, 'base64')
+    total += chunk.length
+    if (total > MAX_BUNDLE_BYTES) throw new Error(t('vvpost.repo.receive: o bundle passa de 512 MB'))
+    chunks.push(chunk)
+  }
+  const tmp = await mkdtemp(join(tmpdir(), 'vvpost-repo-'))
+  try {
+    const file = join(tmp, 'repo.bundle')
+    await writeFile(file, Buffer.concat(chunks))
+    try {
+      await git(top, ['bundle', 'verify', '-q', file], { timeoutMs: BUNDLE_TIMEOUT_MS })
+    } catch (err) {
+      throw new Error(t('vvpost.repo.receive: o bundle não serve para este repositório ({detail})', { detail: (err as Error).message }))
+    }
+    const heads = (await git(top, ['bundle', 'list-heads', file])).split('\n').filter(Boolean)
+    if (heads.length !== 1) throw new Error(t('vvpost.repo.receive: o bundle precisa ter uma branch só (tem {n})', { n: heads.length }))
+    const [head, ref] = heads[0]!.split(' ') as [string, string]
+    await git(top, ['fetch', '-q', '--no-tags', '--no-write-fetch-head', file, `+${ref}:refs/heads/${branch}`], { timeoutMs: BUNDLE_TIMEOUT_MS })
+    return { branch, head, bytes: total }
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+}

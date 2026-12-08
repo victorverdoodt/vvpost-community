@@ -58,6 +58,8 @@ import {
   type PluginRequestInput,
   type PluginPageRequestInput,
   type PluginPageCallInput,
+  type PluginPageRepoInput,
+  type PluginPageFindingsInput,
   type PluginPageEntry,
   type PluginPageResponse,
   type DatabaseExportInput,
@@ -2718,6 +2720,82 @@ export async function pluginPageCall(input: PluginPageCallInput): Promise<Worksp
   } finally {
     done()
   }
+}
+
+/**
+ * vvpost.repo de uma página que declara repo no manifesto: o Git do workspace aberto (page-repo.ts). O bundle vai e
+ * volta só pelo conector da página, com os limites dela; a página recebe o resumo, nunca o conteúdo.
+ */
+export async function pluginPageRepo(input: PluginPageRepoInput): Promise<WorkspaceResult<unknown>> {
+  const { controller, done } = pageController(String(input.session))
+  try {
+    return await attempt(async () => {
+      const { page, ctx, send } = await pageSend(String(input.session), String(input.pluginId), String(input.pageId))
+      if (!page.repo) throw new Error(t('A página {pageId} não declara repo no manifesto: vvpost.repo fica fechado.', { pageId: page.id }))
+      const dir = await currentRootDir()
+      if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+      const repo = await import('./workspace/page-repo')
+      const environmentId = input.environmentId ? String(input.environmentId) : undefined
+      const viaConnector: import('./workspace/page-repo').PageSend = async (request) => {
+        const result = await send(request, environmentId, ctx, controller.signal)
+        if (controller.signal.aborted) throw new Error(t('A página fechou.'))
+        return result
+      }
+      const options = input.options && typeof input.options === 'object' ? input.options : {}
+      if (input.op === 'info') return repo.repoInfo(dir)
+      if (typeof input.url !== 'string') throw new Error(t('vvpost.repo: url é obrigatória'))
+      if (input.op === 'send') return repo.repoSend(dir, input.url, options, viaConnector)
+      if (input.op === 'receive') return repo.repoReceive(dir, input.url, options, page.repo.branches, viaConnector)
+      throw new Error(t('vvpost.repo: operação desconhecida'))
+    })
+  } finally {
+    done()
+  }
+}
+
+/**
+ * vvpost.findings de uma página que declara findings no manifesto: os achados do workspace aberto (page-findings.ts),
+ * só dos tipos que o manifesto declara. A evidência de um achado do Histórico é o relatório da execução em markdown,
+ * sem os segredos (o Histórico já grava assim, e o texto passa pelo sanitizador de novo).
+ */
+export async function pluginPageFindings(input: PluginPageFindingsInput): Promise<WorkspaceResult<unknown>> {
+  return attempt(async () => {
+    const page = (await (await getPlugins()).pages()).find((p) => p.pluginId === String(input.pluginId) && p.id === String(input.pageId))
+    if (!page) throw new Error(t('A página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins).', { pageId: String(input.pageId), pluginId: String(input.pluginId) }))
+    const allowed = new Set(page.findings ?? [])
+    if (!allowed.size) throw new Error(t('A página {pageId} não declara findings no manifesto: vvpost.findings fica fechado.', { pageId: page.id }))
+    const findings = await import('./workspace/page-findings')
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const [ws, flows, { createSecretSanitizer }] = await Promise.all([loadCatalog(), (await getFlows()).loadFlows(dir), import('@vvpost/core/sanitizer')])
+    const connectors = new Set(ws.connectors.keys())
+    const flowIds = new Set(flows.flows.map((f) => f.flow.id))
+    const sanitizer = createSecretSanitizer()
+    sanitizer.addWorkspace(ws)
+    if (input.op === 'evidence') {
+      if (!allowed.has('history')) throw new Error(t('A página {pageId} não lê o Histórico (findings sem history).', { pageId: page.id }))
+      const key = String(input.id ?? '')
+      if (!findings.belongs(key, connectors, flowIds)) throw new Error(t('O teste {key} não é deste workspace.', { key }))
+      const store = await getHistory()
+      const report = await import('./run-report')
+      const text = await findings.historyEvidence(store, Number(input.runId), key, async (detail) => {
+        const { input: run, meta } = report.historyRunReport(detail)
+        return report.renderRunReport(run, meta, 'markdown')
+      })
+      return { id: key, runId: Number(input.runId), markdown: sanitizer.text(text) }
+    }
+    const kinds = (Array.isArray(input.kinds) && input.kinds.length ? input.kinds : [...allowed]).filter((k): k is 'history' | 'contract' | 'docs' => allowed.has(k as never))
+    const out: Record<string, unknown> = {}
+    if (kinds.includes('history')) out['history'] = await findings.historyFindings(await getHistory(), connectors, flowIds)
+    if (kinds.includes('contract') || kinds.includes('docs')) {
+      const lint = await lintWorkspace()
+      const { contract, docs } = findings.lintFindings(lint.ok ? lint.value : null)
+      if (kinds.includes('contract')) out['contract'] = contract
+      if (kinds.includes('docs')) out['docs'] = docs
+      if (!lint.ok) out['lintError'] = lint.message
+    }
+    return JSON.parse(sanitizer.text(JSON.stringify(out)))
+  })
 }
 
 /** A página fechou: cancela o que ela tinha em andamento e esquece os limites dela. */
