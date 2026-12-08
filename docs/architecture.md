@@ -28,30 +28,30 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-143599b37a.svg)
+![externo components (src/main)](assets/diagrams/docs-architecture-cb79c34b55.svg)
 
 <details>
 <summary>Diagram code</summary>
 
 ```mermaid
 C4Component
-  title VVPost components (src/main)
-  Container_Boundary(c, "VVPost") {
-    Component(a0, "agent", "", "9 file(s)")
-    Component(a1, "bundle", "", "5 file(s)")
-    Component(a2, "cli", "", "31 file(s)")
-    Component(a3, "docs", "", "9 file(s)")
-    Component(a4, "enterprise", "", "5 file(s)")
-    Component(a5, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
-    Component(a6, "i18n", "", "2 file(s); used by 13 areas")
-    Component(a7, "importers", "", "18 file(s)")
-    Component(a8, "lint", "", "3 file(s)")
-    Component(a9, "mcp", "", "38 file(s)")
-    Component(a10, "project", "", "10 file(s)")
-    Component(a11, "search", "", "2 file(s)")
-    Component(a12, "secret-engine", "", "7 file(s); 6 route(s)")
-    Component(a13, "webhooks", "", "7 file(s)")
-    Component(a14, "workspace", "", "13 file(s); used by 10 areas")
+  title externo components (src/main)
+  Container_Boundary(c, "externo") {
+    Component(a0, "agent", "Node.js", "9 file(s)")
+    Component(a1, "bundle", "Node.js", "5 file(s)")
+    Component(a2, "cli", "Node.js", "31 file(s)")
+    Component(a3, "docs", "Node.js", "9 file(s)")
+    Component(a4, "enterprise", "Node.js", "5 file(s)")
+    Component(a5, "history", "Node.js", "4 file(s); tables: request_history, history_run, history_exchange +2")
+    Component(a6, "i18n", "Node.js", "2 file(s); used by 13 areas")
+    Component(a7, "importers", "Node.js", "18 file(s)")
+    Component(a8, "lint", "Node.js", "3 file(s)")
+    Component(a9, "mcp", "Node.js", "38 file(s)")
+    Component(a10, "project", "Node.js", "10 file(s)")
+    Component(a11, "search", "Node.js", "2 file(s)")
+    Component(a12, "secret-engine", "Node.js", "7 file(s); 6 route(s)")
+    Component(a13, "webhooks", "Node.js", "7 file(s)")
+    Component(a14, "workspace", "Node.js", "13 file(s); used by 10 areas")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
   Rel(a0, a2, "Uses")
@@ -99,31 +99,31 @@ C4Component
 
 **Engine** (`packages/core/src`):
 
-![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-d94454b7d4.svg)
+![externo components (packages/core/src)](assets/diagrams/docs-architecture-951c9779a0.svg)
 
 <details>
 <summary>Diagram code</summary>
 
 ```mermaid
 C4Component
-  title VVPost components (packages/core/src)
-  Container_Boundary(c, "VVPost") {
-    Component(a0, "brand", "", "7 file(s)")
-    Component(a1, "connectors", "", "21 file(s); used by 10 areas")
-    Component(a2, "database", "", "12 file(s)")
-    Component(a3, "docs", "", "49 file(s)")
-    Component(a4, "flows", "", "16 file(s)")
-    Component(a5, "http", "", "5 file(s)")
-    Component(a6, "lint", "", "7 file(s)")
-    Component(a7, "mock", "", "1 file(s)")
-    Component(a8, "open-backend", "", "3 file(s)")
-    Component(a9, "plugins", "", "11 file(s)")
-    Component(a10, "policy", "", "3 file(s)")
-    Component(a11, "realtime", "", "3 file(s)")
-    Component(a12, "report", "", "5 file(s)")
-    Component(a13, "sandbox", "", "2 file(s)")
-    Component(a14, "scenarios", "", "8 file(s)")
-    Component(a15, "search", "", "6 file(s)")
+  title externo components (packages/core/src)
+  Container_Boundary(c, "externo") {
+    Component(a0, "brand", "Node.js", "7 file(s)")
+    Component(a1, "connectors", "Node.js", "21 file(s); used by 10 areas")
+    Component(a2, "database", "Node.js", "12 file(s)")
+    Component(a3, "docs", "Node.js", "49 file(s)")
+    Component(a4, "flows", "Node.js", "16 file(s)")
+    Component(a5, "http", "Node.js", "5 file(s)")
+    Component(a6, "lint", "Node.js", "7 file(s)")
+    Component(a7, "mock", "Node.js", "1 file(s)")
+    Component(a8, "open-backend", "Node.js", "3 file(s)")
+    Component(a9, "plugins", "Node.js", "11 file(s)")
+    Component(a10, "policy", "Node.js", "3 file(s)")
+    Component(a11, "realtime", "Node.js", "3 file(s)")
+    Component(a12, "report", "Node.js", "5 file(s)")
+    Component(a13, "sandbox", "Node.js", "2 file(s)")
+    Component(a14, "scenarios", "Node.js", "8 file(s)")
+    Component(a15, "search", "Node.js", "6 file(s)")
   }
   ContainerDb(d3, "SQL Server", "SQL Server", "")
   Rel(a0, a6, "Uses")
