@@ -927,7 +927,7 @@ export type PluginCatalogStep = 'index' | 'fetch' | 'build' | 'verify'
 
 /** Como um plugin do catálogo foi montado: receita, commit e o hash conferido com o índice. */
 export interface PluginBuildInfo {
-  recipe: 'none' | 'npm'
+  recipe: 'none' | 'npm' | 'bundle'
   commit: string
   artifactSha256: string
   /** Pacotes que pediam scripts de instalação (não rodaram: o npm roda com --ignore-scripts). */

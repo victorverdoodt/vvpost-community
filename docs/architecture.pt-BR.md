@@ -99,7 +99,7 @@ C4Component
 
 **Motor** (`packages/core/src`):
 
-![Componentes de externo (packages/core/src)](assets/diagrams/docs-architecture-442337d484.svg)
+![Componentes de externo (packages/core/src)](assets/diagrams/docs-architecture-9c555491d1.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -117,7 +117,7 @@ C4Component
     Component(a6, "lint", "Node.js", "7 arquivo(s)")
     Component(a7, "mock", "Node.js", "1 arquivo(s)")
     Component(a8, "open-backend", "Node.js", "3 arquivo(s)")
-    Component(a9, "plugins", "Node.js", "11 arquivo(s)")
+    Component(a9, "plugins", "Node.js", "13 arquivo(s)")
     Component(a10, "policy", "Node.js", "4 arquivo(s)")
     Component(a11, "realtime", "Node.js", "3 arquivo(s)")
     Component(a12, "report", "Node.js", "5 arquivo(s)")
@@ -207,6 +207,7 @@ Variáveis de ambiente:
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
 | `CLAUDE_BIN` | Agent: the Claude Code executable for the Agent SDK loop (no API key) | `src/main/agent/cli.ts:82` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
+| `NO_PROXY` |  | `packages/core/src/plugins/source-build.ts:293` |
 | `VVPOST_AGENT_MODEL` |  | `src/main/mcp/task-tool.ts:109` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
@@ -227,7 +228,7 @@ Variáveis de ambiente:
 | `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3120` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:23` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
-| `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:238` |
+| `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
 | `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:83` |
 | `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |

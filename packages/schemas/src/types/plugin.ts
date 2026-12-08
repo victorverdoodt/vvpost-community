@@ -30,9 +30,13 @@ export interface PluginManifest {
   apiVersion: 1
   engines?: PluginEngines
   /**
-   * Como o VVPost monta o plugin a partir do repositório (catálogo de plugins). none: os arquivos como estão, sem node_modules. npm: as dependências do package-lock.json por npm ci --omit=dev --ignore-scripts. Sem o campo: npm se houver package-lock.json, senão none.
+   * Como o VVPost monta o plugin a partir do repositório (catálogo de plugins). none: os arquivos como estão, sem node_modules. npm: as dependências do package-lock.json por npm ci --omit=dev --ignore-scripts. bundle: as dependências como no npm e o entry (TypeScript ou JavaScript) num main só, pelo bundler do kit de build. Sem o campo: npm se houver package-lock.json, senão none.
    */
-  build?: 'none' | 'npm'
+  build?: 'none' | 'npm' | 'bundle'
+  /**
+   * Arquivo-fonte do bundle (receita bundle), relativo à pasta do plugin: TypeScript ou JavaScript. O resultado vai para o main (CommonJS .js ou .cjs).
+   */
+  entry?: string
   permissions?: PluginPermissions
   contributes: PluginContributions
 }

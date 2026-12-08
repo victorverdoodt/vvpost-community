@@ -29,7 +29,7 @@ const PLUGIN_HELP_PT = `Uso: vvpost plugin <subcomando>
 
 Catálogo de plugins:
   build [pasta] [--out <pasta>] [--key <arquivo.key>] [--json -]
-                                      Monta o plugin como o VVPost monta da fonte (receita none ou npm), assina
+                                      Monta o plugin como o VVPost monta da fonte (receita none, npm ou bundle), assina
                                       com --key e mostra o artifactSha256 e a versão para o índice
   check-entry <plugins/id.json> [versão...] [--signatures <pasta>] [--json -]
                                       Busca o commit de cada versão, monta e confere hash, manifesto e

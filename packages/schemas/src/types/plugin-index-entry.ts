@@ -93,7 +93,7 @@ export interface PluginIndexVersion {
   /**
    * A receita de montagem, cópia da que o manifesto declara (ou da padrão).
    */
-  build?: 'none' | 'npm'
+  build?: 'none' | 'npm' | 'bundle'
   apiVersion: number
   /**
    * engines.vvpost do manifesto.
