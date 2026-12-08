@@ -357,6 +357,12 @@ Installing from the catalog (sources in userData/plugins.json, the same as the E
   install <id>[@version] [--source <name>] [--yes] [--json -]
                                       Fetch the pinned commit, build it, check the index hash and the author's
                                       signature and show the preview; installs only with --yes
+  install --from-lock [--workspace <folder>] [--yes] [--json -]
+                                      Install exactly what vvpost.plugins.lock.json pins: the same source, version,
+                                      commit and package SHA-256; what already matches stays
+  lock [--workspace <folder>] [--json -]
+                                      Write vvpost.plugins.lock.json with the installed version, source, commit and
+                                      hash of each plugin in vvpost.plugins.json, so CI installs the same
   install --detect [folder] [--yes] [--json -]
                                       Find the repository's stack (.csproj, package.json, go.mod, Gemfile...) and
                                       install the missing official extractors; without them VVPost reads no code

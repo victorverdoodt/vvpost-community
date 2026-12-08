@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vvpost.dev/schemas/v1/workspace-plugins-lock.json",
+  "title": "WorkspacePluginsLock",
+  "description": "vvpost.plugins.lock.json, ao lado do vvpost.plugins.json: o que a equipe testou, gerado por vvpost plugin lock. Para cada plugin, a versão exata e, quando veio do catálogo, a fonte, o repositório, o commit montado e o SHA-256 do pacote canônico. vvpost plugin install --from-lock instala exatamente isso, e o vvpost validate acusa o instalado que difere.",
+  "type": "object",
+  "required": [
+    "lockVersion",
+    "plugins"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "lockVersion": {
+      "const": 1
+    },
+    "plugins": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "version",
+          "origin"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+          },
+          "origin": {
+            "enum": [
+              "official",
+              "catalog",
+              "registry",
+              "folder",
+              "archive"
+            ],
+            "description": "De onde o plugin veio. Só os do catálogo são instaláveis pelo lock; os outros ficam registrados para o validate conferir a versão."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nome da fonte do catálogo."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "minLength": 1,
+            "description": "URL do índice da fonte."
+          },
+          "repository": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "artifactSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}
