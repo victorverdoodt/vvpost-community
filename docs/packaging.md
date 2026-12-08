@@ -51,7 +51,7 @@ the budget:
   differential package only serves electron-updater, which the app doesn't use), ~9 MB less.
 
 On Linux (Electron 44.9.3), the `.deb` is 83.6 MB and the `.tar.xz` 82.9 MB. The packaged app
-opens in ~301 ms, with ~207 MB of idle RAM (PSS), the same as the `out/` build
+opens in ~301 ms, with ~207 MB of idle PSS (measured before private memory became the metric), the same as the `out/` build
 (`npm run bench -- --app dist/linux-unpacked/vvpost-desktop`).
 
 On Windows 10 (Electron 44.9.3, unsigned), the `.exe` is **93.2 MB**. Installed silently

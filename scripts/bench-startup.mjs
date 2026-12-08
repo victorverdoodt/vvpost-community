@@ -5,8 +5,8 @@
 //
 // - coldStartMs: tempo de parede do spawn do Electron até o primeiro paint do renderer.
 // - idleMemoryMB: memória somada de todos os processos, medida após alguns segundos
-//   parado depois do primeiro paint (PSS no Linux, private bytes no Windows; ver
-//   src/main/memory.ts).
+//   parado depois do primeiro paint (memória privada no Linux, Pss_Anon + Pss_Shmem; private
+//   bytes no Windows; ver src/main/memory.ts). No Linux o PSS inteiro sai também, só reportado.
 // - dispatchOverheadMs: quanto o caminho do Quick Request (IPC, herança, auth, gravador,
 //   sanitizer, histórico) acrescenta a uma requisição em loopback, além do Undici direto
 //   (src/main/bench.ts).
@@ -137,6 +137,7 @@ for (let i = 0; i < runs; i++) {
 const result = {
   coldStartMs: median(samples.map((s) => s.coldStartMs)),
   idleMemoryMB: median(samples.map((s) => s.idleMemoryMB)),
+  idlePssMB: samples[0].idlePssMB == null ? null : median(samples.map((s) => s.idlePssMB)),
   secretEngineMB: median(samples.map((s) => s.secretEngineMB ?? Infinity)),
   dispatchOverheadMs: medianFloat(samples.map((s) => s.dispatchOverheadMs ?? Infinity)),
   memoryMetric: samples[0].memoryMetric,
@@ -161,6 +162,7 @@ const status = (r) => (r.ok ? '✅' : r.enforce ? '❌' : '⚠️ só reportado'
 console.log(`\nVVPost ${result.platform} · Electron ${result.electron} · mediana de ${runs} execuções`)
 console.table(Object.fromEntries(rows.map((r) => [r.name, { valor: r.value, meta: r.budget, status: status(r) }])))
 console.log('RAM por processo (MB):', result.idleByProcessType)
+if (result.idlePssMB != null) console.log(`PSS somado, com as páginas do binário do Electron (só reportado): ${result.idlePssMB} MB`)
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   const md = [
