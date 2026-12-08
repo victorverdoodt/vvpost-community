@@ -8,6 +8,7 @@ import { databasePolicy, databasePolicyDenial } from './governance'
 import { classifyMongo } from './mongo'
 import { bindParams, checkSql, compileSqlTemplates, SqlParamError, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from './sql'
 import { t } from '../i18n'
+import type { ConfigFix } from '../types'
 
 /**
  * A porta de um driver de banco (adapter com `database` no manifesto): o host confere o SQL e
@@ -51,7 +52,14 @@ export interface DatabaseResult {
   command?: string
 }
 
-export class DatabaseDenied extends Error {}
+/** A escrita (ou a consulta) não pode rodar aqui; `fix` diz onde se libera (o ambiente ou a política). */
+export class DatabaseDenied extends Error {
+  readonly fix: ConfigFix | undefined
+  constructor(message: string, fix?: ConfigFix) {
+    super(message)
+    this.fix = fix
+  }
+}
 
 export interface PrepareInput {
   driver: PluginDatabaseDriver
@@ -91,13 +99,20 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
       write: c.kind === 'write',
       reason: c.reason ?? c.verb.toUpperCase()
     })
-    if (central) throw new DatabaseDenied(central)
+    if (central) throw new DatabaseDenied(central, { kind: 'policy' })
     if (c.kind !== 'write') return
     if (input.environment && isProtectedEnvironment(input.environment)) {
-      throw new DatabaseDenied(t('o ambiente "{env}" é protegido: o banco só aceita leitura fora do app ({reason} escreve)', { env: input.environment.id, reason: c.reason ?? c.verb }))
+      throw new DatabaseDenied(t('o ambiente "{env}" é protegido: o banco só aceita leitura fora do app ({reason} escreve)', { env: input.environment.id, reason: c.reason ?? c.verb }), {
+        kind: 'environment',
+        environmentId: input.environment.id,
+        field: 'protected'
+      })
     }
     if (db?.allowWrite !== true) {
-      throw new DatabaseDenied(t('{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)', { reason: c.reason ?? c.verb.toUpperCase() }))
+      throw new DatabaseDenied(
+        t('{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)', { reason: c.reason ?? c.verb.toUpperCase() }),
+        input.environment ? { kind: 'environment', environmentId: input.environment.id, field: 'database.allowWrite' } : undefined
+      )
     }
   }
   enforce(check)

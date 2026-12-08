@@ -2,7 +2,7 @@ import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promise
 import { parseProjectFile, projectFileText } from '@vvpost/core/open-backend/files'
 import { dirname, join } from 'node:path'
 import { isProjectDir } from '@vvpost/core/projects'
-import type { MissingSecret, SecretInventory, SecretState, UnredactedSecrets } from '@shared/ipc'
+import type { EnvironmentDatabase, MissingSecret, SecretInventory, SecretState, UnredactedSecrets } from '@shared/ipc'
 import { validateEnvironment, type Environment } from '@vvpost/schemas'
 import { isSensitiveName, SECRET_PLACEHOLDER, SECRETS_FILE } from '@vvpost/core/secrets'
 import { destinationKey, readVault, readVaultGenerated, updateVault, vaultInfo, type SecretsStore } from '@vvpost/core/vault'
@@ -342,6 +342,8 @@ export async function secretInventory(dir: string): Promise<SecretInventory> {
       file: e.own?.file ?? e.base!.file,
       ...(!e.own && { shared: true as const }),
       ...(isProtectedEnvironment({ id: e.id, name: env.name || e.id, ...(typeof env.protected === 'boolean' && { protected: env.protected }) }) && { protected: true as const }),
+      ...(typeof env.protected === 'boolean' && { protectedSetting: env.protected }),
+      ...(env.database && typeof env.database === 'object' && { database: env.database as EnvironmentDatabase }),
       secrets,
       variables,
       ...(problem && { problem })

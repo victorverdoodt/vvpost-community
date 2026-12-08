@@ -132,6 +132,7 @@ export function ResponseViewer(props: {
           location={props.errorLocation}
           actions={props.errorActions}
           {...(props.environmentId && { environmentId: props.environmentId })}
+          {...(result.error.fix && { fix: result.error.fix })}
         />
         {result.scripts && (result.scripts.logs || result.scripts.ran.length > 1) && <ScriptReport scripts={result.scripts} />}
       </div>

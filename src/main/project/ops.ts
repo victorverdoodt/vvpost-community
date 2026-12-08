@@ -94,7 +94,16 @@ export type ProjectOp =
    */
   | {
       op: 'upsertEnvironment'
-      environment: { id: string; name: string; description?: string; variables?: Environment['variables'] }
+      environment: {
+        id: string
+        name: string
+        description?: string
+        variables?: Environment['variables']
+        /** `null` tira o campo: o ambiente volta a valer pelo nome. */
+        protected?: boolean | null
+        /** O bloco database (escrita, linhas, tempo); `null` tira o bloco. */
+        database?: Environment['database'] | null
+      }
       overwriteValues?: boolean
     }
   | { op: 'deleteEnvironment'; id: string }

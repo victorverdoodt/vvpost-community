@@ -160,9 +160,28 @@ export type HttpErrorCode =
   /** Um script pre-request falhou (erro no código, plugin JavaScript desligado): a requisição não foi enviada. */
   | 'SCRIPT_ERROR'
 
+/**
+ * Onde se corrige um erro de configuração: o app mostra o atalho para a tela certa (ErrorNotice), e
+ * o CLI e o MCP seguem com a mensagem, que já diz o arquivo e o campo.
+ *
+ * - environment: o ambiente (database.allowWrite, database.credentials, protected...), no Secrets.
+ * - variable: a variável ou o segredo do ambiente, no Secrets.
+ * - connector: o conector (baseUrl, auth), no Catálogo.
+ * - plugins: um plugin desligado, proibido ou que falta, em Extensões.
+ * - policy: a política da organização (VVPost Enterprise), em Configurações.
+ */
+export type ConfigFix =
+  | { kind: 'environment'; environmentId: string; field?: string }
+  | { kind: 'variable'; name: string; environmentId?: string; secret?: boolean }
+  | { kind: 'connector'; connectorId: string; field?: string }
+  | { kind: 'plugins'; pluginId?: string }
+  | { kind: 'policy' }
+
 export interface HttpError {
   code: HttpErrorCode
   message: string
+  /** Onde corrigir, quando o erro é de configuração e dá para saber. */
+  fix?: ConfigFix
 }
 
 /** Como a auth do conector foi resolvida para esta requisição. */
@@ -529,7 +548,7 @@ export interface FlowNodeResult {
    * `property`: o campo do nó que causou o erro, como no arquivo do fluxo (`request.url`,
    * `request.headers.Authorization`, `python.code`), quando dá para saber.
    */
-  error?: { code: FlowErrorCode; message: string; property?: string }
+  error?: { code: FlowErrorCode; message: string; property?: string; fix?: ConfigFix }
   /** Requisição como montada, com a baseUrl do conector (ainda com {{VAR}}: valores do ambiente não voltam ao renderer). */
   request?: { method: HttpMethod; url: string }
   /** Tentativas feitas por uma requisição com polling. */

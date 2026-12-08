@@ -201,7 +201,8 @@ export async function sendHeadless(
               : null
     if (!code) throw err
     const message = code === 'ABORTED' ? t('Requisição cancelada') : (err as Error).message
-    return { ok: false, error: { code, message }, timings: { totalMs: elapsed() }, ...(usage && { auth: usage }) }
+    const fix = err instanceof ConfigError || err instanceof PolicyError ? err.fix : undefined
+    return { ok: false, error: { code, message, ...(fix && { fix }) }, timings: { totalMs: elapsed() }, ...(usage && { auth: usage }) }
   }
 }
 
@@ -266,7 +267,7 @@ function targetUrl(url: string, baseUrl: string | undefined, connector: Resolved
     }
     return url
   }
-  if (!baseUrl) throw new ConfigError(t('o conector "{id}" não define baseUrl; use uma URL absoluta', { id: connector.id }))
+  if (!baseUrl) throw new ConfigError(t('o conector "{id}" não define baseUrl; use uma URL absoluta', { id: connector.id }), { kind: 'connector', connectorId: connector.id, field: 'baseUrl' })
   const [path = '', query] = splitQuery(url)
   const joined = joinPath(baseUrl, connector.basePath, path)
   return query === undefined ? joined : `${joined}?${query}`
@@ -400,7 +401,7 @@ export async function resolveConnection(connectorId: string, environmentId: stri
   const scope: VariableScope = environmentScope(ctx.workspace, environmentId)
   const v = (text: string) => interpolate(text, scope)
   const connector = resolveConnector(connectorId, ctx.workspace.connectors)
-  if (connector.baseUrl === undefined) throw new ConfigError(t('o conector "{id}" não define baseUrl', { id: connector.id }))
+  if (connector.baseUrl === undefined) throw new ConfigError(t('o conector "{id}" não define baseUrl', { id: connector.id }), { kind: 'connector', connectorId: connector.id, field: 'baseUrl' })
   const baseUrl = v(connector.baseUrl)
   const url = joinPath(baseUrl, connector.basePath ?? '')
   const tls = connector.tls ? await loadTls(connector.tls.config, ctx.workspace.dir, scope) : undefined

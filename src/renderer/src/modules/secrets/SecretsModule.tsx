@@ -40,6 +40,7 @@ import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { VariableForm } from './VariableForm'
 import { SensitiveFields } from './SensitiveFields'
 import { GenerateSecret } from './GenerateSecret'
+import { EnvironmentSettings } from './EnvironmentSettings'
 import { t } from '../../i18n'
 
 const STATE: Record<SecretState, { label: string; tone: Tone; hint: string }> = {
@@ -92,6 +93,8 @@ export default function SecretsModule() {
   const [editRequest, setEditRequest] = useState(0)
   /** Variável no formulário do inspector: '' cria uma nova; null fecha o formulário. */
   const [editing, setEditing] = useState<string | null>(null)
+  /** Campo das configurações do ambiente que um erro citou (database.allowWrite...). */
+  const [settingsFocus, setSettingsFocus] = useState<{ field: string | undefined; n: number } | null>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout>>()
   const ctx = useContextMenu()
   const dialog = usePromptDialog()
@@ -265,6 +268,8 @@ export default function SecretsModule() {
   useNavigation('secrets', (target) => {
     if (target.environmentId) setEnvId(target.environmentId)
     if (target.variable) setSelected(target.variable)
+    // Um erro de configuração do ambiente (o banco não libera escrita): rola até o campo.
+    if (target.section === 'settings') setSettingsFocus({ field: target.field, n: Date.now() })
   })
   const keyOf = (environmentId: string, variable: string) => `${environmentId}/${variable}`
   useEffect(() => {
@@ -624,6 +629,14 @@ export default function SecretsModule() {
                 </tbody>
               </table>
             )}
+            <EnvironmentSettings
+              key={env.id}
+              env={env}
+              field={settingsFocus?.field}
+              {...(settingsFocus && { focus: settingsFocus.n })}
+              readOnly={env.shared ? SHARED_HINT : env.problem ? t('Corrija o arquivo para editar este ambiente no app.') : undefined}
+              onSave={(op, done) => edit([op], done)}
+            />
             <SensitiveFields />
           </div>
         )}

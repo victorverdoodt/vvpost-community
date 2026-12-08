@@ -1288,6 +1288,7 @@ const messages: Catalog = {
   'novo valor gerado no cofre local ({format}, {length} caracteres)': 'new value generated in the local vault ({format}, {length} characters)',
   'gerado no cofre local ({format}, {length} caracteres)': 'generated in the local vault ({format}, {length} characters)',
   "Pedido de geração inválido.": "Invalid generation request.",
+  'a IA não muda protected nem database de um ambiente; a pessoa muda no app (Secrets › Configurações do ambiente)': "the AI doesn't change an environment's protected or database; a person changes it in the app (Secrets › Environment settings)",
 }
 
 export default messages

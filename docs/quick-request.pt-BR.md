@@ -337,6 +337,11 @@ que o ambiente não define) também leva ao Secrets: a mensagem é um link e o b
 abre o ambiente da requisição já na variável. O mesmo vale para o detalhe de um cenário em Tests e para
 o nó que falhou no Flow Studio.
 
+Todo erro de configuração leva à tela onde se corrige, pelo botão no erro: o conector sem `baseUrl` abre
+o conector no Catálogo, o plugin que falta abre Extensões, o banco que não libera escrita abre
+Secrets › Configurações do ambiente no campo `database.allowWrite`, e o que a política da organização
+bloqueou abre Configurações.
+
 Um endpoint público (`"requiresAuth": false`, o [gate de acesso](tests.pt-BR.md#gate-de-acesso-requiresauth))
 vai sem credencial, como no `vvpost run` e no MCP: sem a auth do conector e sem os headers de
 credencial herdados (`Authorization`, `Cookie`, `X-Api-Key`...). Os outros headers herdados vão, e um

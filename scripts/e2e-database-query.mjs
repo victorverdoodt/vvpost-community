@@ -4,8 +4,8 @@
 // pacote oficial (de um espelho local, conferido pelo SHA-256) e roda; a grade mostra o tipo da
 // coluna, NULL, a coluna mascarada, ordena e filtra; Salvar como grava a consulta num .sql da pasta
 // do banco (databases/db.loja/relatorios/), que o explorador mostra na pasta e o menu executa; o nó do
-// fluxo usa a consulta salva e salva o SQL dele como consulta nova; um DELETE pede confirmação e o
-// ambiente sem escrita recusa.
+// fluxo usa a consulta salva e salva o SQL dele como consulta nova; um DELETE pede confirmação, o
+// ambiente sem escrita recusa e o botão do erro leva às configurações do ambiente, onde se libera.
 // Uso: VVPOST_TEST_PG=postgres://usuario:senha@localhost:5432/banco npm run build && node scripts/e2e-database-query.mjs
 // (Linux sem display: xvfb-run -a). Sem VVPOST_TEST_PG, o teste é pulado.
 import assert from 'node:assert/strict'
@@ -161,6 +161,29 @@ try {
   await fresh.getByRole('button', { name: 'Executar' }).click()
   await win.getByRole('dialog', { name: 'Escrever no banco?' }).getByRole('button', { name: 'Executar' }).click()
   await fresh.getByText('POLICY_DENIED').waitFor()
+
+  // O erro leva à configuração: o botão abre o Secrets nas configurações do ambiente, com o campo
+  // em destaque; liberar a escrita grava database.allowWrite e a mesma consulta passa do bloqueio.
+  if (process.env.E2E_FIX_SCREENSHOT) await win.screenshot({ path: `${process.env.E2E_FIX_SCREENSHOT}-erro.png` })
+  await fresh.getByRole('button', { name: 'Liberar escrita no ambiente' }).click()
+  const settings = win.getByRole('region', { name: 'Configurações de Banco local' })
+  await settings.waitFor()
+  if (process.env.E2E_FIX_SCREENSHOT) {
+    await win.waitForTimeout(600)
+    await win.screenshot({ path: `${process.env.E2E_FIX_SCREENSHOT}-configuracao.png` })
+  }
+  const allowWrite = settings.getByRole('checkbox', { name: 'Liberar INSERT, UPDATE, DELETE e DDL' })
+  await allowWrite.check()
+  await settings.getByRole('button', { name: 'Salvar configurações' }).click()
+  await win.getByRole('dialog', { name: 'Liberar escrita no banco em Banco local?' }).getByRole('button', { name: 'Liberar escrita' }).click()
+  await win.getByText('Configurações de Banco local salvas em environments/banco.env.json.').first().waitFor()
+  assert.deepEqual(JSON.parse(readFileSync(join(workspace, 'environments/banco.env.json'), 'utf8')).database, { allowWrite: true })
+  await bar.getByRole('tab', { name: 'Nova consulta' }).click()
+  await fresh.getByRole('button', { name: 'Executar' }).click()
+  await win.getByRole('dialog', { name: 'Escrever no banco?' }).getByRole('button', { name: 'Executar' }).click()
+  // Passa da política: o banco responde (a tabela não existe), e o erro já não é de configuração.
+  await fresh.getByText('PLUGIN_ERROR').waitFor()
+  assert.equal(await fresh.getByText('POLICY_DENIED').count(), 0)
 
   // Schema: o botão guarda as tabelas, colunas e chaves no projeto, para a documentação.
   await fresh.getByRole('button', { name: 'Atualizar o schema' }).click()
