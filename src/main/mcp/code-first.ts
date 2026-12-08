@@ -195,11 +195,20 @@ export async function opsFromCode(ctx: ToolContext, create: CreateArgs): Promise
     seen.add(key)
     routes.push(r as Route)
   }
+  // Roteador que o extrator não lê: as chaves de `requests` são as rotas (a página e os exemplos saem do mesmo jeito).
+  const declared = !http.routes.length
+  if (declared) {
+    for (const k of Object.keys(create.requests)) {
+      const [m, ...rest] = k.trim().split(/\s+/)
+      const r = { method: m!.toUpperCase(), path: normalizePath(rest.join(' ')), file: '', line: 0 }
+      if (!seen.has(`${r.method} ${r.path}`) && !catalog.some((e) => same(r as never, e))) seen.add(`${r.method} ${r.path}`), routes.push(r)
+    }
+  }
   if (!routes.length) {
     throw new ToolError(
       http.routes.length
         ? 'create: todas as rotas do código já estão no catálogo; o que mudou nelas, o sync_code sem create mostra'
-        : 'create: nenhuma rota no código. Sem extrator para a linguagem: vvpost plugin install --detect; com um roteador que o extrator não lê, importe a spec (import_openapi { spec })',
+        : 'create: nenhuma rota no código (sem extrator para a linguagem, ou um roteador que ele não lê). Liste cada rota em requests: { "GET /x": {}, "POST /x": { body } }',
       { code: 'VALIDATION' }
     )
   }
@@ -221,7 +230,7 @@ export async function opsFromCode(ctx: ToolContext, create: CreateArgs): Promise
       name: `${route.method} ${path}`,
       method: route.method as Endpoint['method'],
       path,
-      description: `Rota de ${route.file.split(sep).join('/')}:${route.line}.`
+      description: route.file ? `Rota de ${route.file.split(sep).join('/')}:${route.line}.` : 'Rota declarada no sync_code create.'
     }
     if (request?.body !== undefined) endpoint.body = request.body
     if (request?.query) endpoint.queryParams = Object.entries(request.query).map(([name, v]) => ({ name, schema: { type: typeof v === 'number' ? 'number' : 'string' } }))
@@ -366,10 +375,10 @@ export async function opsFromCode(ctx: ToolContext, create: CreateArgs): Promise
   const source = project.source ?? ''
   const directives = planned.map((p) => `{{> endpoint ${create.connector}/${p.endpoint.id}}}`)
   const kinds = new Set(errorFacts.map((f) => f.kind))
-  const files = [...new Set(planned.map((p) => p.route.file.split(sep).join('/')))]
+  const files = [...new Set(planned.map((p) => p.route.file.split(sep).join('/')).filter(Boolean))]
   let page = source.replace(/\s*$/, '')
   if (!source.includes(`{{> endpoint ${create.connector}/`)) {
-    page += `${page ? '\n\n' : ''}## Endpoints\n\nRotas em ${files.map((f) => `\`${f}\``).join(', ')}.\n\n${directives.join('\n\n')}\n`
+    page += `${page ? '\n\n' : ''}## Endpoints\n\n${files.length ? `Rotas em ${files.map((f) => `\`${f}\``).join(', ')}.\n\n` : ''}${directives.join('\n\n')}\n`
     // Os códigos de erro e a configuração que o código lê, citados pela diretiva: a página não copia a lista.
     if (kinds.has('error') && !/\{\{>\s*facts\s+error\b/.test(page)) page += '\n### Códigos de erro\n\n{{> facts error}}\n'
     if (kinds.has('config') && !/\{\{>\s*facts\s+config\b/.test(page)) page += '\n### Configuração\n\n{{> facts config}}\n'
@@ -383,6 +392,7 @@ export async function opsFromCode(ctx: ToolContext, create: CreateArgs): Promise
       ...(baseUrl && { baseUrl }),
       endpoints: planned.map((p) => `${p.endpoint.method} ${p.endpoint.path} → ${(p.endpoint.examples ?? []).map((e) => e.name).join(', ') || 'sem resposta'}`),
       page: relative(root, join(ctx.workspaceDir, project.sourceFile)).split(sep).join('/'),
+      ...(declared && { routes: 'as de requests: o extrator não achou rota no código' }),
       ...(Object.keys(probe).length && { probe })
     }
   }

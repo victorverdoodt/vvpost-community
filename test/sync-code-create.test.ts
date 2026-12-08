@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 // subir o servidor. Agora o sync_code { create } deriva o catálogo das rotas do código e das respostas da API local.
 const dirs: string[] = []
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const git = (cwd: string, ...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd, encoding: 'utf8' })
@@ -166,6 +166,35 @@ describe('sync_code { create }: o catálogo sai do código', () => {
     const again = await call('sync_code', { create: 'agenda' })
     expect(again.isError).toBe(true)
     expect(again.error).toContain('já estão no catálogo')
+  }, 60_000)
+
+  it('roteador que o extrator não lê: diz para listar as rotas em requests, e com elas cria do mesmo jeito', async () => {
+    const dir = agenda()
+    write(dir, {
+      'src/server.js': `import { createServer } from 'node:http'
+const consultas = []
+const rotas = {
+  'GET /consultas': () => [200, { consultas }],
+  'POST /consultas': (corpo) => (corpo?.paciente ? [201, { id: String(consultas.push(corpo)), ...corpo }] : [400, { erro: { codigo: 'DADOS_INVALIDOS', mensagem: 'paciente' } }])
+}
+createServer(async (pedido, resposta) => {
+  let texto = ''
+  for await (const parte of pedido) texto += parte
+  const rota = rotas[pedido.method + ' ' + new URL(pedido.url, 'http://x').pathname]
+  const [status, corpo] = rota ? rota(texto ? JSON.parse(texto) : undefined) : [404, { erro: { codigo: 'ROTA_INEXISTENTE' } }]
+  resposta.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(corpo))
+}).listen(Number(process.env.PORT) || 3000, process.env.HOST)
+`
+    })
+    const call = await mcp(dir)
+    const none = await call('sync_code', { create: 'agenda' })
+    expect(none.isError).toBe(true)
+    expect(none.error).toContain('Liste cada rota em requests')
+    const r = await call('sync_code', { create: { connector: 'agenda', requests: { 'GET /consultas': {}, 'POST /consultas': { body: { paciente: 'Ana' } } } } })
+    expect(r.isError).toBe(false)
+    expect(r.created.routes).toContain('requests')
+    expect(r.created.endpoints).toEqual(['GET /consultas → 200', 'POST /consultas → 201, 400 DADOS_INVALIDOS'])
+    expect(readFileSync(join(dir, 'api/docs/projeto.md'), 'utf8')).toContain('{{> endpoint agenda/post-consultas}}')
   }, 60_000)
 
   it('recusa o que não dá para derivar (id inválido, pedido sem método); sem a API (startApi: false fica sem exemplo)', async () => {

@@ -106,12 +106,16 @@ error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:745
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:552
+route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:95
 route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:129
+route "GET /sse" origin=extracted @src/main/mcp/transports.ts:124
 route "GET /v1/auth/token/lookup-self" "The emulated Vault token describes itself" origin=extracted @src/main/secret-engine/vault.ts:39
 route "GET /v1/sys/health" "Health of the Vault emulated by the local Secret Engine" origin=extracted @src/main/secret-engine/vault.ts:17
 route "GET /v1/sys/mounts" "Secret engines mounted in the emulated Vault" origin=extracted @src/main/secret-engine/vault.ts:58
 route "GET /v1/sys/seal-status" "Seal status of the emulated Vault" origin=extracted @src/main/secret-engine/vault.ts:28
 route "POST /" "AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target)" origin=extracted @src/main/secret-engine/aws.ts:105
+route "POST /mcp" origin=extracted @src/main/mcp/transports.ts:95
+route "POST /messages" origin=extracted @src/main/mcp/transports.ts:141
 table history_exchange "Each request and response of a run" origin=extracted @src/main/history/store.ts:193
 table history_results "Result of each test of a run" origin=extracted @src/main/history/store.ts:261
 table history_run "Scenario and flow runs kept in the history" origin=extracted @src/main/history/store.ts:169

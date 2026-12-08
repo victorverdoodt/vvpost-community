@@ -82,6 +82,7 @@ ${tools('sync_code')}
    As rotas do código viram endpoints com a URL do ambiente, a API sobe (\`npm start\`, numa porta livre) e a resposta de cada rota
    vira exemplo e cenário; os erros que cada handler devolve viram exemplos; a página-fonte ganha a seção que cita os endpoints,
    os códigos de erro e a configuração. Em \`requests\`, só o corpo (ou a query) sem o qual a rota não dá certo: o POST que cria.
+   Se a resposta disser que não achou rota no código, repita a chamada com **todas** as rotas em \`requests\` (\`{}\` na que não pede corpo).
 3. Sem \`pending\`, terminou. Regra de negócio que o código não mostra no nome (fuso, sobreposição, padrão): uma
    \`sync_code { ops: [{ op: "writePage", file, edits: [{ find, replace }] }] }\` na mesma página.
 4. Não importe spec, não releia o catálogo e não rode os cenários de novo para conferir: a resposta do create já é o resultado.

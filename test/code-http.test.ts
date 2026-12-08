@@ -26,6 +26,32 @@ const routes = (h: { routes: { method: string; path: string }[] }) => h.routes.m
 const calls = (h: { calls: { method: string; path: string }[] }) => h.calls.map((r) => `${r.method} ${r.path}`).sort()
 
 describe('rotas e chamadas HTTP do código', () => {
+  it('node:http com o roteamento à mão: pathname === e pathname.match, o método na condição ou no bloco', async () => {
+    const dir = repo({
+      'src/server.js': [
+        "const server = http.createServer(async (req, res) => {",
+        "  const { pathname } = new URL(req.url, 'http://x')",
+        "  if (req.method === 'GET' && pathname === '/profissionais') return listar(res)",
+        "  if (pathname === '/consultas') {",
+        "    if (req.method === 'GET') return listarConsultas(res)",
+        "    if (req.method === 'POST') return criar(req, res)",
+        "  }",
+        "  const m = pathname.match(/^\\/consultas\\/([^/]+)\\/cancelar$/)",
+        "  if (m && req.method === 'POST') return cancelar(m[1], res)",
+        "  const p = /^\\/profissionais\\/([^/]+)$/.exec(pathname)",
+        "  if (p) return obter(p[1], res)",
+        "  if (req.method === 'DELETE') {",
+        "    if (pathname === '/agenda') return limpar(res)",
+        "  }",
+        "  if (pathname === '/') return res.end()",
+        "})"
+      ].join('\n'),
+      // O front que compara a URL da tela não tem rota.
+      'src/tela.js': "if (location.pathname === '/login') voltar()\n"
+    })
+    expect(routes(await readCodeHttp(dir))).toEqual(['DELETE /agenda', 'GET /consultas', 'GET /profissionais', 'GET /profissionais/{}', 'POST /consultas', 'POST /consultas/{}/cancelar'])
+  })
+
   it('lê os frameworks comuns e ignora os testes', async () => {
     const dir = repo({
       'src/express.js': "app.get('/pedidos', h)\nrouter.post(`/pedidos/:id/cancelar`, h)\n",
