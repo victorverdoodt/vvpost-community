@@ -234,7 +234,9 @@ export function connectorHeading(c: DocConnector): string {
 }
 
 export function endpointHeading(e: DocEndpoint): string {
-  return `${e.method} ${e.path} · ${e.name}`
+  // O endpoint que ainda não ganhou nome (o que sync_code { create } deriva do código) chama-se pelo método e caminho:
+  // o título não repete.
+  return e.name === `${e.method} ${e.path}` ? e.name : `${e.method} ${e.path} · ${e.name}`
 }
 
 function renderConnector(c: DocConnector, out: string[], name: (id: string) => string) {

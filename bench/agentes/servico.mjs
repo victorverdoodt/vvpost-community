@@ -24,6 +24,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { sessao } from './prolongado.mjs'
 import { sobras } from './manutencao.mjs'
+import { extratoresDaBancada } from './rodar.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const DIR = join(AQUI, 'servico')
@@ -46,6 +47,10 @@ const MUDANCAS = readdirSync(join(DIR, 'mudancas')).filter((f) => f.endsWith('.m
 const PERMITIDAS = ['Bash(npm start:*)', 'Bash(node:*)', 'Bash(mkdir:*)', 'Bash(kill:*)', 'Bash(pkill:*)', 'Bash(sleep:*)']
 const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=bench', '-c', 'user.email=bench@example.com', ...a], { cwd, encoding: 'utf8' })
 const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
+// O VVPost lê o código pelos extratores oficiais (o núcleo não lê código): o corretor e o detector usam os mesmos que o
+// MCP das rodadas, montados desta árvore num userData só da bancada (rodar.mjs). Sem eles, o {{> facts}} das páginas e
+// o sync pelo diff não veem rota, erro nem configuração.
+const envCorretor = (repo) => ({ ...process.env, VVPOST_VAULT_DIR: join(repo, '..', 'cofre-corretor'), VVPOST_USER_DATA: extratoresDaBancada() })
 
 // O CLI do OpenSpec, instalado uma vez em bench/agentes/.ferramentas (fora do Git). Devolve a pasta do binário.
 // No Windows o npm só gera o openspec.cmd, que precisa de shell.
@@ -92,7 +97,7 @@ export function textoDocs(braco, repo) {
   const readme = ler(join(repo, 'README.md'))
   if (braco === 'vvpost') {
     // O documento do projeto inteiro, com o catálogo, e as páginas escritas.
-    const d = spawnSync(process.execPath, [CLI, 'docs', '--workspace', join(repo, 'api'), '--out', '-'], { encoding: 'utf8', env: { ...process.env, VVPOST_VAULT_DIR: join(repo, '..', 'cofre-corretor') } })
+    const d = spawnSync(process.execPath, [CLI, 'docs', '--workspace', join(repo, 'api'), '--out', '-'], { encoding: 'utf8', env: envCorretor(repo) })
     return [readme, d.stdout ?? '', ...md(join(repo, 'api', 'docs')).map(ler)].join('\n')
   }
   // No OpenSpec, as specs vigentes e as mudanças ainda não arquivadas (o arquivo morto é história, não afirmação).
@@ -142,7 +147,7 @@ export function auditarServico(braco, repo, etapa = 5) {
 // Os outros dois não têm nada (null). `acusou` é true quando a ferramenta reprovou ou apontou algum achado.
 export function detector(braco, repo) {
   let r
-  if (braco === 'vvpost') r = spawnSync(process.execPath, [CLI, 'validate', '--workspace', join(repo, 'api'), '--lint'], { cwd: repo, encoding: 'utf8', env: { ...process.env, VVPOST_VAULT_DIR: join(repo, '..', 'cofre-corretor') } })
+  if (braco === 'vvpost') r = spawnSync(process.execPath, [CLI, 'validate', '--workspace', join(repo, 'api'), '--lint'], { cwd: repo, encoding: 'utf8', env: envCorretor(repo) })
   else if (braco === 'openspec') r = openspec(repo, 'validate', '--all', '--strict', '--no-interactive')
   else if (extra(braco)?.detector) {
     const d = extra(braco).detector(repo)
@@ -176,7 +181,7 @@ export function provocarDeriva(braco, repo) {
   const det = detector(braco, repo)
   let sync = null
   if (braco === 'vvpost') {
-    const r = spawnSync(process.execPath, [CLI, 'sync', '--code', '--workspace', join(repo, 'api')], { cwd: repo, encoding: 'utf8', env: { ...process.env, VVPOST_VAULT_DIR: join(repo, '..', 'cofre-corretor') } })
+    const r = spawnSync(process.execPath, [CLI, 'sync', '--code', '--workspace', join(repo, 'api')], { cwd: repo, encoding: 'utf8', env: envCorretor(repo) })
     const saida = `${r.stdout ?? ''}${r.stderr ?? ''}`
     sync = { acusou: /HORARIO_OCUPADO|CONFLITO_DE_HORARIO/.test(saida), saida: saida.slice(-600) }
   }
@@ -367,6 +372,7 @@ async function main() {
     else if (a[i] === '--auditar') return console.log(JSON.stringify({ aceite: aceite(resolve(a[i + 2]), 'final'), ...auditarServico(v, resolve(a[i + 2])) }, null, 2))
   }
   mkdirSync(op.saida, { recursive: true })
+  if (op.bracos.includes('vvpost')) console.log(`extratores oficiais em ${extratoresDaBancada()}`)
   const fila = []
   for (let n = op.inicio; n < op.inicio + op.series; n++) for (const braco of op.bracos) fila.push(serie({ braco, n, modelo: op.modelo, saida: op.saida }))
   await Promise.all(fila)

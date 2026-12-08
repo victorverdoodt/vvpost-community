@@ -18,6 +18,7 @@ export interface SyncValues {
   done?: boolean
   since?: string
   command?: string
+  create?: string
 }
 
 const statusText = (): Record<SpecSyncEndpoint['status'], string> => ({
@@ -36,6 +37,7 @@ const statusText = (): Record<SpecSyncEndpoint['status'], string> => ({
  */
 export async function syncCommand(dir: string, io: Io, values: SyncValues): Promise<number> {
   if (values.done) return markDone(dir, io)
+  if (values.create !== undefined) return createSync(dir, io, values.create)
   if (values.code || values.since !== undefined) return codeSync(dir, io, values)
   const failOn = values['fail-on'] ?? 'drift'
   if (failOn !== 'drift' && failOn !== 'breaking') {
@@ -121,9 +123,9 @@ async function regenerate(dir: string, io: Io, connectors: string[]): Promise<bo
 }
 
 /** Uma ferramenta do MCP no mesmo processo (como o vvpost call): a mesma validação, trilha e revisão do agente. */
-async function inProcessTool(dir: string, name: string, args: Record<string, unknown>): Promise<{ isError: boolean; text: string; payload?: Record<string, unknown> }> {
+async function inProcessTool(dir: string, name: string, args: Record<string, unknown>, codeRepo?: string): Promise<{ isError: boolean; text: string; payload?: Record<string, unknown> }> {
   const [{ createMcpServer }, { createAuthEngine }] = await Promise.all([import('../mcp/server'), import('@vvpost/core/connectors/auth')])
-  const server = createMcpServer({ workspaceDir: dir, http: { send: async () => ({ ok: false }), cancel: () => {} } as never, auth: createAuthEngine(), trackExternalEdits: false, surface: 'stdio' })
+  const server = createMcpServer({ workspaceDir: dir, http: { send: async () => ({ ok: false }), cancel: () => {} } as never, auth: createAuthEngine(), trackExternalEdits: false, surface: 'stdio', ...(codeRepo && { codeRepo }) })
   const reply = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as {
     result?: { content?: { text?: string }[]; structuredContent?: unknown; isError?: boolean }
     error?: { message: string }
@@ -138,6 +140,41 @@ async function inProcessTool(dir: string, name: string, args: Record<string, unk
   return { isError: !reply?.result || !!reply.result.isError, text, ...(payload && { payload }) }
 }
 
+
+/**
+ * vvpost sync --create <conector>: o sync_code { create } do MCP no mesmo processo (code-first.ts), com o repositório do
+ * código para subir a API. Imprime o que criou e o que sobrou.
+ */
+async function createSync(dir: string, io: Io, connector: string): Promise<number> {
+  const problem = codeGitProblem(dir)
+  if (problem) {
+    io.stderr(`vvpost: ${problem}\n`)
+    return 2
+  }
+  const { codeRepoRoot } = await import('@vvpost/core/docs')
+  const repo = await codeRepoRoot(dir)
+  const r = await inProcessTool(dir, 'sync_code', { create: connector }, repo ?? undefined)
+  const mask = await maskerFor(dir)
+  if (r.isError || !r.payload) {
+    io.stderr(`vvpost: ${mask(r.payload?.['error'] ? String(r.payload['error']) : r.text)}\n`)
+    return 2
+  }
+  const created = r.payload['created'] as { connector: string; endpoints: string[]; page: string; probe?: { skipped?: string } } | undefined
+  const lines: string[] = []
+  if (created) {
+    lines.push(t('Conector {id}: endpoints do código ({n})', { id: created.connector, n: created.endpoints.length }))
+    for (const e of created.endpoints) lines.push(`  ${e}`)
+    if (created.probe?.skipped) lines.push(t('Sem sondar a API: {why}', { why: created.probe.skipped }))
+    lines.push(t('Página: {file}', { file: created.page }))
+  }
+  const pending = (r.payload['pending'] as { kind: string; name?: string; action: string }[] | undefined) ?? []
+  if (pending.length) {
+    lines.push(t('Pendente ({n}):', { n: pending.length }))
+    for (const p of pending) lines.push(`- ${p.kind}${p.name ? ` ${p.name}` : ''}: ${p.action}`)
+  }
+  io.stdout(mask(`${lines.join('\n')}\n`))
+  return 0
+}
 
 /**
  * vvpost sync --code: só o diff do código desde o último sync concluído (ou --since <ref>). Aplica o mecânico e lista o

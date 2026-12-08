@@ -179,6 +179,7 @@ vvpost sync --check --fail-on breaking                       # CI: só quando al
 | `--code` | Só o [sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código); com `--check`, sai com 1 se sobrou algo. |
 | `--since <ref>` | Com `--code`: compara com este commit, tag ou branch (padrão: o último `--done`, ou o `HEAD`). |
 | `--done` | Marca a documentação em dia: a próxima comparação parte do commit de agora. |
+| `--create <conector>` | API nova, código primeiro: as rotas do código que o catálogo não tem viram endpoints do conector (criado com a URL do ambiente), a API sobe (`npm start`) e a resposta de cada rota vira exemplo e cenário; a página-fonte ganha a seção que cita os endpoints, os erros e a configuração. O mesmo que o `sync_code { create }` do MCP. |
 
 Sem opção, o `vvpost sync` também lê o diff do Git ([sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código)):
 troca nas páginas e diagramas o nome que mudou no código e lista o que sobrou, com o arquivo e a linha. Sem

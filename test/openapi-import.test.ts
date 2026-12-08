@@ -581,6 +581,38 @@ describe('OpenAPI pela URL, pelo CLI e pelo MCP', () => {
     expect(outside.data.error).toContain('dentro da pasta do projeto ou do repositório')
   })
 
+  // Descrição→serviço (04/12): o agente mandava a spec que acabou de escrever em spec, sem location, e levava a recusa;
+  // depois gravava a spec e usava o caminho da raiz do repositório (entrada/x.json), e levava outra.
+  it('import_openapi aceita a spec sem location (sem vínculo) e o caminho a partir da raiz do repositório', async () => {
+    const repo = temp()
+    const dir = join(repo, 'api')
+    mkdirSync(join(repo, 'entrada'), { recursive: true })
+    mkdirSync(dir)
+    copyFileSync(fixturePath('petstore.swagger.json'), join(repo, 'entrada', 'swagger.json'))
+    const server = createMcpServer({ workspaceDir: dir, http: { send: async () => ({}) as never, cancel() {} }, auth: createAuthEngine(), codeRepo: repo })
+    let id = 0
+    const call = async (args: Record<string, unknown>) => {
+      const res = (await server.handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'import_openapi', arguments: args } })) as {
+        result: { isError: boolean; content: { text: string }[] }
+      }
+      return { isError: res.result.isError, data: JSON.parse(res.result.content[0]!.text) }
+    }
+    const spec = JSON.parse(readFileSync(join(repo, 'entrada', 'swagger.json'), 'utf8'))
+    const inline = await call({ spec, apply: true })
+    expect(inline.isError).toBe(false)
+    expect(inline.data.ok).toBe(true)
+    expect((await read(dir, 'petstore-legado')).source).toBeUndefined()
+    // Texto também vale, e o que não é OpenAPI segue recusado.
+    expect((await call({ spec: JSON.stringify(spec) })).data.ok).toBe(true)
+    expect((await call({ spec: { info: {} } })).data.error).toMatch(/OpenAPI/)
+
+    const fromRoot = await call({ location: 'entrada/swagger.json', apply: true })
+    expect(fromRoot.isError).toBe(false)
+    expect((await read(dir, 'petstore-legado')).source).toMatchObject({ location: '../entrada/swagger.json' })
+    // Fora do repositório continua recusado.
+    expect((await call({ location: '/tmp/fora.json' })).isError).toBe(true)
+  })
+
   it('import_openapi com locations importa várias specs numa chamada; detach não vincula à origem; o formato do cenário vem uma vez', async () => {
     const repo = temp()
     const dir = join(repo, 'api')

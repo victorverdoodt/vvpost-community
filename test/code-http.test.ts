@@ -26,10 +26,47 @@ const routes = (h: { routes: { method: string; path: string }[] }) => h.routes.m
 const calls = (h: { calls: { method: string; path: string }[] }) => h.calls.map((r) => `${r.method} ${r.path}`).sort()
 
 describe('rotas e chamadas HTTP do código', () => {
+  it('node:http com o roteamento à mão: pathname === e pathname.match, o método na condição ou no bloco', async () => {
+    const dir = repo({
+      'src/server.js': [
+        "const server = http.createServer(async (req, res) => {",
+        "  const { pathname } = new URL(req.url, 'http://x')",
+        "  if (req.method === 'GET' && pathname === '/profissionais') return listar(res)",
+        "  if (pathname === '/consultas') {",
+        "    if (req.method === 'GET') return listarConsultas(res)",
+        "    if (req.method === 'POST') return criar(req, res)",
+        "  }",
+        "  const m = pathname.match(/^\\/consultas\\/([^/]+)\\/cancelar$/)",
+        "  if (m && req.method === 'POST') return cancelar(m[1], res)",
+        "  const p = /^\\/profissionais\\/([^/]+)$/.exec(pathname)",
+        "  if (p) return obter(p[1], res)",
+        "  if (req.method === 'DELETE') {",
+        "    if (pathname === '/agenda') return limpar(res)",
+        "  }",
+        "  if (pathname === '/') return res.end()",
+        "})"
+      ].join('\n'),
+      // O despachante noutro arquivo, com o método por parâmetro e o caminho em `caminho` (o agente escreve assim).
+      'src/servidor.js': [
+        "export function despachar(method, url, corpo) {",
+        "  const caminho = url.pathname.replace(/\\/+$/, '') || '/'",
+        "  if (caminho === '/medicos' && method === 'GET') return [200, []]",
+        "  let m",
+        "  if ((m = caminho.match(/^\\/medicos\\/([^/]+)\\/agenda$/)) && method === 'PUT') return [200, corpo]",
+        "}"
+      ].join('\n'),
+      // O front que compara a URL da tela não tem rota.
+      'src/tela.js': "if (location.pathname === '/login') voltar()\n"
+    })
+    expect(routes(await readCodeHttp(dir))).toEqual(['DELETE /agenda', 'GET /consultas', 'GET /medicos', 'GET /profissionais', 'GET /profissionais/{}', 'POST /consultas', 'POST /consultas/{}/cancelar', 'PUT /medicos/{}/agenda'])
+  })
+
   it('lê os frameworks comuns e ignora os testes', async () => {
     const dir = repo({
       'src/express.js': "app.get('/pedidos', h)\nrouter.post(`/pedidos/:id/cancelar`, h)\n",
       'src/tabela.js': "const rotas = [\n  ['GET', /^\\/produtos$/, f],\n  ['POST', /^\\/pedidos\\/([\\w-]+)\\/cancelamento$/, f],\n  ['DELETE', '/carrinho/{id}', f]\n]\n",
+      // O agente escreve o parâmetro como classe com barra ([^/]+) e às vezes com nome (?<id>...).
+      'src/agenda.js': "const rotas = [\n  ['GET', /^\\/consultas\\/([^/]+)$/, f],\n  ['POST', /^\\/consultas\\/(?<id>[^/]+)\\/cancelamento$/, f]\n]\n",
       'Api/Program.cs': 'app.MapGet("/pacientes/{id:guid}", h);\napp.MapPost("pacientes", h);\n',
       'Api/Controller.cs': '[HttpPut("contas/{id}")]\n',
       'svc/Ctl.java': '@GetMapping("/v1/itens")\n@PostMapping(value = "/v1/itens")\n',
@@ -43,12 +80,14 @@ describe('rotas e chamadas HTTP do código', () => {
     const h = await readCodeHttp(dir)
     expect(routes(h)).toEqual([
       'DELETE /carrinho/{}',
+      'GET /consultas/{}',
       'GET /pacientes/{}',
       'GET /pedidos',
       'GET /produtos',
       'GET /saude',
       'GET /v1/itens',
       'PATCH /perfil/{}',
+      'POST /consultas/{}/cancelamento',
       'POST /login',
       'POST /pacientes',
       'POST /pedidos/{}/cancelamento',

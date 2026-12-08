@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de externo (src/main)](assets/diagrams/docs-architecture-e3c007b0a5.svg)
+![Componentes de externo (src/main)](assets/diagrams/docs-architecture-0358438620.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -46,7 +46,7 @@ C4Component
     Component(a6, "i18n", "Node.js", "2 arquivo(s); usada por 13 áreas")
     Component(a7, "importers", "Node.js", "20 arquivo(s)")
     Component(a8, "lint", "Node.js", "3 arquivo(s)")
-    Component(a9, "mcp", "Node.js", "38 arquivo(s)")
+    Component(a9, "mcp", "Node.js", "39 arquivo(s); 4 rota(s)")
     Component(a10, "project", "Node.js", "10 arquivo(s)")
     Component(a11, "search", "Node.js", "2 arquivo(s)")
     Component(a12, "secret-engine", "Node.js", "7 arquivo(s); 6 rota(s)")
@@ -174,12 +174,16 @@ Rotas dos servidores locais:
 
 | Rota | Detalhe | Onde |
 | --- | --- | --- |
+| `DELETE /mcp` |  | `src/main/mcp/transports.ts:95` |
 | `GET /msi/token` | Azure token from the local managed-identity endpoint the Secret Engine emulates | `src/main/secret-engine/server.ts:129` |
+| `GET /sse` |  | `src/main/mcp/transports.ts:124` |
 | `GET /v1/auth/token/lookup-self` | The emulated Vault token describes itself | `src/main/secret-engine/vault.ts:39` |
 | `GET /v1/sys/health` | Health of the Vault emulated by the local Secret Engine | `src/main/secret-engine/vault.ts:17` |
 | `GET /v1/sys/mounts` | Secret engines mounted in the emulated Vault | `src/main/secret-engine/vault.ts:58` |
 | `GET /v1/sys/seal-status` | Seal status of the emulated Vault | `src/main/secret-engine/vault.ts:28` |
 | `POST /` | AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target) | `src/main/secret-engine/aws.ts:105` |
+| `POST /mcp` |  | `src/main/mcp/transports.ts:95` |
+| `POST /messages` |  | `src/main/mcp/transports.ts:141` |
 
 Tabelas do histórico local:
 

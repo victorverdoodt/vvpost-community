@@ -19,8 +19,10 @@ export function errorCodesDrift(ws: Pick<LoadedWorkspace, 'dir' | 'connectors' |
   if (!own.some((c) => (c.endpoints ?? []).some((e) => (e.examples ?? []).some((x) => (x.status ?? 200) >= 400)))) return []
   const text = [...own.map((c) => JSON.stringify(c)), ...pages.map((p) => p.text)].join('\n')
   const fromWs = (file: string) => relative(ws.dir, join(facts.root, file)).split(sep).join('/')
+  // A página com {{> facts error [prefixo]}} lista os códigos do código: cita cada um (como no sync pelo diff).
+  const listed = pages.flatMap((p) => [...p.text.matchAll(/\{\{>\s*facts\s+error(?:\s+([^\s}]+))?\s*\}\}/g)].map((m) => m[1] ?? ''))
   return errors
-    .filter((f) => !wordIn(text, f.name))
+    .filter((f) => !wordIn(text, f.name) && !listed.some((prefix) => f.name.startsWith(prefix)))
     .map((f) => ({
       code: 'code-error-uncataloged' as const,
       message: `o código devolve o erro ${f.name}, que nenhum exemplo de resposta do catálogo nem página cita`,

@@ -761,7 +761,7 @@ async function withLocalApi(args: Record<string, unknown>, ctx: ToolContext, run
  * do VVPost, com os exemplos delas: a API sobe sem rede e sem chave de terceiro, e responde o que a
  * documentação da dependência diz. O código precisa ler o endereço de uma variável de ambiente.
  */
-async function mockDependencies(ctx: ToolContext, repo: string): Promise<{ env: Record<string, string>; mocked: string[]; close: () => Promise<void> }> {
+export async function mockDependencies(ctx: ToolContext, repo: string): Promise<{ env: Record<string, string>; mocked: string[]; close: () => Promise<void> }> {
   const none = { env: {}, mocked: [], close: async () => {} }
   const [{ catalogEndpoints, dependencyEnv, ownConnectors, readCodeHttp }, { mockRoutes, startMockServer }] = await Promise.all([import('@vvpost/core/docs/code-http'), import('@vvpost/core/mock')])
   const ws = await load(ctx)
