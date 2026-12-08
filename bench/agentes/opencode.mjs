@@ -45,7 +45,7 @@ export function opencodeBin() {
 /**
  * A configuração da rodada, em OPENCODE_CONFIG_CONTENT (nada gravado no repositório do agente). Edita e roda comandos
  * sem pedir aprovação, como o Claude Code em acceptEdits com a lista de comandos; web e subagentes ficam fora, como lá.
- * O MCP do VVPost entra só na variante vvpost, com o mesmo comando, argumentos e variáveis do Claude Code.
+ * O MCP do VVPost entra só na variante vvpost, com o mesmo comando e variáveis do Claude Code, mais o --nucleo.
  */
 export function configOpencode({ mcp }) {
   const cfg = {
@@ -56,7 +56,10 @@ export function configOpencode({ mcp }) {
     mcp: {}
   }
   for (const [nome, s] of Object.entries(mcp?.mcpServers ?? {})) {
-    cfg.mcp[nome] = { type: 'local', command: [s.command, ...(s.args ?? [])], enabled: true, ...(s.env && { environment: s.env }), timeout: 120_000 }
+    // Como o `vvpost connect` liga o OpenCode (src/main/mcp/connect.ts): com o núcleo, porque ele manda a definição de
+    // toda ferramenta em todo pedido. Sem o núcleo, o prefixo fixo era 25 mil tokens contra 10 mil sem o VVPost.
+    const args = nome === 'vvpost' && !(s.args ?? []).includes('--nucleo') ? [...(s.args ?? []), '--nucleo'] : (s.args ?? [])
+    cfg.mcp[nome] = { type: 'local', command: [s.command, ...args], enabled: true, ...(s.env && { environment: s.env }), timeout: 120_000 }
   }
   return cfg
 }

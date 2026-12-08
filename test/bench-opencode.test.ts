@@ -57,7 +57,7 @@ describe('OpenCode no benchmark de agentes', () => {
     expect(argv).toEqual(['run', '--format', 'json', '--pure', '-m', 'opencode/x-free', 'faça'])
     expect(env.XDG_CONFIG_HOME).toBe('/tmp/cfg')
     const cfg = JSON.parse(env.OPENCODE_CONFIG_CONTENT)
-    expect(cfg.mcp.vvpost).toEqual({ type: 'local', command: ['/bin/node', 'mcp.js', '--workspace', '/w'], enabled: true, environment: { VVPOST_MCP_HISTORY: '0' }, timeout: 120000 })
+    expect(cfg.mcp.vvpost).toEqual({ type: 'local', command: ['/bin/node', 'mcp.js', '--workspace', '/w', '--nucleo'], enabled: true, environment: { VVPOST_MCP_HISTORY: '0' }, timeout: 120000 })
     expect(cfg.permission).toMatchObject({ edit: 'allow', bash: 'allow', webfetch: 'deny', websearch: 'deny', task: 'deny' })
     expect(configOpencode({ mcp: { mcpServers: {} } }).mcp).toEqual({})
     expect(argumentosOpencode({ prompt: 'p', modelo: null, mcp: null, configDir: null }).argv).toContain('opencode/deepseek-v4.1-flash-free')
