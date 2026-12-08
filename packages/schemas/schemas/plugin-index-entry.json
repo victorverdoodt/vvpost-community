@@ -90,7 +90,8 @@
             "exporters": { "type": "array", "items": { "type": "string" } },
             "publishers": { "type": "array", "items": { "type": "string" } },
             "extractors": { "type": "array", "items": { "type": "string" } },
-            "iconPacks": { "type": "array", "items": { "type": "string" } }
+            "iconPacks": { "type": "array", "items": { "type": "string" } },
+            "pages": { "type": "array", "items": { "type": "string" } }
           }
         },
         "yanked": { "type": "string", "description": "Motivo da retirada: a versão some para instalações novas, quem tem continua usando.", "minLength": 1 },

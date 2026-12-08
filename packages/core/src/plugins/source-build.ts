@@ -334,5 +334,6 @@ export function contributesSummary(manifest: PluginManifest): Record<string, str
   add('publishers', c.publishers?.map((p) => p.id))
   add('extractors', c.extractors?.map((x) => x.id))
   add('iconPacks', c.diagrams?.iconPacks?.map((p) => p.prefix))
+  add('pages', c.pages?.map((p) => p.id))
   return out
 }
