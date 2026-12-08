@@ -8,7 +8,7 @@ import type { HttpDispatcher } from '../http/dispatcher'
 import type { FlowPluginRunner } from '../plugins/manager'
 import type { DatabaseChunk } from '../database/gate'
 import { ExpressionError } from './expressions'
-import { runPluginNode } from './plugin-node'
+import { runPluginNode, withFix } from './plugin-node'
 import { t } from '../i18n'
 
 /**
@@ -127,7 +127,8 @@ export async function runAdapterRequest(input: AdapterRequestInput, ctx: Adapter
       { tainted: used, ...(input.stream && { stream: input.stream }), ...(input.catalog && { catalog: true }) }
     )
   } catch (err) {
-    if (err instanceof ConfigError || err instanceof ExpressionError) result = fail('CONFIG_ERROR', err.message)
+    if (err instanceof ConfigError) result = withFix(fail('CONFIG_ERROR', err.message), err.fix)
+    else if (err instanceof ExpressionError) result = fail('CONFIG_ERROR', err.message)
     else if (ctx.signal?.aborted) result = fail('ABORTED', t('execução cancelada'))
     else throw err
   }
@@ -137,7 +138,7 @@ export async function runAdapterRequest(input: AdapterRequestInput, ctx: Adapter
   if (result.status !== 'success' || !result.output) {
     const error = result.error ?? { code: 'PLUGIN_ERROR' as const, message: t('o adapter não devolveu resultado') }
     const code = ctx.signal?.aborted ? 'ABORTED' : toHttpCode(error.code)
-    return { ok: false, error: { code, message: error.message }, timings: { totalMs: result.durationMs }, plugin, ...auth }
+    return { ok: false, error: { code, message: error.message, ...(error.fix && { fix: error.fix }) }, timings: { totalMs: result.durationMs }, plugin, ...auth }
   }
 
   const { data, status = 200, headers = {}, durationMs = result.durationMs } = result.output

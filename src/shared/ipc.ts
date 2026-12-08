@@ -8,6 +8,7 @@ import type {
   BodyValidation,
   CatalogConnector,
   CatalogScenario,
+  ConfigFix,
   ConnectorCatalog,
   ConnectorRegistry,
   ConnectorSource,
@@ -79,6 +80,7 @@ export type {
   BodyValidation,
   CatalogConnector,
   CatalogScenario,
+  ConfigFix,
   ConnectorCatalog,
   ConnectorRegistry,
   ConnectorSource,
@@ -1293,6 +1295,14 @@ export interface GeneratedSecretInfo {
   publicKey?: string
 }
 
+/** O bloco database de um ambiente (ver o schema do ambiente). */
+export interface EnvironmentDatabase {
+  allowWrite?: boolean
+  rowLimit?: number
+  timeoutMs?: number
+  credentials?: Record<string, string>
+}
+
 export interface SecretInventory {
   dir: string
   /** Onde ficam os valores, para a interface: o cofre local, fora da pasta, e onde fica a chave. */
@@ -1308,6 +1318,10 @@ export interface SecretInventory {
     shared?: true
     /** Ambiente protegido (produção): o VVPost não gera valor nele. */
     protected?: true
+    /** O que o arquivo diz em `protected` (sem o campo, vale pelo nome: prod, produção, live...). */
+    protectedSetting?: boolean
+    /** O bloco database do ambiente: escrita, linhas e tempo das consultas aos bancos. */
+    database?: { allowWrite?: boolean; rowLimit?: number; timeoutMs?: number; credentials?: Record<string, string> }
     /**
      * `shared`: o segredo vem do ambiente do Compartilhado; o valor fica no cofre da raiz. `generated`: o valor
      * gravado é o que o VVPost gerou (secrets gen, botão Gerar).
@@ -1951,8 +1965,14 @@ export type ProjectEdit =
   | { op: 'deleteExample'; connectorId: string; endpointId: string; exampleId: string }
   | { op: 'upsertFlow'; flow: Flow }
   | { op: 'deleteFlow'; id: string }
-  /** Cria o ambiente ou muda nome e descrição (as variáveis vão por setVariable). */
-  | { op: 'upsertEnvironment'; environment: { id: string; name: string; description?: string } }
+  /**
+   * Cria o ambiente ou muda nome, descrição, `protected` e o bloco `database` (as variáveis vão
+   * por setVariable). `null` tira o campo do arquivo.
+   */
+  | {
+      op: 'upsertEnvironment'
+      environment: { id: string; name: string; description?: string; protected?: boolean | null; database?: EnvironmentDatabase | null }
+    }
   | { op: 'deleteEnvironment'; id: string }
   /** Cria ou muda uma variável; com `secret`, o valor vai para o vault local e o arquivo guarda __REQUIRED_SECRET__. */
   | {

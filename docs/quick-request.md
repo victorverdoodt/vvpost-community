@@ -335,6 +335,11 @@ the environment doesn't define) also leads to Secrets: the message is a link, an
 opens the request's environment right at that variable. The same goes for a scenario's detail in Tests and for
 the failed node in Flow Studio.
 
+Every configuration error leads to the screen where it's fixed, through the button on the error: a
+connector without `baseUrl` opens the connector in the Catalog, a missing plugin opens Extensions, a
+database that doesn't allow writes opens Secrets › Environment settings at the `database.allowWrite` field,
+and what the organization policy blocked opens Settings.
+
 A public endpoint (`"requiresAuth": false`, the [access gate](tests.md#access-gate-requiresauth))
 goes out without credentials, as in `vvpost run` and MCP: without the connector's auth and without inherited
 credential headers (`Authorization`, `Cookie`, `X-Api-Key`...). Other inherited headers are sent, and so is a

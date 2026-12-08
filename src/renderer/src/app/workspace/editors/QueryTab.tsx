@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Database, Download, FileDown, FolderOpen, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
-import type { DatabaseDriverInstalled } from '@shared/ipc'
+import type { ConfigFix, DatabaseDriverInstalled } from '@shared/ipc'
 import type { Endpoint } from '@vvpost/schemas'
 import { checkSql, compileSqlTemplates, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from '@vvpost/core/database/sql'
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
@@ -21,7 +21,7 @@ interface QueryData {
   masked?: string[]
 }
 
-type Outcome = { ok: true; data: QueryData; ms: number } | { ok: false; code: string; message: string; ms: number }
+type Outcome = { ok: true; data: QueryData; ms: number } | { ok: false; code: string; message: string; fix?: ConfigFix; ms: number }
 
 const selectClass = `max-w-56 ${controlClass}`
 
@@ -151,7 +151,7 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
         ...savedOrSql(values)
       })
       const ms = r.ok ? r.response.timings.totalMs : r.timings.totalMs || performance.now() - started
-      if (!r.ok) return setOutcome({ ok: false, code: r.error.code, message: r.error.message, ms })
+      if (!r.ok) return setOutcome({ ok: false, code: r.error.code, message: r.error.message, ...(r.error.fix && { fix: r.error.fix }), ms })
       const data = JSON.parse(r.response.body) as QueryData
       setOutcome({ ok: true, data: { ...data, rows: data.rows ?? [], fields: data.fields ?? [] }, ms })
     } catch (err) {
@@ -507,7 +507,9 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
               code={outcome.code}
               message={outcome.message}
               {...(env && { environmentId: env.id })}
+              {...(outcome.fix && { fix: outcome.fix })}
               {...(outcome.code === 'PLUGIN_UNAVAILABLE' && {
+                fix: null,
                 hint: installFailed
                   ? t('O download do driver falhou (sem rede ou bloqueado) e o DBeaver não tem o driver JDBC deste banco. Escolha a pasta com o pacote oficial (o VVPost confere o SHA-256) ou com o .jar do driver JDBC: a pasta fica lembrada.')
                   : t('O driver do banco ainda não está instalado. O VVPost baixa o pacote oficial e confere o SHA-256 antes de instalar.'),

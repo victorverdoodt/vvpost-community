@@ -102,6 +102,10 @@ export const aiGuard = {
       }
       case 'upsertEnvironment': {
         const doc = draft.environments.get(op.environment?.id)?.doc
+        // A proteção e a escrita no banco são decisão de quem usa o app, não do agente.
+        if (op.environment?.protected !== undefined || op.environment?.database !== undefined) {
+          throw new ProjectOpError(t('a IA não muda protected nem database de um ambiente; a pessoa muda no app (Secrets › Configurações do ambiente)'))
+        }
         // Renomear não tira a proteção de produção: quem libera é o usuário, com "protected": false no arquivo.
         if (doc && op.environment.name !== undefined && isProtectedEnvironment(doc) && !isProtectedEnvironment({ ...doc, name: op.environment.name })) {
           throw new ProjectOpError(t('"{id}" é ambiente protegido (produção); a IA não muda o nome para tirar a proteção', { id: doc.id }))

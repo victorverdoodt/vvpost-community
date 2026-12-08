@@ -118,6 +118,11 @@ Postgres dollar quoting, MySQL backslash escapes and `/*! */`, SQL Server `[brac
 { "id": "env.dev", "name": "Dev", "variables": { "...": "..." }, "database": { "allowWrite": true, "rowLimit": 500 } }
 ```
 
+In the app, these fields and the protection live in **Secrets › Environment settings**. A query refused by
+them shows the button that takes you there, at the right field: **Allow writes in the environment** (no
+`allowWrite`), **Open the environment protection** (protected environment) or **View the organization policy**
+(central policy). Allowing writes or removing protection asks for confirmation, and the MCP agent changes neither.
+
 ## Personal data
 
 Columns whose name says they hold personal data (`cpf`, `cnpj`, `email`, `telefone`, `celular`, `rg`,

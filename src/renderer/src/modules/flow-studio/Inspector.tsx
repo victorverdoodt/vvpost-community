@@ -1073,6 +1073,7 @@ function ResultView({ result }: { result: FlowNodeResult }) {
           title={t('O nó falhou')}
           code={result.error.code}
           message={result.error.message}
+          {...(result.error.fix && { fix: result.error.fix })}
           {...(result.error.property && {
             location: t('propriedade {name}', { name: propertyLabel(result.error.property) }),
             actions: (

@@ -353,7 +353,7 @@ async function runNodeIn(
     }
   } catch (err) {
     if (err instanceof ExpressionError) return fail('EXPRESSION_ERROR', err.message)
-    if (err instanceof ConfigError) return fail('CONFIG_ERROR', err.message)
+    if (err instanceof ConfigError) return fail('CONFIG_ERROR', err.message, err.fix && { error: { code: 'CONFIG_ERROR', message: err.message, fix: err.fix } })
     if (ctx.signal?.aborted) return fail('ABORTED', t('execução cancelada'))
     throw err
   }
