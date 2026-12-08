@@ -662,7 +662,7 @@ arquivo. A página fala com o VVPost só por `window.vvpost`:
 | --- | --- |
 | `vvpost.request({ method, url, headers, body, timeoutMs })` | Manda a requisição pelo conector da página (`connector`), no ambiente escolhido: o VVPost põe a baseUrl, os headers e a auth do conector, e a página recebe `{ status, statusText, headers, body, truncated, durationMs, json() }`, nunca a credencial. Só URL relativa (`/jobs`); absoluta é recusada com `POLICY_DENIED`. O que a página escreve vai como está: um `{{VAR}}` na URL, num header ou no corpo não vira o valor do ambiente |
 | `vvpost.call(method, params)` | Roda `pages[id].call(ctx)` no processo do plugin, com `ctx.method`, `ctx.params` e `ctx.http` preso ao mesmo conector. O valor devolvido resolve a promessa; um erro a rejeita com `message` e `code` |
-| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
 
 As requisições de uma página aberta (as diretas e as do `ctx.http`) somam até 120 por minuto, 6 ao mesmo tempo e 120 s
 cada; passar disso rejeita com `POLICY_DENIED`. Elas não vão para o Histórico. Fechar a página cancela o que estava em
@@ -685,6 +685,21 @@ não precisa de token do GitHub). O conteúdo vai e volta pelo VVPost: a página
 O push da branch que voltou fica com quem usa o VVPost (painel Git). O bundle tem teto de 512 MB, e as partes contam
 nos limites da página. Nas permissões, a aba Extensões e Plugins mostra que a página lê o Git e com que prefixo cria
 branches; `repo` sem `connector` é recusado na instalação.
+
+#### Os achados do workspace (`findings`)
+
+Uma página pode declarar `"findings": ["history", "contract", "docs"]` (um ou mais) para ler o que está errado no
+workspace aberto e transformar em trabalho, como faz a aba Achados do VVBuilder. Só leitura, e só o que é deste
+workspace: o Histórico é do app inteiro, então um teste só entra quando o conector (ou o fluxo) dele existe aqui. Os
+segredos saem mascarados.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.findings.list(kinds)` | `{ history, contract, docs }`, cada um uma lista de `{ id, kind, title, detail, severity, file?, state?, runId?, at?, flips? }` (no máximo 200). `history`: os testes cujo último resultado falhou (`state: "falhando"`) ou que alternaram entre passar e falhar 3 vezes ou mais nas últimas execuções (`"instavel"`), com a execução que serve de evidência em `runId`. `contract`: o que o lint acusa entre o código e o `.obk` (rota do código fora do catálogo, rota sem cenário, backend que mudou). `docs`: os achados do lint da documentação. Só `error` e `warn` |
+| `vvpost.findings.evidence(id, runId)` | `{ id, runId, markdown }`: o relatório da execução em markdown com o teste no topo, com teto de 30.000 caracteres. Só com `history` |
+
+`kinds` limita o que é lido, dentro do que o manifesto declara. Nas permissões, a aba Extensões e Plugins mostra o que
+cada página lê.
 
 ```js
 // ui/inicio.html: <script> no próprio arquivo

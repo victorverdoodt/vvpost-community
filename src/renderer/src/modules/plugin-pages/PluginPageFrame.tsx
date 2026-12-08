@@ -9,15 +9,17 @@ export interface PluginPageContext {
   connector: string | null
   /** O prefixo das branches de vvpost.repo; null quando a página não declara repo. */
   repo: string | null
+  /** O que vvpost.findings lê (history, contract, docs); vazio quando a página não declara findings. */
+  findings: string[]
   environmentId: string | null
   colorScheme: 'light' | 'dark'
 }
 
-type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo'; payload: unknown }
+type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings'; payload: unknown }
 
 const isCall = (data: unknown): data is Call => {
   const d = data as Partial<Call> | null
-  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo')
+  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings')
 }
 
 const colorScheme = (): 'light' | 'dark' => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
@@ -39,6 +41,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     pageId: page.id,
     connector: page.connector ?? null,
     repo: page.repo?.branches ?? null,
+    findings: page.findings ?? [],
     environmentId: environment.current,
     colorScheme: colorScheme()
   })
@@ -70,6 +73,17 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ...(options && typeof options === 'object' ? { options: options as Record<string, unknown> } : {})
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
+      } else if (data.op === 'findings') {
+        const { op, kinds, id, runId } = (data.payload ?? {}) as { op?: unknown; kinds?: unknown; id?: unknown; runId?: unknown }
+        void window.vvpost
+          .pluginPageFindings({
+            ...base,
+            op: op === 'evidence' ? 'evidence' : 'list',
+            ...(Array.isArray(kinds) && { kinds: kinds.map(String) }),
+            ...(typeof id === 'string' && { id }),
+            ...(typeof runId === 'number' && { runId })
+          })
+          .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'FINDINGS_ERROR', message: r.message } })))
       } else {
         const { method, params } = (data.payload ?? {}) as { method?: unknown; params?: unknown }
         void window.vvpost

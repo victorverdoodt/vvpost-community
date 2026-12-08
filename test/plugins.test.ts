@@ -625,6 +625,15 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect(JSON.stringify(plugins.find((p) => p.id === 'git-sem') ?? (await manager.catalog()))).toMatch(/repo sem connector/)
   })
 
+  it('findings na página: entra na permissão com o que a página lê, e um tipo desconhecido recusa o manifesto', async () => {
+    plugin('achados', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', connector: 'api', findings: ['history', 'docs'] }])
+    plugin('achados-ruim', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', findings: ['segredos'] }])
+    expect((await manager.pages()).map((p) => [p.pluginId, p.findings])).toEqual([['achados', ['history', 'docs']]])
+    const info = (await manager.catalog()).plugins.find((p) => p.id === 'achados')!
+    expect(info.pages?.[0]?.findings).toEqual(['history', 'docs'])
+    expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/achados do workspace: testes vermelhos.*lint da documentação$/)]))
+  })
+
   it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {
     plugin(
       'conversa',

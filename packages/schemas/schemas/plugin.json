@@ -249,6 +249,13 @@
               "maxLength": 40
             }
           }
+        },
+        "findings": {
+          "type": "array",
+          "description": "Os achados do workspace aberto que a página lê (vvpost.findings), só leitura: history (testes vermelhos ou instáveis no Histórico, com o relatório como evidência), contract (o que o lint acusa no contrato: rota do código fora do .obk, rota sem cenário, backend que mudou) e docs (o que o lint acusa na documentação).",
+          "items": { "enum": ["history", "contract", "docs"] },
+          "uniqueItems": true,
+          "minItems": 1
         }
       }
     },

@@ -68,7 +68,20 @@
               return ask('repo', { op: 'receive', url: String(url), options: options || {} })
             }
           }),
-          /** { pluginId, pageId, connector, repo, environmentId, colorScheme } */
+          /**
+           * Os achados do workspace aberto, só para a página que declara findings no manifesto: list(kinds) devolve
+           * { history, contract, docs } (o que está vermelho ou instável no Histórico, o que o lint acusa no contrato e
+           * na documentação); evidence(id, runId) devolve o relatório em markdown da execução, sem os segredos.
+           */
+          findings: Object.freeze({
+            list: function (kinds) {
+              return ask('findings', { op: 'list', kinds: Array.isArray(kinds) ? kinds : undefined })
+            },
+            evidence: function (id, runId) {
+              return ask('findings', { op: 'evidence', id: String(id), runId: Number(runId) })
+            }
+          }),
+          /** { pluginId, pageId, connector, repo, findings, environmentId, colorScheme } */
           context: function () {
             return context
           },

@@ -85,7 +85,7 @@ put(userData, 'plugins/acme-painel/vvpost-plugin.json', {
   version: '1.0.0',
   main: 'index.js',
   apiVersion: 1,
-  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' } }] }
+  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'] }] }
 })
 put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inicio: { async call(ctx) {
   if (ctx.method !== 'resumo') throw new Error('método desconhecido: ' + ctx.method)
@@ -95,7 +95,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
 put(
   userData,
   'plugins/acme-painel/ui/inicio.html',
-  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p><p id="git"></p>
+  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p><p id="git"></p><p id="achados"></p>
 <script>
 const out = (id, text) => { document.getElementById(id).textContent = text }
 vvpost.onContext((c) => out('ambiente', 'ambiente ' + c.environmentId + ' conector ' + c.connector))
@@ -112,6 +112,11 @@ fetch(${JSON.stringify(base + '/jobs')}).then(() => out('rede', 'rede passou'), 
     out('git', 'git ' + info.branch + ' ida ' + ida.parts + ' volta ' + volta.branch + ' fora ' + fora + ' contexto ' + vvpost.context().repo)
   } catch (e) { out('git', 'git erro ' + e.message) }
 })()
+vvpost.findings.list().then(async (f) => {
+  const docs = await vvpost.findings.list(['docs']).then(() => 'docs passou', () => 'docs fechado')
+  const sem = await vvpost.findings.evidence('scenario:outro/x/y@dev', 1).then(() => 'evidencia passou', () => 'evidencia recusada')
+  out('achados', 'achados ' + Object.keys(f).sort().join(',') + ' ' + [f.history, f.contract].every(Array.isArray) + ' ' + docs + ' ' + sem + ' contexto ' + vvpost.context().findings.join(','))
+}, (e) => out('achados', 'achados erro ' + e.message))
 </script></body></html>`
 )
 
@@ -139,6 +144,7 @@ try {
   assert.equal(sent[0].head, git(workspace, 'rev-parse', 'main'))
   assert.equal(git(workspace, 'show', 'acme/job-1:novo.txt'), 'do job')
   assert.equal(git(workspace, 'symbolic-ref', '--short', 'HEAD'), 'main', 'a branch atual mudou')
+  await page.getByText('achados contract,history true docs passou evidencia recusada contexto history,contract').waitFor({ timeout: 30_000 })
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

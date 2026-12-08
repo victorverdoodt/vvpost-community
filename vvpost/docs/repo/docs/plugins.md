@@ -648,6 +648,28 @@ files and 100 MB per plugin).
 A page is the screen a plugin brings to the app, like VVBuilder's: it shows up in **Plugin pages** (in the sidebar,
 under Integrations), with the app's environment selector.
 
+```json
+"contributes": {
+  "pages": [{ "id": "home", "title": "VVBuilder", "file": "ui/home.html", "connector": "vvbuilder" }]
+}
+```
+
+The HTML in `file` runs in a `sandbox="allow-scripts"` iframe: an opaque origin, with no access to the app, the preload
+or Node, and a CSP that cuts the network (a direct `fetch` fails). Scripts, styles, images (as `data:`) and fonts go in
+the file itself. The page talks to VVPost only through `window.vvpost`:
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.request({ method, url, headers, body, timeoutMs })` | Sends the request through the page's connector (`connector`), in the chosen environment: VVPost adds the connector's baseUrl, headers and auth, and the page gets `{ status, statusText, headers, body, truncated, durationMs, json() }`, never the credential. Relative URLs only (`/jobs`); an absolute one is refused with `POLICY_DENIED`. What the page writes is sent as is: a `{{VAR}}` in the URL, a header or the body is not replaced by the environment's value |
+| `vvpost.call(method, params)` | Runs `pages[id].call(ctx)` in the plugin process, with `ctx.method`, `ctx.params` and `ctx.http` bound to the same connector. The returned value resolves the promise; an error rejects it with `message` and `code` |
+| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme }`; `onContext` fires when the person switches environment, without reloading the page |
+
+The requests of an open page (direct ones and those from `ctx.http`) add up to at most 120 a minute, 6 at a time and
+120 s each; going over rejects with `POLICY_DENIED`. They don't go to History. Closing the page cancels what was in
+flight. Without `connector` in the manifest, the page makes no requests at all; with a connector the workspace doesn't
+have, the screen says so and calls fail with `CONNECTOR_MISSING`. The Extensions and Plugins tab shows in the
+permissions which connector each page talks to.
+
 #### The workspace's Git (`repo`)
 
 A page with `connector` can declare `"repo": { "branches": "vvbuilder/" }` to take the open workspace's repository to
@@ -664,27 +686,19 @@ Pushing the branch that came back is up to the person using VVPost (Git panel). 
 parts count toward the page's limits. In the permissions, the Extensions and Plugins tab shows that the page reads Git
 and with which prefix it creates branches; `repo` without `connector` is refused at install.
 
-```json
-"contributes": {
-  "pages": [{ "id": "home", "title": "VVBuilder", "file": "ui/home.html", "connector": "vvbuilder" }]
-}
-```
+#### The workspace's findings (`findings`)
 
-The HTML in `file` runs in a `sandbox="allow-scripts"` iframe: an opaque origin, with no access to the app, the preload
-or Node, and a CSP that cuts the network (a direct `fetch` fails). Scripts, styles, images (as `data:`) and fonts go in
-the file itself. The page talks to VVPost only through `window.vvpost`:
+A page can declare `"findings": ["history", "contract", "docs"]` (one or more) to read what is wrong in the open
+workspace and turn it into work, as VVBuilder's Findings tab does. Read only, and only what belongs to this workspace:
+History is app-wide, so a test counts only when its connector (or flow) exists here. Secrets come out redacted.
 
 | Call | What it does |
 | --- | --- |
-| `vvpost.request({ method, url, headers, body, timeoutMs })` | Sends the request through the page's connector (`connector`), in the chosen environment: VVPost adds the connector's baseUrl, headers and auth, and the page gets `{ status, statusText, headers, body, truncated, durationMs, json() }`, never the credential. Relative URLs only (`/jobs`); an absolute one is refused with `POLICY_DENIED`. What the page writes is sent as is: a `{{VAR}}` in the URL, a header or the body is not replaced by the environment's value |
-| `vvpost.call(method, params)` | Runs `pages[id].call(ctx)` in the plugin process, with `ctx.method`, `ctx.params` and `ctx.http` bound to the same connector. The returned value resolves the promise; an error rejects it with `message` and `code` |
-| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, environmentId, colorScheme }`; `onContext` fires when the person switches environment, without reloading the page |
+| `vvpost.findings.list(kinds)` | `{ history, contract, docs }`, each a list of `{ id, kind, title, detail, severity, file?, state?, runId?, at?, flips? }` (at most 200). `history`: the tests whose last result failed (`state: "falhando"`) or that flipped between passing and failing 3 or more times in the last runs (`"instavel"`), with the run that serves as evidence in `runId`. `contract`: what the lint flags between code and the `.obk` (a route in the code missing from the catalog, a route without a scenario, a backend that changed). `docs`: the documentation lint findings. Only `error` and `warn` |
+| `vvpost.findings.evidence(id, runId)` | `{ id, runId, markdown }`: the run report in markdown with the test on top, capped at 30,000 characters. Only with `history` |
 
-The requests of an open page (direct ones and those from `ctx.http`) add up to at most 120 a minute, 6 at a time and
-120 s each; going over rejects with `POLICY_DENIED`. They don't go to History. Closing the page cancels what was in
-flight. Without `connector` in the manifest, the page makes no requests at all; with a connector the workspace doesn't
-have, the screen says so and calls fail with `CONNECTOR_MISSING`. The Extensions and Plugins tab shows in the
-permissions which connector each page talks to.
+`kinds` limits what is read, within what the manifest declares. In the permissions, the Extensions and Plugins tab shows
+what each page reads.
 
 ```js
 // ui/home.html: a <script> in the file itself

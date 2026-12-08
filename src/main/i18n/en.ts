@@ -1307,6 +1307,17 @@ const messages: Catalog = {
   "vvpost.repo.receive: o bundle passa de 512 MB": "vvpost.repo.receive: the bundle is over 512 MB",
   "vvpost.repo.receive: o bundle não serve para este repositório ({detail})": "vvpost.repo.receive: the bundle does not fit this repository ({detail})",
   "vvpost.repo.receive: o bundle precisa ter uma branch só (tem {n})": "vvpost.repo.receive: the bundle must have exactly one branch (it has {n})",
+  "A página {pageId} não declara findings no manifesto: vvpost.findings fica fechado.": "The {pageId} page does not declare findings in its manifest: vvpost.findings stays closed.",
+  "A página {pageId} não lê o Histórico (findings sem history).": "The {pageId} page does not read the History (findings without history).",
+  "O teste {key} não é deste workspace.": "The test {key} is not from this workspace.",
+  "falhando no ambiente {env}{why}": "failing in the {env} environment{why}",
+  "instável no ambiente {env}: alternou {n} vezes nas últimas execuções{why}": "flaky in the {env} environment: flipped {n} times in the latest runs{why}",
+  "a execução #{id} não está mais no Histórico": "run #{id} is no longer in the History",
+  "o teste {key} não está na execução #{id}": "the test {key} is not in run #{id}",
+  "Resultado": "Result",
+  "Ambiente": "Environment",
+  "Execução": "Run",
+  "relatório cortado": "report truncated"
 }
 
 export default messages

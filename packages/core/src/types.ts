@@ -95,6 +95,8 @@ export interface PluginPageEntry {
   connector?: string
   /** vvpost.repo: o Git do workspace aberto, com o prefixo das branches que a página pode criar. */
   repo?: { branches: string }
+  /** vvpost.findings: os achados do workspace que a página lê (Histórico, contrato, documentação). */
+  findings?: ('history' | 'contract' | 'docs')[]
 }
 
 /** vvpost.request de uma página: o pedido como o HTML mandou, conferido no host (plugins/pages.ts). */
@@ -119,6 +121,19 @@ export interface PluginPageRepoInput {
   url?: string
   /** send: { ref, since }; receive: { branch }. */
   options?: Record<string, unknown>
+}
+
+/** vvpost.findings de uma página: a lista dos achados ou a evidência de um do Histórico (workspace/page-findings.ts). */
+export interface PluginPageFindingsInput {
+  session: string
+  pluginId: string
+  pageId: string
+  op: 'list' | 'evidence'
+  /** list: os tipos pedidos (dentro dos que o manifesto declara). */
+  kinds?: string[]
+  /** evidence: o id do achado (a chave do teste) e a execução dele. */
+  id?: string
+  runId?: number
 }
 
 export interface PluginPageCallInput {
@@ -823,7 +838,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string } }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[] }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

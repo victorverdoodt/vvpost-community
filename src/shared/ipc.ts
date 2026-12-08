@@ -30,6 +30,7 @@ import type {
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
+  PluginPageFindingsInput,
   PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
@@ -107,6 +108,7 @@ export type {
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
+  PluginPageFindingsInput,
   PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
@@ -293,6 +295,7 @@ export const IpcChannel = {
   PluginsPageRequest: 'plugins:page-request',
   PluginsPageCall: 'plugins:page-call',
   PluginsPageRepo: 'plugins:page-repo',
+  PluginsPageFindings: 'plugins:page-findings',
   PluginsPageClose: 'plugins:page-close',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
@@ -1879,6 +1882,8 @@ export interface VvpostApi {
   pluginPageCall(input: PluginPageCallInput): Promise<WorkspaceResult<unknown>>
   /** vvpost.repo de uma página: o Git do workspace aberto, pelo conector da página (manifesto com repo). */
   pluginPageRepo(input: PluginPageRepoInput): Promise<WorkspaceResult<unknown>>
+  /** vvpost.findings de uma página: os achados do workspace aberto (manifesto com findings). */
+  pluginPageFindings(input: PluginPageFindingsInput): Promise<WorkspaceResult<unknown>>
   /** A página fechou: cancela o que ela tinha em andamento. */
   closePluginPage(session: string): Promise<void>
   /** Copia o plugin pré-visualizado para a pasta de plugins do usuário; trustKey passa a confiar na chave que o assinou. */
