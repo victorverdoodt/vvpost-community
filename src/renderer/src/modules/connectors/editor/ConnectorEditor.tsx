@@ -145,7 +145,7 @@ export function ConnectorEditor(props: {
     })
   }
   useDiskChange(
-    (f) => f.endsWith('.json'),
+    (f) => f.endsWith('.json') || f.endsWith('.obk'),
     () => {
       const { source: before, draft: current } = latest.current
       if (!props.connectorId || !before) return

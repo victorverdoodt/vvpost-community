@@ -15,7 +15,7 @@ const messages: Catalog = {
   'Documentação do projeto': 'Project documentation',
   'Abra o workspace para ver o catálogo de conectores e a documentação de cada um.': 'Open a workspace to see the connector catalog and each connector\'s documentation.',
   'Nenhum conector no workspace': 'No connectors in this workspace',
-  'Conectores são arquivos *.connector.vvpost.json; importe do Postman ou crie um.': 'Connectors are *.connector.vvpost.json files. Import from Postman or create one.',
+  'Conectores são arquivos *.connector.obk (ou *.connector.vvpost.json); importe do Postman ou crie um.': 'Connectors are *.connector.obk (or *.connector.vvpost.json) files. Import from Postman or create one.',
   'a hierarquia de conectores': 'the connector hierarchy',
   'Largura da hierarquia de conectores': 'Connector hierarchy width',
   'Hierarquia de conectores': 'Connector hierarchy',

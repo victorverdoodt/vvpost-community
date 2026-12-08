@@ -87,7 +87,7 @@ Credenciais nunca entram na documentação: variáveis secretas aparecem só pel
 recusa gravar texto com o valor de um segredo do workspace.
 
 Os arquivos do catálogo (fluxos, conectores, ambientes e \`schemas/\`) mudam só pelo \`edit_project\`, nunca
-editando o JSON no disco: \`patchFlow\`, \`upsertFlowNode\`, \`deleteFlowNode\` e \`setFlowEdges\` mexem num fluxo sem
+editando o arquivo (\`.obk\` ou JSON) no disco: \`patchFlow\`, \`upsertFlowNode\`, \`deleteFlowNode\` e \`setFlowEdges\` mexem num fluxo sem
 reenviar o arquivo inteiro. O app acusa o arquivo editado por fora.
 
 ## Vários idiomas
@@ -121,7 +121,7 @@ export const AGENT_SNIPPET_MARK = '<!-- vvpost:docs -->'
  */
 export const AGENT_EDIT_MARK = '<!-- vvpost:edit-by-mcp -->'
 
-/** A regra: fluxos, conectores, ambientes e schemas mudam só pelas ferramentas, nunca no JSON. */
+/** A regra: fluxos, conectores, ambientes e schemas mudam só pelas ferramentas, nunca no arquivo à mão. */
 export const AGENT_EDIT_RULE = `${AGENT_EDIT_MARK}
 Fluxos, conectores, ambientes e schemas do VVPost (\`*.obk\` ou \`*.vvpost.json\`, ambientes, \`schemas/\`) só mudam pelo
 \`edit_project\` do MCP, nunca no disco (a edição à mão pula validação, revisão e histórico); se nenhuma op servir, avise.

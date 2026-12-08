@@ -254,7 +254,7 @@ export default function FlowStudioModule() {
   }, [reloadFlows, ws.workspace?.dir])
   // Um fluxo gravado fora do app (um agente pelo MCP, o CLI): as abas sem mudanças releem; com
   // mudanças, ficam como estão e Salvar avisa que o arquivo mudou.
-  useDiskChange((f) => f.endsWith('.flow.vvpost.json'), reloadFlows)
+  useDiskChange((f) => f.endsWith('.flow.vvpost.json') || f.endsWith('.flow.obk'), reloadFlows)
 
   // Eventos de progresso da execução: cada nó acende no canvas enquanto roda.
   const lightNode = useCallback((event: FlowRunEvent) => {
@@ -897,7 +897,7 @@ export default function FlowStudioModule() {
       <EmptyState
         icon={<Workflow size={20} aria-hidden />}
         title={t('Nenhum workspace aberto')}
-        description={t('Abra a pasta do workspace para editar e rodar os fluxos (*.flow.vvpost.json).')}
+        description={t('Abra a pasta do workspace para editar e rodar os fluxos (*.flow.obk ou *.flow.vvpost.json).')}
       >
         <button type="button" onClick={ws.open} className={buttonClass}>
           {t('Abrir workspace…')}

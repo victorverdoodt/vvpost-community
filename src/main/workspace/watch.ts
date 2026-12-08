@@ -4,8 +4,11 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 
 /** Pastas que nunca têm arquivos do VVPost: Git, dependências, saídas de build e estado local. */
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', 'build', 'coverage', '.vvpost', 'target', 'bin', 'obj'])
-/** Arquivos que as abas e o catálogo leem: conectores, fluxos, ambientes, manifestos, documentos, diagramas e consultas .sql. */
-const WATCHED_FILE = /\.(?:json|md|mmd|sql)$/i
+/**
+ * Arquivos que as abas e o catálogo leem: conectores, fluxos, ambientes, manifestos, documentos, diagramas e consultas
+ * .sql, em JSON ou em Open Backend (.obk, o formato do projeto desde o benchmark v2).
+ */
+const WATCHED_FILE = /\.(?:json|obk|md|mmd|sql)$/i
 /** Mudanças em sequência (um lote do MCP, um checkout) chegam como um aviso só. */
 const DEBOUNCE_MS = 150
 /** Linux não tem watch recursivo nativo: uma pasta por watcher, com limite para repositórios grandes. */

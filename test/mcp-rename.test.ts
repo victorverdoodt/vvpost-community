@@ -284,6 +284,17 @@ describe('edit_project: o que revisar depois do lote', () => {
     expect(apagado.data.review.hint).toMatch(/no mesmo trabalho/)
   })
 
+  it('regressão: num projeto em .obk, o ambiente que ainda cita o conector apagado entra em catalog', async () => {
+    const { root, project } = repo()
+    const { migrateToObk } = await import('../src/main/project/migrate-obk')
+    expect((await migrateToObk(project)).converted.map((c) => c.to)).toContain('environments/homolog.env.obk')
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: http as never, auth: createAuthEngine() })
+    const apagado = await call(s, 'edit_project', { ops: [{ op: 'deleteConnector', id: 'transnorte' }] })
+    expect(apagado.data.ok).toBe(true)
+    const [mention] = apagado.data.review.stillMentioned
+    expect(mention.catalog.map((c: { file: string }) => c.file)).toEqual(['environments/homolog.env.obk'])
+  })
+
   it('o conector guardado como fluxo-base que sai pelo deleteFlow também, com o nome acentuado no README', async () => {
     const { root, project } = repo()
     write(project, {

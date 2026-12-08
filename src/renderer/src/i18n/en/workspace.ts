@@ -296,7 +296,7 @@ const messages: Catalog = {
   'Nó {name}: {label}': 'Node {name}: {label}',
   'Fechar a aba': 'Close tab',
   'Fechar os outros fluxos': 'Close other flows',
-  'Abra a pasta do workspace para editar e rodar os fluxos (*.flow.vvpost.json).': 'Open the workspace folder to edit and run flows (*.flow.vvpost.json).',
+  'Abra a pasta do workspace para editar e rodar os fluxos (*.flow.obk ou *.flow.vvpost.json).': 'Open the workspace folder to edit and run flows (*.flow.obk or *.flow.vvpost.json).',
   'Só um fluxo de um nó de requisição abre na visão Simples': 'Only a flow with a single request node opens in Simple view',
   'Fluxo {x1}': 'Flow {x1}',
   'Nenhum fluxo': 'No flows',

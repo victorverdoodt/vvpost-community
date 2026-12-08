@@ -213,7 +213,7 @@ export default function ConnectorsModule() {
           <EmptyState
             icon={<Network size={20} aria-hidden />}
             title={t('Nenhum conector no workspace')}
-            description={t('Conectores são arquivos *.connector.vvpost.json; importe do Postman ou crie um.')}
+            description={t('Conectores são arquivos *.connector.obk (ou *.connector.vvpost.json); importe do Postman ou crie um.')}
           />
         ) : (
           <div className="flex min-h-0 flex-1">

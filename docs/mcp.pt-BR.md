@@ -289,7 +289,7 @@ conteúdo quando o agente decide usá-la.
 | `deprecar-endpoint` | Marcar um endpoint como obsoleto, com data de desligamento e sucessor, no catálogo, nos testes e nas páginas. |
 | `mudar-autenticacao` | Trocar a auth de uma API: o `config.auth` novo, a variável da credencial pelo nome e o exemplo 401 em cada endpoint que exige auth, num lote só. |
 | `testar-com-massa` | Testar um endpoint com uma massa: um cenário com `data` em vez de um por caso, e o `generate_data` quando ainda não há massa. |
-| `editar-fluxos-e-conectores` | Mudar fluxos (nós, arestas, casos, dependências), conectores e ambientes pelo `edit_project`, nunca editando o JSON no disco. |
+| `editar-fluxos-e-conectores` | Mudar fluxos (nós, arestas, casos, dependências), conectores e ambientes pelo `edit_project`, nunca editando o arquivo (`.obk` ou JSON) no disco. |
 | `atualizar-docs-com-o-codigo` | Atualizar catálogo, páginas e PDF no mesmo trabalho em que uma API muda (`sync_code`, `find_references`, `sync_openapi`, `edit_project`). |
 | `chamar-api` | Chamar uma API do catálogo por `execute_dry_run`, com a credencial do cofre, e não por `curl`. |
 | `documentar-projeto` | Escrever a documentação do projeto inteiro a partir de um modelo; traz o guia em `references/guia.md`. |
@@ -641,9 +641,9 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
 
 ### Regras da escrita pela IA
 
-- **Fluxos e conectores só pelas ferramentas, nunca pelo JSON.** A instrução do servidor, a skill
+- **Fluxos e conectores só pelas ferramentas, nunca pelo arquivo.** A instrução do servidor, a skill
   `editar-fluxos-e-conectores`, a descrição do `edit_project` e o trecho do `install_agent_rules` dizem ao agente
-  que esses arquivos mudam só pelo `edit_project`: escrito à mão, o JSON pula a validação, a revisão de auth e de
+  que esses arquivos mudam só pelo `edit_project`: escrito à mão, o `.obk` ou o JSON pula a validação, a revisão de auth e de
   código e o histórico. O app e o servidor sabem o que o VVPost gravou (um registro por usuário, fora do projeto,
   com a versão de cada fluxo e conector gravado pelo app, pelo MCP e pelo CLI). O que muda no disco sem estar
   nesse registro, e não é igual ao HEAD do Git (checkout, pull), foi editado por fora:
@@ -653,6 +653,11 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
 
   O trecho do `AGENTS.md`/`CLAUDE.md` ganhou essa regra (`<!-- vvpost:edit-by-mcp -->`): num repositório com o
   trecho antigo, o servidor volta a oferecer o `install_agent_rules`, que só acrescenta a regra.
+
+  Um projeto que ainda tem arquivos em JSON (conectores, fluxos, ambientes ou schemas) ganha mais uma linha nas
+  instruções, com a conta, pedindo ao agente que ofereça `backend_contract { action: "project" }`, que troca cada
+  um pelo `.obk` no mesmo lugar sem perda (`check: true` só mostra). O agente não converte por conta própria. A linha
+  só aparece com o `backend_contract` no perfil e a edição ligada.
 
 - **Nenhum valor de segredo passa pela IA.** Variáveis secretas são criadas com
   `__REQUIRED_SECRET__` e o usuário preenche os valores no app (Git › pendências) ou importando o
