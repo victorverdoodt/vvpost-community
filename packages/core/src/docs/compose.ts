@@ -503,6 +503,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'include', usage: '{{> include <arquivo.md>#<seção>}}', description: 'Trecho de outro Markdown do workspace (a seção pelo título ou {#id})' },
   { kind: 'cell', usage: CELL_USAGE, description: 'O texto de uma linha de tabela pela chave (o id da mensagem, o código), também no meio da linha e dentro de outra tabela' },
   { kind: 'value', usage: '{{> value <arquivo.json>#<caminho> [raw|major|version|number|pt]}}', description: 'Um valor de um arquivo JSON do repositório no meio do texto (a meta do perf-budgets.json, a versão do engines do package.json), para o número da documentação não divergir do arquivo que manda nele' },
+  { kind: 'table', usage: '{{> table <arquivo.json>#<caminho>}}', description: 'Uma tabela de um arquivo JSON do repositório (lista de listas com o cabeçalho na primeira, ou lista de objetos), para a tabela da documentação sair do arquivo que um script grava, como os números do benchmark' },
   { kind: 'tokens', usage: '{{> tokens <grupo>}}', description: 'Tokens da marca de brand/*.tokens.json (todos ou só o grupo, ex.: color), com os valores por modo' },
   { kind: 'contrast', usage: '{{> contrast}}', description: 'Pares de contraste da marca em cada modo, com a razão WCAG e se passam' },
   { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
@@ -752,6 +753,19 @@ export async function composeDocumentation(
             out.push('', renderCodeMapMarkdown(areas), '')
           } catch (err) {
             if (err instanceof CodeMapError) throw new DocsError(err.message)
+            throw err
+          }
+          continue
+        }
+        if (kind === 'table') {
+          const { ValueError, readTable } = await import('./value')
+          const { codeRoot } = await import('./codemap')
+          if (!arg) throw new DocsError(`use ${usage('table')}`)
+          const root = config.repository ? resolve(ws.dir, config.repository.root ?? '..') : codeRoot(ws.dir, ws.root)
+          try {
+            out.push('', await readTable(root, arg), '')
+          } catch (err) {
+            if (err instanceof ValueError) throw new DocsError(err.message)
             throw err
           }
           continue
@@ -1074,7 +1088,24 @@ function finishBare(ws: LoadedWorkspace, body: string, diagnostics: DocDiagnosti
   sanitizer.addWorkspace(ws)
   if (sanitizer.leaks(body)) throw new DocsError(`${sourceFile} teria o valor de uma credencial do cofre; nada foi gerado`)
   const title = /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ?? sourceFile
-  return { title, markdown: body, printMarkdown: body, diagnostics, includes: [...includes], lang, untranslated: [...untranslated] }
+  const markdown = singleBlankLines(body)
+  return { title, markdown, printMarkdown: markdown, diagnostics, includes: [...includes], lang, untranslated: [...untranslated] }
+}
+
+/**
+ * Uma linha em branco só entre os blocos, fora dos blocos de código: o trecho que uma diretiva gera vem com uma linha
+ * em branco antes e depois, e a página já tinha a dela.
+ */
+function singleBlankLines(text: string): string {
+  const out: string[] = []
+  let fence: string | null = null
+  for (const line of text.split('\n')) {
+    const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1]
+    if (mark && (!fence || (mark[0] === fence[0] && mark.length >= fence.length))) fence = fence ? null : mark
+    if (!fence && line.trim() === '' && out.length && out[out.length - 1]!.trim() === '' && !mark) continue
+    out.push(line)
+  }
+  return out.join('\n')
 }
 
 /**

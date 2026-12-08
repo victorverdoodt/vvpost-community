@@ -5,7 +5,7 @@
  * precisam dele. O extrator vai para node_modules/.cache/vvpost-docs (fora do Git), que serve de pasta de usuário só
  * para estes comandos: o VVPost instalado na máquina não é tocado.
  *
- *   node scripts/docs.mjs            # regenera os .md e os diagramas, e atualiza o contrato (backend sync)
+ *   node scripts/docs.mjs            # regenera a tabela do benchmark, os .md e os diagramas, e atualiza o contrato
  *   node scripts/docs.mjs --check    # só confere (o gate do CI): sai com 1 se algo está atrás
  *
  * Precisa do build (out/main/cli.js).
@@ -37,6 +37,10 @@ try {
 } finally {
   rmSync(work, { recursive: true, force: true })
 }
+
+// A tabela do benchmark sai dos resultados brutos (bench/agentes/numeros.mjs) e as páginas a citam por {{> table}}.
+const numeros = spawnSync(process.execPath, [join(root, 'bench', 'agentes', 'numeros.mjs'), '--write'], { cwd: root, stdio: 'inherit' })
+if (numeros.status !== 0) process.exit(numeros.status ?? 1)
 
 const env = { ...process.env, VVPOST_USER_DATA: userData }
 const run = (args) => spawnSync(process.execPath, [cli, ...args, '--workspace', 'vvpost'], { cwd: root, env, stdio: 'inherit' }).status ?? 1

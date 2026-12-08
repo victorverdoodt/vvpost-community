@@ -28,7 +28,6 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-
 ![VVPost components (src/main)](assets/diagrams/docs-architecture-b9d58cc928.svg)
 
 <details>
@@ -97,9 +96,7 @@ C4Component
 
 </details>
 
-
 **Engine** (`packages/core/src`):
-
 
 ![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-d94454b7d4.svg)
 
@@ -166,7 +163,6 @@ C4Component
 
 </details>
 
-
 ### What the code declares
 
 The backend contract of VVPost itself, [`vvpost/contrato.obk`](../vvpost/contrato.obk), holds what the extractors read
@@ -174,7 +170,6 @@ from the code (routes of the local servers, tables, environment variables, error
 The tables below come from it, and `vvpost backend sync --check` in CI fails when the code moves ahead of it.
 
 Routes of the local servers:
-
 
 | Path | Detail | Where |
 | --- | --- | --- |
@@ -185,9 +180,7 @@ Routes of the local servers:
 | `GET /v1/sys/seal-status` | Seal status of the emulated Vault | `src/main/secret-engine/vault.ts:28` |
 | `POST /` | AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target) | `src/main/secret-engine/aws.ts:105` |
 
-
 Tables of the local history:
-
 
 | Table | Detail | Where |
 | --- | --- | --- |
@@ -197,9 +190,7 @@ Tables of the local history:
 | `history_settings` | History settings (retention) | `src/main/history/store.ts:215` |
 | `request_history` | Request history of the app (local SQLite) | `src/main/history/store.ts:142` |
 
-
 Environment variables:
-
 
 | Key | Detail | Where |
 | --- | --- | --- |
@@ -237,7 +228,6 @@ Environment variables:
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
 | `XZ_DEFAULTS` | Set by the build to one xz thread, for reproducible .deb files | `electron-builder.config.cjs:22` |
-
 
 ## Extension points for the Enterprise module
 

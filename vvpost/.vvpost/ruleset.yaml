@@ -1,8 +1,9 @@
 # Regras do projeto que gera a documentação do próprio VVPost (vvpost docs files).
 extends: vvpost:recommended
 overrides:
-  # Os guias explicam a sintaxe com exemplos: uma citação `table:orders` ou um C4 de uma loja que não são deste projeto.
-  - files: ["docs/repo/docs/cli*.md", "docs/repo/docs/documentation*.md", "docs/repo/docs/mcp*.md", "docs/repo/docs/plugins*.md"]
+  # Os guias explicam a sintaxe com exemplos (uma citação `table:orders`, um C4 de uma loja) e o benchmark cita o código
+  # das bancadas: nada disso é deste projeto.
+  - files: ["docs/repo/docs/cli*.md", "docs/repo/docs/documentation*.md", "docs/repo/docs/mcp*.md", "docs/repo/docs/plugins*.md", "docs/repo/docs/benchmark-agentes*.md"]
     rules:
       doc-fact-missing: off
       c4-binding-unknown: off

@@ -37,12 +37,12 @@ export function parseValueRef(arg: string): ValueRef {
   return { file: m[1]!, path, format }
 }
 
-/** O texto do valor citado, lido do arquivo na raiz do repositório. */
-export async function readValue(root: string, ref: ValueRef, cache = new Map<string, Promise<unknown>>()): Promise<string> {
-  const abs = resolve(root, ref.file)
+/** O dado no caminho de um JSON do repositório (o arquivo é lido uma vez por montagem). */
+async function readJsonAt(root: string, file: string, path: readonly string[], cache: Map<string, Promise<unknown>>, what: string): Promise<unknown> {
+  const abs = resolve(root, file)
   const rel = relative(root, abs)
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ValueError(`"${ref.file}" fica fora do repositório`)
-  if (!/\.json$/i.test(abs)) throw new ValueError(`"${ref.file}": o {{> value}} lê arquivos .json`)
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ValueError(`"${file}" fica fora do repositório`)
+  if (!/\.json$/i.test(abs)) throw new ValueError(`"${file}": o {{> ${what}}} lê arquivos .json`)
   let data = cache.get(abs)
   if (!data) {
     data = readFile(abs, 'utf8').then(
@@ -57,17 +57,50 @@ export async function readValue(root: string, ref: ValueRef, cache = new Map<str
   try {
     value = await data
   } catch (err) {
-    if (err instanceof SyntaxError) throw new ValueError(`"${ref.file}" não é JSON válido`)
+    if (err instanceof SyntaxError) throw new ValueError(`"${file}" não é JSON válido`)
     throw err
   }
-  for (const key of ref.path) {
+  for (const key of path) {
     if (value === null || typeof value !== 'object' || !Object.prototype.hasOwnProperty.call(value, key)) {
-      throw new ValueError(`"${ref.file}" não tem ${ref.path.join('.')}`)
+      throw new ValueError(`"${file}" não tem ${path.join('.')}`)
     }
     value = (value as Record<string, unknown>)[key]
   }
+  return value
+}
+
+/** O texto do valor citado, lido do arquivo na raiz do repositório. */
+export async function readValue(root: string, ref: ValueRef, cache = new Map<string, Promise<unknown>>()): Promise<string> {
+  const value = await readJsonAt(root, ref.file, ref.path, cache, 'value')
   if (value === null || typeof value === 'object') throw new ValueError(`${ref.file}#${ref.path.join('.')} não é texto nem número`)
   return formatValue(String(value), ref.format, `${ref.file}#${ref.path.join('.')}`)
+}
+
+export const TABLE_USAGE = '{{> table <arquivo.json>#<caminho>}}'
+
+/**
+ * {{> table <arquivo>#<caminho>}}: a tabela de um JSON do repositório, para a tabela que a documentação repete sair do
+ * arquivo que o script grava (os números do benchmark): uma lista de listas (a primeira é o cabeçalho) ou uma lista de
+ * objetos (as chaves são o cabeçalho). Cada célula entra como texto, com a barra escapada.
+ */
+export async function readTable(root: string, arg: string, cache = new Map<string, Promise<unknown>>()): Promise<string> {
+  const m = /^(\S+?)(?:#(\S+))?$/.exec(arg.trim())
+  if (!m) throw new ValueError(`use ${TABLE_USAGE}`)
+  const path: string[] = []
+  for (const p of (m[2] ?? '').matchAll(/\[\s*"([^"]+)"\s*\]|\[(\d+)\]|([^.[\]]+)/g)) path.push(p[1] ?? p[2] ?? p[3]!)
+  const where = `${m[1]}${path.length ? `#${path.join('.')}` : ''}`
+  const value = await readJsonAt(root, m[1]!, path, cache, 'table')
+  if (!Array.isArray(value) || !value.length) throw new ValueError(`${where} não é uma lista com linhas`)
+  let rows: unknown[][]
+  if (value.every((r) => Array.isArray(r))) rows = value as unknown[][]
+  else if (value.every((r) => r !== null && typeof r === 'object' && !Array.isArray(r))) {
+    const keys = [...new Set(value.flatMap((r) => Object.keys(r as object)))]
+    rows = [keys, ...value.map((r) => keys.map((k) => (r as Record<string, unknown>)[k]))]
+  } else throw new ValueError(`${where}: as linhas são listas (a primeira é o cabeçalho) ou objetos`)
+  const [head, ...body] = rows as [unknown[], ...unknown[][]]
+  const cell = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/\r?\n/g, ' ').replace(/\|/g, '\\|')
+  const line = (r: unknown[]) => `| ${head.map((_, i) => cell(r[i])).join(' | ')} |`
+  return [line(head), `| ${head.map(() => '---').join(' | ')} |`, ...body.map(line)].join('\n')
 }
 
 function formatValue(text: string, format: ValueFormat, where: string): string {

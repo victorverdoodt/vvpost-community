@@ -177,6 +177,38 @@ describe('{{> value}}: o número que um arquivo do repositório decide', () => {
   })
 })
 
+describe('{{> table}}: a tabela que um arquivo do repositório guarda', () => {
+  it('lista de listas (cabeçalho na primeira) e lista de objetos, com a barra escapada e uma linha em branco em volta', async () => {
+    const dir = repo(
+      {
+        'dados.json': JSON.stringify({ en: [['Task', 'Cost'], ['Query | API', 'US$ 0.05'], ['Rename', null]], objetos: [{ a: 1, b: 'x' }, { a: 2, c: true }] }),
+        'vvpost/docs/repo/a.md': '# A\n\nAntes.\n\n{{> table dados.json#en}}\n\nMeio.\n\n{{> table dados.json#objetos}}\n\n```\nfim\n\n\nde código\n```\n'
+      },
+      { pages: 'docs/repo', banner: false }
+    )
+    const { files, diagnostics } = await plan(dir)
+    expect(diagnostics).toEqual([])
+    expect(files[0]!.text).toBe(
+      [
+        '# A', '', 'Antes.', '',
+        '| Task | Cost |', '| --- | --- |', '| Query \\| API | US$ 0.05 |', '| Rename |  |', '',
+        'Meio.', '',
+        '| a | b | c |', '| --- | --- | --- |', '| 1 | x |  |', '| 2 |  | true |', '',
+        '```', 'fim', '', '', 'de código', '```', ''
+      ].join('\n')
+    )
+  })
+
+  it('o que não é lista de linhas é erro com a linha', async () => {
+    const dir = repo({ 'dados.json': JSON.stringify({ n: 3, mista: [[1], { a: 1 }] }), 'vvpost/docs/repo/a.md': '# A\n\n{{> table dados.json#n}}\n\n{{> table dados.json#mista}}\n' })
+    const { diagnostics } = await plan(dir)
+    expect(diagnostics.map((d) => `${d.line} ${d.message}`)).toEqual([
+      '3 dados.json#n não é uma lista com linhas',
+      '5 dados.json#mista: as linhas são listas (a primeira é o cabeçalho) ou objetos'
+    ])
+  })
+})
+
 describe('vvpost docs translated', () => {
   it('marca a tradução como em dia com a página nativa de agora', async () => {
     const dir = repo({ 'vvpost/docs/repo/a.md': '# A\n', 'vvpost/docs/repo/a.pt-BR.md': '# A pt\n' })

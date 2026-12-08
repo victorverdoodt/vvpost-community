@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 36d0b5ab34c6 -->
+<!-- vvpost:translation-of 511b3404ab4f -->
 [English](documentation.md) · **Português**
 
 # Documento do projeto (editor de documentação)
@@ -52,6 +52,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> include <arquivo.md>#<seção>}}` | Outro Markdown do workspace, inteiro ou uma seção (pelo título ou `{#id}`). Inclusões aninham até 8 níveis; ciclos viram erro. |
 | `{{> cell <arquivo.md>#<seção> <chave> [coluna]}}` | O texto de uma linha de tabela pela chave, no meio da linha e dentro de outra tabela (veja [Referência a uma célula](#referência-a-uma-célula)). |
 | `{{> value <arquivo.json>#<caminho> [formato]}}` | Um valor de um arquivo JSON do repositório (relativo à raiz dele), no meio da linha, numa tabela ou num título: a meta do `perf-budgets.json`, a versão do Node do `engines`. O caminho usa pontos (`installerMB.exeMax`; uma chave com ponto ou barra vai entre colchetes: `devDependencies["@vvpost/core"]`); o formato é `raw` (padrão), `major` (`^44.9.0` → 44), `version` (`>=22.19` → 22.19), `number` ou `pt` (o número formatado em inglês ou em português). Arquivo ou chave que não existe é erro com a linha. |
+| `{{> table <arquivo.json>#<caminho>}}` | Uma tabela de um arquivo JSON do repositório, na linha dela: uma lista de listas (a primeira é o cabeçalho) ou uma lista de objetos (as chaves são o cabeçalho). Cada célula entra como texto, com a `\|` escapada. Para a tabela que um script calcula, como os números do benchmark dos agentes (`bench/agentes/numeros.tabela.json`). |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
@@ -996,7 +997,9 @@ repositório.
 | `banner` | Um comentário HTML na primeira linha de cada arquivo gerado dizendo onde está a fonte (padrão `true`; o GitHub não mostra). |
 
 O README e os guias do próprio VVPost usam o `{{> value}}` no que um arquivo do repositório decide (a
-versão do Node, a major do Electron, as metas de desempenho), então o texto muda junto com o arquivo.
+versão do Node, a major do Electron, as metas de desempenho), então o texto muda junto com o arquivo, e o
+`{{> table}}` na tabela do benchmark dos agentes, que o `bench/agentes/numeros.mjs --write` calcula dos resultados
+brutos (o `npm run docs` roda antes).
 
 Cada página é montada como foi escrita: uma página sem diretiva nem diagrama sai igual à fonte, byte a
 byte, mais a linha de origem. As diretivas (`{{> include}}`, `{{> cell}}`, `{{> facts}}`,

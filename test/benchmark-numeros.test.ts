@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { linhas } from '../bench/agentes/numeros.mjs'
+import { linhas, tabelaJson } from '../bench/agentes/numeros.mjs'
 
 const root = join(__dirname, '..')
 
@@ -20,5 +20,9 @@ describe('o número de cada tarefa', () => {
   it('a tabela da doc é a dos resultados brutos (rode node bench/agentes/numeros.mjs e copie)', () => {
     expect(tabela('docs/benchmark-agentes.pt-BR.md', 'O número de cada tarefa')).toEqual(linhas('pt'))
     expect(tabela('docs/benchmark-agentes.md', 'The number for each task')).toEqual(linhas('en'))
+  })
+
+  it('o numeros.tabela.json, de onde a doc e o README tiram a tabela, é o dos resultados (rode node bench/agentes/numeros.mjs --write)', () => {
+    expect(readFileSync(join(root, 'bench/agentes/numeros.tabela.json'), 'utf8')).toBe(tabelaJson())
   })
 })
