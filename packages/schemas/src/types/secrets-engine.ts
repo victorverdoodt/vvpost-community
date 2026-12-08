@@ -18,6 +18,10 @@ export interface SecretsEngineConfig {
   mode: SecretsEngineMode
   localMock?: LocalMockConfig
   enterpriseProxy?: EnterpriseProxyConfig
+  /**
+   * Aceita também os contêineres desta máquina (host.docker.internal; no Linux, o engine escuta ainda no IP da ponte docker0): só a API do HashiCorp Vault, só leitura e só com o token que `vvpost secrets engine-token` mostra. É por aqui que o worker do VVBuilder no modo local lê os segredos dos cenários.
+   */
+  containers?: boolean
 }
 export interface LocalMockConfig {
   /**

@@ -134,6 +134,22 @@ vault kv get secret/DATABASE_URL
 - `sys/health`, `sys/seal-status`, `sys/mounts`, `sys/internal/ui/mounts` and
   `auth/token/lookup-self` also respond.
 
+### Containers on this machine
+
+With `"containers": true` in `.vvpost/secrets-engine.json`, the engine also serves the containers on this machine,
+through `host.docker.internal`. That's how the VVBuilder worker in local mode reads the secrets its scenarios need.
+On Linux the engine also listens on the `docker0` bridge address, which is what `host.docker.internal:host-gateway`
+points to. Docker Desktop already routes `host.docker.internal` to loopback.
+
+A container gets less than a local process. It can only read, only through the HashiCorp Vault API, and only with
+the token that `vvpost secrets engine-token` prints. That token is created on first use, kept encrypted in the
+folder's local vault, and never returned by any value read. `--rotate` replaces it; the old one stops working when
+the engine restarts. Without the option, `host.docker.internal` gets a 403 like any non-local `Host`.
+
+```sh
+vvpost secrets engine-token          # goes into VVPOST_SECRETS_ENGINE_TOKEN in the VVBuilder .env
+```
+
 ## Tested with
 
 `@azure/keyvault-secrets` and `@azure/identity`, `@aws-sdk/client-secrets-manager`, `node-vault` and
@@ -144,7 +160,9 @@ the mock from the real app's status bar and reads the same secret through all th
 
 The mock hands real development secrets to any local process, like every emulator. To reduce the
 surface: it only listens on loopback, rejects a non-local `Host` (DNS rebinding) and rejects any
-request with an `Origin`, which blocks pages open in the browser.
+request with an `Origin`, which blocks pages open in the browser. With `containers`, a container on this machine also
+gets read-only access to the Vault API, but only with the engine token (see [Containers on this
+machine](#containers-on-this-machine)).
 
 ## Enterprise mode (Cloud Proxy)
 

@@ -22,6 +22,8 @@ export interface ResolvedEngineConfig {
   environment: string | null
   /** Arquivo com os valores, relativo ao workspace; null é o cofre local (o mesmo do Git Workspace). */
   storageFile: string | null
+  /** Aceita também os contêineres da máquina, com o token do cofre (`containers`). */
+  containers: boolean
 }
 
 /**
@@ -52,7 +54,8 @@ export async function resolveEngineConfig(dir: string, overrides: { mode?: Secre
     mode,
     ...(config?.enterpriseProxy ? { enterpriseProxy: config.enterpriseProxy } : {}),
     environment,
-    storageFile
+    storageFile,
+    containers: config?.containers === true
   }
 }
 

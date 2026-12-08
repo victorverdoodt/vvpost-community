@@ -42,6 +42,7 @@ export const CLI_MCP_PARITY: Record<string, { tools: readonly string[] } | { hum
   connect: { human: 'registra o próprio servidor MCP nos clientes de IA; a regra no AGENTS.md é o install_agent_rules' },
   secrets: { human: 'valor de segredo nunca passa pelo agente: a pessoa grava no cofre (setVariable com secret marca a variável)' },
   'secrets gen': { tools: ['vvpost_cli'] },
+  'secrets engine-token': { human: 'o token que deixa um contêiner ler o cofre pelo Secret Engine: fica com a pessoa, que o põe no .env do VVBuilder' },
   login: { human: 'entrada da pessoa no Control Plane do VVPost Enterprise, pelo navegador' },
   plugin: { human: 'instalar, chaves e assinatura de quem publica plugin: ficam com a pessoa (buscar é o search_plugins)' }
 }
