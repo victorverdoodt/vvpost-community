@@ -3,7 +3,7 @@
 
 # Plugin SDK e a aba Extensões e Plugins
 
-Plugins acrescentam ao Flow Studio dois tipos de contribuição, e à documentação mais dois:
+Plugins acrescentam ao Flow Studio dois tipos de contribuição, à documentação mais dois, e ao app telas próprias:
 
 - **Tipos de nó**: um passo do fluxo que recebe a configuração e a saída dos nós anteriores
   (`$nodes`) e devolve um valor, que vira `$nodes.<nome>.data`.
@@ -15,6 +15,8 @@ Plugins acrescentam ao Flow Studio dois tipos de contribuição, e à documenta�
   export` ([abaixo](#exportadores-da-documentação)).
 - **Publicadores da documentação**: um destino remoto a mais no **Enviar para…** (uma wiki, um
   portal), com a conta da pessoa ([abaixo](#publicadores-da-documentação)).
+- **Páginas**: uma tela do plugin em **Páginas de plugins**, isolada num iframe sem rede, que fala
+  com a API de um conector do workspace pelo VVPost ([abaixo](#páginas-de-plugin)).
 
 Cada plugin roda num **processo** só dele, com as permissões que declara. O VVPost traz cinco
 plugins oficiais, e outros são instalados pela aba **Extensões e Plugins**: de um registro, de um pacote
@@ -543,6 +545,7 @@ Validado pelo schema [`plugin.json`](../packages/schemas/schemas/plugin.json) (`
 | `contributes.diagrams` | ícones e blocos do editor de diagramas ([abaixo](#ícones-e-blocos-do-editor-de-diagramas)) |
 | `contributes.exporters[].id` | exportador da documentação, o `provider` de um destino do `vvpost.publish.json` ([abaixo](#exportadores-da-documentação)); `html` e `confluence-cloud` são reservados |
 | `contributes.publishers[]` | publicador remoto da documentação, com `hosts` e `auth` ([abaixo](#publicadores-da-documentação)); o `id` não repete o de um exportador |
+| `contributes.pages[]` | página do plugin, com `id`, `title`, o HTML em `file` (dentro da pasta, até 2 MB) e o `connector` com que fala ([abaixo](#páginas-de-plugin)); até 10 por plugin |
 | `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (com `options`) |
 | `fields[].templates` | `false` entrega o texto sem resolver `{{ $nodes... }}` |
 | `fields[].language` | só para `code`; `javascript` com `templates: false` faz o Data Picker escrever `nodes.X` |
@@ -639,6 +642,55 @@ arquivos e 100 MB por plugin).
 `run` (nó) devolve qualquer valor serializável em JSON, que vira `$nodes.<nome>.data`.
 `send` (adapter) devolve `{ data, status?, headers? }`. Lançar um erro falha o nó com
 `PLUGIN_ERROR`; um `code` no erro aparece na mensagem.
+
+### Páginas de plugin
+
+Uma página é a tela que o plugin traz ao app, como a do VVBuilder: ela aparece em **Páginas de plugins**
+(na sidebar, em Integrações), com o seletor de ambiente do app.
+
+```json
+"contributes": {
+  "pages": [{ "id": "inicio", "title": "VVBuilder", "file": "ui/inicio.html", "connector": "vvbuilder" }]
+}
+```
+
+O HTML de `file` roda num iframe `sandbox="allow-scripts"`: origem opaca, sem acesso ao app, ao preload nem ao Node, e
+com uma CSP que corta a rede (`fetch` direto falha). Scripts, estilos, imagens (em `data:`) e fontes vão no próprio
+arquivo. A página fala com o VVPost só por `window.vvpost`:
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.request({ method, url, headers, body, timeoutMs })` | Manda a requisição pelo conector da página (`connector`), no ambiente escolhido: o VVPost põe a baseUrl, os headers e a auth do conector, e a página recebe `{ status, statusText, headers, body, truncated, durationMs, json() }`, nunca a credencial. Só URL relativa (`/jobs`); absoluta é recusada com `POLICY_DENIED` |
+| `vvpost.call(method, params)` | Roda `pages[id].call(ctx)` no processo do plugin, com `ctx.method`, `ctx.params` e `ctx.http` preso ao mesmo conector. O valor devolvido resolve a promessa; um erro a rejeita com `message` e `code` |
+| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+
+As requisições de uma página aberta (as diretas e as do `ctx.http`) somam até 120 por minuto, 6 ao mesmo tempo e 120 s
+cada; passar disso rejeita com `POLICY_DENIED`. Elas não vão para o Histórico. Fechar a página cancela o que estava em
+andamento. Sem `connector` no manifesto, a página não faz requisição nenhuma; com um conector que o workspace não tem, a
+tela avisa e as chamadas falham com `CONNECTOR_MISSING`. A aba Extensões e Plugins mostra nas permissões com que
+conector cada página fala.
+
+```js
+// ui/inicio.html: <script> no próprio arquivo
+vvpost.onContext(async () => {
+  const r = await vvpost.request({ url: '/api/jobs/page?page=0' })
+  document.querySelector('#total').textContent = r.json().total
+})
+```
+
+```js
+// index.js: o vvpost.call('resumo') da página
+module.exports = {
+  pages: {
+    inicio: {
+      async call(ctx) {
+        if (ctx.method === 'resumo') return (await ctx.http.send({ method: 'GET', url: '/api/state' })).json()
+        throw new Error('método desconhecido: ' + ctx.method)
+      }
+    }
+  }
+}
+```
 
 ### Extratores de fatos do backend
 

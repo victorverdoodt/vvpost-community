@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// Teste ponta a ponta de uma página de plugin (contributes.pages) no app real (build de produção em out/): o plugin fica
+// na pasta de plugins do usuário e a página abre em Páginas de plugins. Confere que vvpost.request vai pelo conector da
+// página (o header da auth posto no VVPost, que a página não vê), que vvpost.call roda no processo do plugin, que URL
+// absoluta é recusada e que o iframe não tem rede própria (fetch direto falha).
+// Uso: npm run build && node scripts/e2e-plugin-pages.mjs   (Linux sem display: xvfb-run -a)
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron } from 'playwright-core'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const electronBin = createRequire(import.meta.url)('electron')
+const KEY = ['pagina', 'e2e', 'chave', 'Zq81'].join('-')
+
+const hits = []
+const server = createServer((req, res) => {
+  hits.push({ url: req.url, key: req.headers['x-api-key'] ?? '' })
+  res.setHeader('content-type', 'application/json')
+  res.setHeader('access-control-allow-origin', '*')
+  if (req.headers['x-api-key'] !== KEY) {
+    res.statusCode = 401
+    return res.end('{"error":"unauthorized"}')
+  }
+  if (req.url === '/jobs') return res.end(JSON.stringify({ total: 3 }))
+  res.statusCode = 404
+  res.end('{}')
+})
+await new Promise((r) => server.listen(0, '127.0.0.1', r))
+const base = `http://127.0.0.1:${server.address().port}`
+
+const put = (dir, path, data) => {
+  mkdirSync(dirname(join(dir, path)), { recursive: true })
+  writeFileSync(join(dir, path), typeof data === 'string' ? data : JSON.stringify(data, null, 2))
+}
+const workspace = mkdtempSync(join(tmpdir(), 'vvpost-plugin-pages-ws-'))
+put(workspace, 'connectors/api.connector.vvpost.json', {
+  id: 'api',
+  name: 'API',
+  version: '1.0.0',
+  config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } }
+})
+put(workspace, 'environments/dev.env.json', {
+  id: 'dev',
+  name: 'Dev',
+  variables: { BASE_URL: { type: 'string', value: base }, API_KEY: { type: 'string', value: KEY } }
+})
+
+const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
+writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
+put(userData, 'plugins/acme-painel/vvpost-plugin.json', {
+  id: 'acme-painel',
+  name: 'Painel de exemplo',
+  version: '1.0.0',
+  main: 'index.js',
+  apiVersion: 1,
+  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api' }] }
+})
+put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inicio: { async call(ctx) {
+  if (ctx.method !== 'resumo') throw new Error('método desconhecido: ' + ctx.method)
+  const r = await ctx.http.send({ method: 'GET', url: '/jobs' })
+  return { total: r.json().total, dobro: r.json().total * 2 }
+} } } }`)
+put(
+  userData,
+  'plugins/acme-painel/ui/inicio.html',
+  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p>
+<script>
+const out = (id, text) => { document.getElementById(id).textContent = text }
+vvpost.onContext((c) => out('ambiente', 'ambiente ' + c.environmentId + ' conector ' + c.connector))
+vvpost.request({ url: '/jobs' }).then((r) => out('direto', 'direto ' + r.status + ' total ' + r.json().total + ' headers ' + JSON.stringify(r.headers)), (e) => out('direto', 'erro ' + e.code))
+vvpost.call('resumo').then((v) => out('processo', 'processo dobro ' + v.dobro), (e) => out('processo', 'erro ' + e.message))
+vvpost.request({ url: ${JSON.stringify(base + '/jobs')} }).then(() => out('absoluta', 'absoluta passou'), (e) => out('absoluta', 'absoluta ' + e.code))
+fetch(${JSON.stringify(base + '/jobs')}).then(() => out('rede', 'rede passou'), () => out('rede', 'rede bloqueada'))
+</script></body></html>`
+)
+
+const app = await _electron.launch({
+  executablePath: electronBin,
+  args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root]
+})
+try {
+  const win = await app.firstWindow()
+  const errors = []
+  win.on('pageerror', (e) => errors.push(e.message))
+  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Páginas de plugins' }).click()
+  const page = win.frameLocator('iframe[title="Página Painel Acme do plugin Painel de exemplo"]')
+  await page.getByText('ambiente dev conector api').waitFor({ timeout: 30_000 })
+  await page.getByText('direto 200 total 3', { exact: false }).waitFor({ timeout: 30_000 })
+  await page.getByText('processo dobro 6').waitFor({ timeout: 30_000 })
+  await page.getByText('absoluta POLICY_DENIED').waitFor()
+  await page.getByText('rede bloqueada').waitFor()
+  const direto = await page.locator('#direto').textContent()
+  assert.ok(!direto.includes(KEY), 'a credencial do conector chegou à página')
+  assert.ok(hits.length >= 2 && hits.every((h) => h.key === KEY), `o servidor viu ${JSON.stringify(hits)}`)
+  assert.ok(!hits.some((h) => h.key === ''), 'uma requisição saiu sem a auth do conector (rede direta do iframe?)')
+  assert.deepEqual(errors, [])
+  console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
+} finally {
+  await app.close()
+  server.close()
+  rmSync(userData, { recursive: true, force: true })
+  rmSync(workspace, { recursive: true, force: true })
+}

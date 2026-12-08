@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Página de plugin (contributes.pages). Roda num iframe sandbox="allow-scripts": origem opaca, sem acesso ao app,
+      ao preload nem ao Node, e este CSP corta a rede. O HTML do plugin chega por postMessage e fala com o VVPost só
+      por window.vvpost: request (pelo conector da página, com a auth posta no VVPost) e call (o processo do plugin).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'"
+    />
+    <script>
+      ;(function () {
+        var parent = window.parent
+        var pending = {}
+        var next = 1
+        var context = null
+        var listeners = []
+        function ask(op, payload) {
+          return new Promise(function (resolve, reject) {
+            var id = next++
+            pending[id] = { resolve: resolve, reject: reject }
+            parent.postMessage({ type: 'vvpost-page-call', id: id, op: op, payload: payload }, '*')
+          })
+        }
+        function failure(error) {
+          var err = new Error((error && error.message) || 'falhou')
+          if (error && error.code) err.code = error.code
+          return err
+        }
+        function response(r) {
+          return Object.freeze({
+            status: r.status,
+            statusText: r.statusText,
+            headers: r.headers,
+            body: r.body,
+            truncated: r.truncated,
+            durationMs: r.durationMs,
+            json: function () {
+              return JSON.parse(r.body)
+            }
+          })
+        }
+        window.vvpost = Object.freeze({
+          /** { method, url (relativa ao conector da página), headers, body, timeoutMs } */
+          request: function (req) {
+            return ask('request', req).then(response)
+          },
+          /** Roda pages[id].call(ctx) no processo do plugin, com ctx.method e ctx.params. */
+          call: function (method, params) {
+            return ask('call', { method: String(method), params: params })
+          },
+          /** { pluginId, pageId, connector, environmentId, colorScheme } */
+          context: function () {
+            return context
+          },
+          onContext: function (fn) {
+            listeners.push(fn)
+            if (context) fn(context)
+          }
+        })
+        function onMessage(e) {
+          if (e.source !== parent || !e.data) return
+          var d = e.data
+          if (d.type === 'vvpost-page-reply') {
+            var p = pending[d.id]
+            delete pending[d.id]
+            if (!p) return
+            if (d.ok) p.resolve(d.value)
+            else p.reject(failure(d.error))
+          } else if (d.type === 'vvpost-page-context') {
+            context = Object.freeze(d.context)
+            listeners.forEach(function (fn) {
+              try {
+                fn(context)
+              } catch (err) {
+                console.error(err)
+              }
+            })
+          } else if (d.type === 'vvpost-page-html') {
+            context = Object.freeze(d.context)
+            document.open()
+            document.write(d.html)
+            document.close()
+            // document.open apaga os ouvintes da janela: a ponte volta a ouvir as respostas.
+            window.addEventListener('message', onMessage)
+          }
+        }
+        window.addEventListener('message', onMessage)
+        parent.postMessage({ type: 'vvpost-page-ready' }, '*')
+      })()
+    </script>
+  </head>
+  <body></body>
+</html>
