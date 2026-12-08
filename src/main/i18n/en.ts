@@ -1289,6 +1289,7 @@ const messages: Catalog = {
   'gerado no cofre local ({format}, {length} caracteres)': 'generated in the local vault ({format}, {length} characters)',
   "Pedido de geração inválido.": "Invalid generation request.",
   'a IA não muda protected nem database de um ambiente; a pessoa muda no app (Secrets › Configurações do ambiente)': "the AI doesn't change an environment's protected or database; a person changes it in the app (Secrets › Environment settings)",
+  'A página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins).': 'The {pageId} page of the {pluginId} plugin is not available (Extensions and Plugins).',
 }
 
 export default messages

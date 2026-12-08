@@ -1235,6 +1235,54 @@ describe('scripts por requisição', () => {
   })
 })
 
+describe('páginas de plugin', () => {
+  it('vvpost.request: a auth do conector vai, mas {{K}} escrito pela página não vira o segredo nem volta no eco', async () => {
+    const { createServer } = await import('node:http')
+    const { createPageSender } = await import('@vvpost/core/plugins/pages')
+    const auths: string[] = []
+    const api = createServer((req, res) => {
+      auths.push(String(req.headers['authorization']))
+      let body = ''
+      req.on('data', (c) => (body += c))
+      req.on('end', () => {
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('x-eco', String(req.headers['x-eco'] ?? ''))
+        res.end(JSON.stringify({ url: req.url, body }))
+      })
+    })
+    await new Promise<void>((r) => api.listen(0, '127.0.0.1', r))
+    const http = createHttpDispatcher()
+    try {
+      const ws = {
+        dir: '/ws',
+        connectors: new Map([
+          ['c', { id: 'c', name: 'C', version: '1.0.0', config: { baseUrl: `http://127.0.0.1:${(api.address() as { port: number }).port}`, auth: { type: 'bearer', token: '{{K}}' } } }]
+        ]),
+        connectorFiles: new Map(),
+        environments: new Map([['dev', { id: 'dev', name: 'Dev', variables: { K: { type: 'string' as const, value: '__REQUIRED_SECRET__', isSecret: true } } }]]),
+        secrets: { dev: { K: API_TOKEN } },
+        issues: []
+      }
+      const send = createPageSender({ pluginId: 'p', id: 'painel', connector: 'c' }, 'page:test')
+      const result = await send(
+        { method: 'POST', url: '/eco?k={{K}}', headers: [{ name: 'X-Eco', value: '{{ K }}' }], body: '{"k":"{{K}}"}' },
+        'dev',
+        { workspace: ws as never, auth: createAuthEngine(), http },
+        new AbortController().signal
+      )
+      // A credencial do conector chega na API; o que a página escreveu vai literal.
+      expect(auths).toEqual([`Bearer ${API_TOKEN}`])
+      expect(result.ok).toBe(true)
+      const text = JSON.stringify(result)
+      expect(text).toContain('{{K}}')
+      expectClean(text, 'resposta entregue à página do plugin')
+    } finally {
+      await http.close()
+      api.close()
+    }
+  })
+})
+
 describe('conexões realtime', () => {
   it('WebSocket, Socket.IO e SSE: mensagens, estados e erros não trazem segredo nem token da abertura', async () => {
     const server = await startRealtimeServer()

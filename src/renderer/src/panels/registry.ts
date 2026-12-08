@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import {
+  AppWindow,
   Bot,
   BookOpen,
   FileDown,
@@ -152,6 +153,15 @@ export const panels: PanelDefinition[] = [
     key: 7,
     phase: 8,
     component: lazy(() => import('../modules/extensions/ExtensionsModule'))
+  },
+  {
+    id: 'plugin-pages',
+    label: t('Páginas de plugins'),
+    description: t('As telas que os plugins trazem, isoladas e ligadas a um conector do workspace'),
+    icon: AppWindow,
+    group: 'integrations',
+    phase: 8,
+    component: lazy(() => import('../modules/plugin-pages/PluginPagesModule'))
   },
   {
     id: 'webhooks',

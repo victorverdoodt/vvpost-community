@@ -83,7 +83,8 @@
         "diagrams": { "$ref": "#/$defs/diagramContribution" },
         "exporters": { "type": "array", "items": { "$ref": "#/$defs/exporterContribution" } },
         "publishers": { "type": "array", "items": { "$ref": "#/$defs/publisherContribution" } },
-        "extractors": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/extractorContribution" } }
+        "extractors": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/extractorContribution" } },
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/pageContribution" } }
       }
     }
   },
@@ -210,6 +211,29 @@
               "attributes": { "type": "object", "additionalProperties": true }
             }
           }
+        }
+      }
+    },
+    "pageContribution": {
+      "title": "PluginPageContribution",
+      "type": "object",
+      "description": "Uma página do plugin em Páginas de plugins. O HTML (file) abre num iframe isolado, sem rede e sem acesso ao app: fala com o VVPost só por window.vvpost. vvpost.request(req) manda uma requisição pelo conector da página (connector), com a auth e o ambiente aplicados no VVPost; vvpost.call(method, params) roda pages[id].call(ctx) no processo do plugin, com ctx.method, ctx.params e ctx.http presos ao mesmo conector.",
+      "required": ["id", "title", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "Único dentro do plugin.", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 200 },
+        "file": {
+          "type": "string",
+          "description": "O HTML da página, relativo à pasta do plugin e dentro dela (até 2 MB). Scripts e estilos vão no próprio arquivo: o iframe não carrega nada de fora.",
+          "pattern": "\\.html$"
+        },
+        "connector": {
+          "type": "string",
+          "description": "O id do conector do workspace com que a página fala. Sem ele, vvpost.request e ctx.http recusam. Só URLs relativas: o VVPost põe a baseUrl e a auth do conector.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "maxLength": 128
         }
       }
     },

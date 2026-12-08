@@ -2,7 +2,7 @@
 
 # Plugin SDK and the Extensions and Plugins tab
 
-Plugins add two kinds of contributions to Flow Studio, and two more to the documentation:
+Plugins add two kinds of contributions to Flow Studio, two more to the documentation, and screens of their own to the app:
 
 - **Node types**: a flow step that receives its configuration and the output of the previous nodes
   (`$nodes`) and returns a value, which becomes `$nodes.<name>.data`.
@@ -14,6 +14,8 @@ Plugins add two kinds of contributions to Flow Studio, and two more to the docum
   export` ([below](#documentation-exporters)).
 - **Documentation publishers**: one more remote destination in **Send to…** (a wiki, a
   portal), using the person's own account ([below](#documentation-publishers)).
+- **Pages**: a plugin screen in **Plugin pages**, isolated in an iframe with no network, that talks
+  to the API of a workspace connector through VVPost ([below](#plugin-pages)).
 
 Each plugin runs in its **own process**, with the permissions it declares. VVPost ships five
 official plugins, and others are installed through the **Extensions and Plugins** tab: from a registry, from a
@@ -543,6 +545,7 @@ Validated by the [`plugin.json`](../packages/schemas/schemas/plugin.json) schema
 | `contributes.diagrams` | icons and blocks for the diagram editor ([below](#diagram-editor-icons-and-blocks)) |
 | `contributes.exporters[].id` | a documentation exporter, the `provider` of a `vvpost.publish.json` target ([below](#documentation-exporters)); `html` and `confluence-cloud` are reserved |
 | `contributes.publishers[]` | a remote documentation publisher, with `hosts` and `auth` ([below](#documentation-publishers)); its `id` can't repeat an exporter's |
+| `contributes.pages[]` | a plugin page, with `id`, `title`, the HTML in `file` (inside the folder, up to 2 MB) and the `connector` it talks to ([below](#plugin-pages)); up to 10 per plugin |
 | `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (with `options`) |
 | `fields[].templates` | `false` delivers the text without resolving `{{ $nodes... }}` |
 | `fields[].language` | only for `code`; `javascript` with `templates: false` makes the Data Picker write `nodes.X` |
@@ -639,6 +642,55 @@ files and 100 MB per plugin).
 `run` (node) returns any JSON-serializable value, which becomes `$nodes.<name>.data`.
 `send` (adapter) returns `{ data, status?, headers? }`. Throwing an error fails the node with
 `PLUGIN_ERROR`; a `code` on the error shows up in the message.
+
+### Plugin pages
+
+A page is the screen a plugin brings to the app, like VVBuilder's: it shows up in **Plugin pages** (in the sidebar,
+under Integrations), with the app's environment selector.
+
+```json
+"contributes": {
+  "pages": [{ "id": "home", "title": "VVBuilder", "file": "ui/home.html", "connector": "vvbuilder" }]
+}
+```
+
+The HTML in `file` runs in a `sandbox="allow-scripts"` iframe: an opaque origin, with no access to the app, the preload
+or Node, and a CSP that cuts the network (a direct `fetch` fails). Scripts, styles, images (as `data:`) and fonts go in
+the file itself. The page talks to VVPost only through `window.vvpost`:
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.request({ method, url, headers, body, timeoutMs })` | Sends the request through the page's connector (`connector`), in the chosen environment: VVPost adds the connector's baseUrl, headers and auth, and the page gets `{ status, statusText, headers, body, truncated, durationMs, json() }`, never the credential. Relative URLs only (`/jobs`); an absolute one is refused with `POLICY_DENIED`. What the page writes is sent as is: a `{{VAR}}` in the URL, a header or the body is not replaced by the environment's value |
+| `vvpost.call(method, params)` | Runs `pages[id].call(ctx)` in the plugin process, with `ctx.method`, `ctx.params` and `ctx.http` bound to the same connector. The returned value resolves the promise; an error rejects it with `message` and `code` |
+| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, environmentId, colorScheme }`; `onContext` fires when the person switches environment, without reloading the page |
+
+The requests of an open page (direct ones and those from `ctx.http`) add up to at most 120 a minute, 6 at a time and
+120 s each; going over rejects with `POLICY_DENIED`. They don't go to History. Closing the page cancels what was in
+flight. Without `connector` in the manifest, the page makes no requests at all; with a connector the workspace doesn't
+have, the screen says so and calls fail with `CONNECTOR_MISSING`. The Extensions and Plugins tab shows in the
+permissions which connector each page talks to.
+
+```js
+// ui/home.html: a <script> in the file itself
+vvpost.onContext(async () => {
+  const r = await vvpost.request({ url: '/api/jobs/page?page=0' })
+  document.querySelector('#total').textContent = r.json().total
+})
+```
+
+```js
+// index.js: the page's vvpost.call('summary')
+module.exports = {
+  pages: {
+    home: {
+      async call(ctx) {
+        if (ctx.method === 'summary') return (await ctx.http.send({ method: 'GET', url: '/api/state' })).json()
+        throw new Error('unknown method: ' + ctx.method)
+      }
+    }
+  }
+}
+```
 
 ### Backend fact extractors
 

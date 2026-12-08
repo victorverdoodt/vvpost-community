@@ -956,7 +956,13 @@ const messages: Catalog = {
   "O ambiente decide se o banco aceita escrita: libere nas configurações do ambiente, ou rode num ambiente que libera.": "The environment decides whether the database accepts writes: allow it in the environment settings, or run in an environment that does.",
   "Ambiente protegido (produção): o banco só lê. Tire a proteção só se o ambiente não for produção.": "Protected environment (production): the database is read-only. Only remove protection if the environment isn't production.",
   "A credencial dinâmica do banco vem do ambiente: confira a referência ou tire database.credentials.": "The database's dynamic credential comes from the environment: check the reference or remove database.credentials.",
-  "A política da organização decide isto, não o projeto: veja o que ela libera e peça a mudança a quem administra o VVPost Enterprise.": "The organization policy decides this, not the project: see what it allows and ask whoever administers VVPost Enterprise for the change."
+  "A política da organização decide isto, não o projeto: veja o que ela libera e peça a mudança a quem administra o VVPost Enterprise.": "The organization policy decides this, not the project: see what it allows and ask whoever administers VVPost Enterprise for the change.",
+  'Página {title} do plugin {plugin}': 'Page {title} of the {plugin} plugin',
+  'Nenhum plugin ligado traz uma página': 'No enabled plugin brings a page',
+  'Plugins com páginas (como o do VVBuilder) aparecem aqui. Cada página roda isolada, sem rede própria, e fala com a API pelo conector do workspace que o plugin declara.': "Plugins with pages (like VVBuilder's) show up here. Each page runs isolated, with no network of its own, and talks to the API through the workspace connector the plugin declares.",
+  'Páginas de plugins': 'Plugin pages',
+  'O workspace não tem o conector {connector}, com que esta página fala. Importe a API dele (Importar e exportar) ou abra o workspace certo.': "The workspace has no {connector} connector, which this page talks to. Import its API (Import and export) or open the right workspace.",
+  'As telas que os plugins trazem, isoladas e ligadas a um conector do workspace': 'The screens plugins bring, isolated and tied to a workspace connector',
 }
 
 export default messages

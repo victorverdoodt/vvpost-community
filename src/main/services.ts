@@ -56,6 +56,10 @@ import {
   type HttpSettings,
   type CookieEntry,
   type PluginRequestInput,
+  type PluginPageRequestInput,
+  type PluginPageCallInput,
+  type PluginPageEntry,
+  type PluginPageResponse,
   type DatabaseExportInput,
   type DatabaseExportResult,
   type HttpResult,
@@ -2642,6 +2646,86 @@ const getPlugins = () =>
   ))
 
 export const listPlugins = (): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).catalog())
+
+// ---- Páginas de plugin (contributes.pages) ----
+
+/** O envio de cada página aberta, com o guard dela (pages.ts): os limites valem para a página, não por chamada. */
+const pageSenders = new Map<string, { connector: string | undefined; send: ReturnType<typeof import('@vvpost/core/plugins/pages').createPageSender> }>()
+/** O que cada página aberta tem em andamento: fechar a página cancela (cancelPluginPage). */
+const pageCalls = new Map<string, Set<AbortController>>()
+
+export const listPluginPages = (): Promise<WorkspaceResult<PluginPageEntry[]>> => attempt(async () => (await getPlugins()).pages())
+
+export const pluginPageDocument = (pluginId: string, pageId: string): Promise<WorkspaceResult<{ page: PluginPageEntry; html: string }>> =>
+  attempt(async () => (await getPlugins()).pageDocument(pluginId, pageId))
+
+async function pageSend(session: string, pluginId: string, pageId: string) {
+  const [plugins, pages, tt, mod] = await Promise.all([getPlugins(), import('@vvpost/core/plugins/pages'), getTraced(), getConnectors()])
+  const page = (await plugins.pages()).find((p) => p.pluginId === pluginId && p.id === pageId)
+  if (!page) throw new Error(t('A página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins).', { pageId, pluginId }))
+  const key = `${session}\0${pluginId}\0${pageId}`
+  let entry = pageSenders.get(key)
+  if (!entry || entry.connector !== page.connector) {
+    entry = { connector: page.connector, send: pages.createPageSender(page, `page:${session}`) }
+    pageSenders.set(key, entry)
+  }
+  const workspace = await loadCatalog()
+  const ctx = { workspace, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http }
+  return { page, plugins, pages, ctx, send: entry.send }
+}
+
+function pageController(session: string): { controller: AbortController; done: () => void } {
+  const controller = new AbortController()
+  const set = pageCalls.get(session) ?? new Set<AbortController>()
+  set.add(controller)
+  pageCalls.set(session, set)
+  return { controller, done: () => set.delete(controller) }
+}
+
+/**
+ * vvpost.request de uma página: pelo conector que o manifesto dela declara, no ambiente que a tela escolheu. Não vai
+ * para o histórico (como as requisições de um plugin pelo host).
+ */
+export async function pluginPageRequest(input: PluginPageRequestInput): Promise<PluginPageResponse> {
+  const { controller, done } = pageController(String(input.session))
+  try {
+    const { pages, ctx, send } = await pageSend(String(input.session), String(input.pluginId), String(input.pageId))
+    const request = pages.normalizePageRequest(input.request)
+    if (typeof request === 'string') return { ok: false, error: { code: 'INVALID_REQUEST', message: request } }
+    return await send(request, input.environmentId ? String(input.environmentId) : undefined, ctx, controller.signal)
+  } catch (err) {
+    return { ok: false, error: { code: 'CONFIG_ERROR', message: (err as Error).message } }
+  } finally {
+    done()
+  }
+}
+
+/** vvpost.call de uma página: pages[id].call(ctx) no processo do plugin, com ctx.http preso ao conector da página. */
+export async function pluginPageCall(input: PluginPageCallInput): Promise<WorkspaceResult<unknown>> {
+  const { controller, done } = pageController(String(input.session))
+  try {
+    return await attempt(async () => {
+      const { plugins, ctx, send } = await pageSend(String(input.session), String(input.pluginId), String(input.pageId))
+      const environmentId = input.environmentId ? String(input.environmentId) : undefined
+      return plugins.invokePage(
+        String(input.pluginId),
+        String(input.pageId),
+        { method: String(input.method), ...(input.params !== undefined && { params: input.params }) },
+        (request, signal) => send(request, environmentId, ctx, signal),
+        controller.signal
+      )
+    })
+  } finally {
+    done()
+  }
+}
+
+/** A página fechou: cancela o que ela tinha em andamento e esquece os limites dela. */
+export function cancelPluginPage(session: string): void {
+  for (const controller of pageCalls.get(session) ?? []) controller.abort()
+  pageCalls.delete(session)
+  for (const key of pageSenders.keys()) if (key.startsWith(`${session}\0`)) pageSenders.delete(key)
+}
 
 /**
  * Os extratores de fatos dos plugins ligados (contributes.extractors) como fontes de fatos da documentação: na

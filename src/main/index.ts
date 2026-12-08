@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
-import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
+import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import type { ExecutionProfile } from '@vvpost/schemas'
 import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
@@ -460,6 +460,11 @@ function registerIpc(): void {
     forPeople(await services.sendPluginRequest(input), (v, r, m) => v.peopleHttpResult(r, m))
   )
   ipcMain.handle(IpcChannel.PluginsRemove, (_e, id: string) => services.removePlugin(String(id)))
+  ipcMain.handle(IpcChannel.PluginsPages, () => services.listPluginPages())
+  ipcMain.handle(IpcChannel.PluginsPageDocument, (_e, pluginId: string, pageId: string) => services.pluginPageDocument(String(pluginId), String(pageId)))
+  ipcMain.handle(IpcChannel.PluginsPageRequest, (_e, input: PluginPageRequestInput) => services.pluginPageRequest(input))
+  ipcMain.handle(IpcChannel.PluginsPageCall, (_e, input: PluginPageCallInput) => services.pluginPageCall(input))
+  ipcMain.handle(IpcChannel.PluginsPageClose, (_e, session: string) => services.cancelPluginPage(String(session)))
   ipcMain.handle(IpcChannel.DatabaseInstallDriver, (_e, engine: string) => services.installDatabaseDriver(String(engine)))
   ipcMain.handle(IpcChannel.DatabaseInstallDriverFrom, (e, engine: string) => services.installDatabaseDriverFrom(BrowserWindow.fromWebContents(e.sender), String(engine)))
   ipcMain.handle(IpcChannel.DatabaseExport, (e, input: DatabaseExportInput) =>

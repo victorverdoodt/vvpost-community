@@ -125,4 +125,5 @@ export interface PluginIndexContributes {
   publishers?: string[]
   extractors?: string[]
   iconPacks?: string[]
+  pages?: string[]
 }

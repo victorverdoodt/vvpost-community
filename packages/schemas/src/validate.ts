@@ -424,7 +424,7 @@ export function validateFlow(data: unknown): ValidationResult<Flow> {
 
 /**
  * Regras do manifesto que o JSON Schema não expressa: main dentro da pasta do
- * plugin, pelo menos uma contribuição, tipos de nó e protocolos únicos no plugin,
+ * plugin (e o HTML de cada página), pelo menos uma contribuição, ids de página únicos, tipos de nó e protocolos únicos no plugin,
  * chaves de campo únicas, o default de um select entre as opções e o header da auth de um publicador.
  */
 function pluginRules(manifest: PluginManifest): ValidationIssue[] {
@@ -439,10 +439,20 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const exporters = manifest.contributes.exporters ?? []
   const publishers = manifest.contributes.publishers ?? []
   const extractors = manifest.contributes.extractors ?? []
+  const pages = manifest.contributes.pages ?? []
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
-  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + diagramItems === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, pacote de ícones nem bloco de diagrama' })
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + diagramItems === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, pacote de ícones nem bloco de diagrama' })
   }
+  const pageIds = new Set<string>()
+  pages.forEach((page, i) => {
+    if (pageIds.has(page.id)) issues.push({ path: `/contributes/pages/${i}/id`, message: `página ${page.id} repetida no plugin` })
+    pageIds.add(page.id)
+    const file = page.file.replaceAll('\\', '/')
+    if (file.startsWith('/') || /^[A-Za-z]:/.test(file) || file.split('/').includes('..')) {
+      issues.push({ path: `/contributes/pages/${i}/file`, message: 'o arquivo da página precisa ser um caminho relativo dentro da pasta do plugin' })
+    }
+  })
   const extractorIds = new Set<string>()
   extractors.forEach((x, i) => {
     if (extractorIds.has(x.id)) issues.push({ path: `/contributes/extractors/${i}/id`, message: `extrator "${x.id}" repetido` })

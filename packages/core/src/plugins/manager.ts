@@ -17,6 +17,7 @@ import type {
   PluginInfo,
   PluginInstallPreview,
   PluginOrigin,
+  PluginPageEntry,
   PluginPermissionsInfo,
   PluginRegistryListing,
   PluginSignatureInfo,
@@ -43,6 +44,9 @@ const MAX_ICONS_PER_PACK = 10_000
 const MAX_ICON_BODY = 64 * 1024
 /** Exportadores por plugin e o tempo de uma exportação (um site grande leva segundos). */
 const MAX_EXPORTERS = 16
+const MAX_PAGES = 10
+const MAX_PAGE_BYTES = 2 * 1024 * 1024
+export const PAGE_TIMEOUT_MS = 60_000
 export const EXPORT_TIMEOUT_MS = 180_000
 /** Tempo de cada chamada de um publicador: a sessão é rápida; publicar um espaço grande, não. */
 export const PUBLISHER_TIMEOUT_MS = { session: 30_000, plan: 180_000, publish: 600_000 } as const
@@ -144,6 +148,8 @@ export interface PluginPublisherEntry {
   ): Promise<unknown>
 }
 
+export type { PluginPageEntry }
+
 /** Um exportador de plugin ligado: quem chama monta o exportador (docs/export/plugin.ts) com invoke. */
 export interface PluginExporterEntry {
   pluginId: string
@@ -203,8 +209,13 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
   const summary = describeNetworkRules(network, (key) => labels.get(key) ?? key)
   if (manifest.permissions?.connectorCredentials) summary.push(t('recebe as credenciais do conector do nó'))
   for (const p of manifest.contributes.publishers ?? []) summary.push(t('publica em {x1} com a sua conta (pelo VVPost)', { x1: p.hosts.join(', ') }))
+  for (const p of manifest.contributes.pages ?? []) summary.push(p.connector ? t('abre a página {title}, que fala com o conector {connector} do workspace (pelo VVPost)', { title: p.title, connector: p.connector }) : t('abre a página {title}, sem acesso à rede', { title: p.title }))
   for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
+}
+
+function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
+  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }) }))
 }
 
 function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publishers']> {
@@ -328,6 +339,7 @@ export class PluginManager {
   private exporterSources: { pluginId: string; pluginName: string; id: string; title: string; description?: string }[] = []
   private extractorSources: Omit<PluginExtractorEntry, 'invoke'>[] = []
   private publisherSources: Omit<PluginPublisherEntry, 'invoke'>[] = []
+  private pageSources: (PluginPageEntry & { dir: string; file: string })[] = []
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
   private readonly denied = new Map<string, string>()
@@ -969,6 +981,63 @@ export class PluginManager {
     }))
   }
 
+  /** As páginas dos plugins ligados (contributes.pages), na ordem dos plugins. */
+  async pages(): Promise<PluginPageEntry[]> {
+    await this.scan()
+    return this.pageSources.map(({ dir: _dir, file: _file, ...page }) => page)
+  }
+
+  /**
+   * O HTML de uma página, lido de dentro da pasta do plugin (o caminho real não sai dela) e com teto de tamanho. Quem
+   * mostra põe a CSP e a ponte (window.vvpost) por cima; o texto do plugin não muda aqui.
+   */
+  async pageDocument(pluginId: string, pageId: string): Promise<{ page: PluginPageEntry; html: string }> {
+    await this.scan()
+    const source = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
+    if (!source) throw new Error(t('a página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins)', { pageId, pluginId }))
+    const root = await realpath(source.dir)
+    const file = await realpath(resolve(source.dir, source.file)).catch(() => null)
+    if (!file || (file !== root && !file.startsWith(root + sep))) throw new Error(t('o arquivo da página {pageId} não está na pasta do plugin', { pageId }))
+    const info = await stat(file)
+    if (info.size > MAX_PAGE_BYTES) throw new Error(t('o HTML da página {pageId} passa de 2 MB', { pageId }))
+    const { dir: _dir, file: _file, ...page } = source
+    return { page, html: await readFile(file, 'utf8') }
+  }
+
+  /**
+   * vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin com ctx.method e ctx.params. As
+   * requisições de ctx.http vão a onHttp, que quem chama prende ao conector da página.
+   */
+  async invokePage(
+    pluginId: string,
+    pageId: string,
+    input: { method: string; params?: unknown },
+    onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
+    signal?: AbortSignal
+  ): Promise<unknown> {
+    await this.scan()
+    const page = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
+    const worker = this.workers.get(pluginId)
+    if (!page || !worker) throw new Error(t('a página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins)', { pageId, pluginId }))
+    const outcome = await worker.invoke({
+      kind: 'page',
+      name: pageId,
+      context: {
+        config: {},
+        nodes: {},
+        node: { id: pageId, name: page.title },
+        timeoutMs: PAGE_TIMEOUT_MS,
+        method: input.method,
+        ...(input.params !== undefined && { params: input.params }),
+        ...(page.connector && { connector: page.connector })
+      },
+      ...(signal && { signal }),
+      onHttp
+    })
+    if (!outcome.ok) throw Object.assign(new Error(outcome.message), { code: outcome.code })
+    return outcome.value
+  }
+
   async shutdown(): Promise<void> {
     await Promise.allSettled([...this.workers.values()].map((w) => w.terminate(t('o app está fechando'))))
     this.workers.clear()
@@ -1043,6 +1112,7 @@ export class PluginManager {
     const exporterSources: typeof this.exporterSources = []
     const exporterIds = new Map<string, string>()
     const publisherSources: typeof this.publisherSources = []
+    const pageSources: typeof this.pageSources = []
     const extractorSources: typeof this.extractorSources = []
     for (const s of [...official, ...user]) {
       if (!s.manifest) {
@@ -1084,6 +1154,8 @@ export class PluginManager {
           return repeated || exporterIds.has(e.id) || BUILTIN_EXPORTERS.has(e.id)
         })
         if (!error && exporters.length > MAX_EXPORTERS) error = t('o plugin declara mais de {MAX_EXPORTERS} exportadores e publicadores', { MAX_EXPORTERS })
+        const pageIds = (manifest.contributes.pages ?? []).map((p) => p.id)
+        if (!error && pageIds.length > MAX_PAGES) error = t('o plugin declara mais de {MAX_PAGES} páginas', { MAX_PAGES })
         if (!error && exporterClash) error = t('conflito: o exportador ou publicador {id} já vem de {x2}', { id: exporterClash.id, x2: exporterIds.get(exporterClash.id) ?? (BUILTIN_EXPORTERS.has(exporterClash.id) ? 'VVPost' : manifest.name) })
       }
       const network = manifest.permissions?.network ?? []
@@ -1115,6 +1187,9 @@ export class PluginManager {
         for (const e of manifest.contributes.exporters ?? []) {
           exporterIds.set(e.id, manifest.name)
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
+        }
+        for (const p of manifest.contributes.pages ?? []) {
+          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), dir: s.dir, file: p.file })
         }
         for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {
@@ -1155,6 +1230,7 @@ export class PluginManager {
           exporters: manifest.contributes.exporters.map((e) => ({ id: e.id, title: e.title, ...(e.description && { description: e.description }) }))
         }),
         ...(manifest.contributes.publishers?.length && { publishers: publisherInfo(manifest) }),
+        ...(manifest.contributes.pages?.length && { pages: pageInfo(manifest) }),
         permissions: toPermissions(manifest),
         ...(s.source === 'user' && {
           signature: describeSignature(record?.signature ?? { status: 'unsigned' }, state.trustedKeys),
@@ -1165,6 +1241,7 @@ export class PluginManager {
     this.diagramSources = diagramSources
     this.exporterSources = exporterSources
     this.publisherSources = publisherSources
+    this.pageSources = pageSources
     this.extractorSources = extractorSources
     return { catalog, available }
   }

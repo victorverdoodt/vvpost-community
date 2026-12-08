@@ -84,6 +84,42 @@ export interface PluginRequestInput {
   query?: string
 }
 
+/** Uma página de plugin ligado (contributes.pages): o HTML abre num iframe isolado, que fala com o VVPost por window.vvpost. */
+export interface PluginPageEntry {
+  pluginId: string
+  pluginName: string
+  id: string
+  title: string
+  description?: string
+  /** O conector do workspace com que a página fala (vvpost.request e o ctx.http do vvpost.call). */
+  connector?: string
+}
+
+/** vvpost.request de uma página: o pedido como o HTML mandou, conferido no host (plugins/pages.ts). */
+export interface PluginPageRequestInput {
+  /** A página aberta (gerado pelo renderer): os limites e o cancelamento valem para ela. */
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  request: unknown
+}
+
+/** vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin. */
+export interface PluginPageCallInput {
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  method: string
+  params?: unknown
+}
+
+/** A resposta de vvpost.request como chega à página: sem nada da auth além do que o servidor devolveu. */
+export type PluginPageResponse =
+  | { ok: true; response: { status: number; statusText: string; headers: Record<string, string>; body: string; truncated: boolean; durationMs: number } }
+  | { ok: false; error: { code: string; message: string } }
+
 /** Exportar o resultado de uma consulta (editor de consultas): o app pergunta onde salvar e grava aos poucos. */
 export interface DatabaseExportInput {
   /** Gerado pelo renderer: o progresso chega com ele, e `cancelRequest(id)` para. */
@@ -771,6 +807,8 @@ export interface PluginInfo {
   exporters?: { id: string; title: string; description?: string }[]
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
+  /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
+  pages?: { id: string; title: string; description?: string; connector?: string }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

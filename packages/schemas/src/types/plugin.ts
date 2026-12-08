@@ -74,6 +74,7 @@ export interface PluginContributions {
    * @maxItems 50
    */
   extractors?: PluginExtractorContribution[]
+  pages?: PluginPageContribution[]
 }
 /**
  * Tipo de nó do Flow Studio. O plugin exporta nodes[type].run(ctx), e o valor devolvido vira $nodes.<nome>.data.
@@ -968,4 +969,23 @@ export interface PluginExtractorPattern {
       ]
   files?: string | [string, ...string[]]
   flags?: string
+}
+/**
+ * Uma página do plugin em Páginas de plugins. O HTML (file) abre num iframe isolado, sem rede e sem acesso ao app: fala com o VVPost só por window.vvpost. vvpost.request(req) manda uma requisição pelo conector da página (connector), com a auth e o ambiente aplicados no VVPost; vvpost.call(method, params) roda pages[id].call(ctx) no processo do plugin, com ctx.method, ctx.params e ctx.http presos ao mesmo conector.
+ */
+export interface PluginPageContribution {
+  /**
+   * Único dentro do plugin.
+   */
+  id: string
+  title: string
+  description?: string
+  /**
+   * O HTML da página, relativo à pasta do plugin e dentro dela (até 2 MB). Scripts e estilos vão no próprio arquivo: o iframe não carrega nada de fora.
+   */
+  file: string
+  /**
+   * O id do conector do workspace com que a página fala. Sem ele, vvpost.request e ctx.http recusam. Só URLs relativas: o VVPost põe a baseUrl e a auth do conector.
+   */
+  connector?: string
 }

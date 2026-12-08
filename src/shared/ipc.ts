@@ -26,6 +26,10 @@ import type {
   HttpMethod,
   HttpRequestInput,
   PluginRequestInput,
+  PluginPageEntry,
+  PluginPageRequestInput,
+  PluginPageCallInput,
+  PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
   HttpResponseData,
@@ -98,6 +102,10 @@ export type {
   HttpMethod,
   HttpRequestInput,
   PluginRequestInput,
+  PluginPageEntry,
+  PluginPageRequestInput,
+  PluginPageCallInput,
+  PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
   HttpResponseData,
@@ -278,6 +286,11 @@ export const IpcChannel = {
   PluginsTrustKey: 'plugins:trust-key',
   PluginsUntrustKey: 'plugins:untrust-key',
   PluginsSendRequest: 'plugins:send-request',
+  PluginsPages: 'plugins:pages',
+  PluginsPageDocument: 'plugins:page-document',
+  PluginsPageRequest: 'plugins:page-request',
+  PluginsPageCall: 'plugins:page-call',
+  PluginsPageClose: 'plugins:page-close',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
   PluginsCatalogReadme: 'plugins:catalog-readme',
@@ -1853,6 +1866,16 @@ export interface VvpostApi {
   untrustPluginKey(publicKey: string): Promise<WorkspaceResult<PluginCatalog>>
   /** Chama o adapter de um plugin (gRPC, Kafka...) pelo Quick Request; cancela com `cancelRequest(id)`. */
   sendPluginRequest(input: PluginRequestInput): Promise<HttpResult>
+  /** As páginas dos plugins ligados (contributes.pages). */
+  listPluginPages(): Promise<WorkspaceResult<PluginPageEntry[]>>
+  /** O HTML de uma página, lido de dentro da pasta do plugin; a tela põe a CSP e a ponte por cima. */
+  pluginPageDocument(pluginId: string, pageId: string): Promise<WorkspaceResult<{ page: PluginPageEntry; html: string }>>
+  /** vvpost.request: pelo conector da página, com URL relativa; não vai para o histórico. */
+  pluginPageRequest(input: PluginPageRequestInput): Promise<PluginPageResponse>
+  /** vvpost.call: pages[id].call(ctx) no processo do plugin. */
+  pluginPageCall(input: PluginPageCallInput): Promise<WorkspaceResult<unknown>>
+  /** A página fechou: cancela o que ela tinha em andamento. */
+  closePluginPage(session: string): Promise<void>
   /** Copia o plugin pré-visualizado para a pasta de plugins do usuário; trustKey passa a confiar na chave que o assinou. */
   installPlugin(previewId: string, options?: { trustKey?: boolean }): Promise<WorkspaceResult<PluginCatalog>>
   /** Apaga um plugin instalado pelo usuário. */

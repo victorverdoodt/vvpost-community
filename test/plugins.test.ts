@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -14,6 +14,7 @@ import { runFlow } from '@vvpost/core/flows/run'
 import { createHttpDispatcher, type HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { PluginWorker } from '@vvpost/core/plugins/host'
 import { PluginManager } from '@vvpost/core/plugins/manager'
+import { createPageSender } from '@vvpost/core/plugins/pages'
 
 const OFFICIAL = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins')
 
@@ -578,5 +579,99 @@ describe('extensões do editor de diagramas (contributes.diagrams)', () => {
     plugin('svg-solto', { iconPacks: [{ prefix: 'svg', title: 'X', file: 'x.svg' }] })
     const { issues } = await manager.catalog()
     expect(issues.map((i) => i.dir.split(/[\\/]/).pop())).toEqual(expect.arrayContaining(['vv-falso', 'svg-solto']))
+  })
+})
+
+describe('páginas de plugin (contributes.pages)', () => {
+  const plugin = (id: string, pages: Record<string, unknown>[], code = 'module.exports = {}') => {
+    const root = join(userData, 'plugins', id)
+    write(root, 'vvpost-plugin.json', { id, name: `Plugin ${id}`, version: '1.0.0', main: 'index.js', apiVersion: 1, contributes: { pages } })
+    write(root, 'index.js', code)
+    return root
+  }
+
+  it('lista as páginas, lê o HTML de dentro da pasta e diz na permissão com que conector a página fala', async () => {
+    const root = plugin('painel', [
+      { id: 'inicio', title: 'Início', file: 'ui/inicio.html', connector: 'api' },
+      { id: 'fora', title: 'Fora', file: 'ui/link/x.html' },
+      { id: 'grande', title: 'Grande', file: 'ui/grande.html' }
+    ])
+    write(root, 'ui/inicio.html', '<h1>oi</h1>')
+    write(root, 'ui/grande.html', 'x'.repeat(2 * 1024 * 1024 + 1))
+    write(join(userData, 'outro'), 'x.html', 'segredo')
+    symlinkSync(join(userData, 'outro'), join(root, 'ui', 'link'), 'junction')
+    expect(await manager.pages()).toEqual([
+      { pluginId: 'painel', pluginName: 'Plugin painel', id: 'inicio', title: 'Início', connector: 'api' },
+      { pluginId: 'painel', pluginName: 'Plugin painel', id: 'fora', title: 'Fora' },
+      { pluginId: 'painel', pluginName: 'Plugin painel', id: 'grande', title: 'Grande' }
+    ])
+    expect(await manager.pageDocument('painel', 'inicio')).toEqual({ page: expect.objectContaining({ id: 'inicio', connector: 'api' }), html: '<h1>oi</h1>' })
+    await expect(manager.pageDocument('painel', 'fora')).rejects.toThrow(/não está na pasta do plugin/)
+    await expect(manager.pageDocument('painel', 'grande')).rejects.toThrow(/passa de 2 MB/)
+    await expect(manager.pageDocument('painel', 'nada')).rejects.toThrow(/não está disponível/)
+    const info = (await manager.catalog()).plugins.find((p) => p.id === 'painel')!
+    expect(info.pages?.map((p) => p.id)).toEqual(['inicio', 'fora', 'grande'])
+    expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringContaining('conector api'), expect.stringContaining('sem acesso à rede')]))
+    await manager.setEnabled('painel', false)
+    expect(await manager.pages()).toEqual([])
+  })
+
+  it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {
+    plugin(
+      'conversa',
+      [{ id: 'inicio', title: 'Início', file: 'inicio.html', connector: 'api' }],
+      `module.exports = { pages: { inicio: { async call(ctx) {
+        if (ctx.method === 'falha') throw Object.assign(new Error('não deu'), { code: 'NOPE' })
+        const res = await ctx.http.send({ method: 'GET', url: '/jobs' })
+        return { method: ctx.method, params: ctx.params, connector: ctx.connector, status: res.status, body: res.json() }
+      } } } }`
+    )
+    const sent: string[] = []
+    const onHttp = async (req: { method: string; url: string }) => {
+      sent.push(`${req.method} ${req.url}`)
+      return { ok: true as const, response: { status: 200, statusText: 'OK', headers: {}, body: '{"total":2}', truncated: false, durationMs: 1 } }
+    }
+    expect(await manager.invokePage('conversa', 'inicio', { method: 'listar', params: { pagina: 1 } }, onHttp)).toEqual({
+      method: 'listar',
+      params: { pagina: 1 },
+      connector: 'api',
+      status: 200,
+      body: { total: 2 }
+    })
+    expect(sent).toEqual(['GET /jobs'])
+    await expect(manager.invokePage('conversa', 'inicio', { method: 'falha' }, onHttp)).rejects.toMatchObject({ message: expect.stringContaining('não deu'), code: 'PLUGIN_ERROR' })
+    await expect(manager.invokePage('conversa', 'outra', { method: 'x' }, onHttp)).rejects.toThrow(/não está disponível/)
+  })
+
+  it('o envio da página vai só pelo conector dela, com URL relativa, a auth do ambiente e sem a credencial na resposta', async () => {
+    const ws = await workspace()
+    const ctx = { workspace: ws, auth: createAuthEngine(), http }
+    const signal = new AbortController().signal
+    const get = (url: string) => ({ method: 'GET', url, headers: [] })
+    const send = createPageSender({ pluginId: 'painel', id: 'inicio', connector: 'api.v1' }, 'pg')
+    const query = { method: 'POST', url: '/graphql', headers: [{ name: 'content-type', value: 'application/json' }], body: JSON.stringify({ query: '{ user }', variables: { id: 3 } }) }
+    const ok = await send(query, 'env.dev', ctx, signal)
+    expect(ok).toMatchObject({ ok: true, response: { status: 200, body: JSON.stringify({ data: { user: { id: 3, name: 'Ana' } } }) } })
+    expect(seen.at(-1)).toMatchObject({ path: '/api/graphql', auth: 'Bearer env-token' })
+    expect(JSON.stringify(ok)).not.toContain('env-token')
+    expect(await send(get(`${origin}/api/login`), 'env.dev', ctx, signal)).toMatchObject({ ok: false, error: { code: 'POLICY_DENIED' } })
+    expect(await send(get('//outro.host/x'), 'env.dev', ctx, signal)).toMatchObject({ ok: false, error: { code: 'POLICY_DENIED' } })
+    expect(await createPageSender({ pluginId: 'painel', id: 'inicio' }, 'pg')(get('/login'), 'env.dev', ctx, signal)).toMatchObject({ ok: false, error: { code: 'POLICY_DENIED' } })
+    expect(await createPageSender({ pluginId: 'painel', id: 'inicio', connector: 'nada' }, 'pg')(get('/login'), 'env.dev', ctx, signal)).toMatchObject({ ok: false, error: { code: 'CONNECTOR_MISSING' } })
+  })
+
+  it('o manifesto recusa id de página repetido, arquivo fora da pasta e arquivo que não é .html', async () => {
+    plugin('repetida', [
+      { id: 'a', title: 'A', file: 'a.html' },
+      { id: 'a', title: 'B', file: 'b.html' }
+    ])
+    plugin('subindo', [{ id: 'a', title: 'A', file: '../a.html' }])
+    plugin('sem-html', [{ id: 'a', title: 'A', file: 'a.js' }])
+    const { plugins, issues } = await manager.catalog()
+    expect(plugins.map((p) => p.id)).not.toEqual(expect.arrayContaining(['repetida']))
+    const porPasta = Object.fromEntries(issues.map((i) => [i.dir.split(/[\\/]/).pop(), i.message]))
+    expect(porPasta['repetida']).toContain('página a repetida')
+    expect(porPasta['subindo']).toContain('dentro da pasta do plugin')
+    expect(porPasta['sem-html']).toBeDefined()
   })
 })
