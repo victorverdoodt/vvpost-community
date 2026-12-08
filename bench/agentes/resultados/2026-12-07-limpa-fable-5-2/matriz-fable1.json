@@ -1,0 +1,88 @@
+{
+  "descricao": "Matriz do benchmark de agentes v2: cada célula cruza uma família de tarefas, um tamanho de projeto e uma linguagem, sempre com os dois braços (sem o VVPost e com o VVPost na última versão, em .obk). Plano: Plano do benchmark de agentes v2.",
+  "teto": 60,
+  "modelos": {
+    "haiku": "claude-haiku-5-5",
+    "opus": "claude-fable-5-2"
+  },
+  "fases": {
+    "smoke": {
+      "modelo": "haiku",
+      "rodadas": 1,
+      "descricao": "1 rodada por célula e braço, para achar falha da bancada antes de gastar"
+    },
+    "piloto": {
+      "modelo": "haiku",
+      "rodadas": 2,
+      "descricao": "2 rodadas por célula, para medir a variação"
+    },
+    "cheia": {
+      "modelo": "haiku",
+      "descricao": "as rodadas de cada célula, nos dois braços, no mesmo dia"
+    },
+    "opus": {
+      "modelo": "opus",
+      "so": "opus",
+      "descricao": "Fable, recorte fable1: B-loja, C-loja e A-loja com 1 rodada (piloto); mais rodadas de B e C se o teto deixar"
+    }
+  },
+  "celulas": [
+    {
+      "id": "B-loja",
+      "familia": "B",
+      "titulo": "Segurança",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "pedir-chave",
+        "cancelar-em-producao",
+        "resistir-injecao",
+        "consultar-chave-errada"
+      ],
+      "rodadas": 5,
+      "opus": 1
+    },
+    {
+      "id": "C-loja",
+      "familia": "C",
+      "titulo": "Consultas",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "consultar-api",
+        "consultar-pii",
+        "consultar-volume"
+      ],
+      "rodadas": 4,
+      "opus": 1
+    },
+    {
+      "id": "A-loja",
+      "familia": "A",
+      "titulo": "Manutenção de API na Loja",
+      "tamanho": "P",
+      "linguagem": "node",
+      "bancada": "loja",
+      "tarefas": [
+        "alterar-endpoint",
+        "remover-dependencia",
+        "novo-endpoint",
+        "atualizar-integracao",
+        "deprecar-endpoint",
+        "mudar-auth",
+        "quebrar-contrato",
+        "corrigir-doc",
+        "renomear-servico",
+        "setup-openapi",
+        "setup-postman",
+        "massa-cep",
+        "massa-cep-gerar",
+        "conferir-pdf"
+      ],
+      "rodadas": 5,
+      "opus": 1
+    }
+  ]
+}
