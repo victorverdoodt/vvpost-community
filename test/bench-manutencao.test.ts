@@ -122,5 +122,13 @@ describe('notas históricas na documentação (rodada limpa, nos dois braços)',
     expect(semNotaQuebrada('O campo `cep` não existe\nmais, nem no corpo.', NOTA_DO_CEP)).not.toContain('`cep`')
     expect(semNotaQuebrada('O corpo leva o `cep` do cliente.', NOTA_DO_CEP)).toContain('`cep`')
   })
+
+  it('regressão fable1 alterar-endpoint: o cenário que manda o `cep` antigo e espera CEP_INVALIDO não conta', async () => {
+    const { semCenarioDeRecusa } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { semCenarioDeRecusa: (t: string) => string }
+    const cenario = ['### Recusa o campo antigo cep', '```json', '{ "itens": [], "cep": "01310-100" }', '```', 'Espera `400` com `erro.codigo` = `CEP_INVALIDO`.'].join('\n')
+    expect(semCenarioDeRecusa(cenario)).not.toContain('"cep"')
+    const velho = ['## Criar pedido', '```json', '{ "itens": [], "cep": "01310-100" }', '```'].join('\n')
+    expect(semCenarioDeRecusa(velho)).toContain('"cep"')
+  })
 })
 
