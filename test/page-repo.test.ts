@@ -7,7 +7,7 @@ import type { PluginHttpRequest, PluginHttpResult } from '@vvpost/core/plugins/p
 import { cleanRemote, repoInfo, repoReceive, repoSend } from '../src/main/workspace/page-repo'
 
 const run = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', ...args], { cwd, encoding: 'utf8' }).trim()
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' }).trim()
 
 const okResponse = (body: string): PluginHttpResult => ({ ok: true, response: { status: 200, statusText: 'OK', headers: {}, body, truncated: false, durationMs: 1 } })
 
