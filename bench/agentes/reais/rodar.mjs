@@ -10,6 +10,7 @@
 //
 // Precisa de git, python3 (com venv) e acesso ao GitHub e ao PyPI: o repositório e as dependências dele
 // ficam em cache em ~/.cache/vvpost-bench-reais.
+import '../legado.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'

@@ -5,6 +5,7 @@
 // O repositório é a Loja com o backend (fila, jobs, permissões, configuração, migrations, AvisaJá). Cada mutação
 // muda o código e os testes juntos (os testes continuam passando), como um PR que esqueceu só a documentação.
 //   node bench/agentes/deteccao.mjs [--saida <pasta>]
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

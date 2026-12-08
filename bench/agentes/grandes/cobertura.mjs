@@ -2,6 +2,7 @@
 // tipos, rotas e colunas incluídas), gravados como o vvpost.backend.json de hoje e como Open Backend, com o tamanho de
 // cada um. Sem custo de modelo: só clona e extrai.
 //   node bench/agentes/grandes/cobertura.mjs [--repos gitea,eshop] [--saida bench/agentes/resultados/<data>-grandes]
+import '../legado.mjs'
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
