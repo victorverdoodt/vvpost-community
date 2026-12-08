@@ -7,11 +7,12 @@
 //   node bench/agentes/rodar.mjs --rodadas 5 [--tarefas alterar-endpoint,...] [--variantes baseline,vvpost]
 //                                [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|codex|vvpost] [--sem-busca] [--nucleo]
 //                                [--stack python|java|dotnet]   (a Loja em outra linguagem, stacks/stacks.mjs)
-//                                [--obk]   (o projeto do VVPost em .obk, como no benchmark v2: obk.mjs)
+//                                [--json]  (o projeto do VVPost em JSON, modo legado; o padrão é .obk, como o produto)
 //
 // Retomável: a rodada com resultado.json gravado é pulada. A que cai por infraestrutura (API do modelo, rede, cota) fica
 // em <rodada>.infra<k> e é refeita até 2 vezes; com BENCH_CAIXA e BENCH_TETO_USD (v2/orcamento.mjs), para no teto.
 //   node bench/agentes/rodar.mjs --preparar <variante> <pasta>   (só monta o repositório)
+import './legado.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
@@ -109,7 +110,7 @@ export const ENV_PASSA = /^(PATH|Path|USERPROFILE|APPDATA|LOCALAPPDATA|SystemRoo
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { obk: false, stack: null, rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false, semBusca: false, nucleo: false, regra: null, doTask: false }
+  const op = { obk: true, stack: null, rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false, semBusca: false, nucleo: false, regra: null, doTask: false }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--rodadas') (op.rodadas = Number(v)), i++
@@ -133,6 +134,8 @@ function args() {
     else if (a[i] === '--stack') (op.stack = v), i++
     // O projeto do VVPost em .obk (o formato do projeto desde o v2), convertido pelo `vvpost migrate --obk`.
     else if (a[i] === '--obk') op.obk = true
+    // O projeto do braço vvpost em JSON (modo legado), para repetir medições de antes do .obk.
+    else if (a[i] === '--json') op.obk = false
     // O do_task no MCP (src/main/mcp/task-tool.ts): o agente de fora pode delegar contrato e documentação ao laço do
     // VVPost, que chama a Messages API com a chave do ambiente. Sem a flag, o braço vvpost roda com VVPOST_DO_TASK=0.
     else if (a[i] === '--do-task') op.doTask = true
@@ -451,6 +454,9 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   if (layoutDe(variante) === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
   if (USER_DATA && layoutDe(variante) === 'vvpost') env.VVPOST_USER_DATA = USER_DATA
+  // O `disco` é a linha de base do projeto em JSON no disco, e o `--json` repete o braço vvpost em JSON: os dois
+  // precisam do modo legado. O braço vvpost em .obk (o padrão) roda sem ele, como o produto.
+  if (variante === 'disco' || (layoutDe(variante) === 'vvpost' && !emObk)) env.VVPOST_LEGACY_JSON = '1'
   // O cofre corporativo: o `vault` no PATH e o endereço e o token no ambiente, como na máquina de quem desenvolve.
   if (cofreCorp) {
     env.PATH = binVault(join(base, 'bin-vault')) + delimiter + env.PATH

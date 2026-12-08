@@ -1,6 +1,7 @@
 // Gera o catálogo da variante com o VVPost (vvpost/api/flows e schemas) a partir das mesmas specs do baseline,
 // pelo importador do VVPost, para que as duas variantes descrevam exatamente a mesma API.
 //   npm run build && node bench/agentes/gerar-vvpost.mjs
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

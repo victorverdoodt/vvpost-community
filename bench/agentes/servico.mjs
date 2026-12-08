@@ -17,6 +17,7 @@
 //   node bench/agentes/servico.mjs --reauditar <pasta>   refaz a auditoria sobre series/*/final
 //   node bench/agentes/servico.mjs --etapas <pasta>      refaz a auditoria por etapa com os diff.patch guardados
 //   node bench/agentes/servico.mjs --auditar <braco> <repo>
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
