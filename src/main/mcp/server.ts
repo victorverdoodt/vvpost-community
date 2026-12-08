@@ -15,10 +15,11 @@ import { generateData } from './generate-data'
 import { warmSearch } from './search-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
-import { load, TOOL_IMAGES, TOOL_TEXT, TOOLS, ToolError, type McpDatabases, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
+import { load, TOOL_IMAGES, TOOL_TEXT, TOOLS, ToolError, type McpDatabases, type McpPlugins, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
 import { WEBHOOK_TOOLS } from './webhook-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { DATABASE_TOOLS } from './database-tools'
+import { PLUGIN_TOOLS } from './plugin-tools'
 import { LINT_TOOLS } from './lint-tools'
 import { READINESS_TOOLS } from './readiness-tools'
 import { featureDenial } from '@vvpost/core/policy/features'
@@ -219,6 +220,8 @@ export interface McpServerOptions {
   trackExternalEdits?: boolean
   /** Drivers de banco para query_database; ausente: as consultas só são montadas (plan). */
   databases?: McpDatabases
+  /** O catálogo de plugins (search_plugins). */
+  plugins?: McpPlugins
 }
 
 export interface McpCallStats {
@@ -287,7 +290,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, ...(doTaskAvailable() ? TASK_TOOLS : []), generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...WEBHOOK_TOOLS]
+  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, ...(doTaskAvailable() ? TASK_TOOLS : []), generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...WEBHOOK_TOOLS]
   const selected = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
   // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
   const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []
@@ -585,6 +588,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(policy.centralReview && { centralReview: true }),
       ...(options.webhooks && { webhooks: options.webhooks }),
       ...(options.databases && { databases: options.databases }),
+      ...(options.plugins && { plugins: options.plugins }),
       ...(signal && { signal }),
       ...((options.activity || options.history) && {
         runs: createAgentRunSink({

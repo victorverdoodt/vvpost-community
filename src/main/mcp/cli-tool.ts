@@ -42,7 +42,7 @@ export const CLI_MCP_PARITY: Record<string, { tools: readonly string[] } | { hum
   connect: { human: 'registra o próprio servidor MCP nos clientes de IA; a regra no AGENTS.md é o install_agent_rules' },
   secrets: { human: 'valor de segredo nunca passa pelo agente: a pessoa grava no cofre (setVariable com secret marca a variável)' },
   login: { human: 'entrada da pessoa no Control Plane do VVPost Enterprise, pelo navegador' },
-  plugin: { human: 'chaves e assinatura de quem publica plugin: ficam com a pessoa' }
+  plugin: { human: 'instalar, chaves e assinatura de quem publica plugin: ficam com a pessoa (buscar é o search_plugins)' }
 }
 
 /** Os comandos que o vvpost_cli roda: os do mapa que não têm ferramenta própria. */

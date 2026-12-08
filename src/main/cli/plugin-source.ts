@@ -3,10 +3,10 @@ import { copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import type { PluginIndexEntry, PluginIndexVersion } from '@vvpost/schemas'
+import type { PluginIndexEntry, PluginIndexVersion, PluginManifest } from '@vvpost/schemas'
 import { validatePluginIndexEntry } from '@vvpost/schemas'
 import { buildPlugin, canonicalPackage, contributesSummary, fetchPluginSource } from '@vvpost/core/plugins/source-build'
-import { signPluginDir, SIGNATURE_FILE, verifyPluginDir } from '@vvpost/core/plugins/signature'
+import { signPluginDir, SIGNATURE_FILE, verifyPluginDir, type SignatureFile } from '@vvpost/core/plugins/signature'
 import type { Io } from './index'
 import { t } from '../i18n'
 
@@ -23,15 +23,31 @@ interface SourceValues {
   signatures?: string
 }
 
-const gitOut = (cwd: string, args: string[]): Promise<string | null> =>
+export const gitOut = (cwd: string, args: string[]): Promise<string | null> =>
   new Promise((done) => execFile('git', ['-C', cwd, ...args], { windowsHide: true }, (err, stdout) => done(err ? null : stdout.trim())))
 
-/** `vvpost plugin build [pasta]`: monta, assina (com --key) e mostra a versão para o índice. */
-export async function pluginBuild(io: Io, target: string | undefined, values: SourceValues): Promise<number> {
-  const src = resolve(io.cwd, target ?? '.')
-  const out = resolve(io.cwd, values.out ?? 'vvpost-build')
-  // Num repositório sem mudanças, monta a partir do commit, pelo mesmo caminho do índice e de quem
-  // instala (sem o fim de linha do core.autocrlf, sem arquivos fora do Git). Fora disso, da pasta.
+export interface CheckoutBuild {
+  manifest: PluginManifest
+  /** O commit montado; null quando a pasta tem mudanças fora de um commit (ou não é um repositório). */
+  commit: string | null
+  /** A raiz do repositório Git, se houver. */
+  root: string | null
+  /** A pasta do plugin no repositório (monorepo); vazia na raiz. */
+  sub: string
+  dir: string
+  files: number
+  installScripts: string[]
+  /** A assinatura gravada (com a chave). */
+  signature?: SignatureFile
+  version: PluginIndexVersion
+}
+
+/**
+ * Monta o plugin de `src` em `out` como o índice e quem instala montam: num repositório sem mudanças, a
+ * partir do commit (sem o fim de linha do core.autocrlf, sem arquivos fora do Git); fora disso, da pasta.
+ * Com a chave, assina. Devolve a versão para o índice.
+ */
+export async function buildFromCheckout(src: string, out: string, keyPem?: string): Promise<CheckoutBuild> {
   const root = await gitOut(src, ['rev-parse', '--show-toplevel'])
   const dirty = root ? await gitOut(src, ['status', '--porcelain', '--', '.']) : null
   const commit = root && dirty === '' ? await gitOut(src, ['rev-parse', 'HEAD']) : null
@@ -50,8 +66,9 @@ export async function pluginBuild(io: Io, target: string | undefined, values: So
     if (work) await rm(work, { recursive: true, force: true })
   }
   const { manifest } = built
-  if (values.key) {
-    const signature = await signPluginDir(out, await readFile(resolve(io.cwd, values.key), 'utf8'), manifest)
+  let signature: SignatureFile | undefined
+  if (keyPem) {
+    signature = await signPluginDir(out, keyPem, manifest)
     await writeFile(join(out, SIGNATURE_FILE), `${JSON.stringify(signature, null, 2)}\n`)
   }
   const pkg = await canonicalPackage(out)
@@ -66,16 +83,25 @@ export async function pluginBuild(io: Io, target: string | undefined, values: So
     ...(manifest.permissions && { permissions: manifest.permissions }),
     contributes: contributesSummary(manifest)
   } as PluginIndexVersion
+  return { manifest, commit, root, sub, dir: out, files: pkg.files.length, installScripts: built.installScripts, ...(signature && { signature }), version }
+}
+
+/** `vvpost plugin build [pasta]`: monta, assina (com --key) e mostra a versão para o índice. */
+export async function pluginBuild(io: Io, target: string | undefined, values: SourceValues): Promise<number> {
+  const src = resolve(io.cwd, target ?? '.')
+  const out = resolve(io.cwd, values.out ?? 'vvpost-build')
+  const b = await buildFromCheckout(src, out, values.key ? await readFile(resolve(io.cwd, values.key), 'utf8') : undefined)
+  const { manifest, version } = b
   if (values.json === '-') {
-    io.stdout(`${JSON.stringify({ id: manifest.id, dir: out, files: pkg.files.length, installScripts: built.installScripts, version }, null, 2)}\n`)
+    io.stdout(`${JSON.stringify({ id: manifest.id, dir: out, files: b.files, installScripts: b.installScripts, version }, null, 2)}\n`)
     return 0
   }
   io.stdout(
-    `${t('Montado: {plugin} em {dir} (receita {recipe}, {n} arquivos)', { plugin: `${manifest.id}@${manifest.version}`, dir: out, recipe: built.recipe, n: pkg.files.length })}\n` +
-      `artifactSha256: ${pkg.sha256}\n` +
+    `${t('Montado: {plugin} em {dir} (receita {recipe}, {n} arquivos)', { plugin: `${manifest.id}@${manifest.version}`, dir: out, recipe: version.build ?? '', n: b.files })}\n` +
+      `artifactSha256: ${version.artifactSha256}\n` +
       (values.key ? `${t('Assinado: {file}', { file: join(out, SIGNATURE_FILE) })}\n` : '') +
-      (built.installScripts.length ? `${t('Scripts de instalação que não rodaram: {names}', { names: built.installScripts.join(', ') })}\n` : '') +
-      (commit ? '' : `${t('Sem commit: faça o commit e rode de novo para a entrada do índice ter o commit.')}\n`) +
+      (b.installScripts.length ? `${t('Scripts de instalação que não rodaram: {names}', { names: b.installScripts.join(', ') })}\n` : '') +
+      (b.commit ? '' : `${t('Sem commit: faça o commit e rode de novo para a entrada do índice ter o commit.')}\n`) +
       `${t('Versão para plugins/{id}.json no índice:', { id: manifest.id })}\n${JSON.stringify(version, null, 2)}\n`
   )
   return 0

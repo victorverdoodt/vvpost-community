@@ -37,6 +37,7 @@ import type {
   PluginRegistryListing,
   PluginCatalogItem,
   PluginCatalogListing,
+  PluginCatalogReadme,
   PluginCatalogSource,
   PluginCatalogStep,
   RegistryConnector,
@@ -113,6 +114,7 @@ export type {
   PluginRegistryListing,
   PluginCatalogItem,
   PluginCatalogListing,
+  PluginCatalogReadme,
   PluginCatalogSource,
   PluginCatalogStep,
   RegistryConnector,
@@ -275,6 +277,7 @@ export const IpcChannel = {
   PluginsSendRequest: 'plugins:send-request',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
+  PluginsCatalogReadme: 'plugins:catalog-readme',
   PluginsCatalogStep: 'plugins:catalog-step',
   PluginsAddSource: 'plugins:add-source',
   PluginsRemoveSource: 'plugins:remove-source',
@@ -1788,6 +1791,8 @@ export interface VvpostApi {
   removePluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
   /** O que cada fonte ligada do catálogo de plugins oferece (a Comunidade primeiro). */
   browsePluginCatalog(): Promise<WorkspaceResult<PluginCatalogListing[]>>
+  /** O README do plugin no commit fixado da versão (a recomendada, sem `version`), guardado depois da primeira vez. */
+  pluginCatalogReadme(sourceUrl: string, pluginId: string, version?: string): Promise<WorkspaceResult<PluginCatalogReadme>>
   /**
    * Busca o commit que a fonte fixa, monta o plugin, confere o hash do índice e a assinatura do autor e
    * mostra a prévia. As etapas chegam por onPluginCatalogStep.

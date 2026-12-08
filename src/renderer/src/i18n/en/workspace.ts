@@ -1158,6 +1158,17 @@ const messages: Catalog = {
   "\u00edndice sem assinatura": "unsigned index",
   "Sem o driver oficial, o banco roda pela ponte JDBC: {jar}, com o Java de {java}.": "Without the official driver, the database runs through the JDBC bridge: {jar}, with the Java at {java}.",
   "O download do driver falhou (sem rede ou bloqueado) e o DBeaver não tem o driver JDBC deste banco. Escolha a pasta com o pacote oficial (o VVPost confere o SHA-256) ou com o .jar do driver JDBC: a pasta fica lembrada.": "The driver download failed (no network or blocked) and DBeaver doesn't have this database's JDBC driver. Choose the folder with the official package (VVPost checks its SHA-256) or with the JDBC driver .jar: the folder is remembered.",
+  "extrator": "extractor",
+  "Detalhe de {name}": "{name} details",
+  "Voltar para Explorar": "Back to Explore",
+  "Traz": "Contributes",
+  "{version}, de outra origem": "{version}, from another origin",
+  "README de {name}": "{name} README",
+  "Lendo o README no commit fixado…": "Reading the README at the pinned commit…",
+  "Não foi possível ler o README: {error}": "Couldn't read the README: {error}",
+  "O índice não publica o README deste plugin. Abra o repositório para ler.": "The index doesn't publish this plugin's README. Open the repository to read it.",
+  "Detalhes de {name}": "Details of {name}",
+  "README e detalhes": "README and details",
 }
 
 export default messages

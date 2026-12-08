@@ -439,6 +439,9 @@ function registerIpc(): void {
   )
   ipcMain.handle(IpcChannel.PluginsBrowseRegistries, () => services.browsePluginRegistries())
   ipcMain.handle(IpcChannel.PluginsBrowseCatalog, () => services.browsePluginCatalog())
+  ipcMain.handle(IpcChannel.PluginsCatalogReadme, (_e, sourceUrl: string, pluginId: string, version?: string) =>
+    services.pluginCatalogReadme(String(sourceUrl), String(pluginId), typeof version === 'string' ? version : undefined)
+  )
   ipcMain.handle(IpcChannel.PluginsPreviewCatalog, (e, sourceUrl: string, pluginId: string, version?: string) =>
     services.previewPluginFromCatalog(String(sourceUrl), String(pluginId), typeof version === 'string' ? version : undefined, (step) => {
       if (!e.sender.isDestroyed()) e.sender.send(IpcChannel.PluginsCatalogStep, step)

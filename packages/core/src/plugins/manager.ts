@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
-import { join, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { validatePluginManifest, type PluginManifest } from '@vvpost/schemas'
 import type {
   DiagramCatalog,
@@ -10,6 +10,7 @@ import type {
   PluginCatalog,
   PluginCatalogItem,
   PluginCatalogListing,
+  PluginCatalogReadme,
   PluginCatalogSource,
   PluginCatalogStep,
   PluginContribution,
@@ -25,7 +26,7 @@ import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
 import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
-import { catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, loadIndex, pickVersion, revocation, type LoadedIndex } from './catalog'
+import { absoluteReadmeLinks, catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type LoadedIndex } from './catalog'
 import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
@@ -466,6 +467,44 @@ export class PluginManager {
       return this.failedPreview(origin.location, origin, (err as Error).message)
     } finally {
       await loaded?.dispose()
+    }
+  }
+
+  /**
+   * O README de um plugin do catálogo no commit fixado da versão (a recomendada, sem `version`). Vem do que o
+   * índice publica (readmes/<id>/<versão>.md) ou, no GitHub, do arquivo no commit; o commit não muda, então
+   * fica guardado em disco e abre sem rede da segunda vez em diante.
+   */
+  async catalogReadme(sourceUrl: string, pluginId: string, version?: string): Promise<PluginCatalogReadme> {
+    const source = catalogSources(await this.readState()).find((s) => s.url === sourceUrl)
+    if (!source) throw new Error(t('A fonte {url} não está na lista.', { url: sourceUrl }))
+    const loaded = await this.openIndex(source)
+    try {
+      const entry = loaded.index.plugins.find((p) => p.id === pluginId)
+      if (!entry) throw new Error(t('a fonte {name} não tem o plugin {pluginId}', { name: source.name, pluginId }))
+      const chosen = version ? entry.versions.find((v) => v.version === version) : (pickVersion(entry, this.options.appVersion).version ?? [...entry.versions].sort((a, b) => compareSemver(b.version, a.version))[0])
+      if (!chosen) throw new Error(t('a fonte não tem {id}@{version}', { id: pluginId, version: version ?? '?' }))
+      const base = { id: entry.id, version: chosen.version, commit: chosen.commit, repository: entry.repository }
+      const cacheFile = join(dirname(this.options.stateFile), 'plugins.readmes', createHash('sha256').update(`${source.url}\n${entry.repository}`).digest('hex').slice(0, 16), `${entry.id}@${chosen.commit}.md`)
+      const cached = await readFile(cacheFile, 'utf8').catch(() => null)
+      if (cached !== null) return { ...base, markdown: cached, from: 'cache' }
+      let bytes = await loaded.readmeOf(entry.id, chosen.version)
+      let from: PluginCatalogReadme['from'] = 'index'
+      if (!bytes) {
+        from = 'repository'
+        const fetcher = this.options.fetcher ?? defaultFetcher
+        for (const url of rawReadmeUrls(entry.repository, chosen.commit, chosen.path)) {
+          bytes = await fetcher(url, { maxBytes: MAX_README_BYTES }).catch(() => null)
+          if (bytes) break
+        }
+      }
+      if (!bytes) return { ...base, markdown: null }
+      const markdown = absoluteReadmeLinks(bytes.toString('utf8'), entry.repository, chosen.commit, chosen.path)
+      await mkdir(dirname(cacheFile), { recursive: true })
+      await writeFile(cacheFile, markdown).catch(() => undefined)
+      return { ...base, markdown, from }
+    } finally {
+      await loaded.dispose()
     }
   }
 

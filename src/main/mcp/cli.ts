@@ -309,6 +309,7 @@ async function main(): Promise<void> {
     ...(toolNames && { toolNames }),
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
+    plugins: { browse: async () => (await managerFor()).browseCatalog() },
     databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env), () => driverPlaces(userData)),
     surface: 'stdio',
     log

@@ -337,6 +337,12 @@ Plugin catalog:
   check-entry <plugins/id.json> [version...] [--signatures <folder>] [--json -]
                                       Fetch each version's commit, build it and check hash, manifest and
                                       signature against the entry (the index CI runs this)
+  submit [folder] --key <file.key> [--github <login>] [--license <spdx>] [--summary <text>]
+         [--index <owner/repo>] [--index-dir <folder>] [--dry-run] [--json -]
+                                      Build from the commit, sign and open the pull request on the index
+                                      (vvpost-plugins) with gh, from a fork: a new entry or the version at the end,
+                                      owners and signature. With --index-dir, only write into an index checkout; with
+                                      --dry-run, only show
 
 Installing from the catalog (sources in userData/plugins.json, the same as the Extensions and Plugins tab):
   search [text] [--source <name>] [--json -]

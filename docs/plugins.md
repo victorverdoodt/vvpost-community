@@ -157,6 +157,13 @@ Catalog rules:
 - **Revocation.** A version in the source's `revoked.json` doesn't install, and whoever has it sees
   the warning in Installed.
 
+The plugin name (or **README and details**) opens the plugin details: the repository README **at the
+commit the index pins** for the version, rendered like the documentation (relative links point to the
+repository at that commit), with the permissions, what it contributes, the repository and the commit. The
+README comes from what the index publishes (`readmes/<id>/<version>.md`) or, without it, from the file
+on GitHub at that commit; since the commit doesn't change, it is kept on disk and opens without network
+from then on. Outside GitHub and without the index copy, the details show the repository link.
+
 ### Sources
 
 **Community** (the index of the `vvpost-plugins` repository, published at
@@ -854,6 +861,23 @@ vvpost plugin sources disable Community
 ```
 
 With the same id in two sources, `install` asks for `--source <name>`.
+
+To send a version to the index in one command, `submit` builds from the commit, signs, and opens the pull
+request on [vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) with your `gh`, from a fork:
+
+```sh
+git push                                   # the index CI fetches the commit from your repository
+vvpost plugin submit . --key acme.key      # Pull request opened: https://github.com/victorverdoodt/vvpost-plugins/pull/12
+vvpost plugin submit . --key acme.key --index-dir ../vvpost-plugins   # only writes into your index checkout
+vvpost plugin submit . --key acme.key --dry-run                       # only shows the files
+```
+
+The first time it writes the entry (`plugins/<id>.json`, with the name, `description` as the summary,
+the `license` from `package.json` or `--license`, categories from what the plugin contributes, the
+public key and the repository from the `origin` remote), `owners/<id>.json` with your GitHub login and
+the signature. On the next versions it adds the version at the end of the entry. A published version, a
+different key or a different repository are refused: those are manual pull requests, reviewed by the
+maintainers. `--index <owner/repo>` points at a private index with the same layout.
 
 ### Testing the plugin
 

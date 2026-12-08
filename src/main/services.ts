@@ -69,6 +69,7 @@ import {
   type PluginInstallPreview,
   type PluginRegistryListing,
   type PluginCatalogListing,
+  type PluginCatalogReadme,
   type PluginCatalogStep,
   type ExportOptions,
   type ExportPreview,
@@ -2667,6 +2668,9 @@ export const browsePluginRegistries = (): Promise<WorkspaceResult<PluginRegistry
 
 export const browsePluginCatalog = (): Promise<WorkspaceResult<PluginCatalogListing[]>> => attempt(async () => (await getPlugins()).browseCatalog())
 
+export const pluginCatalogReadme = (sourceUrl: string, pluginId: string, version?: string): Promise<WorkspaceResult<PluginCatalogReadme>> =>
+  attempt(async () => (await getPlugins()).catalogReadme(sourceUrl, pluginId, version))
+
 export const previewPluginFromCatalog = (sourceUrl: string, pluginId: string, version: string | undefined, onStep: (step: PluginCatalogStep) => void): Promise<WorkspaceResult<PluginInstallPreview>> =>
   attempt(async () => (await getPlugins()).previewFromCatalog(sourceUrl, pluginId, version, onStep))
 
@@ -3006,6 +3010,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
       },
       // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
+      plugins: { browse: async () => (await getPlugins()).browseCatalog() },
       databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
