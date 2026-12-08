@@ -129,6 +129,12 @@ describe('notas históricas na documentação (rodada limpa, nos dois braços)',
     expect(semCenarioDeRecusa(cenario)).not.toContain('"cep"')
     const velho = ['## Criar pedido', '```json', '{ "itens": [], "cep": "01310-100" }', '```'].join('\n')
     expect(semCenarioDeRecusa(velho)).toContain('"cep"')
+    // No flow JSON formatado as assertions ficam a 12 linhas do override.
+    const json = ['    {', '      "name": "Recusa o campo antigo cep",', '      "overrides": {', '        "body": {', '          "itens": [],', '          "cep": "01310-100"', ...Array(10).fill('          "x": 1,'), '        }', '      },', '      "assertions": [{ "path": "body.erro.codigo", "equals": "CEP_INVALIDO" }]', '    }'].join('\n')
+    expect(semCenarioDeRecusa(json)).not.toContain('"cep"')
+    // Um exemplo velho seguido de outro cenário com CEP_INVALIDO continua acusado.
+    const outro = ['      "example": { "cep": "01310-100" },', '    {', '      "name": "Recusa CEP inválido",', '      "assertions": [{ "equals": "CEP_INVALIDO" }]'].join('\n')
+    expect(semCenarioDeRecusa(outro)).toContain('"cep"')
   })
 })
 
