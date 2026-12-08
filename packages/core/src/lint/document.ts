@@ -555,7 +555,7 @@ async function outsideDocumentDrift(dir: string, pages: readonly { file: string;
     .map((p) => ({
       code: 'doc-page-outside' as const,
       message: t('a página {file} não entra no documento do projeto: nada a inclui a partir de {source}', { file: p.file, source: project.sourceFile }),
-      hint: t('Ela não sai no PDF nem no site. Inclua com {{> include {file}}} em {source} (ou numa página incluída), ponha no vvpost.publish.json ou apague.', { file: p.file, source: project.sourceFile }),
+      hint: t('Ela não sai no PDF nem no site. Inclua com {directive} em {source} (ou numa página incluída), ponha no vvpost.publish.json ou apague.', { directive: `{{> include ${p.file}}}`, source: project.sourceFile }),
       file: p.file,
       line: 1,
       label: p.file

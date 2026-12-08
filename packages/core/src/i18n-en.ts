@@ -852,7 +852,7 @@ const messages: Catalog = {
   'Tradução com a página nativa ao lado': 'Translation has its native page next to it',
   'Página de docs/ que entra no documento do projeto ou no vvpost.publish.json': 'Page in docs/ that is part of the project document or of vvpost.publish.json',
   'a página {file} não entra no documento do projeto: nada a inclui a partir de {source}': 'page {file} is not part of the project document: nothing includes it from {source}',
-  'Ela não sai no PDF nem no site. Inclua com {{> include {file}}} em {source} (ou numa página incluída), ponha no vvpost.publish.json ou apague.': 'It does not show up in the PDF or on the site. Include it with {{> include {file}}} in {source} (or in an included page), add it to vvpost.publish.json, or delete it.',
+  'Ela não sai no PDF nem no site. Inclua com {directive} em {source} (ou numa página incluída), ponha no vvpost.publish.json ou apague.': 'It does not show up in the PDF or on the site. Include it with {directive} in {source} (or in an included page), add it to vvpost.publish.json, or delete it.',
 
   '{option} "{tag}": tag usa letras, números e . _ : - (e * para qualquer trecho)': '{option} "{tag}": a tag uses letters, digits and . _ : - (and * for any text)',
   'tag {tag} excluída': 'tag {tag} excluded',
@@ -1121,6 +1121,10 @@ const messages: Catalog = {
   '; chave que o próprio projeto define: vvpost secrets gen {env} {name}': '; a key the project itself defines: vvpost secrets gen {env} {name}',
   "a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta": "the {title} page reads the open workspace's Git, sends the committed history to the {connector} connector and creates {branches}* branches with what comes back",
   "{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)": "{MANIFEST_FILE}: the {pageId} page declares repo without connector (Git only goes and comes back through the page's connector)",
+  "a página {title} lê os achados do workspace: {kinds}": "the {title} page reads the workspace findings: {kinds}",
+  "testes vermelhos e instáveis do Histórico, com o relatório": "failing and flaky tests from the History, with the report",
+  "o lint do contrato": "the contract lint",
+  "o lint da documentação": "the documentation lint"
 }
 
 export default messages
