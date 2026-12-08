@@ -1097,6 +1097,9 @@ const messages: Catalog = {
   "{id} recebe as credenciais do conector, e a {source} não permite": "{id} receives the connector credentials, and the {source} doesn't allow it",
   "a fonte Comunidade foi desligada pela {source}": "the Community source was turned off by the {source}",
   "a {source} só permite as fontes da organização": "the {source} only allows the organization's sources",
+  'uuid tem tamanho fixo': 'uuid has a fixed size',
+  '{format}: tamanho de {min} a {max}': '{format}: size from {min} to {max}',
+  '; chave que o próprio projeto define: vvpost secrets gen {env} {name}': '; a key the project itself defines: vvpost secrets gen {env} {name}',
 }
 
 export default messages
