@@ -67,8 +67,8 @@ function regexPath(source: string): string {
  * node:http com o roteamento à mão (o que o agente escreve sem framework): `pathname === '/x'` e
  * `pathname.match(/^\/x\/([^/]+)$/)`, com o método em `req.method === 'POST'` na mesma condição ou no bloco até a
  * próxima comparação de caminho (vários métodos no bloco: uma rota por método); sem método perto, o da condição que
- * envolve (`if (req.method === 'GET') {` ainda aberto); sem nenhum, GET. Só em arquivo que lê `req.method`, para a tela do front que compara `location.pathname`
- * não virar rota.
+ * envolve (`if (req.method === 'GET') {` ainda aberto); sem nenhum, GET. Só em arquivo que lê `req.method` ou compara
+ * `method === 'GET'`, para a tela do front que compara `location.pathname` não virar rota.
  */
 const HAND_PATH = /\b[\w.]*(?:pathname|path|url|rota|caminho)\s*===?\s*(['"`])(\/[^'"`]*)\1/gi
 const HAND_REGEX = /\/(\^\\\/(?:\\.|\[(?:\\.|[^\]\n])*\]|[^/\n\\[])*?)\/[gimsuy]*/g
@@ -76,7 +76,8 @@ const HAND_METHOD = /\bmethod\s*===?\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIO
 const REQ_METHOD = /\b(?:req|request|requisicao)\.method\b/
 
 export function handRoutes(text: string): { method: string; path: string; line: number }[] {
-  if (!REQ_METHOD.test(text)) return []
+  // O despachante que recebe o método por parâmetro (`if (caminho === '/x' && method === 'GET')`) também conta.
+  if (!REQ_METHOD.test(text) && !new RegExp(HAND_METHOD.source, 'i').test(text)) return []
   const anchors: { index: number; path: string }[] = []
   for (const m of text.matchAll(HAND_PATH)) if (m[2]!.length > 1) anchors.push({ index: m.index ?? 0, path: m[2]! })
   for (const m of text.matchAll(HAND_REGEX)) {

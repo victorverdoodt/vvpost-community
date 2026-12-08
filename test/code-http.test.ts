@@ -46,10 +46,19 @@ describe('rotas e chamadas HTTP do código', () => {
         "  if (pathname === '/') return res.end()",
         "})"
       ].join('\n'),
+      // O despachante noutro arquivo, com o método por parâmetro e o caminho em `caminho` (o agente escreve assim).
+      'src/servidor.js': [
+        "export function despachar(method, url, corpo) {",
+        "  const caminho = url.pathname.replace(/\\/+$/, '') || '/'",
+        "  if (caminho === '/medicos' && method === 'GET') return [200, []]",
+        "  let m",
+        "  if ((m = caminho.match(/^\\/medicos\\/([^/]+)\\/agenda$/)) && method === 'PUT') return [200, corpo]",
+        "}"
+      ].join('\n'),
       // O front que compara a URL da tela não tem rota.
       'src/tela.js': "if (location.pathname === '/login') voltar()\n"
     })
-    expect(routes(await readCodeHttp(dir))).toEqual(['DELETE /agenda', 'GET /consultas', 'GET /profissionais', 'GET /profissionais/{}', 'POST /consultas', 'POST /consultas/{}/cancelar'])
+    expect(routes(await readCodeHttp(dir))).toEqual(['DELETE /agenda', 'GET /consultas', 'GET /medicos', 'GET /profissionais', 'GET /profissionais/{}', 'POST /consultas', 'POST /consultas/{}/cancelar', 'PUT /medicos/{}/agenda'])
   })
 
   it('lê os frameworks comuns e ignora os testes', async () => {
