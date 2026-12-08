@@ -278,7 +278,8 @@ app, o histórico e a regra de não escrever credencial. O app acusa o arquivo e
 4. Com a pessoa editando no app, mande \`expect {caminho: versão}\`; com \`CONFLICT\` nada foi gravado: releia e repita.
 5. Se nenhuma op faz o que precisa, pare e diga à pessoa o que falta, em vez de editar o arquivo.
 
-${CREDENTIALS} O valor de um segredo a pessoa grava no app.
+${CREDENTIALS} O valor de um segredo a pessoa grava no app; chave que o próprio projeto define (assinatura, token interno,
+senha de dev, nunca credencial de terceiro) o VVPost gera sem mostrar: \`vvpost secrets gen <amb> <VAR>\`, também pelo vvpost_cli.
 `
   },
   {

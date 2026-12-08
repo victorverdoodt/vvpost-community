@@ -872,6 +872,31 @@ describe('prontidão', () => {
   })
 })
 
+describe('segredo gerado (vvpost secrets gen)', () => {
+  it('o valor gerado não sai no terminal, no JSON, no secrets list nem pelo vvpost_cli e o check_readiness do MCP', async () => {
+    const dir = tmp('vvpost-leak-gen-')
+    write(dir, 'environments/dev.env.json', { id: 'dev', name: 'Dev', variables: { JWT_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }, TOKEN: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } } })
+    write(dir, 'connectors/api.connector.vvpost.json', { id: 'api', name: 'API', version: '1.0.0', config: { baseUrl: 'http://localhost:9', headers: { 'x-t': '{{TOKEN}}' } }, endpoints: [{ id: 'eco', name: 'Eco', method: 'GET', path: '/eco' }] })
+    let out = ''
+    const io = { stdout: (t: string) => void (out += t), stderr: (t: string) => void (out += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
+    expect(await vvpostCli(['secrets', 'gen', 'dev', 'JWT_KEY', '--workspace', dir], io)).toBe(0)
+    expect(await vvpostCli(['secrets', 'gen', 'dev', 'JWT_KEY', '--rotate', '--format', 'password', '--json', '-', '--workspace', dir], io)).toBe(0)
+    expect(await vvpostCli(['secrets', 'list', '--workspace', dir], io)).toBe(0)
+    expect(await vvpostCli(['secrets', 'list', '--json', '-', '--workspace', dir], io)).toBe(0)
+    const server = createMcpServer({ workspaceDir: dir, http: createHttpDispatcher(), auth: createAuthEngine() })
+    const mcp = JSON.stringify([
+      await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'vvpost_cli', arguments: { args: ['secrets', 'gen', 'dev', 'TOKEN', '--format', 'base64url'] } } }),
+      await server.handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'check_readiness', arguments: {} } }),
+      await server.handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_source', arguments: { kind: 'environment', id: 'dev' } } })
+    ])
+    const values = Object.values((await readVault(dir))['dev'] ?? {})
+    expect(values).toHaveLength(2)
+    expectClean(out, 'vvpost secrets gen/list', values)
+    expectClean(mcp, 'MCP', values)
+    expectClean(filesOf(dir, []), 'arquivos do projeto', values)
+  })
+})
+
 describe('documento do projeto', () => {
   it('modelo, fonte, páginas, modelos, prompts e resources pelo MCP não devolvem nem gravam segredo', async () => {
     const dir = tmp('vvpost-leak-docs-')

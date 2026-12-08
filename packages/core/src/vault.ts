@@ -205,19 +205,99 @@ function parseDestinations(section: Record<string, string> | undefined): Destina
   return out
 }
 
+/**
+ * Seção do cofre com os segredos que o VVPost gerou (`vvpost secrets gen`): "<ambiente>\n<VAR>" → JSON
+ * { format, at, fingerprint }. A marca só vale enquanto o valor gravado for o gerado (a impressão digital
+ * confere): quem grava outro valor por qualquer caminho (app, `secrets set`, a API do motor) tira a marca
+ * sem precisar saber dela. Fica cifrada com o resto; nenhuma leitura de valores a devolve.
+ */
+export const GENERATED_SCOPE = '#gerados'
+
+/** Como um segredo gerado foi feito. Nunca traz o valor. */
+export interface GeneratedMark {
+  /** Receita: hex, base64url, password ou uuid. */
+  format: string
+  /** Quando foi gerado (ISO). */
+  at: string
+  /** sha256 do valor, 16 hex: confere que o valor de agora ainda é o gerado. */
+  fingerprint: string
+}
+
+/** A impressão digital de um valor para a marca de gerado. */
+export const secretFingerprint = (value: string): string => createHash('sha256').update(`vvpost-gerado:${value}`).digest('hex').slice(0, 16)
+
+/** Tira do cofre lido as seções internas ("#destinos", "#gerados"): "#" não cabe num id de ambiente. */
+function withoutScopes(store: SecretsStore): SecretsStore {
+  for (const key of Object.keys(store)) if (key.startsWith('#')) delete store[key]
+  return store
+}
+
+/** As marcas de gerado que ainda valem (o valor gravado é o gerado), por "<ambiente>\n<VAR>". */
+function parseGenerated(section: Record<string, string> | undefined, store: SecretsStore): Record<string, GeneratedMark> {
+  const out: Record<string, GeneratedMark> = {}
+  for (const [key, text] of Object.entries(section ?? {})) {
+    const [envId, variable] = key.split('\n')
+    const value = envId !== undefined && variable !== undefined ? store[envId]?.[variable] : undefined
+    if (value === undefined) continue
+    try {
+      const mark = JSON.parse(text) as Partial<GeneratedMark>
+      if (typeof mark.format === 'string' && typeof mark.at === 'string' && mark.fingerprint === secretFingerprint(value)) out[key] = { format: mark.format, at: mark.at, fingerprint: mark.fingerprint }
+    } catch {
+      // Marca ilegível: o segredo fica como gravado pela pessoa.
+    }
+  }
+  return out
+}
+
 /** Os valores do cofre da pasta (migrando o arquivo antigo, se houver). Sem cofre, {}. */
 export async function readVault(dir: string, env: NodeJS.ProcessEnv = process.env): Promise<SecretsStore> {
-  const store = await readRaw(dir, env)
-  delete store[DESTINATIONS_SCOPE]
-  return store
+  return withoutScopes(await readRaw(dir, env))
 }
 
 /** Os valores e os destinos aprovados de cada segredo, numa leitura só. */
 export async function readVaultDestinations(dir: string, env: NodeJS.ProcessEnv = process.env): Promise<{ secrets: SecretsStore; destinations: Destinations }> {
   const store = await readRaw(dir, env)
   const destinations = parseDestinations(store[DESTINATIONS_SCOPE])
-  delete store[DESTINATIONS_SCOPE]
-  return { secrets: store, destinations }
+  return { secrets: withoutScopes(store), destinations }
+}
+
+/** Os valores, os destinos e as marcas de gerado que ainda valem, numa leitura só. */
+export async function readVaultGenerated(
+  dir: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<{ secrets: SecretsStore; destinations: Destinations; generated: Record<string, GeneratedMark> }> {
+  const store = await readRaw(dir, env)
+  const destinations = parseDestinations(store[DESTINATIONS_SCOPE])
+  const section = store[GENERATED_SCOPE]
+  const secrets = withoutScopes(store)
+  return { secrets, destinations, generated: parseGenerated(section, secrets) }
+}
+
+/**
+ * Grava um valor gerado com a marca, e os destinos dele quando ainda não tem nenhum, numa escrita só.
+ * Marcas que não valem mais (o valor mudou ou sumiu) saem na mesma escrita.
+ */
+export async function writeGeneratedSecret(
+  dir: string,
+  entry: { environmentId: string; variable: string; value: string; format: string; destinations: readonly string[] },
+  env: NodeJS.ProcessEnv = process.env
+): Promise<void> {
+  const key = destinationKey(entry.environmentId, entry.variable)
+  await updateVault(
+    dir,
+    (store) => {
+      ;(store[entry.environmentId] ??= {})[entry.variable] = entry.value
+      const section = store[GENERATED_SCOPE] ?? {}
+      section[key] = JSON.stringify({ format: entry.format, at: new Date().toISOString(), fingerprint: secretFingerprint(entry.value) })
+      const valid = parseGenerated(section, withoutScopes({ ...store }))
+      for (const k of Object.keys(section)) if (!valid[k]) delete section[k]
+      store[GENERATED_SCOPE] = section
+      const destinations = store[DESTINATIONS_SCOPE] ?? {}
+      if (destinations[key] === undefined) destinations[key] = JSON.stringify([...new Set(entry.destinations)].sort())
+      store[DESTINATIONS_SCOPE] = destinations
+    },
+    env
+  )
 }
 
 /** Muda os destinos aprovados no cofre da pasta e devolve o que ficou gravado. */
