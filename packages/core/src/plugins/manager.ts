@@ -478,7 +478,7 @@ export class PluginManager {
       onStep?.('fetch')
       const srcDir = await fetchPluginSource({ repository: entry.repository, commit: chosen.commit, ...(chosen.path && { path: chosen.path }) }, join(work, 'src'), { allowLocal: this.allowLocal })
       onStep?.('build')
-      const built = await buildPlugin(srcDir, join(work, 'pkg'))
+      const built = await buildPlugin(srcDir, join(work, 'pkg'), { ...(this.options.fetcher && { fetcher: this.options.fetcher }) })
       onStep?.('verify')
       const pkg = await canonicalPackage(built.dir)
       if (pkg.sha256 !== chosen.artifactSha256) {
