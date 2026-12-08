@@ -32,6 +32,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['replace_references', 'Troca um nome em todo o projeto num lote: chaves e textos do catálogo e páginas'],
   ['export_docs', 'Grava a documentação em PDF (com o modelo, o logo e os diagramas), Markdown ou site HTML'],
   ['backend_contract', 'Contrato do backend em lote (init, sync, migrate) e o projeto em JSON passado para .obk, como o terminal'],
+  ['do_task', 'Depois de mudar o código, delega contrato e páginas ao agente do VVPost (Haiku), que confere no fim; sem chave da API, só o sync'],
   ['vvpost_cli', 'O mesmo comando do terminal no processo do MCP, para o que não tem ferramenta própria (cobertura, validate, guard, docs files...)'],
   ['generate_data', 'Massa de um campo pelo schema: variações de borda marcadas válidas ou não'],
   ['lint_project', 'Regras de estilo e erros comuns do projeto (ruleset do time ou vvpost:recommended), com code e hint'],

@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-70fab4919b.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-ee887aac0b.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -46,7 +46,7 @@ C4Component
     Component(a6, "i18n", "", "2 arquivo(s); usada por 13 áreas")
     Component(a7, "importers", "", "18 arquivo(s)")
     Component(a8, "lint", "", "3 arquivo(s)")
-    Component(a9, "mcp", "", "37 arquivo(s)")
+    Component(a9, "mcp", "", "38 arquivo(s)")
     Component(a10, "project", "", "10 arquivo(s)")
     Component(a11, "search", "", "2 arquivo(s)")
     Component(a12, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
@@ -76,6 +76,7 @@ C4Component
   Rel(a7, a10, "Usa")
   Rel(a8, a2, "Usa")
   Rel(a8, a3, "Usa")
+  Rel(a9, a0, "Usa")
   Rel(a9, a1, "Usa")
   Rel(a9, a2, "Usa")
   Rel(a9, a3, "Usa")
@@ -202,8 +203,11 @@ Variáveis de ambiente:
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
 | `CLAUDE_BIN` | Agent: the Claude Code executable for the Agent SDK loop (no API key) | `src/main/agent/cli.ts:82` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
+| `VVPOST_AGENT_MODEL` |  | `src/main/mcp/task-tool.ts:109` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
+| `VVPOST_CLI_JS` |  | `src/main/mcp/task-tool.ts:102` |
+| `VVPOST_DO_TASK` |  | `src/main/mcp/task-tool.ts:41` |
 | `VVPOST_ELECTRON` | Electron binary used to print PDFs and draw diagrams from the CLI | `src/main/docs/print-spawn.ts:22` |
 | `VVPOST_ENTERPRISE_DIR` | Enterprise module folder bundled into the build | `electron-builder.config.cjs:24` |
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |

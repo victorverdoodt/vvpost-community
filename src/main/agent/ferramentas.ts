@@ -39,6 +39,10 @@ export interface Ganchos {
   validar?: (caminho: string, texto: string) => string[]
   /** Depois de gravar: o que mais o resultado deve dizer (sync da documentação, pendências). */
   depois?: (caminhos: string[]) => Promise<string>
+  /** Pode escrever (ou apagar) este caminho? null libera; o texto é o motivo da recusa (o lote inteiro não grava). */
+  escrever?: (caminho: string) => string | null
+  /** Cada arquivo gravado (texto) ou apagado (null), com o caminho absoluto: o `do_task` anota no registro de gravações. */
+  gravou?: (abs: string, texto: string | null) => void
 }
 
 const LIMITE_LINHAS = 400
@@ -212,6 +216,11 @@ export class Ferramentas {
         erros.push(`mudança ${i + 1} (${m.caminho}): ${(e as Error).message}`)
       }
     }
+    if (this.ganchos.escrever)
+      for (const abs of estado.keys()) {
+        const motivo = this.ganchos.escrever(this.rel(abs))
+        if (motivo) erros.push(`${this.rel(abs)}: ${motivo}`)
+      }
     for (const [abs, texto] of estado) {
       if (texto === null || !this.ganchos.validar) continue
       for (const e of this.ganchos.validar(this.rel(abs), texto)) erros.push(`${this.rel(abs)}: ${e}`)
@@ -223,6 +232,7 @@ export class Ferramentas {
         mkdirSync(dirname(abs), { recursive: true })
         writeFileSync(abs, texto)
       }
+      this.ganchos.gravou?.(abs, texto)
     }
     const caminhos = [...estado.keys()].map((a) => this.rel(a))
     let texto = `ok: ${caminhos.join(', ')}`
