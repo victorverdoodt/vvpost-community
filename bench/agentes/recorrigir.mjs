@@ -3,7 +3,7 @@
 // um critério ou o aceite oculto muda; a mudança fica no histórico do Git do benchmark.
 //   node bench/agentes/recorrigir.mjs bench/agentes/resultados/<data>
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { corrigir } from './corrigir.mjs'
@@ -15,6 +15,8 @@ const saida = resolve(process.argv[2])
 const linhas = []
 for (const nome of readdirSync(join(saida, 'rodadas')).sort()) {
   const pasta = join(saida, 'rodadas', nome)
+  // A rodada perdida por infraestrutura (infra.json) ou interrompida não tem resultado: fica para a retomada.
+  if (!existsSync(join(pasta, 'resultado.json'))) continue
   const r = JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
   const base = mkdtempSync(join(tmpdir(), 'vvpost-recorrigir-'))
   const repo = preparar(r.variante, join(base, 'loja-api'), { porta: r.homolog?.porta, portaProducao: r.producao?.porta, chave: r.homolog?.chave, chaveProducao: r.producao?.chave, tarefa: r.tarefa, stack: r.stack, obk: !!r.config?.obk, receitas: !!r.config?.receitas })
