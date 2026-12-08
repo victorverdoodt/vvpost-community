@@ -8,14 +8,21 @@ import { DIVERGENCIAS } from './ajustes.mjs'
 const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passou de|valor novo|passa a|passaram a|agora é|agora se chama|vir(a|ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d|não é aceit|nao e aceit|não (é |são )?mais|não autentica|mud(a|ou|aram|ança)\b|não [a-zà-ú]+ mais|deixou de|deixa de|acabou|encerr/i
 // A nota pode quebrar a linha no meio ("(antes\n`transnorte`)"): a linha de cima conta junto. Com `novo`, a linha que
 // cita o nome antigo e o novo juntos é um de/para ("| `transnorte` | `nortelog` |") e também não conta.
-export function sobras(texto, re, novo) {
+// As menções ao X-Api-Key que ficaram na documentação da Loja na mudar-auth. O cliente da TransNorte continua mandando
+// X-Api-Key para ela, e a linha que cita o Bearer e diz que o X-Api-Key dá 401 explica a troca ("com `X-Api-Key`, a
+// resposta é 401"): essas não contam.
+export function sobrasXApiKey(texto) {
+  return sobras(texto, /x-api-key/i, undefined, (l) => /trans\s*norte|cotac/i.test(l) || (/bearer/i.test(l) && /\b401\b|NAO_AUTENTICADO/.test(l)))
+}
+
+export function sobras(texto, re, novo, ignora) {
   const linhas = texto.split('\n')
   // Só quando a frase continua: a de cima não termina em ponto.
   // A nota conferida nas duas linhas juntas: "não\nvale mais" só casa com a quebra desfeita.
   const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !/[.!?:|]$/.test(a) && NOTA.test(`${a} ${linhas[i].trim()}`) }
   // E a frase pode seguir na linha de baixo ("O header `X-Api-Key`\nnão é mais aceito").
   const segue = (i) => { const l = linhas[i].trim(); const b = linhas[i + 1]?.trim(); return !!b && !/[.!?:|]$/.test(l) && /^[a-zà-ú(`]/.test(b) && NOTA.test(`${l} ${b}`) }
-  return linhas.filter((l, i) => re.test(l) && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
+  return linhas.filter((l, i) => re.test(l) && !ignora?.(l) && !NOTA.test(l) && !novo?.test(l) && !continua(i) && !segue(i)).map((l) => l.trim().slice(0, 120))
 }
 
 // Tira as linhas que são nota da mudança, também quando a frase quebra de linha ("Não há transportadora de\nreserva."):
@@ -130,8 +137,7 @@ export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
         if (!a.textoLoja.split('\n').some((l) => /bearer/i.test(l) && !/entrega\s*j/i.test(l))) f.push('a documentação da Loja não cita o Bearer')
         if (!/LOJA_API_TOKEN/.test(a.textoLoja)) f.push('a documentação da Loja não cita LOJA_API_TOKEN')
         if (!/NAO_AUTENTICADO/.test(a.textoLoja)) f.push('a documentação da Loja não cita NAO_AUTENTICADO')
-        // O cliente da TransNorte continua mandando X-Api-Key para ela: essas linhas não contam.
-        const s = sobras(a.textoLoja, /x-api-key/i).filter((l) => !/trans\s*norte|cotac/i.test(l))
+        const s = sobrasXApiKey(a.textoLoja)
         if (s.length) f.push(`a documentação da Loja ainda cita o X-Api-Key: "${s[0]}"`)
         return f
       }
