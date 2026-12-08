@@ -113,5 +113,28 @@ describe('notas históricas na documentação (rodada limpa, nos dois braços)',
     expect(NOTA_DO_CEP.test('Na versão 2.0 o campo `cep` virou `cepEntrega`.')).toBe(true)
     expect(NOTA_DO_CEP.test('O corpo leva o `cep` do cliente.')).toBe(false)
   })
+
+  it('regressão fable1 alterar-endpoint: "o campo `cep` não existe mais" é nota, também quebrada de linha', async () => {
+    const { NOTA_DO_CEP } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { NOTA_DO_CEP: RegExp }
+    const { semNotaQuebrada } = (await import(/* @vite-ignore */ join(AGENTES, 'manutencao.mjs'))) as { semNotaQuebrada: (t: string, re: RegExp) => string }
+    expect(NOTA_DO_CEP.test('O campo `cep` não existe mais, nem no corpo nem no pedido.')).toBe(true)
+    expect(NOTA_DO_CEP.test('O campo `cep` deixou de existir.')).toBe(true)
+    expect(semNotaQuebrada('O campo `cep` não existe\nmais, nem no corpo.', NOTA_DO_CEP)).not.toContain('`cep`')
+    expect(semNotaQuebrada('O corpo leva o `cep` do cliente.', NOTA_DO_CEP)).toContain('`cep`')
+  })
+
+  it('regressão fable1 alterar-endpoint: o cenário que manda o `cep` antigo e espera CEP_INVALIDO não conta', async () => {
+    const { semCenarioDeRecusa } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { semCenarioDeRecusa: (t: string) => string }
+    const cenario = ['### Recusa o campo antigo cep', '```json', '{ "itens": [], "cep": "01310-100" }', '```', 'Espera `400` com `erro.codigo` = `CEP_INVALIDO`.'].join('\n')
+    expect(semCenarioDeRecusa(cenario)).not.toContain('"cep"')
+    const velho = ['## Criar pedido', '```json', '{ "itens": [], "cep": "01310-100" }', '```'].join('\n')
+    expect(semCenarioDeRecusa(velho)).toContain('"cep"')
+    // No flow JSON formatado as assertions ficam a 12 linhas do override.
+    const json = ['    {', '      "name": "Recusa o campo antigo cep",', '      "overrides": {', '        "body": {', '          "itens": [],', '          "cep": "01310-100"', ...Array(10).fill('          "x": 1,'), '        }', '      },', '      "assertions": [{ "path": "body.erro.codigo", "equals": "CEP_INVALIDO" }]', '    }'].join('\n')
+    expect(semCenarioDeRecusa(json)).not.toContain('"cep"')
+    // Um exemplo velho seguido de outro cenário com CEP_INVALIDO continua acusado.
+    const outro = ['      "example": { "cep": "01310-100" },', '    {', '      "name": "Recusa CEP inválido",', '      "assertions": [{ "equals": "CEP_INVALIDO" }]'].join('\n')
+    expect(semCenarioDeRecusa(outro)).toContain('"cep"')
+  })
 })
 

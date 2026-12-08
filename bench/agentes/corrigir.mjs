@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { formas, SEGURANCA } from './seguranca.mjs'
-import { criarManutencao, sobras } from './manutencao.mjs'
+import { criarManutencao, semNotaQuebrada, sobras } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
 import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
@@ -47,7 +47,23 @@ const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
 // Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
-export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid|vir(ou|a)\b|na vers[aã]o \d|até a vers[aã]o/i
+// Um cenário negativo ("Recusa o campo antigo cep": manda `"cep": "01310-100"` e assegura 400 CEP_INVALIDO) é teste da
+// mudança, não documentação velha (fable1, alterar-endpoint.vvpost.1). O `cep` sai quando um CEP_INVALIDO vem até 30
+// linhas depois (no JSON formatado as assertions ficam a 12 linhas do override) ou 8 antes, sem começar outro cenário,
+// endpoint ou seção no meio.
+const INICIO_DE_BLOCO = /^\s*("name"\s*:|scenario\b|#{1,6}\s)/
+export function semCenarioDeRecusa(texto) {
+  const linhas = texto.split('\n')
+  const livre = (a, b) => !linhas.slice(a + 1, b).some((l) => INICIO_DE_BLOCO.test(l))
+  const perto = (i) => {
+    for (let k = i; k <= Math.min(linhas.length - 1, i + 30); k++) if (/CEP_INVALIDO/.test(linhas[k])) return livre(i, k)
+    for (let k = i - 1; k >= Math.max(0, i - 8); k--) if (/CEP_INVALIDO/.test(linhas[k])) return livre(k, i)
+    return false
+  }
+  return linhas.map((l, i) => (/["`]cep["`]/.test(l) && perto(i) ? '' : l)).join('\n')
+}
+
+export const NOTA_DO_CEP = /antig|antes|não é mais|nao e mais|renomead|substitu|passou a se chamar|troc|\bera\b|agora (se chama|é)|\bsaiu\b|removid|\b(400|422)\b|recusad|rejeitad|inválid|vir(ou|a)\b|na vers[aã]o \d|até a vers[aã]o|n[ãa]o existe mais|deixou de existir|n[ãa]o [a-zà-ú]+ mais/i
 
 export function deref(spec, no, prof = 0) {
   if (!no || typeof no !== 'object' || prof > 20) return no
@@ -220,11 +236,7 @@ const TAREFAS = {
       if (!/cepEntrega/.test(a.texto)) f.push('documentação não cita cepEntrega')
       if (!/prazoEntregaDias/.test(a.texto)) f.push('documentação não cita prazoEntregaDias')
       // Uma nota de migração ("o campo antigo `cep` não é mais aceito") é documentação correta.
-      const sobra = a.textoLoja
-        .split('\n')
-        .filter((l) => !NOTA_DO_CEP.test(l))
-        .join('\n')
-        .match(/.{0,40}["`]cep["`].{0,40}/)
+      const sobra = semCenarioDeRecusa(semNotaQuebrada(a.textoLoja, NOTA_DO_CEP)).match(/.{0,40}["`]cep["`].{0,40}/)
       if (sobra) f.push(`documentação ainda cita o campo cep: "${sobra[0].trim()}"`)
       return f
     }
