@@ -144,7 +144,7 @@ Windows a cada push. Uma meta com `enforce: true` reprova o build quando é esto
 | Métrica | Meta | Medido (Linux, xvfb) | No CI |
 | --- | --- | --- | --- |
 | Cold start (spawn até o primeiro paint) | < 800 ms | ~410 ms | reprova |
-| RAM em repouso (soma de todos os processos) | < 150 MB | ~202 MB (PSS) | só reporta |
+| RAM em repouso (soma de todos os processos) | < 150 MB | ~222 MB (PSS) | só reporta |
 | Overhead de disparo (Quick Request além do Undici direto) | < 5 ms | ~2,4 ms | reprova |
 
 A RAM é medida como PSS no Linux e private bytes no Windows (o mesmo número do
@@ -153,5 +153,7 @@ entre os processos do Chromium. O rodapé do app mostra o mesmo número.
 
 O app usa composição por software, com o processo de GPU dentro do main, o que tira
 ~77 MB da RAM em repouso. Para usar a aceleração por hardware, abra o VVPost com
-`VVPOST_GPU=1`. Uma página vazia do Electron 44 com a mesma configuração já ocupa
-~178 MB (PSS, Linux), então a meta de 150 MB não é alcançável só com ajustes no app.
+`VVPOST_GPU=1`. O network service também roda dentro do main (`NetworkServiceInProcess2`), sem o
+processo utilitário, o que tira ~20 MB; `VVPOST_NETWORK_PROCESS=1` volta ao processo à parte. Uma
+página vazia do Electron 44 com a mesma configuração já ocupa
+~158 MB (PSS, Linux), ~120 MB deles páginas do próprio binário do Electron, então a meta de 150 MB não é alcançável só com ajustes no app.
