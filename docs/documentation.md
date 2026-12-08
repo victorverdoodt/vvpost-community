@@ -52,6 +52,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> include <file.md>#<section>}}` | Another Markdown file in the workspace, whole or one section (by heading or `{#id}`). Includes nest up to 8 levels; cycles are errors. |
 | `{{> cell <file.md>#<section> <key> [column]}}` | The text of a table row by its key, mid-line and inside another table (see [Referencing a cell](#referencing-a-cell)). |
 | `{{> value <file.json>#<path> [format]}}` | A value from a JSON file in the repository (relative to its root), mid-line, in a table or in a heading: the budget in `perf-budgets.json`, the Node version in `engines`. The path uses dots (`installerMB.exeMax`, a key with a dot or slash in brackets: `devDependencies["@vvpost/core"]`); the format is `raw` (default), `major` (`^44.9.0` → 44), `version` (`>=22.19` → 22.19), `number` or `pt` (a number formatted in English or Portuguese). A missing file or key is an error with the line. |
+| `{{> table <file.json>#<path>}}` | A table from a JSON file in the repository, on its own line: a list of lists (the first is the header) or a list of objects (the keys are the header). Each cell goes in as text, with `\|` escaped. For a table a script computes, such as the agent benchmark numbers (`bench/agentes/numeros.tabela.json`). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases, dependencies, error codes or a kind the project declared, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
@@ -1006,7 +1007,8 @@ repository.
 
 The README and the guides of VVPost itself use `{{> value}}` for what a file in the repository
 decides (the Node version, the Electron major, the performance budgets), so the text changes with the
-file.
+file, and `{{> table}}` for the agent benchmark table, which `bench/agentes/numeros.mjs --write` computes from the raw
+results (`npm run docs` runs it first).
 
 Each page is assembled as written: a page with no directive and no diagram comes out the same as the
 source, byte for byte, plus the source line. Directives (`{{> include}}`, `{{> cell}}`, `{{> facts}}`,

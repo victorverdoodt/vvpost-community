@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 28c72f2723ed -->
+<!-- vvpost:translation-of 36e111525cc6 -->
 [English](lint.md) · **Português**
 
 # Lint de regras

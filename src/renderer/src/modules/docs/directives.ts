@@ -30,7 +30,7 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
       typed: kind[1]!,
       items: ctx.directives.map((d) => ({
         label: d.kind,
-        insert: ['connector', 'endpoint', 'request', 'query', 'schema', 'include', 'cell', 'value'].includes(d.kind) ? `${d.kind} ` : `${d.kind}}}`,
+        insert: ['connector', 'endpoint', 'request', 'query', 'schema', 'include', 'cell', 'value', 'table'].includes(d.kind) ? `${d.kind} ` : `${d.kind}}}`,
         detail: d.description
       }))
     }
