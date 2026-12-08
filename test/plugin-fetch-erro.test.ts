@@ -42,3 +42,34 @@ describe('download do catálogo de plugins', () => {
     expect(describeNetworkError(failed('EWHATEVER', 'algo novo'))).toBe('algo novo (EWHATEVER)')
   })
 })
+
+describe('rede dos downloads internos', () => {
+  it('o app troca o fetch de todos os downloads (catálogo, drivers, kit) com setNetworkFetch', async () => {
+    const { setNetworkFetch } = await import('@vvpost/core/net')
+    const { defaultFetcher } = await import('@vvpost/core/plugins/registry')
+    const seen: string[] = []
+    setNetworkFetch(async (url) => {
+      seen.push(url)
+      return new Response('net')
+    })
+    try {
+      expect((await defaultFetcher(URL, { maxBytes: 1024 })).toString()).toBe('net')
+      expect(seen).toEqual([URL])
+    } finally {
+      setNetworkFetch(null)
+    }
+  })
+
+  it('a importação por URL usa a mesma rede e explica a falha', async () => {
+    const { setNetworkFetch } = await import('@vvpost/core/net')
+    const { fetchImportUrl } = await import('../src/main/importers/source')
+    setNetworkFetch(async () => {
+      throw new Error('net::ERR_PROXY_CONNECTION_FAILED')
+    })
+    try {
+      await expect(fetchImportUrl('https://api.exemplo.test/openapi.json')).rejects.toThrow(/proxy do sistema recusou/)
+    } finally {
+      setNetworkFetch(null)
+    }
+  })
+})

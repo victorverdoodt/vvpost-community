@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
 import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import type { ExecutionProfile } from '@vvpost/schemas'
+import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
@@ -569,6 +570,9 @@ void app.whenReady().then(() => {
     )
     return
   }
+  // Downloads internos (plugins, drivers, specs por URL) pela rede do Chromium: proxy do sistema, PAC, autenticação
+  // integrada e certificados do Windows, como o navegador. O fetch do Node não sai atrás de proxy corporativo.
+  setNetworkFetch((url, init) => net.fetch(url, init))
   setMainLocale(currentLocale())
   identity.setProfileDir(app.getPath('userData'))
   startUxStudy()
