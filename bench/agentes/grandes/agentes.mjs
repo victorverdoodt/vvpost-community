@@ -10,6 +10,7 @@
 //
 // Retomável: cada rodada grava `<repo>__<tarefa>__<formato>__<n>.json` na saída e a que já existe é pulada. O resumo é
 // refeito a cada rodada. `--preparar` só confere a ida e volta de cada contrato e mostra as tarefas, sem modelo.
+import '../legado.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'

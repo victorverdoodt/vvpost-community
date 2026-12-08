@@ -10,6 +10,7 @@
 //
 // O que cada stack precisa na máquina (hurl 8, Postgres, JDK 17, SDK do .NET 10, Python 3.10) está em stacks.mjs.
 // Cache em ~/.cache/vvpost-bench-realworld (VVPOST_BENCH_CACHE troca).
+import '../legado.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'

@@ -90,6 +90,7 @@ import {
   type ScenarioRunReport,
   type SecretEngineState,
   type SecretInventory,
+  type GeneratedSecretInfo,
   type SensitiveInventory,
   type ProjectEdit,
   type ProjectMigration,
@@ -1505,6 +1506,30 @@ export const replaceWorkspaceSecret = (value: { environmentId: string; variable:
     const state = await ws.replaceSecret(content, value, dir)
     auth?.clear()
     return state
+  })
+
+/**
+ * O botão Gerar do módulo Secrets: as mesmas regras do `vvpost secrets gen` (o core é um só), no cofre do projeto aberto.
+ * A entrada vem do renderer: confere tipos antes. Rotação troca credencial: o cache de tokens sai, como no replace.
+ */
+export const generateWorkspaceSecret = (input: unknown) =>
+  inWorkspace(async (_ws, _dir, content): Promise<GeneratedSecretInfo> => {
+    const i = (input ?? {}) as Record<string, unknown>
+    const { isSecretFormat } = await import('@vvpost/core/secret-recipes')
+    if (typeof i['environmentId'] !== 'string' || typeof i['variable'] !== 'string' || typeof i['format'] !== 'string' || !isSecretFormat(i['format'])) {
+      throw new Error(t('Pedido de geração inválido.'))
+    }
+    if (i['size'] !== undefined && typeof i['size'] !== 'number') throw new Error(t('Pedido de geração inválido.'))
+    const [{ loadWorkspace }, { generateSecret }] = await Promise.all([import('@vvpost/core/connectors/workspace'), import('./project/generated-secrets')])
+    const r = await generateSecret(await loadWorkspace(content), {
+      environmentId: i['environmentId'],
+      variable: i['variable'],
+      format: i['format'],
+      ...(typeof i['size'] === 'number' && { size: i['size'] }),
+      ...(i['rotate'] === true && { rotate: true })
+    })
+    if (r.rotated) auth?.clear()
+    return { format: r.format, length: r.length, rotated: r.rotated, ...(r.publicKey && { publicKey: r.publicKey }) }
   })
 
 export const setEnvironmentVariable = (input: { environmentId: string; name: string; value: string | number | boolean }) =>

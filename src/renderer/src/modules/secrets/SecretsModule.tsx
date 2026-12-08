@@ -39,6 +39,7 @@ import { useNavigation } from '../../lib/navigate'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { VariableForm } from './VariableForm'
 import { SensitiveFields } from './SensitiveFields'
+import { GenerateSecret } from './GenerateSecret'
 import { t } from '../../i18n'
 
 const STATE: Record<SecretState, { label: string; tone: Tone; hint: string }> = {
@@ -239,6 +240,26 @@ export default function SecretsModule() {
     if (r.ok) notify(t('{variable} gravado no vault local de {name}.', { variable, name: env.name }), 'success')
     else notify(r.message, 'danger')
     reload()
+  }
+
+  /** Botão Gerar: o main gera e grava (regras do `vvpost secrets gen`); o valor não volta, a chave pública sim. */
+  const generateValue = async (variable: string, rotate: boolean, input: { format: string; size?: number }) => {
+    if (!env) return null
+    if (rotate) {
+      const ok = await dialog.confirm({
+        title: t('Gerar outro valor para {variable} em {name}?', { variable, name: env.name }),
+        message: t('O valor gerado antes é trocado e não dá para recuperá-lo. O que já usa a chave antiga (tokens assinados, dados cifrados) deixa de valer.'),
+        confirmLabel: t('Gerar outro'),
+        danger: true
+      })
+      if (!ok) return null
+    }
+    const r = await window.vvpost.generateSecret({ environmentId: env.id, variable, ...input, ...(rotate && { rotate: true }) })
+    if (r.ok) notify(t('{variable} gerado no vault local de {name} ({format}).', { variable, name: env.name, format: r.value.format }), 'success')
+    else notify(r.message, 'danger')
+    setRevealed(null)
+    reload()
+    return r.ok ? r.value : null
   }
 
   useNavigation('secrets', (target) => {
@@ -499,6 +520,11 @@ export default function SecretsModule() {
                             )}
                             {STATE[s.state].label}
                           </Badge>
+                          {s.generated && (
+                            <Badge className="ml-1" title={t('O VVPost gerou este valor (secrets gen ou o botão Gerar).')}>
+                              {t('Gerado')}
+                            </Badge>
+                          )}
                         </td>
                         <td className={`${table.td} text-muted`}>{s.description}</td>
                       </tr>
@@ -661,6 +687,23 @@ export default function SecretsModule() {
                       : undefined
                 }
               />
+              {(secret.state === 'missing' || secret.state === 'configured') && (
+                <GenerateSecret
+                  key={`${env.id}/${secret.variable}`}
+                  label={secret.variable}
+                  rotate={!!secret.generated}
+                  blocked={
+                    env.protected
+                      ? t('Ambiente protegido (produção): o valor vem da pessoa.')
+                      : secret.shared
+                        ? SHARED_HINT
+                        : secret.state === 'configured' && !secret.generated
+                          ? t('O valor foi gravado por uma pessoa: o VVPost não gera por cima.')
+                          : null
+                  }
+                  onGenerate={(input) => generateValue(secret.variable, !!secret.generated, input)}
+                />
+              )}
               {shownValue !== null && (
                 <div className="mt-2 flex flex-col gap-1" role="status">
                   <code

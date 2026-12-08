@@ -2,6 +2,7 @@
 // o agente começar, como o `vvpost migrate --obk` deixa um projeto de verdade. As correções foram escritas para os
 // arquivos em JSON: depois da rodada (com o diff já gravado em .obk), `paraJson` faz o caminho de volta numa cópia
 // que só a correção vê.
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

@@ -23,7 +23,7 @@ const messages: Catalog = {
   'Ficam em JSON:': 'Staying in JSON:',
   '"{connector}" mandaria {secret} ({env}) para {origins}, fora dos destinos aprovados para esse segredo ({approved}). O destino mudou fora da revisão (arquivo editado no disco?). Se foi a pessoa, ela aprova no app (salvar o conector no Catálogo) ou no terminal: vvpost secrets approve {env} {connector}':
     '"{connector}" would send {secret} ({env}) to {origins}, outside the destinations approved for that secret ({approved}). The destination changed outside review (file edited on disk?). If it was you, approve it in the app (save the connector in the Catalog) or in the terminal: vvpost secrets approve {env} {connector}',
-  'ação desconhecida "{action}" (use list, set, rm ou approve)': 'unknown action "{action}" (use list, set, rm or approve)',
+  'ação desconhecida "{action}" (use list, set, gen, rm ou approve)': 'unknown action "{action}" (use list, set, gen, rm or approve)',
   'use vvpost secrets approve <ambiente> <conector>': 'use vvpost secrets approve <environment> <connector>',
   'Nada a aprovar: {connector} em {env} já só vai para destinos aprovados.': 'Nothing to approve: {connector} in {env} already only goes to approved destinations.',
   'Aprovar esses destinos para os segredos de {env}? [s/N] ': 'Approve these destinations for the secrets of {env}? [y/N] ',
@@ -1276,6 +1276,18 @@ const messages: Catalog = {
   "Rede": "Network",
   "Aberto por vvpost plugin submit.": "Opened by vvpost plugin submit.",
   "Pull request aberto: {url}": "Pull request opened: {url}",
+  'gerado (dev)': 'generated (dev)',
+  'Chave que o próprio projeto define (não de terceiro): vvpost secrets gen <ambiente> <VAR>': "A key the project itself defines (not a third party's): vvpost secrets gen <environment> <VAR>",
+  '{env} é um ambiente protegido (produção): o valor de {variable} vem da pessoa (vvpost secrets set)': '{env} is a protected (production) environment: the value of {variable} comes from a person (vvpost secrets set)',
+  '{env}/{variable} já tem um valor gravado pela pessoa; o VVPost não troca (vvpost secrets rm antes, se for para gerar)': "{env}/{variable} already has a value saved by a person; VVPost doesn't replace it (vvpost secrets rm first, if it should be generated)",
+  '{env}/{variable} já foi gerado; --rotate gera outro valor': '{env}/{variable} was already generated; --rotate generates a new value',
+  '{variable} vai para fora desta máquina ({where}): é credencial de quem recebe, não dá para inventar. A pessoa grava: vvpost secrets set {env} {variable}': "{variable} goes off this machine ({where}): it's the receiver's credential and can't be made up. A person saves it: vvpost secrets set {env} {variable}",
+  'use vvpost secrets gen <ambiente> <VAR> [--format <receita>] [--size <n>]': 'use vvpost secrets gen <environment> <VAR> [--format <recipe>] [--size <n>]',
+  'Chave pública (não é segredo):': 'Public key (not a secret):',
+  '--format é um de {formats}': '--format is one of {formats}',
+  'novo valor gerado no cofre local ({format}, {length} caracteres)': 'new value generated in the local vault ({format}, {length} characters)',
+  'gerado no cofre local ({format}, {length} caracteres)': 'generated in the local vault ({format}, {length} characters)',
+  "Pedido de geração inválido.": "Invalid generation request.",
 }
 
 export default messages

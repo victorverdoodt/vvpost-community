@@ -50,7 +50,7 @@ fica em ~3 MB comprimido. Para caber na meta:
   diferencial só serve ao electron-updater, que o app não usa), ~9 MB a menos.
 
 No Linux (Electron 44.9.3), o `.deb` tem 83,6 MB e o `.tar.xz`, 82,9 MB. O app
-empacotado abre em ~301 ms, com ~207 MB de RAM (PSS) em repouso, igual ao build de `out/`
+empacotado abre em ~301 ms, com ~207 MB de PSS em repouso (medido antes da memória privada virar a métrica), igual ao build de `out/`
 (`npm run bench -- --app dist/linux-unpacked/vvpost-desktop`).
 
 No Windows 10 (Electron 44.9.3, sem assinatura), o `.exe` tem **93,2 MB**. Instalado em silêncio

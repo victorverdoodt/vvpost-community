@@ -15,6 +15,7 @@
 //   --sentido  com a busca por sentido instalada (vvpost search --install-semantic): a coluna dela no offline; nos
 //            agentes, a variante `sentido` (as outras rodam com VVPOST_SEMANTIC=0).
 //   node bench/agentes/busca.mjs --resumir <pasta>
+import './legado.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

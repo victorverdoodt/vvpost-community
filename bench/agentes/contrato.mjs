@@ -3,6 +3,7 @@
 // quebra. Vive num processo à parte porque o corretor é síncrono: as APIs de mentira precisam do
 // event loop enquanto os testes rodam.
 //   node bench/agentes/contrato.mjs <repo> <baseline|vvpost> [conectores da Loja...]
+import './legado.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

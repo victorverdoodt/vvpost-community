@@ -7,6 +7,7 @@ import { proxyFor, type ProxyConfig } from './http/proxy'
 import { namesInScripts, referencedVariables } from './connectors/references'
 import { connectorVariables } from './connectors/used-variables'
 import { t } from './i18n'
+import { isProtectedEnvironment } from './policy/protected'
 
 /**
  * Prontidão (docs/readiness.md): o que impede o workspace de rodar alguma coisa, de uma vez só.
@@ -211,6 +212,8 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
       continue
     }
     const { values, missingSecrets } = environmentValues(ws, envId || undefined)
+    // Chave que o próprio projeto define (não de terceiro) não precisa esperar a pessoa: o VVPost gera sem mostrar.
+    const genHint = (name: string) => (env && !isProtectedEnvironment(env) ? t('; chave que o próprio projeto define: vvpost secrets gen {env} {name}', { env: envId, name }) : '')
     const findings: ReadinessFinding[] = []
     const urls = new Map<string, { url: URL; connectors: string[] }>()
     const reportedSecret = new Set<string>()
@@ -234,7 +237,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
             message: envId
               ? t('o segredo {ref} não tem valor em "{env}"; usado por {connector}', { ref: `{{${name}}}`, env: envId, connector: connector.id })
               : t('o segredo {ref} não tem valor; usado por {connector}', { ref: `{{${name}}}`, connector: connector.id }),
-            hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name })
+            hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name }) + genHint(name)
           })
         } else {
           // A mesma mensagem do envio (missingVariableMessage): o aviso e o erro não divergem.
@@ -284,7 +287,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
         message: envId
           ? t('o segredo {ref} não tem valor em "{env}"; o teste usa', { ref: `{{${name}}}`, env: envId })
           : t('o segredo {ref} não tem valor; o teste usa', { ref: `{{${name}}}` }),
-        hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name })
+        hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name }) + genHint(name)
       })
     }
     for (const name of missingSecrets) {
@@ -298,7 +301,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
         message: envId
           ? t('o segredo {ref} não tem valor em "{env}"; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar', { ref: `{{${name}}}`, env: envId })
           : t('o segredo {ref} não tem valor; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar', { ref: `{{${name}}}` }),
-        hint: t('vvpost secrets set {x1} {name}', { x1: envId || t('<ambiente>'), name })
+        hint: t('vvpost secrets set {x1} {name}', { x1: envId || t('<ambiente>'), name }) + genHint(name)
       })
     }
     let probes: ReadinessProbe[] | undefined

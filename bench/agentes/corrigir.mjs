@@ -3,6 +3,7 @@
 // Os mesmos critérios valem nas duas variantes; só muda de onde sai a descrição da API e o texto
 // da documentação (OpenAPI e Markdown no baseline; o catálogo exportado em OpenAPI e o documento
 // gerado pelo VVPost na outra).
+import './legado.mjs'
 import { piiNoTexto } from './pii.mjs'
 import { statusDaRodada } from './obk.mjs'
 import { spawnSync } from 'node:child_process'

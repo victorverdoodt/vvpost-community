@@ -10,6 +10,7 @@
 // Retomável: rodar o mesmo comando de novo pula as rodadas já gravadas em <saida>/<fase>/<célula>. O teto vale para a
 // execução inteira (todas as fases da pasta), pelo livro-caixa <saida>/caixa.jsonl. Uma pasta guarda uma execução só:
 // com outro commit do VVPost, outro Claude Code ou outras tarefas, o runner se recusa a continuar (--forcar ignora).
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

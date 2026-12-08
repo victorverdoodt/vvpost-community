@@ -40,6 +40,13 @@ The **Secrets** module edits environments without opening the files:
 - **Replace value**, in a configured secret's inspector, replaces the local vault
   value after a confirmation showing the environment and the impact (whatever uses `{{VAR}}` starts
   using the new value, and cached tokens are discarded). The old value isn't shown.
+- **Generate**, in a missing secret's inspector, generates the value of a key the project itself defines and stores
+  it in the local vault without showing it, under the rules of `vvpost secrets gen`: you pick the type (random bytes
+  in hex, base64url or base64, password, UUID, HMAC SHA-256/384/512 key for JWT HS*, 128, 192 or 256-bit AES key,
+  2048, 3072 or 4096-bit RSA pair, EC P-256, P-384 or P-521 pair, Ed25519 pair) and the size. For a pair, the private
+  key goes to the vault and the public key is shown for copying. The secret gets the **Generated** badge, and
+  **Generate another** replaces the value after a confirmation. A protected environment and a value saved by a person
+  don't accept generation.
 - An environment file that fails the schema (for example, a plain-text secret) shows up with the
   reason, and the app won't edit it until the file is fixed.
 - **Sensitive fields in responses** lists the fields the project schemas mark with `x-sensitive`:

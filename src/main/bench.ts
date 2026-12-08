@@ -43,6 +43,7 @@ export function finishBench(sample: () => Promise<ResourceUsage>, renderer: WebC
       dispatchOverheadMs: dispatch?.overheadMs ?? null,
       dispatch,
       idleMemoryMB: idle.totalMemoryMB,
+      idlePssMB: idle.pssMB ?? null,
       secretEngineMB: secretEngine,
       memoryMetric: idle.metric,
       idleByProcessType: idle.byProcessType,
