@@ -1290,6 +1290,23 @@ const messages: Catalog = {
   "Pedido de geração inválido.": "Invalid generation request.",
   'a IA não muda protected nem database de um ambiente; a pessoa muda no app (Secrets › Configurações do ambiente)': "the AI doesn't change an environment's protected or database; a person changes it in the app (Secrets › Environment settings)",
   'A página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins).': 'The {pageId} page of the {pluginId} plugin is not available (Extensions and Plugins).',
+  "A página {pageId} não declara repo no manifesto: vvpost.repo fica fechado.": "The {pageId} page does not declare repo in its manifest: vvpost.repo stays closed.",
+  "A página fechou.": "The page closed.",
+  "vvpost.repo: url é obrigatória": "vvpost.repo: url is required",
+  "vvpost.repo: operação desconhecida": "vvpost.repo: unknown operation",
+  "o workspace aberto não é um repositório Git": "the open workspace is not a Git repository",
+  "{what}: HTTP {status} {body}": "{what}: HTTP {status} {body}",
+  "{what}: a resposta passou do teto de 10 MB (parte grande demais)": "{what}: the response went over the 10 MB cap (part too large)",
+  "{label}: nome de branch inválido": "{label}: invalid branch name",
+  "{label}: nome de branch inválido: {name}": "{label}: invalid branch name: {name}",
+  "vvpost.repo.send: a branch local {ref} não existe": "vvpost.repo.send: the local branch {ref} does not exist",
+  "vvpost.repo.send: o histórico de {ref} passa de 512 MB": "vvpost.repo.send: the history of {ref} is over 512 MB",
+  "vvpost.repo.receive: a página só cria branches com o prefixo {prefix}": "vvpost.repo.receive: the page only creates branches with the {prefix} prefix",
+  "vvpost.repo.receive: {branch} é a branch atual; troque de branch antes de trazer de novo": "vvpost.repo.receive: {branch} is the current branch; switch branches before bringing it again",
+  "vvpost.repo.receive: a resposta não é JSON com parts e data": "vvpost.repo.receive: the response is not JSON with parts and data",
+  "vvpost.repo.receive: o bundle passa de 512 MB": "vvpost.repo.receive: the bundle is over 512 MB",
+  "vvpost.repo.receive: o bundle não serve para este repositório ({detail})": "vvpost.repo.receive: the bundle does not fit this repository ({detail})",
+  "vvpost.repo.receive: o bundle precisa ter uma branch só (tem {n})": "vvpost.repo.receive: the bundle must have exactly one branch (it has {n})",
 }
 
 export default messages

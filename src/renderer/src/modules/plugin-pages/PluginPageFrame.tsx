@@ -7,15 +7,17 @@ export interface PluginPageContext {
   pluginId: string
   pageId: string
   connector: string | null
+  /** O prefixo das branches de vvpost.repo; null quando a página não declara repo. */
+  repo: string | null
   environmentId: string | null
   colorScheme: 'light' | 'dark'
 }
 
-type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call'; payload: unknown }
+type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo'; payload: unknown }
 
 const isCall = (data: unknown): data is Call => {
   const d = data as Partial<Call> | null
-  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call')
+  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo')
 }
 
 const colorScheme = (): 'light' | 'dark' => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
@@ -36,6 +38,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     pluginId: page.pluginId,
     pageId: page.id,
     connector: page.connector ?? null,
+    repo: page.repo?.branches ?? null,
     environmentId: environment.current,
     colorScheme: colorScheme()
   })
@@ -57,6 +60,16 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
       const base = { session, pluginId: page.pluginId, pageId: page.id, ...(environment.current && { environmentId: environment.current }) }
       if (data.op === 'request') {
         void window.vvpost.pluginPageRequest({ ...base, request: data.payload }).then((r) => (r.ok ? reply(data.id, { ok: true, value: r.response }) : reply(data.id, { ok: false, error: r.error })))
+      } else if (data.op === 'repo') {
+        const { op, url, options } = (data.payload ?? {}) as { op?: unknown; url?: unknown; options?: unknown }
+        void window.vvpost
+          .pluginPageRepo({
+            ...base,
+            op: op === 'send' || op === 'receive' ? op : 'info',
+            ...(typeof url === 'string' && { url }),
+            ...(options && typeof options === 'object' ? { options: options as Record<string, unknown> } : {})
+          })
+          .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
       } else {
         const { method, params } = (data.payload ?? {}) as { method?: unknown; params?: unknown }
         void window.vvpost

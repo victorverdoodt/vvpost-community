@@ -648,6 +648,22 @@ files and 100 MB per plugin).
 A page is the screen a plugin brings to the app, like VVBuilder's: it shows up in **Plugin pages** (in the sidebar,
 under Integrations), with the app's environment selector.
 
+#### The workspace's Git (`repo`)
+
+A page with `connector` can declare `"repo": { "branches": "vvbuilder/" }` to take the open workspace's repository to
+the connector's service and bring the work back as a branch, with VVPost's Git and credentials (the page needs no GitHub
+token). The content goes and comes back through VVPost: the page only gets the summary.
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.repo.info()` | `{ name, branch, head, defaultBranch, remote, changes }`: the name comes from `origin` (or the folder), `remote` has no user, password or query, and `changes` counts what isn't committed |
+| `vvpost.repo.send(url, { ref, since })` | Sends the committed history of the local branch `ref` (default: the main one) as a Git bundle, in 4 MB parts: `POST url` with `{ ref, head, since, part, parts, data }` (`data` in base64). With `since` (a commit the service already has) an ancestor of the head, only what came after goes; equal to the head, nothing goes. Uncommitted work doesn't go. Returns `{ ref, head, since, parts, bytes }` |
+| `vvpost.repo.receive(url, { branch })` | Fetches `GET url?part=n` until the bundle is complete (each response is `{ parts, data }`), which must hold a single branch, and creates or updates `branch` with it. Only with the `branches` prefix and never the current branch; the working tree and the index don't change. The commits the bundle depends on must exist in the repository. Returns `{ branch, head, bytes }` |
+
+Pushing the branch that came back is up to the person using VVPost (Git panel). The bundle is capped at 512 MB, and the
+parts count toward the page's limits. In the permissions, the Extensions and Plugins tab shows that the page reads Git
+and with which prefix it creates branches; `repo` without `connector` is refused at install.
+
 ```json
 "contributes": {
   "pages": [{ "id": "home", "title": "VVBuilder", "file": "ui/home.html", "connector": "vvbuilder" }]
@@ -662,7 +678,7 @@ the file itself. The page talks to VVPost only through `window.vvpost`:
 | --- | --- |
 | `vvpost.request({ method, url, headers, body, timeoutMs })` | Sends the request through the page's connector (`connector`), in the chosen environment: VVPost adds the connector's baseUrl, headers and auth, and the page gets `{ status, statusText, headers, body, truncated, durationMs, json() }`, never the credential. Relative URLs only (`/jobs`); an absolute one is refused with `POLICY_DENIED`. What the page writes is sent as is: a `{{VAR}}` in the URL, a header or the body is not replaced by the environment's value |
 | `vvpost.call(method, params)` | Runs `pages[id].call(ctx)` in the plugin process, with `ctx.method`, `ctx.params` and `ctx.http` bound to the same connector. The returned value resolves the promise; an error rejects it with `message` and `code` |
-| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, environmentId, colorScheme }`; `onContext` fires when the person switches environment, without reloading the page |
+| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, environmentId, colorScheme }`; `onContext` fires when the person switches environment, without reloading the page |
 
 The requests of an open page (direct ones and those from `ctx.http`) add up to at most 120 a minute, 6 at a time and
 120 s each; going over rejects with `POLICY_DENIED`. They don't go to History. Closing the page cancels what was in

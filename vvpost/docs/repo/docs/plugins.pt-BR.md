@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of a47a2adb8341 -->
+<!-- vvpost:translation-of bc459ed656c7 -->
 [English](plugins.md) · **Português**
 
 # Plugin SDK e a aba Extensões e Plugins
@@ -662,13 +662,29 @@ arquivo. A página fala com o VVPost só por `window.vvpost`:
 | --- | --- |
 | `vvpost.request({ method, url, headers, body, timeoutMs })` | Manda a requisição pelo conector da página (`connector`), no ambiente escolhido: o VVPost põe a baseUrl, os headers e a auth do conector, e a página recebe `{ status, statusText, headers, body, truncated, durationMs, json() }`, nunca a credencial. Só URL relativa (`/jobs`); absoluta é recusada com `POLICY_DENIED`. O que a página escreve vai como está: um `{{VAR}}` na URL, num header ou no corpo não vira o valor do ambiente |
 | `vvpost.call(method, params)` | Roda `pages[id].call(ctx)` no processo do plugin, com `ctx.method`, `ctx.params` e `ctx.http` preso ao mesmo conector. O valor devolvido resolve a promessa; um erro a rejeita com `message` e `code` |
-| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
 
 As requisições de uma página aberta (as diretas e as do `ctx.http`) somam até 120 por minuto, 6 ao mesmo tempo e 120 s
 cada; passar disso rejeita com `POLICY_DENIED`. Elas não vão para o Histórico. Fechar a página cancela o que estava em
 andamento. Sem `connector` no manifesto, a página não faz requisição nenhuma; com um conector que o workspace não tem, a
 tela avisa e as chamadas falham com `CONNECTOR_MISSING`. A aba Extensões e Plugins mostra nas permissões com que
 conector cada página fala.
+
+#### O Git do workspace (`repo`)
+
+Uma página com `connector` pode declarar `"repo": { "branches": "vvbuilder/" }` para levar o repositório do workspace
+aberto ao serviço do conector e trazer o trabalho de volta como branch, com o Git e as credenciais do VVPost (a página
+não precisa de token do GitHub). O conteúdo vai e volta pelo VVPost: a página recebe só o resumo.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.repo.info()` | `{ name, branch, head, defaultBranch, remote, changes }`: o nome vem do `origin` (ou da pasta), o `remote` sai sem usuário, senha nem query, e `changes` conta o que não foi commitado |
+| `vvpost.repo.send(url, { ref, since })` | Manda o histórico commitado da branch local `ref` (padrão: a principal) num bundle do Git, em partes de 4 MB: `POST url` com `{ ref, head, since, part, parts, data }` (`data` em base64). Com `since` (um commit que o serviço já tem) ancestral do head, só vai o que veio depois; igual ao head, nada sai. O que não foi commitado não vai. Devolve `{ ref, head, since, parts, bytes }` |
+| `vvpost.repo.receive(url, { branch })` | Busca `GET url?part=n` até completar o bundle (cada resposta é `{ parts, data }`), que precisa ter uma branch só, e cria ou atualiza `branch` com ela. Só com o prefixo de `branches` e nunca a branch atual; a árvore de trabalho e o index não mudam. Os commits de que o bundle depende precisam existir no repositório. Devolve `{ branch, head, bytes }` |
+
+O push da branch que voltou fica com quem usa o VVPost (painel Git). O bundle tem teto de 512 MB, e as partes contam
+nos limites da página. Nas permissões, a aba Extensões e Plugins mostra que a página lê o Git e com que prefixo cria
+branches; `repo` sem `connector` é recusado na instalação.
 
 ```js
 // ui/inicio.html: <script> no próprio arquivo

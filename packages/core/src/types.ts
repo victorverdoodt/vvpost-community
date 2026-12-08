@@ -93,6 +93,8 @@ export interface PluginPageEntry {
   description?: string
   /** O conector do workspace com que a página fala (vvpost.request e o ctx.http do vvpost.call). */
   connector?: string
+  /** vvpost.repo: o Git do workspace aberto, com o prefixo das branches que a página pode criar. */
+  repo?: { branches: string }
 }
 
 /** vvpost.request de uma página: o pedido como o HTML mandou, conferido no host (plugins/pages.ts). */
@@ -106,6 +108,19 @@ export interface PluginPageRequestInput {
 }
 
 /** vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin. */
+/** vvpost.repo de uma página: info, send ou receive no Git do workspace aberto (src/main/workspace/page-repo.ts). */
+export interface PluginPageRepoInput {
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  op: 'info' | 'send' | 'receive'
+  /** send e receive: a URL relativa ao conector da página. */
+  url?: string
+  /** send: { ref, since }; receive: { branch }. */
+  options?: Record<string, unknown>
+}
+
 export interface PluginPageCallInput {
   session: string
   pluginId: string
@@ -808,7 +823,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string } }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

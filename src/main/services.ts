@@ -58,6 +58,7 @@ import {
   type PluginRequestInput,
   type PluginPageRequestInput,
   type PluginPageCallInput,
+  type PluginPageRepoInput,
   type PluginPageEntry,
   type PluginPageResponse,
   type DatabaseExportInput,
@@ -2714,6 +2715,37 @@ export async function pluginPageCall(input: PluginPageCallInput): Promise<Worksp
         (request, signal) => send(request, environmentId, ctx, signal),
         controller.signal
       )
+    })
+  } finally {
+    done()
+  }
+}
+
+/**
+ * vvpost.repo de uma página que declara repo no manifesto: o Git do workspace aberto (page-repo.ts). O bundle vai e
+ * volta só pelo conector da página, com os limites dela; a página recebe o resumo, nunca o conteúdo.
+ */
+export async function pluginPageRepo(input: PluginPageRepoInput): Promise<WorkspaceResult<unknown>> {
+  const { controller, done } = pageController(String(input.session))
+  try {
+    return await attempt(async () => {
+      const { page, ctx, send } = await pageSend(String(input.session), String(input.pluginId), String(input.pageId))
+      if (!page.repo) throw new Error(t('A página {pageId} não declara repo no manifesto: vvpost.repo fica fechado.', { pageId: page.id }))
+      const dir = await currentRootDir()
+      if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+      const repo = await import('./workspace/page-repo')
+      const environmentId = input.environmentId ? String(input.environmentId) : undefined
+      const viaConnector: import('./workspace/page-repo').PageSend = async (request) => {
+        const result = await send(request, environmentId, ctx, controller.signal)
+        if (controller.signal.aborted) throw new Error(t('A página fechou.'))
+        return result
+      }
+      const options = input.options && typeof input.options === 'object' ? input.options : {}
+      if (input.op === 'info') return repo.repoInfo(dir)
+      if (typeof input.url !== 'string') throw new Error(t('vvpost.repo: url é obrigatória'))
+      if (input.op === 'send') return repo.repoSend(dir, input.url, options, viaConnector)
+      if (input.op === 'receive') return repo.repoReceive(dir, input.url, options, page.repo.branches, viaConnector)
+      throw new Error(t('vvpost.repo: operação desconhecida'))
     })
   } finally {
     done()

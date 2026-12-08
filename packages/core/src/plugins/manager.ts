@@ -210,12 +210,15 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
   if (manifest.permissions?.connectorCredentials) summary.push(t('recebe as credenciais do conector do nó'))
   for (const p of manifest.contributes.publishers ?? []) summary.push(t('publica em {x1} com a sua conta (pelo VVPost)', { x1: p.hosts.join(', ') }))
   for (const p of manifest.contributes.pages ?? []) summary.push(p.connector ? t('abre a página {title}, que fala com o conector {connector} do workspace (pelo VVPost)', { title: p.title, connector: p.connector }) : t('abre a página {title}, sem acesso à rede', { title: p.title }))
+  for (const p of manifest.contributes.pages ?? []) {
+    if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
+  }
   for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
 }
 
 function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
-  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }) }))
+  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }) }))
 }
 
 function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publishers']> {
@@ -243,6 +246,8 @@ export async function readManifest(dir: string, options: { requireMain?: boolean
   if (perms?.connectorCredentials && (perms.network ?? []).some((r) => r !== 'connector' && !r.startsWith('config:'))) {
     return { error: t('{MANIFEST_FILE}: connectorCredentials só vale com permissions.network restrito a connector e config:<campo>', { MANIFEST_FILE }) }
   }
+  const semConector = (result.value.contributes.pages ?? []).find((p) => p.repo && !p.connector)
+  if (semConector) return { error: t('{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)', { MANIFEST_FILE, pageId: semConector.id }) }
   const entry = resolve(dir, result.value.main)
   if (!entry.startsWith(resolve(dir) + sep)) return { error: t('main fora da pasta do plugin') }
   if (options.requireMain === false) return { manifest: result.value, entry }
@@ -1189,7 +1194,7 @@ export class PluginManager {
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
         }
         for (const p of manifest.contributes.pages ?? []) {
-          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), dir: s.dir, file: p.file })
+          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), dir: s.dir, file: p.file })
         }
         for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {

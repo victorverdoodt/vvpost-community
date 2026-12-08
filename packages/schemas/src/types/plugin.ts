@@ -988,4 +988,14 @@ export interface PluginPageContribution {
    * O id do conector do workspace com que a página fala. Sem ele, vvpost.request e ctx.http recusam. Só URLs relativas: o VVPost põe a baseUrl e a auth do conector.
    */
   connector?: string
+  repo?: PluginPageRepo
+}
+/**
+ * O Git do workspace aberto para a página (vvpost.repo), só com connector: info() lê o estado do repositório; send(url, { ref, since }) manda o histórico commitado de uma branch local ao conector, num bundle do Git em partes (POST url com { ref, head, since, part, parts, data em base64 }); receive(url, { branch }) traz um bundle do conector (GET url?part=n responde { parts, data }) e cria ou atualiza a branch, só com o prefixo de branches e nunca a atual. A página não vê o conteúdo, a árvore de trabalho não muda e o push fica com quem usa o VVPost.
+ */
+export interface PluginPageRepo {
+  /**
+   * Prefixo das branches que receive pode criar ou atualizar, terminado em /. Ex.: vvbuilder/.
+   */
+  branches: string
 }

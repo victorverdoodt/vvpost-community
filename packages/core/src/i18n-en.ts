@@ -1119,6 +1119,8 @@ const messages: Catalog = {
   '{format} tem tamanho fixo': '{format} has a fixed size',
   '{format}: tamanho {range}': '{format}: size {range}',
   '; chave que o próprio projeto define: vvpost secrets gen {env} {name}': '; a key the project itself defines: vvpost secrets gen {env} {name}',
+  "a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta": "the {title} page reads the open workspace's Git, sends the committed history to the {connector} connector and creates {branches}* branches with what comes back",
+  "{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)": "{MANIFEST_FILE}: the {pageId} page declares repo without connector (Git only goes and comes back through the page's connector)",
 }
 
 export default messages

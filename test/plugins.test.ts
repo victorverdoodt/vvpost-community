@@ -616,6 +616,15 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect(await manager.pages()).toEqual([])
   })
 
+  it('repo na página: entra na permissão com o prefixo das branches, e sem connector o manifesto é recusado', async () => {
+    plugin('git-ok', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'vvbuilder/' } }])
+    plugin('git-sem', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', repo: { branches: 'vvbuilder/' } }])
+    expect((await manager.pages()).map((p) => [p.pluginId, p.repo])).toEqual([['git-ok', { branches: 'vvbuilder/' }]])
+    const plugins = (await manager.catalog()).plugins
+    expect(plugins.find((p) => p.id === 'git-ok')!.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/Git do workspace.*conector api.*vvbuilder\/\*/)]))
+    expect(JSON.stringify(plugins.find((p) => p.id === 'git-sem') ?? (await manager.catalog()))).toMatch(/repo sem connector/)
+  })
+
   it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {
     plugin(
       'conversa',
