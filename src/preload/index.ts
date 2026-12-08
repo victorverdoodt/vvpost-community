@@ -67,6 +67,7 @@ const api: VvpostApi = {
   diffFile: (path) => ipcRenderer.invoke(IpcChannel.WorkspaceDiff, path),
   saveSecrets: (values) => ipcRenderer.invoke(IpcChannel.WorkspaceSaveSecrets, values),
   replaceSecret: (value) => ipcRenderer.invoke(IpcChannel.WorkspaceReplaceSecret, value),
+  generateSecret: (input) => ipcRenderer.invoke(IpcChannel.WorkspaceGenerateSecret, input),
   commit: (message, paths) => ipcRenderer.invoke(IpcChannel.GitCommit, message, paths),
   checkoutBranch: (name) => ipcRenderer.invoke(IpcChannel.GitCheckout, name),
   createBranch: (name) => ipcRenderer.invoke(IpcChannel.GitCreateBranch, name),

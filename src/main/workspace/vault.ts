@@ -5,7 +5,8 @@ import { isProjectDir } from '@vvpost/core/projects'
 import type { MissingSecret, SecretInventory, SecretState, UnredactedSecrets } from '@shared/ipc'
 import { validateEnvironment, type Environment } from '@vvpost/schemas'
 import { isSensitiveName, SECRET_PLACEHOLDER, SECRETS_FILE } from '@vvpost/core/secrets'
-import { readVault, updateVault, vaultInfo, type SecretsStore } from '@vvpost/core/vault'
+import { destinationKey, readVault, readVaultGenerated, updateVault, vaultInfo, type SecretsStore } from '@vvpost/core/vault'
+import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 
 /**
  * Vault local de segredos do workspace: ambientes versionados guardam
@@ -296,6 +297,8 @@ export async function readSecretValue(dir: string, environmentId: string, variab
 export async function secretInventory(dir: string): Promise<SecretInventory> {
   const stores = await layeredStores(dir)
   const keyStore = await vaultInfo(dir).then((i) => i.keyStore).catch(() => null)
+  // O que o VVPost gerou neste cofre (secrets gen, botão Gerar) e ainda é o valor gravado.
+  const generated = await readVaultGenerated(dir).then((r) => r.generated).catch(() => ({}) as Record<string, unknown>)
   const environments: SecretInventory['environments'] = []
   for (const e of await layeredEnvironments(dir)) {
     const env = e.own?.env ?? e.base!.env
@@ -316,7 +319,8 @@ export async function secretInventory(dir: string): Promise<SecretInventory> {
           state,
           ...(typeof v.description === 'string' && { description: v.description }),
           ...(typeof v.placeholder === 'string' && { placeholder: v.placeholder }),
-          ...(shared && { shared: true as const })
+          ...(shared && { shared: true as const }),
+          ...(state === 'configured' && !shared && generated[destinationKey(e.id, variable)] !== undefined ? { generated: true as const } : {})
         })
       }
       const hidden = v.isSecret === true || isSensitiveName(variable)
@@ -337,6 +341,7 @@ export async function secretInventory(dir: string): Promise<SecretInventory> {
       name: env.name || e.id,
       file: e.own?.file ?? e.base!.file,
       ...(!e.own && { shared: true as const }),
+      ...(isProtectedEnvironment({ id: e.id, name: env.name || e.id, ...(typeof env.protected === 'boolean' && { protected: env.protected }) }) && { protected: true as const }),
       secrets,
       variables,
       ...(problem && { problem })

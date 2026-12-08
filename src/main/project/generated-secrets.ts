@@ -1,7 +1,7 @@
 import { REQUIRED_SECRET } from '@vvpost/schemas'
 import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
-import { generateSecretValue, secretSize, type SecretFormat } from '@vvpost/core/secret-gen'
+import { generateSecret as generateValue, secretSize, type SecretFormat } from '@vvpost/core/secret-gen'
 import { destinationKey, readVaultGenerated, writeGeneratedSecret } from '@vvpost/core/vault'
 import { connectorReach } from './destinations'
 import { t } from '../i18n'
@@ -38,6 +38,8 @@ export interface GenerateSecretResult {
   rotated: boolean
   /** Origens locais para onde o segredo já pode ir (vazio: nenhum conector o usa ainda). */
   destinations: string[]
+  /** Chave assimétrica (rsa, ec, ed25519): a pública em PEM, que não é segredo e serve a quem verifica. */
+  publicKey?: string
 }
 
 export class GenerateSecretError extends Error {}
@@ -108,7 +110,7 @@ export async function generateSecret(ws: Pick<LoadedWorkspace, 'dir' | 'connecto
   }
   // Segredo que já tinha destinos aprovados (rotação) fica com eles; o novo nasce só com os locais de agora.
   const local = [...new Set(reach.flatMap((r) => r.origins))].sort()
-  const value = generateSecretValue(format, size.size)
+  const { value, publicKey } = await generateValue(format, size.size)
   await writeGeneratedSecret(ws.dir, { environmentId: envId, variable, value, format, destinations: local })
-  return { environmentId: envId, variable, format, length: value.length, rotated: hasValue, destinations: destinations[key] ?? local }
+  return { environmentId: envId, variable, format, length: value.length, rotated: hasValue, destinations: destinations[key] ?? local, ...(publicKey && { publicKey }) }
 }

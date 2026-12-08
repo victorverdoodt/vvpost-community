@@ -319,6 +319,7 @@ function registerIpc(): void {
     services.saveWorkspaceSecrets(Array.isArray(values) ? values : [])
   )
   ipcMain.handle(IpcChannel.WorkspaceReplaceSecret, (_e, value) => services.replaceWorkspaceSecret(value))
+  ipcMain.handle(IpcChannel.WorkspaceGenerateSecret, (_e, input) => services.generateWorkspaceSecret(input))
   ipcMain.handle(IpcChannel.GitCommit, (_e, message: string, paths: string[]) =>
     services.commitWorkspace(String(message), Array.isArray(paths) ? paths.map(String) : [])
   )

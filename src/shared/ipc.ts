@@ -196,6 +196,7 @@ export const IpcChannel = {
   WorkspaceDiff: 'workspace:diff',
   WorkspaceSaveSecrets: 'workspace:save-secrets',
   WorkspaceReplaceSecret: 'workspace:replace-secret',
+  WorkspaceGenerateSecret: 'workspace:generate-secret',
   GitCommit: 'git:commit',
   GitCheckout: 'git:checkout',
   GitCreateBranch: 'git:create-branch',
@@ -1273,6 +1274,25 @@ export interface PrivacyChange {
 }
 
 /** Segredos do workspace por ambiente, sem valores (módulo Secrets). */
+export interface GenerateSecretInput {
+  environmentId: string
+  variable: string
+  /** Receita de @vvpost/core/secret-recipes (hex, base64url, base64, password, uuid, hmac-sha*, aes, rsa, ec, ed25519). */
+  format: string
+  size?: number
+  /** Troca um valor que o VVPost gerou antes. */
+  rotate?: boolean
+}
+
+export interface GeneratedSecretInfo {
+  format: string
+  /** Caracteres do valor gravado. */
+  length: number
+  rotated: boolean
+  /** Chave assimétrica: a pública em PEM (não é segredo). */
+  publicKey?: string
+}
+
 export interface SecretInventory {
   dir: string
   /** Onde ficam os valores, para a interface: o cofre local, fora da pasta, e onde fica a chave. */
@@ -1286,8 +1306,13 @@ export interface SecretInventory {
      * excluir e editar variáveis se faz na raiz. Ausente na raiz e nos ambientes do projeto.
      */
     shared?: true
-    /** `shared`: o segredo vem do ambiente do Compartilhado; o valor fica no cofre da raiz. */
-    secrets: { variable: string; state: SecretState; description?: string; placeholder?: string; shared?: true }[]
+    /** Ambiente protegido (produção): o VVPost não gera valor nele. */
+    protected?: true
+    /**
+     * `shared`: o segredo vem do ambiente do Compartilhado; o valor fica no cofre da raiz. `generated`: o valor
+     * gravado é o que o VVPost gerou (secrets gen, botão Gerar).
+     */
+    secrets: { variable: string; state: SecretState; description?: string; placeholder?: string; shared?: true; generated?: true }[]
     /** O arquivo não passa no schema (ex.: segredo em texto puro): o app não edita até corrigir. */
     problem?: string
     /**
@@ -1621,6 +1646,11 @@ export interface VvpostApi {
   saveSecrets(values: { environmentId: string; variable: string; value: string }[]): Promise<WorkspaceResult>
   /** Troca o valor de um segredo já configurado no vault local (só variáveis com isSecret). */
   replaceSecret(value: { environmentId: string; variable: string; value: string }): Promise<WorkspaceResult>
+  /**
+   * Gera o valor de um segredo que o próprio projeto define e grava no cofre local, com as mesmas regras do
+   * `vvpost secrets gen`. O valor nunca volta ao renderer; a chave pública de um par, sim.
+   */
+  generateSecret(input: GenerateSecretInput): Promise<WorkspaceResult<GeneratedSecretInfo>>
   /** Redige segredos dos ambientes escolhidos e commita só esses caminhos. */
   commit(message: string, paths: string[]): Promise<WorkspaceResult<GitCommitOutcome>>
   checkoutBranch(name: string): Promise<WorkspaceResult>

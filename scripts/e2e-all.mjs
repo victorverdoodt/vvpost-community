@@ -44,6 +44,7 @@ const SCRIPTS = [
   'e2e-plugins.mjs',
   'e2e-cli.mjs',
   'e2e-secrets-module.mjs',
+  'e2e-secrets-generate.mjs',
   'e2e-shell-modules.mjs',
   'e2e-remote-run.mjs',
   'e2e-accessibility.mjs',
