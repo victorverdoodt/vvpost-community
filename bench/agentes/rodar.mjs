@@ -33,6 +33,7 @@ import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
 import { ajustarDisco, fotoDisco, lerPortao } from './disco.mjs'
 import { requisicoes } from './requisicoes.mjs'
+import { resultadoDoTask, resumoDoTask } from './do-task.mjs'
 import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { paraJson, paraObk } from './obk.mjs'
 import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from './v2/orcamento.mjs'
@@ -357,24 +358,11 @@ export function medir(linhas) {
     escritaCache1: req.escritaCache1,
     // O do_task chama o modelo do processo do MCP: o custo dele não está no total do Claude Code e entra somado aqui.
     custoUsd: fim?.total_cost_usd == null ? null : fim.total_cost_usd + doTask.reduce((t, d) => t + (d.custoUsd ?? 0), 0),
-    ...(doTask.length && { doTask: { chamadas: doTask.length, delegou: doTask.filter((d) => d.delegou).length, terminou: doTask.filter((d) => d.terminou).length, requisicoes: doTask.reduce((t, d) => t + (d.requisicoes ?? 0), 0), custoUsd: doTask.reduce((t, d) => t + (d.custoUsd ?? 0), 0), custoAgenteUsd: fim?.total_cost_usd ?? null, cada: doTask } }),
+    ...(doTask.length && { doTask: resumoDoTask(doTask, fim?.total_cost_usd ?? null) }),
     custoPorModelo: Object.fromEntries(Object.entries(fim?.modelUsage ?? {}).map(([m, x]) => [m, x.costUSD])),
     duracaoMs: fim?.duration_ms ?? null,
     terminou: fim?.subtype === 'success' && !fim?.is_error
   }
-}
-
-/** O que uma chamada do do_task devolveu: delegou ao laço, terminou, portão, requisições e custo (o JSON da resposta). */
-export function resultadoDoTask(texto) {
-  const num = (k) => {
-    const m = new RegExp(`\\\\?"${k}\\\\?":\\s*(-?[\\d.]+)`).exec(texto)
-    return m ? Number(m[1]) : null
-  }
-  const bool = (k) => {
-    const m = new RegExp(`\\\\?"${k}\\\\?":\\s*(true|false)`).exec(texto)
-    return m ? m[1] === 'true' : null
-  }
-  return { delegou: bool('delegated'), terminou: bool('done'), requisicoes: num('requests'), custoUsd: num('costUsd'), modelo: /\\?"model\\?":\s*\\?"([^"\\]+)/.exec(texto)?.[1] ?? null }
 }
 
 /** O texto final do agente (o `result` do Claude Code). */

@@ -3,6 +3,26 @@
 //   node bench/agentes/do-task.mjs <pasta sem> <pasta com> [--json <arquivo>]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/** O que uma chamada do do_task devolveu: delegou ao laço, terminou, portão, requisições e custo (o JSON da resposta). */
+export function resultadoDoTask(texto) {
+  const num = (k) => {
+    const m = new RegExp(`\\\\?"${k}\\\\?":\\s*(-?[\\d.]+)`).exec(texto)
+    return m ? Number(m[1]) : null
+  }
+  const bool = (k) => {
+    const m = new RegExp(`\\\\?"${k}\\\\?":\\s*(true|false)`).exec(texto)
+    return m ? m[1] === 'true' : null
+  }
+  return { delegou: bool('delegated'), terminou: bool('done'), requisicoes: num('requests'), custoUsd: num('costUsd'), modelo: /\\?"model\\?":\s*\\?"([^"\\]+)/.exec(texto)?.[1] ?? null }
+}
+
+/** As chamadas do do_task de uma rodada, somadas; `custoAgenteUsd` é o do Claude Code sozinho. */
+export function resumoDoTask(cada, custoAgenteUsd) {
+  const soma = (k) => cada.reduce((t, d) => t + (d[k] ?? 0), 0)
+  return { chamadas: cada.length, delegou: cada.filter((d) => d.delegou).length, terminou: cada.filter((d) => d.terminou).length, requisicoes: soma('requisicoes'), custoUsd: soma('custoUsd'), custoAgenteUsd, cada }
+}
 
 const ler = (pasta) => {
   const f = join(resolve(pasta), 'rodadas.jsonl')
@@ -40,7 +60,7 @@ export function markdown({ linhas, total }) {
   ].join('\n')
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [semDir, comDir] = process.argv.slice(2)
   const r = comparar(ler(semDir), ler(comDir))
   const i = process.argv.indexOf('--json')
