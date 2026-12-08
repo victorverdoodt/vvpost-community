@@ -927,6 +927,12 @@ export interface PluginCatalogListing {
   /** pinned: assinado pela chave que o app fixa; valid: assinado, chave não fixada; unsigned: sem assinatura. */
   indexSignature: 'pinned' | 'valid' | 'unsigned'
   error?: string
+  /** A lista veio da cópia do índice em disco: quando ela foi baixada. */
+  cachedAt?: string
+  /** A rede falhou e a cópia em disco entrou no lugar: o motivo. */
+  offline?: string
+  /** Leitura só do disco e a fonte ainda não tem cópia: a lista vem na leitura pela rede. */
+  notCached?: boolean
   plugins: PluginCatalogItem[]
 }
 

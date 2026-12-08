@@ -1855,7 +1855,8 @@ export interface VvpostApi {
   addPluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
   removePluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
   /** O que cada fonte ligada do catálogo de plugins oferece (a Comunidade primeiro). */
-  browsePluginCatalog(): Promise<WorkspaceResult<PluginCatalogListing[]>>
+  /** `cached`: só a cópia dos índices em disco, sem rede (a aba abre com ela e depois lê da rede). */
+  browsePluginCatalog(options?: { cached?: boolean }): Promise<WorkspaceResult<PluginCatalogListing[]>>
   /** O README do plugin no commit fixado da versão (a recomendada, sem `version`), guardado depois da primeira vez. */
   pluginCatalogReadme(sourceUrl: string, pluginId: string, version?: string): Promise<WorkspaceResult<PluginCatalogReadme>>
   /**

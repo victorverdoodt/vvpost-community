@@ -263,6 +263,26 @@ try {
   assert.equal(record.origin.kind, 'catalog')
   assert.equal(record.origin.commit, built.version.commit)
 
+  // Command Palette: Instalar plugin… pede o id e abre a prévia montada da fonte.
+  await win.locator('body').focus()
+  await win.keyboard.press('Control+k')
+  const palette = win.getByRole('dialog', { name: 'Paleta de comandos' })
+  await palette.waitFor()
+  await win.keyboard.type('Instalar plugin')
+  // Com a aba aberta, os comandos dela (Instalar plugin de uma pasta…) também aparecem: clica no do catálogo.
+  await palette.locator('#cmd-plugins-install').click()
+  const byId = win.getByRole('dialog', { name: 'Instalar plugin pelo id' })
+  await byId.getByLabel('Id do plugin (id ou id@versão)').fill('acme-catalog@1.0.0')
+  await byId.getByRole('button', { name: 'Ver a prévia' }).click()
+  await fromCatalog.getByText('Instalar Acme Catalog 1.0.0').waitFor()
+  await fromCatalog.getByRole('button', { name: 'Cancelar' }).click()
+  // Buscar plugins… volta a Explorar com o foco na busca.
+  await win.keyboard.press('Control+k')
+  await palette.waitFor()
+  await win.keyboard.type('Buscar plugins')
+  await palette.locator('#cmd-plugins-search').click()
+  await hub.getByLabel('Buscar plugins').and(win.locator(':focus')).waitFor()
+
   // Instalados: os dois oficiais, ligados e com o processo parado.
   await hub.getByRole('tab', { name: 'Instalados' }).click()
   const js = hub.getByRole('article', { name: 'Plugin JavaScript' })
@@ -420,6 +440,15 @@ try {
   await summary.getByText('Fluxo com erro: 1 ok, 1 com erro, 3 pulados').waitFor()
   await panel.getByTestId('flow-node-NextId').getByText(/desligado em Extensões e Plugins/).waitFor()
   await panel.getByTestId('flow-node-NextId').getByText('Plugin indisponível').waitFor()
+
+  // Sem rede: o índice da Comunidade vem da cópia em disco, com o aviso, e a lista continua lá.
+  server.close()
+  server.closeAllConnections?.()
+  await win.getByRole('button', { name: 'Extensões e Plugins' }).click()
+  await hub.getByRole('tab', { name: 'Explorar' }).click()
+  await hub.getByRole('button', { name: 'Atualizar' }).click()
+  await hub.getByText(/Fonte Comunidade sem rede: a lista é a cópia de/).waitFor()
+  await hub.getByRole('article', { name: 'Acme Catalog em Comunidade' }).waitFor()
 
   const html = await win.content()
   assert.ok(!html.includes(API_TOKEN), 'o token do ambiente chegou ao renderer')
