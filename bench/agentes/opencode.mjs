@@ -164,3 +164,20 @@ export function respostaFinalOpencode(linhas) {
   }
   return ultimo.join('\n').trim()
 }
+
+/**
+ * Com a cota grátis no fim, o OpenCode fica tentando de novo sem escrever nada e só sai pelo tempo da rodada (30 min).
+ * Este vigia encerra o processo depois de `ms` sem nenhuma linha na saída; a rodada cai como infraestrutura (sem
+ * eventos) e é refeita. Chame `vivo()` a cada dado recebido e `parar()` no fim.
+ * @param {import('node:child_process').ChildProcess} p
+ */
+export function vigiaSilencio(p, ms = Number(process.env.BENCH_OPENCODE_SILENCIO_MS ?? 10 * 60_000)) {
+  let t = setTimeout(() => p.kill('SIGTERM'), ms)
+  return {
+    vivo() {
+      clearTimeout(t)
+      t = setTimeout(() => p.kill('SIGTERM'), ms)
+    },
+    parar: () => clearTimeout(t)
+  }
+}

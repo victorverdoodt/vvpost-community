@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { argumentosOpencode, configOpencode, infraOpencode, medirOpencode, nomeFerramenta, respostaFinalOpencode } from '../bench/agentes/opencode.mjs'
+import { describe, expect, it, vi } from 'vitest'
+import { argumentosOpencode, configOpencode, infraOpencode, medirOpencode, nomeFerramenta, respostaFinalOpencode, vigiaSilencio } from '../bench/agentes/opencode.mjs'
 
 // O OpenCode como agente do benchmark: a configuração da rodada e a leitura do `run --format json` (eventos step_start,
 // tool_use, text, step_finish e error, um por linha).
@@ -61,5 +61,25 @@ describe('OpenCode no benchmark de agentes', () => {
     expect(cfg.permission).toMatchObject({ edit: 'allow', bash: 'allow', webfetch: 'deny', websearch: 'deny', task: 'deny' })
     expect(configOpencode({ mcp: { mcpServers: {} } }).mcp).toEqual({})
     expect(argumentosOpencode({ prompt: 'p', modelo: null, mcp: null, configDir: null }).argv).toContain('opencode/deepseek-v4.1-flash-free')
+  })
+
+  it('o vigia encerra o OpenCode que ficou em silêncio (cota grátis no fim) e não o que segue escrevendo', () => {
+    vi.useFakeTimers()
+    try {
+      const kill = vi.fn()
+      const v = vigiaSilencio({ kill } as never, 1000)
+      vi.advanceTimersByTime(900)
+      v.vivo()
+      vi.advanceTimersByTime(900)
+      expect(kill).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(200)
+      expect(kill).toHaveBeenCalledWith('SIGTERM')
+      const kill2 = vi.fn()
+      vigiaSilencio({ kill: kill2 } as never, 1000).parar()
+      vi.advanceTimersByTime(5000)
+      expect(kill2).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -19,7 +19,7 @@ import { BLOQUEADAS, binVvpost, claudeBin, comRefazer, ENV_PASSA, extratoresDaBa
 import { paraJson, paraObk } from '../obk.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
 import { argumentosAgente, fimAgente, infraAgente } from '../vvpost-agente.mjs'
-import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode } from '../opencode.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode, vigiaSilencio } from '../opencode.mjs'
 import { garantirAmbiente } from './ambiente.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
 import { semearHomolog } from './api.mjs'
@@ -321,10 +321,16 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 40 * 60_000)
-    p.stdout.on('data', (d) => (out += d))
+    // O OpenCode sem cota trava em silêncio: o vigia o encerra antes dos 30 min (vigiaSilencio).
+    const vigia = oc ? vigiaSilencio(p) : null
+    p.stdout.on('data', (d) => {
+      out += d
+      vigia?.vivo()
+    })
     p.stderr.on('data', (d) => (err += d))
     p.on('close', (code) => {
       clearTimeout(limite)
+      vigia?.parar()
       ok({ out, err, code })
     })
   })

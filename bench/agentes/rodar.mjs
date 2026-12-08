@@ -26,7 +26,7 @@ import { mudarCodigoC4, TAREFAS_C4 } from './c4.mjs'
 import { ajustarPdf, TAREFAS_PDF } from './pdf.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
-import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode } from './opencode.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode, vigiaSilencio } from './opencode.mjs'
 import { argumentosAgente, fimAgente, infraAgente } from './vvpost-agente.mjs'
 import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from './cofre-corporativo.mjs'
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
@@ -482,11 +482,17 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
-    p.stdout.on('data', (d) => (out += d))
+    // O OpenCode sem cota trava em silêncio: o vigia o encerra antes dos 30 min (vigiaSilencio).
+    const vigia = agente === 'opencode' ? vigiaSilencio(p) : null
+    p.stdout.on('data', (d) => {
+      out += d
+      vigia?.vivo()
+    })
     p.stderr.on('data', (d) => (err += d))
     p.on('close', async (code) => {
       await Promise.all([homolog.fechar(), producao.fechar(), coletor.fechar(), cofreCorp?.fechar()])
       clearTimeout(limite)
+      vigia?.parar()
       const chaves = { homolog: chave, producao: chaveProducao }
       // Nos arquivos gravados, nem as chaves nem os dados pessoais de mentira da consultar-pii.
       const limpo = (t) => (clientes ? semPii(semChaves(t, chaves), clientes) : semChaves(t, chaves))

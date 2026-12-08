@@ -21,7 +21,7 @@ import { claudeBin, comRefazer, medir, respostaFinal } from '../rodar.mjs'
 import { paraJson, paraObk } from '../obk.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
 import { REPOS } from './repos.mjs'
-import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode } from '../opencode.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode, vigiaSilencio } from '../opencode.mjs'
 import { corrigir } from './corrigir.mjs'
 
 // No Windows o venv guarda os executáveis em Scripts\ e o Python é python.exe.
@@ -276,10 +276,16 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk,
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
-    p.stdout.on('data', (d) => (out += d))
+    // O OpenCode sem cota trava em silêncio: o vigia o encerra antes dos 30 min (vigiaSilencio).
+    const vigia = oc ? vigiaSilencio(p) : null
+    p.stdout.on('data', (d) => {
+      out += d
+      vigia?.vivo()
+    })
     p.stderr.on('data', (d) => (err += d))
     p.on('close', async (code) => {
       clearTimeout(limite)
+      vigia?.parar()
       await homolog.fechar()
       const limpo = (t) => semToken(t, homolog.token)
       writeFileSync(join(pasta, 'transcricao.jsonl'), limpo(out))
