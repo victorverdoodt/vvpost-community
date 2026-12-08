@@ -534,7 +534,8 @@ Validado pelo schema [`plugin.json`](../packages/schemas/schemas/plugin.json) (`
 | `main` | `.js`/`.cjs` (CommonJS) ou `.mjs` (ES module), dentro da pasta do plugin |
 | `apiVersion` | `1` nesta versão do VVPost |
 | `engines.vvpost` | Faixa de versão do VVPost (`>=0.6.0`, `^0.5.0`...): fora dela o app recusa instalar |
-| `build` | Como o VVPost monta o plugin da fonte, no [catálogo de plugins](#montar-da-fonte-catálogo-de-plugins): `none` ou `npm` |
+| `build` | Como o VVPost monta o plugin da fonte, no [catálogo de plugins](#montar-da-fonte-catálogo-de-plugins): `none`, `npm` ou `bundle` |
+| `entry` | Arquivo-fonte da receita `bundle` (TypeScript ou JavaScript, como `src/index.ts`); o resultado vai para o `main` |
 | `permissions.network` | Hosts a que o plugin conecta por conta própria ([Rede declarada](#rede-declarada)); sem o campo, nenhum |
 | `permissions.connectorCredentials` | `true` entrega `ctx.connection` aos adapters; só com `network` restrito a `connector` e `config:<campo>` |
 | `contributes.nodes[].type` | `<namespace>.<nome>` (ex.: `acme.greet`) |
@@ -834,10 +835,20 @@ anuncia. A montagem segue uma receita que o VVPost conhece, nunca um comando do 
 | --- | --- |
 | `none` | Copia os arquivos do repositório (ou da pasta do plugin num monorepo), sem `.git`, `.github` e `node_modules` |
 | `npm` | O mesmo, mais `npm ci --omit=dev --ignore-scripts` com o `package-lock.json`. Toda dependência de produção precisa vir do registro do npm, com integridade sha512; dependência do Git ou por link é recusada, e scripts de instalação não rodam |
+| `bundle` | O `entry` (TypeScript ou JavaScript) e as dependências de produção (como no `npm`) num `main` só (CommonJS `.js` ou `.cjs`). O pacote leva os arquivos do repositório e o `main` gerado, sem `node_modules` |
 
 Sem `build`, vale `npm` quando o repositório tem `package-lock.json` com dependências, e `none` se não. A busca
 do commit não roda hooks e recusa links simbólicos e submódulos. O resultado vira um `.zip` canônico
 (arquivos em ordem, datas zeradas) com os bytes do commit, sem a conversão de fim de linha do `core.autocrlf` nem do `.gitattributes`: em qualquer máquina, o mesmo commit dá o mesmo SHA-256. Num repositório sem mudanças por commitar, o `build` também monta a partir do commit, e não da pasta.
+
+O bundler do `bundle` é o esbuild em WebAssembly (`esbuild-wasm`), que não vem no instalador: a primeira montagem
+que precisa dele baixa o pacote oficial do registro do npm (uns 4 MB; `VVPOST_BUILDKIT_REGISTRY` aponta um espelho)
+e só o usa se conferir com a integridade fixada no código do VVPost. A cópia fica em `~/.vvpost/buildkit`
+(`VVPOST_BUILDKIT_DIR` troca), dividida pelo app e pelo CLI. O bundle roda num processo à parte com as permissões do
+Node ligadas: lê só o plugin e o kit, grava só a saída, sem subprocesso nem worker e, no Linux com user namespaces,
+sem rede. Os imports são resolvidos pelo VVPost (arquivos relativos, `./x.js` apontando para `x.ts`, `exports` e
+`main` dos pacotes, módulos do Node de fora), com caminhos relativos ao plugin: o mesmo commit dá o mesmo `main` em
+qualquer máquina e pasta. O bundler nunca executa o código do plugin.
 
 ```sh
 vvpost plugin build . --key acme.key   # monta como o VVPost monta e assina o resultado

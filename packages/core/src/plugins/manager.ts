@@ -211,7 +211,7 @@ function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publis
   return (manifest.contributes.publishers ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), hosts: p.hosts }))
 }
 
-export async function readManifest(dir: string): Promise<{ manifest: PluginManifest; entry: string } | { error: string }> {
+export async function readManifest(dir: string, options: { requireMain?: boolean } = {}): Promise<{ manifest: PluginManifest; entry: string } | { error: string }> {
   let raw: string
   try {
     raw = await readFile(join(dir, MANIFEST_FILE), 'utf8')
@@ -234,6 +234,7 @@ export async function readManifest(dir: string): Promise<{ manifest: PluginManif
   }
   const entry = resolve(dir, result.value.main)
   if (!entry.startsWith(resolve(dir) + sep)) return { error: t('main fora da pasta do plugin') }
+  if (options.requireMain === false) return { manifest: result.value, entry }
   const info = await stat(entry).catch(() => null)
   if (!info?.isFile()) return { error: t('o arquivo de main ({main}) não existe', { main: result.value.main }) }
   return { manifest: result.value, entry }

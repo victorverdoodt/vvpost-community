@@ -5,7 +5,10 @@ import { dirname, join, resolve, sep } from 'node:path'
 import type { PluginManifest } from '@vvpost/schemas'
 import { t } from '../i18n'
 import { writeZip } from './archive'
+import { ensureBuildKit } from './buildkit'
+import { runBundle } from './bundle'
 import { readManifest } from './manager'
+import type { Fetcher } from './registry'
 import { sha256Hex } from './registry'
 import { INSTALL_RECORD, listPluginFiles, SIGNATURE_FILE } from './signature'
 
@@ -13,13 +16,13 @@ import { INSTALL_RECORD, listPluginFiles, SIGNATURE_FILE } from './signature'
  * Catálogo de plugins: montar um plugin a partir do repositório do autor.
  *
  * O índice prende cada versão a um commit. O VVPost busca só esse commit (sem hooks, submódulos, LFS
- * nem links), monta o plugin por uma receita que ele mesmo conhece (`build` no manifesto: `none` ou
- * `npm`, nunca um comando do autor) e empacota o resultado num .zip canônico. O SHA-256 desse pacote
+ * nem links), monta o plugin por uma receita que ele mesmo conhece (`build` no manifesto: `none`, `npm`
+ * ou `bundle`, nunca um comando do autor) e empacota o resultado num .zip canônico. O SHA-256 desse pacote
  * é o `artifactSha256` do índice: o CI do índice e o app de quem instala chegam ao mesmo número, ou a
  * instalação para.
  */
 
-export type BuildRecipe = 'none' | 'npm'
+export type BuildRecipe = 'none' | 'npm' | 'bundle'
 
 export interface PluginSourceRef {
   repository: string
@@ -42,6 +45,10 @@ export interface BuildOptions {
   npm?: string
   /** Registro do npm de onde as dependências podem vir (padrão: registry.npmjs.org). */
   registry?: string
+  /** Pasta do kit de build da receita bundle (padrão: defaultBuildKitDir). */
+  buildKitDir?: string
+  /** Quem baixa o kit de build (padrão: fetch). */
+  fetcher?: Fetcher
   signal?: AbortSignal
 }
 
@@ -217,46 +224,38 @@ async function copySource(srcDir: string, outDir: string): Promise<void> {
  * lockfile sem rodar scripts.
  */
 export async function buildPlugin(srcDir: string, outDir: string, options: BuildOptions = {}): Promise<BuiltPlugin> {
-  const read = await readManifest(srcDir)
+  // Na receita bundle, o main ainda não existe na fonte: ele sai do bundle.
+  const read = await readManifest(srcDir, { requireMain: false })
   if ('error' in read) throw new SourceBuildError(read.error)
   const { manifest } = read
   const recipe = await recipeOf(srcDir, manifest)
+  if (recipe !== 'bundle') {
+    const withMain = await readManifest(srcDir)
+    if ('error' in withMain) throw new SourceBuildError(withMain.error)
+  } else {
+    if (!manifest.entry) throw new SourceBuildError(t('a receita bundle precisa do entry no manifesto (o arquivo-fonte, como src/index.ts)'))
+    if (!/\.c?js$/.test(manifest.main)) throw new SourceBuildError(t('na receita bundle, o main é o arquivo gerado em CommonJS (.js ou .cjs)'))
+  }
   if (await stat(outDir).catch(() => null)) throw new SourceBuildError(t('a pasta de saída já existe: {dir}', { dir: outDir }))
   await mkdir(outDir, { recursive: true })
   let installScripts: string[] = []
+  let work: string | null = null
   try {
     await copySource(srcDir, outDir)
     if (recipe === 'npm') {
-      const lock = await readLock(srcDir)
-      if (!lock) throw new SourceBuildError(t('a receita npm precisa do package-lock.json'))
-      const registry = options.registry ?? DEFAULT_REGISTRY
-      const check = checkLockfile(lock, registry)
-      if (check.problems.length) throw new SourceBuildError(check.problems.join('; '))
-      installScripts = check.installScripts
-      const cache = await mkdtemp(join(tmpdir(), 'vvpost-npm-'))
-      try {
-        const npm = options.npm ?? process.env['VVPOST_NPM'] ?? (process.platform === 'win32' ? 'npm.cmd' : 'npm')
-        // Ambiente mínimo: o npm não lê o .npmrc da pessoa (outro registro, tokens) nem o do repositório.
-        const env: NodeJS.ProcessEnv = {
-          PATH: process.env['PATH'],
-          ...(process.env['SYSTEMROOT'] && { SYSTEMROOT: process.env['SYSTEMROOT'] }),
-          ...(process.env['HTTPS_PROXY'] && { HTTPS_PROXY: process.env['HTTPS_PROXY'] }),
-          ...(process.env['NODE_EXTRA_CA_CERTS'] && { NODE_EXTRA_CA_CERTS: process.env['NODE_EXTRA_CA_CERTS'] }),
-          HOME: cache,
-          USERPROFILE: cache,
-          npm_config_cache: join(cache, 'cache'),
-          npm_config_userconfig: join(cache, 'npmrc'),
-          npm_config_globalconfig: join(cache, 'npmrc-global'),
-          npm_config_update_notifier: 'false'
-        }
-        await rm(join(outDir, '.npmrc'), { force: true })
-        await run(npm, ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--no-bin-links', `--registry=${registry}`], { cwd: outDir, env, signal: options.signal })
-      } finally {
-        await rm(cache, { recursive: true, force: true })
-      }
-      // Arquivos que o npm grava e que mudam entre máquinas.
-      await rm(join(outDir, 'node_modules', '.package-lock.json'), { force: true })
-      await rm(join(outDir, 'node_modules', '.bin'), { recursive: true, force: true })
+      installScripts = await npmInstall(srcDir, outDir, options, true)
+    } else if (recipe === 'bundle') {
+      // As dependências ficam numa cópia de trabalho: no pacote entra só o main gerado.
+      work = await mkdtemp(join(tmpdir(), 'vvpost-bundle-'))
+      await copySource(srcDir, work)
+      installScripts = await npmInstall(srcDir, work, options, false)
+      const kitDir = await ensureBuildKit({ ...(options.buildKitDir && { dir: options.buildKitDir }), ...(options.fetcher && { fetcher: options.fetcher }), ...(options.signal && { signal: options.signal }) })
+      const outFile = resolve(outDir, manifest.main)
+      if (!outFile.startsWith(resolve(outDir) + sep)) throw new SourceBuildError(t('main fora da pasta do plugin'))
+      await mkdir(dirname(outFile), { recursive: true })
+      await runBundle({ kitDir, workDir: work, entry: manifest.entry!, outFile, outDir, ...(options.signal && { signal: options.signal }) }).catch((err: Error) => {
+        throw new SourceBuildError(err.message)
+      })
     }
     const built = await readManifest(outDir)
     if ('error' in built) throw new SourceBuildError(built.error)
@@ -264,7 +263,51 @@ export async function buildPlugin(srcDir: string, outDir: string, options: Build
   } catch (err) {
     await rm(outDir, { recursive: true, force: true })
     throw err
+  } finally {
+    if (work) await rm(work, { recursive: true, force: true })
   }
+}
+
+/**
+ * npm ci das dependências de produção do lockfile em `dir`, sem rodar scripts. Na receita bundle, um lockfile sem
+ * dependências (ou nenhum) não roda o npm. Devolve as dependências com script de instalação.
+ */
+async function npmInstall(srcDir: string, dir: string, options: BuildOptions, required: boolean): Promise<string[]> {
+  const lock = await readLock(srcDir)
+  if (!lock) {
+    if (required) throw new SourceBuildError(t('a receita npm precisa do package-lock.json'))
+    return []
+  }
+  if (!required && !Object.entries(lock.packages ?? {}).some(([k, p]) => k !== '' && !p.dev)) return []
+  const registry = options.registry ?? DEFAULT_REGISTRY
+  const check = checkLockfile(lock, registry)
+  if (check.problems.length) throw new SourceBuildError(check.problems.join('; '))
+  const cache = await mkdtemp(join(tmpdir(), 'vvpost-npm-'))
+  try {
+    const npm = options.npm ?? process.env['VVPOST_NPM'] ?? (process.platform === 'win32' ? 'npm.cmd' : 'npm')
+    // Ambiente mínimo: o npm não lê o .npmrc da pessoa (outro registro, tokens) nem o do repositório.
+    const env: NodeJS.ProcessEnv = {
+      PATH: process.env['PATH'],
+      ...(process.env['SYSTEMROOT'] && { SYSTEMROOT: process.env['SYSTEMROOT'] }),
+      ...(process.env['HTTPS_PROXY'] && { HTTPS_PROXY: process.env['HTTPS_PROXY'] }),
+      ...(process.env['NO_PROXY'] && { NO_PROXY: process.env['NO_PROXY'] }),
+      ...(process.env['NODE_EXTRA_CA_CERTS'] && { NODE_EXTRA_CA_CERTS: process.env['NODE_EXTRA_CA_CERTS'] }),
+      HOME: cache,
+      USERPROFILE: cache,
+      npm_config_cache: join(cache, 'cache'),
+      npm_config_userconfig: join(cache, 'npmrc'),
+      npm_config_globalconfig: join(cache, 'npmrc-global'),
+      npm_config_update_notifier: 'false'
+    }
+    await rm(join(dir, '.npmrc'), { force: true })
+    await run(npm, ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--no-bin-links', `--registry=${registry}`], { cwd: dir, env, signal: options.signal })
+  } finally {
+    await rm(cache, { recursive: true, force: true })
+  }
+  // Arquivos que o npm grava e que mudam entre máquinas.
+  await rm(join(dir, 'node_modules', '.package-lock.json'), { force: true })
+  await rm(join(dir, 'node_modules', '.bin'), { recursive: true, force: true })
+  return check.installScripts
 }
 
 /** O pacote canônico da pasta montada (sem a assinatura): arquivos em ordem, datas zeradas. */

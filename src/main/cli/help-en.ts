@@ -332,7 +332,7 @@ export const PLUGIN_HELP_EN = `Usage: vvpost plugin <subcommand>
 
 Plugin catalog:
   build [folder] [--out <folder>] [--key <file.key>] [--json -]
-                                      Build the plugin the way VVPost builds it from source (none or npm recipe),
+                                      Build the plugin the way VVPost builds it from source (none, npm or bundle recipe),
                                       sign it with --key and show the artifactSha256 and the version for the index
   check-entry <plugins/id.json> [version...] [--signatures <folder>] [--json -]
                                       Fetch each version's commit, build it and check hash, manifest and

@@ -67,7 +67,7 @@
           "description": "Pasta do plugin dentro do repositório (monorepo). Padrão: a raiz.",
           "pattern": "^(\\.|[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*)$"
         },
-        "build": { "enum": ["none", "npm"], "description": "A receita de montagem, cópia da que o manifesto declara (ou da padrão)." },
+        "build": { "enum": ["none", "npm", "bundle"], "description": "A receita de montagem, cópia da que o manifesto declara (ou da padrão)." },
         "apiVersion": { "type": "integer", "minimum": 1 },
         "vvpost": {
           "type": "string",
