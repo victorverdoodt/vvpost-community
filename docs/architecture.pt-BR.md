@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de externo (src/main)](assets/diagrams/docs-architecture-95c2fe30ce.svg)
+![Componentes de externo (src/main)](assets/diagrams/docs-architecture-752eb2a01d.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -39,7 +39,7 @@ C4Component
   Container_Boundary(c, "externo") {
     Component(a0, "agent", "Node.js", "9 arquivo(s)")
     Component(a1, "bundle", "Node.js", "5 arquivo(s)")
-    Component(a2, "cli", "Node.js", "33 arquivo(s)")
+    Component(a2, "cli", "Node.js", "34 arquivo(s)")
     Component(a3, "docs", "Node.js", "9 arquivo(s)")
     Component(a4, "enterprise", "Node.js", "5 arquivo(s)")
     Component(a5, "history", "Node.js", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
@@ -177,7 +177,7 @@ Rotas dos servidores locais:
 | Rota | Detalhe | Onde |
 | --- | --- | --- |
 | `DELETE /mcp` |  | `src/main/mcp/transports.ts:95` |
-| `GET /msi/token` | Azure token from the local managed-identity endpoint the Secret Engine emulates | `src/main/secret-engine/server.ts:129` |
+| `GET /msi/token` | Azure token from the local managed-identity endpoint the Secret Engine emulates | `src/main/secret-engine/server.ts:174` |
 | `GET /sse` |  | `src/main/mcp/transports.ts:124` |
 | `GET /v1/auth/token/lookup-self` | The emulated Vault token describes itself | `src/main/secret-engine/vault.ts:39` |
 | `GET /v1/sys/health` | Health of the Vault emulated by the local Secret Engine | `src/main/secret-engine/vault.ts:17` |

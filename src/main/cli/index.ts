@@ -36,6 +36,7 @@ import { docsAsyncApiCommand } from './docs-asyncapi'
 import { schemaCommand, schemaHelp } from './schema'
 import { secretsCommand, secretsHelp } from './vault-command'
 import { secretsGenCommand } from './secrets-gen'
+import { secretsEngineTokenCommand } from './secrets-engine-token'
 import { loginCommand, loginHelp } from './login'
 import { inLocale, mainHelpEn } from './help-en'
 import { t, withLocale } from '../i18n'
@@ -467,6 +468,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'docs' && argv[1] === 'files') return docsFilesCommand(argv.slice(2), io)
   if (argv[0] === 'docs' && argv[1] === 'translated') return docsTranslatedCommand(argv.slice(2), io)
   if (argv[0] === 'secrets' && argv[1] === 'gen') return secretsGenCommand(argv.slice(2), io)
+  if (argv[0] === 'secrets' && argv[1] === 'engine-token') return secretsEngineTokenCommand(argv.slice(2), io)
   let parsed
   try {
     parsed = parse(argv)

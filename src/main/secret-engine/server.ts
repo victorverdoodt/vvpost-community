@@ -1,5 +1,7 @@
 // i18n-ignore-file: API emulada para clientes HTTP, não é texto da interface.
+import { timingSafeEqual } from 'node:crypto'
 import type { Socket } from 'node:net'
+import { networkInterfaces } from 'node:os'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { SecretsEngineMode } from '@vvpost/schemas'
 import { registerAwsSecretsManager } from './aws'
@@ -8,12 +10,15 @@ import { loadEnterpriseModule, withAudit, type SecretAuditSink, type SecretBacke
 import { NoEnvironmentError, resolveEngineConfig, SecretSource, type ResolvedEngineConfig } from './source'
 import { registerHashicorpVault } from './vault'
 import { assertFeature } from '@vvpost/core/policy/features'
+import { engineContainerToken } from '@vvpost/core/vault'
 
 export interface RunningEngine {
   port: number
   mode: SecretsEngineMode
   /** Ambiente servido; null se o workspace ainda não tem nenhum. */
   environment: string | null
+  /** Com `containers`: o endereço da ponte docker0 em que o engine também escuta (null fora do Linux ou sem Docker). */
+  containers?: { bridge: string | null }
   close(): Promise<void>
 }
 
@@ -41,23 +46,48 @@ export async function startSecretEngine(dir: string, options: StartOptions = {})
   // O mock emula as APIs dos cofres com valores locais; o Cloud Proxy segue a política de segredos.
   if (config.mode !== 'enterpriseProxy') assertFeature('secretEmulator')
   const { backend, audit } = await openBackend(dir, config, options)
+  const apps: FastifyInstance[] = []
   try {
-    const app = buildApp(backend, { mode: config.mode, audit })
+    const containerToken = config.containers ? await engineContainerToken(dir) : undefined
+    const app = buildApp(backend, { mode: config.mode, audit, ...(containerToken && { containerToken }) })
+    apps.push(app)
     await app.listen({ host: '127.0.0.1', port: options.port ?? config.port })
     const address = app.server.address()
+    const port = typeof address === 'object' && address ? address.port : config.port
+    // No Linux o host.docker.internal (host-gateway) é o IP da ponte docker0, não o loopback: o engine escuta também
+    // ali, só para os contêineres. No Docker Desktop o host.docker.internal já chega ao 127.0.0.1.
+    let bridge = containerToken ? dockerBridgeAddress() : null
+    if (containerToken && bridge) {
+      const onBridge = buildApp(backend, { mode: config.mode, audit, containerToken, onlyContainers: bridge })
+      try {
+        await onBridge.listen({ host: bridge, port })
+        apps.push(onBridge)
+      } catch {
+        await onBridge.close().catch(() => undefined)
+        bridge = null
+      }
+    }
     return {
-      port: typeof address === 'object' && address ? address.port : config.port,
+      port,
       mode: config.mode,
       environment: backend.environment,
+      ...(containerToken && { containers: { bridge } }),
       close: async () => {
-        await app.close()
+        await Promise.all(apps.map((a) => a.close()))
         await backend.close?.()
       }
     }
   } catch (err) {
+    await Promise.all(apps.map((a) => a.close().catch(() => undefined)))
     await backend.close?.().catch(() => undefined)
     throw err
   }
+}
+
+/** O IPv4 da ponte docker0 (Docker no Linux), ou null. */
+export function dockerBridgeAddress(): string | null {
+  for (const a of networkInterfaces()['docker0'] ?? []) if (a.family === 'IPv4' && !a.internal) return a.address
+  return null
 }
 
 async function openBackend(
@@ -88,6 +118,10 @@ export interface AppOptions {
   mode?: SecretsEngineMode
   /** Com ela, cada operação de cada API emulada vira um evento na trilha (withAudit). */
   audit?: SecretAuditSink
+  /** Token dos contêineres (`containers`): sem ele, só clientes locais. */
+  containerToken?: string
+  /** O app que escuta na ponte docker0 (o endereço dela): só contêineres, nunca o caminho local. */
+  onlyContainers?: string
 }
 
 export function buildApp(source: SecretBackend, options: AppOptions = {}): FastifyInstance {
@@ -104,8 +138,19 @@ export function buildApp(source: SecretBackend, options: AppOptions = {}): Fasti
     // Só clientes locais e só SDKs: um navegador sempre manda Origin em requisições
     // de outra origem, então isso barra páginas web lendo ou gravando segredos, e o
     // Host fixo em localhost barra DNS rebinding.
-    if (req.headers.origin !== undefined || !isLoopbackHost(req.hostname)) {
+    const local = !options.onlyContainers && isLoopbackHost(req.hostname)
+    if (req.headers.origin === undefined && local) return
+    if (req.headers.origin !== undefined || !options.containerToken || !isContainerHost(req.hostname, options.onlyContainers)) {
       reply.code(403).send({ error: 'O Secret Engine do VVPost só aceita clientes locais.' })
+      return reply
+    }
+    // Um contêiner da máquina (o worker do VVBuilder): só lê, só pela API do Vault, só com o token do cofre.
+    if (req.method !== 'GET' || !req.url.startsWith('/v1/')) {
+      reply.code(403).send({ errors: ['containers: read-only HashiCorp Vault API'] })
+      return reply
+    }
+    if (!sameToken(req.headers['x-vault-token'], options.containerToken)) {
+      reply.code(403).send({ errors: ['permission denied'] })
       return reply
     }
   })
@@ -134,6 +179,19 @@ export function buildApp(source: SecretBackend, options: AppOptions = {}): Fasti
   registerAwsSecretsManager(app, via('awsSecretsManager'))
   registerHashicorpVault(app, via('hashicorpVault'))
   return app
+}
+
+/** O nome com que um contêiner chega ao engine: host.docker.internal (o Docker Desktop e o host-gateway) ou o IP da ponte. */
+function isContainerHost(hostname: string, bridge?: string): boolean {
+  const host = hostname.replace(/:\d+$/, '').toLowerCase()
+  return host === 'host.docker.internal' || host === 'gateway.docker.internal' || (bridge !== undefined && host === bridge)
+}
+
+function sameToken(given: string | string[] | undefined, expected: string): boolean {
+  if (typeof given !== 'string') return false
+  const a = Buffer.from(given)
+  const b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
 }
 
 function isLoopbackHost(hostname: string): boolean {
