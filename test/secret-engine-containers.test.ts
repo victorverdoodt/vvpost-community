@@ -81,7 +81,7 @@ describe('Secret Engine para contêineres (containers)', () => {
   it('o token fica fora dos valores do cofre e o vvpost secrets engine-token mostra e troca', async () => {
     expect(JSON.stringify(await readVault(dir))).not.toContain(token)
     const out: string[] = []
-    const io = { stdout: (s: string) => void out.push(s), stderr: (s: string) => void out.push(s), env: { VVPOST_LOCALE: 'pt-BR', VVPOST_VAULT_DIR: process.env['VVPOST_VAULT_DIR']! }, cwd: dir, isTTY: false, appDir: dir }
+    const io = { stdout: (s: string) => void out.push(s), stderr: (s: string) => void out.push(s), env: { VVPOST_LOCALE: 'pt-BR', VVPOST_VAULT_DIR: process.env['VVPOST_VAULT_DIR']!, VVPOST_VAULT_KEYSTORE: process.env['VVPOST_VAULT_KEYSTORE'] ?? '' }, cwd: dir, isTTY: false, appDir: dir }
     expect(await vvpostCli(['secrets', 'engine-token', '--workspace', dir], io as never)).toBe(0)
     expect(out.join('').trim()).toBe(token)
     out.length = 0
