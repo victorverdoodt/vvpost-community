@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { join, relative, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import type { ClienteModelo } from '../agent/loop-api'
 import { ToolError, type McpTool, type ToolContext } from './tools'
 
@@ -64,9 +64,11 @@ export const doTask: McpTool = {
     const teto = typeof args['maxUsd'] === 'number' ? Math.min(Math.max(args['maxUsd'], 0.01), TETO_MAX) : TETO_PADRAO
 
     // O projeto do VVPost precisa estar dentro do repositório que o laço lê e edita.
-    const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: ctx.workspaceDir, encoding: 'utf8' })
+    // Pelo --show-cdup, a raiz sai escrita como a pasta do projeto: no Windows o --show-toplevel dá o nome longo
+    // (C:/Users/runneradmin) e o tmpdir o curto (RUNNER~1), e o relative entre os dois sai do repositório.
+    const top = spawnSync('git', ['rev-parse', '--show-cdup'], { cwd: ctx.workspaceDir, encoding: 'utf8' })
     if (top.status !== 0) throw new ToolError('o projeto não está num repositório Git: use sync_code e edit_project', { code: 'VALIDATION' })
-    const raiz = top.stdout.trim()
+    const raiz = resolve(ctx.workspaceDir, top.stdout.trim() || '.')
     const workspace = relative(raiz, ctx.workspaceDir).split(sep).join('/') || '.'
 
     // 1. O sync determinístico, como o sync_code.
