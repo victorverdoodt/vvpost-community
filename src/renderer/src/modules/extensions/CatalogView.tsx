@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PluginCatalogItem, PluginCatalogListing, PluginCatalogReadme, PluginCatalogSource, PluginCatalogStep, PluginRegistryListing } from '@shared/ipc'
 import { ArrowLeft, ExternalLink, Lock, Search } from 'lucide-react'
-import { Badge, buttonClass as buttonClassFor, EmptyState, type Tone } from '../../design-system'
+import { Badge, buttonClass as buttonClassFor, EmptyState, formatDateTime, type Tone } from '../../design-system'
 import { Markdown } from '../../design-system/content/Markdown'
 import { t } from '../../i18n'
 
@@ -178,14 +178,25 @@ export function ExploreView({
   listings,
   busy,
   onInstall,
-  onReload
+  onReload,
+  search
 }: {
   listings: PluginCatalogListing[] | null
   busy: boolean
   onInstall(item: PluginCatalogItem, version?: string): void
   onReload(): void
+  /** Pedido da Command Palette: pôr o foco na busca, com um texto (muda `n` a cada pedido). */
+  search?: { n: number; text: string }
 }) {
   const [query, setQuery] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const hasListings = !!listings
+  useEffect(() => {
+    if (!search || !hasListings) return
+    setQuery(search.text)
+    setDetail(null)
+    searchInput.current?.focus()
+  }, [search?.n, hasListings]) // eslint-disable-line react-hooks/exhaustive-deps
   const [source, setSource] = useState('')
   const [category, setCategory] = useState('')
   const [detail, setDetail] = useState<{ url: string; id: string } | null>(null)
@@ -207,6 +218,7 @@ export function ExploreView({
         <label className="flex min-w-60 flex-1 items-center gap-2 rounded border border-border bg-surface px-2">
           <Search size={14} aria-hidden className="text-muted" />
           <input
+            ref={searchInput}
             type="search"
             aria-label={t('Buscar plugins')}
             placeholder={t('Buscar por nome, descrição ou o que o plugin traz')}
@@ -242,6 +254,14 @@ export function ExploreView({
             {t('Fonte {name}: {error}', { name: l.source.name, error: l.error })}
           </p>
         ))}
+      {listings
+        .filter((l) => l.offline && l.cachedAt)
+        .map((l) => (
+          <p key={`offline:${l.source.url}`} role="status" className="mt-2 text-xs text-muted">
+            {t('Fonte {name} sem rede: a lista é a cópia de {date} ({reason})', { name: l.source.name, date: formatDateTime(new Date(l.cachedAt!)), reason: l.offline! })}
+          </p>
+        ))}
+      {listings.some((l) => l.notCached) && <p className="mt-2 text-xs text-muted">{t('Lendo as fontes que ainda não estão guardadas…')}</p>}
       {!listings.length && <EmptyState title={t('Nenhuma fonte ligada')} description={t('Ligue a Comunidade ou acrescente uma fonte na aba Fontes.')} />}
       {!!listings.length && !items.length && (
         <EmptyState title={query || category ? t('Nenhum plugin encontrado') : t('As fontes ainda não têm plugins')} description={t('Plugins entram no índice da Comunidade por pull request no vvpost-plugins.')} />

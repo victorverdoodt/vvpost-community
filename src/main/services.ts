@@ -2853,7 +2853,7 @@ export const previewPluginFromRegistry = (registryUrl: string, pluginId: string,
 
 export const browsePluginRegistries = (): Promise<WorkspaceResult<PluginRegistryListing[]>> => attempt(async () => (await getPlugins()).browseRegistries())
 
-export const browsePluginCatalog = (): Promise<WorkspaceResult<PluginCatalogListing[]>> => attempt(async () => (await getPlugins()).browseCatalog())
+export const browsePluginCatalog = (options: { cached?: boolean } = {}): Promise<WorkspaceResult<PluginCatalogListing[]>> => attempt(async () => (await getPlugins()).browseCatalog(options))
 
 export const pluginCatalogReadme = (sourceUrl: string, pluginId: string, version?: string): Promise<WorkspaceResult<PluginCatalogReadme>> =>
   attempt(async () => (await getPlugins()).catalogReadme(sourceUrl, pluginId, version))

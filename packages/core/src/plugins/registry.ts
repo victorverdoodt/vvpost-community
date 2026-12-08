@@ -155,17 +155,13 @@ export function parseRegistryIndex(text: string, indexUrl: string): RegistryInde
 /** Baixa pelo fetch do runtime, sem seguir para fora de HTTPS e com teto de tamanho. */
 export { describeNetworkError, type FetchImpl } from '../net'
 
-/** Um Fetcher sobre o fetch dado (padrão: networkFetch, o do app quando ele define), com limite de tamanho e só HTTPS. */
-export const createFetcher = (fetchImpl?: FetchImpl): Fetcher => async (url, { maxBytes, signal }) => {
-  checkRegistryUrl(url)
-  let res: Response
-  try {
-    res = await (fetchImpl ?? networkFetch)(url, { redirect: 'follow', ...(signal && { signal }), headers: { accept: 'application/json, application/octet-stream;q=0.9, */*;q=0.1' } })
-  } catch (err) {
-    throw new RegistryError(t('não foi possível baixar {url}: {message}', { url, message: describeNetworkError(err) }))
-  }
-  checkRegistryUrl(res.url || url)
-  if (!res.ok) throw new RegistryError(t('{url} respondeu HTTP {status}', { url, status: res.status }))
+/** Resposta de um download condicional: 304 (o que está guardado vale) ou o corpo, com o ETag e a data do servidor. */
+export type ConditionalResponse = { notModified: true } | { notModified?: false; bytes: Buffer; etag?: string; lastModified?: string }
+
+/** Download com If-None-Match/If-Modified-Since, para o índice guardado em disco ser revalidado sem baixar de novo. */
+export type ConditionalFetcher = (url: string, options: { maxBytes: number; etag?: string; lastModified?: string; signal?: AbortSignal }) => Promise<ConditionalResponse>
+
+async function readCapped(res: Response, url: string, maxBytes: number): Promise<Buffer> {
   const length = Number(res.headers.get('content-length') ?? 0)
   if (length > maxBytes) throw new RegistryError(t('{url} passa de {x2} MB', { url, x2: Math.round(maxBytes / 1024 / 1024) }))
   const chunks: Buffer[] = []
@@ -185,7 +181,41 @@ export const createFetcher = (fetchImpl?: FetchImpl): Fetcher => async (url, { m
   return Buffer.concat(chunks)
 }
 
+async function send(fetchImpl: FetchImpl | undefined, url: string, headers: Record<string, string>, signal?: AbortSignal): Promise<Response> {
+  checkRegistryUrl(url)
+  let res: Response
+  try {
+    res = await (fetchImpl ?? networkFetch)(url, { redirect: 'follow', ...(signal && { signal }), headers: { accept: 'application/json, application/octet-stream;q=0.9, */*;q=0.1', ...headers } })
+  } catch (err) {
+    throw new RegistryError(t('não foi possível baixar {url}: {message}', { url, message: describeNetworkError(err) }))
+  }
+  checkRegistryUrl(res.url || url)
+  return res
+}
+
+/** Um Fetcher sobre o fetch dado (padrão: networkFetch, o do app quando ele define), com limite de tamanho e só HTTPS. */
+export const createFetcher = (fetchImpl?: FetchImpl): Fetcher => async (url, { maxBytes, signal }) => {
+  const res = await send(fetchImpl, url, {}, signal)
+  if (!res.ok) throw new RegistryError(t('{url} respondeu HTTP {status}', { url, status: res.status }))
+  return readCapped(res, url, maxBytes)
+}
+
+/** O mesmo, com If-None-Match e If-Modified-Since: 304 devolve `notModified`. */
+export const createConditionalFetcher = (fetchImpl?: FetchImpl): ConditionalFetcher => async (url, { maxBytes, etag, lastModified, signal }) => {
+  const res = await send(fetchImpl, url, { ...(etag && { 'if-none-match': etag }), ...(lastModified && { 'if-modified-since': lastModified }) }, signal)
+  if (res.status === 304 && (etag || lastModified)) return { notModified: true }
+  if (!res.ok) throw new RegistryError(t('{url} respondeu HTTP {status}', { url, status: res.status }))
+  const bytes = await readCapped(res, url, maxBytes)
+  const tag = res.headers.get('etag')
+  const modified = res.headers.get('last-modified')
+  return { bytes, ...(tag && { etag: tag }), ...(modified && { lastModified: modified }) }
+}
+
+/** Um Fetcher simples visto como condicional (sempre baixa): o que os testes injetam. */
+export const asConditional = (fetcher: Fetcher): ConditionalFetcher => async (url, { maxBytes, signal }) => ({ bytes: await fetcher(url, { maxBytes, ...(signal && { signal }) }) })
+
 export const defaultFetcher: Fetcher = createFetcher()
+export const defaultConditionalFetcher: ConditionalFetcher = createConditionalFetcher()
 
 export async function fetchRegistryIndex(url: string, fetcher: Fetcher = defaultFetcher): Promise<RegistryIndex> {
   checkRegistryUrl(url)

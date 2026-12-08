@@ -148,6 +148,14 @@ Depois vem a mesma prévia de sempre (permissões, rede, assinatura), e nada é 
 confirmar. Com a chave do autor fixada na entrada (`publicKey`), o pacote precisa estar assinado por
 ela. A montagem precisa do `git` e, para plugins com dependências, do `npm`.
 
+A aba abre com a cópia de cada índice guardada em disco (`plugins.indexes` na pasta de dados do usuário), sem rede, e
+depois lê as fontes de novo: um `index.json` publicado é revalidado pelo `ETag`, então o índice que não mudou não é
+baixado outra vez. Sem rede, Explorar mantém a lista guardada e diz de quando ela é. A cópia passa pela mesma
+conferência da assinatura (a Comunidade continua exigindo a chave da curadoria), e **Instalar** sempre lê o índice de
+agora, para nenhuma revogação nova passar. Na Command Palette, **Buscar plugins…** abre Explorar com o foco na busca e
+**Instalar plugin…** pede o id (`id` ou `id@versão`) e abre a prévia; o VVPost não escolhe sozinho
+um id que está em duas fontes.
+
 Regras do catálogo:
 
 - **Atualização só da mesma fonte.** Um plugin instalado de uma fonte (ou de um registro) não é
