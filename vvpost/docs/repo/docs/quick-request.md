@@ -291,7 +291,7 @@ same document, in the same spot on the tab bar; unsaved changes come along.
 
 ![The PIX charge flow sent from the Simple view, with the Customer step running first, then opened on the Canvas](assets/gifs/en/requisicao-canvas.gif)
 
-- **`Ctrl+S`** saves the tab as a `flows/*.flow.vvpost.json`. The first time it asks for a name; after that
+- **`Ctrl+S`** saves the tab as a `flows/*.flow.obk`. The first time it asks for a name; after that
   it rewrites the same file, and the tab shows the unsaved-change dot while it differs from
   it. The tab takes the flow's name.
 - **A flow that ends in a request node** opens in the Simple view (the explorer already opens it that way).
@@ -316,7 +316,7 @@ same document, in the same spot on the tab bar; unsaved changes come along.
 ## Connectors in Quick Request (Headless Auth Binding)
 
 In the top bar, **Open workspace** picks the folder (the same one as the Git Workspace panel) holding the connectors
-(`*.connector.vvpost.json` in any subfolder) and `environments/*.env.json`, with secrets in the
+(`*.connector.obk` in any subfolder) and `environments/*.env.obk`, with secrets in the
 [local vault](security-model.md#local-vault). With a **Connector** picked, the URL becomes a path relative to the inherited
 `baseUrl` + `basePath`, and before sending, the main process applies everything that comes from the
 `extends` chain: headers, client certificate (mTLS) and authentication. The **Environment**
@@ -342,7 +342,7 @@ history marks the send as credential-free, and **Replay** repeats it the same wa
 
 ### Preparation flow
 
-When the workspace has flows (`flows/*.flow.vvpost.json`), the context gains the
+When the workspace has flows (`flows/*.flow.obk`), the context gains the
 **Preparation** picker: the chosen flow runs in the background before each send from the tab, without opening the
 canvas, through the same dispatcher and token cache. The request reads the nodes' output
 the way a node in that flow would: `Authorization: Bearer {{ $nodes.Login.data.token }}` in a header,

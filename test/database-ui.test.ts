@@ -74,7 +74,7 @@ describe('bancos de dados na interface', () => {
     expect(tree.folders[1]!.folders[0]).toMatchObject({ path: 'relatorios/mensal/', name: 'mensal', queries: [{ id: 'vendas' }] })
     expect(splitQueryName('relatorios / Vendas do mês')).toEqual({ folder: 'relatorios/', name: 'Vendas do mês' })
     expect(splitQueryName('Vendas', 'relatorios/')).toEqual({ folder: 'relatorios/', name: 'Vendas' })
-    expect(databaseFile('db.loja')).toBe('databases/db.loja/db.loja.connector.vvpost.json')
+    expect(databaseFile('db.loja')).toBe('databases/db.loja/db.loja.connector.obk')
   })
 
   it('conexão nova: id db.<nome>, usuário e senha em variáveis com o prefixo do banco', () => {

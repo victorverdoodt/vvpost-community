@@ -1,0 +1,4 @@
+openbackend 1 list_refunds
+
+flow connector.payments.v1.list_refunds "Listar estornos" extends=connector.payments.v1 order=3
+  node request "Request" type=request request={"method":"GET","url":"/refunds?status=done&limit=20"}

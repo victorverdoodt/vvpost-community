@@ -12,7 +12,7 @@ executor are another main-process chunk, loaded on the first run.
 
 ## The flow file
 
-Each flow is a `*.flow.vvpost.json` in any folder of the workspace (the app creates them in
+Each flow is a `*.flow.obk` in any folder of the workspace (the app creates them in
 `flows/`), validated by the [`flow.json`](../packages/schemas/schemas/flow.json) schema. The canvas
 saves node positions; they don't affect execution.
 
@@ -84,8 +84,8 @@ any one-node flow; the base opens in the connector editor. Files that become con
 endpoints aren't repeated in the Flows section, which keeps the multi-step flows.
 
 The connector editor also edits a base: on save, the base and its request flows are rewritten, and
-no `.connector.vvpost.json` is created. A base's id is changed through the flow. In a workspace with
-no `.connector.vvpost.json` files, a new connector (New → Base flow) is created as a base flow. In
+no `.connector.obk` is created. A base's id is changed through the flow. In a workspace with
+no `.connector.obk` files, a new connector (New → Base flow) is created as a base flow. In
 Flow Studio, with no node selected, the **Base** panel edits the flow's `extends`, base URL,
 `basePath` and headers, and the `oauth2` node has the same form as a connector's OAuth2 auth.
 
@@ -130,7 +130,7 @@ Flow Studio, with no node selected, the **Base** panel edits the flow's `extends
 - **Inheritance.** The rules are the connectors'
   ([architecture.md](architecture.md#inheritance-precedence-and-conflicts)): the most specific
   `baseUrl` wins, `basePath` accumulates, headers merge by name, `tls` and `auth` come whole and all
-  scripts run, from root to child. A flow can inherit from a connector (`*.connector.vvpost.json`)
+  scripts run, from root to child. A flow can inherit from a connector (`*.connector.obk`)
   and a connector from a base flow: it's a single chain.
 - **Login as a node.** A request node with `cache` in a base is the login: it runs once, its output
   stays in memory only (never on disk or in history) and the `defaults` header that reads
@@ -183,19 +183,19 @@ and the reason, and the rest stays usable.
 
 ### Converting connectors into flows
 
-Connectors in `.connector.vvpost.json` (with the endpoints inside) keep working. To bring them into
+Connectors in `.connector.obk` (with the endpoints inside) keep working. To bring them into
 the flow model, `vvpost migrate` (or MCP's `migrateConnector` op) replaces each connector with a
-base in `flows/<id>/<id>.flow.vvpost.json` and one request flow per endpoint next to it, one per
+base in `flows/<id>/<id>.flow.obk` and one request flow per endpoint next to it, one per
 file. `extends`, defaults, auth (the login with cache or the `oauth2` node), scenarios and
 documentation come along, and the resolved inheritance stays the same: the CLI, MCP and chained
 scenarios keep using the same ids. Children that inherit from the connector now inherit from the
 base.
 
 An import (OpenAPI, Postman, VVPost bundle and the other formats) follows the workspace's format: in
-a workspace with `.connector.vvpost.json` files, it writes connectors; in the others, including an
+a workspace with `.connector.obk` files, it writes connectors; in the others, including an
 empty workspace, it writes flows. Reimporting a spec works the same in both formats.
 
-In the app, the explorer warns when the project has `.connector.vvpost.json` files and offers
+In the app, the explorer warns when the project has `.connector.obk` files and offers
 **Convert to flows** (also in the palette, "Convert connectors to flows…"). The conversion first shows which connectors change and which stay as they are, and only
 writes after confirmation, all at once. "Not now" hides the warning for that folder.
 

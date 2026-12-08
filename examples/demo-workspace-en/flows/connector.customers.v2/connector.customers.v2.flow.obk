@@ -1,0 +1,3 @@
+openbackend 1 connector.customers.v2
+
+flow connector.customers.v2 "Customers v2" version="2.0.0" extends=connector.corporate.base defaults={"basePath":"/customers/v2"} nodes=[]

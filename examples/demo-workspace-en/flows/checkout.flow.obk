@@ -1,0 +1,17 @@
+openbackend 1 checkout
+
+flow flow.checkout "Checkout"
+  node login "Login" type=request request={"method":"POST","url":"{{BASE_URL}}/auth/login","body":{"user":"ana"}}
+  node customer "Customer" type=request
+    request method=GET url="{{BASE_URL}}/customers/v2/me" headers={"Authorization":"Bearer {{ $nodes.Login.data.token }}"}
+  node cart "Cart" type=request
+    request method=GET url="{{BASE_URL}}/carts/{{ $nodes.Login.data.cartId }}" headers={"Authorization":"Bearer {{ $nodes.Login.data.token }}"}
+  node has_items "HasItems" type=condition condition={"target":"$nodes.Cart.data.count","operator":"greaterThan","expected":0}
+  node charge "Charge" type=request
+    request connector=connector.payments.v1 endpoint=create_charge
+      body amount="{{ $nodes.Cart.data.total }}" currency=BRL customer_id="{{ $nodes.Customer.data.id }}" method=PIX
+  edge from=login to=customer
+  edge from=login to=cart
+  edge from=cart to=has_items
+  edge from=customer to=charge
+  edge from=has_items to=charge branch="true"

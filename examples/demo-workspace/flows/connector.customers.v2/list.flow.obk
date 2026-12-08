@@ -1,0 +1,4 @@
+openbackend 1 list
+
+flow connector.customers.v2.list "Listar clientes" extends=connector.customers.v2 order=2
+  node request "Request" type=request request={"method":"GET","url":"/?page=1&size=20"}

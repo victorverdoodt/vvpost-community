@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 7f1841b81d7f -->
+<!-- vvpost:translation-of b8bc2dfe01a2 -->
 [English](openapi-sync.md) · **Português**
 
 # A OpenAPI do código como fonte do contrato
@@ -12,7 +12,7 @@ spec do código, e o VVPost guarda só o que a spec não tem.
 | --- | --- |
 | Endpoints que existem e os que saem | Cenários de teste e asserções |
 | Nome, descrição, método, caminho, headers, query, parâmetros de query opcionais (`queryParams`), `bodySchema` e corpo de exemplo de cada endpoint | Exemplos de resposta (o mock server) e scripts |
-| Schemas compartilhados que vieram da spec (`schemas/*.schema.json` com `x-vvpost`) | Config do conector: `baseUrl`, auth, headers, TLS (o que muda por ambiente) |
+| Schemas compartilhados que vieram da spec (`schemas/*.schema.obk` com `x-vvpost`) | Config do conector: `baseUrl`, auth, headers, TLS (o que muda por ambiente) |
 | | Ambientes, variáveis e segredos |
 | | Fluxos, documento do projeto, páginas, diagramas e o `.md` dos conectores |
 
@@ -139,7 +139,7 @@ pagamentos ← openapi.yaml (2.4.0)
   mudou na spec POST /cobrancas                pagamentos.cobrancas/criar: bodySchema, body (a spec ganha)
   saiu da spec  DELETE /cobrancas/{id}         pagamentos.cobrancas/cancelar (fica; --prune apaga) · depende dele: cenário cancela, fluxo estorno
   schema        Cobranca (mudou na spec)
-  quebra        flows/pagamentos.cobrancas/criar.flow.vvpost.json: criar: cenário: valor alto fora do bodySchema (/moeda: campo obrigatório ausente)
+  quebra        flows/pagamentos.cobrancas/criar.flow.obk: criar: cenário: valor alto fora do bodySchema (/moeda: campo obrigatório ausente)
   Drift: 3 diferença(s) com a spec; vvpost sync aplica
 ```
 

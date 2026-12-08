@@ -67,7 +67,7 @@ panel) only loads when the first diagram appears.
 
 An endpoint that is a request flow opens from the explorer as its request (the Simple view), with
 the base's auth and headers already applied and the inheritance in the Inspector. An endpoint
-defined inside a `.connector.vvpost.json` opens its living documentation, with **Try it**,
+defined inside a `.connector.obk` opens its living documentation, with **Try it**,
 **Body schema**, **New scenario** and **Run scenarios** at the top.
 
 ![The Create charge endpoint opened from the explorer, with the response and the base's inheritance](assets/screenshots/en/endpoint.png)
@@ -105,7 +105,7 @@ gets the same typed form as one imported from OpenAPI. To avoid writing JSON Sch
 ### Shared schemas
 
 A schema used by several endpoints (the `Pedido`, "order", used by create, replace and the lookup
-response) lives in one place, in `schemas/<Name>.schema.json` in the project folder, and the
+response) lives in one place, in `schemas/<Name>.schema.obk` in the project folder, and the
 endpoints reference it:
 
 ```json

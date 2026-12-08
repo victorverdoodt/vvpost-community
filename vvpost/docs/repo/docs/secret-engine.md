@@ -28,7 +28,7 @@ of app startup and, when on, adds about 17 MB to the main process. The server on
 
 The **Secrets** module edits environments without opening the files:
 
-- **New environment**, **Rename** and **Delete environment** write and delete `environments/<name>.env.json` (the id becomes `env.<name>`).
+- **New environment**, **Rename** and **Delete environment** write and delete `environments/<name>.env.obk` (the id becomes `env.<name>`).
   Deleting an environment doesn't touch its values in the local vault.
 - **<environment> variables** lists every variable with its type and
   value. The value is only shown for variables that aren't secrets and don't have a credential-like

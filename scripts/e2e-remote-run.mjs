@@ -110,7 +110,7 @@ export default {
           for (const c of req.connectors) args.push('--connector', c)
           for (const s of req.scenarios) args.push('--scenario', s)
           for (const f of req.flows) args.push('--flow', f)
-          const child = spawn(process.execPath, args, { env: { PATH: process.env.PATH, ELECTRON_RUN_AS_NODE: '1', NO_COLOR: '1', VVPOST_SECRET_API_TOKEN: ${JSON.stringify(API_TOKEN)} } })
+          const child = spawn(process.execPath, args, { env: { PATH: process.env.PATH, ELECTRON_RUN_AS_NODE: '1', NO_COLOR: '1', VVPOST_LEGACY_JSON: '1', VVPOST_SECRET_API_TOKEN: ${JSON.stringify(API_TOKEN)} } })
           createInterface({ input: child.stdout }).on('line', (line) => push('log', { stream: 'stdout', lines: [line] }))
           createInterface({ input: child.stderr }).on('line', (line) => push('log', { stream: 'stderr', lines: [line] }))
           child.on('close', (code) => {

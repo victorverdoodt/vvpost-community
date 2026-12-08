@@ -70,8 +70,9 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
   const legacy = [...ws.connectors].filter(([id, c]) => !ws.shared?.has(id) && !ws.flowSources?.has(id) && !databaseScheme(c.config?.baseUrl)).length
   // Arquivos do projeto ainda em JSON (os do Compartilhado e de outros projetos ficam de fora): "Converter para .obk".
   const own = (f: string) => !f.startsWith('..') && !f.includes(':')
+  // Fora do modo legado eles nem abrem (ws.retiredJson); no legado, os carregados em JSON.
   const jsonFiles = new Set(
-    [...ws.connectorFiles.values(), ...flowFiles, ...(ws.environmentFiles?.values() ?? []), ...[...(ws.schemas?.values() ?? [])].filter((s) => !s.shared).map((s) => s.file)].filter(
+    [...(ws.retiredJson ?? []), ...ws.connectorFiles.values(), ...flowFiles, ...(ws.environmentFiles?.values() ?? []), ...[...(ws.schemas?.values() ?? [])].filter((s) => !s.shared).map((s) => s.file)].filter(
       (f) => own(f) && /\.(connector\.vvpost|flow\.vvpost|env|schema)\.json$/.test(f)
     )
   ).size

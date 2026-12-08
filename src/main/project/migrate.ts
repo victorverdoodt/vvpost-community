@@ -5,11 +5,13 @@ import { extractSharedSchemas } from '@vvpost/core/connectors/shared-schemas'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { connectorToFlows } from '@vvpost/core/flows/inherit'
 import { loadFlows } from '@vvpost/core/flows/workspace'
+import { parseProjectFile } from '@vvpost/core/open-backend/files'
 import { applyProjectOps, type ApplyOptions } from './apply'
 import type { ProjectApplyResult, ProjectOp } from './ops'
 import { t } from '../i18n'
 
-const CONNECTOR_SUFFIX = '.connector.vvpost.json'
+// O conector do formato antigo, em JSON (modo legado) ou já em .obk.
+const CONNECTOR_SUFFIXES = ['.connector.vvpost.json', '.connector.obk']
 
 export interface MigrationPlan {
   /** Um migrateConnector por conector que converte (e, antes, extractSchemas se há schema repetido). */
@@ -41,12 +43,12 @@ export async function planMigration(dir: string, only?: readonly string[]): Prom
       if (only) plan.skipped.push({ id, file, reason: t('é de {x1}, só leitura aqui', { x1: ws.shared.get(id) }) })
       continue
     }
-    if (ws.flowSources?.has(id) || !file.endsWith(CONNECTOR_SUFFIX)) {
+    if (ws.flowSources?.has(id) || !CONNECTOR_SUFFIXES.some((x) => file.endsWith(x))) {
       if (only) plan.skipped.push({ id, file, reason: t('já é um fluxo-base') })
       continue
     }
     // O documento como está no arquivo: os endpoints que vêm de fluxos não entram na conta.
-    const raw = validateConnector(JSON.parse(await readFile(join(dir, file), 'utf8')))
+    const raw = validateConnector(parseProjectFile(file, await readFile(join(dir, file), 'utf8')))
     if (raw.ok) docs.push(raw.value)
     if (!raw.ok) {
       plan.skipped.push({ id, file, reason: t('o arquivo não passa no schema') })

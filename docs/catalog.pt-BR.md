@@ -66,7 +66,7 @@ o primeiro diagrama aparece.
 
 Um endpoint que é um fluxo de requisição abre pelo explorador como a requisição dele (a visão
 Simples), com a auth e os headers da base já no envio e a herança no Inspector. Um endpoint definido
-dentro de um `.connector.vvpost.json` abre a documentação viva dele, com **Testar**, **Schema do corpo**,
+dentro de um `.connector.obk` abre a documentação viva dele, com **Testar**, **Schema do corpo**,
 **Novo cenário** e **Rodar cenários** no topo.
 
 ![Endpoint Criar cobrança aberto pelo explorador, com a resposta e a herança da base](assets/screenshots/endpoint.png)
@@ -105,7 +105,7 @@ mão tem o mesmo formulário tipado de um importado do OpenAPI. Para não escrev
 ### Schemas compartilhados
 
 Um schema usado por vários endpoints (o `Pedido` que o criar, o trocar e a resposta do consultar
-usam) fica uma vez só, em `schemas/<Nome>.schema.json` na pasta do projeto, e os endpoints citam:
+usam) fica uma vez só, em `schemas/<Nome>.schema.obk` na pasta do projeto, e os endpoints citam:
 
 ```json
 { "bodySchema": { "$ref": "schema:Pedido" } }

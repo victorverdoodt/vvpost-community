@@ -137,9 +137,8 @@ async function convertToFlows(confirm: ReturnType<typeof usePromptDialog>['confi
 }
 
 const CONVERT_LATER_KEY = 'vvpost.explorer.convertLater'
-const OBK_LATER_KEY = 'vvpost.explorer.obkLater'
 
-/** As pastas em que a pessoa deixou o "Converter para fluxos" (ou, com OBK_LATER_KEY, o "Converter para .obk") para depois. */
+/** As pastas em que a pessoa deixou o "Converter para fluxos" para depois. */
 function convertLater(key = CONVERT_LATER_KEY): string[] {
   try {
     return JSON.parse(localStorage.getItem(key) ?? '[]') as string[]
@@ -197,7 +196,6 @@ export default function Explorer(props: {
   // Bases com conectores que herdam delas começam abertas; aqui ficam as que a pessoa fechou.
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [later, setLater] = useState(() => convertLater())
-  const [obkLater, setObkLater] = useState(() => convertLater(OBK_LATER_KEY))
   const [filter, setFilter] = useState('')
   const [converting, setConverting] = useState(false)
   const dialog = usePromptDialog()
@@ -342,17 +340,8 @@ export default function Explorer(props: {
       // sem armazenamento local: volta na próxima vez
     }
   }
-  // Primeiro os conectores viram fluxos; depois, os arquivos em JSON viram .obk.
-  const jsonFiles = legacy || obkLater.includes(ws.workspace.dir) ? 0 : (ws.workspace.jsonFiles ?? 0)
-  const postponeObk = () => {
-    const next = [...obkLater, ws.workspace!.dir]
-    setObkLater(next)
-    try {
-      localStorage.setItem(OBK_LATER_KEY, JSON.stringify(next))
-    } catch {
-      // sem armazenamento local: volta na próxima vez
-    }
-  }
+  // Os arquivos em JSON não abrem mais (o projeto é só .obk): a conversão aparece sempre, sem "Agora não".
+  const jsonFiles = ws.workspace.jsonFiles ?? 0
   const convertObk = async () => {
     setConverting(true)
     try {
@@ -707,13 +696,10 @@ export default function Explorer(props: {
       )}
       {jsonFiles > 0 && (
         <div className="mx-2 mt-2 flex shrink-0 flex-col gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface p-2 text-xs text-muted">
-          <p>{t('{jsonFiles} arquivo(s) do projeto em JSON. Em Open Backend (.obk), o diff fica linha a linha e a IA lê com menos tokens.', { jsonFiles })}</p>
+          <p>{t('{jsonFiles} arquivo(s) do projeto em JSON, que o VVPost não abre mais. Converta para Open Backend (.obk): o conteúdo fica o mesmo, no mesmo lugar.', { jsonFiles })}</p>
           <div className="flex gap-1.5">
             <Button size="sm" icon={<ArrowRightLeft size={14} aria-hidden />} onClick={() => void convertObk()} disabled={converting}>
               {t('Converter para .obk')}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={postponeObk} title={t('Depois, pelo terminal: vvpost migrate --obk')}>
-              {t('Agora não')}
             </Button>
           </div>
         </div>

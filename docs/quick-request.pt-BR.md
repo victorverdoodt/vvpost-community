@@ -294,7 +294,7 @@ mesmo documento, no mesmo lugar da barra de abas; a mudança ainda não salva va
 
 ![Fluxo Cobrança PIX enviado na visão Simples, com o passo Cliente rodando antes, e aberto no Canvas](assets/gifs/requisicao-canvas.gif)
 
-- **`Ctrl+S`** grava a aba como um `flows/*.flow.vvpost.json`. A primeira vez pergunta o nome; as
+- **`Ctrl+S`** grava a aba como um `flows/*.flow.obk`. A primeira vez pergunta o nome; as
   seguintes regravam o mesmo arquivo, e a aba mostra o ponto de mudança não salva enquanto difere
   dele. A aba leva o nome do fluxo.
 - **Um fluxo que termina num nó de requisição** abre na visão Simples (o explorador já abre assim).
@@ -319,7 +319,7 @@ mesmo documento, no mesmo lugar da barra de abas; a mudança ainda não salva va
 ## Conectores no Quick Request (Headless Auth Binding)
 
 Na barra superior, **Abrir workspace** escolhe a pasta (a mesma do painel Git Workspace) com os conectores
-(`*.connector.vvpost.json` em qualquer subpasta) e `environments/*.env.json`, com os segredos no
+(`*.connector.obk` em qualquer subpasta) e `environments/*.env.obk`, com os segredos no
 [cofre local](security-model.pt-BR.md#cofre-local). Com um **Conector** escolhido, a URL vira um caminho relativo à
 `baseUrl` + `basePath` herdados, e o main process aplica antes do disparo tudo o que vem da
 cadeia de `extends`: headers, certificado de cliente (mTLS) e autenticação. O **Ambiente**
@@ -346,7 +346,7 @@ histórico marca o envio sem credencial, e **Reproduzir** repete do mesmo jeito.
 
 ### Fluxo de preparação
 
-Quando o workspace tem fluxos (`flows/*.flow.vvpost.json`), o contexto ganha o seletor
+Quando o workspace tem fluxos (`flows/*.flow.obk`), o contexto ganha o seletor
 **Preparação**: o fluxo escolhido roda em segundo plano antes de cada envio da aba, sem abrir o
 canvas, pelo mesmo dispatcher e cache de tokens. A requisição lê a saída dos nós
 como um nó do próprio fluxo leria: `Authorization: Bearer {{ $nodes.Login.data.token }}` no header,
