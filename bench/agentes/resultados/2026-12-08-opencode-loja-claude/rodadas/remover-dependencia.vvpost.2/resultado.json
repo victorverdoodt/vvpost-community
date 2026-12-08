@@ -1,0 +1,190 @@
+{
+  "rodada": "remover-dependencia.vvpost.2",
+  "tarefa": "remover-dependencia",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-08T13:26:18.085Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-haiku-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 16,
+  "passosMcp": 5,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Bash": 4,
+    "mcp__vvpost__edit_project": 3,
+    "Read": 1,
+    "Edit": 4,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3773,
+    "mcp__vvpost__get_api_catalog": 2499,
+    "Bash": 22787,
+    "mcp__vvpost__edit_project": 2570,
+    "Read": 662,
+    "Edit": 541,
+    "mcp__vvpost__sync_code": 233
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 24,
+    "escritaCache": 34319,
+    "leituraCache": 453257,
+    "saida": 11955,
+    "total": 499555
+  },
+  "requisicoes": 12,
+  "contexto1": 22576,
+  "escritaCache1": 6487,
+  "custoUsd": 0.017376270000000003,
+  "custoPorModelo": {
+    "claude-haiku-5-5": 0.017376270000000003
+  },
+  "duracaoMs": 66729,
+  "terminou": true,
+  "homolog": {
+    "porta": 21495,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21496,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21494,
+    "recebidos": []
+  },
+  "resposta": "A EntregaJá saiu do código, dos testes, da documentação e do catálogo. O frete agora é cotado só pela TransNorte, e se ela falhar o pedido é recusado com `503 FRETE_INDISPONIVEL`. Os 10 testes passam (`npm test`), e uma busca por \"entregaj\" no repositório não encontra mais nada.\n\n**Código e testes**\n- Apaguei `src/frete/entregaja.js`.\n- `src/frete/index.js`: a lista padrão de provedores tem só a TransNorte.\n- `test/frete.test.js`: removi os testes da EntregaJá, incluindo o de fallback. Coloquei no lugar um teste de falha da TransNorte e outro que confirma que nenhuma outra transportadora é chamada.\n- `README.md`: a frase que citava a EntregaJá como reserva foi trocada.\n\n**VVPost (feito pelo `edit_project`, sem editar os arquivos à mão)**\n- Conector `entregaja` removido, junto com os dois fluxos (`cotarFrete` e o base).\n- Variável `ENTREGAJA_TOKEN` removida dos ambientes `homolog` e `producao`.\n- Descrição do fluxo `loja-api.criarPedido` atualizada.\n- Schema `Pedido`: `transportadora` agora aceita só `transnorte`.\n- Páginas `docs/frete.md`, `docs/arquitetura.md` e `docs/projeto.md` atualizadas. Em `arquitetura.md`, o diagrama e a tabela de componentes não citam mais a EntregaJá.\n- O `sync_code` terminou sem pendências.\n\n**Pontos para você conferir**\n- O `api/.gitignore` ganhou uma linha (`.vvpost/mcp-ai-environments.local.json`). Não foi uma edição minha e não tem relação com a EntregaJá; parece ter vindo da ferramenta do VVPost. Não reverti. Se não quiser essa linha, dá para tirar.\n- Não fiz commit, porque você não pediu.\n- Não confirmei o `enum` do schema `Pedido` pela resposta da ferramenta, só pelo arquivo modificado. Vale abrir `api/schemas/Pedido.schema.obk` e ver se ficou `enum=[\"transnorte\"]`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

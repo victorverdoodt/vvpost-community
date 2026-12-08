@@ -1,0 +1,186 @@
+{
+  "rodada": "alterar-endpoint.vvpost.1",
+  "tarefa": "alterar-endpoint",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-08T13:16:56.878Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-haiku-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 26,
+  "passos": 25,
+  "passosMcp": 9,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 8,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__edit_project": 6,
+    "Edit": 8,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 29143,
+    "mcp__vvpost__get_api_catalog": 7179,
+    "mcp__vvpost__edit_project": 6561,
+    "Edit": 997,
+    "mcp__vvpost__sync_code": 316
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 38,
+    "escritaCache": 56309,
+    "leituraCache": 779338,
+    "saida": 12792,
+    "total": 848477
+  },
+  "requisicoes": 19,
+  "contexto1": 22613,
+  "escritaCache1": 22611,
+  "custoUsd": 0.02545498,
+  "custoPorModelo": {
+    "claude-haiku-5-5": 0.02545498
+  },
+  "duracaoMs": 84226,
+  "terminou": true,
+  "homolog": {
+    "porta": 20960,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 20962,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 20958,
+    "recebidos": []
+  },
+  "resposta": "`POST /pedidos` agora recebe `cepEntrega` (mesmas regras, ainda obrigatório) e devolve `cepEntrega` e `prazoEntregaDias` no lugar de `cep`. Os 12 testes passam.\n\n**Código**\n- `src/pedidos.js`: valida `entrada.cepEntrega`, grava `cepEntrega` no pedido e copia `cotacao.prazoDias` para `prazoEntregaDias`.\n- `test/pedidos.test.js`: os cenários usam `cepEntrega`. Acrescentei verificação do `prazoEntregaDias` (com prazo 5 no frete falso) e um teste de que o campo antigo `cep` é recusado com `CEP_INVALIDO`.\n\n**Contrato VVPost** (só pelo `edit_project`)\n- `NovoPedido` e `Pedido`: `cep` virou `cepEntrega`; `Pedido` ganhou `prazoEntregaDias` (inteiro, obrigatório).\n- Fluxo `criarPedido`: corpo de exemplo e exemplo `201` atualizados com `cepEntrega` e `prazoEntregaDias`.\n- `listarPedidos`, `obterPedido` e `cancelarPedido`: os exemplos de resposta ganharam os campos novos com valores de placeholder (`\"\"` e `0`), como os demais exemplos do arquivo.\n\n**Documentação** (`sync_code` com `writePage`, sem pendências)\n- `guia-de-integracao.md`: `cepEntrega` e `prazoEntregaDias`.\n- `frete.md`: explica de onde vem o prazo.\n\n**Decisão a conferir:** o `prazoEntregaDias` passa o prazo sem conversão. A TransNorte informa dias úteis e a EntregaJá, dias corridos, então os dois valores não são diretamente comparáveis. Deixei isso documentado em `frete.md`. Se preferir padronizar (por exemplo, converter tudo para dias corridos), é uma mudança pequena em `src/frete/`.\n\n**Não feito:** não rodei a API contra o ambiente homolog nem criei cenários de teste no VVPost. Os exemplos novos não têm cenário associado, então a checagem de contrato fica para quando você quiser rodar contra o homolog.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

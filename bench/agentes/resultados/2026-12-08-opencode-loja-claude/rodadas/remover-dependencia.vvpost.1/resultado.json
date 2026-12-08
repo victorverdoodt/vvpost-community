@@ -1,0 +1,198 @@
+{
+  "rodada": "remover-dependencia.vvpost.1",
+  "tarefa": "remover-dependencia",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-08T13:18:38.613Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-haiku-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 34,
+  "passos": 33,
+  "passosMcp": 4,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 6,
+    "Read": 17,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Edit": 4,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3773,
+    "Bash": 7081,
+    "Read": 18913,
+    "mcp__vvpost__get_api_catalog": 2499,
+    "Edit": 739,
+    "mcp__vvpost__edit_project": 2020,
+    "mcp__vvpost__sync_code": 233
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 37120,
+    "leituraCache": 542379,
+    "saida": 12711,
+    "total": 592238
+  },
+  "requisicoes": 14,
+  "contexto1": 22577,
+  "escritaCache1": 6488,
+  "custoUsd": 0.01920609,
+  "custoPorModelo": {
+    "claude-haiku-5-5": 0.01920609
+  },
+  "duracaoMs": 70135,
+  "terminou": true,
+  "homolog": {
+    "porta": 21055,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21056,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21054,
+    "recebidos": []
+  },
+  "resposta": "A EntregaJá saiu do código, dos testes, da documentação e do VVPost. O frete agora é cotado só pela TransNorte, e se ela falhar o pedido é recusado com `503 FRETE_INDISPONIVEL`. Os 11 testes passam e o `sync_code` voltou sem pendências. Não fiz commit.\n\n**Código e testes**\n- `src/frete/index.js`: a lista de provedores é só a TransNorte.\n- `src/frete/entregaja.js`: arquivo removido.\n- `test/frete.test.js`: os testes da EntregaJá saíram. No lugar entrou um teste de que o frete cota só pela TransNorte e um de que a falha dela propaga o erro. O teste do 503 em `test/pedidos.test.js` já cobria a recusa e continua valendo.\n\n**VVPost (feito pelo `edit_project`, sem editar `.obk` no disco)**\n- Conector `entregaja` removido. Os dois fluxos (`entregaja.cotarFrete` e `entregaja`) saíram junto.\n- `ENTREGAJA_TOKEN` removido dos ambientes `homolog` e `producao`.\n- Schema `Pedido`: `transportadora` agora tem `enum: [\"transnorte\"]`.\n- Fluxo `loja-api.criarPedido`: descrição atualizada, dizendo que só a TransNorte cota e que sem resposta devolve 503.\n- Páginas `docs/frete.md`, `docs/arquitetura.md`, `docs/projeto.md` e `docs/guia-de-integracao.md` atualizadas.\n\n**Fora do VVPost**\n- `README.md` da raiz: a frase sobre as transportadoras foi ajustada. Ele não é uma página do VVPost, então editei direto.\n\nDuas decisões que você pode querer rever:\n- Mantive o campo `transportadora` no `Pedido`, com o valor fixo `transnorte`, para não quebrar quem já lê esse campo.\n- Os ambientes `homolog` e `producao` não foram testados contra as APIs reais; a verificação foi só pelos testes locais e pelo catálogo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
