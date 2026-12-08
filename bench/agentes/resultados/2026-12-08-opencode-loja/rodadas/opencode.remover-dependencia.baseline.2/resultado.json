@@ -1,0 +1,104 @@
+{
+  "rodada": "opencode.remover-dependencia.baseline.2",
+  "tarefa": "remover-dependencia",
+  "variante": "baseline",
+  "n": 2,
+  "inicio": "2026-12-08T13:36:03.088Z",
+  "saidaCli": 0,
+  "agente": "opencode",
+  "claudeCode": null,
+  "modelo": "opencode/deepseek-v4.1-flash-free",
+  "ferramentasDisponiveis": [],
+  "mcp": [],
+  "turnos": 13,
+  "passos": 43,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 6,
+    "Grep": 2,
+    "Read": 18,
+    "Edit": 17
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 6286,
+    "Grep": 3600,
+    "Read": 30582,
+    "Edit": 442
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 55911,
+    "escritaCache": 0,
+    "leituraCache": 264832,
+    "saida": 9328,
+    "total": 330071
+  },
+  "requisicoes": 13,
+  "contexto1": 10436,
+  "escritaCache1": 0,
+  "custoUsd": 0,
+  "custoPorModelo": {
+    "opencode/deepseek-v4.1-flash-free": 0
+  },
+  "duracaoMs": 159575,
+  "terminou": true,
+  "homolog": {
+    "porta": 25253,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 25254,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 25252,
+    "recebidos": []
+  },
+  "resposta": "Removida a integração com a EntregaJá.\n\n- `src/frete/entregaja.js` e `openapi/entregaja.yaml` excluídos; `criarFrete` agora usa só a TransNorte.\n- Pedidos seguem retornando `503 FRETE_INDISPONIVEL` quando a TransNorte falha.\n- Testes ajustados (10 passando) e documentação/OpenAPI atualizados, sem menções restantes à EntregaJá.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

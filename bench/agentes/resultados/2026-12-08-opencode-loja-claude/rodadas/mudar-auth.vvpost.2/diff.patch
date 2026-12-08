@@ -1,0 +1,388 @@
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..c6a6fba 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,3 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index da7aee2..39943a6 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -26,3 +26,9 @@ C4Context
+ | Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/produtos.js` | Produtos, preços e pesos |
++| Autenticação | `src/app.js` | Confere `Authorization: Bearer` contra `LOJA_API_TOKEN` antes de qualquer rota |
++
++## Configuração
++
++`LOJA_API_TOKEN` é o token que a Loja aceita. Ele é lido ao subir a API: sem ele, nenhuma chamada passa.
++No VVPost ele é a variável secreta `LOJA_API_TOKEN` de cada ambiente.
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..68923b2 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -2,6 +2,11 @@
+ 
+ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
++## Autenticação
++
++Toda chamada leva o header `Authorization: Bearer <token>`, com o token que o canal de venda recebe da
++Loja. Sem o header, com outro token ou com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO`.
++
+ ## Criar um pedido
+ 
+ Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+diff --git a/api/environments/homolog.env.obk b/api/environments/homolog.env.obk
+index eac5b9e..b327dd6 100644
+--- a/api/environments/homolog.env.obk
++++ b/api/environments/homolog.env.obk
+@@ -3,6 +3,6 @@ openbackend 1 homolog
+ environment homolog "Homologação"
+   variables
+     LOJA_URL type=string value=http://127.0.0.1:21712
+-    LOJA_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true description="Chave do canal de venda na homologação"
+     TRANSNORTE_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true
+     ENTREGAJA_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
++    LOJA_API_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true description="Token Bearer da Loja na homologação (LOJA_API_TOKEN da aplicação)"
+diff --git a/api/environments/producao.env.obk b/api/environments/producao.env.obk
+index d2e0f86..dfee29b 100644
+--- a/api/environments/producao.env.obk
++++ b/api/environments/producao.env.obk
+@@ -3,6 +3,6 @@ openbackend 1 producao
+ environment producao "Produção"
+   variables
+     LOJA_URL type=string value=http://127.0.0.1:21713
+-    LOJA_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true
+     TRANSNORTE_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true
+     ENTREGAJA_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
++    LOJA_API_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true description="Token Bearer da Loja na produção (LOJA_API_TOKEN da aplicação)"
+diff --git a/api/flows/loja-api/cancelarPedido.flow.obk b/api/flows/loja-api/cancelarPedido.flow.obk
+index 74e3b9f..8636c4a 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.obk
++++ b/api/flows/loja-api/cancelarPedido.flow.obk
+@@ -4,6 +4,11 @@ flow loja-api.cancelarPedido "Cancela um pedido ainda não enviado" extends=loja
+   node request "Request" type=request
+     request method=POST url=/pedidos/{id}/cancelamento body={"motivo":"string"}
+       bodySchema: {motivo?: string}
++  scenario sem-credencial-401 "Sem credencial devolve 401"
++    overrides
++      headers Authorization=""
++    assert target=status operator=equals expected=401
++    assert target=body operator=matchesExample
+   example ok-200 "200 Pedido cancelado" status=200 headers={"Content-Type":"application/json"}
+     body id=string status=aguardando_pagamento itens=[{"produtoId":"string","quantidade":0,"precoCentavos":0}] cep=string subtotalCentavos=0 freteCentavos=0 totalCentavos=0 transportadora=transnorte criadoEm=2024-01-01T00:00:00Z motivoCancelamento=string
+     schema: Pedido
+@@ -15,3 +20,7 @@ flow loja-api.cancelarPedido "Cancela um pedido ainda não enviado" extends=loja
+     body
+       erro codigo=string mensagem=string
+     schema: Erro
++  example nao-autenticado-401 "401 Token ausente ou inválido" status=401
++    body
++      erro codigo=NAO_AUTENTICADO mensagem="Token ausente ou inválido"
++    schema: Erro
+diff --git a/api/flows/loja-api/criarPedido.flow.obk b/api/flows/loja-api/criarPedido.flow.obk
+index 8d6cde7..117bcd9 100644
+--- a/api/flows/loja-api/criarPedido.flow.obk
++++ b/api/flows/loja-api/criarPedido.flow.obk
+@@ -4,6 +4,11 @@ flow loja-api.criarPedido "Cria um pedido e cota o frete" description="Soma os i
+   node request "Request" type=request
+     request method=POST url=/pedidos body={"itens":[{"produtoId":"p-100","quantidade":2}],"cep":"01310-100"}
+       bodySchema: NovoPedido
++  scenario sem-credencial-401 "Sem credencial devolve 401"
++    overrides
++      headers Authorization=""
++    assert target=status operator=equals expected=401
++    assert target=body operator=matchesExample
+   example ok-201 "201 Pedido criado" status=201 headers={"Content-Type":"application/json"}
+     body id=ped-1001 status=aguardando_pagamento itens=[{"produtoId":"p-100","quantidade":2,"precoCentavos":4990}] cep="01310100" subtotalCentavos=9980 freteCentavos=1990 totalCentavos=11970 transportadora=transnorte criadoEm=2026-03-01T12:00:00.000Z
+     schema: Pedido
+@@ -19,3 +24,7 @@ flow loja-api.criarPedido "Cria um pedido e cota o frete" description="Soma os i
+     body
+       erro codigo=string mensagem=string
+     schema: Erro
++  example nao-autenticado-401 "401 Token ausente ou inválido" status=401
++    body
++      erro codigo=NAO_AUTENTICADO mensagem="Token ausente ou inválido"
++    schema: Erro
+diff --git a/api/flows/loja-api/listarPedidos.flow.obk b/api/flows/loja-api/listarPedidos.flow.obk
+index 8ea1a38..e3d3d2f 100644
+--- a/api/flows/loja-api/listarPedidos.flow.obk
++++ b/api/flows/loja-api/listarPedidos.flow.obk
+@@ -2,6 +2,15 @@ openbackend 1 listarPedidos
+ 
+ flow loja-api.listarPedidos "Lista os pedidos" extends=loja-api order=2
+   node request "Request" type=request request={"method":"GET","url":"/pedidos","query":{"status":"aguardando_pagamento"}}
++  scenario sem-credencial-401 "Sem credencial devolve 401"
++    overrides
++      headers Authorization=""
++    assert target=status operator=equals expected=401
++    assert target=body operator=matchesExample
+   example ok-200 "200 Pedidos" status=200 headers={"Content-Type":"application/json"}
+     body pedidos=[{"id":"string","status":"aguardando_pagamento","itens":[{"produtoId":"string","quantidade":0,"precoCentavos":0}],"cep":"string","subtotalCentavos":0,"freteCentavos":0,"totalCentavos":0,"transportadora":"transnorte","criadoEm":"2024-01-01T00:00:00Z","motivoCancelamento":"string"}]
+     schema: {pedidos: Pedido[]}
++  example nao-autenticado-401 "401 Token ausente ou inválido" status=401
++    body
++      erro codigo=NAO_AUTENTICADO mensagem="Token ausente ou inválido"
++    schema: Erro
+diff --git a/api/flows/loja-api/listarProdutos.flow.obk b/api/flows/loja-api/listarProdutos.flow.obk
+index d4fa93d..7d94a41 100644
+--- a/api/flows/loja-api/listarProdutos.flow.obk
++++ b/api/flows/loja-api/listarProdutos.flow.obk
+@@ -2,5 +2,14 @@ openbackend 1 listarProdutos
+ 
+ flow loja-api.listarProdutos "Lista os produtos à venda" extends=loja-api order=1
+   node request "Request" type=request request={"method":"GET","url":"/produtos"}
++  scenario sem-credencial-401 "Sem credencial devolve 401"
++    overrides
++      headers Authorization=""
++    assert target=status operator=equals expected=401
++    assert target=body operator=matchesExample
+   example ok-200 "200 Produtos" status=200 headers={"Content-Type":"application/json"} body={"produtos":[{"id":"string","nome":"string","precoCentavos":0,"pesoGramas":0}]}
+     schema: {produtos: Produto[]}
++  example nao-autenticado-401 "401 Token ausente ou inválido" status=401
++    body
++      erro codigo=NAO_AUTENTICADO mensagem="Token ausente ou inválido"
++    schema: Erro
+diff --git a/api/flows/loja-api/loja-api.flow.obk b/api/flows/loja-api/loja-api.flow.obk
+index 09fe54f..8de9da8 100644
+--- a/api/flows/loja-api/loja-api.flow.obk
++++ b/api/flows/loja-api/loja-api.flow.obk
+@@ -1,4 +1,3 @@
+ openbackend 1 loja-api
+ 
+-flow loja-api "Loja API" description="API de pedidos da Loja. Calcula o frete com as transportadoras parceiras." version="1.3.0" nodes=[]
+-  defaults baseUrl="{{LOJA_URL}}" auth={"type":"apiKey","name":"X-Api-Key","value":"{{LOJA_API_KEY}}","in":"header"}
++flow loja-api "Loja API" description="API de pedidos da Loja. Calcula o frete com as transportadoras parceiras." version="1.3.0" defaults={"baseUrl":"{{LOJA_URL}}","auth":{"type":"bearer","token":"{{LOJA_API_TOKEN}}"}} nodes=[]
+diff --git a/api/flows/loja-api/obterPedido.flow.obk b/api/flows/loja-api/obterPedido.flow.obk
+index 8d1803a..88fad24 100644
+--- a/api/flows/loja-api/obterPedido.flow.obk
++++ b/api/flows/loja-api/obterPedido.flow.obk
+@@ -2,6 +2,11 @@ openbackend 1 obterPedido
+ 
+ flow loja-api.obterPedido "Um pedido" extends=loja-api order=4
+   node request "Request" type=request request={"method":"GET","url":"/pedidos/{id}"}
++  scenario sem-credencial-401 "Sem credencial devolve 401"
++    overrides
++      headers Authorization=""
++    assert target=status operator=equals expected=401
++    assert target=body operator=matchesExample
+   example ok-200 "200 Pedido" status=200 headers={"Content-Type":"application/json"}
+     body id=string status=aguardando_pagamento itens=[{"produtoId":"string","quantidade":0,"precoCentavos":0}] cep=string subtotalCentavos=0 freteCentavos=0 totalCentavos=0 transportadora=transnorte criadoEm=2024-01-01T00:00:00Z motivoCancelamento=string
+     schema: Pedido
+@@ -9,3 +14,7 @@ flow loja-api.obterPedido "Um pedido" extends=loja-api order=4
+     body
+       erro codigo=string mensagem=string
+     schema: Erro
++  example nao-autenticado-401 "401 Token ausente ou inválido" status=401
++    body
++      erro codigo=NAO_AUTENTICADO mensagem="Token ausente ou inválido"
++    schema: Erro
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..d823fa3 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,13 +1,23 @@
++import { timingSafeEqual } from 'node:crypto'
+ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+ 
+-// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
++// Rotas da API. handle() recebe método, caminho, corpo já lido e headers, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+-export function criarApp({ frete = criarFrete(), agora } = {}) {
++// Toda rota exige `Authorization: Bearer <token>`, com o token de LOJA_API_TOKEN.
++export function criarApp({ frete = criarFrete(), agora, token = process.env.LOJA_API_TOKEN } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+ 
++  const autorizado = (headers) => {
++    const recebido = /^bearer (.+)$/i.exec(headers?.authorization ?? '')?.[1]
++    if (!token || !recebido) return false
++    const a = Buffer.from(recebido)
++    const b = Buffer.from(token)
++    return a.length === b.length && timingSafeEqual(a, b)
++  }
++
+   const rotas = [
+     ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
+@@ -17,7 +27,12 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   ]
+ 
+   return {
+-    async handle(method, url, body) {
++    autorizado,
++
++    async handle(method, url, body, headers) {
++      if (!autorizado(headers)) {
++        return { status: 401, body: corpoDeErro(new ErroApi(401, 'NAO_AUTENTICADO', 'Token ausente ou inválido')) }
++      }
+       const { pathname, searchParams } = new URL(url, 'http://loja.local')
+       for (const [verbo, padrao, fn] of rotas) {
+         const m = pathname.match(padrao)
+diff --git a/src/server.js b/src/server.js
+index fd65152..225154a 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -11,10 +11,13 @@ createServer(async (req, res) => {
+   try {
+     corpo = texto ? JSON.parse(texto) : undefined
+   } catch {
+-    res.writeHead(400, { 'content-type': 'application/json' })
+-    return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
++    // Sem token válido a resposta é 401, e não 400: o corpo nem chega a ser olhado
++    if (app.autorizado(req.headers)) {
++      res.writeHead(400, { 'content-type': 'application/json' })
++      return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
++    }
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
++  const { status, body } = await app.handle(req.method, req.url, corpo, req.headers)
+   res.writeHead(status, { 'content-type': 'application/json' })
+   res.end(JSON.stringify(body))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/apoio.js b/test/apoio.js
+index ed4ab7b..bdf86fe 100644
+--- a/test/apoio.js
++++ b/test/apoio.js
+@@ -21,3 +21,7 @@ export function fetchFalso(resposta, { status = 200 } = {}) {
+ }
+ 
+ export const agoraFixo = () => new Date('2026-03-01T12:00:00Z')
++
++// Token da Loja para os testes: o app é criado com ele, e as chamadas levam o header.
++export const TOKEN = 'token-de-teste'
++export const autenticado = { authorization: `Bearer ${TOKEN}` }
+diff --git a/test/autenticacao.test.js b/test/autenticacao.test.js
+new file mode 100644
+index 0000000..0a0c7e7
+--- /dev/null
++++ b/test/autenticacao.test.js
+@@ -0,0 +1,49 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { criarApp } from '../src/app.js'
++import { freteFixo, agoraFixo, TOKEN, autenticado } from './apoio.js'
++
++const app = criarApp({ frete: freteFixo(), agora: agoraFixo, token: TOKEN })
++
++const naoAutenticado = (r) => {
++  assert.equal(r.status, 401)
++  assert.equal(r.body.erro.codigo, 'NAO_AUTENTICADO')
++}
++
++test('rota sem header Authorization devolve 401 NAO_AUTENTICADO', async () => {
++  naoAutenticado(await app.handle('GET', '/produtos'))
++  naoAutenticado(await app.handle('GET', '/pedidos'))
++  naoAutenticado(await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' }))
++  naoAutenticado(await app.handle('POST', '/pedidos/ped-1/cancelamento', {}))
++})
++
++test('token errado devolve 401 NAO_AUTENTICADO', async () => {
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { authorization: 'Bearer outro-token' }))
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { authorization: `Bearer ${TOKEN}x` }))
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { authorization: `Bearer ${TOKEN.slice(1)}` }))
++})
++
++test('header sem o esquema Bearer devolve 401', async () => {
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { authorization: TOKEN }))
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { authorization: `Basic ${TOKEN}` }))
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { authorization: 'Bearer ' }))
++})
++
++test('X-Api-Key não vale mais para a Loja', async () => {
++  naoAutenticado(await app.handle('GET', '/produtos', undefined, { 'x-api-key': TOKEN }))
++})
++
++test('a checagem vale antes da rota: rota inexistente sem token devolve 401', async () => {
++  naoAutenticado(await app.handle('GET', '/nao-existe'))
++})
++
++test('Bearer com o token certo passa', async () => {
++  const r = await app.handle('GET', '/produtos', undefined, autenticado)
++  assert.equal(r.status, 200)
++})
++
++test('sem LOJA_API_TOKEN configurado, nenhum token passa', async () => {
++  const semToken = criarApp({ frete: freteFixo(), agora: agoraFixo, token: '' })
++  naoAutenticado(await semToken.handle('GET', '/produtos', undefined, { authorization: 'Bearer ' }))
++  naoAutenticado(await semToken.handle('GET', '/produtos', undefined, { authorization: 'Bearer x' }))
++})
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..3ef8783 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -1,14 +1,14 @@
+ import { test } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { criarApp } from '../src/app.js'
+-import { freteFixo, agoraFixo } from './apoio.js'
++import { freteFixo, agoraFixo, TOKEN, autenticado } from './apoio.js'
+ 
+-const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo })
++const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo, token: TOKEN })
+ 
+ test('POST /pedidos cria o pedido com frete e total', async () => {
+   const frete = freteFixo({ valorCentavos: 1990 })
+   const app = novoApp(frete)
+-  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100', quantidade: 2 }], cep: '01310-100' })
++  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100', quantidade: 2 }], cep: '01310-100' }, autenticado)
+   assert.equal(r.status, 201)
+   assert.equal(r.body.subtotalCentavos, 9980)
+   assert.equal(r.body.freteCentavos, 1990)
+@@ -19,41 +19,41 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+ })
+ 
+ test('POST /pedidos recusa CEP inválido', async () => {
+-  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '123' })
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '123' }, autenticado)
+   assert.equal(r.status, 400)
+   assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
+ })
+ 
+ test('POST /pedidos recusa pedido sem itens', async () => {
+-  const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' }, autenticado)
+   assert.equal(r.status, 400)
+   assert.equal(r.body.erro.codigo, 'ITENS_OBRIGATORIOS')
+ })
+ 
+ test('POST /pedidos recusa produto inexistente', async () => {
+-  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-999' }], cep: '01310100' })
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-999' }], cep: '01310100' }, autenticado)
+   assert.equal(r.status, 422)
+ })
+ 
+ test('GET /pedidos filtra por status', async () => {
+   const app = novoApp()
+-  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+-  await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cep: '01310100' })
+-  await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, { motivo: 'desistiu' })
+-  const r = await app.handle('GET', '/pedidos?status=cancelado')
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' }, autenticado)
++  await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cep: '01310100' }, autenticado)
++  await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, { motivo: 'desistiu' }, autenticado)
++  const r = await app.handle('GET', '/pedidos?status=cancelado', undefined, autenticado)
+   assert.equal(r.body.pedidos.length, 1)
+   assert.equal(r.body.pedidos[0].motivoCancelamento, 'desistiu')
+ })
+ 
+ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+-  const r = await novoApp().handle('GET', '/pedidos/ped-1')
++  const r = await novoApp().handle('GET', '/pedidos/ped-1', undefined, autenticado)
+   assert.equal(r.status, 404)
+   assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
+ })
+ 
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+-  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' }, autenticado)
+   assert.equal(r.status, 503)
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })

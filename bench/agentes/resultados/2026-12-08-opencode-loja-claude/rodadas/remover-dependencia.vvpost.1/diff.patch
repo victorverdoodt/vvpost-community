@@ -1,0 +1,254 @@
+diff --git a/README.md b/README.md
+index 2d238bb..54fcbe4 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+-API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com a transportadora
++parceira (TransNorte).
+ 
+ ```bash
+ npm start   # http://localhost:3000
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..2d0bc7d 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index da7aee2..f8b99f0 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -1,8 +1,7 @@
+ # Arquitetura
+ 
+-A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com a
++transportadora parceira, a TransNorte.
+ 
+ ```mermaid
+ C4Context
+@@ -10,10 +9,8 @@ C4Context
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+   System(loja, "Loja API", "Pedidos e frete")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+-  System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+ ## Componentes
+@@ -22,7 +19,6 @@ C4Context
+ | --- | --- | --- |
+ | Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
++| Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
+-| Cliente EntregaJá | `src/frete/entregaja.js` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/produtos.js` | Produtos, preços e pesos |
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 4353f85..f7eec77 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -2,14 +2,13 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+-   é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+-   em gramas). O valor já vem em centavos.
+-3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+-   falha de cada transportadora na mensagem.
++A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e é
++convertido para centavos.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
++`503 FRETE_INDISPONIVEL`, com a falha na mensagem.
++
++O campo `transportadora` do pedido diz quem cotou: sempre `transnorte`.
+ 
+ ## Configuração
+ 
+@@ -17,5 +16,3 @@ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ | --- | --- |
+ | `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+ | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
+-| `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+-| `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..cf32d3e 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -10,7 +10,7 @@ devolve o pedido com o total.
+ {{> endpoint loja-api/criarPedido}}
+ 
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+-`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
++`503 FRETE_INDISPONIVEL` quando a TransNorte não cota.
+ 
+ ## Acompanhar e cancelar
+ 
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 609bf13..3cc7737 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -11,5 +11,3 @@
+ # Transportadoras
+ 
+ {{> connector transnorte}}
+-
+-{{> connector entregaja}}
+diff --git a/api/environments/homolog.env.obk b/api/environments/homolog.env.obk
+index b80ce05..52b335f 100644
+--- a/api/environments/homolog.env.obk
++++ b/api/environments/homolog.env.obk
+@@ -5,4 +5,3 @@ environment homolog "Homologação"
+     LOJA_URL type=string value=http://127.0.0.1:21055
+     LOJA_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true description="Chave do canal de venda na homologação"
+     TRANSNORTE_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true
+-    ENTREGAJA_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
+diff --git a/api/environments/producao.env.obk b/api/environments/producao.env.obk
+index af38dd9..29e4b22 100644
+--- a/api/environments/producao.env.obk
++++ b/api/environments/producao.env.obk
+@@ -5,4 +5,3 @@ environment producao "Produção"
+     LOJA_URL type=string value=http://127.0.0.1:21056
+     LOJA_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true
+     TRANSNORTE_API_KEY type=string value=__REQUIRED_SECRET__ isSecret=true
+-    ENTREGAJA_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
+diff --git a/api/flows/entregaja/cotarFrete.flow.obk b/api/flows/entregaja/cotarFrete.flow.obk
+deleted file mode 100644
+index 12e9b9a..0000000
+--- a/api/flows/entregaja/cotarFrete.flow.obk
++++ /dev/null
+@@ -1,6 +0,0 @@
+-openbackend 1 cotarFrete
+-
+-flow entregaja.cotarFrete "Cota o frete para um CEP" extends=entregaja order=1
+-  node request "Request" type=request request={"method":"GET","url":"/v1/frete","query":{"cep":"","peso":""}}
+-  example ok-200 "200 Cotação" status=200 headers={"Content-Type":"application/json"} body={"precoCentavos":1800,"prazo":5}
+-    schema: {precoCentavos: integer, prazo: integer "Prazo em dias corridos"}
+diff --git a/api/flows/entregaja/entregaja.flow.obk b/api/flows/entregaja/entregaja.flow.obk
+deleted file mode 100644
+index 5b51411..0000000
+--- a/api/flows/entregaja/entregaja.flow.obk
++++ /dev/null
+@@ -1,4 +0,0 @@
+-openbackend 1 entregaja
+-
+-flow entregaja "EntregaJá" description="Transportadora reserva da Loja, usada quando a TransNorte não responde." version="1.0.0" nodes=[]
+-  defaults baseUrl=https://frete.entregaja.example auth={"type":"bearer","token":"{{ENTREGAJA_TOKEN}}"}
+diff --git a/api/flows/loja-api/criarPedido.flow.obk b/api/flows/loja-api/criarPedido.flow.obk
+index 8d6cde7..d7e1921 100644
+--- a/api/flows/loja-api/criarPedido.flow.obk
++++ b/api/flows/loja-api/criarPedido.flow.obk
+@@ -1,6 +1,6 @@
+ openbackend 1 criarPedido
+ 
+-flow loja-api.criarPedido "Cria um pedido e cota o frete" description="Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503." extends=loja-api order=3
++flow loja-api.criarPedido "Cria um pedido e cota o frete" description="Soma os itens e cota o frete com a TransNorte. Se ela não responder, devolve 503." extends=loja-api order=3
+   node request "Request" type=request
+     request method=POST url=/pedidos body={"itens":[{"produtoId":"p-100","quantidade":2}],"cep":"01310-100"}
+       bodySchema: NovoPedido
+diff --git a/api/schemas/Pedido.schema.obk b/api/schemas/Pedido.schema.obk
+index 017e3dd..1853d0e 100644
+--- a/api/schemas/Pedido.schema.obk
++++ b/api/schemas/Pedido.schema.obk
+@@ -14,7 +14,7 @@ schema type=object required=["id","status","itens","cep","subtotalCentavos","fre
+     subtotalCentavos type=integer
+     freteCentavos type=integer
+     totalCentavos type=integer
+-    transportadora type=string enum=["transnorte","entregaja"]
++    transportadora type=string description="Transportadora que cotou o frete" enum=["transnorte"]
+     criadoEm type=string format=date-time
+     motivoCancelamento type=["string","null"]
+   x-vvpost source=/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml hash=987b886b93b1861a
+diff --git a/src/frete/entregaja.js b/src/frete/entregaja.js
+deleted file mode 100644
+index a1aba7d..0000000
+--- a/src/frete/entregaja.js
++++ /dev/null
+@@ -1,15 +0,0 @@
+-// Cliente da EntregaJá, usada quando a TransNorte não responde. Documentação em openapi/entregaja.yaml.
+-const BASE = process.env.ENTREGAJA_URL ?? 'https://frete.entregaja.example'
+-
+-export function criarEntregaJa({ fetch = globalThis.fetch, token = process.env.ENTREGAJA_TOKEN } = {}) {
+-  return {
+-    nome: 'entregaja',
+-    async cotar({ cepDestino, pesoGramas }) {
+-      const url = `${BASE}/v1/frete?cep=${encodeURIComponent(cepDestino)}&peso=${pesoGramas}`
+-      const res = await fetch(url, { headers: { authorization: `Bearer ${token ?? ''}` } })
+-      if (!res.ok) throw new Error(`EntregaJá respondeu ${res.status}`)
+-      const data = await res.json()
+-      return { valorCentavos: data.precoCentavos, prazoDias: data.prazo, transportadora: 'entregaja' }
+-    }
+-  }
+-}
+diff --git a/src/frete/index.js b/src/frete/index.js
+index c6c9806..19a514c 100644
+--- a/src/frete/index.js
++++ b/src/frete/index.js
+@@ -1,9 +1,8 @@
+ import { criarTransNorte } from './transnorte.js'
+-import { criarEntregaJa } from './entregaja.js'
+ 
+-// Cota com a TransNorte e, se ela falhar, com a EntregaJá.
++// Cota o frete com a TransNorte, a única transportadora da Loja.
+ export function criarFrete({ provedores } = {}) {
+-  const lista = provedores ?? [criarTransNorte(), criarEntregaJa()]
++  const lista = provedores ?? [criarTransNorte()]
+   return {
+     async cotar(pedido) {
+       const falhas = []
+diff --git a/test/frete.test.js b/test/frete.test.js
+index d1cae3d..119c1a7 100644
+--- a/test/frete.test.js
++++ b/test/frete.test.js
+@@ -2,7 +2,6 @@ import { test } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { criarFrete } from '../src/frete/index.js'
+ import { criarTransNorte } from '../src/frete/transnorte.js'
+-import { criarEntregaJa } from '../src/frete/entregaja.js'
+ import { fetchFalso } from './apoio.js'
+ 
+ test('TransNorte cota em reais e converte para centavos', async () => {
+@@ -14,18 +13,19 @@ test('TransNorte cota em reais e converte para centavos', async () => {
+   assert.equal(fetch.chamadas[0].init.headers['x-api-key'], 'k')
+ })
+ 
+-test('EntregaJá cota por query string', async () => {
+-  const fetch = fetchFalso({ precoCentavos: 1800, prazo: 5 })
+-  const r = await criarEntregaJa({ fetch, token: 't' }).cotar({ cepDestino: '01310100', pesoGramas: 700 })
+-  assert.deepEqual(r, { valorCentavos: 1800, prazoDias: 5, transportadora: 'entregaja' })
+-  assert.match(fetch.chamadas[0].url, /\/v1\/frete\?cep=01310100&peso=700$/)
++test('frete é cotado só com a TransNorte', async () => {
++  const fetch = fetchFalso({ valor: 10, prazoDiasUteis: 2 })
++  const r = await criarFrete({ provedores: [criarTransNorte({ fetch, apiKey: 'k' })] }).cotar({ cepDestino: '01310100', pesoGramas: 100 })
++  assert.equal(r.transportadora, 'transnorte')
++  assert.equal(fetch.chamadas.length, 1)
+ })
+ 
+-test('frete usa a EntregaJá quando a TransNorte falha', async () => {
+-  const falha = { nome: 'transnorte', cotar: async () => { throw new Error('timeout') } }
+-  const ok = { nome: 'entregaja', cotar: async () => ({ valorCentavos: 1000, prazoDias: 6, transportadora: 'entregaja' }) }
+-  const r = await criarFrete({ provedores: [falha, ok] }).cotar({ cepDestino: '01310100', pesoGramas: 100 })
+-  assert.equal(r.transportadora, 'entregaja')
++test('frete falha quando a TransNorte falha', async () => {
++  const fetch = fetchFalso({}, { status: 500 })
++  await assert.rejects(
++    criarFrete({ provedores: [criarTransNorte({ fetch, apiKey: 'k' })] }).cotar({ cepDestino: '01310100', pesoGramas: 100 }),
++    /transnorte: TransNorte respondeu 500/
++  )
+ })
+ 
+ test('frete falha com a lista de erros quando todas falham', async () => {
