@@ -135,7 +135,7 @@ export function opFormats(names: unknown[]): Record<string, string> {
 const COMMON_OPS = ['patchConnector', 'upsertEndpoint', 'upsertScenario', 'upsertExample', 'writePage', 'rename']
 const EDIT_PROJECT_DESCRIPTION =
   'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo, página de docs e objeto do backend. Valida antes de gravar; com erro nada muda. ' +
-  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Grava sem dryRun e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
+  'Nunca edite o arquivo à mão; faltou uma op, diga à pessoa. Grava sem dryRun e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; auth ou destino novo a pessoa revisa.\n' +
   'Formato: { ops: [{ op, ... }] }. As comuns abaixo vêm completas; os campos das outras: { help: ["setSchemaField"] } (não grava) ou o erro de validação. Comuns:\n' +
   COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
   '\nAs outras: ' +

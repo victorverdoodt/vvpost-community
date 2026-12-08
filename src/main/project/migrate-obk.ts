@@ -20,12 +20,7 @@ export async function migrateToObk(dir: string, { dryRun = false } = {}): Promis
   const out: ObkMigration = { converted: [], skipped: [] }
   const rel = (p: string) => relative(dir, p).split(sep).join('/')
   const byKind = (k: string) => PROJECT_FILE_KINDS.find((x) => x.kind === k)!
-  const files = [
-    ...(await findFiles(dir, [byKind('connector').json, byKind('flow').json])),
-    ...(await list(join(dir, 'environments'), byKind('environment').json)),
-    ...(await list(join(dir, 'schemas'), byKind('schema').json))
-  ]
-  for (const path of files) {
+  for (const path of await jsonProjectFiles(dir)) {
     const target = twinFile(path)!
     if (await readFile(target).then(() => true, () => false)) {
       out.skipped.push({ file: rel(path), reason: t('{obk} já existe', { obk: rel(target) }) })
@@ -58,6 +53,19 @@ export async function migrateToObk(dir: string, { dryRun = false } = {}): Promis
     out.converted.push({ from: rel(path), to: rel(target) })
   }
   return out
+}
+
+/**
+ * Os arquivos do projeto ainda em JSON (conectores e fluxos em qualquer subpasta, ambientes e schemas nas pastas
+ * deles): o que o `migrate --obk` troca. As instruções do MCP usam a conta para oferecer a migração.
+ */
+export async function jsonProjectFiles(dir: string): Promise<string[]> {
+  const byKind = (k: string) => PROJECT_FILE_KINDS.find((x) => x.kind === k)!
+  return [
+    ...(await findFiles(dir, [byKind('connector').json, byKind('flow').json])),
+    ...(await list(join(dir, 'environments'), byKind('environment').json)),
+    ...(await list(join(dir, 'schemas'), byKind('schema').json))
+  ]
 }
 
 /** O `$schema` que o JSON de cada tipo leva (o `.obk` não guarda; o schema compartilhado guarda o dele). */

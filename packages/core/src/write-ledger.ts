@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
  * O registro do que o próprio VVPost gravou nos arquivos de fluxo e de conector: o app, o MCP (no app ou no
  * `vvpost-mcp` que o agente iniciou) e o CLI deixam uma linha por arquivo gravado, com a versão do texto. Quem
  * vê um arquivo mudar no disco compara com este registro: versão que não está aqui veio de fora (um editor, um
- * script, um agente editando o JSON em vez de usar o MCP).
+ * script, um agente editando o .obk ou o JSON em vez de usar o MCP).
  *
  * Fica fora da pasta do projeto (nada entra no Git), num arquivo só por usuário, e só cresce por append: dois
  * processos gravando juntos não se atrapalham.

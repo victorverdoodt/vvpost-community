@@ -252,7 +252,8 @@ describe('MCP: harness para agentes', () => {
     expect(after.result.instructions).not.toContain('ainda não tem a regra')
     // A regra já está no repositório: as instruções não a repetem; ficam o exemplo em .obk e a forma das ops mais usadas
     // (benchmark de 07/12: menos help e dryRun).
-    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 1600)
+    // (Sem a linha que oferece a migração para .obk: o projeto deste teste está em JSON.)
+    expect(after.result.instructions.split('\n').filter((l) => !l.includes('em JSON')).join('\n').length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 1600)
     expect(after.result.instructions).toContain('setSchemaField { name, path')
     // Trazem a forma das chamadas comuns, para o agente chamar sem carregar a definição.
     expect(after.result.instructions).toContain('execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>"')
@@ -260,6 +261,23 @@ describe('MCP: harness para agentes', () => {
     // Com a regra, um servidor novo nem lembra.
     const fresh = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo })
     expect((await call(fresh, 'list_projects', {})).data.agentRules).toBeUndefined()
+  })
+
+  it('projeto ainda em JSON: as instruções pedem para oferecer a migração para .obk; em .obk ou só leitura, não', async () => {
+    const dir = workspace()
+    const init = async (s: McpServer) =>
+      ((await s.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })) as { result: { instructions: string } }).result.instructions
+    const s = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine() })
+    const lines = (await init(s)).split('\n')
+    // O resumo segue na primeira linha (é o que o Codex mostra); o aviso logo depois.
+    expect(lines[0]).toBe(INSTRUCTIONS_SUMMARY)
+    expect(lines[1]).toContain('ainda tem 1 arquivo(s) em JSON')
+    expect(lines[1]).toContain('backend_contract { action: "project" }')
+    expect(await init(createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), readOnly: true }))).not.toContain('em JSON')
+    // A pessoa aceitou: a ferramenta converte e o aviso some.
+    const done = await call(s, 'backend_contract', { action: 'project' })
+    expect(done.data.converted).toEqual([{ from: CONNECTOR, to: CONNECTOR.replace('.connector.vvpost.json', '.connector.obk') }])
+    expect(await init(s)).not.toContain('em JSON')
   })
 
   it('respostas curtas: find_references traz o trecho das 20 primeiras e o resto por arquivo; edit_project com muitas mudanças resume por pasta', async () => {

@@ -11,6 +11,7 @@ import { loadFlows } from '@vvpost/core/flows/workspace'
 import { main, type Io } from '../src/main/cli'
 import { lintWorkspace } from '../src/main/lint'
 import { createMcpServer } from '../src/main/mcp/server'
+import { projectFileText } from '@vvpost/core/open-backend/files'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -415,6 +416,54 @@ describe('página velha pelo histórico do Git', () => {
     // A página em edição (o status vem relativo à raiz do repositório) conta como revisada.
     write('docs/adr-001.md', '# ADR 1: cobrança\n\nO conector billing cobra e estorna.\n')
     expect((await lintWorkspace(dir)).findings.filter((f) => f.code === 'doc-stale-since-change')).toEqual([])
+  })
+
+  it('regressão: projeto em .obk também acusa (antes a leitura só entendia JSON e o drift sumia)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-drift-obk-'))
+    dirs.push(dir)
+    const write = (path: string, data: unknown) => {
+      mkdirSync(dirname(join(dir, path)), { recursive: true })
+      writeFileSync(join(dir, path), typeof data === 'string' ? data : projectFileText(path, data))
+    }
+    const request = (id: string, url: string) => ({
+      id,
+      name: id,
+      extends: 'billing',
+      nodes: [{ id: 'request', name: 'Request', type: 'request', request: { method: 'POST', url } }]
+    })
+    write('flows/billing/billing.flow.obk', { id: 'billing', name: 'Billing', defaults: { baseUrl: 'https://api.test' }, nodes: [] })
+    write('flows/billing/billing.charge.flow.obk', request('billing.charge', '/charges'))
+    write('connectors/pedidos.connector.obk', connector('svc.pedidos', 'Pedidos'))
+    write('docs/adr-001.md', '# ADR 1: cobrança\n\nO conector billing cobra na hora, e o svc.pedidos lista.\n')
+    run(dir, 'init', '-q')
+    run(dir, 'add', '.')
+    run(dir, 'commit', '-q', '-m', 'inicial')
+    expect((await lintWorkspace(dir)).findings.filter((f) => f.code === 'doc-stale-since-change')).toEqual([])
+
+    write('flows/billing/billing.refund.flow.obk', request('billing.refund', '/refunds'))
+    write('connectors/pedidos.connector.obk', connector('svc.pedidos', 'Pedidos', { endpoints: [endpoint('listar', '/pedidos'), endpoint('criar', '/pedidos')] }))
+    const stale = (await lintWorkspace(dir)).findings.filter((f) => f.code === 'doc-stale-since-change')
+    expect(stale.map((f) => f.label).sort()).toEqual(['billing', 'svc.pedidos'])
+    expect(stale.find((f) => f.label === 'billing')!.message).toMatch(/\+endpoint billing\.refund/)
+    expect(stale.find((f) => f.label === 'svc.pedidos')!.message).toMatch(/\+endpoint criar/)
+  })
+
+  it('migrar para .obk depois do commit não é mudança; o endpoint novo depois dela, sim', async () => {
+    const dir = seeded({ 'docs/adr-001.md': '# ADR 1\n\nO svc.pedidos lista.\n' })
+    run(dir, 'init', '-q')
+    run(dir, 'add', '.')
+    run(dir, 'commit', '-q', '-m', 'inicial')
+    const { migrateToObk } = await import('../src/main/project/migrate-obk')
+    expect((await migrateToObk(dir)).converted.length).toBeGreaterThan(0)
+    expect((await lintWorkspace(dir)).findings.filter((f) => f.code === 'doc-stale-since-change')).toEqual([])
+    const file = 'connectors/pedidos.connector.obk'
+    writeFileSync(join(dir, file), projectFileText(file, connector('svc.pedidos', 'Pedidos', { endpoints: [endpoint('listar', '/pedidos'), endpoint('criar', '/pedidos')] })))
+    const stale = (await lintWorkspace(dir)).findings.filter((f) => f.code === 'doc-stale-since-change')
+    expect(stale.length).toBeGreaterThan(0)
+    for (const f of stale) {
+      expect(f.label).toBe('svc.pedidos')
+      expect(f.message).toMatch(/\+endpoint criar$/)
+    }
   })
 
   it('fora de um repositório não diz nada', async () => {

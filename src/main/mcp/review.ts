@@ -26,7 +26,7 @@ export interface Review {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** As páginas .md e os arquivos .json (catálogo) do projeto, fora de pastas ocultas, com o texto. */
+/** As páginas .md e os arquivos do catálogo (.json ou .obk) do projeto, fora de pastas ocultas, com o texto. */
 async function pages(dir: string): Promise<{ file: string; text: string }[]> {
   const out: { file: string; text: string }[] = []
   const walk = async (d: string, depth: number): Promise<void> => {
@@ -35,7 +35,7 @@ async function pages(dir: string): Promise<{ file: string; text: string }[]> {
       if (e.name.startsWith('.') || e.name === 'node_modules') continue
       const p = join(d, e.name)
       if (e.isDirectory()) await walk(p, depth + 1)
-      else if (/\.(md|json)$/.test(e.name)) out.push({ file: relative(dir, p).split(sep).join('/'), text: await readFile(p, 'utf8').catch(() => '') })
+      else if (/\.(md|json|obk)$/.test(e.name)) out.push({ file: relative(dir, p).split(sep).join('/'), text: await readFile(p, 'utf8').catch(() => '') })
     }
   }
   await walk(dir, 0)
@@ -73,7 +73,7 @@ export async function reviewAfterBatch(ctx: ToolContext, before: { connectors: M
     })
     // Nas páginas e no catálogo (a descrição de um endpoint que ainda cita a integração que saiu).
     const docs = found.filter((h) => h.file.endsWith('.md'))
-    const catalog = found.filter((h) => h.file.endsWith('.json'))
+    const catalog = found.filter((h) => h.file.endsWith('.json') || h.file.endsWith('.obk'))
     const code = ctx.codeRepo ? await findInCode(ctx.codeRepo, ctx.workspaceDir, terms, 'i') : {}
     if (docs.length || catalog.length || code.inCode?.length) {
       ;(review.stillMentioned ??= []).push({

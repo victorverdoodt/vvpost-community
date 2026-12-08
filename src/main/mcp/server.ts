@@ -42,14 +42,14 @@ const SERVER_INFO = { name: 'vvpost', title: 'VVPost', version: VVPOST_VERSION }
 // A primeira linha é tudo o que o Codex mostra do servidor antes de carregar uma ferramenta (a primeira linha das
 // instruções, cortada em 250 caracteres): ela diz quando usar o VVPost e a regra da credencial.
 export const INSTRUCTIONS_SUMMARY =
-  'VVPost: catálogo, testes e docs das APIs deste código. Ao mudar uma API, atualize-o junto (edit_project, sync_openapi); fluxos e conectores só assim, nunca no JSON. ' +
+  'VVPost: catálogo, testes e docs das APIs deste código. Ao mudar uma API, atualize-o junto (edit_project, sync_openapi); fluxos e conectores só assim, nunca no arquivo. ' +
   'Chamar uma API: execute_dry_run, nunca curl: a credencial sai do cofre.'
 export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 
 // Sem a regra no repositório: o essencial dela, curto (no OpenCode as instruções vão em todo turno; no Codex contam
 // os primeiros 512 caracteres). O passo a passo de cada tarefa fica nas receitas (skill://) e no formato de cada op.
 const INSTRUCTIONS_DETAIL =
-  'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o JSON no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
+  'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o arquivo (.obk ou JSON) no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
   'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences (code: true troca também no código, nos testes e no README), setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código ou código mudado à mão: no fim, um sync_code (regenera a spec, aplica e troca o renomeado). Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
   'Com documentErrors, corrija; com stalePdf, export_docs. ' +
   'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo"] } } (conta: aggregate), nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
@@ -84,8 +84,13 @@ const INSTRUCTIONS_WITH_RULE =
  * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
  * Com withRule (o repositório da sessão já tem a regra atual), o detalhe dá lugar a uma linha.
  */
-export const serverInstructions = (repoWithoutRule?: string, withRule = false, multiProject = true) =>
-  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), (withRule ? INSTRUCTIONS_WITH_RULE : INSTRUCTIONS_DETAIL).replace('PROJETOS', multiProject ? PROJECTS_NOTE : '')].join('\n')
+export const serverInstructions = (repoWithoutRule?: string, withRule = false, multiProject = true, jsonFiles = 0) =>
+  [
+    INSTRUCTIONS_SUMMARY,
+    ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []),
+    ...(jsonFiles > 0 ? [obkNotice(jsonFiles)] : []),
+    (withRule ? INSTRUCTIONS_WITH_RULE : INSTRUCTIONS_DETAIL).replace('PROJETOS', multiProject ? PROJECTS_NOTE : '')
+  ].join('\n')
 
 /** Só numa pasta com projetos: sem eles, a frase fazia o agente carregar o list_projects à toa. */
 const PROJECTS_NOTE = 'Vários projetos: list_projects { open } troca o da sessão; o argumento project de qualquer ferramenta vale para uma chamada ("/": o Compartilhado). '
@@ -99,12 +104,20 @@ const CENTRAL_DOWN_HINT =
 
 /** Vai na resposta quando um fluxo ou conector mudou no disco sem passar pelo VVPost. */
 export const EXTERNAL_EDIT_HINT =
-  'estes arquivos mudaram fora do VVPost (o JSON editado no disco): a edição à mão pula a validação, a revisão e o histórico. ' +
+  'estes arquivos mudaram fora do VVPost (o .obk ou o JSON editado no disco): a edição à mão pula a validação, a revisão e o histórico. ' +
   'Não edite fluxos e conectores no arquivo: refaça a mudança pelo edit_project (patchFlow, upsertFlowNode, deleteFlowNode, setFlowEdges, setFlowDependsOn, patchConnector...) e corrija os problems. Se foi a pessoa no editor, siga.'
 
 /** Vai nas respostas com marca de revisão quando a política manda aprovar no console. */
 const CENTRAL_REVIEW_NOTE =
   'a política da organização manda aprovar no console do Control Plane: o VVPost abre o pedido de revisão sozinho; até a aprovação, execute_dry_run e execute_flow só montam o plano'
+
+/**
+ * Vai depois do resumo quando o projeto da sessão ainda tem arquivos em JSON: o formato de trabalho é o `.obk` (o agente
+ * lê com menos tokens e o diff fica linha a linha), e a troca é da pessoa, como a regra no repositório.
+ */
+export const obkNotice = (files: number) =>
+  `O projeto desta sessão ainda tem ${files} arquivo(s) em JSON (conectores, fluxos, ambientes ou schemas). Ofereça à pessoa backend_contract { action: "project" }: ` +
+  'troca cada um pelo .obk no mesmo lugar, sem perda (check: true só mostra). Não converta sem ela pedir.'
 
 /** Vai na frente das instruções quando o repositório de código da sessão ainda não tem a regra. */
 const ruleNotice = (repo: string) =>
@@ -324,17 +337,25 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     return !!(await agentSnippetFile(options.codeRepo, { current: true }))
   }
   const missingRule = async (): Promise<string | null> => (options.codeRepo && offersRule && !(await repoHasRule()) ? options.codeRepo : null)
+  // Só com o backend_contract no perfil e a edição ligada: sem eles, o agente não tem como oferecer a migração.
+  const offersObk = !options.readOnly && !options.noWrite && [...tools, ...behindGates].some((t) => t.name === 'backend_contract')
+  /** Quantos arquivos do projeto da sessão seguem em JSON (0 quando não há o que oferecer). */
+  const jsonFiles = async (): Promise<number> => {
+    if (!offersObk) return 0
+    const { jsonProjectFiles } = await import('../project/migrate-obk')
+    return (await jsonProjectFiles(home).catch(() => [])).length
+  }
   // As instruções curtas valem sempre que o repositório já tem a regra, mesmo num perfil sem install_agent_rules
   // (antes, --tools e --enxuto mandavam as instruções longas num repositório que já tinha a regra).
   const instructions = async () => {
     const repo = await missingRule()
     const layout = projectLayout(home)
-    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule()), layout.projects.length > 0 || !!layout.current))
+    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule()), layout.projects.length > 0 || !!layout.current, await jsonFiles()))
   }
   let ruleHintSent = false
   const shownOnce = new Set<string>()
   const memo = new Map<string, unknown>()
-  // Fluxos e conectores editados fora do VVPost entre uma chamada e outra (o agente escreveu o JSON no disco): a
+  // Fluxos e conectores editados fora do VVPost entre uma chamada e outra (o agente escreveu o arquivo no disco): a
   // resposta seguinte diz quais e o que ficou inválido, uma vez por versão do arquivo.
   const editTrackers = new Map<string, ReturnType<typeof createExternalEditTracker>>()
   const externalEdits = async (dir: string): Promise<Record<string, unknown> | null> => {

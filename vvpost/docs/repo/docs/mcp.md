@@ -284,7 +284,7 @@ content when the agent decides to use it.
 | `deprecar-endpoint` | Mark an endpoint deprecated, with sunset and successor, in the catalog, tests and pages. |
 | `mudar-autenticacao` | Change an API's auth: the new `config.auth`, the credential variable by name and the 401 example on every endpoint that requires auth, in one batch. |
 | `testar-com-massa` | Test an endpoint with a data set: one scenario with `data` instead of one per case, and `generate_data` when there is no data set yet. |
-| `editar-fluxos-e-conectores` | Change flows (nodes, edges, cases, dependencies), connectors and environments through `edit_project`, never by editing the JSON on disk. |
+| `editar-fluxos-e-conectores` | Change flows (nodes, edges, cases, dependencies), connectors and environments through `edit_project`, never by editing the file (`.obk` or JSON) on disk. |
 | `atualizar-docs-com-o-codigo` | Update the catalog, pages and PDF in the same piece of work where an API changes (`sync_code`, `find_references`, `sync_openapi`, `edit_project`). |
 | `chamar-api` | Call a catalog API through `execute_dry_run`, with the credential from the vault, and not through `curl`. |
 | `documentar-projeto` | Write the whole project's documentation from a template; includes the guide in `references/guia.md`. |
@@ -634,9 +634,9 @@ PDFs of every project follow the same standard, with the brand in a single place
 
 ### Rules for AI writes
 
-- **Flows and connectors only through the tools, never through the JSON.** The server instructions, the
+- **Flows and connectors only through the tools, never through the file.** The server instructions, the
   `editar-fluxos-e-conectores` skill, the `edit_project` description and the `install_agent_rules` snippet tell the
-  agent that these files change only through `edit_project`: hand-written JSON skips validation, the auth and code
+  agent that these files change only through `edit_project`: a hand-written `.obk` or JSON skips validation, the auth and code
   review and the history. The app and the server know what VVPost wrote (a per-user log, outside the project, with
   the version of each flow and connector written by the app, the MCP and the CLI). Whatever changes on disk without
   being in that log, and isn't equal to Git's HEAD (checkout, pull), was edited outside:
@@ -646,6 +646,11 @@ PDFs of every project follow the same standard, with the brand in a single place
 
   The `AGENTS.md`/`CLAUDE.md` snippet gained this rule (`<!-- vvpost:edit-by-mcp -->`): in a repository with the old
   snippet, the server offers `install_agent_rules` again, which only adds the rule.
+
+  A project that still has files in JSON (connectors, flows, environments or schemas) gets one more line in the
+  instructions, with the count, asking the agent to offer `backend_contract { action: "project" }`, which swaps each
+  one for the `.obk` in the same place without loss (`check: true` only shows it). The agent doesn't convert on its
+  own. The line only shows up when the profile has `backend_contract` and editing is on.
 
 - **No secret value goes through the AI.** Secret variables are created with
   `__REQUIRED_SECRET__` and the user fills in the values in the app (Git › pending items) or by importing the

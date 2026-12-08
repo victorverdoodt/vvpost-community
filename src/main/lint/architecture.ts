@@ -14,6 +14,7 @@ import {
 } from '@vvpost/core/docs/architecture'
 import type { LintWorkspaceDocument } from '@vvpost/core/lint'
 import { plainFlows } from '@vvpost/core/flows/workspace'
+import { parseProjectFile, twinFile } from '@vvpost/core/open-backend/files'
 import { catFiles, git } from '../workspace/git'
 import { t } from '../i18n'
 
@@ -124,16 +125,28 @@ async function prefetchShown(dir: string, wanted: readonly { commit: string; fil
   missing.forEach(([key], i) => shown.set(key, texts[i] ?? null))
 }
 
-const parse = (text: string | null): unknown => {
+/** O valor de um arquivo do projeto, JSON ou `.obk` (pelo caminho); null quando falta ou não lê. */
+const parse = (file: string, text: string | null): unknown => {
   if (text === null) return null
   try {
-    return JSON.parse(text)
+    return parseProjectFile(file, text)
   } catch {
     return null
   }
 }
 
-const FLOW_FILE = /\.flow\.vvpost\.json$/i
+/**
+ * O arquivo como estava no commit. Migrado para `.obk` depois do commit (ou de volta), o nome antigo é o par no outro
+ * formato: sem ele, a migração apagava o histórico da estrutura e o drift sumia.
+ */
+async function parsedAt(dir: string, commit: string, file: string): Promise<unknown> {
+  const value = parse(file, await showAt(dir, commit, file))
+  if (value !== null) return value
+  const twin = twinFile(file)
+  return twin ? parse(twin, await showAt(dir, commit, twin)) : null
+}
+
+const FLOW_FILE = /\.flow\.(?:vvpost\.json|obk)$/i
 
 /**
  * Páginas de arquitetura (com diagrama ligado ao catálogo, ou ADR) cujos conectores e fluxos
@@ -220,9 +233,9 @@ export async function historyDrift(dir: string, ws: LoadedWorkspace, flows: Flow
 async function connectorChanges(dir: string, ws: LoadedWorkspace, id: string, commit: string): Promise<string[] | null> {
   const file = ws.flowSources?.get(id) ?? ws.connectorFiles.get(id)
   if (!file || file.startsWith('../') || file.startsWith('shared:')) return null
-  const before = structureSignature(parse(await showAt(dir, commit, file)))
+  const before = structureSignature(await parsedAt(dir, commit, file))
   if (!before) return null
-  const current = structureSignature(parse(await readFile(join(dir, file), 'utf8').catch(() => null)))
+  const current = structureSignature(parse(file, await readFile(join(dir, file), 'utf8').catch(() => null)))
   if (!current) return null
   if (FLOW_FILE.test(file)) {
     // Conector em fluxos: os endpoints são os outros arquivos da pasta.
@@ -240,7 +253,7 @@ async function connectorChanges(dir: string, ws: LoadedWorkspace, id: string, co
 async function flowChanges(dir: string, flows: FlowCatalog, id: string, commit: string): Promise<string[] | null> {
   const entry = flows.flows.find((f) => f.flow.id === id)
   if (!entry) return null
-  const before: StructureSignature | null = structureSignature(parse(await showAt(dir, commit, entry.file)))
+  const before: StructureSignature | null = structureSignature(await parsedAt(dir, commit, entry.file))
   const current = structureSignature(entry.flow)
   if (!before || !current) return null
   return describeStructureChange(before, current)

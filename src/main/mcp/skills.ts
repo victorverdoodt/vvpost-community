@@ -55,7 +55,7 @@ interface BuiltSkill {
 const TOOLS_FIRST =
   'Use as ferramentas do servidor MCP do VVPost que publicou esta skill. Leia junto (get_api_catalog { view: "ob" }, get_source { ids }) ' +
   'e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido. ' +
-  'Fluxos, conectores, ambientes e schemas mudam só por essas ferramentas, nunca editando o JSON no disco (veja a skill editar-fluxos-e-conectores).'
+  'Fluxos, conectores, ambientes e schemas mudam só por essas ferramentas, nunca editando o arquivo (.obk ou JSON) no disco (veja a skill editar-fluxos-e-conectores).'
 
 const CREDENTIALS =
   'Credenciais: nunca peça nem escreva valores; use {{VAR}} de variável secreta, e a auth sai do cofre do VVPost.'

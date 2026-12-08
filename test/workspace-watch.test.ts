@@ -15,6 +15,11 @@ describe('watcher do workspace', () => {
   it('só os arquivos que o VVPost lê, fora de pastas de build, dependências e Git', () => {
     expect(isWatchedPath('docs/arquitetura.md')).toBe(true)
     expect(isWatchedPath('flows/erp/consultar.flow.vvpost.json')).toBe(true)
+    // Regressão: o projeto em .obk não recarregava no app quando o MCP ou o Git mudavam o arquivo.
+    expect(isWatchedPath('flows/erp/consultar.flow.obk')).toBe(true)
+    expect(isWatchedPath('erp.connector.obk')).toBe(true)
+    expect(isWatchedPath('environments/homolog.env.obk')).toBe(true)
+    expect(isWatchedPath('contrato.obk')).toBe(true)
     expect(isWatchedPath('docs/diagramas/fila.mmd')).toBe(true)
     expect(isWatchedPath('src/index.ts')).toBe(false)
     expect(isWatchedPath('node_modules/x/package.json')).toBe(false)

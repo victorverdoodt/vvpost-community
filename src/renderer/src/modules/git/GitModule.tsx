@@ -25,16 +25,20 @@ const primaryClass = buttonClassFor('primary', 'md')
 const inputClass = 'h-8 border px-2.5 text-xs'
 const icon = { size: 14, 'aria-hidden': true } as const
 
+/** Conector e fluxo nos dois formatos do projeto: JSON e Open Backend (.obk). */
+const isConnectorFile = (path: string) => path.endsWith('.connector.vvpost.json') || path.endsWith('.connector.obk')
+const isFlowFile = (path: string) => path.endsWith('.flow.vvpost.json') || path.endsWith('.flow.obk')
+
 /** O módulo que edita o arquivo: conector no Catálogo, fluxo no Flow Studio. */
 async function openInModule(path: string): Promise<string | null> {
-  if (path.endsWith('.connector.vvpost.json')) {
+  if (isConnectorFile(path)) {
     const r = await window.vvpost.getConnectorRegistry()
     const c = r.ok ? r.value?.connectors.find((x) => x.file === path) : undefined
     if (!c) return t('O conector deste arquivo não está no catálogo (inválido ou apagado).')
     navigate({ module: 'catalog', connectorId: c.id })
     return null
   }
-  if (path.endsWith('.flow.vvpost.json')) {
+  if (isFlowFile(path)) {
     const r = await window.vvpost.listFlows()
     const f = r.ok ? r.value?.flows.find((x) => x.file === path) : undefined
     if (!f) return t('O fluxo deste arquivo não abre (inválido ou apagado).')
@@ -44,7 +48,7 @@ async function openInModule(path: string): Promise<string | null> {
   return t('Este arquivo não abre em nenhum módulo.')
 }
 const moduleFor = (path: string) =>
-  path.endsWith('.connector.vvpost.json') ? t('Catálogo') : path.endsWith('.flow.vvpost.json') ? 'Flow Studio' : null
+  isConnectorFile(path) ? t('Catálogo') : isFlowFile(path) ? 'Flow Studio' : null
 
 const KIND_LABEL: Record<GitChange['kind'], { letter: string; title: string; color: string }> = {
   modified: { letter: 'M', title: t('Modificado'), color: 'text-warning' },

@@ -7,6 +7,7 @@ import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { AGENT_EDIT_MARK, AGENT_SNIPPET_MARK, installAgentSnippet } from '@vvpost/core/docs'
 import { recordWrite, writtenByVvpost, writtenVersions } from '@vvpost/core/write-ledger'
 import { createMcpServer, type JsonRpcResponse } from '../src/main/mcp/server'
+import { projectFileText } from '@vvpost/core/open-backend/files'
 import { createExternalEditTracker, externallyEdited, problemsIn } from '../src/main/workspace/external-edits'
 
 // O agente passou a editar o JSON dos fluxos no disco em vez de usar o MCP. O VVPost anota o que ele mesmo
@@ -118,6 +119,32 @@ describe('edição de fora', () => {
     } finally {
       await http.close()
     }
+  })
+})
+
+describe('edição de fora num projeto em .obk', () => {
+  const OBK = 'flows/pedido.flow.obk'
+  function obkWorkspace(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-external-obk-'))
+    dirs.push(dir)
+    put(dir, OBK, projectFileText(OBK, flow))
+    return dir
+  }
+
+  it('regressão: o rastreador do MCP vê o .obk editado à mão (antes só olhava os .json)', async () => {
+    const dir = obkWorkspace()
+    const tracker = createExternalEditTracker(dir)
+    expect(await tracker.check()).toEqual([])
+    await later()
+    put(dir, OBK, projectFileText(OBK, { ...flow, dependsOn: ['nao.existe'] }))
+    const [edit] = await tracker.check()
+    expect(edit!.file).toBe(OBK)
+    expect(edit!.problems.join(' ')).toContain('nao.existe')
+  })
+
+  it('o aviso ao agente fala do arquivo do projeto, não só do JSON', async () => {
+    const { EXTERNAL_EDIT_HINT } = await import('../src/main/mcp/server')
+    expect(EXTERNAL_EDIT_HINT).toContain('.obk')
   })
 })
 
