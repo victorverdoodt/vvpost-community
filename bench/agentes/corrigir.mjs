@@ -34,6 +34,20 @@ function rodar(cmd, args, cwd) {
   return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? ''), json: () => JSON.parse((r.stdout ?? '').slice((r.stdout ?? '').indexOf('{'))) }
 }
 
+// Desde o projeto só em .obk (#288), o CLI não abre mais um projeto em JSON. A correção lê os arquivos em JSON (o braço
+// em .obk volta para JSON antes dela), então o validate/docs/list/export rodam numa cópia do projeto convertida de novo
+// para .obk; num projeto que já está em .obk a conversão não muda nada.
+function projetoParaCli(ws) {
+  if (!existsSync(ws)) return ws
+  // Fora do repositório da rodada (como o cofre do corretor), para não aparecer no git status que outras correções leem.
+  const copia = join(ws, '..', '..', 'api-cli-correcao')
+  rmSync(copia, { recursive: true, force: true })
+  cpSync(ws, copia, { recursive: true })
+  const r = spawnSync(process.execPath, [CLI, 'migrate', '--obk', '--workspace', copia, '--json', '-'], { encoding: 'utf8', env: { ...process.env, NODE_OPTIONS: '' } })
+  if (r.status !== 0) throw new Error(`vvpost migrate --obk na cópia da correção: ${(r.stderr || r.stdout).slice(0, 400)}`)
+  return copia
+}
+
 function arquivos(dir, filtro = () => true) {
   if (!existsSync(dir)) return []
   return readdirSync(dir).flatMap((n) => {
@@ -141,28 +155,29 @@ export function artefatos(variante, repo) {
     }
   }
   const ws = join(repo, 'api')
+  const wsCli = projetoParaCli(ws)
   const problemas = []
-  const v = rodar('node', [CLI, 'validate', '--workspace', ws], repo)
+  const v = rodar('node', [CLI, 'validate', '--workspace', wsCli], repo)
   if (v.code !== 0) problemas.push(`vvpost validate: ${v.out.trim().slice(0, 800)}`)
-  const d = rodar('node', [CLI, 'docs', '--workspace', ws, '--strict', '--out', '-'], repo)
+  const d = rodar('node', [CLI, 'docs', '--workspace', wsCli, '--strict', '--out', '-'], repo)
   if (d.code !== 0) problemas.push(`vvpost docs --strict: ${d.out.trim().slice(-800)}`)
-  const lista = rodar('node', [CLI, 'list', '--workspace', ws, '--json', '-'], repo)
+  const lista = rodar('node', [CLI, 'list', '--workspace', wsCli, '--json', '-'], repo)
   let conectores = []
   try {
     conectores = lista.json().connectors.map((c) => c.id)
   } catch {
     problemas.push('vvpost list não respondeu JSON')
   }
-  const docLoja = rodar('node', [CLI, 'docs', '--workspace', ws, '--connector', 'loja-api', '--out', '-'], repo)
+  const docLoja = rodar('node', [CLI, 'docs', '--workspace', wsCli, '--connector', 'loja-api', '--out', '-'], repo)
   let loja
-  const e = rodar('node', [CLI, 'export', '--workspace', ws, '--format', 'openapi', '--connector', 'loja-api', '--out', '-'], repo)
+  const e = rodar('node', [CLI, 'export', '--workspace', wsCli, '--format', 'openapi', '--connector', 'loja-api', '--out', '-'], repo)
   try {
     loja = e.json()
   } catch {
     problemas.push(`vvpost export openapi: ${e.out.trim().slice(0, 400)}`)
   }
   let transnorte
-  const et = rodar('node', [CLI, 'export', '--workspace', ws, '--format', 'openapi', '--connector', 'transnorte', '--out', '-'], repo)
+  const et = rodar('node', [CLI, 'export', '--workspace', wsCli, '--format', 'openapi', '--connector', 'transnorte', '--out', '-'], repo)
   try {
     transnorte = et.json()
   } catch {
@@ -183,7 +198,7 @@ export function artefatos(variante, repo) {
     spec(re) {
       const id = conectores.find((c) => c !== 'loja-api' && re.test(c))
       if (!id) return undefined
-      const x = rodar('node', [CLI, 'export', '--workspace', ws, '--format', 'openapi', '--connector', id, '--out', '-'], repo)
+      const x = rodar('node', [CLI, 'export', '--workspace', wsCli, '--format', 'openapi', '--connector', id, '--out', '-'], repo)
       try {
         return x.json()
       } catch {
