@@ -9,6 +9,7 @@
 //   node bench/agentes/escala.mjs --n 4,8,16 --rodadas 3 [--variantes baseline,vvpost,heranca] [--saida <pasta>]
 //   node bench/agentes/escala.mjs --resumir <pasta>
 //   --obk: o projeto do VVPost em .obk (benchmark v2). Retomável, com o teto de custo e a rodada de infra refeita.
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

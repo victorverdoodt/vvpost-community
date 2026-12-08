@@ -5,6 +5,7 @@
 // nas duas variantes: o VVPost não tem catálogo de tabelas, filas ou jobs, então essas páginas são
 // Markdown nos dois lados. A API do AvisaJá entra como as das transportadoras: `openapi/avisaja.yaml` sem o
 // VVPost, conector `avisaja` (importado da mesma spec) com ele. `--tarefas backend` roda as seis.
+import './legado.mjs'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
