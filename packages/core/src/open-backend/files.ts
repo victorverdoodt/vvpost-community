@@ -7,8 +7,10 @@
  *   environments/dev.env.json              →  environments/dev.env.obk
  *   schemas/Pedido.schema.json             →  schemas/Pedido.schema.obk
  *
- * O arquivo tem um objeto de topo só, do tipo do arquivo (`connector`, `flow`, `environment`, `schema`). O loader lê os
- * dois formatos; quando os dois existem para o mesmo nome, vale o `.obk` e o JSON vira aviso.
+ * O arquivo tem um objeto de topo só, do tipo do arquivo (`connector`, `flow`, `environment`, `schema`). Desde a
+ * etapa 4 (decisão do Victor, 08/12) o projeto é só `.obk`: o loader não abre mais o JSON (ele vira aviso com a
+ * conversão, `vvpost migrate --obk`) e todo arquivo novo nasce em `.obk`. O JSON fica na fronteira: o `migrate` lê e o
+ * `migrate --to-json` e os exportadores escrevem.
  */
 import { t } from '../i18n'
 import { canonical, emitObDocument, parseObDocument } from '@vvpost/open-backend/document'
@@ -28,6 +30,21 @@ export const PROJECT_FILE_KINDS: readonly ProjectFileKind[] = [
 ]
 
 export const isObkFile = (path: string): boolean => path.endsWith('.obk')
+
+/**
+ * O JSON como formato de trabalho, só com VVPOST_LEGACY_JSON=1: a suíte de testes e a bancada antiga montam os projetos
+ * em JSON. Fora disso o VVPost não abre nem cria arquivo do projeto em JSON.
+ */
+export const legacyJsonAllowed = (): boolean => process.env['VVPOST_LEGACY_JSON'] === '1'
+
+/** O nome de um arquivo novo do projeto, dado pela convenção em JSON: o par `.obk` (o JSON só no modo legado). */
+export function newProjectFile(jsonPath: string): string {
+  if (legacyJsonAllowed() || isObkFile(jsonPath)) return jsonPath
+  return twinFile(jsonPath) ?? jsonPath
+}
+
+/** O caminho é um arquivo do projeto em JSON que o VVPost não abre mais (fora do modo legado)? */
+export const isRetiredJson = (path: string): boolean => !legacyJsonAllowed() && !isObkFile(path) && !!projectFileKind(path)
 
 /** O tipo de um arquivo do projeto pelo sufixo, nos dois formatos. */
 export function projectFileKind(path: string): ProjectFileKind | undefined {

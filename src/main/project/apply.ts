@@ -34,7 +34,7 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { scenarioRefIssues } from '@vvpost/core/connectors/scenario-refs'
 import { chainBasePath, compileFlows, connectorToFlows, isBaseFlow, requestFlowToEndpoint } from '@vvpost/core/flows/inherit'
 import { literalFlowSecrets, loadFlows, FLOW_SUFFIX } from '@vvpost/core/flows/workspace'
-import { isObkFile, parseProjectFile, projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
+import { isObkFile, legacyJsonAllowed, parseProjectFile, projectFileKind, projectFileText, twinFile } from '@vvpost/core/open-backend/files'
 import { isProjectDir } from '@vvpost/core/projects'
 import { visitMarks } from '@vvpost/core/schema-marks'
 import { normalizeName } from '@vvpost/core/secrets'
@@ -483,7 +483,8 @@ async function loadDraft(dir: string): Promise<Draft> {
     draft.flows.set(flow.id, { file, doc: flow, dirty: false, op: -1 })
     draft.originals.set(file, await readFile(join(dir, file), 'utf8'))
   }
-  draft.obk = [...draft.originals.keys()].some(isObkFile)
+  // Fora do modo legado (VVPOST_LEGACY_JSON), o projeto é só .obk: todo arquivo novo nasce em .obk.
+  draft.obk = !legacyJsonAllowed() || [...draft.originals.keys()].some(isObkFile)
   return draft
 }
 

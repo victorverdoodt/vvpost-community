@@ -22,10 +22,11 @@ const workspace = mkdtempSync(join(tmpdir(), 'vvpost-disk-changes-'))
 cpSync(join(root, 'examples/demo-workspace'), workspace, { recursive: true })
 const file = (rel) => join(workspace, rel)
 writeFileSync(file('docs/notas.md'), '# Notas\n\nPrimeira versão.\n')
-const editJson = (rel, change) => {
-  const data = JSON.parse(readFileSync(file(rel), 'utf8'))
-  change(data)
-  writeFileSync(file(rel), `${JSON.stringify(data, null, 2)}\n`)
+// O projeto é .obk: o agente troca um trecho do texto, como um editor faria.
+const editText = (rel, from, to) => {
+  const text = readFileSync(file(rel), 'utf8')
+  assert.ok(text.includes(from), `${rel} não tem ${from}`)
+  writeFileSync(file(rel), text.replace(from, to))
 }
 // Como o write_docs_page e o write_docs_project do MCP gravam: num .tmp ao lado, renomeado por cima.
 const writeAtomic = (rel, change) => {
@@ -97,18 +98,18 @@ try {
   await tree.getByRole('button', { name: 'Payments Service v1' }).click()
   const name = panel.getByLabel('Nome *')
   await name.waitFor()
-  editJson('flows/connector.payments.v1/connector.payments.v1.flow.vvpost.json', (c) => (c.name = 'Payments do agente'))
+  editText('flows/connector.payments.v1/connector.payments.v1.flow.obk', '"Payments Service v1"', '"Payments do agente"')
   await win.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Payments do agente'))
   // Com mudanças, avisa.
   await name.fill('Payments meu')
-  editJson('flows/connector.payments.v1/connector.payments.v1.flow.vvpost.json', (c) => (c.description = 'Descrição do agente.'))
+  editText('flows/connector.payments.v1/connector.payments.v1.flow.obk', 'description="Cobranças **PIX** e cartão. Herda a auth da base corporativa."', 'description="Descrição do agente."')
   await panel.getByRole('alert').filter({ hasText: 'mudou fora do app' }).waitFor()
   assert.equal(await name.inputValue(), 'Payments meu')
 
   // Fluxo aberto no Flow Studio, sem mudanças: o nome novo chega à aba.
   await tree.getByRole('button', { name: 'Checkout' }).click()
   await bar.getByRole('tab', { name: 'Checkout' }).waitFor()
-  editJson('flows/checkout.flow.vvpost.json', (f) => (f.name = 'Checkout do agente'))
+  editText('flows/checkout.flow.obk', 'flow flow.checkout "Checkout"', 'flow flow.checkout "Checkout do agente"')
   await bar.getByRole('tab', { name: 'Checkout do agente' }).waitFor()
 
   // Documentação do projeto aberta: a página que o agente grava pelo MCP (incluída no documento)

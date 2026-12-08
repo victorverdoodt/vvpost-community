@@ -78,14 +78,14 @@ layouts com nome ficam nas preferências do app, fora dos repositórios.
 | Arquivo ou item | Editor da aba |
 | --- | --- |
 | Requisição (Quick Request) | O cliente HTTP, com a herança do conector. Uma requisição nova é uma aba ainda sem arquivo; `Ctrl+S` grava como fluxo |
-| Fluxo (`*.flow.vvpost.json`) | O canvas do Flow Studio. Um fluxo que termina num nó de requisição abre na visão **Simples** (o Quick Request, com os nós de antes rodando em segundo plano); **Simples \| Canvas** troca a visão ([quick-request.md](quick-request.pt-BR.md#requisição-e-fluxo-o-mesmo-documento)) |
-| Conector (`*.connector.vvpost.json`) | O editor do conector: URL base, auth, headers, mTLS, scripts e endpoints |
+| Fluxo (`*.flow.obk`) | O canvas do Flow Studio. Um fluxo que termina num nó de requisição abre na visão **Simples** (o Quick Request, com os nós de antes rodando em segundo plano); **Simples \| Canvas** troca a visão ([quick-request.md](quick-request.pt-BR.md#requisição-e-fluxo-o-mesmo-documento)) |
+| Conector (`*.connector.obk`) | O editor do conector: URL base, auth, headers, mTLS, scripts e endpoints |
 | Endpoint | A documentação viva do endpoint, com **Testar**, **Schema do corpo**, **Novo cenário**, **Rodar cenários** e o conector |
 | Cenário de teste | O editor de cenários, com as asserções por ambiente |
 | Documento (`.md`) | Seletor **Prévia viva \| Raw \| Lado a lado** no canto direito do cabeçalho: a prévia monta as diretivas `{{> ...}}` e os diagramas com o projeto de agora, e o Raw é o editor com autocomplete das diretivas. `Ctrl+S` salva; o documento do projeto também abre no **Editor com PDF** ([documentation.md](documentation.pt-BR.md)) |
 | Diagrama (`.mmd`) | O editor Mermaid ao vivo, com blocos e ícones |
 | Tokens da marca (`brand/*.tokens.json`) | Os tokens por grupo com a amostra da cor, o modo, o contraste e o código conferido sob pedido; a visão **JSON** edita o arquivo ([brand.md](brand.pt-BR.md#no-app)) |
-| Ambiente (`*.env.json`) | Abre no módulo Secrets, no ambiente escolhido |
+| Ambiente (`*.env.obk`) | Abre no módulo Secrets, no ambiente escolhido |
 
 **Novo** (`Ctrl+Shift+N`, o `+` da barra de abas ou o botão do explorador) abre um modal para
 escolher o que criar: requisição, fluxo, conector, endpoint, cenário de teste, ambiente, documento,
@@ -207,8 +207,8 @@ os modelos e os arquivos que cada um cria antes de pedir a pasta:
 
 | Modelo | O que cria |
 | --- | --- |
-| Projeto vazio | `environments/dev.env.json` (Desenvolvimento, com `BASE_URL`), `.gitignore` e `README.md` |
-| API REST com token | `connectors/api.connector.vvpost.json` (URL base e auth Bearer `{{API_TOKEN}}` herdadas, endpoints Listar, Buscar e Criar item, com cenários), os ambientes Desenvolvimento e Homologação, `.gitignore` e `README.md` |
+| Projeto vazio | `environments/dev.env.obk` (Desenvolvimento, com `BASE_URL`), `.gitignore` e `README.md` |
+| API REST com token | `connectors/api.connector.obk` (URL base e auth Bearer `{{API_TOKEN}}` herdadas, endpoints Listar, Buscar e Criar item, com cenários), os ambientes Desenvolvimento e Homologação, `.gitignore` e `README.md` |
 
 A pasta precisa estar vazia (um `.git` recém-criado pode estar lá): um projeto novo nunca
 sobrescreve arquivos escritos à mão, e uma pasta com arquivos é recusada sem gravar nada. Os

@@ -242,7 +242,7 @@ ${CREDENTIALS}
       'Cria e muda fluxos, nós, arestas, casos, dependências, conectores, endpoints, cenários, ambientes e variáveis do VVPost pelo edit_project, sem tocar nos arquivos do projeto (JSON ou .obk). Use sempre que for mexer num desses.',
     body: `# Editar fluxos e conectores pelo MCP
 
-Os arquivos do projeto (\`*.flow.vvpost.json\` ou \`*.flow.obk\`, \`*.connector.vvpost.json\` ou \`*.connector.obk\`, os ambientes e \`schemas/\`) são do VVPost.
+Os arquivos do projeto (\`*.flow.obk\`, \`*.connector.obk\`, os ambientes e \`schemas/\`) são do VVPost.
 **Nunca os edite no disco** (editor, \`sed\`, script, a ferramenta de escrever arquivo do agente), mesmo que pareça mais
 rápido: a edição à mão pula a validação do schema e da herança, a revisão de auth e de código que a pessoa faz no
 app, o histórico e a regra de não escrever credencial. O app acusa o arquivo editado por fora.

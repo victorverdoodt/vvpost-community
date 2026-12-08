@@ -149,7 +149,7 @@ review as Postman and becomes catalog connectors:
 | Operation `security` | The endpoint's `requiresAuth` ([access gate](tests.md#access-gate-requiresauth)): `true` with a requirement (on the operation or global), `false` with `security: []` or, in a spec that declares security somewhere, with no `security` on the operation and none global. An empty requirement (`{}`, optional auth) or a spec with no requirements at all leaves the field out. |
 | Tag | A child connector that `extends` the root (the operation's first tag). Untagged operations stay on the root. |
 | Operation | Endpoint: `operationId` becomes the id, `summary` the name, `description` the description, and `deprecated` the endpoint's `deprecated` (the export writes it back). Required query and header parameters, or ones with an example/default, come in with the example value. Optional query parameters with no example go into `queryParams` (name, description and type): documented, but left out of the request. |
-| `components.schemas` (Swagger: `definitions`) | One [shared schema](catalog.md#shared-schemas) per component used, in `schemas/<Name>.schema.json`, referenced by endpoints as `{"$ref": "schema:<Name>"}`. Renaming a field of `Pedido` is a single edit, and it applies to every endpoint that uses it. |
+| `components.schemas` (Swagger: `definitions`) | One [shared schema](catalog.md#shared-schemas) per component used, in `schemas/<Name>.schema.obk`, referenced by endpoints as `{"$ref": "schema:<Name>"}`. Renaming a field of `Pedido` is a single edit, and it applies to every endpoint that uses it. |
 | JSON `requestBody` (Swagger: `in: body` parameter) | `bodySchema` in JSON Schema 2020-12, referencing the components (recursive references still work), and `body` with the spec's example or one generated from the schema (without `readOnly` fields). Text and XML come in as text with their `Content-Type`. |
 | urlencoded or multipart `requestBody` (Swagger: `in: formData` parameters) | `payload` with one text field per property, with the example. File fields are left out, with a warning, so you can pick the file in Quick Request. |
 
@@ -219,8 +219,8 @@ before the review, which shows the resulting tree and the files that will be cre
 lets you adjust the import:
 
 ```
-connectors/<id>.connector.vvpost.json    um conector por coleção, pasta e origem extra
-environments/<nome>.env.json             um por ambiente do Postman e um com as variáveis da coleção
+connectors/<id>.connector.obk    um conector por coleção, pasta e origem extra
+environments/<nome>.env.obk             um por ambiente do Postman e um com as variáveis da coleção
 ```
 
 | Postman | VVPost |

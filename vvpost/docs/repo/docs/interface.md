@@ -84,14 +84,14 @@ the app's preferences, outside repositories.
 | File or item | Tab editor |
 | --- | --- |
 | Request (Quick Request) | The HTTP client, with the connector's inheritance. A new request is a tab with no file yet; `Ctrl+S` saves it as a flow |
-| Flow (`*.flow.vvpost.json`) | The Flow Studio canvas. A flow ending in a request node opens in the **Simple** view (Quick Request, with the preceding nodes running in the background); **Simple \| Canvas** switches the view ([quick-request.md](quick-request.md#request-and-flow-the-same-document)) |
-| Connector (`*.connector.vvpost.json`) | The connector editor: base URL, auth, headers, mTLS, scripts and endpoints |
+| Flow (`*.flow.obk`) | The Flow Studio canvas. A flow ending in a request node opens in the **Simple** view (Quick Request, with the preceding nodes running in the background); **Simple \| Canvas** switches the view ([quick-request.md](quick-request.md#request-and-flow-the-same-document)) |
+| Connector (`*.connector.obk`) | The connector editor: base URL, auth, headers, mTLS, scripts and endpoints |
 | Endpoint | The endpoint's living documentation, with **Try it**, **Body schema**, **New scenario**, **Run scenarios** and the connector |
 | Test scenario | The scenario editor, with per-environment assertions |
 | Document (`.md`) | A **Live preview \| Raw \| Side by side** picker on the right of the header: the preview renders the `{{> ...}}` directives and diagrams with the project as it is now, and Raw is the editor with directive autocomplete. `Ctrl+S` saves; the project document also opens in the **Editor with PDF** ([documentation.md](documentation.md)) |
 | Diagram (`.mmd`) | The live Mermaid editor, with blocks and icons |
 | Brand tokens (`brand/*.tokens.json`) | The tokens by group with the color swatch, the mode, contrast and on-demand code checking; the **JSON** view edits the file ([brand.md](brand.md#in-the-app)) |
-| Environment (`*.env.json`) | Opens in the Secrets module, on the chosen environment |
+| Environment (`*.env.obk`) | Opens in the Secrets module, on the chosen environment |
 
 **New** (`Ctrl+Shift+N`, the `+` on the tab bar or the explorer's button) opens a dialog to
 choose what to create: request, flow, connector, endpoint, test scenario, environment, document,
@@ -212,8 +212,8 @@ asking for the folder:
 
 | Template | What it creates |
 | --- | --- |
-| Empty project | `environments/dev.env.json` (Development, with `BASE_URL`), `.gitignore` and `README.md` |
-| REST API with token | `connectors/api.connector.vvpost.json` (inherited base URL and Bearer auth `{{API_TOKEN}}`, List, Get and Create item endpoints, with scenarios), the Development and Staging environments, `.gitignore` and `README.md` |
+| Empty project | `environments/dev.env.obk` (Development, with `BASE_URL`), `.gitignore` and `README.md` |
+| REST API with token | `connectors/api.connector.obk` (inherited base URL and Bearer auth `{{API_TOKEN}}`, List, Get and Create item endpoints, with scenarios), the Development and Staging environments, `.gitignore` and `README.md` |
 
 The folder must be empty (a freshly created `.git` may be there): a new project never overwrites
 hand-written files, and a folder with files is rejected without writing anything. Files go through

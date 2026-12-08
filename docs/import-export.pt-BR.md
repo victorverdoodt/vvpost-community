@@ -150,7 +150,7 @@ revisão do Postman e vira conectores do catálogo:
 | `security` da operação | `requiresAuth` do endpoint ([gate de acesso](tests.pt-BR.md#gate-de-acesso-requiresauth)): `true` com uma exigência (da operação ou a global), `false` com `security: []` ou, numa spec que declara segurança em algum lugar, sem `security` na operação nem global. Uma exigência vazia (`{}`, auth opcional) ou uma spec sem nenhuma exigência deixam o campo de fora. |
 | Tag | Conector filho com `extends` do raiz (a primeira tag da operação). Operação sem tag fica no raiz. |
 | Operação | Endpoint: `operationId` vira o id, `summary` o nome, `description` a descrição, e `deprecated` o `deprecated` do endpoint (a exportação devolve). Parâmetros de query e header obrigatórios, ou com exemplo/padrão, entram com o valor de exemplo. Os de query opcionais sem exemplo ficam em `queryParams` (nome, descrição e tipo): documentados, mas fora do pedido. |
-| `components.schemas` (Swagger: `definitions`) | Um [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) por componente usado, em `schemas/<Nome>.schema.json`, citado pelos endpoints como `{"$ref": "schema:<Nome>"}`. Renomear um campo do `Pedido` é uma edição só, e vale para todo endpoint que o usa. |
+| `components.schemas` (Swagger: `definitions`) | Um [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) por componente usado, em `schemas/<Nome>.schema.obk`, citado pelos endpoints como `{"$ref": "schema:<Nome>"}`. Renomear um campo do `Pedido` é uma edição só, e vale para todo endpoint que o usa. |
 | `requestBody` JSON (Swagger: parâmetro `in: body`) | `bodySchema` em JSON Schema 2020-12, citando os componentes (referências recursivas continuam), e `body` com o exemplo da spec ou um gerado do schema (sem os campos `readOnly`). Texto e XML entram como texto com o `Content-Type`. |
 | `requestBody` urlencoded ou multipart (Swagger: parâmetros `in: formData`) | `payload` com um campo de texto por propriedade, com o exemplo. Campos de arquivo ficam de fora, com aviso, para escolher o arquivo no Quick Request. |
 
@@ -220,8 +220,8 @@ antes da revisão, que mostra a árvore resultante, os arquivos que serão criad
 deixa ajustar o import:
 
 ```
-connectors/<id>.connector.vvpost.json    um conector por coleção, pasta e origem extra
-environments/<nome>.env.json             um por ambiente do Postman e um com as variáveis da coleção
+connectors/<id>.connector.obk    um conector por coleção, pasta e origem extra
+environments/<nome>.env.obk             um por ambiente do Postman e um com as variáveis da coleção
 ```
 
 | Postman | VVPost |

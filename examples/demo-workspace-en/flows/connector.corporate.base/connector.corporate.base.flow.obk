@@ -1,0 +1,6 @@
+openbackend 1 connector.corporate.base
+
+flow connector.corporate.base "Corporate Base" description="Corporate base: URL, tenant, tracing and OAuth2 client credentials." version="1.0.0"
+  defaults baseUrl="{{BASE_URL}}" headers={"X-Tenant":"acme","X-Request-Source":"vvpost"}
+  node oauth2 "OAuth2" type=oauth2
+    oauth2 type=oauth2 grantType=client_credentials tokenUrl=/oauth/token clientId="{{CLIENT_ID}}" clientSecret="{{CLIENT_SECRET}}"

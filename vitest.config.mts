@@ -13,5 +13,5 @@ export default defineConfig({
   },
   // Os testes que montam workspace, Git e o CLI passam de 5 s com a suíte inteira em paralelo no Windows.
   // O @vvpost/open-backend vem do repositório próprio e entrega TypeScript: o Vitest transforma, em vez de deixar para o Node.
-  test: { server: { deps: { inline: ['@vvpost/open-backend'] } }, include: ['test/**/*.test.ts'], environment: 'node', setupFiles: ['test/setup-vault.ts', 'test/setup-extractors.ts'], testTimeout: 30_000 }
+  test: { server: { deps: { inline: ['@vvpost/open-backend'] } }, include: ['test/**/*.test.ts'], environment: 'node', setupFiles: ['test/setup-vault.ts', 'test/setup-legacy-json.ts', 'test/setup-extractors.ts'], testTimeout: 30_000 }
 })

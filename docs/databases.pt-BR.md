@@ -48,7 +48,7 @@ consultas, um `.sql` por consulta, em subpastas se quiser:
 
 ```
 databases/db.loja/
-  db.loja.connector.vvpost.json
+  db.loja.connector.obk
   pedidos-abertos.sql
   relatorios/
     vendas-do-mes.sql
@@ -68,7 +68,7 @@ O padrão de nomes:
 | Item | Padrão | Exemplo |
 | --- | --- | --- |
 | Banco | `db.<nome>`, em minúsculas com hífen | `db.loja`, `db.app-financeiro` |
-| Pasta | `databases/<id do banco>/`, com o conector `<id>.connector.vvpost.json` | `databases/db.loja/` |
+| Pasta | `databases/<id do banco>/`, com o conector `<id>.connector.obk` | `databases/db.loja/` |
 | Consulta | `<nome-em-kebab-case>.sql`; o nome do arquivo é o id | `pedidos-abertos.sql` → `db.loja.pedidos-abertos` |
 | Subpasta | agrupa as consultas no explorador; não muda o id | `relatorios/vendas-do-mes.sql` → `db.loja.vendas-do-mes` |
 | Variáveis | `<BANCO>_DB_HOST`, `<BANCO>_DB_USER`, `<BANCO>_DB_PASSWORD` (a senha no cofre) | `LOJA_DB_PASSWORD` |
@@ -205,7 +205,7 @@ No editor:
 - **Ctrl+S** salva como consulta com nome: a nova vira `databases/<banco>/<nome>.sql` (`pasta/Nome` no nome guarda
   numa pasta), e a que já está no conector continua lá. O fluxo e o `vvpost db query banco.consulta` usam ela.
 
-O banco fica no formato do conector (`.connector.vvpost.json`): não entra na conversão para fluxos nem conta como
+O banco fica no formato do conector (`.connector.obk`): não entra na conversão para fluxos nem conta como
 conector antigo.
 
 ## Pelo terminal

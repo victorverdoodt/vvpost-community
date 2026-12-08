@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { WebContents } from 'electron'
+import { projectFileText } from '@vvpost/core/open-backend/files'
 import { t } from './i18n'
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b)
@@ -38,8 +39,8 @@ export async function measureDispatchOverhead(renderer: WebContents): Promise<{ 
     await mkdir(join(dir, 'environments'))
     await mkdir(join(dir, '.vvpost'))
     await writeFile(
-      join(dir, 'connectors/bench.connector.vvpost.json'),
-      JSON.stringify({
+      join(dir, 'connectors/bench.connector.obk'),
+      projectFileText('bench.connector.obk', {
         id: 'connector.bench',
         name: 'Bench',
         version: '1.0.0',
@@ -52,8 +53,8 @@ export async function measureDispatchOverhead(renderer: WebContents): Promise<{ 
       })
     )
     await writeFile(
-      join(dir, 'environments/bench.env.json'),
-      JSON.stringify({
+      join(dir, 'environments/bench.env.obk'),
+      projectFileText('bench.env.obk', {
         id: 'env.bench',
         name: 'Bench',
         variables: {

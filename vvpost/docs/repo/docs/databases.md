@@ -47,7 +47,7 @@ queries, one `.sql` per query, in subfolders if you want:
 
 ```
 databases/db.loja/
-  db.loja.connector.vvpost.json
+  db.loja.connector.obk
   pedidos-abertos.sql
   relatorios/
     vendas-do-mes.sql
@@ -67,7 +67,7 @@ The naming pattern:
 | Item | Pattern | Example |
 | --- | --- | --- |
 | Database | `db.<name>`, lowercase with hyphens | `db.loja`, `db.app-financeiro` |
-| Folder | `databases/<database id>/`, with the connector `<id>.connector.vvpost.json` | `databases/db.loja/` |
+| Folder | `databases/<database id>/`, with the connector `<id>.connector.obk` | `databases/db.loja/` |
 | Query | `<name-in-kebab-case>.sql`; the file name is the id | `pedidos-abertos.sql` → `db.loja.pedidos-abertos` |
 | Subfolder | groups queries in the explorer; doesn't change the id | `relatorios/vendas-do-mes.sql` → `db.loja.vendas-do-mes` |
 | Variables | `<DATABASE>_DB_HOST`, `<DATABASE>_DB_USER`, `<DATABASE>_DB_PASSWORD` (the password in the vault) | `LOJA_DB_PASSWORD` |
@@ -207,7 +207,7 @@ In the editor:
   name puts it in a folder), and a query already in the connector stays there. Flows and
   `vvpost db query database.query` use it.
 
-A database stays in the connector format (`.connector.vvpost.json`): it is not converted to flows and does not
+A database stays in the connector format (`.connector.obk`): it is not converted to flows and does not
 count as a legacy connector.
 
 ## From the terminal

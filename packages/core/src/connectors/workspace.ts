@@ -25,7 +25,7 @@ import { scenarioRefIssues } from './scenario-refs'
 import { sharedConnectorsProvider, type SharedConnector } from './shared'
 import { resolveConnectorSchemas, SCHEMA_NAME, SCHEMA_SUFFIX, SCHEMAS_DIR, schemaFile, type SharedSchema } from './shared-schemas'
 import { t } from '../i18n'
-import { isObkFile, parseProjectFile, PROJECT_FILE_KINDS, twinFile, type ProjectFileKind } from '../open-backend/files'
+import { isObkFile, isRetiredJson, parseProjectFile, PROJECT_FILE_KINDS, twinFile, type ProjectFileKind } from '../open-backend/files'
 
 const kindOf = (kind: string): ProjectFileKind => PROJECT_FILE_KINDS.find((k) => k.kind === kind)!
 const CONNECTOR_KIND = kindOf('connector')
@@ -61,6 +61,11 @@ export interface LoadedWorkspace {
    * Quem grava conectores deixa esses de fora: o arquivo deles é o do fluxo.
    */
   flowSources?: Map<string, string>
+  /**
+   * Os arquivos do projeto em JSON (conectores, fluxos, ambientes e schemas), relativos à pasta, que o VVPost não abre
+   * mais (projeto só `.obk`): o app e o MCP oferecem a conversão. Vazio no modo legado (VVPOST_LEGACY_JSON).
+   */
+  retiredJson?: string[]
   /**
    * Consultas de banco em arquivos .sql (docs/databases.md, Consultas em arquivos .sql):
    * "<conector>/<consulta>" → databases/<conector>/.../<consulta>.sql. Entram no conector como
@@ -118,6 +123,8 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     issues: []
   }
   const rel = (path: string) => relative(dir, path).split(sep).join('/')
+  /** Os arquivos do projeto em JSON, que não abrem mais (só a conversão): um aviso só no fim. */
+  const retired: string[] = []
   const layout = projectLayout(dir)
   ws.root = layout.root
   ws.projects = layout.projects
@@ -140,7 +147,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
   ws.schemas = new Map()
   for (const [name, s] of base?.schemas ?? []) ws.schemas.set(name, { ...s, file: `../${s.file}`, shared: s.shared ?? t('Compartilhado do workspace') })
   // Os do projeto vencem os do Compartilhado com o mesmo nome, como nos ambientes.
-  for (const s of await loadSchemas(dir, ws, rel)) ws.schemas.set(s.name, s)
+  for (const s of await loadSchemas(dir, ws, rel, retired)) ws.schemas.set(s.name, s)
 
   // Compartilhados primeiro: o mesmo id num arquivo local fica de fora, para que um
   // workspace não troque em silêncio o conector que a organização publicou.
@@ -206,7 +213,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     }
   }
 
-  for (const path of await findProjectFiles(dir, CONNECTOR_KIND, ws.issues)) {
+  for (const path of await findProjectFiles(dir, CONNECTOR_KIND, ws.issues, retired)) {
     const doc = await readJson(path, ws, rel(path))
     if (doc === undefined) continue
     const result = validateConnector(doc)
@@ -229,7 +236,9 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     ws.connectorFiles.set(result.value.id, rel(path))
   }
 
-  const flows = (await loadFlows(dir)).flows
+  const flowCatalog = await loadFlows(dir)
+  const flows = flowCatalog.flows
+  retired.push(...(flowCatalog.retiredJson ?? []))
   await addProjectRefs(ws, layout.projects, flows, options)
 
   // Fluxos-base viram conectores e fluxos de requisição, endpoints do pai. Os erros de
@@ -253,7 +262,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
 
   const envDir = join(dir, 'environments')
   const envNames = (await listDir(envDir)).filter((n) => n.endsWith(ENV_KIND.json) || n.endsWith(ENV_KIND.obk)).sort()
-  for (const path of dropShadowed(envNames.map((n) => join(envDir, n)), dir, ws.issues)) {
+  for (const path of dropShadowed(envNames.map((n) => join(envDir, n)), dir, ws.issues, retired)) {
     const doc = await readJson(path, ws, rel(path))
     if (doc === undefined) continue
     const result = validateEnvironment(doc)
@@ -285,6 +294,10 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     for (const [envId, vars] of Object.entries(await readVault(dir))) ws.secrets[envId] = { ...ws.secrets[envId], ...vars }
   } catch (err) {
     ws.issues.push({ file: err instanceof VaultError && /secrets\.local\.json/.test(err.message) ? SECRETS_FILE : VAULT_LABEL, message: (err as Error).message })
+  }
+  if (retired.length) {
+    ws.retiredJson = retired
+    ws.issues.push({ file: retired[0]!, message: retiredJsonMessage(retired.length) })
   }
   return ws
 }
@@ -337,11 +350,11 @@ async function loadQueryFiles(dir: string, ws: LoadedWorkspace, rel: (path: stri
 }
 
 /** schemas/*.schema.json de `dir`: arquivo inválido vira issue e fica de fora. */
-async function loadSchemas(dir: string, ws: LoadedWorkspace, rel: (path: string) => string): Promise<SharedSchema[]> {
+async function loadSchemas(dir: string, ws: LoadedWorkspace, rel: (path: string) => string, retired?: string[]): Promise<SharedSchema[]> {
   const out: SharedSchema[] = []
   const folder = join(dir, SCHEMAS_DIR)
   const names = (await listDir(folder)).filter((n) => n.endsWith(SCHEMA_KIND.json) || n.endsWith(SCHEMA_KIND.obk)).sort()
-  for (const path of dropShadowed(names.map((n) => join(folder, n)), dir, ws.issues)) {
+  for (const path of dropShadowed(names.map((n) => join(folder, n)), dir, ws.issues, retired)) {
     const name = path.slice(folder.length + 1)
     const schemaName = name.slice(0, -(name.endsWith(SCHEMA_KIND.obk) ? SCHEMA_KIND.obk : SCHEMA_SUFFIX).length)
     if (!SCHEMA_NAME.test(schemaName)) {
@@ -469,13 +482,28 @@ export async function findFiles(dir: string, suffix: string | readonly string[],
  * Os arquivos de um tipo do projeto nos dois formatos (open-backend/files.ts). O JSON com par `.obk` fica de fora e
  * vira aviso em `issues`: vale o `.obk`.
  */
-export async function findProjectFiles(dir: string, kind: ProjectFileKind, issues?: WorkspaceIssue[]): Promise<string[]> {
-  return dropShadowed(await findFiles(dir, [kind.json, kind.obk]), dir, issues)
+export async function findProjectFiles(dir: string, kind: ProjectFileKind, issues?: WorkspaceIssue[], retired?: string[]): Promise<string[]> {
+  return dropShadowed(await findFiles(dir, [kind.json, kind.obk]), dir, issues, retired)
 }
 
-/** Tira da lista o JSON que tem par `.obk` na mesma pasta. */
-export function dropShadowed(paths: string[], dir: string, issues?: WorkspaceIssue[]): string[] {
+/** A mensagem do arquivo do projeto em JSON, que o VVPost não abre mais. */
+export const retiredJsonMessage = (n: number) =>
+  t('{n} arquivo(s) do projeto em JSON, que o VVPost não abre mais: converta para .obk sem perda com vvpost migrate --obk (no app, Converter para .obk; pelo MCP, backend_contract { action: "project" })', { n })
+
+/**
+ * Tira da lista o JSON que tem par `.obk` na mesma pasta e, fora do modo legado (VVPOST_LEGACY_JSON), todo JSON: o
+ * projeto é só `.obk`. Os tirados por isso vão para `retired` (relativos a `dir`) e viram um aviso só.
+ */
+export function dropShadowed(paths: string[], dir: string, issues?: WorkspaceIssue[], retired?: string[]): string[] {
   const all = new Set(paths)
+  const old = paths.filter(isRetiredJson)
+  if (old.length) {
+    const rels = old.map((p) => relative(dir, p).split(sep).join('/'))
+    // Com `retired`, quem chamou junta os de todos os tipos num aviso só.
+    if (retired) retired.push(...rels)
+    else issues?.push({ file: rels[0]!, message: retiredJsonMessage(old.length) })
+    paths = paths.filter((p) => !isRetiredJson(p))
+  }
   return paths.filter((path) => {
     const twin = isObkFile(path) ? undefined : twinFile(path)
     if (!twin || !all.has(twin)) return true

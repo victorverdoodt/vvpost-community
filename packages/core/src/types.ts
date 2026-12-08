@@ -482,6 +482,8 @@ export interface FlowCatalog {
   flows: { file: string; flow: Flow; version?: string | null }[]
   /** Arquivos ignorados por JSON ou schema inválido. */
   issues: { file: string; message: string }[]
+  /** Os fluxos em JSON, que o VVPost não abre mais (projeto só `.obk`): só a conversão. */
+  retiredJson?: string[]
 }
 
 export interface FlowRunInput {

@@ -1,0 +1,20 @@
+openbackend 1 create_charge
+
+flow connector.payments.v1.create_charge "Create charge" extends=connector.payments.v1 order=1
+  node request "Request" type=request
+    request method=POST url=/charges body={"amount":150,"currency":"BRL","customer_id":"cust_123","method":"PIX"}
+      bodySchema: {amount: number "Amount in reais", currency: "BRL"|"USD", customer_id: string, method: "PIX"|"CREDIT_CARD"}
+  scenario tc_pix_ok "PIX succeeds"
+    assert target=status operator=equals expected=201
+    assert target=body.status operator=equals expected=approved
+    assert target=responseTimeMs operator=lessThan expected=2000
+  scenario tc_invalid_amount "Invalid amount"
+    overrides
+      body amount=-10 currency=BRL customer_id=cust_123 method=PIX
+    assert target=status operator=equals expected=400
+    assert target=body.error operator=equals expected=INVALID_AMOUNT
+  scenario tc_expected_failure "Card declined (fails on purpose)"
+    overrides
+      body amount=99999 currency=BRL customer_id=cust_123 method=CREDIT_CARD
+    assert target=status operator=equals expected=201
+    assert target=body.status operator=equals expected=approved

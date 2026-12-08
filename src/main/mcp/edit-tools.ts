@@ -54,7 +54,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setQueryParam {connectorId, endpointId, name, param: {description?, required?, type?, enum?, example?} | null}: acrescenta, troca ou remove (null) um parâmetro de query documentado, sem mandar o endpoint inteiro
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, nullable?, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
 - upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo nos exemplos que citam o schema)}, field como no setBodyField: { op: "setSchemaField", name: "Pedido", path: "codigoRastreio", field: { type: "string", nullable: true, description: "..." } } · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram schemas)
-  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, num exemplo, no expected do matchesSchema ou em outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
+  Schema compartilhado (schemas/<name>.schema.obk): cite com {"$ref": "schema:<name>"} no bodySchema, num exemplo, no expected do matchesSchema ou em outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name} · renameVariable {from, to, environmentId?} (secreta: o valor vai junto no cofre)
@@ -1487,7 +1487,7 @@ async function planReplace(
     const next = replaceInJson(file, flow, '', from, to, scan) as typeof flow
     if (scan.count > before) ops.push({ op: 'upsertFlow', flow: next, file })
   }
-  // Os schemas compartilhados (schemas/<Nome>.schema.json): o campo citado por vários endpoints mora
+  // Os schemas compartilhados (schemas/<Nome>.schema.obk): o campo citado por vários endpoints mora
   // aqui. Com in, entram os que um conector do alcance cita, direto ou por outro schema.
   const cited = new Set<string>()
   const cite = (doc: unknown) => {

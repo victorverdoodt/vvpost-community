@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 5fd123b020d7 -->
+<!-- vvpost:translation-of 92d8c6824ee8 -->
 [English](mcp.md) · **Português**
 
 # Servidor MCP do VVPost
@@ -233,7 +233,7 @@ embedding, a menos que a [busca por sentido](#buscar-na-documentação-e-no-cat�
   nome exato segue primeiro. Num backend real, as respostas em 1º lugar foram de 25 para 30 de 60 perguntas e o top 3
   de 32 para 37; cada busca leva cerca de 0,6 s em vez de 0,3 s, e a primeira de cada processo, uns 5 s para carregar
   o modelo. `--no-semantic` ou `VVPOST_SEMANTIC=0` desligam; `--uninstall-semantic` apaga.
-- **Variáveis do ambiente.** As variáveis de `environments/*.env.json` também são fatos (`env:SMS_TOKEN`), com a
+- **Variáveis do ambiente.** As variáveis de `environments/*.env.obk` também são fatos (`env:SMS_TOKEN`), com a
   descrição, se é segredo e os ambientes que a definem, nunca o valor. Quando o código também a lê
   (`config:SMS_TOKEN`), são um resultado só: a chave do código, com a descrição do ambiente.
 - **O que está ligado.** As citações formam um grafo: a diretiva `{{> endpoint ...}}`, a rota ou o nome entre
@@ -574,7 +574,7 @@ Uma credencial literal num fluxo (auth, nó OAuth2, mTLS ou header sensível) é
 
 | Operação | O que faz |
 | --- | --- |
-| `upsertConnector {connector, file?}` | Cria ou substitui o conector inteiro. Sem `file`, o conector novo nasce no formato do workspace, como no app e no import: num workspace sem arquivos `.connector.vvpost.json`, vira [fluxo-base](flows.pt-BR.md#herança-entre-fluxos) em `flows/<id>/` (o `edit_project` acrescenta o `migrateConnector` no fim do lote, e grava como `.connector.vvpost.json` se a conversão não passar nas regras da IA, como um `{{SEGREDO}}` num header do endpoint); senão, `connectors/<id>.connector.vvpost.json`. Um conector existente fica no arquivo atual. |
+| `upsertConnector {connector, file?}` | Cria ou substitui o conector inteiro. Sem `file`, o conector novo nasce no formato do workspace, como no app e no import: num workspace sem arquivos `.connector.obk`, vira [fluxo-base](flows.pt-BR.md#herança-entre-fluxos) em `flows/<id>/` (o `edit_project` acrescenta o `migrateConnector` no fim do lote, e grava como `.connector.obk` se a conversão não passar nas regras da IA, como um `{{SEGREDO}}` num header do endpoint); senão, `connectors/<id>.connector.obk`. Um conector existente fica no arquivo atual. |
 | `patchConnector {id, set}` | Troca `name`, `description`, `version`, `extends` ou `config`; `null` remove. `config` mescla por chave (mudar a `baseUrl` não exige reenviar a `auth`), e `headers` mescla pelo nome, no formato `{"Nome": "valor"}` (`null` remove um header; a lista `[{name, value}]` é aceita e convertida). |
 | `moveConnector {id, newId?, extends?, file?}` | Renomeia (o `extends` dos filhos e os nós dos fluxos acompanham, e o arquivo e o `.md` também, se seguiam o nome padrão), troca o pai (`null`: vira raiz) ou muda de pasta. Num fluxo-base, renomear leva também a pasta, o id e o `extends` dos fluxos de requisição e as diretivas `{{> connector ...}}` e `{{> endpoint ...}}` de `docs/`, numa chamada só. |
 | `deleteConnector {id}` | Apaga o conector e o `.md`; recusado se alguém herda dele. Avisa dos fluxos que o usam. |
@@ -584,7 +584,7 @@ Uma credencial literal num fluxo (auth, nó OAuth2, mTLS ou header sensível) é
 | `deleteEndpoint`, `upsertScenario`, `deleteScenario` | Endpoints e cenários de teste (`{id, name, overrides?, assertions}`). |
 | `setBodyField {connectorId, endpointId, path, field}` | Cria, troca ou remove (`field: null`) um campo do schema do corpo pelo caminho (`cliente.nome`, `itens[].sku`), sem escrever JSON Schema: `field` é `{type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?}`. É o que monta o formulário tipado do app. |
 | `setQueryParam {connectorId, endpointId, name, param}` | Cria, troca ou remove (`param: null`) um parâmetro de query documentado do endpoint (`queryParams`: os que a API aceita e o pedido não manda), sem mandar o endpoint inteiro: `param` é `{description?, required?, schema?}`, e `type`, `format`, `enum` e `example` fora de `schema` entram nele. A definição de um parâmetro posta em `query` (que guarda os valores que o pedido manda) no `upsertEndpoint` ou no `upsertFlowNode` vai para `queryParams`. |
-| `upsertSchema {name, schema}`, `setSchemaField {name, path, field}`, `deleteSchema {name}` | [Schemas compartilhados](catalog.pt-BR.md#schemas-compartilhados) (`schemas/<name>.schema.json`), citados com `{"$ref": "schema:<name>"}`. Mudar um muda todos os endpoints que o citam; `setBodyField` num corpo que é `{"$ref": "schema:X"}` muda o `X`. Com `fillExamples: true`, o `setSchemaField` também põe o campo novo (com `field.example`, ou um valor vazio do tipo) nos exemplos de resposta que citam o schema, inclusive numa lista, e o tira deles com `field: null`. Sem ele, um campo opcional novo (pelo `setSchemaField` ou numa propriedade nova do `upsertSchema`) volta com um aviso que lista os exemplos que citam o schema e não têm o campo, porque eles seguem válidos mas mostram a resposta de antes. Um lote que tira um campo obrigatório e cria outro no mesmo objeto sem `required` volta com um aviso: se é um renome, o campo novo precisa de `required: true`. `deleteSchema` é recusado se alguém ainda cita o schema no fim do lote (uma op depois, no mesmo lote, pode tirar a citação). `get_source { kind: "schema" }` lista e lê os schemas, com os usos. |
+| `upsertSchema {name, schema}`, `setSchemaField {name, path, field}`, `deleteSchema {name}` | [Schemas compartilhados](catalog.pt-BR.md#schemas-compartilhados) (`schemas/<name>.schema.obk`), citados com `{"$ref": "schema:<name>"}`. Mudar um muda todos os endpoints que o citam; `setBodyField` num corpo que é `{"$ref": "schema:X"}` muda o `X`. Com `fillExamples: true`, o `setSchemaField` também põe o campo novo (com `field.example`, ou um valor vazio do tipo) nos exemplos de resposta que citam o schema, inclusive numa lista, e o tira deles com `field: null`. Sem ele, um campo opcional novo (pelo `setSchemaField` ou numa propriedade nova do `upsertSchema`) volta com um aviso que lista os exemplos que citam o schema e não têm o campo, porque eles seguem válidos mas mostram a resposta de antes. Um lote que tira um campo obrigatório e cria outro no mesmo objeto sem `required` volta com um aviso: se é um renome, o campo novo precisa de `required: true`. `deleteSchema` é recusado se alguém ainda cita o schema no fim do lote (uma op depois, no mesmo lote, pode tirar a citação). `get_source { kind: "schema" }` lista e lê os schemas, com os usos. |
 | `extractSchemas {minUses?}` | Migração: toda entrada de `$defs` igual em `minUses` (padrão 2) schemas ou mais vira schema compartilhado, citado no lugar das cópias. |
 | `setBodySchema {connectorId, endpointId, schema?, fromBody?}` | Troca o `bodySchema` inteiro (`null` remove) ou, com `fromBody: true`, gera do corpo padrão do endpoint. O schema atual e os campos já vêm em `get_api_catalog` com `connectorId`. |
 | `upsertEnvironment {environment, overwriteValues?}` | Cria o ambiente ou mescla variáveis; sem `overwriteValues`, o valor, o tipo e o `isSecret` das que já existem ficam. |
@@ -596,7 +596,7 @@ Uma credencial literal num fluxo (auth, nó OAuth2, mTLS ou header sensível) é
 | `setFlowEdges {flowId, edges}` | Troca as arestas do fluxo (`[{from, to, branch?}]`; `[]` remove todas); aresta para um nó que não existe é recusada. |
 | `upsertFlowCase {flowId, case, index?}`, `deleteFlowCase {flowId, caseId}` | Um caso do fluxo ([casos do fluxo](flows.pt-BR.md#casos-do-fluxo)): `{id, name, vars?, assertions?, expectError?}`. Vários cenários do mesmo caminho viram um fluxo com um caso cada. |
 | `setFlowDependsOn {flowId, caseId?, dependsOn}` | O que roda antes do fluxo (ou, com `caseId`, do caso): `"<fluxo>"`, `"<fluxo>#<caso>"` ou `"#<caso>"`; vazio ou `null` remove ([ordem entre fluxos](flows.pt-BR.md#ordem-entre-fluxos)). |
-| `migrateConnector {id}` | Converte um conector `.connector.vvpost.json` em [fluxos](flows.pt-BR.md#converter-conectores-em-fluxos) (uma base e um fluxo por endpoint, em `flows/<id>/`), com a mesma herança resolvida; a doc vai junto. Um conector que não cabe no formato de fluxo é recusado com o motivo. |
+| `migrateConnector {id}` | Converte um conector `.connector.obk` em [fluxos](flows.pt-BR.md#converter-conectores-em-fluxos) (uma base e um fluxo por endpoint, em `flows/<id>/`), com a mesma herança resolvida; a doc vai junto. Um conector que não cabe no formato de fluxo é recusado com o motivo. |
 | `writeDoc {connectorId, markdown}` | O `.connector.vvpost.md` do conector (`""` apaga). |
 | `replaceReferences {from, to, in?, code?}`, `writePage {file, edits \| markdown}` | A troca do `replace_references` e uma página de `docs/` (como no `write_docs_page`) no mesmo lote do catálogo, tudo ou nada. As trocas vêm antes das outras ops, e um `find` copiado da página de antes da troca ainda acha o trecho. Uma mudança de API inteira, como renomear um campo, acrescentar outro com `setSchemaField { fillExamples: true }` e contar no guia, cabe numa chamada. Com `code: true` (e `--repo`), ou `code: ["src/", "tests/"]` para limitar a algumas pastas ou arquivos (quando o termo também é de outra API, como um parâmetro de terceiro), a troca chega também aos arquivos de texto versionados do repositório de código (código, testes, README; fora o workspace, `.claude/` e `.vvpost/`), no mesmo lote tudo ou nada, e a resposta os lista em `code`: sem script de troca à parte. |
 | `rename {from, to, in?}` | Renomeia uma integração numa op: o conector cujo id é o nome antigo (`moveConnector`), as variáveis com o nome como palavra (`TRANSNORTE_API_KEY` vira `NORTELOG_API_KEY`, com `renameVariable`) e o nome em todas as caixas (`TransNorte`, `transnorte`, `TRANSNORTE`, `trans-norte`) nos fluxos, conectores, schemas e páginas, pelo `replaceReferences`. A resposta traz `renamed` e, com `--repo`, `inCode`: os arquivos e linhas do repositório de código que ainda têm o nome antigo, para o agente trocar lá sem procurar. |
@@ -655,10 +655,11 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
   O trecho do `AGENTS.md`/`CLAUDE.md` ganhou essa regra (`<!-- vvpost:edit-by-mcp -->`): num repositório com o
   trecho antigo, o servidor volta a oferecer o `install_agent_rules`, que só acrescenta a regra.
 
-  Um projeto que ainda tem arquivos em JSON (conectores, fluxos, ambientes ou schemas) ganha mais uma linha nas
-  instruções, com a conta, pedindo ao agente que ofereça `backend_contract { action: "project" }`, que troca cada
-  um pelo `.obk` no mesmo lugar sem perda (`check: true` só mostra). O agente não converte por conta própria. A linha
-  só aparece com o `backend_contract` no perfil e a edição ligada.
+  Um projeto que ainda tem arquivos em JSON (conectores, fluxos, ambientes ou schemas), que o VVPost não abre mais e
+  deixa fora do catálogo, ganha mais uma linha nas instruções, com a conta, pedindo ao agente que ofereça
+  `backend_contract { action: "project" }`, que troca cada um pelo `.obk` no mesmo lugar sem perda (`check: true` só
+  mostra). O agente não converte por conta própria. A linha só aparece com o `backend_contract` no perfil e a edição
+  ligada.
 
 - **Nenhum valor de segredo passa pela IA.** Variáveis secretas são criadas com
   `__REQUIRED_SECRET__` e o usuário preenche os valores no app (Git › pendências) ou importando o
@@ -686,7 +687,7 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
   `config.auth` de um conector. Um endpoint (nó de requisição) não pode, nem num header: um
   `Authorization: Bearer {{TOKEN}}` escrito no endpoint é recusado com
   `num fluxo, a credencial vem da auth do conector do nó`. Ponha o header nos `defaults.headers` da
-  base ou use a auth dela. Por isso um conector `.connector.vvpost.json` com `{{SEGREDO}}` num header de
+  base ou use a auth dela. Por isso um conector `.connector.obk` com `{{SEGREDO}}` num header de
   endpoint não é convertido pelo `upsertConnector` e continua como está. Essa regra vale só
   para o que a IA escreve: pelo app, o usuário pode pôr o `{{SEGREDO}}` no header do endpoint.
 - **Mudanças de auth e destino exigem revisão.** Quando um lote muda, num conector com credencial,
