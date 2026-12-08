@@ -52,7 +52,7 @@ error CONFIRM_WRITE origin=extracted @src/main/mcp/database-tools.ts:111
 error CONNECT_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:87
 error CONNECTION_ERROR detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/transport.js:113
 error CONNECTION_REFUSED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:40
-error CONNECTOR_MISSING origin=extracted @packages/core/src/plugins/pages.ts:44
+error CONNECTOR_MISSING origin=extracted @packages/core/src/plugins/pages.ts:54
 error DEPENDENCY_FAILED origin=extracted @packages/core/src/flows/dependencies.ts:214
 error DEVTUNNEL_LOGIN origin=extracted @src/main/webhooks/tunnel.ts:266
 error DRIVER_DOWNLOAD_FAILED origin=extracted @packages/core/src/database/drivers.ts:150

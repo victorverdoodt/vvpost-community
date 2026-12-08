@@ -24,6 +24,16 @@ export interface PageSendContext {
   http: Pick<HttpDispatcher, 'send' | 'cancel'>
 }
 
+/** Chave de extra que vale "{{": o texto da página vai como está, sem virar {{VARIAVEL}} do ambiente. */
+const OPEN = '$page:open'
+
+/**
+ * O que a página escreve nunca é interpolado: um `{{TOKEN}}` na URL, num header ou no corpo vai literal para a API,
+ * para a página não pedir um segredo do ambiente e ler o eco dele na resposta. Só a baseUrl, os headers e a auth do
+ * conector passam pelas variáveis.
+ */
+const literal = (text: string): string => text.split('{{').join(`{{${OPEN}}}`)
+
 const denied = (message: string): PluginHttpResult => ({ ok: false, error: { code: 'POLICY_DENIED', message } })
 
 /**
@@ -51,14 +61,15 @@ export function createPageSender(page: Pick<PluginPageEntry, 'pluginId' | 'id' |
         {
           id,
           method: request.method,
-          url: request.url,
-          headers: request.headers,
-          ...(request.body !== undefined && { body: request.body }),
+          url: literal(request.url),
+          headers: request.headers.map((h) => ({ name: h.name, value: literal(h.value) })),
+          ...(request.body !== undefined && { body: literal(request.body) }),
           ...(request.timeoutMs && { timeoutMs: request.timeoutMs }),
           connectorId: page.connector,
           ...(environmentId && { environmentId })
         },
-        { workspace: ctx.workspace, auth: ctx.auth, http: ctx.http, signal, guard }
+        { workspace: ctx.workspace, auth: ctx.auth, http: ctx.http, signal, guard },
+        { extra: { [OPEN]: '{{' } }
       )
       if (!result.ok) return { ok: false, error: result.error }
       const r = result.response
