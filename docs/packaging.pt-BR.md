@@ -29,10 +29,10 @@ npm run check:installer      # confere o tamanho de cada instalador contra perf-
 | macOS | `VVPost-<versão>-mac-arm64.dmg` e `-x64.dmg`, mais os `.zip` | Hardened Runtime e notarização prontos. Só gera num Mac |
 | Linux | `VVPost-<versão>-linux-amd64.deb` e `-x64.tar.xz` | xz nível 9. AppImage é opcional: `npm run dist -- --linux AppImage` (~100 MB, fora da meta) |
 
-### Tamanho (meta < 85 MB)
+### Tamanho (meta < 95 MB)
 
 `installerMB` em `perf-budgets.json` (MiB, como o Explorer e o `du -h` mostram) com `enforce: true`:
-`npm run check:installer` falha se um `.dmg`, `.deb` ou `.tar.xz` passar de 85 MB, ou se o `.exe`
+`npm run check:installer` falha se um `.dmg`, `.deb` ou `.tar.xz` passar de 95 MB, ou se o `.exe`
 passar de 95 MB (`exeMax`, a meta própria do Windows, explicada abaixo). O que
 pesa é o próprio Electron: o executável tem ~220 MB e, comprimido, ~65 MB; o app (`app.asar`)
 fica em ~3 MB comprimido. Para caber na meta:
@@ -57,7 +57,7 @@ No Windows 10 (Electron 44.9.3, sem assinatura), o `.exe` tem **93,2 MB**. Insta
 (`/S /D=<pasta>`) em ~23 s, o app abre em ~660 ms com ~138 MB de RAM (private bytes) e o
 `vvpost.cmd` responde. O piso é o próprio Electron: o `VVPost.exe` (235 MB) comprime para ~69 MB
 com o filtro BCJ, o único que o extrator do NSIS lê (com BCJ2 seriam ~61 MB, mas o NSIS não
-descompacta), e o `resources.pak` (12 MB) já vem comprimido. Chegar a 85 MB no Windows pediria outro
+descompacta), e o `resources.pak` (12 MB) já vem comprimido. Chegar a 95 MB no Windows pediria outro
 formato de instalador, por isso o `.exe` tem a meta própria de 95 MB. O build pede Node 22.19+. O
 tamanho no macOS depende de um build num Mac (ou do workflow de release); o Electron do macOS é
 maior, então o `.dmg` tende a passar da meta.
