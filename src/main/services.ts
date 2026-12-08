@@ -2637,14 +2637,8 @@ let pluginManager: Promise<PluginManager> | null = null
 
 const getPlugins = () =>
   (pluginManager ??= import('@vvpost/core/plugins').then(
-    // No instalador os oficiais ficam fora do app.asar, em resources/plugins. Os downloads (catálogo, readme, kit de
-    // build) vão pelo net.fetch, com o proxy e os certificados do sistema, como o navegador: o fetch do Node não vê
-    // nenhum dos dois e falhava atrás de proxy ou de antivírus que inspeciona HTTPS.
-    (m) =>
-      new m.PluginManager({
-        ...pluginLocations(app.isPackaged ? process.resourcesPath : app.getAppPath(), app.getPath('userData'), app.getVersion()),
-        fetcher: m.createFetcher((url, init) => net.fetch(url, init))
-      })
+    // No instalador os oficiais ficam fora do app.asar, em resources/plugins.
+    (m) => new m.PluginManager(pluginLocations(app.isPackaged ? process.resourcesPath : app.getAppPath(), app.getPath('userData'), app.getVersion()))
   ))
 
 export const listPlugins = (): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).catalog())

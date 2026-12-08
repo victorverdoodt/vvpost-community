@@ -175,6 +175,14 @@ app's MCP, and are stored in `userData`, outside the project:
   **Server certificate** box in the tab's Inspector
   ([packages/schemas](../packages/schemas/README.md#ignoring-server-certificate-errors)); the response
   shows **TLS not verified**.
+- **Behind a corporate proxy**: the system's CAs (the Windows store, the macOS Keychain or the Linux
+  one) are always trusted, so the CA of a proxy that inspects HTTPS already works without exporting
+  anything. The app's own downloads (plugin catalog and packages, database drivers, a spec imported
+  by URL) go through Chromium's network, like the browser: system proxy, PAC, integrated auth (NTLM or
+  Kerberos) and system certificates. When a download fails, the message says why (certificate, DNS,
+  proxy, timeout). The CLI and the MCP outside the app use `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` and
+  read the system CAs with `NODE_USE_SYSTEM_CA=1`. A proxy that only accepts NTLM or Kerberos doesn't
+  authenticate requests yet (Basic only): use a local proxy that authenticates (Px, CNTLM) in manual mode.
 - **Cookies**: the cookie jar stores the `Set-Cookie`s it receives (redirects included) by
   domain and path, honors `Secure`, `Max-Age` and `Expires`, and sends them again on later requests
   to the same domain. A `Cookie` typed in the tab wins over a jar cookie with the same name. The list shows

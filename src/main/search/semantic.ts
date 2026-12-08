@@ -9,6 +9,7 @@ import { createRequire } from 'node:module'
 import { cpus } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { networkFetch } from '@vvpost/core/net'
 import { defaultUserDataDir } from '@vvpost/core/paths'
 import type { IndexedUnit } from '@vvpost/core/search'
 import { t } from '../i18n'
@@ -69,7 +70,7 @@ export async function installSemantic(env: NodeJS.ProcessEnv, log: (line: string
     mkdirSync(dirname(target), { recursive: true })
     if (!existsSync(target) || (expected && (await sha256(target)) !== expected)) {
       log(`modelo: ${file}`)
-      const res = await fetch(base + file)
+      const res = await networkFetch(base + file, {})
       if (!res.ok || !res.body) throw new Error(t('download de {file}: HTTP {status}', { file, status: res.status }))
       const tmp = `${target}.part`
       writeFileSync(tmp, Buffer.from(await res.arrayBuffer()))

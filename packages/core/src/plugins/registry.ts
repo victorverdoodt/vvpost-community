@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
 import { t } from '../i18n'
+import { describeNetworkError, networkFetch, type FetchImpl } from '../net'
 
 /**
  * Registro de plugins: um JSON estático (vvpost-registry.json) servido por HTTPS, com os
@@ -152,35 +153,14 @@ export function parseRegistryIndex(text: string, indexUrl: string): RegistryInde
 }
 
 /** Baixa pelo fetch do runtime, sem seguir para fora de HTTPS e com teto de tamanho. */
-/** O fetch usado pelo Fetcher: no app, o do Electron (net.fetch), que usa o proxy e os certificados do sistema. */
-export type FetchImpl = (url: string, init: RequestInit) => Promise<Response>
+export { describeNetworkError, type FetchImpl } from '../net'
 
-/**
- * Por que a conexão falhou, em palavras de gente. O fetch do Node só diz "fetch failed" e guarda o motivo
- * em cause (código do undici ou do OpenSSL); o do Electron diz net::ERR_…. Os dois viram a mesma explicação.
- */
-export function describeNetworkError(err: unknown): string {
-  const e = err as { message?: string; code?: string; cause?: { code?: string; message?: string; cause?: { code?: string; message?: string } } }
-  const code = e.cause?.code ?? e.cause?.cause?.code ?? e.code ?? ''
-  const detail = e.cause?.message ?? e.cause?.cause?.message ?? e.message ?? String(err)
-  const text = `${code} ${detail}`
-  if (/CERT|SSL|TLS|ISSUER|SELF_SIGNED|ERR_CERT_|ERR_SSL_/i.test(text)) {
-    return t('o certificado HTTPS não foi reconhecido ({detail}); um antivírus ou proxy que inspeciona HTTPS costuma causar isso', { detail: code || detail })
-  }
-  if (/ENOTFOUND|EAI_AGAIN|ERR_NAME_NOT_RESOLVED/i.test(text)) return t('o endereço não foi encontrado (DNS); confira a conexão com a internet')
-  if (/ERR_INTERNET_DISCONNECTED|ENETUNREACH/i.test(text)) return t('sem conexão com a internet')
-  if (/PROXY|ERR_TUNNEL/i.test(text)) return t('o proxy do sistema recusou a conexão ({detail})', { detail: code || detail })
-  if (/ETIMEDOUT|TIMEOUT|TIMED_OUT|AbortError|TimeoutError/i.test(`${text} ${(err as Error)?.name ?? ''}`)) return t('a conexão demorou demais e foi cancelada')
-  if (/ECONNREFUSED|ECONNRESET|ERR_CONNECTION_/i.test(text)) return t('a conexão foi recusada ou interrompida ({detail})', { detail: code || detail })
-  return code && !detail.includes(code) ? `${detail} (${code})` : detail
-}
-
-/** Um Fetcher sobre o fetch dado (padrão: o global), com limite de tamanho e só HTTPS. */
+/** Um Fetcher sobre o fetch dado (padrão: networkFetch, o do app quando ele define), com limite de tamanho e só HTTPS. */
 export const createFetcher = (fetchImpl?: FetchImpl): Fetcher => async (url, { maxBytes, signal }) => {
   checkRegistryUrl(url)
   let res: Response
   try {
-    res = await (fetchImpl ?? fetch)(url, { redirect: 'follow', ...(signal && { signal }), headers: { accept: 'application/json, application/octet-stream;q=0.9, */*;q=0.1' } })
+    res = await (fetchImpl ?? networkFetch)(url, { redirect: 'follow', ...(signal && { signal }), headers: { accept: 'application/json, application/octet-stream;q=0.9, */*;q=0.1' } })
   } catch (err) {
     throw new RegistryError(t('não foi possível baixar {url}: {message}', { url, message: describeNetworkError(err) }))
   }

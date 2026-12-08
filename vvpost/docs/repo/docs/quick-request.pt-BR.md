@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 30aaaefa6afe -->
+<!-- vvpost:translation-of 938d94c26262 -->
 [English](quick-request.md) · **Português**
 
 # Quick Request, resposta, histórico e auth headless
@@ -175,6 +175,14 @@ do app, e ficam em `userData`, fora do projeto):
   servidor** no Inspector da aba
   ([packages/schemas](../packages/schemas/README.pt-BR.md#ignorar-erros-de-certificado-do-servidor)); a
   resposta mostra **TLS não verificado**.
+- **Atrás de proxy corporativo**: as CAs do sistema (o repositório do Windows, o Keychain do macOS ou o
+  do Linux) entram sempre, então a CA de um proxy que inspeciona HTTPS já vale sem exportar nada. Os
+  downloads do próprio app (catálogo e pacotes de plugins, drivers de banco, spec importada por URL)
+  vão pela rede do Chromium, como o navegador: proxy do sistema, PAC, autenticação integrada (NTLM ou
+  Kerberos) e certificados do sistema. Se um download falhar, a mensagem diz o motivo (certificado,
+  DNS, proxy, tempo esgotado). O CLI e o MCP fora do app usam `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` e
+  leem as CAs do sistema com `NODE_USE_SYSTEM_CA=1`. Um proxy que só aceita NTLM ou Kerberos ainda
+  não autentica nas requisições (só Basic): use um proxy local que autentica (Px, CNTLM) no modo manual.
 - **Cookies**: o cookie jar guarda os `Set-Cookie` recebidos (inclusive nos redirecionamentos) por
   domínio e caminho, respeita `Secure`, `Max-Age` e `Expires`, e reenvia nas próximas requisições
   para o mesmo domínio. Um `Cookie` digitado na aba vence o do jar com o mesmo nome. A lista mostra
