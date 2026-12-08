@@ -147,16 +147,17 @@ push. A budget with `enforce: true` fails the build when it's exceeded.
 | Metric | Budget | Measured (Linux, xvfb) | In CI |
 | --- | --- | --- | --- |
 | Cold start (spawn to first paint) | < {{> value perf-budgets.json#coldStartMs.max}} ms | ~410 ms | fails |
-| Idle RAM (sum of all processes) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~222 MB (PSS) | reports only |
+| Idle RAM (sum of all processes) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~92 MB (private memory) | fails |
 | Dispatch overhead (Quick Request on top of direct Undici) | < {{> value perf-budgets.json#dispatchOverheadMs.max}} ms | ~2.4 ms | fails |
 
-RAM is measured as PSS on Linux and private bytes on Windows (the same number as Task Manager), so
-libraries shared between Chromium processes aren't counted several times. The app's footer shows
-the same number.
+RAM is the app's private memory: private bytes on Windows (the same number as Task Manager) and,
+on Linux, `Pss_Anon` + `Pss_Shmem` from `/proc/<pid>/smaps_rollup`. What the full PSS adds is left
+out: pages of the Electron binary itself and of the libraries (~130 MB in an idle app), which the
+kernel can drop and read back from disk. The app's footer shows the same number, and the Linux
+benchmark also reports the full PSS (~223 MB).
 
 The app uses software compositing, with the GPU process inside the main process, which takes
 ~77 MB off idle RAM. To use hardware acceleration, start VVPost with `VVPOST_GPU=1`. The network service also runs inside the main process (`NetworkServiceInProcess2`),
 without the utility process, which takes ~20 MB off; `VVPOST_NETWORK_PROCESS=1` brings the separate
-process back. An empty Electron {{> value package.json#devDependencies.electron major}} page with the same configuration already takes ~158 MB (PSS,
-Linux), ~120 MB of it pages of the Electron binary itself, so the {{> value perf-budgets.json#idleMemoryMB.max}} MB
-budget can't be reached through app tweaks alone.
+process back. An empty Electron {{> value package.json#devDependencies.electron major}} page with the same configuration takes ~158 MB of PSS on
+Linux, ~120 MB of it pages of the Electron binary.

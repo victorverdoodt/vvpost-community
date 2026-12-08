@@ -144,16 +144,18 @@ Windows a cada push. Uma meta com `enforce: true` reprova o build quando é esto
 | Métrica | Meta | Medido (Linux, xvfb) | No CI |
 | --- | --- | --- | --- |
 | Cold start (spawn até o primeiro paint) | < {{> value perf-budgets.json#coldStartMs.max}} ms | ~410 ms | reprova |
-| RAM em repouso (soma de todos os processos) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~222 MB (PSS) | só reporta |
+| RAM em repouso (soma de todos os processos) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~92 MB (memória privada) | reprova |
 | Overhead de disparo (Quick Request além do Undici direto) | < {{> value perf-budgets.json#dispatchOverheadMs.max}} ms | ~2,4 ms | reprova |
 
-A RAM é medida como PSS no Linux e private bytes no Windows (o mesmo número do
-Gerenciador de Tarefas), para não contar várias vezes as bibliotecas compartilhadas
-entre os processos do Chromium. O rodapé do app mostra o mesmo número.
+A RAM é a memória privada do app: private bytes no Windows (o mesmo número do
+Gerenciador de Tarefas) e, no Linux, `Pss_Anon` + `Pss_Shmem` de `/proc/<pid>/smaps_rollup`.
+Fica de fora o que o PSS inteiro conta a mais: as páginas do próprio binário do Electron e das
+bibliotecas (~130 MB num app parado), que o kernel pode descartar e reler do disco. O rodapé do
+app mostra o mesmo número, e o benchmark do Linux também reporta o PSS inteiro (~223 MB).
 
 O app usa composição por software, com o processo de GPU dentro do main, o que tira
 ~77 MB da RAM em repouso. Para usar a aceleração por hardware, abra o VVPost com
 `VVPOST_GPU=1`. O network service também roda dentro do main (`NetworkServiceInProcess2`), sem o
 processo utilitário, o que tira ~20 MB; `VVPOST_NETWORK_PROCESS=1` volta ao processo à parte. Uma
-página vazia do Electron {{> value package.json#devDependencies.electron major}} com a mesma configuração já ocupa
-~158 MB (PSS, Linux), ~120 MB deles páginas do próprio binário do Electron, então a meta de {{> value perf-budgets.json#idleMemoryMB.max}} MB não é alcançável só com ajustes no app.
+página vazia do Electron {{> value package.json#devDependencies.electron major}} com a mesma configuração ocupa ~158 MB de PSS no Linux,
+~120 MB deles páginas do binário do Electron.

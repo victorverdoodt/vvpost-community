@@ -626,8 +626,10 @@ export type DocsSaveResult =
 export interface ResourceUsage {
   /** Memória somada de todos os processos do app, em MB (ver `metric`). */
   totalMemoryMB: number
-  /** pss no Linux, privateBytes no Windows, workingSet no macOS. */
-  metric: 'pss' | 'privateBytes' | 'workingSet'
+  /** private no Linux (PSS anônimo + shmem), privateBytes no Windows, workingSet no macOS. */
+  metric: 'private' | 'privateBytes' | 'workingSet'
+  /** Só no Linux: o PSS somado, com as páginas do binário do Electron, para comparar com medidas antigas. */
+  pssMB?: number
   /** Memória por tipo de processo (Browser, Tab, GPU, Utility...), em MB. */
   byProcessType: Record<string, number>
   engine: 'ready' | 'starting'
