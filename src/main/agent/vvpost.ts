@@ -105,6 +105,12 @@ export interface OpcoesVvpost {
   /** O `cli.js` do VVPost. */
   cli: string
   ambiente?: NodeJS.ProcessEnv
+  /** A base do sync (`--since`): padrão, o primeiro commit (a bancada). O `do_task` usa HEAD: o código que o agente de fora mudou. */
+  desde?: string
+  /** Só o projeto do VVPost se escreve: o código e os testes ficam com quem chamou (o `do_task`). */
+  soDocumentacao?: boolean
+  /** Cada arquivo que o loop gravou ou apagou (caminho absoluto). */
+  gravou?: (abs: string, texto: string | null) => void
 }
 
 // O que não é achado: o total do lint, avisos do Node vindos dos plugins, e o doc-code-pending (o sync acusa o mesmo).
@@ -134,7 +140,7 @@ export class ModoVvpost {
 
   constructor(private readonly op: OpcoesVvpost) {
     this.ws = join(op.raiz, op.workspace)
-    this.inicial = spawnSync('git', ['rev-list', '--max-parents=0', 'HEAD'], { cwd: op.raiz, encoding: 'utf8' }).stdout.trim().split('\n')[0] ?? ''
+    this.inicial = op.desde ?? spawnSync('git', ['rev-list', '--max-parents=0', 'HEAD'], { cwd: op.raiz, encoding: 'utf8' }).stdout.trim().split('\n')[0] ?? ''
     this.lintInicial = new Set(SEM_LINHA(this.vv(['validate', '--workspace', this.op.workspace, '--lint']).saida))
   }
 
@@ -158,6 +164,10 @@ export class ModoVvpost {
 
   ganchos(): Ganchos {
     return {
+      ...(this.op.soDocumentacao && {
+        escrever: (caminho: string) => (this.doProjeto(caminho) ? null : `só o projeto do VVPost em ${this.op.workspace}/ se edita aqui; o código e os testes ficam com quem pediu`)
+      }),
+      ...(this.op.gravou && { gravou: this.op.gravou }),
       validar: (caminho, texto) => {
         if (!this.doProjeto(caminho) || !projectFileKind(caminho)) return []
         const par = twinFile(caminho)

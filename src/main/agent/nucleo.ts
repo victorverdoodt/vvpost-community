@@ -26,6 +26,12 @@ export interface OpcoesSessao {
   ambiente?: NodeJS.ProcessEnv
   /** Quantas vezes o portão pode recusar o fim. */
   recusas?: number
+  /** Modo vvpost: a base do sync (padrão, o primeiro commit). */
+  desde?: string
+  /** Modo vvpost: só a documentação se edita; o código já mudou por quem pediu (o `do_task` do MCP). */
+  soDocumentacao?: boolean
+  /** Cada arquivo gravado ou apagado pelo `editar` (caminho absoluto). */
+  gravou?: (abs: string, texto: string | null) => void
 }
 
 export const NOMES = ['ler', 'buscar', 'editar', 'rodar'] as const
@@ -98,6 +104,15 @@ Como trabalhar (cada requisição relê todo o contexto, então menos requisiç�
 - Ao terminar, responda em 1 a 3 frases o que mudou. No fim, um portão confere o trabalho; se recusar, corrija o que apontar.
 - Nunca escreva valores de credenciais (chaves, tokens, senhas) em arquivos nem na resposta.`
 
+const BASE_DOCS = `Você atualiza a documentação da API deste repositório a pedido de outro agente, que já mudou o código. Faça o pedido do
+começo ao fim, sem perguntar nada.
+
+- Edite só o projeto do VVPost (os .obk e as páginas); o código e os testes ficam como estão, e o \`editar\` recusa o resto.
+- Leia de uma vez, numa chamada \`ler\` com vários itens, o código que mudou e os arquivos do projeto que o descrevem.
+- Grave tudo num \`editar\` só. Não releia o que gravou: o resultado diz.
+- Ao terminar, responda em 1 a 3 frases o que mudou na documentação. Um portão confere; se recusar, corrija o que apontar.
+- Nunca escreva valores de credenciais (chaves, tokens, senhas) em arquivos nem na resposta.`
+
 const MODO_VVPOST = `## Documentação (VVPost)
 
 A documentação da API é o projeto do VVPost em \`__WS__/\`, em arquivos .obk: fluxos (um por endpoint, com os
@@ -133,7 +148,17 @@ export class Sessao {
 
   constructor(private readonly op: OpcoesSessao) {
     this.vvpost =
-      op.modo === 'vvpost' ? new ModoVvpost({ raiz: op.raiz, workspace: op.workspace ?? 'api', cli: op.cli ?? join(__dirname, 'cli.js'), ambiente: op.ambiente }) : null
+      op.modo === 'vvpost'
+        ? new ModoVvpost({
+            raiz: op.raiz,
+            workspace: op.workspace ?? 'api',
+            cli: op.cli ?? join(__dirname, 'cli.js'),
+            ambiente: op.ambiente,
+            ...(op.desde && { desde: op.desde }),
+            ...(op.soDocumentacao && { soDocumentacao: true }),
+            ...(op.gravou && { gravou: op.gravou })
+          })
+        : null
     const cli = op.cli ?? join(__dirname, 'cli.js')
     this.ferramentas = new Ferramentas(op.raiz, op.permitidos, this.vvpost?.ganchos() ?? {}, op.ambiente, this.vvpost ? { vvpost: [process.execPath, cli] } : {})
   }
@@ -155,10 +180,14 @@ export class Sessao {
   }
 
   sistema(): string {
-    const partes = [BASE]
+    const partes = [this.op.soDocumentacao && this.vvpost ? BASE_DOCS : BASE]
     const repo = instrucoesDoRepositorio(this.op.raiz)
     if (repo) partes.push(`## Instruções do repositório\n\n${repo}`)
-    if (this.vvpost) partes.push(`${MODO_VVPOST.replaceAll('__WS__', this.op.workspace ?? 'api')}\n\n${FORMATO_OBK}`, this.vvpost.mapa())
+    if (this.vvpost) {
+      let modo = MODO_VVPOST.replaceAll('__WS__', this.op.workspace ?? 'api')
+      if (this.op.soDocumentacao) modo = modo.replace('Edite esses arquivos direto, no mesmo\n`editar` do código.', 'Edite esses arquivos direto.')
+      partes.push(`${modo}\n\n${FORMATO_OBK}`, this.vvpost.mapa())
+    }
     partes.push(`## Comandos permitidos no \`rodar\`\n\n${this.op.permitidos.join(' | ')}`)
     partes.push(`## Arquivos do repositório\n\n${this.ferramentas.listar().join('\n')}`)
     return partes.join('\n\n')
