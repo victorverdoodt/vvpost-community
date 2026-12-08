@@ -98,6 +98,7 @@ export function medirOpencode(linhas, { duracaoMs = null, modelo = null } = {}) 
   const ev = eventos(linhas)
   const usos = []
   const erros = []
+  /** @type {Record<string, number>} */
   const caracteres = {}
   for (const e of ev.filter((e) => e.type === 'tool_use')) {
     const nome = nomeFerramenta(e.part?.tool ?? '?')
@@ -107,6 +108,7 @@ export function medirOpencode(linhas, { duracaoMs = null, modelo = null } = {}) 
     const saida = typeof st.output === 'string' ? st.output : st.error ? String(st.error) : ''
     caracteres[nome] = (caracteres[nome] ?? 0) + saida.length
   }
+  /** @type {Record<string, number>} */
   const porFerramenta = {}
   for (const n of usos) porFerramenta[n] = (porFerramenta[n] ?? 0) + 1
   const fins = ev.filter((e) => e.type === 'step_finish').map((e) => e.part ?? {})
