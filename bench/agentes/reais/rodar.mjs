@@ -4,7 +4,7 @@
 //
 //   npm run build
 //   node bench/agentes/reais/rodar.mjs --repo microblog --rodadas 5 [--tarefas mb-filtro,...] [--variantes baseline,vvpost]
-//                                      [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>]
+//                                      [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|opencode]
 //   node bench/agentes/reais/rodar.mjs --repo microblog --preparar <variante> <pasta>   (só monta o repositório)
 //   --obk: o projeto do VVPost em .obk (benchmark v2). Retomável e com o teto de custo, como o ../rodar.mjs.
 //
@@ -21,6 +21,7 @@ import { claudeBin, comRefazer, medir, respostaFinal } from '../rodar.mjs'
 import { paraJson, paraObk } from '../obk.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
 import { REPOS } from './repos.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode } from '../opencode.mjs'
 import { corrigir } from './corrigir.mjs'
 
 // No Windows o venv guarda os executáveis em Scripts\ e o Python é python.exe.
@@ -43,7 +44,7 @@ const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|S
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { obk: false, repo: 'microblog', rodadas: 1, tarefas: null, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null }
+  const op = { obk: false, repo: 'microblog', rodadas: 1, tarefas: null, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude' }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--repo') (op.repo = v), i++
@@ -54,6 +55,8 @@ function args() {
     else if (a[i] === '--paralelo') (op.paralelo = Number(v)), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--obk') op.obk = true
+    // O OpenCode (../opencode.mjs) no lugar do Claude Code, com o mesmo pedido e o mesmo MCP.
+    else if (a[i] === '--agente') (op.agente = v), i++
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
   return op
@@ -229,8 +232,8 @@ function binVvpost(dir) {
 const MARCADOR = 'TOKEN_HOMOLOG_DA_RODADA'
 const semToken = (t, token) => (token ? t.split(token).join(MARCADOR) : t)
 
-async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk }) {
-  const nome = `${tarefa}.${variante}.${n}`
+async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk, agente = 'claude' }) {
+  const nome = `${agente === 'opencode' ? 'opencode.' : ''}${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   if (existsSync(join(pasta, 'resultado.json'))) return JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
   if (!podeRodar()) {
@@ -247,14 +250,16 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk 
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats), null, 2))
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k)))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'opencode' && ENV_OPENCODE.test(k))))
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   env.PYTHONDONTWRITEBYTECODE = '1'
   // O ambiente virtual do repositório no PATH: `python` e `pytest` são os dele, nas duas variantes.
   env.PATH = venvBin(repoCache.venv) + delimiter + env.PATH
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
-  const argv = [
+  const oc = agente === 'opencode' ? argumentosOpencode({ prompt: prompt(def, tarefa), modelo, mcp: mcpConfig(variante, repo, stats), configDir: join(base, 'opencode-config') }) : null
+  if (oc) Object.assign(env, oc.env)
+  const argv = oc ? oc.argv : [
     '-p', prompt(def, tarefa),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-sonnet-5-5',
@@ -267,7 +272,7 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk 
   ]
   const inicio = Date.now()
   return new Promise((ok) => {
-    const p = spawn(claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(oc ? opencodeBin() : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
@@ -282,9 +287,9 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk 
       git(repo, 'add', '-A')
       writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color').stdout))
       const linhas = out.split('\n').filter(Boolean)
-      const infra = ehInfra(linhas, err, code)
+      const infra = oc ? infraOpencode(linhas, code) : ehInfra(linhas, err, code)
       if (infra.infra) {
-        const custo = medir(linhas).custoUsd ?? 0
+        const custo = (oc ? medirOpencode(linhas) : medir(linhas)).custoUsd ?? 0
         registrar(`${def.nome}.${nome}`, custo, { infra: infra.motivo })
         writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: limpo(infra.motivo), custoUsd: custo }, null, 2))
         // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
@@ -301,8 +306,8 @@ async function rodada(def, repoCache, { tarefa, variante, n, modelo, saida, obk 
       } catch (e) {
         voltaJson = { ficaram: [{ file: 'vvpost', reason: e.message.slice(0, 300) }] }
       }
-      const metricas = { agente: 'claude', ...medir(linhas) }
-      const resposta = respostaFinal(linhas)
+      const metricas = oc ? medirOpencode(linhas, { duracaoMs: Date.now() - inicio, modelo: oc.argv[oc.argv.indexOf('-m') + 1] }) : { agente: 'claude', ...medir(linhas) }
+      const resposta = oc ? respostaFinalOpencode(linhas) : respostaFinal(linhas)
       let correcao
       try {
         correcao = corrigir(def, tarefa, variante, repo, { esperado: homolog.esperado, resposta, token: homolog.token, transcricao: out, python: venvPython(repoCache.venv) })
@@ -341,7 +346,7 @@ async function main() {
   mkdirSync(saida, { recursive: true })
   // Ordem intercalada (rodada, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk })
+  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk, agente: op.agente })
   const ativos = new Set()
   for (const item of fila) {
     while (ativos.size >= op.paralelo) await Promise.race(ativos)

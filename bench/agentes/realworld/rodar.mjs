@@ -4,7 +4,7 @@
 //
 //   npm run build
 //   node bench/agentes/realworld/rodar.mjs --stacks gin,aspnet --rodadas 3 [--tarefas rw-busca,...] [--variantes baseline,vvpost]
-//                                          [--modelo claude-haiku-5-5] [--paralelo 2] [--saida <pasta>] [--obk] [--agente vvpost]
+//                                          [--modelo claude-haiku-5-5] [--paralelo 2] [--saida <pasta>] [--obk] [--agente vvpost|opencode]
 //   node bench/agentes/realworld/rodar.mjs --linha-base [--stacks ...]   (só instala, constrói e mede a suíte no original)
 //   node bench/agentes/realworld/rodar.mjs --stack gin --preparar <variante> <pasta>   (só monta o repositório)
 //
@@ -19,6 +19,7 @@ import { BLOQUEADAS, binVvpost, claudeBin, comRefazer, ENV_PASSA, extratoresDaBa
 import { paraJson, paraObk } from '../obk.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
 import { argumentosAgente, fimAgente, infraAgente } from '../vvpost-agente.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode } from '../opencode.mjs'
 import { garantirAmbiente } from './ambiente.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
 import { semearHomolog } from './api.mjs'
@@ -253,7 +254,7 @@ const semToken = (t, token) => (token ? t.split(token).join(MARCADOR) : t)
 async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, obk, agente = 'claude' }) {
   const { stacks, catalogo, suiteRw, userData } = ctxGlobal
   const stk = stacks[stack]
-  const nome = `${agente === 'vvpost' ? 'loop.' : ''}${stack}.${tarefa}.${variante}.${n}`
+  const nome = `${agente === 'vvpost' ? 'loop.' : agente === 'opencode' ? 'opencode.' : ''}${stack}.${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   if (existsSync(join(pasta, 'resultado.json'))) return JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
   if (!podeRodar()) {
@@ -284,7 +285,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, userData), null, 2))
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k)))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'opencode' && ENV_OPENCODE.test(k))))
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   env.PYTHONDONTWRITEBYTECODE = '1'
@@ -300,7 +301,10 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   if (agente === 'vvpost') env.CLAUDE_BIN = claudeBin()
   const bancoAgente = DEFINICOES[stack].bancoDoAgente ? await contexto(stack, base, stk.cache) : null
   if (bancoAgente) Object.assign(env, DEFINICOES[stack].bancoDoAgente(repo, bancoAgente))
-  const argv = agente === 'vvpost' ? argumentosAgente({ repo, variante, prompt: prompt(tarefa), modelo, testes: DEFINICOES[stack].testes, permitidas: DEFINICOES[stack].ferramentas, tetoUsd: Number(process.env.BENCH_AGENTE_TETO_USD ?? 0.5), workspace: 'vvpost', base: ['git status', 'git diff', 'curl'] }) : [
+  // O OpenCode recebe a configuração da rodada (MCP e permissões) por variável, sem nada gravado no repositório.
+  const oc = agente === 'opencode' ? argumentosOpencode({ prompt: prompt(tarefa), modelo, mcp: mcpConfig(variante, repo, stats, userData), configDir: join(base, 'opencode-config') }) : null
+  if (oc) Object.assign(env, oc.env)
+  const argv = oc ? oc.argv : agente === 'vvpost' ? argumentosAgente({ repo, variante, prompt: prompt(tarefa), modelo, testes: DEFINICOES[stack].testes, permitidas: DEFINICOES[stack].ferramentas, tetoUsd: Number(process.env.BENCH_AGENTE_TETO_USD ?? 0.5), workspace: 'vvpost', base: ['git status', 'git diff', 'curl'] }) : [
     '-p', prompt(tarefa),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-haiku-5-5',
@@ -313,7 +317,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   ]
   const inicio = Date.now()
   const { out, err, code } = await new Promise((ok) => {
-    const p = spawn(agente === 'vvpost' ? process.execPath : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(agente === 'vvpost' ? process.execPath : agente === 'opencode' ? opencodeBin() : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 40 * 60_000)
@@ -339,9 +343,9 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color', '--', '.', ':!node_modules').stdout))
   git(repo, 'reset', '-q')
   const linhas = out.split('\n').filter(Boolean)
-  const infra = agente === 'vvpost' && infraAgente(linhas).infra ? infraAgente(linhas) : ehInfra(linhas, err, code)
+  const infra = agente === 'opencode' ? infraOpencode(linhas, code) : agente === 'vvpost' && infraAgente(linhas).infra ? infraAgente(linhas) : ehInfra(linhas, err, code)
   if (infra.infra) {
-    const custo = medir(linhas).custoUsd ?? 0
+    const custo = (agente === 'opencode' ? medirOpencode(linhas) : medir(linhas)).custoUsd ?? 0
     registrar(`realworld.${nome}`, custo, { infra: infra.motivo })
     writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: limpo(infra.motivo), custoUsd: custo }, null, 2))
     // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
@@ -359,8 +363,8 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
     voltaJson = { ficaram: [{ file: 'vvpost', reason: e.message.slice(0, 300) }] }
   }
   const fimLoop = agente === 'vvpost' ? fimAgente(linhas) : null
-  const metricas = agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, portaoLiberou: fimLoop?.portao ? fimLoop.portao.some((p) => p.liberou) : null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
-  const resposta = respostaFinal(linhas)
+  const metricas = oc ? medirOpencode(linhas, { duracaoMs: Date.now() - inicio, modelo: oc.argv[oc.argv.indexOf('-m') + 1] }) : agente === 'vvpost' ? { agente: 'vvpost', laco: fimLoop?.laco ?? null, portaoAgente: fimLoop?.portao ?? null, portaoLiberou: fimLoop?.portao ? fimLoop.portao.some((p) => p.liberou) : null, ...medir(linhas) } : { agente: 'claude', ...medir(linhas) }
+  const resposta = oc ? respostaFinalOpencode(linhas) : respostaFinal(linhas)
   let correcao
   try {
     correcao = await corrigir(tarefa, variante, repo, { esperado: homolog?.esperado, resposta, token: homolog?.token, transcricao: out, ambiente: { stack, cache: stk.cache, suiteDir: suiteRw.hurl, linhaBase: stk.linhaBase, base, pasta } })
