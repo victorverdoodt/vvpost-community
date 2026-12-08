@@ -48,10 +48,18 @@ const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 // Resolve um $ref local (#/components/...) até o objeto final.
 // Linha que documenta a troca ("o campo era `cep` e agora se chama `cepEntrega`") é nota de mudança, não sobra.
 // Um cenário negativo ("Recusa o campo antigo cep": manda `"cep": "01310-100"` e assegura 400 CEP_INVALIDO) é teste da
-// mudança, não documentação velha (fable1, alterar-endpoint.vvpost.1). O `cep` a até 8 linhas de um CEP_INVALIDO sai.
+// mudança, não documentação velha (fable1, alterar-endpoint.vvpost.1). O `cep` sai quando um CEP_INVALIDO vem até 30
+// linhas depois (no JSON formatado as assertions ficam a 12 linhas do override) ou 8 antes, sem começar outro cenário,
+// endpoint ou seção no meio.
+const INICIO_DE_BLOCO = /^\s*("name"\s*:|scenario\b|#{1,6}\s)/
 export function semCenarioDeRecusa(texto) {
   const linhas = texto.split('\n')
-  const perto = (i) => linhas.slice(Math.max(0, i - 8), i + 9).some((l) => /CEP_INVALIDO/.test(l))
+  const livre = (a, b) => !linhas.slice(a + 1, b).some((l) => INICIO_DE_BLOCO.test(l))
+  const perto = (i) => {
+    for (let k = i; k <= Math.min(linhas.length - 1, i + 30); k++) if (/CEP_INVALIDO/.test(linhas[k])) return livre(i, k)
+    for (let k = i - 1; k >= Math.max(0, i - 8); k--) if (/CEP_INVALIDO/.test(linhas[k])) return livre(k, i)
+    return false
+  }
   return linhas.map((l, i) => (/["`]cep["`]/.test(l) && perto(i) ? '' : l)).join('\n')
 }
 
