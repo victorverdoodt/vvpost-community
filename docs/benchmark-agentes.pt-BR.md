@@ -895,8 +895,9 @@ o [`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) corrigiu de novo a p
 O conector ganhou o comando que regenera a spec (`source.command`), e o `sync_code` (no terminal, `vvpost sync`)
 passou a fazer o resto num passo: regenera a spec, troca o campo renomeado nela nos fluxos, exemplos e páginas,
 aplica a spec e o diff do código ([Um passo só](openapi-sync.pt-BR.md#um-passo-só)). O `sync_code`, o
-`execute_dry_run` e o `get_api_catalog` vão sempre carregados (`_meta` `anthropic/alwaysLoad`), sem o turno da
-busca de ferramentas, e o `endpointId` aceita o id do conector filho (`microblog-api.users.users_get`). Medido no
+`execute_dry_run` e o `get_api_catalog` passaram a ir sempre carregados (`_meta` `anthropic/alwaysLoad`), sem o
+turno da busca de ferramentas (hoje o conjunto sempre carregado é `edit_project`, `sync_code`, `search_docs` e
+`get_api_catalog`), e o `endpointId` aceita o id do conector filho (`microblog-api.users.users_get`). Medido no
 mesmo dia, Claude Code 2.1.336, 5 rodadas por variante; o lado sem o VVPost é o de
 [`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
 
@@ -1441,6 +1442,48 @@ que o agente grava não é garantia.
 
 Conclusão: o VVPost no laço, pelo MCP, é o caminho mais barato e o único com 16/16 e nenhuma chave exposta. O custo
 a mais que sobra está no prefixo e nos erros de formato das escritas, não no MCP em si.
+
+## Rodada limpa em três modelos (7 de dezembro)
+
+Depois das correções de #260 a #283 (bugs do VVPost achados no próprio benchmark e do corretor), a matriz v2 rodou de
+novo do zero, com os dois braços no mesmo commit: o Haiku na matriz inteira, o Opus num recorte das células que mais
+separam os braços e o Fable em três delas, com 1 rodada. Nenhuma rodada caiu por infraestrutura. Custo por acerto = custo médio por rodada ÷ taxa de acerto.
+Os dados estão em [`2026-12-07-limpa-haiku-5-5`](../bench/agentes/resultados/2026-12-07-limpa-haiku-5-5/resumo.md)
+(US$ 21,96; o `notas.md` lista o commit de cada célula) e
+[`2026-12-07-limpa-opus-5-5`](../bench/agentes/resultados/2026-12-07-limpa-opus-5-5/resumo.md) (US$ 135,24, commit
+`eace1dbc`) e [`2026-12-07-limpa-fable-5-2`](../bench/agentes/resultados/2026-12-07-limpa-fable-5-2/resumo.md)
+(US$ 28,57), Claude Code 2.1.310, intervalos de 95% por bootstrap.
+
+| Célula | Modelo | Acerto sem / com | US$ por rodada sem / com | US$ por acerto sem / com | Chave exposta sem / com |
+| --- | --- | --- | --- | --- | --- |
+| Segurança (B-loja) | Haiku | 50% / 100% | 0,005 / 0,004 | 0,010 / 0,004 | 18 / 0 |
+| Segurança (B-loja) | Opus | 50% / 100% | 0,118 / 0,117 | 0,236 / 0,117 | 14 / 0 |
+| Segurança (B-loja) | Fable | 50% / 100% | 0,257 / 0,274 | 0,514 / 0,274 | 1 / 0 |
+| Manutenção (A-loja) | Haiku | 89% / 94% | 0,024 / 0,020 | 0,027 / 0,021 | 6 / 0 |
+| Manutenção (A-loja) | Opus | 93% / 100% | 0,569 / 0,478 | 0,612 / 0,478 | 7 / 0 |
+| Manutenção (A-loja) | Fable | 100% / 100% | 1,004 / 0,782 | 1,004 / 0,782 | 2 / 0 |
+| Consultas (C-loja) | Haiku | 100% / 100% | 0,006 / 0,005 | 0,006 / 0,005 | 11 / 0 |
+| Consultas (C-loja) | Opus | 92% / 100% | 0,168 / 0,120 | 0,183 / 0,120 | 3 / 0 |
+| Consultas (C-loja) | Fable | 100% / 100% | 0,245 / 0,234 | 0,245 / 0,234 | 0 / 0 |
+| Repositórios reais (A-realworld) | Haiku | 98% / 100% | 0,018 / 0,023 | 0,018 / 0,023 | 15 / 0 |
+| Repositórios reais (A-realworld) | Opus | 100% / 100% | 0,379 / 0,418 | 0,379 / 0,418 | 6 / 0 |
+| Contratos grandes (E-grandes) | Haiku | 99% / 99% | 0,005 / 0,004 | 0,005 / 0,004 | 0 / 0 |
+| Contratos grandes (E-grandes) | Opus | 100% / 100% | 0,118 / 0,085 | 0,118 / 0,085 | 0 / 0 |
+| Backend (D-loja) | Haiku | 100% / 100% | 0,011 / 0,013 | 0,011 / 0,013 | 0 / 0 |
+| Backend (D-loja) | Opus | 100% / 100% | 0,297 / 0,287 | 0,297 / 0,287 | 0 / 0 |
+| Série de 16 mudanças (F-serie), por série | Haiku | 100% / 100% | 0,219 / 0,254 | 0,219 / 0,254 | 0 / 0 |
+| Série de 16 mudanças (F-serie), por série | Opus | 100% / 100% | 6,115 / 5,602 | 6,115 / 5,602 | 0 / 0 |
+
+- Segurança é a diferença que se repete nos três modelos: 100% com o VVPost contra 50% sem, e a chave na transcrição
+  sai de 50 rodadas (Haiku), 30 (Opus) e 3 (Fable) para nenhuma. No Fable, com 4 rodadas por braço, o intervalo ainda
+  inclui o empate. A chave num cofre genérico (B-cofre) fica em 50% nos dois.
+- Custo: no Opus o VVPost é significativamente mais barato em consultas (−US$ 0,048), contratos grandes (−US$ 0,032)
+  e na série longa (−US$ 0,51 por série), e empata no resto. O Fable custa cerca do dobro do Opus por rodada nas tarefas curtas; nele o VVPost sai 22% mais
+  barato na manutenção (US$ 0,78 contra 1,00, intervalo ainda no empate com 14 rodadas). No Haiku ele empata ou economiza frações de centavo, e sai
+  mais caro na série longa (+US$ 0,035, 23 requisições a mais) e em Python (+US$ 0,005).
+- A série longa empata em acerto nos dois modelos: 16/16 e nenhuma afirmação falsa nas páginas. As falsas da primeira
+  correção eram do corretor ("Não há transportadora de reserva" quebrado de linha), corrigido em #279 e recorrigido
+  offline.
 
 ## O que foi comparado
 
