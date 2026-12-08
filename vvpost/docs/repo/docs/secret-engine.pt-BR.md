@@ -40,6 +40,12 @@ O módulo **Secrets** edita os ambientes sem abrir os arquivos:
 - **Substituir valor**, no inspector de um segredo configurado, troca o valor do vault local depois
   de uma confirmação com o ambiente e o impacto (o que usa `{{VAR}}` passa a usar o novo, e os
   tokens em cache são descartados). O valor antigo não aparece.
+- **Gerar**, no inspector de um segredo pendente, gera o valor de uma chave que o próprio projeto define e grava no
+  vault local sem mostrá-lo, com as regras do `vvpost secrets gen`: escolhe-se o tipo (bytes em hex, base64url ou
+  base64, senha, UUID, chave de HMAC SHA-256/384/512 para JWT HS*, chave AES de 128, 192 ou 256 bits, par RSA de
+  2048, 3072 ou 4096 bits, par EC P-256, P-384 ou P-521, par Ed25519) e o tamanho. De um par, a chave privada vai para
+  o vault e a pública aparece para copiar. O segredo fica com o selo **Gerado**, e **Gerar outro** troca o valor
+  depois de uma confirmação. Ambiente protegido e valor gravado por uma pessoa não aceitam geração.
 - Um arquivo de ambiente que não passa no schema (por exemplo, um segredo em texto puro) aparece
   com o motivo, e o app não o edita até o arquivo ser corrigido.
 - **Campos sensíveis nas respostas** lista os campos que os schemas do projeto marcam com

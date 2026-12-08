@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { createPrivateKey, createPublicKey } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HttpRequestInput, HttpResult } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
@@ -100,12 +101,35 @@ describe('vvpost secrets gen', () => {
     const dir = repo()
     expect((await cli(['secrets', 'gen', 'dev', 'DB_SENHA', '--format', 'password', '--size', '20', '--json', '-'], dir)).out).toContain('"length": 20')
     expect((await readVault(dir))['dev']!['DB_SENHA']).toMatch(/^[A-Za-z0-9._~-]{20}$/)
-    expect(generateSecretValue('uuid', null)).toMatch(/^[0-9a-f-]{36}$/)
-    expect(generateSecretValue('base64url', 32)).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(await generateSecretValue('uuid', null)).toMatch(/^[0-9a-f-]{36}$/)
+    expect(await generateSecretValue('base64url', 32)).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(Buffer.from(await generateSecretValue('aes', 128), 'base64')).toHaveLength(16)
+    expect(Buffer.from(await generateSecretValue('hmac-sha384', 48), 'base64url')).toHaveLength(48)
     expect(secretSize('hex', 8)).toHaveProperty('error')
     expect(secretSize('uuid', 16)).toHaveProperty('error')
+    expect(secretSize('hmac-sha512', 32)).toHaveProperty('error')
+    expect(secretSize('rsa', 1024)).toHaveProperty('error')
+    expect(secretSize('ec', undefined)).toEqual({ size: 256 })
     const bad = await cli(['secrets', 'gen', 'dev', 'JWT_KEY', '--format', 'rot13'], dir)
     expect(bad.code).toBe(2)
+  })
+
+  it('chaves assimétricas: a privada no cofre, a pública na saída (não é segredo)', async () => {
+    const dir = repo()
+    const r = await cli(['secrets', 'gen', 'dev', 'JWT_KEY', '--format', 'rsa', '--size', '2048', '--json', '-'], dir)
+    expect(r.code, r.err).toBe(0)
+    const out = JSON.parse(r.out) as { publicKey: string; format: string }
+    const pem = (await readVault(dir))['dev']!['JWT_KEY']!
+    const key = createPrivateKey(pem)
+    expect(key.asymmetricKeyDetails?.modulusLength).toBe(2048)
+    expect(out.publicKey.trim()).toBe(String(createPublicKey(key).export({ type: 'spki', format: 'pem' })).trim())
+    expect(r.out).not.toContain('PRIVATE KEY')
+
+    const ed = await cli(['secrets', 'gen', 'dev', 'DB_SENHA', '--format', 'ed25519'], dir)
+    expect(ed.code, ed.err).toBe(0)
+    expect(ed.out).toContain('BEGIN PUBLIC KEY')
+    expect(createPrivateKey((await readVault(dir))['dev']!['DB_SENHA']!).asymmetricKeyType).toBe('ed25519')
+    expect((await cli(['secrets', 'gen', 'dev', 'TOKEN_INTERNO', '--format', 'ec', '--size', '300'], dir)).err).toContain('256, 384, 521')
   })
 
   it('o conector local já pode mandar o segredo gerado (destino aprovado só o de agora)', async () => {

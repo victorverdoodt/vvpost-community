@@ -9,7 +9,7 @@ import { workspaceFor } from './call'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda em inglês fica logo abaixo.
-const HELP_PT = `Uso: vvpost secrets gen <ambiente> <VAR> [--format hex|base64url|password|uuid] [--size <n>] [--rotate]
+const HELP_PT = `Uso: vvpost secrets gen <ambiente> <VAR> [--format <receita>] [--size <n>] [--rotate]
 
 Gera um valor aleatório e grava no cofre local, sem mostrar: para a chave que o próprio projeto define (assinatura
 de JWT, token interno, senha do banco de dev) não travar o trabalho esperando alguém preencher. O agente usa pelo
@@ -19,14 +19,23 @@ Recusa variável que o ambiente não declara com "isSecret": true, ambiente prot
 valor gravado pela pessoa e segredo que um conector manda para fora desta máquina (credencial de terceiro: a pessoa
 grava com vvpost secrets set). O secrets list mostra o gerado como "gerado".
 
-  --format <f>     hex (padrão), base64url, password ou uuid
-  --size <n>       bytes de entropia em hex e base64url (padrão 32), caracteres em password (padrão 32)
+  --format <f>     a receita (padrão hex):
+                     hex, base64url, base64     bytes aleatórios (--size 16 a 256, padrão 32)
+                     password                   letras, dígitos e -_.~ (--size 16 a 128 caracteres, padrão 32)
+                     uuid                       UUID v4
+                     hmac-sha256|384|512        chave de HMAC/JWT HS* em base64url (--size em bytes, mínimo o do hash)
+                     aes                        chave AES em base64 (--size 128, 192 ou 256 bits, padrão 256)
+                     rsa                        chave privada RSA em PEM (--size 2048, 3072 ou 4096, padrão 3072)
+                     ec                         chave privada EC em PEM (--size 256, 384 ou 521: P-256, P-384, P-521)
+                     ed25519                    chave privada Ed25519 em PEM
+                   Nas chaves privadas, a pública (não é segredo) sai na tela e no JSON, para quem verifica.
+  --size <n>       o tamanho, na unidade da receita
   --rotate         troca um valor que o VVPost gerou antes (nunca o que a pessoa gravou)
   --workspace, --project, --json -   como nos outros comandos
 `
 
 // i18n-ignore-next-line: a ajuda em inglês.
-const HELP_EN = `Usage: vvpost secrets gen <environment> <VAR> [--format hex|base64url|password|uuid] [--size <n>] [--rotate]
+const HELP_EN = `Usage: vvpost secrets gen <environment> <VAR> [--format <recipe>] [--size <n>] [--rotate]
 
 Generates a random value and saves it to the local vault without showing it: for keys the project itself defines
 (JWT signing key, internal token, dev database password), so work doesn't stall waiting for someone to fill them
@@ -36,8 +45,17 @@ Refuses a variable the environment doesn't declare with "isSecret": true, a prot
 a secret that already has a value saved by a person, and a secret a connector sends off this machine (a third
 party's credential: the person saves it with vvpost secrets set). secrets list shows it as "generated".
 
-  --format <f>     hex (default), base64url, password or uuid
-  --size <n>       bytes of entropy for hex and base64url (default 32), characters for password (default 32)
+  --format <f>     the recipe (default hex):
+                     hex, base64url, base64     random bytes (--size 16 to 256, default 32)
+                     password                   letters, digits and -_.~ (--size 16 to 128 characters, default 32)
+                     uuid                       UUID v4
+                     hmac-sha256|384|512        HMAC/JWT HS* key in base64url (--size in bytes, at least the hash's)
+                     aes                        AES key in base64 (--size 128, 192 or 256 bits, default 256)
+                     rsa                        RSA private key in PEM (--size 2048, 3072 or 4096, default 3072)
+                     ec                         EC private key in PEM (--size 256, 384 or 521: P-256, P-384, P-521)
+                     ed25519                    Ed25519 private key in PEM
+                   For private keys, the public key (not a secret) is printed and in the JSON, for the verifier.
+  --size <n>       the size, in the recipe's unit
   --rotate         replaces a value VVPost generated before (never one a person saved)
   --workspace, --project, --json -   as in the other commands
 `
@@ -68,7 +86,7 @@ export async function secretsGenCommand(argv: string[], io: Io): Promise<number>
     return 0
   }
   if (positionals.length !== 2) {
-    io.stderr(`vvpost secrets gen: ${t('use vvpost secrets gen <ambiente> <VAR> [--format hex|base64url|password|uuid]')}\n`)
+    io.stderr(`vvpost secrets gen: ${t('use vvpost secrets gen <ambiente> <VAR> [--format <receita>] [--size <n>]')}\n`)
     return 2
   }
   const [envId, variable] = positionals as [string, string]
@@ -117,5 +135,6 @@ export async function secretsGenCommand(argv: string[], io: Io): Promise<number>
   io.stdout(
     `${envId}/${variable}: ${result.rotated ? t('novo valor gerado no cofre local ({format}, {length} caracteres)', { format, length: result.length }) : t('gerado no cofre local ({format}, {length} caracteres)', { format, length: result.length })}\n`
   )
+  if (result.publicKey) io.stdout(`\n${t('Chave pública (não é segredo):')}\n${result.publicKey}`)
   return 0
 }

@@ -1282,10 +1282,12 @@ const messages: Catalog = {
   '{env}/{variable} já tem um valor gravado pela pessoa; o VVPost não troca (vvpost secrets rm antes, se for para gerar)': "{env}/{variable} already has a value saved by a person; VVPost doesn't replace it (vvpost secrets rm first, if it should be generated)",
   '{env}/{variable} já foi gerado; --rotate gera outro valor': '{env}/{variable} was already generated; --rotate generates a new value',
   '{variable} vai para fora desta máquina ({where}): é credencial de quem recebe, não dá para inventar. A pessoa grava: vvpost secrets set {env} {variable}': "{variable} goes off this machine ({where}): it's the receiver's credential and can't be made up. A person saves it: vvpost secrets set {env} {variable}",
-  'use vvpost secrets gen <ambiente> <VAR> [--format hex|base64url|password|uuid]': 'use vvpost secrets gen <environment> <VAR> [--format hex|base64url|password|uuid]',
+  'use vvpost secrets gen <ambiente> <VAR> [--format <receita>] [--size <n>]': 'use vvpost secrets gen <environment> <VAR> [--format <recipe>] [--size <n>]',
+  'Chave pública (não é segredo):': 'Public key (not a secret):',
   '--format é um de {formats}': '--format is one of {formats}',
   'novo valor gerado no cofre local ({format}, {length} caracteres)': 'new value generated in the local vault ({format}, {length} characters)',
   'gerado no cofre local ({format}, {length} caracteres)': 'generated in the local vault ({format}, {length} characters)',
+  "Pedido de geração inválido.": "Invalid generation request.",
 }
 
 export default messages
