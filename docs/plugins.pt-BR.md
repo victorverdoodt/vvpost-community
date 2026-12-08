@@ -661,10 +661,12 @@ contrato do backend (`contrato.obk`, [documentação](documentation.pt-BR.md#con
   `messages`.
 - `detect` diz quando o extrator serve.
 
-**O núcleo do VVPost não lê código.** Rotas e chamadas HTTP, tabelas e migrations, configuração, filas e mensagens,
-jobs e agendamento, permissões e acesso por rota, integrações, códigos de erro e recursos da IaC vêm dos extratores
-oficiais, um por ecossistema: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`, `-iac` e
-`-contratos` (SQL, Prisma, gRPC `.proto`, schema GraphQL, `.env.example`). O núcleo guarda só as dependências dos manifestos, o schema guardado do banco
+**O núcleo do VVPost não lê código.** Rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas
+e mensagens, jobs e agendamento, permissões e acesso por rota, cache e limites, integrações, métricas, spans e eventos
+de log, códigos de erro, estados do domínio e recursos da IaC (Terraform, CloudFormation, Kubernetes e Helm, alertas do
+Prometheus, dashboards do Grafana, SLOs) vêm dos extratores oficiais, um por ecossistema: `vvpost-extractor-dotnet`,
+`-node`, `-python`, `-java`, `-go`, `-ruby`, `-php`, `-iac` e `-contratos` (SQL, Prisma, gRPC `.proto`, schema GraphQL,
+`.env.example` e o `.env` de cada ambiente). O núcleo guarda só as dependências dos manifestos, o schema guardado do banco
 e os `facts.patterns` do próprio projeto. `vvpost plugin install --detect [pasta] --yes` acha a stack do repositório e
 instala os que faltam; o `vvpost docs coverage` (e a cobertura no MCP) também sugere. Eles moram em `official/` do
 `victorverdoodt/vvpost-plugins`, gerados de `packages/extractors` por `node scripts/build-official-extractors.mjs <pasta

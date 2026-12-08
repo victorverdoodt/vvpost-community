@@ -3,6 +3,7 @@ import { C_LIKE, citeByName, CODE, DOTNET, lineOf, withoutComments } from '../..
 import { compileMarkers, type AccessMarker, type CompiledMarker, type Requirement, type RouteAccess } from '../../core/src/docs/facts/access'
 import { defaultVersion } from './api-versioning'
 import { httpInText } from './http'
+import { routeLimitsIn } from './limits'
 import { chainAfterCall, statementAt } from './statements'
 
 /**
@@ -119,13 +120,17 @@ interface Found {
   requires: Requirement[]
   anonymous?: boolean
   authenticated?: boolean
+  /** As políticas de limite e os caches que o trecho pede (extractors/src/limits.ts). */
+  limits?: string[]
+  caches?: string[]
 }
 
 const list = (s: string, quote = '"'): string[] => [...s.matchAll(new RegExp(`${quote}([^${quote}]+)${quote}`, 'g'))].map((m) => m[1]!)
 
 /** O que um trecho de código (a cadeia da rota, os atributos, os decoradores, o middleware) exige. */
 function requirementsIn(text: string, markers: readonly CompiledMarker[]): Found {
-  const found: Found = { requires: [] }
+  const { limits, caches } = routeLimitsIn(text)
+  const found: Found = { requires: [], ...(limits.length && { limits }), ...(caches.length && { caches }) }
   const req = (kind: string, names: string[]) => {
     const clean = names.map((n) => n.trim()).filter(Boolean)
     if (clean.length && !found.requires.some((r) => r.kind === kind && r.names.join() === clean.join())) found.requires.push({ kind, names: clean })
@@ -204,8 +209,15 @@ function annotationBlock(lines: readonly string[], index: number, below = true):
   return lines.slice(a, b + 1).join('\n')
 }
 
+const union = (a?: string[], b?: string[]) => {
+  const all = [...new Set([...(a ?? []), ...(b ?? [])])]
+  return all.length ? all : undefined
+}
+
 const merge = (a: Found, b: Found): Found => ({
   requires: [...a.requires, ...b.requires.filter((r) => !a.requires.some((x) => x.kind === r.kind && x.names.join() === r.names.join()))],
+  ...(union(a.limits, b.limits) && { limits: union(a.limits, b.limits) }),
+  ...(union(a.caches, b.caches) && { caches: union(a.caches, b.caches) }),
   ...((a.anonymous || b.anonymous) && { anonymous: true }),
   ...((a.authenticated || b.authenticated) && { authenticated: true })
 })
@@ -286,7 +298,9 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
       requires: found.requires,
       ...(found.anonymous && { anonymous: true }),
       ...(found.authenticated && { authenticated: true }),
-      ...(inherited && { inherited: true })
+      ...(inherited && { inherited: true }),
+      ...(found.limits && { limits: found.limits }),
+      ...(found.caches && { caches: found.caches })
     })
   }
   return out

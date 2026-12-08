@@ -23,10 +23,12 @@ import { codeWhere, snapshotConnector } from './where'
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error', 'integration', 'schedule', 'operation'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error', 'integration', 'schedule', 'operation', 'flag', 'cache', 'rate-limit', 'metric', 'span', 'log-event', 'alert', 'dashboard', 'slo', 'state'] as const
 /** Os tipos dos extratores oficiais que não são citáveis por `<tipo>:<nome>` (a rota é citada pelo caminho). */
 // route-mount: interno (onde um roteador é montado); a leitura do repositório o usa para somar os prefixos e o tira da lista.
-export const OFFICIAL_KINDS = ['route', 'route-mount', 'call', 'path', 'route-access', 'message-schema'] as const
+// flag-value: o valor de uma flag num ambiente (`Beta@Production`), que o {{> flags}} junta à flag; rate-limit-ref: a
+// política declarada por uma constante de outra classe (`AddPolicy(CepEndpoints.Limite, ...)`), que o {{> limits}} junta.
+export const OFFICIAL_KINDS = ['route', 'route-mount', 'call', 'path', 'route-access', 'message-schema', 'flag-value', 'rate-limit-ref'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission', 'message', 'webhook'])
 

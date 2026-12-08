@@ -3,18 +3,23 @@ import { accessSource, routeAccessSource } from './access'
 import { configSource } from './config'
 import { databaseSource } from './database'
 import { errorsSource } from './errors'
+import { flagsSource } from './flags'
 import { graphqlSource } from './graphql'
 import { httpSource } from './http'
 import { infraSource } from './infra'
 import { integrationsSource } from './integrations'
 import { jobsSource } from './jobs'
+import { kubernetesSource } from './kubernetes'
+import { limitsSource } from './limits'
 import { messageSchemaSource } from './message-schemas'
 import { messagingSource } from './messaging'
 import { migrationsSource } from './migrations'
+import { observabilitySource } from './observability'
 import { pathsSource } from './paths'
 import { permissionsSource } from './permissions'
 import { queuesSource } from './queues'
 import { schedulesSource } from './schedules'
+import { statesSource } from './states'
 import { tablesSource } from './tables'
 
 /**
@@ -40,5 +45,10 @@ export const EXTRACTOR_SOURCES: readonly FactSource[] = [
   schedulesSource,
   graphqlSource,
   routeAccessSource,
-  messageSchemaSource
+  messageSchemaSource,
+  flagsSource,
+  kubernetesSource,
+  limitsSource,
+  observabilitySource,
+  statesSource
 ]

@@ -176,6 +176,8 @@ const vvpostRules = () => ({
   ...drift('backend-undeclared', t('Com strict: true, objeto do código declarado no contrato'), 'warn'),
   ...drift('backend-link-missing', t('Ligação (links) de um objeto do contrato com um objeto que existe'), 'warn'),
   ...drift('code-integration-uncataloged', t('Integração HTTP do código (cliente tipado ou host escrito) com um conector no catálogo'), 'info'),
+  ...drift('code-flag-unread', t('Feature flag da configuração que o código ainda lê'), 'warn'),
+  ...drift('code-metric-missing', t('Métrica do serviço consultada por um alerta ou dashboard que o código emite'), 'warn'),
   ...drift('code-queue-unpaired', t('Fila com quem publica e quem consome no código (e a da IaC usada)'), 'warn'),
   ...drift('code-publish-unconsumed', t('Canal em que o código publica com consumidor ou recurso da IaC no repositório'), 'info'),
   ...drift('code-route-unprotected', t('Rota que exige login ou política, ou descrita como pública (requiresAuth: false)'), 'warn'),

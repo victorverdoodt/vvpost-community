@@ -90,6 +90,8 @@ export type DriftCode =
   | 'code-error-uncataloged'
   | 'code-queue-unpaired'
   | 'code-integration-uncataloged'
+  | 'code-flag-unread'
+  | 'code-metric-missing'
   | 'backend-invalid'
   | 'backend-stale'
   | 'backend-drift'

@@ -33,6 +33,9 @@ export interface RouteAccess {
   authenticated?: boolean
   /** O grupo vem de outro arquivo (parâmetro do método): o que ele exige não dá para ler daqui. */
   inherited?: boolean
+  /** As políticas de limite (`.RequireRateLimiting(x)`, `@Throttle`) e os caches (`.CacheOutput`, `[OutputCache]`) da rota. */
+  limits?: string[]
+  caches?: string[]
 }
 
 /** Um marcador do projeto (`facts.access` no vvpost.docs.json): `.ExigePaciente(Secao.X)` exige `secao:X`. */

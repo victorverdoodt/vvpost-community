@@ -205,15 +205,20 @@ export function codeContainers(input: {
  * é o mesmo que a única aplicação da infraestrutura sem pasta: os dois viram um só.
  */
 export function withInfra(code: CodeContainer[], infra: (InfraResource & { file: string })[]): CodeContainer[] {
-  const roles = infra.map((r) => ({ r, role: infraRole(r.type) })).filter((x): x is { r: InfraResource & { file: string }; role: NonNullable<ReturnType<typeof infraRole>> } => !!x.role)
+  const roles = infra.map((r) => ({ r, role: infraRole(r.type, r.image) })).filter((x): x is { r: InfraResource & { file: string }; role: NonNullable<ReturnType<typeof infraRole>> } => !!x.role)
   if (!roles.length) return code
-  // O nome no diagrama: o id lógico, ou o nome do recurso no Terraform (o que vem depois do tipo).
-  const shown = new Map(roles.map(({ r }) => [r.name, r.name.includes('.') ? r.name.slice(r.name.indexOf('.') + 1) : r.name]))
+  // O nome no diagrama: o id lógico, o nome do recurso no Terraform (o que vem depois do tipo) ou o do objeto do
+  // Kubernetes (o que vem depois de `Deployment/`).
+  const shown = new Map(roles.map(({ r }) => [r.name, r.name.includes('/') ? r.name.slice(r.name.lastIndexOf('/') + 1) : r.name.includes('.') ? r.name.slice(r.name.indexOf('.') + 1) : r.name]))
   const repeated = new Set([...shown.values()].filter((n, i, all) => all.indexOf(n) !== i))
   for (const [k, v] of shown) if (repeated.has(v)) shown.set(k, k)
+  const byName = new Map(infra.map((r) => [r.name, r]))
+  const through = (ref: string, depth: number): string[] =>
+    shown.has(ref) ? [shown.get(ref)!] : depth > 0 ? (byName.get(ref)?.refs ?? []).flatMap((x) => through(x, depth - 1)) : []
   const out: CodeContainer[] = []
   for (const { r, role } of roles) {
-    const dependsOn = r.refs.filter((x) => shown.has(x)).map((x) => shown.get(x)!)
+    // A referência a um recurso que o diagrama não desenha (o Service do Kubernetes, o alvo de um HPA) passa por ele.
+    const dependsOn = [...new Set(r.refs.flatMap((x) => through(x, 2)))].filter((n) => n !== shown.get(r.name))
     const name = shown.get(r.name)!
     if (role.role === 'app' || role.role === 'api') {
       const folder = r.file.includes('/') ? r.file.slice(0, r.file.lastIndexOf('/')) : ''

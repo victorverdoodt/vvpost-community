@@ -68,7 +68,8 @@ export async function workspaceCoverage(
     docsPages(ws.dir)
   ])
   const wanted = (kind: string) => !options.kinds?.length || options.kinds.includes(kind)
-  const all = [...http.facts, ...facts.facts].filter((f) => !f.dev && wanted(f.kind))
+  // O valor de uma flag num ambiente (flag-value) é da flag: conta a flag, não cada ambiente.
+  const all = [...http.facts, ...facts.facts].filter((f) => !f.dev && f.kind !== 'flag-value' && f.kind !== 'rate-limit-ref' && wanted(f.kind))
   const endpoints = [ws, ...(options.references ?? [])].flatMap((w) =>
     catalogEndpoints(w.connectors, (id) => resolveConnector(id, w.connectors), (id) => w.connectorFiles.get(id))
   )

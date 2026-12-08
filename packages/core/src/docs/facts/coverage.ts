@@ -1,6 +1,7 @@
 import { citationPattern, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
 import { normalizePath, same, type CatalogEndpoint } from '../code-http'
 import { canonicalDirective } from '../syntax-aliases'
+import { stateInCatalog } from './domain'
 
 /**
  * Cobertura do backend pela documentação: o inverso do `bench/docs` (quanto da documentação vem do projeto). Para cada
@@ -101,6 +102,14 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
         for (const k of ['job', 'schedule']) out.lists.set(k, [...(out.lists.get(k) ?? []), arg])
       } else if (kind === 'integrations') {
         out.lists.set('integration', [...(out.lists.get('integration') ?? []), arg])
+      } else if (kind === 'flags' || kind === 'errors' || kind === 'states') {
+        const k = kind === 'flags' ? 'flag' : kind === 'errors' ? 'error' : 'state'
+        out.lists.set(k, [...(out.lists.get(k) ?? []), arg])
+      } else if (kind === 'limits') {
+        for (const k of arg ? [arg] : ['rate-limit', 'cache']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+      } else if (kind === 'observability') {
+        const sections: Record<string, string> = { metrics: 'metric', spans: 'span', logs: 'log-event', alerts: 'alert', dashboards: 'dashboard', slos: 'slo' }
+        for (const k of arg ? [sections[arg] ?? ''] : Object.values(sections)) if (k) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
       } else if (kind === 'access' && !arg) {
         // A matriz cita os esquemas de autenticação e os papéis.
         for (const k of ['auth', 'role']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
@@ -142,7 +151,9 @@ export function backendCoverage(input: BackendCoverageInput, options: { limit?: 
       inSchema(fact, cited.schemas) ||
       (fact.kind === 'database' && cited.containers) ||
       // O exemplo de resposta do catálogo é o contrato do código de erro: o sync confere o exemplo.
-      (fact.kind === 'error' && !!input.catalogText && wordIn(input.catalogText, fact.name))
+      (fact.kind === 'error' && !!input.catalogText && wordIn(input.catalogText, fact.name)) ||
+      // O estado que o catálogo descreve: todos os valores numa resposta (o enum do schema).
+      (fact.kind === 'state' && !!input.catalogText && stateInCatalog(fact, input.catalogText))
     )
       state = 'cited'
     else state = mentions(fact, docText, input.sources) ? 'mentioned' : 'missing'

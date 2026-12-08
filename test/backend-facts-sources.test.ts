@@ -60,7 +60,8 @@ describe('fontes de fatos do backend', () => {
       'config Smtp:Host :12',
       'config Funcionalidades:Ciclo (bool) :12',
       'queue email [TrabalhoEmail] (consumida por TrabalhoEmail) :5',
-      'job FilaWorker (BackgroundService) :10'
+      'job FilaWorker (BackgroundService) :10',
+      'flag Ciclo (configuração Funcionalidades:Ciclo) :12'
     ])
     expect(facts('src/Equipe/Permissoes.cs', PERMISSOES)).toEqual([
       'permission equipe.gerir [Permissoes.EquipeGerir] (Gerir equipe) :3',

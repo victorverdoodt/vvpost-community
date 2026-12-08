@@ -15,6 +15,8 @@ export interface InfraResource {
   codeUri?: string
   /** O nome que o recurso ganha na nuvem, quando o arquivo o escreve (`name = "pedidos"`, `QueueName: pedidos`). */
   physical?: string
+  /** A imagem do contêiner (o workload do Kubernetes): diz se o StatefulSet é um banco ou uma fila. */
+  image?: string
 }
 
 
@@ -23,7 +25,7 @@ export function infraFromFact(f: Pick<BackendFact, 'name' | 'line' | 'detail' | 
   const a = f.attributes ?? {}
   const type = typeof a['type'] === 'string' ? a['type'] : (f.detail ?? '').split(' · ')[0]!
   const refs = Array.isArray(a['refs']) ? a['refs'].filter((r): r is string => typeof r === 'string') : []
-  return { name: f.name, type, line: f.line, refs, ...(typeof a['codeUri'] === 'string' && { codeUri: a['codeUri'] }), ...(typeof a['physical'] === 'string' && { physical: a['physical'] }) }
+  return { name: f.name, type, line: f.line, refs, ...(typeof a['codeUri'] === 'string' && { codeUri: a['codeUri'] }), ...(typeof a['physical'] === 'string' && { physical: a['physical'] }), ...(typeof a['image'] === 'string' && { image: a['image'] }) }
 }
 
 export type InfraRole = 'app' | 'api' | 'database' | 'storage' | 'queue'
@@ -59,11 +61,31 @@ const ROLES: [RegExp, InfraRole, string][] = [
   [/^(AWS::Events::EventBus|aws_cloudwatch_event_bus)$/, 'queue', 'EventBridge'],
   [/^azurerm_servicebus_(queue|topic|namespace)$/, 'queue', 'Azure Service Bus'],
   [/^azurerm_eventhub(_namespace)?$/, 'queue', 'Event Hubs'],
-  [/^google_pubsub_topic$/, 'queue', 'Pub/Sub']
+  [/^google_pubsub_topic$/, 'queue', 'Pub/Sub'],
+  [/^k8s:(Deployment|StatefulSet|DaemonSet|Rollout|KnativeService)$/, 'app', 'Kubernetes'],
+  [/^k8s:(CronJob|Job)$/, 'app', 'Kubernetes Job'],
+  [/^k8s:(Ingress|IngressRoute|HTTPRoute|Gateway)$/, 'api', 'Ingress']
+]
+
+/** O workload do Kubernetes que roda um banco ou uma fila, pela imagem (postgres:16, bitnami/redis). */
+const IMAGES: [RegExp, InfraRole, string][] = [
+  [/(^|\/)(postgres|postgis|timescaledb)[:@-]?/, 'database', 'PostgreSQL'],
+  [/(^|\/)(mysql|mariadb)[:@-]?/, 'database', 'MySQL'],
+  [/(^|\/)(mongo|mongodb)[:@-]?/, 'database', 'MongoDB'],
+  [/(^|\/)(redis|valkey|keydb)[:@-]?/, 'database', 'Redis'],
+  [/(^|\/)(elasticsearch|opensearch)[:@-]?/, 'database', 'Elasticsearch'],
+  [/(^|\/)(cassandra|scylla)[:@-]?/, 'database', 'Cassandra'],
+  [/(^|\/)(rabbitmq)[:@-]?/, 'queue', 'RabbitMQ'],
+  [/(^|\/)(kafka|cp-kafka|redpanda)[:@-]?/, 'queue', 'Kafka'],
+  [/(^|\/)(nats)[:@-]?/, 'queue', 'NATS']
 ]
 
 /** O papel do recurso no C4 (o que roda código, a porta da API, o banco, o armazenamento, a fila) e o rótulo do serviço. */
-export function infraRole(type: string): { role: InfraRole; tech: string } | null {
+export function infraRole(type: string, image?: string): { role: InfraRole; tech: string } | null {
+  if (image && type.startsWith('k8s:')) {
+    const byImage = IMAGES.find(([re]) => re.test(image.toLowerCase()))
+    if (byImage) return { role: byImage[1], tech: byImage[2] }
+  }
   const hit = ROLES.find(([re]) => re.test(type))
   return hit ? { role: hit[1], tech: hit[2] } : null
 }
