@@ -45,7 +45,8 @@ export const searchPlugins: McpTool = {
         repository: p.repository,
         ...(p.installed && { installed: p.installed }),
         ...(p.revoked && { revoked: p.revoked }),
-        ...(p.latest && !p.installed && { install: `vvpost plugin install ${p.id}${several.has(p.id) ? ` --source "${p.source.name}"` : ''}` })
+        ...(p.blocked && { blocked: p.blocked }),
+        ...(p.latest && !p.installed && !p.blocked && { install: `vvpost plugin install ${p.id}${several.has(p.id) ? ` --source "${p.source.name}"` : ''}` })
       })),
       ...(found.length > limit && { more: found.length - limit }),
       ...(listings.some((l) => l.error) && { sourceErrors: listings.filter((l) => l.error).map((l) => `${l.source.name}: ${l.error}`) }),

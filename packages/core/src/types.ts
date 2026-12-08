@@ -795,6 +795,8 @@ export interface PluginCatalogSource {
   /** A fonte Comunidade, que vem com o app: pode ser desligada, não removida. */
   builtin: boolean
   enabled: boolean
+  /** Imposta ou desligada pela política da organização (o motivo): não sai, não liga nem desliga. */
+  locked?: string
 }
 
 /** Um plugin de uma fonte do catálogo, como a aba Extensões e Plugins mostra. */
@@ -828,6 +830,8 @@ export interface PluginCatalogItem {
   team?: boolean
   /** A versão instalada foi revogada por esta fonte: o motivo. */
   revoked?: string
+  /** A política da organização não deixa instalar: o motivo. */
+  blocked?: string
 }
 
 /** O que uma fonte oferece (ou o erro ao lê-la). */

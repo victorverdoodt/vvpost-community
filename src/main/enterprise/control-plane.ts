@@ -2,6 +2,7 @@ import type { SharedConnector } from '@vvpost/core/connectors/shared'
 import type { DocsPublisher } from '@vvpost/core/docs/publish'
 import type { RemoteRun, RemoteRunEvent, RemoteRunTarget } from '@shared/ipc'
 import type { DatabasePolicy, DatabaseQueryEvent } from '@vvpost/core/database/governance'
+import type { PluginEvent, PluginPolicy } from '@vvpost/core/policy/plugins'
 import { loadEnterpriseModule, type EnterpriseSecretsModule } from '../secret-engine/backend'
 
 /**
@@ -48,7 +49,11 @@ export type ActivityEvent = ActivityBase &
     | DocsPublishEvent
     | AgentToolCallEvent
     | DatabaseQueryActivity
+    | PluginActivity
   )
+
+/** Uma instalação, atualização ou remoção de plugin: id, versão, origem, commit e hash; nunca o conteúdo. */
+export type PluginActivity = { kind: 'plugin'; surface: 'app' | 'cli' | 'stdio' } & PluginEvent
 
 /**
  * Uma consulta a banco (conector de banco, no app, no CLI ou pelo agente): o comando com os textos e
@@ -191,6 +196,8 @@ export type FeaturePolicyState =
       cached?: boolean
       /** Política dos bancos da organização, já resolvida para os papéis desta conta (deniedConnectors). */
       database?: Omit<DatabasePolicy, 'source'>
+      /** Política de plugins (fontes impostas, permitidos e proibidos, teto de permissões), resolvida para a conta. */
+      plugins?: Omit<PluginPolicy, 'source'>
     }
   | { status: 'unavailable'; reason: string }
 

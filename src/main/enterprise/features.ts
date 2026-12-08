@@ -1,5 +1,6 @@
 import { FEATURE_IDS, setFeaturePolicy, type FeaturePolicy } from '@vvpost/core/policy/features'
 import { setDatabaseCredentials, setDatabaseObserver, setDatabasePolicy, type DatabasePolicy } from '@vvpost/core/database/governance'
+import { setPluginObserver, setPluginPolicy, type PluginPolicy } from '@vvpost/core/policy/plugins'
 import type { FeaturePolicySession, FeaturePolicyState } from './control-plane'
 import { EnterpriseModuleMissingError, loadEnterpriseModule, type EnterpriseSecretsModule, type OrganizationRef } from '../secret-engine/backend'
 import { t } from '../i18n'
@@ -29,16 +30,36 @@ export function databasePolicyOf(state: FeaturePolicyState): DatabasePolicy | nu
   return { ...state.database, source: featurePolicyOf(state)!.source }
 }
 
+/**
+ * A política de plugins (policy/plugins.ts) para um estado da sessão. Sem política lida, o recurso plugins já fica
+ * desligado por featurePolicyOf.
+ */
+export function pluginPolicyOf(state: FeaturePolicyState): PluginPolicy | null {
+  if (state.status !== 'active' || !state.plugins) return null
+  return { ...state.plugins, source: featurePolicyOf(state)!.source }
+}
+
 /** Liga (ou desliga, com null) a sessão ao core. */
 export function applyFeaturePolicy(session: FeaturePolicySession | null): void {
   setFeaturePolicy(session ? () => featurePolicyOf(session.state()) : null)
   setDatabasePolicy(session ? () => databasePolicyOf(session.state()) : null)
+  setPluginPolicy(session ? () => pluginPolicyOf(session.state()) : null)
 }
 
 /** Trilha das consultas a banco e credencial dinâmica do módulo; sem módulo, a trilha não sai e a credencial recusa. */
 function wireDatabases(surface: 'app' | 'cli' | 'stdio', mod: EnterpriseSecretsModule | null): void {
   setDatabaseCredentials(mod?.databaseCredentials ?? null)
   const cp = mod?.controlPlane
+  // Trilha das instalações, atualizações e remoções de plugins (id, versão, commit, hash, fonte; nada do conteúdo).
+  setPluginObserver(
+    cp
+      ? (event) => {
+          void Promise.resolve()
+            .then(() => cp.activity({ at: new Date().toISOString(), kind: 'plugin', surface, ...event }))
+            .catch((err: Error) => console.error('Control Plane recusou um evento de atividade:', err.message))
+        }
+      : null
+  )
   setDatabaseObserver(
     cp
       ? (event) => {

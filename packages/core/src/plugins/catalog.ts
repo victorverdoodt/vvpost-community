@@ -10,6 +10,7 @@ import type { PluginCatalogSource } from '../types'
 import { checkRegistryUrl, compareVersions, defaultFetcher, RegistryError, type Fetcher } from './registry'
 import { satisfiesVersion } from './requirements'
 import { publicKeyObject } from './signature'
+import { pluginPolicy, sourcePolicyDenial } from '../policy/plugins'
 
 /**
  * Catálogo de plugins: as fontes (o índice da Comunidade e os que a pessoa acrescenta) e a leitura de
@@ -57,10 +58,21 @@ export function communitySource(env: NodeJS.ProcessEnv = process.env): { name: s
   return { name: t('Comunidade'), url: env['VVPOST_PLUGIN_INDEX_URL'] || COMMUNITY_INDEX_URL, builtin: true }
 }
 
-/** Fontes na ordem da aba: a Comunidade, depois as da pessoa. */
+/**
+ * Fontes na ordem da aba: a Comunidade, as da organização (política do Enterprise, com cadeado) e as da pessoa. A
+ * política desliga a Comunidade ou as fontes da pessoa, também com cadeado.
+ */
 export function catalogSources(state: { sources: { name: string; url: string }[]; disabledSources: string[] }, env: NodeJS.ProcessEnv = process.env): PluginCatalogSource[] {
   const community = communitySource(env)
-  return [community, ...state.sources.map((s) => ({ ...s, builtin: false }))].map((s) => ({ ...s, enabled: !state.disabledSources.includes(s.url) }))
+  const policy = pluginPolicy()
+  const org = (policy?.sources ?? []).map((s) => ({ name: s.name, url: s.url, builtin: false, enabled: true, locked: t('fonte da {source}', { source: policy!.source }) }))
+  const orgUrls = new Set(org.map((s) => s.url))
+  const others = [community, ...state.sources.filter((s) => !orgUrls.has(s.url)).map((s) => ({ ...s, builtin: false }))].filter((s) => !orgUrls.has(s.url) || s.builtin)
+  const rest = others.map((s): PluginCatalogSource => {
+    const denial = sourcePolicyDenial(s)
+    return denial ? { ...s, enabled: false, locked: denial } : { ...s, enabled: !state.disabledSources.includes(s.url) }
+  })
+  return [rest[0]!, ...org, ...rest.slice(1)]
 }
 
 /** Um índice publicado por HTTPS (termina em .json) ou um repositório Git de índice. */

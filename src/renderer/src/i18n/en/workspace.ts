@@ -1169,6 +1169,7 @@ const messages: Catalog = {
   "O índice não publica o README deste plugin. Abra o repositório para ler.": "The index doesn't publish this plugin's README. Open the repository to read it.",
   "Detalhes de {name}": "Details of {name}",
   "README e detalhes": "README and details",
+  "Fonte travada pela organização": "Source locked by the organization",
 }
 
 export default messages
