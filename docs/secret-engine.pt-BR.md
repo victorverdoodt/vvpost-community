@@ -30,7 +30,7 @@ em `127.0.0.1`.
 O módulo **Secrets** edita os ambientes sem abrir os arquivos:
 
 - **Novo ambiente**, **Renomear** e **Excluir ambiente** gravam e apagam
-  `environments/<nome>.env.json` (o id vira `env.<nome>`). Excluir um ambiente não mexe nos valores
+  `environments/<nome>.env.obk` (o id vira `env.<nome>`). Excluir um ambiente não mexe nos valores
   dele no vault local.
 - **Variáveis de <ambiente>** lista todas as variáveis com tipo e valor. O valor só aparece para
   quem não é segredo nem tem nome de credencial (`TOKEN`, `PASSWORD`, `API_KEY`...): esses ficam

@@ -105,7 +105,8 @@ describe('Open Backend v1: documento genérico sem perda', () => {
       json += JSON.stringify(v, null, 2).length
       ob += text.length
     }
-    expect(files.length).toBeGreaterThan(40)
+    // Os exemplos já estão em .obk (etapa 4): sobram o bench e as fixtures dos testes.
+    expect(files.length).toBeGreaterThan(30)
     expect(bad).toEqual([])
     expect(ob / json).toBeLessThan(0.8)
   })

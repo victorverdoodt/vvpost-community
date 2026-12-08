@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 0b5c6ae4a584 -->
+<!-- vvpost:translation-of 51b350e8bd3e -->
 [English](flows.md) · **Português**
 
 # Flow Studio: canvas, Context Engine e nó Python
@@ -12,7 +12,7 @@ executor Python são outro chunk do main process, carregado na primeira execuç�
 
 ## O arquivo do fluxo
 
-Cada fluxo é um `*.flow.vvpost.json` em qualquer pasta do workspace (o app cria em `flows/`),
+Cada fluxo é um `*.flow.obk` em qualquer pasta do workspace (o app cria em `flows/`),
 validado pelo schema [`flow.json`](../packages/schemas/schemas/flow.json). O canvas grava as
 posições dos nós; elas não afetam a execução.
 
@@ -81,8 +81,8 @@ qualquer fluxo de um nó; a base abre no editor de conector. Os arquivos que vir
 endpoints não se repetem na seção Fluxos, que fica com os fluxos de vários passos.
 
 O editor de conector também edita uma base: ao salvar, a base e os fluxos de requisição dela são
-regravados, e nenhum `.connector.vvpost.json` é criado. O id de uma base se troca pelo fluxo. Num
-workspace sem arquivos `.connector.vvpost.json`, um conector novo (Novo → Fluxo-base) é criado
+regravados, e nenhum `.connector.obk` é criado. O id de uma base se troca pelo fluxo. Num
+workspace sem arquivos `.connector.obk`, um conector novo (Novo → Fluxo-base) é criado
 como fluxo-base. No Flow Studio, com nenhum nó selecionado, o painel **Base** edita o `extends`, a URL
 base, o `basePath` e os headers do fluxo, e o nó `oauth2` tem o mesmo formulário da auth OAuth2 do
 conector.
@@ -128,7 +128,7 @@ conector.
 - **Herança.** As regras são as dos conectores ([architecture.md](architecture.pt-BR.md#precedência-e-conflitos-na-herança)):
   a `baseUrl` mais específica vence, o `basePath` acumula, os headers se mesclam pelo nome, `tls` e
   `auth` vêm inteiros e os scripts rodam todos, da raiz para o filho. Um fluxo pode herdar de um
-  conector (`*.connector.vvpost.json`) e um conector, de um fluxo-base: a cadeia é uma só.
+  conector (`*.connector.obk`) e um conector, de um fluxo-base: a cadeia é uma só.
 - **Login como nó.** Um nó de requisição com `cache` numa base é o login: roda uma vez, a saída fica
   só em memória (nunca no disco nem no histórico) e o header de `defaults` que lê `$nodes.Login`
   leva o token a cada requisição. Valem as regras da auth headless: um pedido por vez para o mesmo
@@ -180,19 +180,19 @@ workspace, com o arquivo e o motivo, e o resto continua usável.
 
 ### Converter conectores em fluxos
 
-Conectores em `.connector.vvpost.json` (com os endpoints dentro) continuam
+Conectores em `.connector.obk` (com os endpoints dentro) continuam
 funcionando. Para trazê-los ao modelo de fluxos, `vvpost migrate` (ou o op `migrateConnector` do MCP) troca cada conector por uma
-base em `flows/<id>/<id>.flow.vvpost.json` e um fluxo de requisição por endpoint ao lado, um por
+base em `flows/<id>/<id>.flow.obk` e um fluxo de requisição por endpoint ao lado, um por
 arquivo. O `extends`, os defaults, a auth (o login com cache ou o nó `oauth2`), os cenários e a
 documentação vão junto, e a herança resolvida fica igual: o CLI, o MCP e os cenários encadeados
 continuam usando os mesmos ids. Filhos que herdam do conector ficam herdando da base.
 
 Uma importação (OpenAPI, Postman, pacote do VVPost e os outros formatos) segue o formato do
-workspace: num workspace que tem arquivos `.connector.vvpost.json`, ela grava conectores; nos
+workspace: num workspace que tem arquivos `.connector.obk`, ela grava conectores; nos
 outros, inclusive num workspace vazio, grava fluxos. A reimportação de uma spec funciona igual nos
 dois formatos.
 
-No app, o explorador avisa quando o projeto tem arquivos `.connector.vvpost.json` e oferece
+No app, o explorador avisa quando o projeto tem arquivos `.connector.obk` e oferece
 **Converter para fluxos** (também na paleta, "Converter conectores para fluxos…"). A conversão
 mostra antes quais conectores mudam e quais ficam como estão, e só grava depois da confirmação,
 tudo de uma vez. "Agora não" esconde o aviso naquela pasta.

@@ -1,0 +1,4 @@
+openbackend 1 get_charge
+
+flow connector.payments.v1.get_charge "Get charge" extends=connector.payments.v1 order=2
+  node request "Request" type=request request={"method":"GET","url":"/charges/{{charge_id}}"}

@@ -2357,7 +2357,8 @@ export function saveSharedSchema(name: string, schema: unknown, expected?: strin
     const dir = await currentWorkspaceDir()
     if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new Error(t('O schema precisa ser um objeto JSON Schema.'))
-    const file = `schemas/${name}.schema.json`
+    const { newProjectFile } = await import('@vvpost/core/open-backend/files')
+    const file = newProjectFile(`schemas/${name}.schema.json`)
     const { applyProjectOps } = await import('./project/apply')
     const result = await reportNewProblems(dir, () =>
       applyProjectOps(dir, [{ op: 'upsertSchema', name, schema: schema as Record<string, unknown> }], {
@@ -2532,7 +2533,8 @@ export function saveFlow(flow: Flow, file?: string, expected?: string | null): P
     const flows = await getFlows()
     // O arquivo do fluxo vai para o Git: nenhum valor do vault nem credencial digitada no nó.
     const { describeLeaks, findSecretLeaks } = await import('./workspace/leak-guard')
-    const target = file ?? `flows/${flow.id}.flow.vvpost.json`
+    const { newProjectFile } = await import('@vvpost/core/open-backend/files')
+    const target = file ?? newProjectFile(`flows/${flow.id}.flow.vvpost.json`)
     const leaks = [
       ...(await findSecretLeaks(dir, [{ path: target, content: JSON.stringify(flow) }])),
       ...flows.literalFlowSecrets(flow).map((where) => ({ file: target, reason: t('credencial literal no {where}', { where }) }))

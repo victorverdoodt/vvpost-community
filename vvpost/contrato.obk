@@ -18,6 +18,7 @@ config VVPOST_ENTERPRISE_DIR "Enterprise module folder bundled into the build" o
 config VVPOST_FUSION "Tuning of the search fusion (MCP search)" origin=extracted @src/main/mcp/search-tools.ts:13
 config VVPOST_GPU "With 1, turns hardware acceleration back on" origin=extracted @src/main/index.ts:24
 config VVPOST_HISTORY_DB "History database the MCP server writes to" origin=extracted @src/main/mcp/cli.ts:305
+config VVPOST_LEGACY_JSON origin=extracted @packages/core/src/open-backend/files.ts:38
 config VVPOST_LOCALE "CLI language (pt-BR or en)" origin=extracted @src/main/locale.ts:31
 config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:302
 config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:304

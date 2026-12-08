@@ -11,7 +11,7 @@ import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment
 export type ProjectOp =
   /** O contrato do backend (contrato.obk e backend/*.obk), objeto a objeto: contract-edit.ts. */
   | BackendObjectOp
-  /** Cria ou substitui o documento inteiro. Sem `file`: connectors/<id>.connector.vvpost.json (ou o arquivo atual). */
+  /** Cria ou substitui o documento inteiro. Sem `file`: connectors/<id>.connector.obk (ou o arquivo atual). */
   | { op: 'upsertConnector'; connector: Connector; file?: string }
   /** Muda campos do topo; null remove o campo. */
   | {
@@ -68,7 +68,7 @@ export type ProjectOp =
    */
   | { op: 'setBodyField'; connectorId: string; endpointId: string; path: string; field: BodyFieldSpec | null }
   /**
-   * Schema compartilhado (schemas/<name>.schema.json), criado ou trocado: os endpoints citam com
+   * Schema compartilhado (schemas/<name>.schema.obk), criado ou trocado: os endpoints citam com
    * {"$ref": "schema:<name>"} no bodySchema, no schema de um exemplo ou dentro de outro schema.
    */
   | { op: 'upsertSchema'; name: string; schema: Record<string, unknown> }
@@ -124,7 +124,7 @@ export type ProjectOp =
    * posição. O valor de uma secreta muda de nome no cofre local sem sair dele.
    */
   | { op: 'renameVariable'; from: string; to: string; environmentId?: string }
-  /** Cria ou substitui um fluxo. Sem `file`: flows/<id>.flow.vvpost.json (ou o arquivo atual). */
+  /** Cria ou substitui um fluxo. Sem `file`: flows/<id>.flow.obk (ou o arquivo atual). */
   | { op: 'upsertFlow'; flow: Flow; file?: string }
   | { op: 'deleteFlow'; id: string }
   /** Cria ou substitui um caso de teste (flow.cases) de um fluxo, pelo id; `index` escolhe a posição de um caso novo. */
@@ -167,7 +167,7 @@ export type ProjectOp =
   | { op: 'setFlowEdges'; flowId: string; edges: FlowEdge[] }
   /**
    * Converte um conector do formato antigo em fluxos (docs/flows.md, Herança entre fluxos): um
-   * fluxo-base em flows/<id>/<id>.flow.vvpost.json e um fluxo de requisição por endpoint ao lado,
+   * fluxo-base em flows/<id>/<id>.flow.obk e um fluxo de requisição por endpoint ao lado,
    * com a documentação. Os ids continuam os mesmos, então quem herda ou usa o conector não muda.
    */
   | { op: 'migrateConnector'; id: string }

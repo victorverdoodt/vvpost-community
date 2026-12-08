@@ -1,0 +1,4 @@
+openbackend 1 me
+
+flow connector.customers.v2.me "Cliente atual" extends=connector.customers.v2 order=1
+  node request "Request" type=request request={"method":"GET","url":"/me"}

@@ -4,8 +4,8 @@ import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path'
 import { SchemaId, validateFlow, type Connector, type Flow } from '@vvpost/schemas'
 import type { FlowCatalog } from '../types'
 import { recordWrite } from '../write-ledger'
-import { findProjectFiles } from '../connectors/workspace'
-import { isObkFile, parseProjectFile, PROJECT_FILE_KINDS, projectFileText } from '../open-backend/files'
+import { findProjectFiles, retiredJsonMessage } from '../connectors/workspace'
+import { isObkFile, isRetiredJson, newProjectFile, parseProjectFile, PROJECT_FILE_KINDS, projectFileText } from '../open-backend/files'
 import { isSensitiveName } from '../secrets'
 import { literalSecrets } from '../connectors/literal-secrets'
 import { t } from '../i18n'
@@ -18,7 +18,13 @@ const FLOWS_DIR = 'flows'
 export async function loadFlows(dir: string): Promise<FlowCatalog> {
   const catalog: FlowCatalog = { dir, flows: [], issues: [] }
   const seen = new Map<string, string>()
-  for (const path of await findProjectFiles(dir, PROJECT_FILE_KINDS.find((k) => k.kind === 'flow')!, catalog.issues)) {
+  const retired: string[] = []
+  const paths = await findProjectFiles(dir, PROJECT_FILE_KINDS.find((k) => k.kind === 'flow')!, catalog.issues, retired)
+  if (retired.length) {
+    catalog.retiredJson = retired
+    catalog.issues.push({ file: retired[0]!, message: retiredJsonMessage(retired.length) })
+  }
+  for (const path of paths) {
     const file = relative(dir, path).split(sep).join('/')
     let doc: unknown
     try {
@@ -56,7 +62,8 @@ export async function saveFlow(dir: string, flow: Flow, file?: string): Promise<
   if (!result.ok) {
     throw new Error(t('fluxo inválido: {x1}', { x1: result.issues.slice(0, 5).map((i) => `${i.path || '/'}: ${i.message}`).join('; ') }))
   }
-  const target = file ?? `${FLOWS_DIR}/${flow.id}${FLOW_SUFFIX}`
+  const target = file ?? newProjectFile(`${FLOWS_DIR}/${flow.id}${FLOW_SUFFIX}`)
+  if (isRetiredJson(target)) throw new Error(t('{target} é JSON, que o VVPost não abre mais: converta o projeto para .obk (vvpost migrate --obk)', { target }))
   const clean = normalize(target)
   if (isAbsolute(target) || clean.startsWith('..') || !(clean.endsWith(FLOW_SUFFIX) || clean.endsWith(FLOW_OBK))) {
     throw new Error(t('caminho de fluxo inválido: {target}', { target }))

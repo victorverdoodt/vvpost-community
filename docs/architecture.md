@@ -213,6 +213,7 @@ Environment variables:
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |
 | `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:24` |
 | `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:305` |
+| `VVPOST_LEGACY_JSON` |  | `packages/core/src/open-backend/files.ts:38` |
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |

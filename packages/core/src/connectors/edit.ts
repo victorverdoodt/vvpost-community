@@ -6,7 +6,7 @@ import { recordWrite } from '../write-ledger'
 import { literalSecrets } from './literal-secrets'
 import { loadWorkspace } from './workspace'
 import { t } from '../i18n'
-import { isObkFile, parseProjectFile, projectFileText } from '../open-backend/files'
+import { isObkFile, isRetiredJson, newProjectFile, parseProjectFile, projectFileText } from '../open-backend/files'
 
 export { literalSecrets }
 
@@ -45,7 +45,8 @@ export async function saveConnector(dir: string, connector: Connector, file?: st
       t('credencial escrita direto no conector ({list}). Use uma variável {{NOME}} de um ambiente, marcada como segredo.', { list: literals.join(', ') })
     )
   }
-  const target = file ?? `${CONNECTORS_DIR}/${result.value.id}${CONNECTOR_SUFFIX}`
+  const target = file ?? newProjectFile(`${CONNECTORS_DIR}/${result.value.id}${CONNECTOR_SUFFIX}`)
+  if (isRetiredJson(target)) throw new Error(t('{target} é JSON, que o VVPost não abre mais: converta o projeto para .obk (vvpost migrate --obk)', { target }))
   const clean = normalize(target)
   if (isAbsolute(target) || clean.startsWith('..') || !(clean.endsWith(CONNECTOR_SUFFIX) || clean.endsWith('.connector.obk'))) {
     throw new Error(t('caminho de conector inválido: {target}', { target }))

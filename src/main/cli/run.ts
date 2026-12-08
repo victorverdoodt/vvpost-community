@@ -4,7 +4,7 @@ import type { FlowRunReport, ScenarioRunInput, ScenarioRunReport } from '@shared
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import { accessCheckScenario } from '@vvpost/core/scenarios/access'
-import type { LoadedWorkspace, WorkspaceIssue } from '@vvpost/core/connectors/workspace'
+import { retiredJsonMessage, type LoadedWorkspace, type WorkspaceIssue } from '@vvpost/core/connectors/workspace'
 import type { CoreSession } from '@vvpost/core/session'
 import type { FlowCatalog } from '@vvpost/core/types'
 import { plainFlows } from '@vvpost/core/flows/workspace'
@@ -144,10 +144,13 @@ export interface TestPlan {
  * não existe, filtro que não escolhe nada) sai como UsageError, antes de qualquer requisição.
  */
 export function planTests(ws: LoadedWorkspace, catalog: FlowCatalog, selection: RunSelection): TestPlan {
+  // O que falta pode estar num arquivo em JSON, que o VVPost não abre mais: a mensagem aponta a conversão.
+  const notFound = (message: string) =>
+    new UsageError(ws.retiredJson?.length ? `${message}. ${retiredJsonMessage(ws.retiredJson.length)}` : message)
   const environments = selection.environments.includes('all') ? [...ws.environments.keys()] : selection.environments
   for (const id of environments) {
     if (!ws.environments.has(id)) {
-      throw new UsageError(t('ambiente "{id}" não existe no workspace ({available})', { id, available: list(ws.environments.keys()) }))
+      throw notFound(t('ambiente "{id}" não existe no workspace ({available})', { id, available: list(ws.environments.keys()) }))
     }
   }
   if (selection.environments.includes('all') && environments.length === 0) {
@@ -156,7 +159,7 @@ export function planTests(ws: LoadedWorkspace, catalog: FlowCatalog, selection: 
 
   const everything = selection.connectors.length === 0 && selection.flows.length === 0
   for (const id of selection.connectors) {
-    if (!ws.connectors.has(id)) throw new UsageError(t('conector "{id}" não existe no workspace ({available})', { id, available: list(ws.connectors.keys()) }))
+    if (!ws.connectors.has(id)) throw notFound(t('conector "{id}" não existe no workspace ({available})', { id, available: list(ws.connectors.keys()) }))
   }
   const connectorIds = everything ? [...ws.connectors.keys()].filter((id) => hasScenarios(ws, id)).sort() : selection.connectors
 
@@ -167,11 +170,8 @@ export function planTests(ws: LoadedWorkspace, catalog: FlowCatalog, selection: 
     const found = catalog.flows.find((f) => f.flow.id === ref || f.file === workspacePath(ws.dir, ref))
     if (!found) {
       const invalid = catalog.issues.find((i) => i.file === workspacePath(ws.dir, ref))
-      throw new UsageError(
-        invalid
-          ? t('fluxo {file} é inválido: {message}', { file: invalid.file, message: invalid.message })
-          : t('fluxo "{id}" não existe no workspace ({available})', { id: ref, available: list(catalog.flows.map((f) => f.flow.id)) })
-      )
+      if (invalid) throw new UsageError(t('fluxo {file} é inválido: {message}', { file: invalid.file, message: invalid.message }))
+      throw notFound(t('fluxo "{id}" não existe no workspace ({available})', { id: ref, available: list(catalog.flows.map((f) => f.flow.id)) }))
     }
     if (!flows.includes(found)) flows.push(found)
   }

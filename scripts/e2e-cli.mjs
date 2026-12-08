@@ -92,7 +92,8 @@ function vvpost([command, ...prefix], args, env = {}) {
       cwd: tmp,
       // O vvpost.cmd do instalador no Windows só roda por um shell.
       shell: /\.cmd$/i.test(command),
-      env: { ...process.env, VVPOST_USER_DATA: join(tmp, 'user-data'), NO_COLOR: '1', ...env }
+      // Sem o modo legado da suíte: o CLI como sai para quem usa, que só abre o projeto em .obk.
+      env: { ...process.env, VVPOST_USER_DATA: join(tmp, 'user-data'), NO_COLOR: '1', VVPOST_LEGACY_JSON: '0', ...env }
     })
     let stdout = ''
     let stderr = ''
@@ -125,6 +126,18 @@ if (targets.npm) {
 if (targets.installer) runtimes.push(['instalador do app', [resolve(targets.installer)], {}])
 
 try {
+  // O projeto acima está em JSON, que o VVPost não abre mais: o run aponta a conversão, e o migrate --obk a faz.
+  const node = [process.execPath, cliJs]
+  const retired = await vvpost(node, ['run', '--workspace', 'ws', '--env', 'ci'])
+  assert.notEqual(retired.code, 0, `JSON aposentado: ${retired.stdout}${retired.stderr}`)
+  assert.match(`${retired.stdout}${retired.stderr}`, /migrate --obk/)
+  const migrated = await vvpost(node, ['migrate', '--obk', '--workspace', 'ws'])
+  assert.equal(migrated.code, 0, `migrate --obk: ${migrated.stdout}${migrated.stderr}`)
+  for (const f of ['connectors/orders.connector.obk', 'environments/ci.env.obk', 'flows/total.flow.obk']) {
+    assert.ok(existsSync(join(workspace, f)), `migrate --obk não gravou ${f}`)
+  }
+  assert.ok(!existsSync(join(workspace, 'connectors/orders.connector.vvpost.json')), 'o JSON ficou depois do migrate --obk')
+
   for (const [label, command, extraEnv] of runtimes) {
     const env = { ...extraEnv, VVPOST_SECRET_API_TOKEN: API_TOKEN }
     const start = performance.now()

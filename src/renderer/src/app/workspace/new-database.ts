@@ -34,8 +34,8 @@ export function databaseConnector(name: string, url: string, taken: readonly str
   }
 }
 
-/** O banco e as consultas dele numa pasta só: databases/<id>/<id>.connector.vvpost.json, ao lado dos .sql. */
-export const databaseFile = (id: string): string => `databases/${id}/${id}.connector.vvpost.json`
+/** O banco e as consultas dele numa pasta só: databases/<id>/<id>.connector.obk, ao lado dos .sql. */
+export const databaseFile = (id: string): string => `databases/${id}/${id}.connector.obk`
 
 const SCHEME = /^(postgres|postgresql):\/\/[^\s]+$/i
 

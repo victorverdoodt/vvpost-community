@@ -1689,7 +1689,7 @@ export interface VvpostApi {
   diffAiReview(key: string): Promise<WorkspaceResult<AiReviewDiff | null>>
   /** O conector como está no arquivo (sem herança aplicada), para editar no app. */
   readConnector(connectorId: string): Promise<WorkspaceResult<ConnectorSource>>
-  /** Um schema compartilhado (schemas/<nome>.schema.json) e os endpoints que o citam, para o editor de campos. */
+  /** Um schema compartilhado (schemas/<nome>.schema.obk) e os endpoints que o citam, para o editor de campos. */
   readSharedSchema(name: string): Promise<WorkspaceResult<SharedSchemaSource>>
   /** Grava o schema compartilhado; expected é a versão de readSharedSchema (outra no disco recusa). */
   saveSharedSchema(name: string, schema: Record<string, unknown>, expected?: string | null): Promise<WorkspaceResult<{ file: string; version: string | null }>>

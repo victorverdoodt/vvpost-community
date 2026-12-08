@@ -81,9 +81,13 @@ const here = dirname(fileURLToPath(import.meta.url))
 const vault = mkdtempSync(join(tmpdir(), 'vvpost-e2e-vault-'))
 // Os E2E procuram os textos em português: o idioma fica fixo, não o do runner (inglês no CI).
 // O e2e-locale.mjs troca o idioma por conta própria.
-const env = { ...process.env, VVPOST_VAULT_DIR: vault, VVPOST_VAULT_KEYSTORE: 'file', VVPOST_LOCALE: 'pt-BR' }
+// VVPOST_LEGACY_JSON: os scripts montam projetos em JSON (o modo legado, como na suíte do Vitest); o e2e-cli confere o
+// produto só em .obk, e os projetos de demonstração já estão em .obk.
+const env = { ...process.env, VVPOST_VAULT_DIR: vault, VVPOST_VAULT_KEYSTORE: 'file', VVPOST_LOCALE: 'pt-BR', VVPOST_LEGACY_JSON: '1' }
 let code = 0
-for (const script of SCRIPTS) {
+// E2E_FROM=e2e-x.mjs retoma a partir de um script (depois de corrigir o que falhou).
+const from = process.env.E2E_FROM ? SCRIPTS.indexOf(process.env.E2E_FROM) : 0
+for (const script of SCRIPTS.slice(Math.max(from, 0))) {
   const r = spawnSync(process.execPath, [join(here, script)], { stdio: 'inherit', env })
   if (r.status !== 0) {
     console.error(`E2E falhou: ${script} (código ${r.status ?? r.signal})`)

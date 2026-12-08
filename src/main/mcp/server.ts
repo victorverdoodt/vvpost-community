@@ -113,12 +113,12 @@ const CENTRAL_REVIEW_NOTE =
   'a política da organização manda aprovar no console do Control Plane: o VVPost abre o pedido de revisão sozinho; até a aprovação, execute_dry_run e execute_flow só montam o plano'
 
 /**
- * Vai depois do resumo quando o projeto da sessão ainda tem arquivos em JSON: o formato de trabalho é o `.obk` (o agente
- * lê com menos tokens e o diff fica linha a linha), e a troca é da pessoa, como a regra no repositório.
+ * Vai depois do resumo quando o projeto da sessão ainda tem arquivos em JSON: o projeto é só `.obk` e o JSON não abre
+ * mais (fica fora do catálogo até a conversão), e a troca é da pessoa, como a regra no repositório.
  */
 export const obkNotice = (files: number) =>
-  `O projeto desta sessão ainda tem ${files} arquivo(s) em JSON (conectores, fluxos, ambientes ou schemas). Ofereça à pessoa backend_contract { action: "project" }: ` +
-  'troca cada um pelo .obk no mesmo lugar, sem perda (check: true só mostra). Não converta sem ela pedir.'
+  `O projeto desta sessão ainda tem ${files} arquivo(s) em JSON (conectores, fluxos, ambientes ou schemas), que o VVPost não abre mais: ficam fora do catálogo. ` +
+  'Ofereça à pessoa backend_contract { action: "project" }: troca cada um pelo .obk no mesmo lugar, sem perda (check: true só mostra). Não converta sem ela pedir.'
 
 /** Vai na frente das instruções quando o repositório de código da sessão ainda não tem a regra. */
 const ruleNotice = (repo: string) =>

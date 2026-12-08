@@ -22,7 +22,7 @@ const origin = `http://127.0.0.1:${server.address().port}`
 const workspace = mkdtempSync(join(tmpdir(), 'vvpost-demo-'))
 cpSync(join(root, 'examples/demo-workspace'), workspace, { recursive: true })
 for (const env of ['dev', 'staging']) {
-  const file = join(workspace, `environments/${env}.env.json`)
+  const file = join(workspace, `environments/${env}.env.obk`)
   writeFileSync(file, readFileSync(file, 'utf8').replace('http://127.0.0.1:4010', origin))
 }
 // Development com o segredo configurado; Staging fica com os dois pendentes.

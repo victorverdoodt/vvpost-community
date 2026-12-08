@@ -4,7 +4,7 @@
 # Git Workspace
 
 The **Git Workspace** panel opens a folder (or clones a repository) and treats the folder as the
-workspace: flows, connectors, environments and schemas in [Open Backend](#files-in-open-backend-obk) (`.obk`) or in JSON, versioned with Git. Operations use the system's
+workspace: flows, connectors, environments and schemas in [Open Backend](#files-in-open-backend-obk) (`.obk`), versioned with Git. Operations use the system's
 `git` executable, so your existing configuration, credentials and SSH keys apply; with no saved
 credential, push fails with Git's message instead of hanging on a password prompt.
 
@@ -15,7 +15,7 @@ credential, push fails with Git's message instead of hanging on a password promp
   formatted, so only content changes show up. Each open file (diff or conflict) gets its own tab,
   as in Flow Studio: arrow keys switch tabs, Delete or the middle button closes one, and right-click
   closes the others or all of them. A committed or discarded file leaves the tabs on its own.
-- Automatic redaction on commit: if an environment (`environments/*.env.obk` or `*.env.json`) has an
+- Automatic redaction on commit: if an environment (`environments/*.env.obk`) has an
   `isSecret: true` variable with a plain-text value, the value goes to the
   [local vault](security-model.md#local-vault) and the file is rewritten with `__REQUIRED_SECRET__`
   before the commit. The panel flags those files ("redige N", "redacts N") and the diff already
@@ -39,7 +39,7 @@ The Git module and the panel load only when the tab is opened. The last opened f
 
 Every project file has two formats with the same content, in the same place and with the same name:
 
-| File | Open Backend | JSON (the earlier format) |
+| File | Open Backend | JSON (no longer opened: `vvpost migrate --obk`) |
 |---|---|---|
 | Flow (and base flow) | `flows/<id>.flow.obk` | `flows/<id>.flow.vvpost.json` |
 | Connector | `connectors/<id>.connector.obk` | `connectors/<id>.connector.vvpost.json` |
@@ -57,12 +57,14 @@ environment env.dev "Development"
     API_TOKEN type=string value=__REQUIRED_SECRET__ isSecret=true
 ```
 
-New projects start in `.obk`. A project in JSON keeps working as before, and `vvpost migrate --obk` ([CLI](cli.md))
-replaces each JSON file with the `.obk`, checking that it reads back to the same value before removing the JSON. From
-then on, whatever the app, the MCP and the CLI create in the project starts in `.obk`, and existing files are rewritten
-in the format they are in. With both formats of the same file, the `.obk` wins and the JSON shows up as a warning. The
-documentation of a connector or base flow stays in the `.vvpost.md` next to it. An `.obk` with an error points at the
-line, and the rest of the project keeps loading.
+Projects are in `.obk`. VVPost no longer opens connectors, flows, environments or schemas in JSON: they stay out
+of the catalog, and the app (a banner in the explorer, **Convert to .obk**), `vvpost validate` and the MCP list them.
+`vvpost migrate --obk` ([CLI](cli.md)) replaces each JSON file with the `.obk` in the same place, checking that it
+reads back to the same value before removing the JSON; whatever doesn't stays in JSON, with the reason. Whatever the
+app, the MCP and the CLI create in the project starts in `.obk`. JSON is only for the outside: `vvpost migrate
+--to-json` writes the JSON pair for a tool that only reads the old format, and export (OpenAPI, Postman) still works.
+The documentation of a connector or base flow stays in the `.vvpost.md` next to it. An `.obk` with an error points at
+the line, and the rest of the project keeps loading.
 
 ## Projects
 
@@ -75,16 +77,16 @@ is a direct subfolder of the workspace with a `vvpost.project.json`:
 
 ```
 workspace/
-  flows/auth.flow.vvpost.json        ← Shared: the auth the projects use
-  environments/dev.env.json          ← Shared: environments for every project
+  flows/auth.flow.obk        ← Shared: the auth the projects use
+  environments/dev.env.obk          ← Shared: environments for every project
   estoque/
     vvpost.project.json
-    flows/cnpj.flow.vvpost.json      ← "extends": "auth"
-    flows/veiculos.flow.vvpost.json  ← "extends": "auth"
-    environments/dev.env.json        ← adds to the Shared dev
+    flows/cnpj.flow.obk      ← "extends": "auth"
+    flows/veiculos.flow.obk  ← "extends": "auth"
+    environments/dev.env.obk        ← adds to the Shared dev
   cobranca/
     vvpost.project.json
-    flows/cnpj.validar.flow.vvpost.json  ← "extends": "estoque:cnpj"
+    flows/cnpj.validar.flow.obk  ← "extends": "estoque:cnpj"
 ```
 
 - **Shared.** Whatever sits outside any project applies to all of them. Inside a project, the

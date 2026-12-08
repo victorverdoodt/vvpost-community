@@ -1070,6 +1070,8 @@ const messages: Catalog = {
   "a ponte JDBC só roda pelo VVPost (falta ctx.database)": "the JDBC bridge only runs through VVPost (ctx.database is missing)",
   "escolha um conector com a baseUrl do banco": "choose a connector with the database baseUrl",
   "{command}: {n} linha(s) pela ponte JDBC ({file})": "{command}: {n} row(s) through the JDBC bridge ({file})",
+  "{n} arquivo(s) do projeto em JSON, que o VVPost não abre mais: converta para .obk sem perda com vvpost migrate --obk (no app, Converter para .obk; pelo MCP, backend_contract { action: \"project\" })": "{n} project file(s) in JSON, which VVPost no longer opens: convert them to .obk without loss with vvpost migrate --obk (in the app, Convert to .obk; over MCP, backend_contract { action: \"project\" })",
+  "{target} é JSON, que o VVPost não abre mais: converta o projeto para .obk (vvpost migrate --obk)": "{target} is JSON, which VVPost no longer opens: convert the project to .obk (vvpost migrate --obk)",
 }
 
 export default messages

@@ -1,0 +1,4 @@
+openbackend 1 connector.payments.v1
+
+flow connector.payments.v1 "Payments Service v1" description="Cobranças **PIX** e cartão. Herda a auth da base corporativa." version="1.4.0" extends=connector.corporate.base nodes=[]
+  defaults basePath=/payments/v1 headers={"X-Tenant":"acme-billing","Content-Type":"application/json"}

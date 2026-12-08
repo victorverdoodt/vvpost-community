@@ -11,7 +11,7 @@ project stays linked to the code's spec, and VVPost only keeps what the spec doe
 | --- | --- |
 | Which endpoints exist and which are removed | Test scenarios and assertions |
 | Each endpoint's name, description, method, path, headers, query, optional query parameters (`queryParams`), `bodySchema` and example body | Response examples (the mock server) and scripts |
-| Shared schemas that came from the spec (`schemas/*.schema.json` with `x-vvpost`) | Connector config: `baseUrl`, auth, headers, TLS (what changes per environment) |
+| Shared schemas that came from the spec (`schemas/*.schema.obk` with `x-vvpost`) | Connector config: `baseUrl`, auth, headers, TLS (what changes per environment) |
 | | Environments, variables and secrets |
 | | Flows, the project document, pages, diagrams and the connectors' `.md` |
 
@@ -143,7 +143,7 @@ pagamentos ← openapi.yaml (2.4.0)
   mudou na spec POST /cobrancas                pagamentos.cobrancas/criar: bodySchema, body (a spec ganha)
   saiu da spec  DELETE /cobrancas/{id}         pagamentos.cobrancas/cancelar (fica; --prune apaga) · depende dele: cenário cancela, fluxo estorno
   schema        Cobranca (mudou na spec)
-  quebra        flows/pagamentos.cobrancas/criar.flow.vvpost.json: criar: cenário: valor alto fora do bodySchema (/moeda: campo obrigatório ausente)
+  quebra        flows/pagamentos.cobrancas/criar.flow.obk: criar: cenário: valor alto fora do bodySchema (/moeda: campo obrigatório ausente)
   Drift: 3 diferença(s) com a spec; vvpost sync aplica
 ```
 
