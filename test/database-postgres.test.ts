@@ -346,7 +346,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
     }
 
     it('baixa o driver na primeira consulta, mostra a tabela e não baixa de novo', async () => {
-      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.2\.0\s+Apache-2\.0\s+não instalado/)
+      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.2\.1\s+Apache-2\.0\s+não instalado/)
       const first = await cli('query', 'db.app', `select id, nome, cpf from ${table} where id <= :max order by id`, '--env', 'env.hml', '-p', 'max=2')
       expect(first.err).toContain('baixando o driver vvpost-driver-postgres@1.2.1')
       expect(first.code, first.err).toBe(0)
@@ -356,7 +356,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
       const json = await cli('query', 'db.app', `select count(*)::int as n from ${table}`, '--env', 'env.hml', '--json')
       expect(JSON.parse(json.out)).toMatchObject({ rows: [{ n: 250 }], truncated: false })
       expect(downloads).toEqual(['/vvpost-driver-postgres-1.2.1.zip'])
-      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.2\.0\s+Apache-2\.0\s+instalado/)
+      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.2\.1\s+Apache-2\.0\s+instalado/)
     })
 
     it('db export grava o resultado inteiro, além do limite do ambiente, e recusa o que escreve', async () => {
