@@ -237,6 +237,17 @@ function layers(resolved: ResolvedConnector, catalog: ReadonlyMap<string, Connec
   }
 }
 
+/** O cenário confere um status 4xx (status igual a 4xx, ou status >= 400): é o teste negativo de um corpo inválido. */
+export function esperaErroDoCliente(sc: { assertions?: ReadonlyArray<{ target: string; operator: string; expected?: unknown }> }): boolean {
+  return (sc.assertions ?? []).some((a) => {
+    if (a.target !== 'status') return false
+    const n = Number(a.expected)
+    if (!Number.isFinite(n)) return false
+    if (a.operator === 'equals') return n >= 400 && n < 500
+    return (a.operator === 'greaterThanOrEqual' && n >= 400 && n < 500) || (a.operator === 'greaterThan' && n >= 399 && n < 499)
+  })
+}
+
 function describeEndpoint(
   e: Endpoint,
   resolved: ResolvedConnector | undefined,
@@ -248,7 +259,9 @@ function describeEndpoint(
     if (e.body !== undefined) checks.push({ source: 'body', label: t('Corpo padrão'), issues: checkBody(e.bodySchema, e.body) })
     for (const sc of e.scenarios ?? []) {
       if (sc.overrides?.body === undefined) continue
-      checks.push({ source: sc.id, label: t('Cenário: {name}', { name: sc.name }), issues: checkBody(e.bodySchema, sc.overrides.body) })
+      // O cenário que espera 4xx manda o corpo inválido de propósito: a conferência fica (a documentação mostra o que
+      // ele quebra), marcada para o validate não avisar.
+      checks.push({ source: sc.id, label: t('Cenário: {name}', { name: sc.name }), issues: checkBody(e.bodySchema, sc.overrides.body), ...(esperaErroDoCliente(sc) && { expectsError: true }) })
     }
   }
   const exampleChecks = (e.examples ?? []).filter((x) => x.schema).map((x) => ({ id: x.id, name: x.name, status: x.status, issues: checkExample(x) }))
