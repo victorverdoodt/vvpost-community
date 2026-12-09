@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { request } from 'node:http'
-import { delimiter, join } from 'node:path'
+import { posix, win32 } from 'node:path'
 import { t } from '../i18n'
 
 /**
@@ -52,10 +52,14 @@ export interface RuntimeReport {
   problem: { code: RuntimeProblemCode; message: string; hint?: string } | null
 }
 
+/** Os caminhos do sistema que está sendo sondado (não o deste processo: os testes sondam um Windows de mentira no Linux). */
+const pathOf = (platform: NodeJS.Platform) => (platform === 'win32' ? win32 : posix)
+
 /** O nome do contexto vira a pasta do meta.json pelo sha256, como o docker grava. */
 const contextDir = (name: string) => createHash('sha256').update(name).digest('hex')
 
 async function contextHost(probe: RuntimeProbe): Promise<string | null> {
+  const { join } = pathOf(probe.platform)
   const dockerConfig = probe.env['DOCKER_CONFIG'] || join(probe.home, '.docker')
   let current: string | null = probe.env['DOCKER_CONTEXT'] || null
   if (!current) {
@@ -79,6 +83,7 @@ async function contextHost(probe: RuntimeProbe): Promise<string | null> {
 
 /** Os lugares padrão de cada runtime, na ordem em que valem. */
 export function defaultHosts(platform: NodeJS.Platform, home: string, env: NodeJS.ProcessEnv): string[] {
+  const { join } = pathOf(platform)
   if (platform === 'win32') return ['npipe:////./pipe/docker_engine', 'npipe:////./pipe/dockerDesktopLinuxEngine']
   const unix = (p: string) => `unix://${p}`
   if (platform === 'darwin') {
@@ -134,6 +139,7 @@ async function probeHost(probe: RuntimeProbe, host: string, source: RuntimeInfo[
 /** Os apps instalados (para dizer "abra o Docker Desktop" em vez de "instale"), e o motor do Rancher Desktop. */
 async function installedApps(probe: RuntimeProbe): Promise<InstalledApp[]> {
   const { platform, home, env } = probe
+  const { join } = pathOf(platform)
   const local = env['LOCALAPPDATA'] ?? join(home, 'AppData', 'Local')
   const roaming = env['APPDATA'] ?? join(home, 'AppData', 'Roaming')
   const programs = env['ProgramFiles'] ?? 'C:\\Program Files'
@@ -178,8 +184,9 @@ async function installedApps(probe: RuntimeProbe): Promise<InstalledApp[]> {
 
 /** Onde o `docker` costuma estar: o PATH (que o app aberto pelo Finder não tem inteiro) e as pastas de cada runtime. */
 export function cliCandidates(platform: NodeJS.Platform, home: string, env: NodeJS.ProcessEnv): string[] {
+  const { join, delimiter } = pathOf(platform)
   const exe = platform === 'win32' ? 'docker.exe' : 'docker'
-  const path = (env['PATH'] ?? env['Path'] ?? '').split(platform === 'win32' ? ';' : delimiter).filter(Boolean)
+  const path = (env['PATH'] ?? env['Path'] ?? '').split(delimiter).filter(Boolean)
   const extra =
     platform === 'win32'
       ? [

@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm, stat, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, win32 } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { buildEnv, checkCompose, parseEnv } from '../src/main/containers/compose'
@@ -77,7 +77,7 @@ const docker = (compose: string | null = 'v2.29.1') => (args: string[]) => (args
 
 describe('detectRuntime', () => {
   it('acha o Docker Desktop no Windows pelo named pipe, com o docker do Docker Desktop', async () => {
-    const exe = join('C:\\Program Files', 'Docker', 'Docker', 'resources', 'bin', 'docker.exe')
+    const exe = win32.join('C:\\Program Files', 'Docker', 'Docker', 'resources', 'bin', 'docker.exe')
     const probe = machine({
       platform: 'win32',
       env: { ProgramFiles: 'C:\\Program Files', Path: '' },
