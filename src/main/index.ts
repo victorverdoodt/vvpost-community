@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
-import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type PluginPageRepoInput, type PluginPageFindingsInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
+import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type PluginPageRepoInput, type PluginChatInput, type PluginExplorerActionInput, type PluginMenuInput, type PluginPageFindingsInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import type { ExecutionProfile } from '@vvpost/schemas'
 import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
@@ -464,6 +464,14 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.PluginsPageDocument, (_e, pluginId: string, pageId: string) => services.pluginPageDocument(String(pluginId), String(pageId)))
   ipcMain.handle(IpcChannel.PluginsPageRequest, (_e, input: PluginPageRequestInput) => services.pluginPageRequest(input))
   ipcMain.handle(IpcChannel.PluginsPageCall, (_e, input: PluginPageCallInput) => services.pluginPageCall(input))
+  ipcMain.handle(IpcChannel.PluginsExplorer, (_e, environmentId?: string) => services.pluginExplorer(typeof environmentId === 'string' ? environmentId : undefined))
+  ipcMain.handle(IpcChannel.PluginsExplorerAction, (_e, input: PluginExplorerActionInput) => services.pluginExplorerAction(input))
+  ipcMain.handle(IpcChannel.PluginsChats, () => services.pluginChats())
+  ipcMain.handle(IpcChannel.PluginsChat, (_e, input: PluginChatInput) => services.pluginChat(input))
+  ipcMain.handle(IpcChannel.PluginsDocs, (_e, environmentId?: string) => services.pluginDocs(typeof environmentId === 'string' ? environmentId : undefined))
+  ipcMain.handle(IpcChannel.PluginsMenus, () => services.pluginMenus())
+  ipcMain.handle(IpcChannel.PluginsStatus, (_e, environmentId?: string) => services.pluginStatus(typeof environmentId === 'string' ? environmentId : undefined))
+  ipcMain.handle(IpcChannel.PluginsMenuRun, (_e, input: PluginMenuInput) => services.pluginMenuRun(input))
   ipcMain.handle(IpcChannel.PluginsPageRepo, (_e, input: PluginPageRepoInput) => services.pluginPageRepo(input))
   ipcMain.handle(IpcChannel.PluginsPageFindings, (_e, input: PluginPageFindingsInput) => services.pluginPageFindings(input))
   ipcMain.handle(IpcChannel.PluginsPageClose, (_e, session: string) => services.cancelPluginPage(String(session)))

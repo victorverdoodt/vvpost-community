@@ -1122,6 +1122,7 @@ const messages: Catalog = {
   "a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta": "the {title} page reads the open workspace's Git, sends the committed history to the {connector} connector and creates {branches}* branches with what comes back",
   "{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)": "{MANIFEST_FILE}: the {pageId} page declares repo without connector (Git only goes and comes back through the page's connector)",
   "a página {title} lê os achados do workspace: {kinds}": "the {title} page reads the workspace findings: {kinds}",
+  "a página {title} mostra uma seção no Explorador, lida pelo processo do plugin": "the {title} page shows a section in the Explorer, read by the plugin process",
   "testes vermelhos e instáveis do Histórico, com o relatório": "failing and flaky tests from the History, with the report",
   "o lint do contrato": "the contract lint",
   "o lint da documentação": "the documentation lint",
@@ -1136,7 +1137,11 @@ const messages: Catalog = {
   "{file} fixa o plugin {id} da fonte {source}; o instalado veio de outra origem ({fix})": "{file} pins plugin {id} from source {source}; the installed one came from elsewhere ({fix})",
   "{file} fixa o plugin {id} no commit {commit}; o instalado foi montado de {installed} ({fix})": "{file} pins plugin {id} at commit {commit}; the installed one was built from {installed} ({fix})",
   "{file} fixa o pacote de {id} com o SHA-256 {sha}; o instalado tem outro ({fix})": "{file} pins the {id} package with SHA-256 {sha}; the installed one differs ({fix})",
-  "o plugin {id} {version} foi revogado pela fonte {source}: {reason}": "plugin {id} {version} was revoked by source {source}: {reason}"
+  "o plugin {id} {version} foi revogado pela fonte {source}: {reason}": "plugin {id} {version} was revoked by source {source}: {reason}",
+  "a página {title} mostra um chat no balão do canto, lido e escrito pelo processo do plugin": "the {title} page shows a chat in the corner bubble, read and written by the plugin process",
+  "a página {title} mostra páginas só leitura em Documentos": "the {title} page shows read-only pages in Documents",
+  "a página {title} mostra um item na barra de status": "the {title} page shows an item in the status bar",
+  "a página {title} põe \"{label}\" no menu de contexto do Explorador": "the {title} page adds \"{label}\" to the Explorer context menu",
 }
 
 export default messages

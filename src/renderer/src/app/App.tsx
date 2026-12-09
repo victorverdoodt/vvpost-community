@@ -3,6 +3,7 @@ import { listenDiskChanges } from '../lib/disk-changes'
 import { WriteProblems } from './shell/WriteProblems'
 import { ExternalEdits } from './shell/ExternalEdits'
 import { AgentActivity } from './shell/AgentActivity'
+import { PluginStatusItems } from './shell/PluginChatPanel'
 import {
   ArrowLeftRight,
   BookOpen,
@@ -56,6 +57,7 @@ import {
 import { NAVIGATE, type NavigateTarget } from '../lib/navigate'
 import { PageFind } from './PageFind'
 import { panels } from '../panels/registry'
+import { pluginPanels, usePluginPages } from '../panels/plugin-panels'
 import { useWorkspace, WORKSPACE_CHANGED } from '../panels/useWorkspace'
 import { tabSource, useTabSources } from '../lib/shell-tabs'
 import { focusQuickRequestUrl, OPEN_REQUEST, openInQuickRequest } from '../lib/open-request'
@@ -173,6 +175,10 @@ export function App() {
   const services = useAppServices()
   const registry = useCommandRegistry()
   const ws = useWorkspace()
+  // Cada página de plugin é um módulo de Integrações; com elas na barra, a lista "Páginas de plugins" sai dela.
+  const pluginPages = usePluginPages()
+  const allPanels = useMemo(() => [...panels, ...pluginPanels(pluginPages)], [pluginPages])
+  const sidebarPanels = useMemo(() => (pluginPages.length ? allPanels.filter((p) => p.id !== 'plugin-pages') : allPanels), [allPanels, pluginPages.length])
   const sources = useTabSources()
   const dialog = usePromptDialog()
   const [layouts, setLayouts] = useState(namedLayouts)
@@ -463,7 +469,7 @@ export function App() {
 
   const commands = useMemo<Command[]>(
     () => [
-      ...panels.map((p) => ({
+      ...allPanels.map((p) => ({
         id: `open-${p.id}`,
         title: t('Abrir {label}', { label: p.label }),
         group: t('Módulo'),
@@ -787,7 +793,7 @@ export function App() {
       ]
     }
     if (key.startsWith('tool:')) {
-      const p = panels.find((x) => x.id === key.slice(5))
+      const p = allPanels.find((x) => x.id === key.slice(5))
       return p ? [{ id: key, title: p.label, icon: <p.icon {...tabIcon} /> }] : []
     }
     const ref = docTabs.get(key)
@@ -876,7 +882,7 @@ export function App() {
           <WriteProblems />
           <ExternalEdits />
           {/* No Catálogo e no MCP & IA, o painel de revisão da tela já mostra os avisos, com os mesmos botões. */}
-          <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} />
+          <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} environmentId={ws.selection.environmentId} />
           <div className="flex h-full flex-col">
             <TopBar
               workspace={services.workspace}
@@ -887,7 +893,7 @@ export function App() {
             <EnterpriseBar workspace={services.workspace} engine={services.engine} />
             <div ref={workbench} className="flex min-h-0 flex-1">
               <Sidebar
-                panels={panels}
+                panels={sidebarPanels}
                 activeId={visiblePanel}
                 onOpen={open}
                 onPalette={() => setPalette('commands')}
@@ -908,7 +914,7 @@ export function App() {
                   contextMenu={(t) => tabMenu(t.id)}
                 />
                 <main ref={main} className="relative min-h-0 min-w-0 flex-1 bg-surface">
-                  {panels
+                  {allPanels
                     .filter((p) => opened.includes(p.id))
                     .map(({ id, component }) => (
                       <PanelHost key={PROJECT_PANELS.has(id) ? `${id}\n${project ?? ''}` : id} id={id} component={component} visible={id === visiblePanel} active={id === visiblePanel && !docs} />
@@ -939,7 +945,7 @@ export function App() {
               </div>
               {explorer && explorerSide === 'right' && explorerPane}
             </div>
-            <StatusBar services={services}>
+            <StatusBar services={services} plugins={<PluginStatusItems environmentId={ws.selection.environmentId} />}>
               <Onboarding
                 workspace={services.workspace}
                 activeId={visiblePanel ?? ''}

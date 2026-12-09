@@ -18,6 +18,19 @@
         var next = 1
         var context = null
         var listeners = []
+        var routeListeners = []
+        // O tema do VVPost no documento da página: --vvpost-<token> (surface, panel, fg, muted, border, accent, success,
+        // warning, danger, font-sans, radius-control...), color-scheme e a classe dark, para a página ter a cara do app.
+        function applyTheme() {
+          if (!context || !document.documentElement) return
+          var root = document.documentElement
+          var theme = context.theme || {}
+          Object.keys(theme).forEach(function (k) {
+            root.style.setProperty('--vvpost-' + k, String(theme[k]))
+          })
+          root.style.colorScheme = context.colorScheme
+          root.classList.toggle('dark', context.colorScheme === 'dark')
+        }
         function ask(op, payload) {
           return new Promise(function (resolve, reject) {
             var id = next++
@@ -81,13 +94,24 @@
               return ask('findings', { op: 'evidence', id: String(id), runId: Number(runId) })
             }
           }),
-          /** { pluginId, pageId, connector, repo, findings, environmentId, colorScheme } */
+          /**
+           * O item do Explorador do VVPost que a página deve mostrar (o route que pages[id].call devolveu com method
+           * "explorer"). O primeiro vem em context().route; com a página aberta, cada clique chama fn(route).
+           */
+          onRoute: function (fn) {
+            routeListeners.push(fn)
+          },
+          /** { pluginId, pageId, connector, repo, findings, environmentId, colorScheme, theme, route } */
           context: function () {
             return context
           },
           onContext: function (fn) {
             listeners.push(fn)
-            if (context) fn(context)
+            if (context) {
+              // A página registra durante o document.write: o tema entra antes de ela ler.
+              applyTheme()
+              fn(context)
+            }
           }
         })
         function onMessage(e) {
@@ -99,8 +123,17 @@
             if (!p) return
             if (d.ok) p.resolve(d.value)
             else p.reject(failure(d.error))
+          } else if (d.type === 'vvpost-page-route') {
+            routeListeners.forEach(function (fn) {
+              try {
+                fn(String(d.route))
+              } catch (err) {
+                console.error(err)
+              }
+            })
           } else if (d.type === 'vvpost-page-context') {
             context = Object.freeze(d.context)
+            applyTheme()
             listeners.forEach(function (fn) {
               try {
                 fn(context)
@@ -113,6 +146,7 @@
             document.open()
             document.write(d.html)
             document.close()
+            applyTheme()
             // document.open apaga os ouvintes da janela: a ponte volta a ouvir as respostas.
             window.addEventListener('message', onMessage)
           }

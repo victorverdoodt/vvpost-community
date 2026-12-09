@@ -213,6 +213,11 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
   for (const p of manifest.contributes.publishers ?? []) summary.push(t('publica em {x1} com a sua conta (pelo VVPost)', { x1: p.hosts.join(', ') }))
   for (const p of manifest.contributes.pages ?? []) summary.push(p.connector ? t('abre a página {title}, que fala com o conector {connector} do workspace (pelo VVPost)', { title: p.title, connector: p.connector }) : t('abre a página {title}, sem acesso à rede', { title: p.title }))
   for (const p of manifest.contributes.pages ?? []) {
+    if (p.explorer) summary.push(t('a página {title} mostra uma seção no Explorador, lida pelo processo do plugin', { title: p.title }))
+    if (p.chat) summary.push(t('a página {title} mostra um chat no balão do canto, lido e escrito pelo processo do plugin', { title: p.title }))
+    if (p.docs) summary.push(t('a página {title} mostra páginas só leitura em Documentos', { title: p.title }))
+    if (p.status) summary.push(t('a página {title} mostra um item na barra de status', { title: p.title }))
+    if (p.menu) summary.push(t('a página {title} põe "{label}" no menu de contexto do Explorador', { title: p.title, label: p.menu.label }))
     if (p.findings?.length) summary.push(t('a página {title} lê os achados do workspace: {kinds}', { title: p.title, kinds: p.findings.map((k) => ({ history: t('testes vermelhos e instáveis do Histórico, com o relatório'), contract: t('o lint do contrato'), docs: t('o lint da documentação') })[k]).join(', ') }))
     if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
   }
@@ -221,7 +226,7 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
 }
 
 function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
-  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }) }))
+  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.explorer && { explorer: true }), ...(p.chat && { chat: true }), ...(p.docs && { docs: true }), ...(p.menu && { menu: true }) }))
 }
 
 function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publishers']> {
@@ -1234,7 +1239,7 @@ export class PluginManager {
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
         }
         for (const p of manifest.contributes.pages ?? []) {
-          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), dir: s.dir, file: p.file })
+          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), dir: s.dir, file: p.file })
         }
         for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {

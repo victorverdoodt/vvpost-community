@@ -31,6 +31,8 @@ import {
   type SectionMenuContext
 } from './explorer-menus'
 import { locale, t } from '../../i18n'
+import { Row } from './explorer-row'
+import { PluginDocRows, PluginSections, pluginDocCount, usePluginDocs, usePluginMenus } from './explorer-plugins'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -43,59 +45,6 @@ function rememberedCollapsed(): Set<Section> {
   } catch {
     return new Set()
   }
-}
-
-/** Uma linha da árvore: o recuo diz a profundidade; o chevron, quando há filhos. */
-function Row(props: {
-  depth: number
-  icon: ReactNode
-  label: ReactNode
-  title?: string
-  active?: boolean
-  expanded?: boolean
-  onToggle?: () => void
-  onOpen: () => void
-  /** Menu de contexto (botão direito, Shift+F10 ou a tecla de menu na linha focada). */
-  menu?: ReturnType<ReturnType<typeof useContextMenu>['bind']>
-}) {
-  return (
-    <div
-      {...props.menu}
-      role="treeitem"
-      aria-level={props.depth + 1}
-      aria-selected={props.active ?? false}
-      {...(props.expanded !== undefined && { 'aria-expanded': props.expanded })}
-      className={cx(
-        'group flex h-7 items-center gap-1 rounded-[var(--radius-control)] pr-1 text-xs',
-        props.active ? 'bg-accent/15 text-fg' : 'text-muted hover:bg-border/50 hover:text-fg'
-      )}
-      style={{ paddingLeft: 4 + props.depth * 12 }}
-    >
-      {props.onToggle ? (
-        <button type="button" tabIndex={-1} aria-label={props.expanded ? t('Recolher') : t('Expandir')} onClick={props.onToggle} className="flex h-5 w-4 shrink-0 items-center justify-center text-faint hover:text-fg">
-          {props.expanded ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />}
-        </button>
-      ) : (
-        <span className="w-4 shrink-0" />
-      )}
-      <button
-        type="button"
-        onClick={props.onOpen}
-        onKeyDown={(e) => {
-          if (!props.onToggle) return
-          if ((e.key === 'ArrowRight' && !props.expanded) || (e.key === 'ArrowLeft' && props.expanded)) {
-            e.preventDefault()
-            props.onToggle()
-          }
-        }}
-        title={props.title}
-        className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
-      >
-        <span className="shrink-0">{props.icon}</span>
-        <span className="min-w-0 flex-1 truncate">{props.label}</span>
-      </button>
-    </div>
-  )
 }
 
 /**
@@ -201,6 +150,8 @@ export default function Explorer(props: {
   const dialog = usePromptDialog()
   const notify = useToast()
   const ctx = useContextMenu()
+  const pluginDocs = usePluginDocs(ws.selection.environmentId)
+  const pluginMenu = usePluginMenus(ws.selection.environmentId)
 
   const loadFiles = useCallback(() => {
     void window.vvpost.listFlows().then((r) => setFlows(r.ok && r.value ? r.value.flows : []))
@@ -519,7 +470,7 @@ export default function Explorer(props: {
           active={isActive(g.file) || (!open && g.translations.some((tr) => isActive(tr.file)))}
           {...(nested && { expanded: open, onToggle: () => toggle(id) })}
           onOpen={openTarget}
-          menu={ctx.bind(what(g.file), () => fileMenu(g.file, () => openDoc(fileRef(g.file)), deps))}
+          menu={ctx.bind(what(g.file), () => [...fileMenu(g.file, () => openDoc(fileRef(g.file)), deps), ...(g.file.endsWith('.md') ? pluginMenu({ kind: 'markdown', name: g.file, file: g.file }) : [])])}
         />
       ]
       if (open) {
@@ -541,7 +492,7 @@ export default function Explorer(props: {
               title={stale.has(tr.file) ? t('{file}: a página original mudou depois desta tradução', { file: tr.file }) : tr.file}
               active={isActive(tr.file)}
               onOpen={() => openDoc(fileRef(tr.file))}
-              menu={ctx.bind(what(tr.file), () => fileMenu(tr.file, () => openDoc(fileRef(tr.file)), deps))}
+              menu={ctx.bind(what(tr.file), () => [...fileMenu(tr.file, () => openDoc(fileRef(tr.file)), deps), ...(tr.file.endsWith('.md') ? pluginMenu({ kind: 'markdown', name: tr.file, file: tr.file }) : [])])}
             />
           )
         }
@@ -569,7 +520,7 @@ export default function Explorer(props: {
           expanded={open}
           onToggle={kids.length ? () => toggleBase(c.id) : c.endpoints.length ? () => toggle(c.id) : undefined}
           onOpen={() => openDoc({ kind: 'connector', connectorId: c.id })}
-          menu={ctx.bind(t('Conector {name}', { name: c.name }), () => connectorMenu(c, () => openDoc({ kind: 'connector', connectorId: c.id }), deps))}
+          menu={ctx.bind(t('Conector {name}', { name: c.name }), () => [...connectorMenu(c, () => openDoc({ kind: 'connector', connectorId: c.id }), deps), ...pluginMenu({ kind: 'connector', name: c.name, connectorId: c.id })])}
         />
         {open && kids.map((k) => connectorRow(k, depth + 1))}
         {open &&
@@ -589,7 +540,7 @@ export default function Explorer(props: {
                   expanded={isOpen(key)}
                   onToggle={e.scenarios.length ? () => toggle(key) : undefined}
                   onOpen={openEndpoint}
-                  menu={ctx.bind(`Endpoint ${e.name}`, () => endpointMenu(c, e, openEndpoint, deps, flow?.flow.id))}
+                  menu={ctx.bind(`Endpoint ${e.name}`, () => [...endpointMenu(c, e, openEndpoint, deps, flow?.flow.id), ...pluginMenu({ kind: 'endpoint', name: e.name, connectorId: c.id, endpointId: e.id })])}
                 />
                 {isOpen(key) &&
                   e.scenarios.map((s) => (
@@ -601,7 +552,7 @@ export default function Explorer(props: {
                       active={doc?.kind === 'scenario' && doc.connectorId === c.id && doc.endpointId === e.id && doc.scenarioId === s.id}
                       onOpen={() => openDoc({ kind: 'scenario', connectorId: c.id, endpointId: e.id, scenarioId: s.id })}
                       menu={ctx.bind(t('Cenário {name}', { name: s.name }), () =>
-                        scenarioMenu(c, e, s, () => openDoc({ kind: 'scenario', connectorId: c.id, endpointId: e.id, scenarioId: s.id }), deps)
+                        [...scenarioMenu(c, e, s, () => openDoc({ kind: 'scenario', connectorId: c.id, endpointId: e.id, scenarioId: s.id }), deps), ...pluginMenu({ kind: 'scenario', name: s.name, connectorId: c.id, endpointId: e.id, scenarioId: s.id })]
                       )}
                     />
                   ))}
@@ -775,6 +726,7 @@ export default function Explorer(props: {
             toggleUnused: () => setShowUnused((v) => !v)
           }
         )}
+        <PluginSections environmentId={ws.selection.environmentId} filter={filter} />
         {section(
           'flows',
           t('Fluxos'),
@@ -788,7 +740,7 @@ export default function Explorer(props: {
               title={file}
               active={props.activeFlowId === flow.id}
               onOpen={() => openFlow({ file, flow })}
-              menu={ctx.bind(t('Fluxo {name}', { name: flow.name }), () => flowMenu(flow, file, () => openFlow({ file, flow }), deps))}
+              menu={ctx.bind(t('Fluxo {name}', { name: flow.name }), () => [...flowMenu(flow, file, () => openFlow({ file, flow }), deps), ...pluginMenu({ kind: 'flow', name: flow.name, flowId: flow.id, file })])}
             />
           ))
         )}
@@ -809,7 +761,15 @@ export default function Explorer(props: {
             />
           ))
         )}
-        {section('docs', t('Documentos'), md.length, translatedRows(md, 'markdown'))}
+        {section(
+          'docs',
+          t('Documentos'),
+          md.length + pluginDocCount(pluginDocs),
+          <>
+            {translatedRows(md, 'markdown')}
+            <PluginDocRows sections={pluginDocs} filter={filter} activeKey={props.activeKey} />
+          </>
+        )}
         {section('diagrams', t('Diagramas'), mmd.length, translatedRows(mmd, 'diagram'))}
         {tokens.length > 0 &&
           section(

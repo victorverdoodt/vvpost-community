@@ -1178,6 +1178,17 @@ const messages: Catalog = {
   "Detalhes de {name}": "Details of {name}",
   "README e detalhes": "README and details",
   "Fonte travada pela organização": "Source locked by the organization",
+  "O plugin não tem mais esta página.": "The plugin no longer has this page.",
+  "Só leitura · vem de {name}": "Read only · from {name}",
+  "Carregando…": "Loading…",
+  "A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.": "The {branch} branch is in the repository. Switch to it or push it from the Git panel.",
+  "{label}: feito.": "{label}: done.",
+  "Commits enviados até {head}": "Commits sent up to {head}",
+  "O VVPost mandou sozinho os commits novos do repositório ao {name}.": "VVPost sent the repository's new commits to {name} on its own.",
+  "Páginas só leitura de {name}": "Read-only pages from {name}",
+  "{title} · só leitura, de {name}": "{title} · read only, from {name}",
+  "{label}: enviando…": "{label}: sending…",
+  "Os commits não foram enviados": "The commits were not sent",
 }
 
 export default messages

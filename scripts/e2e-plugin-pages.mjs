@@ -3,7 +3,9 @@
 // na pasta de plugins do usuário e a página abre em Páginas de plugins. Confere que vvpost.request vai pelo conector da
 // página (o header da auth posto no VVPost, que a página não vê), que vvpost.call roda no processo do plugin, que URL
 // absoluta é recusada e que o iframe não tem rede própria (fetch direto falha). Com repo no manifesto, vvpost.repo manda o
-// histórico do Git do workspace ao conector e traz de volta uma branch, sem trocar a branch atual.
+// histórico do Git do workspace ao conector e traz de volta uma branch, sem trocar a branch atual. Os contratos que põem o
+// plugin nas partes do app: o chat no balão do canto (aberto pela barra de status), as páginas em Documentos, o item do
+// menu de contexto do Explorador e a ação de um item da seção, todos pelo processo do plugin.
 // Uso: npm run build && node scripts/e2e-plugin-pages.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -21,6 +23,7 @@ const KEY = ['pagina', 'e2e', 'chave', 'Zq81'].join('-')
 
 const hits = []
 const sent = []
+const chat = []
 let back = Buffer.alloc(0)
 const server = createServer((req, res) => {
   hits.push({ url: req.url, key: req.headers['x-api-key'] ?? '' })
@@ -39,6 +42,15 @@ const server = createServer((req, res) => {
       res.end('{}')
     })
   }
+  if (req.url === '/chat' && req.method === 'POST') {
+    let body = ''
+    req.on('data', (c) => (body += c))
+    return req.on('end', () => {
+      chat.push(JSON.parse(body))
+      res.end('{}')
+    })
+  }
+  if (req.url === '/chat') return res.end(JSON.stringify(chat))
   if (req.url.startsWith('/volta?part=')) return res.end(JSON.stringify({ parts: 1, data: back.toString('base64') }))
   res.statusCode = 404
   res.end('{}')
@@ -63,6 +75,9 @@ put(workspace, 'environments/dev.env.json', {
   variables: { BASE_URL: { type: 'string', value: base }, API_KEY: { type: 'string', value: KEY } }
 })
 
+// O VVPost só abre o projeto em Open Backend (.obk): o migrate troca o JSON acima pelo par .obk, no mesmo lugar.
+execFileSync(process.execPath, [join(root, 'out/main/cli.js'), 'migrate', '--obk', '--workspace', workspace], { stdio: 'pipe' })
+
 // O workspace é um repositório Git; a "volta" é um bundle com um commit novo numa branch acme/job-1.
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim()
 git(workspace, 'init', '-q', '-b', 'main')
@@ -85,9 +100,43 @@ put(userData, 'plugins/acme-painel/vvpost-plugin.json', {
   version: '1.0.0',
   main: 'index.js',
   apiVersion: 1,
-  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'] }] }
+  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'], icon: 'rocket', explorer: { title: 'Acme', refreshSeconds: 10 }, chat: { title: 'Acme', refreshSeconds: 5 }, docs: { title: 'Guias do Acme' }, menu: { label: 'Pedir ao Acme', targets: ['connector', 'endpoint'] }, status: { refreshSeconds: 5 } }] }
 })
 put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inicio: { async call(ctx) {
+  if (ctx.method === 'explorer') {
+    const r = await ctx.http.send({ method: 'GET', url: '/jobs' })
+    return { items: [{ id: 'jobs', label: 'Jobs', badge: r.json().total, tone: 'warning', route: 'jobs', items: [{ id: 'j2', label: 'Job dois', route: 'item/2' }] }, { id: 'rodar', label: 'Rodar o Acme', action: { label: 'Rodar agora', method: 'rodar', params: { quem: 'explorador' } } }] }
+  }
+  const post = (body) => ctx.http.send({ method: 'POST', url: '/chat', body })
+  if (ctx.method === 'rodar') {
+    await post({ rodar: ctx.params.quem })
+    return { message: 'Acme rodou pelo ' + ctx.params.quem }
+  }
+  if (ctx.method === 'menu') {
+    await post({ menu: ctx.params.target.kind + ' ' + ctx.params.target.connectorId })
+    return { message: 'Pedido do ' + ctx.params.target.kind + ' ' + ctx.params.target.name }
+  }
+  if (ctx.method === 'status') return { text: 'Acme: 1 espera', tone: 'warning', title: 'Abrir o chat do Acme' }
+  if (ctx.method === 'docs') return { pages: [{ id: 'guia', title: 'Guia do Acme', group: 'acme', markdown: '# Bem-vindo ao Acme\\n\\nRegras do repositório.' }] }
+  if (ctx.method === 'chat.threads') return { threads: [{ id: 't1', title: 'Job um', detail: 'Espera você', waiting: true }] }
+  if (ctx.method === 'chat.thread') {
+    const said = (await ctx.http.send({ method: 'GET', url: '/chat' })).json().filter((c) => c.text)
+    return {
+      title: 'Job um',
+      route: 'item/1',
+      messages: [{ id: 1, from: 'Planner', text: 'Qual página primeiro?', open: true }, ...said.map((c, i) => ({ id: 'm' + i, from: 'Você', me: true, text: c.text }))],
+      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }],
+      compose: { placeholder: 'Fale com o Acme' }
+    }
+  }
+  if (ctx.method === 'chat.send') {
+    await post({ text: ctx.params.text, thread: ctx.params.id, replyTo: ctx.params.replyTo })
+    return {}
+  }
+  if (ctx.method === 'chat.action') {
+    await post({ action: ctx.params.action, thread: ctx.params.id })
+    return { message: 'Aprovado.' }
+  }
   if (ctx.method !== 'resumo') throw new Error('método desconhecido: ' + ctx.method)
   const r = await ctx.http.send({ method: 'GET', url: '/jobs' })
   return { total: r.json().total, dobro: r.json().total * 2 }
@@ -95,10 +144,11 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
 put(
   userData,
   'plugins/acme-painel/ui/inicio.html',
-  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p><p id="git"></p><p id="achados"></p>
+  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p><p id="git"></p><p id="achados"></p><p id="rota"></p><p id="tema"></p>
 <script>
 const out = (id, text) => { document.getElementById(id).textContent = text }
-vvpost.onContext((c) => out('ambiente', 'ambiente ' + c.environmentId + ' conector ' + c.connector))
+vvpost.onContext((c) => { out('ambiente', 'ambiente ' + c.environmentId + ' conector ' + c.connector); out('tema', 'tema ' + (getComputedStyle(document.documentElement).getPropertyValue('--vvpost-accent').trim() ? 'com cores' : 'sem cores') + ' ' + c.colorScheme) })
+vvpost.onRoute((r) => out('rota', 'rota ' + r))
 vvpost.request({ url: '/jobs' }).then((r) => out('direto', 'direto ' + r.status + ' total ' + r.json().total + ' headers ' + JSON.stringify(r.headers)), (e) => out('direto', 'erro ' + e.code))
 vvpost.call('resumo').then((v) => out('processo', 'processo dobro ' + v.dobro), (e) => out('processo', 'erro ' + e.message))
 vvpost.request({ url: ${JSON.stringify(base + '/jobs')} }).then(() => out('absoluta', 'absoluta passou'), (e) => out('absoluta', 'absoluta ' + e.code))
@@ -128,7 +178,10 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
-  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Páginas de plugins' }).click()
+  // A página é um módulo próprio na barra lateral (com páginas, a lista Páginas de plugins sai dela).
+  const modules = win.getByRole('navigation', { name: 'Módulos' })
+  await modules.getByRole('button', { name: 'Painel Acme' }).click()
+  assert.equal(await modules.getByRole('button', { name: 'Páginas de plugins' }).count(), 0)
   const page = win.frameLocator('iframe[title="Página Painel Acme do plugin Painel de exemplo"]')
   await page.getByText('ambiente dev conector api').waitFor({ timeout: 30_000 })
   await page.getByText('direto 200 total 3', { exact: false }).waitFor({ timeout: 30_000 })
@@ -145,6 +198,38 @@ try {
   assert.equal(git(workspace, 'show', 'acme/job-1:novo.txt'), 'do job')
   assert.equal(git(workspace, 'symbolic-ref', '--short', 'HEAD'), 'main', 'a branch atual mudou')
   await page.getByText('achados contract,history true docs passou evidencia recusada contexto history,contract').waitFor({ timeout: 30_000 })
+  await page.getByText('tema com cores dark').waitFor()
+  // A seção do plugin no Explorador, lida pelo processo do plugin pelo conector da página; o item abre a página nele.
+  const explorer = modules.getByRole('button', { name: 'Explorador' })
+  if ((await explorer.getAttribute('aria-pressed')) !== 'true') await explorer.click()
+  const section = win.getByRole('group', { name: 'Acme' })
+  await section.getByText('Jobs').waitFor({ timeout: 30_000 })
+  await section.getByText('Conector api').waitFor()
+  await section.getByRole('button', { name: 'Expandir' }).click()
+  await section.getByText('Job dois').click()
+  await page.getByText('rota item/2').waitFor({ timeout: 30_000 })
+  // A ação do item (sem route): roda no processo do plugin, e a mensagem volta num aviso.
+  await section.getByText('Rodar o Acme').click()
+  await win.getByText('Acme rodou pelo explorador').waitFor({ timeout: 30_000 })
+  // O menu de contexto do Explorador: "Pedir ao Acme" no conector.
+  await win.getByRole('group', { name: 'Conectores' }).getByText('API', { exact: true }).click({ button: 'right' })
+  await win.getByRole('menuitem', { name: 'Pedir ao Acme' }).click()
+  await win.getByText('Pedido do connector API').waitFor({ timeout: 30_000 })
+  // Documentos: a página só leitura do plugin abre numa aba.
+  await win.getByText('Guia do Acme').click()
+  await win.getByRole('heading', { name: 'Bem-vindo ao Acme' }).waitFor({ timeout: 30_000 })
+  // A barra de status mostra o estado e abre o chat no balão; a conversa responde a pergunta e aprova.
+  await win.getByRole('button', { name: 'Acme: 1 espera' }).click()
+  const balloon = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
+  await balloon.getByRole('button', { name: /Job um/ }).click()
+  await balloon.getByText('Qual página primeiro?').waitFor({ timeout: 30_000 })
+  await balloon.getByRole('button', { name: 'Responder' }).first().click()
+  await balloon.getByRole('textbox', { name: 'Mensagem' }).fill('A de pedidos')
+  await balloon.getByRole('textbox', { name: 'Mensagem' }).press('Control+Enter')
+  await balloon.getByText('A de pedidos').waitFor({ timeout: 30_000 })
+  await balloon.getByRole('button', { name: 'Aprovar' }).click()
+  await balloon.getByText('Aprovado.').waitFor({ timeout: 30_000 })
+  assert.deepEqual(chat, [{ rodar: 'explorador' }, { menu: 'connector api' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

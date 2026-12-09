@@ -1318,6 +1318,7 @@ const messages: Catalog = {
   "Ambiente": "Environment",
   "Execução": "Run",
   "relatório cortado": "report truncated",
+  'O workspace não tem o conector {connector}.': "The workspace doesn't have the {connector} connector.",
   "o workspace não tem {file}: declare os plugins antes de fixar": "the workspace has no {file}: declare the plugins before pinning",
   "Gravado: {file}": "Written: {file}",
   "o workspace não tem {file}: rode vvpost plugin lock": "the workspace has no {file}: run vvpost plugin lock",
@@ -1349,7 +1350,12 @@ const messages: Catalog = {
   "o espelho já tem {id}@{version} com outro commit ou hash": "the mirror already has {id}@{version} with another commit or hash",
   "acrescentado": "added",
   "já está no espelho": "already in the mirror",
-  "Confira com vvpost plugin index check --base <branch principal> e abra o PR no índice do espelho.": "Check with vvpost plugin index check --base <main branch> and open the PR in the mirror index."
+  "Confira com vvpost plugin index check --base <branch principal> e abra o PR no índice do espelho.": "Check with vvpost plugin index check --base <main branch> and open the PR in the mirror index.",
+  "Método de plugin inválido: {method}": "Invalid plugin method: {method}",
+  "chat de plugin: operação desconhecida": "plugin chat: unknown operation",
+  "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
+  "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
+  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest."
 }
 
 export default messages
