@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { Copy, Download, FileJson, Timer } from 'lucide-react'
 import type { HttpResult } from '@shared/ipc'
 import { EmptyState } from '../feedback/EmptyState'
@@ -60,6 +60,10 @@ export function ResponseViewer(props: {
   const [tab, setTab] = useState<ResponseTab>('body')
   const [ownTemplate, setOwnTemplate] = useState('')
   const { result } = props
+  // Cada resposta que chega depois de montar conta uma chegada: o selo de status remonta com o realce (vv-arrive). A que
+  // já estava ao abrir não pisca.
+  const arrival = useRef({ result, n: 0 })
+  if (arrival.current.result !== result) arrival.current = { result, n: arrival.current.n + 1 }
   const ctx = useContextMenu()
   const notify = useToast()
 
@@ -98,7 +102,7 @@ export function ResponseViewer(props: {
               encoding: r.bodyBase64 !== undefined ? 'base64' : 'utf8'
             })
             .then((s) => {
-              if (s.ok) notify(t('Resposta salva em {path}', { path: s.path }), 'success')
+              if (s.ok) notify(t('Resposta salva em {path}', { path: s.path }), 'success', { copy: s.path })
               else if (s.reason === 'error') notify(t('Não deu para salvar: {message}', { message: s.message }), 'danger')
             })
       },
@@ -173,7 +177,7 @@ export function ResponseViewer(props: {
         ]}
         right={
           <>
-            <Badge tone={statusTone(response.status)} mono>
+            <Badge key={arrival.current.n} tone={statusTone(response.status)} mono className={arrival.current.n ? 'vv-arrive' : undefined}>
               {response.status} {response.statusText}
             </Badge>
             <span

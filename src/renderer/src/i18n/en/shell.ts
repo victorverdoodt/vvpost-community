@@ -1014,6 +1014,18 @@ const messages: Catalog = {
   'Execuções do {label} neste endpoint': '{label} runs on this endpoint',
   'O {label} não tem execução que mexeu neste endpoint.': '{label} has no run that touched this endpoint.',
   "A revisão abriu no painel Git.": "The review opened in the Git panel.",
+  "Para usar o {name}, falta {n} passo.": { one: "To use {name}, {n} step is left.", other: "To use {name}, {n} steps are left." },
+  "Preparo de {name}": "{name} setup",
+  pronto: "ready",
+  falta: "missing",
+  "Conferir de novo": "Check again",
+  agora: "now",
+  "{n} min": "{n} min",
+  "{h} h {m} min": "{h} h {m} min",
+  "{h} h": "{h} h",
+  "Todas as etapas feitas": "All steps done",
+  "Falhou em {label} (etapa {n} de {total})": "Failed at {label} (step {n} of {total})",
+  "Em {label} (etapa {n} de {total})": "At {label} (step {n} of {total})"
 }
 
 export default messages

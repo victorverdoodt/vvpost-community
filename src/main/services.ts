@@ -2782,7 +2782,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const session = `native:${pluginId}:${pageId}`
   const { page, ctx, send } = await pageSend(session, pluginId, pageId)
   if (page.connector && !ctx.workspace?.connectors.has(page.connector)) {
-    throw new Error(t('O workspace não tem o conector {connector}.', { connector: page.connector }))
+    throw Object.assign(new Error(t('O workspace não tem o conector {connector}.', { connector: page.connector })), { code: 'CONNECTOR_MISSING', connector: page.connector })
   }
   const dir = page.repo ? await currentRootDir() : null
   const repo = dir ? await import('./workspace/page-repo') : null
@@ -2846,11 +2846,15 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
     const params = op === 'create' ? createParams(raw) : raw
-    const out = await withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
+    const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
+    // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
+    const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
+    if (typeof out === 'string') return { threads: [], setup: [pages.connectorSetupStep(out, false)] }
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') {
+      const setup = pages.normalizeChatSetup(out.value)
       const create = pages.normalizeChatCreate(out.value)
-      return { threads: pages.normalizeChatThreads(out.value), ...(create && { create }) }
+      return { threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }
     }
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }

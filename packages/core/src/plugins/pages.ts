@@ -112,7 +112,7 @@ export function normalizePageRequest(raw: unknown): PluginHttpRequest | string {
 }
 
 const EXPLORER_MAX_ITEMS = 200
-const TONES = new Set(['success', 'warning', 'danger', 'muted'])
+const TONES = new Set(['success', 'warning', 'danger', 'muted', 'running'])
 const text = (v: unknown, max: number): string | undefined => {
   if (typeof v === 'number' && Number.isFinite(v)) v = String(v)
   if (typeof v !== 'string') return undefined
@@ -143,7 +143,7 @@ export function normalizeExplorerItems(raw: unknown): import('../types').PluginE
       const detail = text(o['detail'], 200)
       const badge = text(o['badge'], 12)
       const route = text(o['route'], 500)
-      const tone = typeof o['tone'] === 'string' && TONES.has(o['tone']) ? (o['tone'] as 'success' | 'warning' | 'danger' | 'muted') : undefined
+      const tone = typeof o['tone'] === 'string' && TONES.has(o['tone']) ? (o['tone'] as import('../types').PluginTone) : undefined
       const items = depth < 1 && Array.isArray(o['items']) ? list(o['items'], depth + 1) : []
       const action = normalizeAction(o['action'])
       out.push({ id, label, ...(detail && { detail }), ...(badge && { badge }), ...(tone && { tone }), ...(route && { route }), ...(action && { action }), ...(items.length && { items }) })
@@ -154,7 +154,7 @@ export function normalizeExplorerItems(raw: unknown): import('../types').PluginE
   return list(root, 0)
 }
 
-const tone = (v: unknown) => (typeof v === 'string' && TONES.has(v) ? (v as 'success' | 'warning' | 'danger' | 'muted') : undefined)
+const tone = (v: unknown) => (typeof v === 'string' && TONES.has(v) ? (v as import('../types').PluginTone) : undefined)
 /** Nome de method que o host aceita repassar ao processo do plugin (ação de item, chat). */
 export const PLUGIN_METHOD = /^[a-z][A-Za-z0-9_.-]{0,63}$/
 
@@ -317,6 +317,52 @@ export function normalizeOutcome(raw: unknown): Pick<import('../types').PluginNa
   return { ...(message && { message }), ...(tn && { tone: tn }), ...(cText && { copy: { ...(cLabel && { label: cLabel }), text: cText } }), ...(chat && { chat }), ...(draft && { draft }) }
 }
 
+const SETUP_MAX_STEPS = 8
+
+/**
+ * O `setup` que chat.threads pode devolver ao lado de `threads`: os passos para a integração funcionar (até 8, só texto).
+ * A ação abre uma página do plugin em Documentos (`doc`), a página do plugin numa rota (`route`) ou a importação de
+ * contrato (`import`); a primeira que vier vale.
+ */
+export function normalizeChatSetup(raw: unknown): import('../types').PluginChatSetupStep[] {
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { setup?: unknown }).setup : undefined
+  const seen = new Set<string>()
+  const out: import('../types').PluginChatSetupStep[] = []
+  for (const v of Array.isArray(root) ? root : []) {
+    if (out.length >= SETUP_MAX_STEPS) break
+    if (!v || typeof v !== 'object') continue
+    const o = v as Record<string, unknown>
+    const id = text(o['id'], 64)
+    const label = text(o['label'], 80)
+    if (!id || !label || seen.has(id)) continue
+    seen.add(id)
+    const detail = text(o['detail'], 200)
+    const a = o['action'] && typeof o['action'] === 'object' ? (o['action'] as Record<string, unknown>) : null
+    const alabel = a && text(a['label'], 40)
+    const doc = a && text(a['doc'], 128)
+    const route = a && text(a['route'], 500)
+    const action = alabel && (doc ? { label: alabel, doc } : route ? { label: alabel, route } : a!['import'] === true ? { label: alabel, import: true as const } : undefined)
+    out.push({ id, label, done: o['done'] === true, ...(detail && { detail }), ...(action && { action }) })
+  }
+  return out
+}
+
+/** O passo do conector, que o app confere antes de chamar o plugin: sem ele, nenhuma requisição sai. */
+export function connectorSetupStep(connector: string, present: boolean): import('../types').PluginChatSetupStep {
+  return present
+    ? { id: 'connector', label: t('Conector {connector} no workspace', { connector }), done: true }
+    : {
+        id: 'connector',
+        label: t('Conector {connector} no workspace', { connector }),
+        done: false,
+        detail: t('Importe o contrato do serviço com o id {connector}, ou abra um workspace que já o tenha.', { connector }),
+        action: { label: t('Importar o contrato'), import: true }
+      }
+}
+
+const STEP_STATES = new Set(['done', 'current', 'failed', 'todo'])
+const CHAT_MAX_STEPS = 12
+
 /** O que method "chat.thread" devolve, conferido: mensagens (até 500, texto até 20 KB), ações e a caixa de escrever. */
 export function normalizeChatView(raw: unknown): import('../types').PluginChatView {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
@@ -374,10 +420,19 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
       .filter((x): x is { value: string; label: string } => !!x.value && !!x.label)
     compose = { ...(placeholder && { placeholder }), ...(to.length && { to }) }
   }
+  const steps: import('../types').PluginChatStep[] = []
+  for (const v of Array.isArray(o['steps']) ? (o['steps'] as unknown[]).slice(0, CHAT_MAX_STEPS) : []) {
+    if (!v || typeof v !== 'object') continue
+    const st = v as Record<string, unknown>
+    const label = text(st['label'], 24)
+    if (!label || typeof st['state'] !== 'string' || !STEP_STATES.has(st['state'])) continue
+    const since = text(st['since'], 40)
+    steps.push({ label, state: st['state'] as import('../types').PluginChatStep['state'], ...(since && Date.parse(since) > 0 && { since }) })
+  }
   const title = text(o['title'], 160) ?? ''
   const detail = text(o['detail'], 200)
   const route = text(o['route'], 500)
-  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }) }
+  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }), ...(steps.length && { steps }) }
 }
 
 const DOCS_MAX_PAGES = 100
@@ -403,7 +458,7 @@ export function normalizeDocPages(raw: unknown): import('../types').PluginDocPag
 }
 
 /** O que method "status" devolve: um texto curto para a barra de status, com tom e dica. */
-export function normalizeStatus(raw: unknown): { text: string; tone?: 'success' | 'warning' | 'danger' | 'muted'; title?: string } | null {
+export function normalizeStatus(raw: unknown): { text: string; tone?: import('../types').PluginTone; title?: string } | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const o = raw as Record<string, unknown>
   const s = text(o['text'], 48)

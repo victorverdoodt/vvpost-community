@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, Paperclip, Plus, Send } from 'lucide-react'
-import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
+import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
 import { Button, cx, formatBytes, formatTime, IconButton } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { PLUGINS_CHANGED, pluginPanelId } from '../../panels/plugin-panels'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { useConfirmClick } from '../../lib/confirm-click'
 import { t } from '../../i18n'
+import { PluginChatSteps } from './PluginChatSteps'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
   success: 'text-success',
   warning: 'text-warning',
   danger: 'text-danger',
-  muted: 'text-faint'
+  muted: 'text-faint',
+  running: 'text-info'
 }
 const OPEN_KEY = 'vvpost.agentLog.chatThread'
 
@@ -49,12 +51,14 @@ export function useChatThreads(chat: PluginChatInfo | undefined, environmentId: 
   const [threads, setThreads] = useState<PluginChatThread[]>([])
   const [create, setCreate] = useState<PluginChatCreate | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const [setup, setSetup] = useState<PluginChatSetupStep[] | undefined>(undefined)
   const load = useCallback(() => {
     if (!chat) return
     void window.vvpost.pluginChat({ pluginId: chat.pluginId, pageId: chat.pageId, op: 'threads', ...(environmentId && { environmentId }) }).then((r) => {
       if (r.ok) {
-        const v = r.value as { threads: PluginChatThread[]; create?: PluginChatCreate }
+        const v = r.value as { threads: PluginChatThread[]; setup?: PluginChatSetupStep[]; create?: PluginChatCreate }
         setThreads(v.threads)
+        setSetup(v.setup)
         setCreate(v.create)
         setError(null)
       } else setError(r.message)
@@ -70,13 +74,13 @@ export function useChatThreads(chat: PluginChatInfo | undefined, environmentId: 
       clearInterval(id)
     }
   }, [load, chat?.refreshSeconds])
-  return { threads, create, error, reload: load }
+  return { threads, create, error, setup, reload: load }
 }
 
 /** O aviso do chat depois de mandar ou agir: o tom separa "foi" de "não foi", e `copy` fica num bloco com Copiar. */
 export interface ChatNotice {
   text: string
-  tone: 'success' | 'warning' | 'danger' | 'muted'
+  tone: NonNullable<PluginNativeOutcome['tone']>
   copy?: { label?: string; text: string }
 }
 
@@ -92,7 +96,8 @@ const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
   success: 'border-success/40 text-fg',
   warning: 'border-warning/60 text-warning',
   danger: 'border-danger/60 text-danger',
-  muted: 'border-border text-muted'
+  muted: 'border-border text-muted',
+  running: 'border-accent/40 text-fg'
 }
 
 function Notice({ notice, onClose }: { notice: ChatNotice; onClose(): void }) {
@@ -405,6 +410,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
           </IconButton>
         )}
       </div>
+      <PluginChatSteps steps={view?.steps} />
       {viewError && <p className="text-[12px] text-danger">{viewError}</p>}
       <ol
         ref={list}
@@ -518,7 +524,8 @@ const STATUS_TONE: Record<NonNullable<PluginStatusItem['tone']>, string> = {
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',
-  muted: 'bg-faint'
+  muted: 'bg-faint',
+  running: 'bg-info'
 }
 
 /** Os itens dos plugins na barra de status (contributes.pages[].status), relidos a cada refreshSeconds. */
