@@ -144,7 +144,7 @@ Também neste README: [O que a documentação cobre](#o-que-a-documentação-cob
 > [!WARNING]
 > **Beta.** Os primeiros instaladores (Windows e Linux) estão na página de
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases/latest)
-> (`v0.5.14-beta`, ainda beta). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
+> (`v0.5.15-beta`, ainda beta). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
 > protegeu o computador", e você abre em **Mais informações** → **Executar assim mesmo**. Conte com
 > arestas; o macOS ainda não está lá.
 

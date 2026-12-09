@@ -8,6 +8,9 @@ import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { useConfirmClick } from '../../lib/confirm-click'
 import { t } from '../../i18n'
 import { PluginChatSteps } from './PluginChatSteps'
+import { ChatText } from './chat-text'
+import { noticeOf, type ChatNotice } from './plugin-chat-view'
+import { PluginChatLive } from './PluginChatLive'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
   success: 'text-success',
@@ -77,20 +80,7 @@ export function useChatThreads(chat: PluginChatInfo | undefined, environmentId: 
   return { threads, create, error, setup, reload: load }
 }
 
-/** O aviso do chat depois de mandar ou agir: o tom separa "foi" de "não foi", e `copy` fica num bloco com Copiar. */
-export interface ChatNotice {
-  text: string
-  tone: NonNullable<PluginNativeOutcome['tone']>
-  copy?: { label?: string; text: string }
-}
-
-/** O aviso de uma resposta de plugin (ação, chat, menu); null quando ela não diz nada. */
-export function noticeOf(v: PluginNativeOutcome, fallback?: string | null): ChatNotice | null {
-  const branch = (v.received as { branch?: string } | undefined)?.branch
-  const text = v.message ?? (branch ? t('A branch {branch} está no repositório.', { branch }) : v.review ? t('A revisão abriu no painel Git.') : (fallback ?? null))
-  if (!text && !v.copy) return null
-  return { text: text ?? '', tone: v.tone ?? 'success', ...(v.copy && { copy: v.copy }) }
-}
+export { noticeOf, type ChatNotice } from './plugin-chat-view'
 
 const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
   success: 'border-success/40 text-fg',
@@ -98,6 +88,35 @@ const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
   danger: 'border-danger/60 text-danger',
   muted: 'border-border text-muted',
   running: 'border-accent/40 text-fg'
+}
+
+/**
+ * Trocar para a branch trazida: o checkout é pedido por quem usa o app (o plugin só traz a branch, nunca muda a árvore
+ * de trabalho). Com mudança não commitada, o Git recusa e o aviso diz por quê.
+ */
+function SwitchBranch({ branch }: { branch: NonNullable<ChatNotice['branch']> }) {
+  const [state, setState] = useState<{ busy?: boolean; done?: boolean; error?: string }>({})
+  if (branch.project) return <p className="text-[11px] text-muted">{t('Para ver o que ela trouxe, troque para ela no painel Git do projeto {project}.', { project: branch.project })}</p>
+  if (state.done) return <p className="text-[11px] text-success">{t('Na branch {name}: o Explorador já mostra o que ela trouxe.', { name: branch.name })}</p>
+  const go = () => {
+    setState({ busy: true })
+    void window.vvpost.checkoutBranch(branch.name).then((r) => {
+      if (!r.ok) return setState({ error: r.message })
+      setState({ done: true })
+      window.dispatchEvent(new Event(WORKSPACE_CHANGED))
+    })
+  }
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="flex items-center gap-1.5">
+        <Button size="sm" variant="primary" disabled={!!state.busy} onClick={go}>
+          {t('Trocar para {name}', { name: branch.name })}
+        </Button>
+        <span className="text-[11px] text-muted">{t('para ver a entrega no Explorador')}</span>
+      </div>
+      {state.error && <p className="text-[11px] text-danger">{state.error}</p>}
+    </div>
+  )
 }
 
 function Notice({ notice, onClose }: { notice: ChatNotice; onClose(): void }) {
@@ -112,6 +131,7 @@ function Notice({ notice, onClose }: { notice: ChatNotice; onClose(): void }) {
           ×
         </button>
       </div>
+      {notice.branch && <SwitchBranch branch={notice.branch} />}
       {notice.copy && (
         <div className="flex flex-col gap-0.5">
           {notice.copy.label && <span className="text-[11px] text-muted">{notice.copy.label}</span>}
@@ -146,7 +166,7 @@ function Bubble({ m, onReply }: { m: PluginChatMessage; onReply?: () => void }) 
         {m.at && <span className="ml-auto text-faint">{formatTime(Date.parse(m.at))}</span>}
       </div>
       {m.quote && <p className="mt-0.5 border-l-2 border-border pl-1.5 text-[11px] text-muted">{m.quote}</p>}
-      <p className="mt-0.5 break-words whitespace-pre-wrap text-[12.5px] leading-snug text-fg">{m.text}</p>
+      <ChatText text={m.text} />
       {!!m.attachments?.length && (
         <div className="mt-1 flex flex-wrap gap-1">
           {m.attachments.map((a, i) => (
@@ -411,6 +431,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
         )}
       </div>
       <PluginChatSteps steps={view?.steps} />
+      <PluginChatLive live={view?.live} />
       {viewError && <p className="text-[12px] text-danger">{viewError}</p>}
       <ol
         ref={list}

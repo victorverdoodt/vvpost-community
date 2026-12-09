@@ -375,6 +375,18 @@ export interface PluginChatView {
   actions: PluginChatAction[]
   compose?: { placeholder?: string; to?: { value: string; label: string }[] }
   steps?: PluginChatStep[]
+  /** O que a conversa está fazendo agora (o agente trabalhando): uma linha que o balão mostra fixa acima da caixa. */
+  live?: PluginChatLive
+}
+
+/** O agora de uma conversa: o que acontece neste momento e os arquivos que o trabalho já mexeu. */
+export interface PluginChatLive {
+  /** "Coder: editando src/app.js". */
+  text: string
+  /** ISO 8601: quando aconteceu. */
+  at?: string
+  /** Os arquivos mexidos até aqui, do mais recente (até 30). */
+  files?: string[]
 }
 
 /** Os chats das páginas de plugin, para o balão do canto. */
