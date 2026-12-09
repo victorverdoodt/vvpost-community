@@ -45,6 +45,11 @@
       "description": "Chave pública Ed25519 do autor (base64, de vvpost plugin keygen). Com ela, toda versão precisa estar assinada por essa chave.",
       "pattern": "^[A-Za-z0-9+/]{43}=$"
     },
+    "publicKeyPq": {
+      "type": "string",
+      "description": "Chave pública ML-DSA-65 do autor (base64, 1952 bytes, de vvpost plugin keygen), ao lado da publicKey. Com ela, toda versão precisa trazer também a assinatura pós-quântica dessa chave.",
+      "pattern": "^[A-Za-z0-9+/]{2603}=$"
+    },
     "unmaintained": { "type": "boolean", "description": "O repositório foi arquivado ou o autor deixou o plugin: sai da busca padrão, mas continua instalável." },
     "versions": {
       "type": "array",

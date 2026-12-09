@@ -258,6 +258,14 @@ Um plugin assinado traz `vvpost-plugin.sig.json` na raiz: o SHA-256 de cada arqu
 o id e a versão, e uma assinatura Ed25519 sobre tudo isso, com a chave pública junto. Na
 prévia, o app recalcula os hashes e confere a assinatura:
 
+A chave do `vvpost plugin keygen` traz também uma chave ML-DSA-65 (FIPS 204, pós-quântica), e aí o arquivo
+leva uma segunda assinatura, `pq`, sobre os mesmos hashes e as duas chaves públicas. As duas precisam
+conferir. O VVPost antigo ignora o `pq` e confere só a Ed25519, então o plugin assinado com as duas continua
+instalando nele. Uma chave confiável guardada com a ML-DSA-65, uma chave fixada pelo índice com `publicKeyPq`
+e uma versão instalada que trazia o `pq` exigem a assinatura: tirar o `pq` do arquivo não faz o plugin passar
+pelo mesmo autor. O arquivo de chave antigo (só Ed25519) continua valendo; `vvpost plugin keygen ml-dsa-65
+--out <arquivo>` cria a ML-DSA-65 para juntar a ele.
+
 | Assinatura | Na prévia | Instala? |
 | --- | --- | --- |
 | Válida, chave confiável ou fixada pelo registro | "assinado por Acme (impressão digital)" | Sim |

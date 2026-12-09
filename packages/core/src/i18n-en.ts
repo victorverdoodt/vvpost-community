@@ -1171,7 +1171,19 @@ const messages: Catalog = {
   "só pela pessoa, na CLI: {names}": "only by a person, in the CLI: {names}",
   "{MANIFEST_FILE}: o namespace de comandos \"{namespace}\" é um comando do VVPost": "{MANIFEST_FILE}: the command namespace \"{namespace}\" is a VVPost command",
   "o comando {name} do plugin {pluginId} não está disponível (Extensões e Plugins)": "the command {name} of the plugin {pluginId} is not available (Extensions and Plugins)",
-  "conflito: os comandos vvpost {namespace} já vêm de {x2}": "conflict: the vvpost {namespace} commands already come from {x2}"
+  "conflito: os comandos vvpost {namespace} já vêm de {x2}": "conflict: the vvpost {namespace} commands already come from {x2}",
+  "a assinatura pós-quântica do índice está num formato desconhecido": "the index's post-quantum signature is in an unknown format",
+  "a assinatura pós-quântica (ML-DSA-65) do índice não confere": "the index's post-quantum (ML-DSA-65) signature doesn't match",
+  "o índice traz a assinatura pós-quântica de outra chave, não a da curadoria": "the index carries the post-quantum signature of another key, not the curators'",
+  "o índice não traz a assinatura pós-quântica (ML-DSA-65) que a curadoria exige": "the index doesn't carry the post-quantum (ML-DSA-65) signature the curators require",
+  "o {signer} exige a assinatura pós-quântica (ML-DSA-65) da chave {x2}, e o pacote não a traz": "{signer} requires the post-quantum (ML-DSA-65) signature of key {x2}, and the package doesn't carry it",
+  "a versão instalada ({version}) trazia a assinatura pós-quântica {previous}; esta não a traz. Remova o plugin antes, se a troca for esperada": "the installed version ({version}) carried the post-quantum signature {previous}; this one doesn't. Remove the plugin first if the change is expected",
+  "esta chave ML-DSA-65 só é lida com o Node 24; regrave com vvpost plugin keygen": "this ML-DSA-65 key can only be read with Node 24; write it again with vvpost plugin keygen",
+  "a chave ML-DSA-65 não traz a semente": "the ML-DSA-65 key doesn't carry the seed",
+  "o arquivo de chave tem duas chaves ML-DSA-65": "the key file has two ML-DSA-65 keys",
+  "o arquivo de chave tem duas chaves Ed25519": "the key file has two Ed25519 keys",
+  "a assinatura pós-quântica está num formato desconhecido": "the post-quantum signature is in an unknown format",
+  "a assinatura pós-quântica (ML-DSA-65) não confere": "the post-quantum (ML-DSA-65) signature doesn't match"
 }
 
 export default messages
