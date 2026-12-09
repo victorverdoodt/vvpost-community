@@ -244,6 +244,12 @@ Cada rota do código é lida com o que ela exige: `.RequireAuthorization("Politi
 esquemas de autenticação (fatos `auth`) e uma linha por rota com o que ela exige (política, papel, permissão, login,
 anônima) e, quando o projeto tem papéis, uma coluna por papel: ✓ pode, — não pode, ? o papel não diz.
 
+No ABP, o application service sem `[Route]` (`BookAppService : ApplicationService`, `CrudAppService<...>`) é lido pela
+convenção do framework: `/api/app/<serviço>` com o nome da classe sem `AppService` em kebab-case, o verbo pelo começo do
+método (`Get`/`GetList` → GET, `Update` → PUT, `Delete` → DELETE, `Create` → POST, o resto POST), o parâmetro `id` como
+`{id}` e o resto do nome como o último segmento (`GetAuthorAsync(Guid id)` → `GET /api/app/book/{id}/author`). O
+`CrudAppService` traz as cinco rotas herdadas, e o `[Authorize]` do método e da classe vale para cada uma.
+
 O que é caseiro entra por `facts.access` e `facts.roles` no `vvpost.docs.json`. Cada marcador é uma expressão procurada
 na cadeia da rota, nos atributos e no grupo, com a exigência que ela representa (`$1` e `$<nome>` para os grupos; a
 permissão pela constante, `Permissoes.TimesGerir`, vira o código dela, `times.gerir`). Os papéis dizem o que cada um
