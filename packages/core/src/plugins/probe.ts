@@ -1,5 +1,5 @@
 import type { PluginManifest } from '@vvpost/schemas'
-import { PluginWorker } from './host'
+import { PluginWorker, type Ready } from './host'
 import { needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { t } from '../i18n'
 
@@ -8,6 +8,19 @@ export interface ProbeResult {
   problems: string[]
   /** O que o processo do plugin exportou ao carregar (sem main, nada sobe e fica vazio). */
   exported: Record<'nodes' | 'adapters' | 'exporters' | 'publishers' | 'extractors', string[]>
+}
+
+/** O que o manifesto declara (nós, adapters, exportadores, publicadores e extratores) e o processo não exportou. */
+export function missingExports(manifest: PluginManifest, ready: Pick<Ready, keyof ProbeResult['exported']>): string[] {
+  const c = manifest.contributes
+  const declared: [keyof ProbeResult['exported'], string, string[]][] = [
+    ['nodes', t('o nó'), (c.nodes ?? []).map((n) => n.type)],
+    ['adapters', t('o adapter'), (c.adapters ?? []).map((a) => a.protocol)],
+    ['exporters', t('o exportador'), (c.exporters ?? []).map((e) => e.id)],
+    ['publishers', t('o publicador'), (c.publishers ?? []).map((p) => p.id)],
+    ['extractors', t('o extrator'), (c.extractors ?? []).map((x) => x.id)]
+  ]
+  return declared.flatMap(([kind, what, names]) => names.filter((n) => !ready[kind].includes(n)).map((n) => t('o manifesto declara {what} {name}, mas o plugin não o exporta', { what, name: n })))
 }
 
 /**
@@ -30,15 +43,7 @@ export async function probePlugin(dir: string, entry: string | undefined, manife
       })
     ])
     Object.assign(exported, { nodes: ready.nodes, adapters: ready.adapters, exporters: ready.exporters, publishers: ready.publishers, extractors: ready.extractors })
-    const c = manifest.contributes
-    const declared: [keyof ProbeResult['exported'], string, string[]][] = [
-      ['nodes', t('o nó'), (c.nodes ?? []).map((n) => n.type)],
-      ['adapters', t('o adapter'), (c.adapters ?? []).map((a) => a.protocol)],
-      ['exporters', t('o exportador'), (c.exporters ?? []).map((e) => e.id)],
-      ['publishers', t('o publicador'), (c.publishers ?? []).map((p) => p.id)],
-      ['extractors', t('o extrator'), (c.extractors ?? []).map((x) => x.id)]
-    ]
-    const problems = declared.flatMap(([kind, what, names]) => names.filter((n) => !ready[kind].includes(n)).map((n) => t('o manifesto declara {what} {name}, mas o plugin não o exporta', { what, name: n })))
+    const problems = missingExports(manifest, ready)
     return { ok: problems.length === 0, problems, exported }
   } catch (err) {
     return { ok: false, problems: [t('o plugin não carregou: {message}', { message: worker.lastError ?? (err as Error).message })], exported }

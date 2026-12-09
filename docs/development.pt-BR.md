@@ -80,6 +80,7 @@ npm ci
 npm run dev         # app com hot reload
 npm run typecheck
 npm test            # testes unitários (Vitest)
+npm run check:changed  # só o que mudou: formato, guardas, tsc dos projetos afetados e os testes relacionados
 npm run build       # gera out/
 npm run test:e2e    # todos os scripts/e2e-*.mjs em sequência (precisa do build e do git)
 node scripts/e2e-flows.mjs           # um E2E só
@@ -89,6 +90,18 @@ npm run bench       # roda o build 5 vezes e compara com as metas; depois mede o
 ```
 
 No Linux sem display (CI, containers), rode o benchmark e o E2E com `xvfb-run -a`.
+
+### Só o que mudou: `npm run check:changed`
+
+No meio do trabalho, `npm run check:changed` confere em segundos o que a suíte inteira levaria minutos. Ele lê os
+arquivos alterados desde o merge-base com `origin/main` (ou `--base <ref>`), mais o working tree e os arquivos novos, e
+roda, nesta ordem: o formato (`git diff --check`: espaço no fim da linha, marcador de conflito, linha em branco no fim;
+o repositório não tem formatador), o `docs:check` quando a documentação mudou (precisa do build), o `tsc` só dos
+projetos que contêm arquivos alterados (`node`, `web`, `core`, em paralelo) e o `vitest related` com os arquivos
+alterados, que roda os testes que os importam, mais as guardas que leem o código pelo disco quando a área delas mudou
+(tradução, fronteira do motor, tokens). Dependência, `tsconfig` ou a configuração do Vitest alterados rodam tudo.
+`--dry-run` mostra o plano sem rodar e `--json` devolve o resultado numa linha. Não substitui o que o CI roda antes do
+PR: o build, o E2E e o benchmark.
 
 Um E2E espera o estado da tela, nunca um tempo fixo: no runner do Windows o workspace e o catálogo
 chegam segundos depois da janela. Para mostrar ou esconder o explorador, use `setExplorer(win, open)`

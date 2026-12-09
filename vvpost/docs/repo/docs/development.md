@@ -80,6 +80,7 @@ npm ci
 npm run dev         # app with hot reload
 npm run typecheck
 npm test            # unit tests (Vitest)
+npm run check:changed  # only what changed: format, guards, tsc for the affected projects and the related tests
 npm run build       # generates out/
 npm run test:e2e    # every scripts/e2e-*.mjs in sequence (needs the build and git)
 node scripts/e2e-flows.mjs           # a single E2E
@@ -90,6 +91,18 @@ npm run bench       # runs the build 5 times and compares against the budgets; t
 
 On Linux without a display (CI, containers), run the benchmark and the E2E tests with
 `xvfb-run -a`.
+
+### Only what changed: `npm run check:changed`
+
+Mid-task, `npm run check:changed` checks in seconds what the full suite would take minutes for. It reads the files
+changed since the merge-base with `origin/main` (or `--base <ref>`), plus the working tree and new files, and runs, in
+this order: format (`git diff --check`: trailing whitespace, conflict markers, a blank line at the end; the repository
+has no formatter), `docs:check` when the documentation changed (needs the build), `tsc` only for the projects that
+contain changed files (`node`, `web`, `core`, in parallel) and `vitest related` with the changed files, which runs the
+tests that import them, plus the guards that read code from disk when their area changed (translation, the engine
+boundary, tokens). A changed dependency, `tsconfig` or Vitest config runs everything. `--dry-run` shows the plan without
+running it and `--json` returns the result on one line. It does not replace what CI runs before the PR: the build, the
+E2E tests and the benchmark.
 
 An E2E test waits for the state on screen, never for a fixed time: on the Windows runner the
 workspace and the catalog arrive seconds after the window. To show or hide the explorer, use
