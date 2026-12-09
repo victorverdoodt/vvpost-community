@@ -335,6 +335,14 @@ export const PLUGIN_HELP_EN = `Usage: vvpost plugin <subcommand>
                                       and the entry for vvpost-registry.json
   verify <folder|package>             Check the signature; exits with 0 if it is valid, 1 if it is missing or doesn't match
 
+Developing a plugin:
+  dev [folder] [--once] [--json -] [--capture <folder>] [--responses <file.json>] [--browser <executable>]
+                                      On every save, rereads the manifest, starts main in a fresh process like the app
+                                      and opens each page in a headless browser with the app's bridge; shows what each
+                                      page drew (text, console, errors, window.vvpost calls) and the screenshot.
+                                      With --json -, one JSON line per round; with --once, runs once and exits with
+                                      0 or 1. --responses answers vvpost.request and ctx.http ("GET /jobs": { status, body })
+
 Plugin catalog:
   new <folder> [--id <id>] [--name <name>] [--author <name>] [--github <login>] [--license <spdx>] [--json -]
                                       Creates a plugin from the template: manifest, a sample node, tests, README and the

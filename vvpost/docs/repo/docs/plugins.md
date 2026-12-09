@@ -1237,6 +1237,40 @@ maintainers. `--index <owner/repo>` points at a private index with the same layo
 ### Testing the plugin
 
 Install the folder through the Extensions and Plugins tab, create a flow with the node and run it. To change the code,
-install it again (it replaces the version). VVPost's tests show how to exercise a plugin without
+install it again (it replaces the version).
+
+#### The development loop: `vvpost plugin dev`
+
+While you (or an agent) write the plugin, keep `vvpost plugin dev <folder>` running. On every save in the folder (except
+`node_modules`, `.git` and the signature), it runs a round:
+
+1. rereads and validates the manifest; with the `bundle` recipe, builds `main` first;
+2. starts `main` in a fresh process, the way the app does (isolated, only the plugin folder, only the declared
+   network), and checks that it exports every node, adapter, exporter, publisher and extractor in the manifest, with the
+   `console.*` output from loading;
+3. calls `pages[id].call` with the methods the app calls on its own to draw (`explorer`, `status`, `chat.threads` and
+   `docs`, the ones the page declares) and keeps what came back;
+4. opens each page in a headless Chromium, in a `sandbox="allow-scripts"` iframe with the app's own bridge
+   (`window.vvpost`) and the dark theme, waits for it to stop changing and keeps the visible text, the element count,
+   the console, uncaught exceptions, every `window.vvpost` call and the screenshot (PNG).
+
+```bash
+vvpost plugin dev acme-panel                                # watches the folder and prints a summary per round
+vvpost plugin dev acme-panel --json - --capture shots       # one JSON line per round, for the agent
+vvpost plugin dev acme-panel --once --json -                # a single round: exits with 0 (all good) or 1
+```
+
+`vvpost.call` runs in the plugin process. `vvpost.request` and the `ctx.http` of `call` reach no server: the answers
+come from `--responses <file.json>`, by method and path (`{ "GET /jobs": { "status": 200, "body": [...] } }`), and
+anything missing fails with `DEV_NO_RESPONSE`. `vvpost.repo`, `vvpost.findings` and `vvpost.containers` need the open
+workspace and fail with `DEV_UNAVAILABLE`: check those parts in the app. A round fails (`ok: false`) on an invalid
+manifest, a `main` that doesn't load or doesn't export what it declares, a drawing method that throws, and a page with
+an uncaught exception, a console error or a call still unanswered after 10 s.
+
+Pages open through `playwright-core`, looked up in the plugin folder and in the VVPost installation
+(`npm i -D playwright-core` in the plugin folder if it is missing), with Playwright's Chromium or the machine's Chrome
+or Edge; `--browser <executable>` (or `VVPOST_PLUGIN_DEV_BROWSER`) picks another one. Without a browser, the round goes
+on without the pages and says why in `renderSkipped`. Screenshots go to `--capture` (default: a temporary folder), one
+per page and round (`panel-3.png`). VVPost's tests show how to exercise a plugin without
 the UI: [`test/plugins.test.ts`](../test/plugins.test.ts) uses `PluginManager` with a
 temporary plugins folder.
