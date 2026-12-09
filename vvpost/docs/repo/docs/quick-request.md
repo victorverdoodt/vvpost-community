@@ -237,6 +237,12 @@ opens with the template, the request sent, the response, the assertions and the 
   number. The **Remote** filter shows only those. Scenarios are kept with their status, error and assertions;
   the requests ran on the runner, so none of them can be replayed from here. A runner that disappeared shows up as
   a `RUNNER_LOST` error.
+- Runs a plugin brings in (VVBuilder, with the scenarios from each job's gates) come in with the plugin's badge
+  and filter, next to **Agent**, at the metadata level. The inspector says where they came from ("Run by
+  VVBuilder, job #12") and leads to the conversation in the balloon chat. Like remote runs, none of them replays
+  from here ([plugins](plugins.md#in-history-and-in-each-endpoints-history-history)).
+- In the Catalog, each endpoint's **History** tab lists the History runs that went through it, with the result of its
+  own tests only, and the plugin runs that touched it, with each one's state.
 - Credentials are never stored in the clear, at any level: in the template they become `__REQUIRED_SECRET__`, and the rest
   goes through the Secret Sanitizer. The database uses the `node:sqlite` built into Electron, so there's no
   native module to rebuild.

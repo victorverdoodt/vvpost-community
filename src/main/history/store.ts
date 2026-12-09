@@ -76,6 +76,12 @@ interface HistoryRunTable {
   remote: string | null
   /** JSON de HistoryRunSummary['agent']: a execução veio do agente pelo MCP. */
   agent: string | null
+  /** JSON de HistoryRunSummary['origin']: a execução veio de um plugin (contributes.pages[].history). */
+  origin: string | null
+  /** "<plugin>/<página>" da origem, para o filtro. */
+  origin_source: string | null
+  /** "<plugin>/<página>/<id>": o plugin não grava a mesma execução duas vezes. */
+  origin_key: string | null
   /** Perfil de .vvpost/profiles.json que escolheu os testes. */
   profile_id: string | null
   git_commit: string | null
@@ -273,6 +279,18 @@ const migrations: Record<string, Migration> = {
       await db.schema.createIndex('history_results_run').on('history_results').column('run_id').execute()
       await db.schema.createIndex('history_results_key').on('history_results').columns(['key', 'run_id']).execute()
     }
+  },
+  // Execuções que um plugin trouxe (o VVBuilder): a origem, a chave que evita gravar duas vezes, e o índice da história
+  // de um endpoint (as requisições por conector).
+  '0007_history_origin': {
+    async up(db) {
+      for (const column of ['origin', 'origin_source', 'origin_key']) {
+        await db.schema.alterTable('history_run').addColumn(column, 'text').execute()
+      }
+      await db.schema.createIndex('history_run_origin_key').on('history_run').column('origin_key').execute()
+      await db.schema.createIndex('history_run_origin_source').on('history_run').columns(['origin_source', 'id']).execute()
+      await db.schema.createIndex('history_exchange_connector').on('history_exchange').columns(['connector_id', 'run_id']).execute()
+    }
   }
 }
 
@@ -341,6 +359,7 @@ export interface NewHistoryRun {
   replayOf?: number | null
   remote?: HistoryRunSummary['remote']
   agent?: HistoryRunSummary['agent']
+  origin?: HistoryRunSummary['origin']
   /** Perfil de execução (.vvpost/profiles.json) que escolheu os testes. */
   profileId?: string | null
   git?: { commit?: string; branch?: string } | null
@@ -490,6 +509,9 @@ export async function openHistoryStore(path: string) {
             bytes,
             remote: run.remote ? JSON.stringify(run.remote) : null,
             agent: run.agent ? JSON.stringify(run.agent) : null,
+            origin: run.origin ? JSON.stringify(run.origin) : null,
+            origin_source: run.origin ? `${run.origin.pluginId}/${run.origin.pageId}` : null,
+            origin_key: run.origin ? `${run.origin.pluginId}/${run.origin.pageId}/${run.origin.id}` : null,
             profile_id: run.profileId ?? null,
             git_commit: run.git?.commit ?? null,
             git_branch: run.git?.branch ?? null,
@@ -522,6 +544,8 @@ export async function openHistoryStore(path: string) {
       if (query.source) q = q.where('source', '=', query.source)
       if (query.remote !== undefined) q = q.where('remote', query.remote ? 'is not' : 'is', null)
       if (query.agent !== undefined) q = q.where('agent', query.agent ? 'is not' : 'is', null)
+      if (query.origin === true) q = q.where('origin_source', 'is not', null)
+      else if (typeof query.origin === 'string' && query.origin) q = q.where('origin_source', '=', query.origin)
       if (query.outcome) q = q.where('outcome', '=', query.outcome)
       if (query.profileId) q = q.where('profile_id', '=', query.profileId)
       if (query.beforeId) q = q.where('id', '<', query.beforeId)
@@ -541,6 +565,81 @@ export async function openHistoryStore(path: string) {
         .limit(Math.min(Math.max(1, query.limit ?? 100), 1000))
         .execute()
       return rows.map(toSummary)
+    },
+
+    /** Os ids das execuções que o plugin já trouxe (as mais novas primeiro): o "known" do history.runs. */
+    async originIds(source: string, limit = 200): Promise<string[]> {
+      const rows = await db
+        .selectFrom('history_run')
+        .select('origin_key')
+        .where('origin_source', '=', source)
+        .orderBy('id', 'desc')
+        .limit(limit)
+        .execute()
+      return rows.map((r) => (r.origin_key ?? '').slice(source.length + 1)).filter(Boolean)
+    },
+
+    /** A execução do plugin já está no Histórico (mesmo que mais velha que as 200 do known). */
+    async hasOrigin(key: string): Promise<boolean> {
+      return !!(await db.selectFrom('history_run').select('id').where('origin_key', '=', key).executeTakeFirst())
+    },
+
+    /**
+     * A história de um endpoint: as execuções com um teste dele (cenário do conector e do endpoint, em qualquer origem)
+     * ou uma requisição dele (Quick Request pelo endpoint, lote do agente), a mais nova primeiro, com o resultado só do
+     * que é do endpoint.
+     */
+    async endpointRuns(connectorId: string, endpointId: string, limit = 50): Promise<EndpointRunRow[]> {
+      const prefix = `scenario:${connectorId}/${endpointId}/`
+      const fromResults = await db
+        .selectFrom('history_results')
+        .select(['run_id', 'label', 'outcome'])
+        .where(sql<boolean>`substr(key, 1, ${prefix.length}) = ${prefix}`)
+        .orderBy('run_id', 'desc')
+        .limit(2000)
+        .execute()
+      const fromExchanges = await db
+        .selectFrom('history_exchange')
+        .select(['run_id', 'label', 'outcome', 'status'])
+        .where('connector_id', '=', connectorId)
+        .where((eb) =>
+          eb.or([
+            sql<boolean>`json_extract(ref, '$.endpointId') = ${endpointId}`,
+            sql<boolean>`(ref IS NULL AND json_extract(detail, '$.template.endpointId') = ${endpointId})`
+          ])
+        )
+        .orderBy('run_id', 'desc')
+        .limit(2000)
+        .execute()
+      const byRun = new Map<number, { tests: Map<string, string>; fromResults: boolean }>()
+      for (const r of fromResults) {
+        const e = byRun.get(r.run_id) ?? { tests: new Map(), fromResults: true }
+        e.tests.set(r.label, worse(e.tests.get(r.label), r.outcome))
+        byRun.set(r.run_id, e)
+      }
+      for (const x of fromExchanges) {
+        const known = byRun.get(x.run_id)
+        if (known?.fromResults) continue
+        const e = known ?? { tests: new Map(), fromResults: false }
+        const outcome = x.outcome ?? (x.status === null ? 'error' : x.status >= 400 ? 'failed' : 'passed')
+        const label = x.label ?? endpointId
+        e.tests.set(label, worse(e.tests.get(label), outcome))
+        byRun.set(x.run_id, e)
+      }
+      const ids = [...byRun.keys()].sort((a, b) => b - a).slice(0, limit)
+      if (!ids.length) return []
+      const runs = await db.selectFrom('history_run').selectAll().where('id', 'in', ids).orderBy('id', 'desc').execute()
+      return runs.map((r) => {
+        const tests = byRun.get(r.id)!.tests
+        const totals = { passed: 0, failed: 0, error: 0 }
+        for (const o of tests.values()) {
+          if (o === 'passed') totals.passed++
+          else if (o === 'failed') totals.failed++
+          else if (o === 'error') totals.error++
+        }
+        const outcome: HistoryOutcome = totals.error ? 'error' : totals.failed ? 'failed' : totals.passed ? 'passed' : (r.outcome as HistoryOutcome)
+        return { run: toSummary(r), outcome, totals, tests: [...tests.keys()].slice(0, 20) }
+      })
     },
 
     async get(id: number): Promise<HistoryRunDetail | null> {
@@ -856,12 +955,25 @@ function toSummary(r: Selectable<HistoryRunTable>): HistoryRunSummary {
     bytes: r.bytes,
     remote: r.remote ? JSON.parse(r.remote) : null,
     agent: r.agent ? JSON.parse(r.agent) : null,
+    origin: r.origin ? JSON.parse(r.origin) : null,
     profileId: r.profile_id ?? null,
     gitCommit: r.git_commit ?? null,
     gitBranch: r.git_branch ?? null,
     selection: r.selection ?? null
   }
 }
+
+/** Uma execução na história de um endpoint (EndpointHistoryRun no IPC). */
+export interface EndpointRunRow {
+  run: HistoryRunSummary
+  outcome: HistoryOutcome
+  totals: { passed: number; failed: number; error: number }
+  tests: string[]
+}
+
+const SEVERITY: Record<string, number> = { error: 4, failed: 3, passed: 2, skipped: 1, excluded: 0, canceled: 4 }
+/** O pior dos dois resultados (o mesmo cenário em dois ambientes vale pelo pior). */
+const worse = (a: string | undefined, b: string): string => (a === undefined || (SEVERITY[b] ?? 0) > (SEVERITY[a] ?? 0) ? b : a)
 
 function toResult(r: Selectable<HistoryResultTable>): TestResultRow {
   return {

@@ -988,6 +988,22 @@ const messages: Catalog = {
   "Para quem": "To",
   "Ctrl+Enter envia": "Ctrl+Enter sends",
   "Algumas ações pedem um comentário na caixa acima.": "Some actions need a comment in the box above.",
+  'Rodado pelo {label}, {ref}': 'Run by {label}, {ref}',
+  'Abrir no chat do {label}': 'Open in the {label} chat',
+  'Abrir no {label}': 'Open in {label}',
+  'De onde': 'From',
+  'Visões do endpoint {name}': 'Views of endpoint {name}',
+  'História': 'History',
+  'Detalhes': 'Details',
+  'Lendo a história do endpoint…': 'Reading the endpoint history…',
+  'História do endpoint': 'Endpoint history',
+  'Execuções no Histórico': 'Runs in History',
+  'Recarregar a história': 'Reload the history',
+  'Nenhuma execução passou por este endpoint': 'No run has gone through this endpoint',
+  'Os cenários, os testes do CLI e as execuções dos plugins (como o VVBuilder) aparecem aqui quando rodam.': 'Scenarios, CLI tests and plugin runs (like VVBuilder) show up here when they run.',
+  'Execuções do endpoint': 'Endpoint runs',
+  'Execuções do {label} neste endpoint': '{label} runs on this endpoint',
+  'O {label} não tem execução que mexeu neste endpoint.': '{label} has no run that touched this endpoint.',
 }
 
 export default messages

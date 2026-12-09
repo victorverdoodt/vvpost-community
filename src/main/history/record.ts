@@ -344,3 +344,49 @@ export function cliRun(
     exchanges
   }
 }
+
+/**
+ * Uma execução que um plugin trouxe ("history.runs" de contributes.pages[].history), como a dos gates do VVBuilder: o
+ * relatório do `vvpost run --json` vira uma entrada do CLI, com os cenários, os fluxos e o resultado de cada teste, e a
+ * origem marcada. As requisições rodaram fora daqui: nenhuma é reproduzível.
+ */
+export function pluginRun(
+  input: { at?: number; title?: string; report: Record<string, unknown> },
+  origin: NonNullable<NewHistoryRun['origin']>
+): NewHistoryRun {
+  const r = input.report
+  const scenarios = (Array.isArray(r['scenarios']) ? (r['scenarios'] as ScenarioRunReport[]) : []).filter(
+    (s) => s && typeof s === 'object' && typeof s.connectorId === 'string' && Array.isArray(s.results) && s.totals && typeof s.totals === 'object'
+  )
+  const flows = (Array.isArray(r['flows']) ? (r['flows'] as { file: string; environmentId: string; report: FlowRunReport }[]) : []).filter(
+    (f) => f && typeof f === 'object' && typeof f.file === 'string' && f.report && Array.isArray(f.report.results)
+  )
+  const environments = Array.isArray(r['environments']) ? (r['environments'] as unknown[]).filter((e): e is string => typeof e === 'string') : []
+  const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback)
+  const sum = scenarios.reduce(
+    (tt, s) => ({ passed: tt.passed + num(s.totals.passed, 0), failed: tt.failed + num(s.totals.failed, 0), error: tt.error + num(s.totals.error, 0) }),
+    { passed: 0, failed: 0, error: 0 }
+  )
+  const flowOk = flows.filter((f) => f.report.outcome === 'success').length
+  const canceled = r['canceled'] === true
+  const given = r['outcome']
+  const outcome: 'passed' | 'failed' | 'error' | 'canceled' =
+    given === 'passed' || given === 'failed' || given === 'error' || given === 'canceled'
+      ? given
+      : canceled
+        ? 'canceled'
+        : sum.error
+          ? 'error'
+          : sum.failed || flowOk < flows.length
+            ? 'failed'
+            : 'passed'
+  const startedAt = num(r['startedAt'], input.at ?? Date.now())
+  const run = cliRun(
+    { startedAt, durationMs: num(r['durationMs'], 0), environments, scenarios, flows, canceled },
+    { outcome, scenarios: sum, flows: { success: flowOk, failed: flows.length - flowOk } },
+    [],
+    input.title ?? `${origin.label} · ${origin.ref.label}`,
+    { selection: `origin:${origin.pluginId}/${origin.pageId}` }
+  )
+  return { ...run, createdAt: input.at ?? startedAt, origin }
+}

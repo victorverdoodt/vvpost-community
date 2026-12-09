@@ -1355,7 +1355,8 @@ const messages: Catalog = {
   "chat de plugin: operação desconhecida": "plugin chat: unknown operation",
   "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
   "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
-  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest."
+  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest.",
+  "Endpoint inválido.": "Invalid endpoint."
 }
 
 export default messages

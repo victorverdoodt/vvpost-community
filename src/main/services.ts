@@ -67,6 +67,9 @@ import {
   type PluginDocsSection,
   type PluginMenuInfo,
   type PluginStatusItem,
+  type HistoryOriginInfo,
+  type HistoryOriginSync,
+  type EndpointHistory,
   type PluginMenuInput,
   type PluginPageResponse,
   type DatabaseExportInput,
@@ -2872,6 +2875,88 @@ export async function pluginStatus(environmentId?: string): Promise<WorkspaceRes
       })
     )
     return items.filter((i): i is PluginStatusItem => !!i)
+  })
+}
+
+// ---- Origens de plugin no Histórico (contributes.pages[].history) ----
+
+/** Quando cada origem foi lida por último (o intervalo vale para a origem, não por tela) e a leitura em andamento. */
+const originSyncedAt = new Map<string, number>()
+let originSync: Promise<HistoryOriginSync> | null = null
+
+/** As páginas de plugin com history: o filtro do Histórico e as origens da história de um endpoint. */
+export async function listHistoryOrigins(): Promise<HistoryOriginInfo[]> {
+  try {
+    const pages = (await (await getPlugins()).pages()).filter((p) => p.history)
+    return pages.map((p) => ({ pluginId: p.pluginId, pageId: p.id, label: p.history!.label, chat: !!p.chat, refreshSeconds: p.history!.refreshSeconds ?? 60 }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Busca as execuções novas de cada origem ("history.runs", com os ids que o Histórico já tem em params.known) e grava
+ * cada uma marcada com a origem, pelo mesmo Secret Sanitizer e máscara de PII do resto. Uma origem lida há menos que
+ * o refreshSeconds dela é pulada (force lê de novo); uma leitura em andamento é reaproveitada.
+ */
+export function syncHistoryOrigins(environmentId?: string, force = false): Promise<HistoryOriginSync> {
+  return (originSync ??= (async (): Promise<HistoryOriginSync> => {
+    const out: HistoryOriginSync = { imported: 0, errors: [] }
+    const origins = await listHistoryOrigins()
+    if (!origins.length) return out
+    const env = typeof environmentId === 'string' && environmentId ? environmentId : undefined
+    const [pages, record, store, tt] = await Promise.all([import('@vvpost/core/plugins/pages'), getRecord(), getHistory(), getTraced()])
+    for (const o of origins) {
+      const source = `${o.pluginId}/${o.pageId}`
+      const last = originSyncedAt.get(source) ?? 0
+      if (!force && Date.now() - last < o.refreshSeconds * 1000) continue
+      originSyncedAt.set(source, Date.now())
+      try {
+        const known = await store.originIds(source)
+        const res = await withNative(o.pluginId, o.pageId, 'history.runs', (signal) => invokeNative(o.pluginId, o.pageId, 'history.runs', { known }, env, signal), 60_000)
+        for (const run of pages.normalizeHistoryRuns(res.value)) {
+          if (await store.hasOrigin(`${source}/${run.id}`)) continue
+          const origin = { pluginId: o.pluginId, pageId: o.pageId, label: o.label, id: run.id, ref: run.ref }
+          if ((await saveRun(record.pluginRun(run, origin), tt.sanitizer)) !== null) out.imported++
+        }
+      } catch (err) {
+        out.errors.push({ pluginId: o.pluginId, pageId: o.pageId, label: o.label, message: (err as Error).message.slice(0, 300) })
+      }
+    }
+    return out
+  })().finally(() => (originSync = null)))
+}
+
+/**
+ * A história de um endpoint no Catálogo: as execuções do Histórico que passaram por ele (de qualquer origem, as dos
+ * plugins também, depois de buscar as novas) e o que cada origem de plugin conta dele ("history.endpoint", com o alvo e
+ * os ids das execuções dela que já estão aqui em params.refs).
+ */
+export async function getEndpointHistory(input: unknown): Promise<WorkspaceResult<EndpointHistory>> {
+  return attempt(async () => {
+    const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
+    const connectorId = typeof i['connectorId'] === 'string' ? i['connectorId'] : ''
+    const endpointId = typeof i['endpointId'] === 'string' ? i['endpointId'] : ''
+    if (!connectorId || !endpointId) throw new Error(t('Endpoint inválido.'))
+    const env = typeof i['environmentId'] === 'string' && i['environmentId'] ? i['environmentId'] : undefined
+    await syncHistoryOrigins(env).catch(() => undefined)
+    const [store, origins, pages, workspace] = await Promise.all([getHistory(), listHistoryOrigins(), import('@vvpost/core/plugins/pages'), loadCatalog().catch(() => null)])
+    const runs = await store.endpointRuns(connectorId, endpointId)
+    const endpoint = workspace?.connectors.get(connectorId)?.endpoints?.find((e) => e.id === endpointId)
+    const target = { connectorId, endpointId, name: endpoint?.name ?? endpointId, ...(endpoint?.method && { method: endpoint.method }), ...(endpoint?.path && { path: endpoint.path }) }
+    const plugins = await Promise.all(
+      origins.map(async (o): Promise<EndpointHistory['plugins'][number]> => {
+        const base = { pluginId: o.pluginId, pageId: o.pageId, label: o.label, chat: o.chat }
+        const refs = [...new Set(runs.filter((r) => r.run.origin?.pluginId === o.pluginId && r.run.origin.pageId === o.pageId).map((r) => r.run.origin!.id))]
+        try {
+          const res = await withNative(o.pluginId, o.pageId, 'history.endpoint', (signal) => invokeNative(o.pluginId, o.pageId, 'history.endpoint', { target, refs }, env, signal), 30_000)
+          return { ...base, items: pages.normalizeEndpointHistory(res.value) }
+        } catch (err) {
+          return { ...base, items: [], error: (err as Error).message.slice(0, 300) }
+        }
+      })
+    )
+    return { runs, plugins }
   })
 }
 
