@@ -616,6 +616,7 @@ const messages: Catalog = {
   'Salvar resposta': 'Save response',
   'Exportar diagrama': 'Export diagram',
   'Dê um nome ao projeto.': 'Give the project a name.',
+  'vvpost.repo.newProject: git é "raiz" ou "novo"; para um repositório do conector, use o Explorador.': 'vvpost.repo.newProject: git is "raiz" or "novo"; for a connector repository, use the Explorer.',
   'Abrir workspace': 'Open workspace',
   'Clonar {x1} em…': 'Clone {x1} into…',
   'Modelo de projeto desconhecido.': 'Unknown project template.',

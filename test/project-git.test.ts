@@ -106,6 +106,25 @@ describe('Git de cada projeto', () => {
     expect(await initProjectGit(root)).toMatchObject({ existed: true })
   })
 
+  it('o status diz o projeto aberto e a principal de cada Git, para o plugin escolher o destino', async () => {
+    const bare = bareRemote()
+    const root = tmp()
+    project(root, 'loja')
+    project(root, 'site')
+    await initProjectGit(root)
+    await cloneIntoProject(root, 'site', 'acme/site', bare, { pasta: '.' })
+    sh(join(root, 'site'), 'checkout', '-q', '-b', 'feature')
+    sh(join(root, 'site'), 'remote', 'set-head', 'origin', 'main')
+    const raiz = await workspaceGit(root)
+    expect(raiz.open).toBe('/')
+    expect(raiz.shared.state.defaultBranch).toBe(raiz.shared.state.branch)
+    // Num projeto: open é o dele; a principal do Git próprio vem do origin, mesmo com outra branch aberta.
+    const doSite = await workspaceGit(join(root, 'site'))
+    expect(doSite.open).toBe('site')
+    expect(doSite.projects.find((p) => p.id === 'site')!.state).toMatchObject({ branch: 'feature', defaultBranch: 'main' })
+    expect((await workspaceGit(join(root, 'loja'))).open).toBe('loja')
+  })
+
   it('init num projeto: Git próprio na pasta, campo git gravado e a pasta fora do Git da raiz', async () => {
     const root = tmp()
     project(root, 'loja')
@@ -262,6 +281,24 @@ describe('vvpost.repo por projeto', () => {
       sync: { url: '/s', project: 'loja' },
       receive: { url: '/r', branch: 'vvbuilder/x', project: 'loja' }
     })
+  })
+
+  it('a revisão no painel Git também abre no Git do projeto', () => {
+    expect(repoDirective({ review: { url: '/api/jobs/7/vvpost/previa', key: '7', project: 'loja' } })).toEqual({ review: { url: '/api/jobs/7/vvpost/previa', key: '7', project: 'loja' } })
+  })
+
+  it('newProject pela página: um projeto com Git próprio, que o status lista com a principal', async () => {
+    const root = tmp()
+    project(root, 'loja')
+    await initProjectGit(root)
+    const r = await newProject(root, { name: 'Site novo', git: 'novo' })
+    expect(r.project).toBe('site-novo')
+    const view = await workspaceGit(root)
+    expect(view.open).toBe('/')
+    const site = view.projects.find((p) => p.id === 'site-novo')!
+    expect(site).toMatchObject({ mode: 'proprio', state: { repo: true, remote: null } })
+    expect(site.state.defaultBranch).toBe(site.state.branch)
+    expect(site.state.head).toMatch(/^[0-9a-f]{40}$/)
   })
 })
 
