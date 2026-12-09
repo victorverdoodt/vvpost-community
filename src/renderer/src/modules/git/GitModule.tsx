@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { FileDiff, GitChange, GitSyncAction, WorkspaceResult, WorkspaceState } from '@shared/ipc'
+import type { FileDiff, GitChange, GitSyncAction, PluginNativeOutcome, PluginReview, WorkspaceResult, WorkspaceState } from '@shared/ipc'
 import { ConflictView } from './ConflictView'
 import { DiffView } from './DiffView'
+import { ReviewView } from './ReviewView'
 import { SecretsWizard } from './SecretsWizard'
 import { Check, Copy, FileDiff as FileDiffIcon, FolderOpen, GitBranch, GitBranchPlus, RotateCcw, Square, SquareCheck } from 'lucide-react'
 import {
@@ -17,7 +18,7 @@ import {
   DockablePane,
   type ContextMenuEntries
 } from '../../design-system'
-import { navigate } from '../../lib/navigate'
+import { navigate, useNavigation } from '../../lib/navigate'
 import { t, tr } from '../../i18n'
 
 const buttonClass = buttonClassFor('secondary', 'md')
@@ -68,6 +69,27 @@ export default function GitModule() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   const [wizard, setWizard] = useState(false)
+  // As revisões que plugins abriram (review na resposta) e a que está na tela.
+  const [reviews, setReviews] = useState<PluginReview[]>([])
+  const [reviewId, setReviewId] = useState<string | null>(null)
+  const loadReviews = () =>
+    window.vvpost.pluginReviews().then((r) => {
+      if (r.ok) setReviews(r.value)
+      return r.ok ? r.value : []
+    })
+  useNavigation('git', (target) => {
+    if (target.reviewId) void loadReviews().then(() => setReviewId(target.reviewId!))
+  })
+  const review = reviewId ? reviews.find((r) => r.id === reviewId) : undefined
+  const reviewDone = (out: PluginNativeOutcome | null) => {
+    setReviewId(out?.review?.id ?? null)
+    void loadReviews()
+    if (!out) return
+    const branch = (out.received as { branch?: string } | undefined)?.branch
+    const text = out.message ?? (branch ? t('A branch {branch} está no repositório.', { branch }) : null)
+    if (text) setMessage({ tone: 'ok', text })
+    if (branch) void refresh()
+  }
 
   /** Roda a operação, aplica o novo estado e mostra o erro, se houver. */
   const run = async <T,>(
@@ -90,6 +112,7 @@ export default function GitModule() {
   }
 
   useEffect(() => {
+    void loadReviews()
     void window.vvpost.getWorkspace().then((r) => {
       if (r.ok) setState(r.value)
       else setMessage({ tone: 'error', text: r.message })
@@ -119,8 +142,20 @@ export default function GitModule() {
 
   return (
     <div className="relative flex h-full flex-col">
+      {state && !review && reviews.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center gap-2 border-b border-info/40 bg-info/10 px-4 py-2 text-xs text-info">
+          {t('{length} revisão(ões) esperando você:', { length: reviews.length })}
+          {reviews.map((r) => (
+            <button key={r.id} type="button" className="underline" onClick={() => setReviewId(r.id)}>
+              {r.title}
+            </button>
+          ))}
+        </div>
+      )}
       {!state ? (
         <Start busy={busy} onOpen={() => void open()} onClone={(url) => void clone(url)} />
+      ) : review ? (
+        <ReviewView review={review} onBack={() => setReviewId(null)} onDone={reviewDone} />
       ) : (
         <Workspace
           state={state}

@@ -24,6 +24,28 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     })
     expect(repoDirective({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })).toEqual({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })
     expect(repoDirective([])).toEqual({})
+    // review: url obrigatória, até 6 ações com id e label, sem campo desconhecido.
+    expect(
+      repoDirective({
+        review: {
+          url: '/api/jobs/7/vvpost/previa',
+          title: '#7 Corrige o login',
+          base: 'main',
+          key: 7,
+          token: 's',
+          actions: [{ id: 'aprovar', label: 'Aprovar', primary: true, text: 'optional' }, { id: 'aprovar', label: 'repetida' }, { label: 'sem id' }, ...Array.from({ length: 8 }, (_, i) => ({ id: `a${i}`, label: `A${i}` }))]
+        }
+      })
+    ).toEqual({
+      review: {
+        url: '/api/jobs/7/vvpost/previa',
+        title: '#7 Corrige o login',
+        base: 'main',
+        key: '7',
+        actions: [{ id: 'aprovar', label: 'Aprovar', primary: true, text: 'optional' }, ...Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, label: `A${i}` }))]
+      }
+    })
+    expect(repoDirective({ review: { title: 'sem url' } })).toEqual({})
     expect(repoDirective(null)).toEqual({})
   })
 

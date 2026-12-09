@@ -58,7 +58,7 @@ export function cleanRemote(url: string): string {
   }
 }
 
-async function root(dir: string): Promise<string> {
+export async function root(dir: string): Promise<string> {
   try {
     return (await repositoryRoot(dir)).trim()
   } catch {
@@ -163,23 +163,33 @@ export async function repoReceive(dir: string, url: string, opts: { branch?: unk
   if ((await quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD'])) === branch) {
     throw new Error(t('vvpost.repo.receive: {branch} é a branch atual; troque de branch antes de trazer de novo', { branch }))
   }
+  const { head } = await fetchBundle(top, url, `refs/heads/${branch}`, send, 'vvpost.repo.receive')
+  return { branch, head: head.head, bytes: head.bytes }
+}
+
+/**
+ * Baixa um bundle do conector (`GET url?part=n` responde `{ parts, data }`, data em base64), confere que serve para o
+ * repositório e tem uma ref só, e a grava em `target` (`+ref:target`), sem mexer na árvore de trabalho. Os commits que o
+ * bundle pressupõe precisam existir aqui. Usado pelo receive (uma branch) e pelo review (uma ref escondida).
+ */
+export async function fetchBundle(top: string, url: string, target: string, send: PageSend, label: string): Promise<{ head: { head: string; ref: string; bytes: number } }> {
   const chunks: Buffer[] = []
   let total = 0
   for (let part = 0, parts = 1; part < parts; part++) {
-    const body = ok(await send({ method: 'GET', url: withPart(url, part), headers: [], timeoutMs: 120_000 }), 'vvpost.repo.receive')
+    const body = ok(await send({ method: 'GET', url: withPart(url, part), headers: [], timeoutMs: 120_000 }), label)
     let parsed: { parts?: unknown; data?: unknown }
     try {
       parsed = JSON.parse(body) as typeof parsed
     } catch {
-      throw new Error(t('vvpost.repo.receive: a resposta não é JSON com parts e data'))
+      throw new Error(t('{label}: a resposta não é JSON com parts e data', { label }))
     }
     if (typeof parsed.data !== 'string' || typeof parsed.parts !== 'number' || parsed.parts < 1 || !Number.isInteger(parsed.parts)) {
-      throw new Error(t('vvpost.repo.receive: a resposta não é JSON com parts e data'))
+      throw new Error(t('{label}: a resposta não é JSON com parts e data', { label }))
     }
     parts = parsed.parts
     const chunk = Buffer.from(parsed.data, 'base64')
     total += chunk.length
-    if (total > MAX_BUNDLE_BYTES) throw new Error(t('vvpost.repo.receive: o bundle passa de 512 MB'))
+    if (total > MAX_BUNDLE_BYTES) throw new Error(t('{label}: o bundle passa de 512 MB', { label }))
     chunks.push(chunk)
   }
   const tmp = await mkdtemp(join(tmpdir(), 'vvpost-repo-'))
@@ -189,13 +199,13 @@ export async function repoReceive(dir: string, url: string, opts: { branch?: unk
     try {
       await git(top, ['bundle', 'verify', '-q', file], { timeoutMs: BUNDLE_TIMEOUT_MS })
     } catch (err) {
-      throw new Error(t('vvpost.repo.receive: o bundle não serve para este repositório ({detail})', { detail: (err as Error).message }))
+      throw new Error(t('{label}: o bundle não serve para este repositório ({detail})', { label, detail: (err as Error).message }))
     }
     const heads = (await git(top, ['bundle', 'list-heads', file])).split('\n').filter(Boolean)
-    if (heads.length !== 1) throw new Error(t('vvpost.repo.receive: o bundle precisa ter uma branch só (tem {n})', { n: heads.length }))
+    if (heads.length !== 1) throw new Error(t('{label}: o bundle precisa ter uma branch só (tem {n})', { label, n: heads.length }))
     const [head, ref] = heads[0]!.split(' ') as [string, string]
-    await git(top, ['fetch', '-q', '--no-tags', '--no-write-fetch-head', file, `+${ref}:refs/heads/${branch}`], { timeoutMs: BUNDLE_TIMEOUT_MS })
-    return { branch, head, bytes: total }
+    await git(top, ['fetch', '-q', '--no-tags', '--no-write-fetch-head', file, `+${ref}:${target}`], { timeoutMs: BUNDLE_TIMEOUT_MS })
+    return { head: { head, ref, bytes: total } }
   } finally {
     await rm(tmp, { recursive: true, force: true })
   }
