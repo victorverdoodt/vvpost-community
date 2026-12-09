@@ -1,7 +1,7 @@
 import { createHash, sign } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadIndex } from '@vvpost/core/plugins/catalog'
@@ -114,7 +114,7 @@ describe('assinatura de plugin com ML-DSA-65', () => {
     try {
       const key = generateSigningKey()
       const zip = async (dir: string): Promise<string> => {
-        const file = join(tmp, `${dir.split('/').pop()}.zip`)
+        const file = join(tmp, `${basename(dir)}.zip`)
         writeFileSync(file, writeZip(['vvpost-plugin.json', 'index.js', SIGNATURE_FILE].map((f) => ({ path: f, data: readFileSync(join(dir, f)) }))))
         return file
       }
