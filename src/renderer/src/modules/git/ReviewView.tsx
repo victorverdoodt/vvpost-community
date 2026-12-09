@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { FileDiff, PluginNativeOutcome, PluginReview, PluginReviewFile } from '@shared/ipc'
-import { ArrowLeft, GitCommitHorizontal, X } from 'lucide-react'
+import type { FileDiff, PluginNativeOutcome, PluginReview, PluginReviewFile, PluginReviewNote } from '@shared/ipc'
+import { ArrowLeft, GitCommitHorizontal, MessageSquarePlus, X } from 'lucide-react'
 import { Button, DockablePane } from '../../design-system'
-import { DiffView } from './DiffView'
+import { DiffView, type DiffSide } from './DiffView'
+import type { DiffRow } from '@shared/json-diff'
 import { t } from '../../i18n'
 
 const KIND: Record<PluginReviewFile['kind'], { letter: string; title: string; color: string }> = {
@@ -14,10 +15,14 @@ const KIND: Record<PluginReviewFile['kind'], { letter: string; title: string; co
 
 const short = (hash: string | undefined) => (hash ? hash.slice(0, 10) : '')
 
+/** A nota sendo escrita: a linha e o texto, antes de entrar na lista. */
+type Draft = { side: DiffSide; line: number; excerpt: string; text: string; index?: number }
+
 /**
  * A revisão que um plugin abriu no painel Git (review na resposta): os commits e o diff de cada arquivo da proposta
  * contra a base, e as ações do plugin (aprovar, pedir mudança...). A proposta fica numa ref escondida: nada aqui muda a
- * árvore de trabalho nem as branches. A ação respondida volta ao plugin e a revisão fecha.
+ * árvore de trabalho nem as branches. A ação respondida volta ao plugin e a revisão fecha. Quando o plugin aceita notas
+ * (`notes`), clicar no número de uma linha abre uma nota presa a ela, e as notas vão com a ação.
  */
 export function ReviewView(props: {
   review: PluginReview
@@ -30,11 +35,18 @@ export function ReviewView(props: {
   const [error, setError] = useState<string | null>(null)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
+  const [notes, setNotes] = useState<PluginReviewNote[]>([])
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const canNote = !!review.notes && review.actions.length > 0
 
   useEffect(() => {
     setFocused(review.files[0]?.path ?? null)
     setComment('')
+    setNotes([])
+    setDraft(null)
   }, [review.id])
+
+  useEffect(() => setDraft(null), [focused])
 
   useEffect(() => {
     if (!focused) return setDiff(null)
@@ -58,7 +70,8 @@ export function ReviewView(props: {
   const act = (id: string) => {
     setBusy(true)
     setError(null)
-    void window.vvpost.pluginReviewAction({ id: review.id, action: id, ...(comment.trim() && { text: comment.trim() }) }).then((r) => {
+    const payload = { id: review.id, action: id, ...(comment.trim() && { text: comment.trim() }), ...(notes.length && { notes }) }
+    void window.vvpost.pluginReviewAction(payload).then((r) => {
       setBusy(false)
       if (r.ok) props.onDone(r.value)
       else setError(r.message)
@@ -73,6 +86,69 @@ export function ReviewView(props: {
   }
 
   const file = review.files.find((f) => f.path === focused)
+  const saveDraft = () => {
+    if (!draft || !focused || !draft.text.trim()) return
+    const note: PluginReviewNote = { path: focused, line: draft.line, side: draft.side, text: draft.text.trim(), ...(draft.excerpt.trim() && { excerpt: draft.excerpt.trim().slice(0, 400) }) }
+    setNotes((all) => (draft.index === undefined ? [...all, note] : all.map((n, i) => (i === draft.index ? note : n))))
+    setDraft(null)
+  }
+  const onLine = (side: DiffSide, cell: { line: number; text: string }) =>
+    setDraft((d) => (d && d.side === side && d.line === cell.line && d.index === undefined ? null : { side, line: cell.line, excerpt: cell.text, text: '' }))
+  /** As notas e a nota sendo escrita de cada linha da linha do diff, logo abaixo dela. */
+  const after = (row: DiffRow) => {
+    if (row.kind === 'gap') return null
+    const at = (side: DiffSide, line?: number) => line !== undefined && ((n: { side: DiffSide; line: number }) => n.side === side && n.line === line)
+    const matches = [at('base', row.left?.line), at('head', row.right?.line)].filter((m): m is (n: { side: DiffSide; line: number }) => boolean => !!m)
+    const here = notes.map((n, i) => ({ n, i })).filter(({ n }) => n.path === focused && matches.some((m) => m(n)))
+    const editing = draft && matches.some((m) => m(draft)) ? draft : null
+    if (!here.length && !editing) return null
+    return (
+      <div className="flex flex-col gap-1.5">
+        {here.map(({ n, i }) =>
+          editing?.index === i ? null : (
+            <div key={i} className="flex items-start gap-2 text-xs" aria-label={t('Nota na linha {line}', { line: n.line })}>
+              <MessageSquarePlus size={12} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+              <span className="shrink-0 font-mono text-muted">
+                {n.side === 'base' ? t('antes') : t('proposta')} {n.line}
+              </span>
+              <span className="min-w-0 flex-1 whitespace-pre-wrap">{n.text}</span>
+              <button type="button" className="text-muted hover:text-fg" onClick={() => setDraft({ side: n.side, line: n.line, excerpt: n.excerpt ?? '', text: n.text, index: i })}>
+                {t('Editar')}
+              </button>
+              <button type="button" className="text-muted hover:text-danger" onClick={() => setNotes((all) => all.filter((_, j) => j !== i))}>
+                {t('Apagar')}
+              </button>
+            </div>
+          )
+        )}
+        {editing && (
+          <div className="flex flex-col gap-1.5">
+            <textarea
+              autoFocus
+              aria-label={t('Nota na linha {line}', { line: editing.line })}
+              className="h-16 resize-none border px-2.5 py-1.5 text-xs"
+              placeholder={t('O que mudar nesta linha (vai com a decisão)')}
+              value={editing.text}
+              onChange={(e) => setDraft({ ...editing, text: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveDraft()
+                if (e.key === 'Escape') setDraft(null)
+              }}
+            />
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="primary" disabled={!editing.text.trim()} onClick={saveDraft}>
+                {editing.index === undefined ? t('Adicionar nota') : t('Salvar nota')}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
+                {t('Cancelar')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+  const notesOf = (path: string) => notes.filter((n) => n.path === path).length
   return (
     <div className="flex min-h-0 flex-1 flex-col" role="region" aria-label={t('Revisão: {title}', { title: review.title })}>
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
@@ -121,6 +197,11 @@ export function ReviewView(props: {
                     onClick={() => setFocused(f.path)}
                   >
                     <span className="min-w-0 flex-1 truncate font-mono">{f.path}</span>
+                    {notesOf(f.path) > 0 && (
+                      <span className="shrink-0 text-accent" title={t('{count} nota(s) neste arquivo', { count: notesOf(f.path) })}>
+                        {notesOf(f.path)}
+                      </span>
+                    )}
                     <span className={`w-3 shrink-0 font-mono font-semibold ${k.color}`} title={k.title}>
                       {k.letter}
                     </span>
@@ -156,14 +237,21 @@ export function ReviewView(props: {
                   onChange={(e) => setComment(e.target.value)}
                 />
               )}
+              {canNote && (
+                <div className="text-xs text-muted" aria-live="polite">
+                  {notes.length
+                    ? t('{count} nota(s) no diff vão com a decisão.', { count: notes.length })
+                    : t('Clique no número de uma linha do diff para anotar.')}
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {review.actions.map((a) => (
                   <Button
                     key={a.id}
                     size="md"
                     variant={a.primary ? 'primary' : 'secondary'}
-                    disabled={busy || (a.text === 'required' && !comment.trim())}
-                    title={a.text === 'required' ? t('Precisa do comentário') : undefined}
+                    disabled={busy || (a.text === 'required' && !comment.trim() && !notes.length)}
+                    title={a.text === 'required' ? (canNote ? t('Precisa do comentário ou de uma nota no diff') : t('Precisa do comentário')) : undefined}
                     onClick={() => act(a.id)}
                   >
                     {a.label}
@@ -182,7 +270,11 @@ export function ReviewView(props: {
           {diff && file ? (
             <>
               <div className="border-b border-border px-4 py-2 font-mono text-xs">{file.origPath ? `${file.origPath} → ${file.path}` : file.path}</div>
-              <DiffView diff={diff} labels={[file.kind === 'added' ? t('Arquivo novo') : review.base, file.kind === 'deleted' ? t('Apagado') : t('Proposta')]} />
+              <DiffView
+                diff={diff}
+                labels={[file.kind === 'added' ? t('Arquivo novo') : review.base, file.kind === 'deleted' ? t('Apagado') : t('Proposta')]}
+                {...(canNote && { onLine, after })}
+              />
             </>
           ) : (
             <div className="flex flex-1 items-center justify-center text-sm text-muted">{t('Escolha um arquivo para ver o diff.')}</div>

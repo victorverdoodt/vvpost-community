@@ -112,6 +112,7 @@ export async function openReview(
       files: parseNameStatus(nameStatus),
       commits,
       actions: directive.actions ?? [],
+      ...(directive.notes && { notes: true }),
       dir,
       top,
       ref,
