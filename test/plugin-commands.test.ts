@@ -312,3 +312,122 @@ describe('ferramentas de plugin no MCP', () => {
     }
   })
 })
+
+describe('vvpost <namespace> containers na CLI', () => {
+  const SPEC = { project: 'teste-local', compose: 'setup/compose.yml', images: ['ghcr.io/x/teste:1'], port: { variable: 'TESTE_PORT', default: 8090 } }
+  const PAGES = [{ id: 'console', title: 'Console de Teste', file: 'ui/console.html', connector: 'orq', containers: SPEC }]
+
+  function appWithPage() {
+    const made = app({ contributes: { commands: { namespace: 'teste', connector: 'orq', items: ITEMS }, pages: PAGES } })
+    write(made.appDir, 'plugins/vvpost-teste/ui/console.html', '<!doctype html><title>x</title>')
+    write(made.appDir, 'plugins/vvpost-teste/setup/compose.yml', 'services:\n  api:\n    image: ghcr.io/x/teste:1\n')
+    return made
+  }
+
+  /** Um Docker de mentira: up recebe o Compose do plugin e termina em duas voltas do settle. */
+  function fakeDocker(opts: { up?: boolean; problem?: boolean } = {}) {
+    const calls: string[] = []
+    let state = { configured: false, url: null as string | null, op: null as null | { kind: 'up'; running: boolean; startedAt: number; step: string; lines: string[]; error?: string } }
+    const status = () => ({ project: SPEC.project, configured: state.configured, port: state.url ? 8090 : null, url: state.url, services: state.url ? [{ name: 'api', state: 'running', health: 'healthy' }] : [], op: state.op, login: null })
+    const setup = {
+      status: async () => status(),
+      up: async (_spec: unknown, compose: string) => {
+        calls.push(`up:${compose.includes('ghcr.io/x/teste:1')}`)
+        state.op = { kind: 'up', running: true, startedAt: 1, step: 'baixar', lines: ['puxando ghcr.io/x/teste:1'] }
+        return status()
+      },
+      stop: async () => (calls.push('stop'), status()),
+      down: async () => (calls.push('down'), status()),
+      settle: async () => {
+        state = { configured: true, url: 'http://127.0.0.1:8090', op: { kind: 'up', running: false, startedAt: 1, step: 'subir', lines: ['puxando ghcr.io/x/teste:1', 'api pronto'], ...(opts.up === false && { error: 'a porta 8090 está ocupada' }) } }
+        return state.op
+      }
+    }
+    const report = { runtime: { name: 'Docker Engine', host: 'unix:///var/run/docker.sock', source: 'default' as const, version: '28.0.0', os: 'linux' }, cli: { path: '/usr/bin/docker', compose: '2.30.0' }, installed: [], problem: opts.problem ? { code: 'not-running' as never, message: 'O Docker não está rodando.', hint: 'Abra o Docker Desktop.' } : null }
+    return { calls, containers: { setup: setup as never, detect: async () => report as never } }
+  }
+
+  async function run(args: string[], made: { appDir: string; userData: string }, cwd: string, docker: ReturnType<typeof fakeDocker>, confirm?: Io['confirm']) {
+    let out = ''
+    let err = ''
+    const io: Io = {
+      stdout: (s) => (out += s),
+      stderr: (s) => (err += s),
+      env: { VVPOST_USER_DATA: made.userData, VVPOST_VAULT_DIR: join(cwd, '.cofre-vazio'), LANG: 'pt_BR.UTF-8' },
+      cwd,
+      isTTY: false,
+      appDir: made.appDir,
+      containers: docker.containers,
+      ...(confirm && { confirm })
+    }
+    return { code: await main(args, io), out, err }
+  }
+
+  it('aparece na ajuda do namespace; containers é nome reservado no manifesto', async () => {
+    const made = appWithPage()
+    const r = await run(['teste'], made, workspace(), fakeDocker())
+    expect(r.out).toMatch(/containers\s+A instalação de Console de Teste no Docker desta máquina/)
+    const h = await run(['teste', 'containers'], made, workspace(), fakeDocker())
+    expect(h.code).toBe(0)
+    expect(h.out).toContain('vvpost teste containers: a instalação de Console de Teste no Docker desta máquina (projeto teste-local)')
+    expect(h.out).toContain('connect [--url <u>]')
+    const issues = validatePluginManifest({ id: 'x', name: 'X', version: '1.0.0', main: 'index.js', apiVersion: 1, contributes: { commands: { namespace: 'xx', items: [{ name: 'containers', description: 'd', access: 'read' }] } } })
+    expect(JSON.stringify(issues)).toContain('containers é do VVPost')
+  })
+
+  it('status, up com o Compose do plugin e o progresso, down só com confirmação', async () => {
+    const made = appWithPage()
+    const cwd = workspace()
+    const docker = fakeDocker()
+    const st = await run(['teste', 'containers', 'status'], made, cwd, docker)
+    expect(st.code).toBe(0)
+    expect(st.out).toContain('Runtime: Docker Engine 28.0.0')
+    expect(st.out).toContain('Projeto teste-local: nunca subiu')
+    const up = await run(['teste', 'containers', 'up'], made, cwd, docker)
+    expect(up.code).toBe(0)
+    expect(docker.calls).toEqual(['up:true'])
+    expect(up.err).toContain('» baixar')
+    expect(up.err).toContain('  api pronto')
+    expect(up.out).toContain('Projeto teste-local: http://127.0.0.1:8090')
+    const json = await run(['teste', 'containers', 'status', '--json'], made, cwd, docker)
+    expect(JSON.parse(json.out).status.url).toBe('http://127.0.0.1:8090')
+    const sem = await run(['teste', 'containers', 'down'], made, cwd, docker)
+    expect(sem.code).toBe(2)
+    expect(sem.err).toContain('down é destrutivo: confirme com --yes')
+    const sim = await run(['teste', 'containers', 'down'], made, cwd, docker, async () => true)
+    expect(sim.code).toBe(0)
+    expect(docker.calls).toEqual(['up:true', 'down'])
+    const errado = await run(['teste', 'containers', 'subir'], made, cwd, docker)
+    expect(errado.code).toBe(2)
+    expect(errado.err).toContain('operação desconhecida "subir"')
+  })
+
+  it('sem runtime ou com erro no up, sai com o motivo', async () => {
+    const made = appWithPage()
+    const semDocker = await run(['teste', 'containers', 'up'], made, workspace(), fakeDocker({ problem: true }))
+    expect(semDocker.code).toBe(2)
+    expect(semDocker.err).toContain('O Docker não está rodando.\nAbra o Docker Desktop.')
+    const falhou = await run(['teste', 'containers', 'up'], made, workspace(), fakeDocker({ up: false }))
+    expect(falhou.code).toBe(1)
+    expect(falhou.err).toContain('a porta 8090 está ocupada')
+  })
+
+  it('connect cria o conector da página no workspace, e não mexe no que já existe', async () => {
+    const made = appWithPage()
+    const docker = fakeDocker()
+    const vazio = temp('vvpost-cmd-vazio-')
+    const antes = await run(['teste', 'containers', 'connect'], made, vazio, docker)
+    expect(antes.code).toBe(2)
+    expect(antes.err).toContain('Suba os contêineres antes de ligar o conector.')
+    const ruim = await run(['teste', 'containers', 'connect', '--url', 'ftp://x'], made, vazio, docker)
+    expect(ruim.err).toContain('A URL precisa começar com http:// ou https://.')
+    const criado = await run(['teste', 'containers', 'connect', '--url', 'http://orq.interno:9000/', '--json'], made, vazio, docker)
+    expect(criado.err).toBe('')
+    expect(JSON.parse(criado.out)).toMatchObject({ connector: 'orq', created: true, baseUrl: 'http://orq.interno:9000' })
+    const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
+    expect((await loadWorkspace(vazio)).connectors.get('orq')?.config?.baseUrl).toBe('http://orq.interno:9000')
+    const de_novo = await run(['teste', 'containers', 'connect'], made, vazio, docker)
+    expect(de_novo.code).toBe(0)
+    expect(de_novo.out).toContain('O conector orq já existe (http://orq.interno:9000): nada mudou.')
+  })
+})

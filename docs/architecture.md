@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-938e980137.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-a1d64e9d83.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -38,7 +38,7 @@ C4Component
   title VVPost components (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 file(s)")
-    Component(a1, "cli", "", "41 file(s)")
+    Component(a1, "cli", "", "42 file(s)")
     Component(a2, "containers", "", "3 file(s)")
     Component(a3, "docs", "", "9 file(s)")
     Component(a4, "enterprise", "", "5 file(s)")
@@ -57,6 +57,7 @@ C4Component
   Rel(a0, a7, "Uses")
   Rel(a0, a10, "Uses")
   Rel(a1, a0, "Uses")
+  Rel(a1, a2, "Uses")
   Rel(a1, a3, "Uses")
   Rel(a1, a4, "Uses")
   Rel(a1, a5, "Uses")

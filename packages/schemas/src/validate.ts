@@ -460,6 +460,7 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   commands.forEach((command, i) => {
     const base = `/contributes/commands/items/${i}`
     if (commands.findIndex((c) => c.name === command.name) !== i) issues.push({ path: `${base}/name`, message: `comando ${command.name} repetido no plugin` })
+    if (command.name === 'containers') issues.push({ path: `${base}/name`, message: 'containers é do VVPost: a instalação da página com containers (vvpost <namespace> containers)' })
     const args = command.args ?? []
     let optionalPositional = false
     args.forEach((arg, j) => {

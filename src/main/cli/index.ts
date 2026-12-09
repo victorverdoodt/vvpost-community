@@ -326,6 +326,8 @@ export interface Io {
   openExternal?: (url: string) => Promise<void>
   /** Para testes: dispatcher no lugar do Undici. */
   http?: CoreSessionOptions['http']
+  /** Para os testes: o setup e a detecção de contêineres no lugar dos de verdade (vvpost <namespace> containers). */
+  containers?: Pick<import('./plugin-containers').ContainerCliDeps, 'setup' | 'detect'>
 }
 
 const OPTIONS = {

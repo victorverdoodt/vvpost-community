@@ -2,6 +2,7 @@ import { existsSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defaultUserDataDir, pluginLocations } from '@vvpost/core/paths'
 import { commandOutputText, commandUsage, parseCommandArgv, RESERVED_NAMESPACES, type PluginCommandEntry } from '@vvpost/core/plugins/commands'
+import type { PluginManager, PluginPageEntry } from '@vvpost/core/plugins/manager'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { t } from '../i18n'
 import { CommandError } from '../plugin-commands'
@@ -22,9 +23,95 @@ export async function pluginNamespaceCommand(argv: string[], io: Io): Promise<nu
   try {
     const entries = (await manager.commands()).filter((e) => e.namespace === namespace)
     if (!entries.length) return null
-    return await runFromArgv(entries, argv.slice(1), io, manager)
+    // A página com containers do mesmo plugin ganha vvpost <namespace> containers (a aba Instalação, pelo terminal).
+    const page = (await manager.pages()).find((p) => p.pluginId === entries[0]!.pluginId && p.containers)
+    if (page && argv[1] === 'containers') return await runContainers(namespace, page, manager, argv.slice(2), io)
+    return await runFromArgv(entries, argv.slice(1), io, manager, page)
   } finally {
     await manager.shutdown()
+  }
+}
+
+/** A pasta do workspace (ou do projeto dele) que o comando usa: --workspace, VVPOST_WORKSPACE ou a atual. */
+function workspaceDirFor(globals: Globals, io: Io): string {
+  const folder = resolve(io.cwd, globals.workspace ?? io.env['VVPOST_WORKSPACE'] ?? '.')
+  if (!existsSync(folder) || !statSync(folder).isDirectory()) throw new Error(t('workspace não encontrado: {folder}', { folder }))
+  const projectId = globals.project ?? io.env['VVPOST_PROJECT']
+  const found = workspaceFor(folder)
+  return projectId ? projectDir(enclosingProjectDir(found) ?? found, projectId) : (enclosingProjectDir(found) ?? found)
+}
+
+/** vvpost <namespace> containers <op>: down pergunta antes (--yes pula); connect grava o conector da página no workspace. */
+async function runContainers(namespace: string, page: PluginPageEntry, manager: PluginManager, argv: string[], io: Io): Promise<number> {
+  const fail = (message: string, code = 2) => {
+    io.stderr(`vvpost ${namespace} containers: ${message}\n`)
+    return code
+  }
+  let split: ReturnType<typeof splitGlobals>
+  try {
+    split = splitGlobals(argv)
+  } catch (err) {
+    return fail((err as Error).message)
+  }
+  const { globals } = split
+  let url: string | undefined
+  const rest: string[] = []
+  for (let i = 0; i < split.rest.length; i++) {
+    const token = split.rest[i]!
+    if (token === '--url') url = split.rest[++i]
+    else if (token.startsWith('--url=')) url = token.slice(6)
+    else rest.push(token)
+  }
+  const { containersHelp, containersCommand, CONTAINER_OPS } = await import('./plugin-containers')
+  const op = rest[0]
+  if (!op || globals.help) {
+    io.stdout(containersHelp(namespace, page))
+    return 0
+  }
+  if (!(CONTAINER_OPS as readonly string[]).includes(op)) return fail(t('operação desconhecida "{op}" (use {ops})', { op, ops: CONTAINER_OPS.join(', ') }))
+  if (op === 'down' && !globals.yes) {
+    const answer = io.confirm ? await io.confirm(t('Remover os contêineres de {project}? Os volumes ficam.', { project: page.containers!.project })) : null
+    if (answer === null) return fail(t('{name} é destrutivo: confirme com --yes', { name: 'down' }))
+    if (!answer) return fail(t('cancelado'), 130)
+  }
+  const deps = { userData: defaultUserDataDir(io.env), env: io.env, ...io.containers }
+  if (op !== 'connect') {
+    try {
+      return (await containersCommand(page, async () => (await manager.pageCompose(page.pluginId, page.id)).compose, op, io, deps, globals.json)).code
+    } catch (err) {
+      return fail((err as Error).message, 1)
+    }
+  }
+  if (!page.connector) return fail(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
+  const given = url?.trim().replace(/\/+$/, '')
+  if (url !== undefined && !(given && /^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(given))) return fail(t('A URL precisa começar com http:// ou https://.'))
+  try {
+    const dir = workspaceDirFor(globals, io)
+    const [{ loadWorkspace }, { saveConnector }, { saveConnectorInFormat }] = await Promise.all([
+      import('@vvpost/core/connectors/workspace'),
+      import('@vvpost/core/connectors/edit'),
+      import('../project/save-connector')
+    ])
+    const existing = (await loadWorkspace(dir)).connectors.get(page.connector)
+    let result: Record<string, unknown>
+    if (existing) result = { connector: page.connector, created: false, baseUrl: existing.config?.baseUrl ?? null }
+    else {
+      const baseUrl = given ?? (await containersCommand(page, async () => '', 'connect', { stdout: () => {}, stderr: () => {} }, deps, false)).status?.url
+      if (!baseUrl) return fail(t('Suba os contêineres antes de ligar o conector.'))
+      const connector = { id: page.connector, name: page.title, version: '1.0.0', description: t('Criado pelo setup da página {title} (vvpost.containers).', { title: page.title }), config: { baseUrl }, endpoints: [] }
+      const saved = (await saveConnectorInFormat(dir, connector)) ?? (await saveConnector(dir, connector))
+      result = { connector: page.connector, created: true, baseUrl, file: saved.file }
+    }
+    io.stdout(
+      globals.json
+        ? `${JSON.stringify(result, null, 2)}\n`
+        : result.created
+          ? t('Conector {connector} criado ({baseUrl}) em {file}', { connector: page.connector, baseUrl: String(result.baseUrl), file: String(result.file) }) + '\n'
+          : t('O conector {connector} já existe ({baseUrl}): nada mudou.', { connector: page.connector, baseUrl: String(result.baseUrl ?? '-') }) + '\n'
+    )
+    return 0
+  } catch (err) {
+    return fail((err as Error).message, 1)
   }
 }
 
@@ -58,7 +145,7 @@ function splitGlobals(argv: readonly string[]): { globals: Globals; rest: string
   return { globals, rest }
 }
 
-function namespaceHelp(entries: PluginCommandEntry[]): string {
+function namespaceHelp(entries: PluginCommandEntry[], page?: PluginPageEntry): string {
   const first = entries[0]!
   const width = Math.max(...entries.map((e) => e.command.name.length))
   const lines = entries.map((e) => `  ${e.command.name.padEnd(width)}  ${e.command.description.split('\n')[0]}${e.command.access === 'person' ? t(' (só pela pessoa)') : ''}`)
@@ -69,6 +156,7 @@ function namespaceHelp(entries: PluginCommandEntry[]): string {
     '',
     t('Comandos:'),
     ...lines,
+    ...(page ? [`  ${'containers'.padEnd(width)}  ${t('A instalação de {title} no Docker desta máquina (status, up, stop, down, connect)', { title: page.title })}`] : []),
     '',
     t('Opções de todo comando:'),
     ...(first.connector ? [t('  --env <id>          Ambiente do conector {connector} (padrão: o único que não é protegido)', { connector: first.connector })] : []),
@@ -99,7 +187,7 @@ function commandHelp(entry: PluginCommandEntry): string {
   ].join('\n')
 }
 
-async function runFromArgv(entries: PluginCommandEntry[], argv: string[], io: Io, manager: import('../plugin-commands').CommandInvoker): Promise<number> {
+async function runFromArgv(entries: PluginCommandEntry[], argv: string[], io: Io, manager: import('../plugin-commands').CommandInvoker, page?: PluginPageEntry): Promise<number> {
   const namespace = entries[0]!.namespace
   const fail = (message: string, code = 2) => {
     io.stderr(`vvpost ${namespace}: ${message}\n`)
@@ -114,7 +202,7 @@ async function runFromArgv(entries: PluginCommandEntry[], argv: string[], io: Io
   const { globals, rest } = split
   const name = rest[0]
   if (!name) {
-    io.stdout(namespaceHelp(entries))
+    io.stdout(namespaceHelp(entries, page))
     return 0
   }
   const entry = entries.find((e) => e.command.name === name)
@@ -146,11 +234,7 @@ async function runFromArgv(entries: PluginCommandEntry[], argv: string[], io: Io
   const sanitizer = createSecretSanitizer()
   let workspace
   try {
-    const folder = resolve(io.cwd, globals.workspace ?? io.env['VVPOST_WORKSPACE'] ?? '.')
-    if (!existsSync(folder) || !statSync(folder).isDirectory()) throw new Error(t('workspace não encontrado: {folder}', { folder }))
-    const projectId = globals.project ?? io.env['VVPOST_PROJECT']
-    const found = workspaceFor(folder)
-    workspace = await loadWorkspace(projectId ? projectDir(enclosingProjectDir(found) ?? found, projectId) : (enclosingProjectDir(found) ?? found))
+    workspace = await loadWorkspace(workspaceDirFor(globals, io))
     protectWorkspace(sanitizer, workspace)
   } catch (err) {
     return fail((err as Error).message)
