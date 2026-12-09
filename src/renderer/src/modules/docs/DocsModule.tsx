@@ -15,10 +15,12 @@ const DocsViewer = lazy(() => import('./DocsViewer'))
 const DocsEditor = lazy(() => import('./DocsEditor'))
 // O editor de diagramas (Monaco, paleta) só carrega quando um diagrama é aberto.
 const DiagramStudio = lazy(() => import('./diagram/DiagramStudio'))
+// A aba Backend (cobertura e contrato) lê o código só quando é aberta.
+const BackendView = lazy(() => import('./BackendView'))
 // O "Enviar para…" só aparece com um publicador instalado (VVPost Enterprise) ou destinos no repo.
 const PublishDialog = lazy(() => import('./PublishDialog'))
 
-type Mode = 'view' | 'edit' | 'diagram'
+type Mode = 'view' | 'edit' | 'diagram' | 'backend'
 
 /**
  * Documentação: a documentação viva do projeto inteiro, de um conector
@@ -35,7 +37,7 @@ export default function DocsModule() {
   // As abas abertas ficam montadas: o texto não salvo do editor sobrevive a uma ida aos diagramas.
   const [visited, setVisited] = useState<ReadonlySet<Mode>>(() => new Set<Mode>(['view']))
   const [diagram, setDiagram] = useState<DiagramTarget | null>(null)
-  const [returnTo, setReturnTo] = useState<Exclude<Mode, 'diagram'>>('view')
+  const [returnTo, setReturnTo] = useState<Exclude<Mode, 'diagram' | 'backend'>>('view')
   const [viewVersion, setViewVersion] = useState(0)
   const [filesVersion, setFilesVersion] = useState(0)
   const [styleRequest, setStyleRequest] = useState(0)
@@ -56,7 +58,7 @@ export default function DocsModule() {
     if (mode === 'diagram') refreshDiagramFiles()
   }, [mode, refreshDiagramFiles])
   const openDiagram = useCallback(
-    (target: DiagramTarget, from: Exclude<Mode, 'diagram'>) => {
+    (target: DiagramTarget, from: Exclude<Mode, 'diagram' | 'backend'>) => {
       setDiagram(target)
       setReturnTo(from)
       setMode('diagram')
@@ -85,6 +87,7 @@ export default function DocsModule() {
   const connector = connectors.find((c) => c.id === connectorId)
 
   useNavigation('docs', (target) => {
+    if (target.view === 'backend') return setMode('backend')
     setConnectorId(target.connectorId ?? '')
     setEndpointId(target.endpointId ?? '')
   })
@@ -135,7 +138,8 @@ export default function DocsModule() {
           options={[
             { value: 'view', label: t('Visualizar') },
             { value: 'edit', label: t('Editor') },
-            { value: 'diagram', label: t('Diagramas') }
+            { value: 'diagram', label: t('Diagramas') },
+            { value: 'backend', label: t('Backend') }
           ]}
         />
         {mode === 'view' && (
@@ -223,6 +227,11 @@ export default function DocsModule() {
                   refreshDiagramFiles()
                 }}
               />
+            </div>
+          )}
+          {visited.has('backend') && (
+            <div className={mode === 'backend' ? 'h-full' : 'hidden'}>
+              <BackendView version={viewVersion} />
             </div>
           )}
         </Suspense>

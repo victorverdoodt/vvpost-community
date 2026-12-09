@@ -25,7 +25,8 @@ export type NavigateTarget =
   | { module: 'secrets'; environmentId?: string; variable?: string; section?: 'settings'; field?: string }
   | { module: 'history'; runId?: number }
   | { module: 'webhooks'; eventId?: number }
-  | { module: 'docs'; connectorId?: string; endpointId?: string }
+  /** `view: 'backend'`: a aba Backend (cobertura do backend e o contrato). */
+  | { module: 'docs'; connectorId?: string; endpointId?: string; view?: 'backend' }
   /** `reimportConnectorId`: abre a revisão da reimportação da spec de onde o conector veio. */
   | { module: 'import-export'; reimportConnectorId?: string }
   /** `reviewId`: a revisão que um plugin abriu (review na resposta), no painel Git. */

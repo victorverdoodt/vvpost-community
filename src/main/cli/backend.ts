@@ -9,7 +9,6 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { t } from '../i18n'
 import { workspaceFor } from './call'
 import { usePluginExtractors } from './plugin-extractors'
-import { factSources } from '@vvpost/core/docs/backend-facts'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost backend é a mesma nos dois idiomas (os exemplos são o que importa).
@@ -69,7 +68,7 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     io.stderr(`vvpost backend: ${(err as Error).message}\n`)
     return 2
   }
-  const [{ workspaceFacts, contractFiles, legacyContractFiles }, { initContract, syncContract }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/contract-sync')])
+  const [{ workspaceFacts, workspaceFactSources, contractFiles, legacyContractFiles }, { initContract, syncContract }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/contract-sync')])
   // Os arquivos do contrato, lidos e validados (no formato de cada um).
   const read = async (cmd: string, legacy = false): Promise<{ file: string; contract: BackendContract }[] | null> => {
     const out: { file: string; contract: BackendContract }[] = []
@@ -148,8 +147,9 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
   const contractKinds = files.flatMap((f) => Object.keys(f.contract.objects ?? {}))
   const ws = await loadWorkspace(dir)
   const stop = await usePluginExtractors(io)
-  // O que as fontes carregadas (os extratores instalados) leem: o resto do contrato não é conferido.
-  const sources = factSources()
+  // O que as fontes carregadas (os extratores instalados e os padrões do vvpost.docs.json) leem: o resto do contrato
+  // não é conferido. Sem os padrões do projeto, o tipo declarado só em facts.patterns nunca era dado como sumido.
+  const sources = (await workspaceFactSources(dir)).sources
   const reads = (kind: string, file: string) => sources.some((s) => s.kinds.includes(kind) && s.matches(file))
   const facts = await workspaceFacts(ws, { contract: false, kinds: [...new Set([...kinds, ...contractKinds])] }).finally(stop)
   const unread = [...new Set(files.flatMap((f) => Object.entries(f.contract.objects ?? {}).filter(([kind, list]) => Object.values(list).some((o) => o.origin === 'extracted' && o.source?.[0] && !reads(kind, o.source[0].file))).map(([kind]) => kind)))]

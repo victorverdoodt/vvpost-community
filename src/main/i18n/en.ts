@@ -1424,7 +1424,10 @@ const messages: Catalog = {
   "id inválido: {id} (minúsculas, números e hífens)": "invalid id: {id} (lowercase letters, digits and hyphens)",
   "o prefixo vvpost- é reservado aos plugins oficiais": "the vvpost- prefix is reserved for official plugins",
   "Plugin {id} criado em {dir}:": "Plugin {id} created at {dir}:",
-  "Próximos passos: npm test, git init e o commit, e vvpost plugin submit . --key <arquivo.key> para o catálogo.": "Next steps: npm test, git init and the commit, then vvpost plugin submit . --key <file.key> for the catalog."
+  "Próximos passos: npm test, git init e o commit, e vvpost plugin submit . --key <arquivo.key> para o catálogo.": "Next steps: npm test, git init and the commit, then vvpost plugin submit . --key <file.key> for the catalog.",
+  "o vvpost backend sync falhou": "vvpost backend sync failed",
+  "ação do contrato inválida: {action}": "invalid contract action: {action}",
+  "o vvpost backend {action} falhou": "vvpost backend {action} failed",
 }
 
 export default messages
