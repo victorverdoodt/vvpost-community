@@ -890,6 +890,42 @@ o comentário. A resposta vale como as outras (`message`, `receive` para trazer 
 revisão respondida fecha; "Fechar a revisão" fecha sem chamar o plugin. Nos dois casos a ref escondida some. Até 6 ações,
 `title` com até 160 caracteres e `detail` com até 300.
 
+#### Contêineres na máquina (`containers`)
+
+Uma página pode subir o próprio serviço no Docker de quem usa o VVPost, como o VVBuilder faz com o orquestrador e o
+worker. O manifesto declara o Compose (um arquivo da pasta do plugin), o nome do projeto, as imagens (com a tag), os
+segredos do `.env`, a porta e, se precisar, a variável do grupo do socket do Docker:
+
+```json
+"containers": {
+  "project": "vvbuilder-local",
+  "compose": "setup/compose.yml",
+  "images": ["pgvector/pgvector:pg16-trixie", "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0"],
+  "secrets": ["POSTGRES_PASSWORD", "WORKER_TOKEN"],
+  "port": { "variable": "VVBUILDER_PORT", "default": 8090 },
+  "socketGroup": { "variable": "DOCKER_GID", "image": "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0" }
+}
+```
+
+O VVPost acha o runtime pela API do Docker: `DOCKER_HOST`, o contexto ativo do `docker`, o Docker Desktop e o Docker
+Engine, o Rancher Desktop no modo dockerd (moby), o Colima e o OrbStack. Sem runtime, diz o que falta: nada instalado,
+instalado e parado, ou o Rancher Desktop no modo containerd (que não tem a API do Docker). Antes de subir, ele confere o
+arquivo: só as imagens do manifesto, sem `build`, sem `privileged`, sem a rede, o PID ou o IPC do host, sem
+`env_file`, `extends`, `include`, `configs` ou `secrets`, e o único caminho da máquina montado é
+`/var/run/docker.sock`. Os arquivos ficam na pasta de dados do VVPost (`containers/<projeto>/`): o `compose.yml`
+copiado do plugin a cada subida e o `.env`, só legível pelo usuário, com os segredos gerados uma vez (32 bytes em
+hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta as 20 seguintes.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.containers.detect()` | `{ runtime, cli, installed, problem }`: o runtime que respondeu (nome, endpoint, versão, CPUs, memória), o `docker` e a versão do compose, os apps instalados (Docker Desktop, Rancher Desktop com o motor) e o problema (`no-runtime`, `stopped`, `containerd`, `no-cli`, `no-compose`) com a dica |
+| `vvpost.containers.status()` | `{ runtime, status }`: `status` tem `configured`, `port`, `url`, os serviços (`name`, `state`, `health`) e a operação em andamento ou a última (`kind`, `running`, `step`, `error`, as últimas 200 linhas do docker, sem os valores do `.env`) |
+| `vvpost.containers.up()` | Começa a subir em segundo plano (conferir, baixar as imagens, ler o grupo do socket, `up -d`); acompanhe por `status()` |
+| `vvpost.containers.stop()` / `down()` | Para os contêineres, ou os remove com a rede. Os volumes ficam |
+| `vvpost.containers.connect()` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://localhost:<porta>`. Conector que já existe não muda |
+
+Nas permissões, a aba Extensões e Plugins mostra o projeto e as imagens antes de instalar.
+
 #### Os achados do workspace (`findings`)
 
 Uma página pode declarar `"findings": ["history", "contract", "docs"]` (um ou mais) para ler o que está errado no

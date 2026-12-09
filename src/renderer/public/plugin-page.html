@@ -95,13 +95,39 @@
             }
           }),
           /**
+           * Os contêineres da página no Docker desta máquina, só para a página que declara containers no manifesto:
+           * detect() diz qual runtime respondeu (Docker Desktop, Rancher Desktop...) ou o que falta; status() devolve
+           * { runtime, status } com os serviços, a URL e a operação em andamento (passo, últimas linhas e erro); up(),
+           * stop() e down() começam a operação em segundo plano; connect() cria o conector da página na porta escolhida.
+           */
+          containers: Object.freeze({
+            detect: function () {
+              return ask('containers', { op: 'detect' })
+            },
+            status: function () {
+              return ask('containers', { op: 'status' })
+            },
+            up: function () {
+              return ask('containers', { op: 'up' })
+            },
+            stop: function () {
+              return ask('containers', { op: 'stop' })
+            },
+            down: function () {
+              return ask('containers', { op: 'down' })
+            },
+            connect: function () {
+              return ask('containers', { op: 'connect' })
+            }
+          }),
+          /**
            * O item do Explorador do VVPost que a página deve mostrar (o route que pages[id].call devolveu com method
            * "explorer"). O primeiro vem em context().route; com a página aberta, cada clique chama fn(route).
            */
           onRoute: function (fn) {
             routeListeners.push(fn)
           },
-          /** { pluginId, pageId, connector, repo, findings, environmentId, colorScheme, theme, route } */
+          /** { pluginId, pageId, connector, repo, findings, containers, environmentId, colorScheme, theme, route } */
           context: function () {
             return context
           },

@@ -11,6 +11,8 @@ export interface PluginPageContext {
   repo: string | null
   /** O que vvpost.findings lê (history, contract, docs); vazio quando a página não declara findings. */
   findings: string[]
+  /** A página declara containers (vvpost.containers). */
+  containers: boolean
   environmentId: string | null
   colorScheme: 'light' | 'dark'
   /**
@@ -22,11 +24,11 @@ export interface PluginPageContext {
   route: string | null
 }
 
-type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings'; payload: unknown }
+type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers'; payload: unknown }
 
 const isCall = (data: unknown): data is Call => {
   const d = data as Partial<Call> | null
-  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings')
+  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers')
 }
 
 /** O esquema do app (o body do VVPost diz color-scheme), não o do sistema: a página acompanha o que a pessoa vê. */
@@ -69,6 +71,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     connector: page.connector ?? null,
     repo: page.repo?.branches ?? null,
     findings: page.findings ?? [],
+    containers: !!page.containers,
     environmentId: environment.current,
     colorScheme: colorScheme(),
     theme: pageTheme(),
@@ -102,6 +105,12 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ...(options && typeof options === 'object' ? { options: options as Record<string, unknown> } : {})
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
+      } else if (data.op === 'containers') {
+        const { op } = (data.payload ?? {}) as { op?: unknown }
+        const ops = ['detect', 'status', 'up', 'stop', 'down', 'connect'] as const
+        void window.vvpost
+          .pluginPageContainers({ session, pluginId: page.pluginId, pageId: page.id, op: ops.find((o) => o === op) ?? 'status' })
+          .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))
       } else if (data.op === 'findings') {
         const { op, kinds, id, runId } = (data.payload ?? {}) as { op?: unknown; kinds?: unknown; id?: unknown; runId?: unknown }
         void window.vvpost

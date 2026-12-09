@@ -212,6 +212,7 @@ const api: VvpostApi = {
   pluginMenuRun: (input) => ipcRenderer.invoke(IpcChannel.PluginsMenuRun, input),
   pluginPageRepo: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageRepo, input),
   pluginPageFindings: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageFindings, input),
+  pluginPageContainers: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageContainers, input),
   closePluginPage: (session) => ipcRenderer.invoke(IpcChannel.PluginsPageClose, session),
   removePlugin: (id) => ipcRenderer.invoke(IpcChannel.PluginsRemove, id),
   installDatabaseDriver: (engine) => ipcRenderer.invoke(IpcChannel.DatabaseInstallDriver, engine),

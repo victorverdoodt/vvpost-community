@@ -1,0 +1,276 @@
+import { spawn } from 'node:child_process'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+import type { PluginPageContainers } from '@vvpost/schemas'
+import { t } from '../i18n'
+import { buildEnv, checkCompose, DOCKER_SOCKET, parseEnv } from './compose'
+import { dockerEnv, type RuntimeReport } from './runtime'
+
+/**
+ * vvpost.containers: sobe, para e remove o Compose de uma página de plugin no runtime que `detectRuntime` achou. Os
+ * arquivos ficam em `<userData>/containers/<projeto>/` (compose.yml, copiado do plugin a cada subida, e .env, com os
+ * segredos gerados uma vez e só legível pelo usuário). Subir roda em segundo plano: a página acompanha por status(),
+ * com as últimas linhas do docker (sem os valores do .env) e o erro, se houver.
+ */
+
+export type ContainerOpKind = 'up' | 'stop' | 'down'
+
+export interface ContainerOp {
+  kind: ContainerOpKind
+  running: boolean
+  startedAt: number
+  finishedAt?: number
+  /** O passo de agora: detectar, conferir, baixar, grupo, subir, parar, remover. */
+  step: string
+  error?: string
+  lines: string[]
+}
+
+export interface ContainerService {
+  name: string
+  state: string
+  health?: string
+}
+
+export interface ContainerStatus {
+  project: string
+  /** O .env já existe (o projeto foi subido alguma vez). */
+  configured: boolean
+  port: number | null
+  url: string | null
+  services: ContainerService[]
+  op: ContainerOp | null
+}
+
+export interface ExecResult {
+  code: number
+  stdout: string
+}
+
+export type Exec = (file: string, args: string[], env: NodeJS.ProcessEnv, onLine?: (line: string) => void) => Promise<ExecResult>
+
+export interface SetupDeps {
+  stateDir: string
+  detect: () => Promise<RuntimeReport>
+  exec?: Exec
+  portFree?: (port: number) => Promise<boolean>
+  env?: NodeJS.ProcessEnv
+}
+
+const MAX_LINES = 200
+const PORT_TRIES = 20
+
+const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g
+
+export const execFile: Exec = (file, args, env, onLine) =>
+  new Promise((resolve) => {
+    let stdout = ''
+    let pending = ''
+    const child = spawn(file, args, { env, windowsHide: true })
+    const feed = (chunk: Buffer, keep: boolean) => {
+      const text = chunk.toString('utf8')
+      if (keep) stdout += text
+      pending += text
+      const parts = pending.split(/\r?\n|\r/)
+      pending = parts.pop() ?? ''
+      for (const p of parts) onLine?.(p)
+    }
+    child.stdout.on('data', (c: Buffer) => feed(c, true))
+    child.stderr.on('data', (c: Buffer) => feed(c, false))
+    child.on('error', (err) => resolve({ code: -1, stdout: err.message }))
+    child.on('close', (code) => {
+      if (pending) onLine?.(pending)
+      resolve({ code: code ?? -1, stdout })
+    })
+  })
+
+export const portFree = (port: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const server = createServer()
+    server.once('error', () => resolve(false))
+    server.listen(port, '0.0.0.0', () => server.close(() => resolve(true)))
+  })
+
+/** A saída de `docker compose ps --format json`: um JSON por linha (compose novo) ou uma lista (compose antigo). */
+export function parsePs(stdout: string): ContainerService[] {
+  const text = stdout.trim()
+  if (!text) return []
+  let rows: unknown[]
+  try {
+    const v = JSON.parse(text) as unknown
+    rows = Array.isArray(v) ? v : [v]
+  } catch {
+    rows = text
+      .split(/\r?\n/)
+      .map((l) => {
+        try {
+          return JSON.parse(l) as unknown
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
+  }
+  return rows.map((r) => {
+    const o = r as Record<string, unknown>
+    const health = String(o['Health'] ?? '')
+    return { name: String(o['Service'] ?? o['Name'] ?? ''), state: String(o['State'] ?? ''), ...(health && { health }) }
+  })
+}
+
+export class ContainerSetup {
+  private ops = new Map<string, ContainerOp>()
+  private readonly exec: Exec
+  private readonly free: (port: number) => Promise<boolean>
+  private readonly env: NodeJS.ProcessEnv
+
+  constructor(private readonly deps: SetupDeps) {
+    this.exec = deps.exec ?? execFile
+    this.free = deps.portFree ?? portFree
+    this.env = deps.env ?? process.env
+  }
+
+  private dir(spec: PluginPageContainers) {
+    return join(this.deps.stateDir, spec.project)
+  }
+
+  private async readEnv(spec: PluginPageContainers): Promise<string | null> {
+    return readFile(join(this.dir(spec), '.env'), 'utf8').catch(() => null)
+  }
+
+  private composeArgs(spec: PluginPageContainers): string[] {
+    const dir = this.dir(spec)
+    return ['compose', '-p', spec.project, '-f', join(dir, 'compose.yml'), '--env-file', join(dir, '.env')]
+  }
+
+  async status(spec: PluginPageContainers, report?: RuntimeReport): Promise<ContainerStatus> {
+    const envText = await this.readEnv(spec)
+    const env = envText ? parseEnv(envText) : new Map<string, string>()
+    const portText = spec.port ? env.get(spec.port.variable) : undefined
+    const port = portText && /^\d+$/.test(portText) ? Number(portText) : null
+    let services: ContainerService[] = []
+    if (envText) {
+      const r = report ?? (await this.deps.detect())
+      if (r.runtime && r.cli?.compose) {
+        const out = await this.exec(r.cli.path, [...this.composeArgs(spec), 'ps', '--all', '--format', 'json'], dockerEnv(this.env, r.runtime.host))
+        if (out.code === 0) services = parsePs(out.stdout)
+      }
+    }
+    return { project: spec.project, configured: envText !== null, port, url: port ? `http://localhost:${port}` : null, services, op: this.ops.get(spec.project) ?? null }
+  }
+
+  /** Começa a subir em segundo plano e devolve o estado; a página acompanha por status(). */
+  async up(spec: PluginPageContainers, compose: string): Promise<ContainerStatus> {
+    this.start(spec, 'up', (op, log, hide) => this.runUp(spec, compose, op, log, hide))
+    return this.status(spec)
+  }
+
+  async stop(spec: PluginPageContainers): Promise<ContainerStatus> {
+    this.start(spec, 'stop', (op, log) => this.runCompose(spec, ['stop'], t('parar'), op, log))
+    return this.status(spec)
+  }
+
+  /** Remove os contêineres e a rede; os volumes (o banco, os repositórios) ficam. */
+  async down(spec: PluginPageContainers): Promise<ContainerStatus> {
+    this.start(spec, 'down', (op, log) => this.runCompose(spec, ['down', '--remove-orphans'], t('remover'), op, log))
+    return this.status(spec)
+  }
+
+  /** Para os testes: espera a operação em andamento terminar. */
+  async settle(project: string): Promise<ContainerOp | null> {
+    for (let i = 0; i < 500; i++) {
+      const op = this.ops.get(project)
+      if (!op?.running) return op ?? null
+      await new Promise((r) => setTimeout(r, 10))
+    }
+    return this.ops.get(project) ?? null
+  }
+
+  private start(spec: PluginPageContainers, kind: ContainerOpKind, task: (op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void) => Promise<void>) {
+    const current = this.ops.get(spec.project)
+    if (current?.running) throw new Error(t('O projeto {project} já está em andamento ({step}).', { project: spec.project, step: current.step }))
+    const op: ContainerOp = { kind, running: true, startedAt: Date.now(), step: t('detectar'), lines: [] }
+    this.ops.set(spec.project, op)
+    const secrets = new Set<string>()
+    const log = (raw: string) => {
+      let line = raw.replace(ANSI, '').trimEnd()
+      if (!line.trim()) return
+      for (const s of secrets) if (s) line = line.split(s).join('***')
+      op.lines.push(line.slice(0, 400))
+      if (op.lines.length > MAX_LINES) op.lines.splice(0, op.lines.length - MAX_LINES)
+    }
+    const hide = (envText: string) => {
+      const env = parseEnv(envText)
+      for (const name of spec.secrets ?? []) secrets.add(env.get(name) ?? '')
+    }
+    void (async () => {
+      try {
+        const envText = await this.readEnv(spec)
+        if (envText) hide(envText)
+        await task(op, log, hide)
+      } catch (err) {
+        op.error = (err as Error).message
+        log(op.error)
+      } finally {
+        op.running = false
+        op.finishedAt = Date.now()
+      }
+    })()
+  }
+
+  private async ready(): Promise<{ cli: string; env: NodeJS.ProcessEnv }> {
+    const report = await this.deps.detect()
+    if (report.problem || !report.runtime || !report.cli?.compose) throw new Error(report.problem?.message ?? t('Nenhum runtime de contêineres com a API do Docker nesta máquina.'))
+    return { cli: report.cli.path, env: dockerEnv(this.env, report.runtime.host) }
+  }
+
+  private async runCompose(spec: PluginPageContainers, args: string[], step: string, op: ContainerOp, log: (line: string) => void) {
+    const { cli, env } = await this.ready()
+    if ((await this.readEnv(spec)) === null) throw new Error(t('O projeto {project} ainda não foi subido.', { project: spec.project }))
+    op.step = step
+    const out = await this.exec(cli, [...this.composeArgs(spec), ...args], env, log)
+    if (out.code !== 0) throw new Error(t('docker compose {args} falhou (código {code}).', { args: args[0] ?? '', code: out.code }))
+  }
+
+  private async choosePort(spec: PluginPageContainers, current: number | null, running: boolean): Promise<number | undefined> {
+    if (!spec.port) return undefined
+    if (current && running) return current
+    const first = current ?? spec.port.default
+    for (let port = first; port < first + PORT_TRIES && port <= 65535; port++) if (await this.free(port)) return port
+    throw new Error(t('As portas {from} a {to} estão ocupadas.', { from: first, to: first + PORT_TRIES - 1 }))
+  }
+
+  private async runUp(spec: PluginPageContainers, compose: string, op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void) {
+    const { cli, env } = await this.ready()
+    op.step = t('conferir')
+    const check = checkCompose(compose, spec)
+    if (check.errors.length) throw new Error(t('O Compose do plugin foi recusado: {errors}', { errors: check.errors.join('; ') }))
+    const dir = this.dir(spec)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'compose.yml'), compose, 'utf8')
+    const before = await this.status(spec)
+    const running = before.services.some((s) => s.state === 'running')
+    const port = await this.choosePort(spec, before.port, running)
+    // O .env existe antes do pull: o compose lê as variáveis (os ${VAR:?} de segredo) até para baixar.
+    let envText = buildEnv((await this.readEnv(spec)) ?? '', spec, { ...(port !== undefined && { port }) }).text
+    hide(envText)
+    await writeFile(join(dir, '.env'), envText, { encoding: 'utf8', mode: 0o600 })
+    op.step = t('baixar as imagens')
+    const pull = await this.exec(cli, [...this.composeArgs(spec), 'pull'], env, log)
+    if (pull.code !== 0) throw new Error(t('Não foi possível baixar as imagens (código {code}).', { code: pull.code }))
+    if (spec.socketGroup) {
+      op.step = t('ler o grupo do socket')
+      const out = await this.exec(cli, ['run', '--rm', '--entrypoint', 'stat', '-v', `${DOCKER_SOCKET}:/vvpost.sock`, spec.socketGroup.image, '-c', '%g', '/vvpost.sock'], env, log)
+      const gid = out.stdout.trim()
+      if (out.code === 0 && /^\d+$/.test(gid)) {
+        envText = buildEnv(envText, spec, { socketGroup: gid }).text
+        await writeFile(join(dir, '.env'), envText, { encoding: 'utf8', mode: 0o600 })
+      } else log(t('O grupo do socket não foi lido; fica o padrão do Compose.'))
+    }
+    op.step = t('subir')
+    const up = await this.exec(cli, [...this.composeArgs(spec), 'up', '-d', '--remove-orphans'], env, log)
+    if (up.code !== 0) throw new Error(t('docker compose up falhou (código {code}).', { code: up.code }))
+    op.step = t('pronto')
+  }
+}
