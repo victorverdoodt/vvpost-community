@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { buildEnv, checkCompose, parseEnv } from '../src/main/containers/compose'
 import { cliCandidates, detectRuntime, dockerEnv, type RuntimeProbe } from '../src/main/containers/runtime'
-import { ContainerSetup, dockerHome, parsePs, type Exec } from '../src/main/containers/setup'
+import { ContainerSetup, dockerHome, marcarAntigas, parsePs, type Exec } from '../src/main/containers/setup'
 
 const SPEC: PluginPageContainers = {
   project: 'vvbuilder-local',
@@ -193,6 +193,15 @@ describe('parsePs', () => {
     expect(parsePs(lines)).toEqual([{ name: 'db', state: 'running', health: 'healthy' }, { name: 'worker', state: 'exited' }])
     expect(parsePs('[{"Service":"db","State":"running"}]')).toEqual([{ name: 'db', state: 'running' }])
     expect(parsePs('')).toEqual([])
+  })
+
+  it('traz a imagem e marca a que não é mais do manifesto (plugin atualizado, pilha na versão anterior)', () => {
+    const ps = parsePs('{"Service":"worker","State":"running","Image":"ghcr.io/x/worker:v0.16.0"}\n{"Service":"db","State":"running","Image":"pgvector/pgvector:pg16"}')
+    expect(ps[0]).toEqual({ name: 'worker', state: 'running', image: 'ghcr.io/x/worker:v0.16.0' })
+    expect(marcarAntigas(ps, ['ghcr.io/x/worker:v0.17.1', 'pgvector/pgvector:pg16'])).toEqual([
+      { name: 'worker', state: 'running', image: 'ghcr.io/x/worker:v0.16.0', outdated: true },
+      { name: 'db', state: 'running', image: 'pgvector/pgvector:pg16' }
+    ])
   })
 })
 

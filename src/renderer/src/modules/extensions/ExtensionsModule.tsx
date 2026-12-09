@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PLUGINS_CHANGED } from '../../panels/plugin-panels'
 import type {
   PluginCatalog,
@@ -735,8 +735,17 @@ function InstallPreview({
   onCancel(): void
 }) {
   const p = preview.plugin
+  // O "Atualizar" fica no card do plugin, lá embaixo na lista; a confirmação aparece no topo. Sem rolar até ela, o clique
+  // parecia não fazer nada (teste no PC do Victor, 09/12).
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+    box.current?.focus({ preventScroll: true })
+  }, [preview])
   return (
     <section
+      ref={box}
+      tabIndex={-1}
       role="dialog"
       aria-label={t('Instalar plugin')}
       className="mt-4 max-w-3xl rounded-md border border-accent/60 bg-panel p-4"
