@@ -24,4 +24,21 @@ export interface Project {
      */
     openapi?: string
   }
+  /**
+   * Onde está o Git do código deste projeto. Ausente: o Git da raiz do workspace (o mesmo do Compartilhado). Com "pasta": um Git próprio, nessa pasta relativa à do projeto ("." é a própria pasta), que o Git da raiz ignora. Com "conector" e "repo": o repositório veio do conector Git (clonado ou criado pelo VVPost) e fica em "pasta". O VVBuilder trabalha nesse Git.
+   */
+  git?: {
+    /**
+     * Pasta do Git do código, relativa à pasta do projeto: "." é a própria pasta, "codigo" uma subpasta. Não sai da pasta do projeto.
+     */
+    pasta?: string
+    /**
+     * Provedor do conector Git de onde o repositório veio. Hoje: github.
+     */
+    conector?: 'github'
+    /**
+     * O repositório no provedor, como dono/nome.
+     */
+    repo?: string
+  }
 }

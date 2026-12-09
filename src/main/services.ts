@@ -1391,6 +1391,49 @@ export function createWorkspaceProject(input: unknown): Promise<WorkspaceResult<
   })
 }
 
+/**
+ * O Git dos projetos e o conector Git pelo Explorador (docs/git-workspace.md): as mesmas operações do vvpost git e do
+ * project_git do MCP. "new" cria um projeto já com o Git escolhido e abre nele.
+ */
+export function projectGit(input: unknown): Promise<WorkspaceResult<unknown>> {
+  return attempt(async () => {
+    const dir = await currentRootDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const req = (input ?? {}) as Record<string, unknown>
+    const [{ projectLayout }, ops] = await Promise.all([import('@vvpost/core/projects'), import('./workspace/project-git-op')])
+    const root = projectLayout(contentDir ?? dir).root
+    const str = (k: string) => (typeof req[k] === 'string' ? (req[k] as string) : undefined)
+    if (req['op'] === 'setup') {
+      const format = str('format')
+      if (!format || !(ops.WORKSPACE_FORMATS as readonly string[]).includes(format)) throw new Error(t('Formato de workspace desconhecido: {format}', { format: String(format) }))
+      const projects = Array.isArray(req['projects']) ? (req['projects'] as unknown[]).map(String) : undefined
+      const result = await ops.setupWorkspace(root, { format: format as 'unico', ...(projects && { projects }), ...(str('base') && { base: str('base') }) })
+      await setWorkspaceDir(dir, contentDir)
+      return result
+    }
+    if (req['op'] === 'new') {
+      const name = str('name')?.trim()
+      if (!name) throw new Error(t('Dê um nome ao projeto.'))
+      const result = await ops.newProject(root, { name, ...(str('git') && { git: str('git') }), ...(str('pasta') !== undefined && { pasta: str('pasta') }) })
+      await setWorkspaceDir(dir, result.folder)
+      return result
+    }
+    if (!ops.isProjectGitOp(req['op'])) throw new Error(t('Operação de Git desconhecida.'))
+    const result = await ops.runProjectGit(root, {
+      op: req['op'],
+      ...(str('project') && { project: str('project') }),
+      ...(str('pasta') !== undefined && { pasta: str('pasta') }),
+      ...(str('repo') && { repo: str('repo') }),
+      ...(str('name') && { name: str('name') }),
+      ...(str('owner') && { owner: str('owner') }),
+      ...(typeof req['private'] === 'boolean' && { private: req['private'] }),
+      ...(str('query') && { query: str('query') })
+    })
+    if (req['op'] !== 'status' && req['op'] !== 'list') invalidateCatalog()
+    return result
+  })
+}
+
 /** Lê a branch direto de .git/HEAD (também em worktrees, onde .git é um arquivo `gitdir:`). */
 async function readBranch(dir: string): Promise<string | null> {
   try {
@@ -1496,11 +1539,13 @@ export const listProjectTemplates = async (): Promise<ProjectTemplate[]> => (awa
 export function createProject(
   win: BrowserWindow | null,
   template: unknown,
-  git: boolean
+  git: boolean,
+  shape: { format?: unknown; projects?: string[]; base?: unknown; baseMode?: 'editar' } = {}
 ): Promise<WorkspaceResult<WorkspaceState | null>> {
   return attempt(async () => {
     const templates = await getTemplates()
-    if (!templates.isProjectTemplate(template)) throw new Error(t('Modelo de projeto desconhecido.'))
+    const base = typeof shape.base === 'string' ? shape.base.trim() : ''
+    if (!base && !templates.isProjectTemplate(template)) throw new Error(t('Modelo de projeto desconhecido.'))
     const picked = await showOpen(win, {
       title: t('Pasta do projeto novo (vazia)'),
       buttonLabel: t('Criar o projeto aqui'),
@@ -1508,12 +1553,24 @@ export function createProject(
     })
     if (picked.canceled || !picked.filePaths[0]) return null
     const dir = picked.filePaths[0]
-    await templates.createFromTemplate(dir, template)
+    const ops = await import('./workspace/project-git-op')
+    const format = typeof shape.format === 'string' && (ops.WORKSPACE_FORMATS as readonly string[]).includes(shape.format) ? (shape.format as 'unico') : null
+    // O assistente (docs/git-workspace.md, Formatos do workspace): começar de um repositório do VVPost que já existe
+    // (editar: só o clone; estender: o clone vira o Compartilhado e os projetos nascem no formato) ou de um modelo.
+    if (base) {
+      const { readdir } = await import('node:fs/promises')
+      if ((await readdir(dir).catch(() => [])).length) throw new Error(t('Escolha uma pasta vazia para clonar {repo}.', { repo: base }))
+      if (shape.baseMode === 'editar') await ops.runProjectGit(dir, { op: 'clone', project: '/', repo: base })
+      else await ops.setupWorkspace(dir, { format: format ?? 'hibrido', base, ...(shape.projects && { projects: shape.projects }) })
+    } else {
+      await templates.createFromTemplate(dir, template as Parameters<typeof templates.createFromTemplate>[1])
+      if (format) await ops.setupWorkspace(dir, { format, ...(shape.projects && { projects: shape.projects }) })
+    }
     const ws = await getWorkspace()
     // Dentro de um repositório que já existe (monorepo), o projeto entra nele em vez de aninhar outro.
     const state = await ws.readState(dir)
     await setWorkspaceDir(dir)
-    return git && !state.isRepo ? ws.initRepository(dir) : state
+    return git && !format && !base && !state.isRepo ? ws.initRepository(dir) : format || base ? ws.readState(dir) : state
   })
 }
 
@@ -2828,18 +2885,33 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const dir = page.repo ? await currentRootDir() : null
   const repo = dir ? await import('./workspace/page-repo') : null
   const info = repo && dir ? await repo.repoInfo(dir).catch(() => null) : null
+  // ctx.params.projects: o Git do Compartilhado e de cada projeto do workspace, para a seção montar a árvore por projeto.
+  const projectGit = dir ? await import('./workspace/project-git') : null
+  const wsRoot = dir ? (await import('@vvpost/core/projects')).projectLayout(contentDir ?? dir).root : null
+  const projects = projectGit && wsRoot ? await projectGit.workspaceGit(wsRoot).catch(() => null) : null
   const base = params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : params === undefined ? {} : { value: params }
-  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
+  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }), ...(projects && { projects }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
   const directive = pages.repoDirective(value)
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
   let syncError: string | undefined
   let received: Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> | undefined
   let review: PluginReview | undefined
-  if (repo && dir && page.repo && info?.head) {
+  // O Git de um projeto (directive.*.project) ou o da raiz: um projeto que não existe não manda nem traz nada.
+  const gitOf = (project?: string): string | null => {
+    if (!project || !projectGit || !wsRoot) return dir
+    try {
+      return projectGit.projectGitDir(wsRoot, project)
+    } catch {
+      return null
+    }
+  }
+  if (repo && dir && page.repo && (info?.head || directive.sync?.project || directive.receive?.project)) {
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
     // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
-    if (directive.sync) synced = await repo.repoSend(dir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
-    if (directive.receive) received = await repo.repoReceive(dir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+    const syncDir = directive.sync && gitOf(directive.sync.project)
+    if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
+    const receiveDir = directive.receive && gitOf(directive.receive.project)
+    if (directive.receive && receiveDir) received = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
     if (directive.review) {
       const reviews = await import('./workspace/page-review')
       review = await reviews.openReview(dir, directive.review, { pluginId, pageId, ...(environmentId && { environmentId }) }, via)
@@ -3143,10 +3215,17 @@ export async function pluginPageRepo(input: PluginPageRepoInput): Promise<Worksp
         return result
       }
       const options = input.options && typeof input.options === 'object' ? input.options : {}
-      if (input.op === 'info') return repo.repoInfo(dir)
+      // Por projeto (docs/git-workspace.md, Git de cada projeto): options.project escolhe o Git do projeto; sem ele, o da raiz.
+      const [{ projectLayout }, projectGit] = await Promise.all([import('@vvpost/core/projects'), import('./workspace/project-git')])
+      const wsRoot = projectLayout(contentDir ?? dir).root
+      const projectId = typeof options['project'] === 'string' ? options['project'] : undefined
+      if (input.op === 'projects') return projectGit.workspaceGit(wsRoot)
+      if (input.op === 'init') return projectGit.initProjectGit(wsRoot, projectId, { pasta: options['pasta'] })
+      const gitDir = projectId ? projectGit.projectGitDir(wsRoot, projectId) : dir
+      if (input.op === 'info') return repo.repoInfo(gitDir)
       if (typeof input.url !== 'string') throw new Error(t('vvpost.repo: url é obrigatória'))
-      if (input.op === 'send') return repo.repoSend(dir, input.url, options, viaConnector)
-      if (input.op === 'receive') return repo.repoReceive(dir, input.url, options, page.repo.branches, viaConnector)
+      if (input.op === 'send') return repo.repoSend(gitDir, input.url, options, viaConnector)
+      if (input.op === 'receive') return repo.repoReceive(gitDir, input.url, options, page.repo.branches, viaConnector)
       throw new Error(t('vvpost.repo: operação desconhecida'))
     })
   } finally {

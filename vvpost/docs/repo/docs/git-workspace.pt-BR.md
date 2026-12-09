@@ -152,3 +152,65 @@ No MCP, `project: "<id>"` lê de lá (`get_api_catalog`, `get_source`, `validate
 recusada com `BLOCKED`: a mudança vai no repositório da API.
 `list_projects` e `vvpost projects` mostram a referência. Sem nenhuma fonte, a chamada responde
 `UNKNOWN_PROJECT` dizendo o que foi procurado.
+
+### Git de cada projeto
+
+Cada projeto diz onde está o Git do código dele, no campo `git` do `vvpost.project.json`, e o VVBuilder
+trabalha nesse Git:
+
+```json
+{ "id": "loja", "name": "Loja", "git": { "pasta": "codigo", "conector": "github", "repo": "acme/loja" } }
+```
+
+- **Sem `git`:** o projeto usa o Git da raiz do workspace, o mesmo do Compartilhado (como sempre foi).
+- **`pasta`:** um Git próprio, nessa pasta relativa à do projeto (`.` é a própria pasta). O Git da raiz
+  passa a ignorar essa pasta (uma linha no `.gitignore` da raiz). A pasta não sai da do projeto.
+- **`conector` e `repo`:** o repositório veio do conector Git (clonado ou criado pelo VVPost), em `pasta`.
+
+O topo do Explorador mostra a árvore **Workspace**: o Compartilhado e cada projeto, com o Git ao lado do
+nome ("Git: o da raiz", "Git: loja (próprio)", "Git: acme/loja (conector)"). O nó que não está pronto
+traz o próximo passo como botão: **Iniciar Git** (com o commit inicial do que já está na pasta),
+**Escolher do conector**, **Criar no GitHub**, **Git próprio** (um projeto que usa o da raiz passa a ter
+o dele) e **Ligar ao GitHub**. Clicar no projeto abre ele.
+
+### Conector Git
+
+O conector Git lista, cria e clona repositórios do GitHub, como a lista de repositórios do Claude Code.
+A credencial é a da máquina (`GH_TOKEN`, o `gh auth login` ou a que o Git já guarda para github.com),
+lida a cada uso: nunca vai para o workspace, nem para o VVBuilder. O clone usa o Git da máquina, como o
+painel Git. Criar faz um repositório privado (o "Privado" desmarcado faz público), liga ao projeto como
+`origin` e deixa o push com a pessoa, pelo painel Git. GitLab e Azure DevOps entram depois, pela mesma
+interface; `VVPOST_GITHUB_API` aponta para um GitHub Enterprise Server.
+
+### Formatos do workspace
+
+O assistente de **Novo projeto** pergunta como organizar o workspace, e cada formato é só o Git da raiz
+mais o campo `git` de cada projeto:
+
+| Formato | Git da raiz | Git de cada projeto | Para quem |
+| --- | --- | --- | --- |
+| `unico`: um repositório só | docs, VVPost e código | o da raiz | monorepo: cada pasta de projeto com a doc dela |
+| `central`: docs central | docs e VVPost de todos | próprio, em `codigo` | o repositório de docs separado do código |
+| `hibrido`: base que os projetos estendem | o base (Compartilhado) | próprio, em `.` | doc da organização herdada (`extends`, `herda:`) |
+| `separados`: vários repositórios | nenhum | próprio, em `.` | cada repositório com o VVPost dele, abertos juntos |
+
+O assistente também começa de um **repositório do VVPost que já existe** (dono/nome): **Estender**
+clona ele como o Compartilhado e cria os projetos no formato, herdando dele; **Editar** só clona, para
+mudar a documentação dele. Um front ou app que só consulta o catálogo de outro repositório usa o
+[projeto de referência](#projeto-de-referência).
+
+### O mesmo setup pela tela, pela CLI e pelo MCP
+
+| Passo | Explorador | CLI | MCP |
+| --- | --- | --- | --- |
+| Ver o estado | árvore Workspace | `vvpost git status`, `vvpost projects` | `project_git { op: "status" }`, `list_projects` (campo `git`) |
+| Iniciar Git | Iniciar Git / Git próprio | `vvpost git init [--project id] [--pasta p]` | `project_git { op: "init", project, pasta }` |
+| Repositório do conector | Escolher do conector / Criar no GitHub | `vvpost git repos`, `vvpost git create`, `vvpost git clone dono/nome --project id` | `project_git { op: "list" \| "create" \| "clone" }` |
+| Ligar um Git que já está na pasta | Ligar ao GitHub | `vvpost git link [dono/nome] --project id --pasta p` | `project_git { op: "link" }` |
+| Projeto novo | Criar projeto novo… | `vvpost projects new <nome> --git raiz\|novo\|dono/nome` | `create_project { name, git }` |
+| Montar um formato | assistente de Novo projeto | `vvpost git setup <formato> --projects a,b [--base dono/nome]` | `project_git { op: "setup", format, projects, base }` |
+
+O `setup` monta o workspace inteiro numa chamada. As páginas de plugin com `repo` no manifesto têm o
+mesmo pelo `vvpost.repo`: `projects()`, `init({ project, pasta })` e `{ project }` nas opções do `info`,
+`send` e `receive`; a resposta do plugin pode pedir `sync` e `receive` com `project`, e o
+`ctx.params.projects` traz o Git de cada projeto.

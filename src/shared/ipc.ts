@@ -256,6 +256,7 @@ export const IpcChannel = {
   WorkspaceInfo: 'workspace:info',
   ProjectSwitch: 'project:switch',
   ProjectCreate: 'project:create',
+  ProjectGit: 'project:git',
   ProjectMigrate: 'project:migrate',
   ProjectMigrateObk: 'project:migrate-obk',
   SecretsInventory: 'secrets:inventory',
@@ -1552,6 +1553,54 @@ export interface WorkspaceInfo {
   projects?: { root: string; list: { id: string; name: string; description?: string }[]; current: string | null }
 }
 
+/** O Git do Compartilhado e de cada projeto (src/main/workspace/project-git.ts), para o Explorador. */
+export type ProjectGitMode = 'raiz' | 'proprio' | 'conector'
+
+export interface GitFolderState {
+  /** A pasta onde o Git deste projeto fica (a raiz do workspace ou git.pasta). */
+  dir: string
+  /** A pasta já está dentro de um repositório Git. */
+  repo: boolean
+  /** Raiz do repositório (pode ser acima de dir, num monorepo). */
+  top: string | null
+  branch: string | null
+  head: string | null
+  /** origin sem credencial. */
+  remote: string | null
+  /** Nome do repositório: o do origin, ou o da pasta. */
+  name: string | null
+  /** Arquivos alterados e não commitados. */
+  changes: number
+}
+
+export interface ProjectGitView {
+  /** id do projeto; "/" é o Compartilhado (a raiz). */
+  id: string
+  name: string
+  /** Pasta do projeto relativa à raiz do workspace ("" para o Compartilhado). */
+  folder: string
+  mode: ProjectGitMode
+  /** O campo git do vvpost.project.json, como está. */
+  git?: { pasta?: string; conector?: 'github'; repo?: string }
+  state: GitFolderState
+  /** Próximos passos que fazem sentido agora: o Explorador mostra como botões, o CLI e o MCP como dica. */
+  next: ProjectGitStep[]
+}
+
+export type ProjectGitStep = 'init' | 'connector' | 'create' | 'link'
+
+export interface WorkspaceGitView {
+  root: string
+  shared: ProjectGitView
+  projects: ProjectGitView[]
+}
+
+/** Um passo de setup do Explorador: as mesmas operações do vvpost git e do project_git do MCP. */
+export type ProjectGitRequest =
+  | { op: 'status' | 'init' | 'list' | 'create' | 'clone' | 'link' | 'unlink'; project?: string; pasta?: string; repo?: string; name?: string; owner?: string; private?: boolean; query?: string }
+  | { op: 'setup'; format: 'unico' | 'central' | 'separados' | 'hibrido'; projects?: string[]; base?: string }
+  | { op: 'new'; name: string; git?: string; pasta?: string }
+
 /** O que "Converter para fluxos" faria ou fez (vvpost migrate). */
 /** Um schema compartilhado do catálogo, como está no arquivo. */
 export interface SharedSchemaSource {
@@ -1831,6 +1880,8 @@ export interface VvpostApi {
   switchProject(id: string | null): Promise<WorkspaceResult<WorkspaceInfo | null>>
   /** Cria um projeto no workspace aberto e já abre nele. */
   createWorkspaceProject(input: { name: string; description?: string }): Promise<WorkspaceResult<WorkspaceInfo | null>>
+  /** O Git dos projetos e o conector Git (docs/git-workspace.md): status, init, clone, create, link, setup e projeto novo. */
+  projectGit(input: ProjectGitRequest): Promise<WorkspaceResult<unknown>>
   /** Converte os conectores do formato antigo em fluxos; com dryRun, só mostra o que mudaria. */
   migrateProject(dryRun: boolean): Promise<WorkspaceResult<ProjectMigration | null>>
   /** "Converter para .obk" (vvpost migrate --obk): com dryRun, só a prévia. */
@@ -1852,7 +1903,18 @@ export interface VvpostApi {
    * Pergunta a pasta (vazia) do projeto novo, grava o modelo, abre como workspace e, com `git`,
    * inicia o repositório. null se o usuário cancelar.
    */
-  createProject(input: { template: ProjectTemplateId; git: boolean }): Promise<WorkspaceResult<WorkspaceState | null>>
+  createProject(input: {
+    template: ProjectTemplateId
+    git: boolean
+    /** Formato do workspace (assistente): o Git da raiz e o de cada projeto (docs/git-workspace.md). */
+    format?: 'unico' | 'central' | 'separados' | 'hibrido'
+    /** Projetos a criar já no formato. */
+    projects?: string[]
+    /** Começar de um repositório do VVPost que já existe (dono/nome) no lugar do modelo. */
+    base?: string
+    /** estender (padrão): o clone vira o Compartilhado e os projetos herdam; editar: só o clone. */
+    baseMode?: 'estender' | 'editar'
+  }): Promise<WorkspaceResult<WorkspaceState | null>>
   /** Diff do arquivo entre o HEAD e o que vai para o commit. */
   diffFile(path: string): Promise<WorkspaceResult<FileDiff>>
   /** Grava valores de segredo no arquivo local (fora do Git). Os valores nunca voltam ao renderer. */

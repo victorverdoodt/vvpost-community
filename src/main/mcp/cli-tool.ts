@@ -14,6 +14,8 @@ export const CLI_MCP_PARITY: Record<string, { tools: readonly string[] } | { hum
   report: { tools: ['vvpost_cli'] },
   list: { tools: ['get_api_catalog'] },
   projects: { tools: ['list_projects'] },
+  'projects new': { tools: ['create_project'] },
+  git: { tools: ['project_git'] },
   migrate: { tools: ['vvpost_cli', 'backend_contract'] },
   doctor: { tools: ['check_readiness'] },
   validate: { tools: ['vvpost_cli'] },

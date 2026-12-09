@@ -19,6 +19,18 @@ export interface WorkspaceProject {
   folder: string
   /** Projeto de referência, só para leitura: o catálogo vem destas fontes, relativas à pasta (src/main/workspace/references.ts). */
   reference?: { workspace?: string; openapi?: string }
+  /** Onde está o Git do código (docs/git-workspace.md, Git de cada projeto): ausente, o da raiz do workspace. */
+  git?: ProjectGit
+}
+
+/** O campo git do vvpost.project.json. */
+export interface ProjectGit {
+  /** Pasta do Git próprio, relativa à pasta do projeto ("." é a própria pasta). */
+  pasta?: string
+  /** Provedor do conector Git de onde o repositório veio (com repo). */
+  conector?: 'github'
+  /** dono/nome no provedor. */
+  repo?: string
 }
 
 export interface ProjectLayout {
@@ -76,8 +88,8 @@ export function projectLayout(dir: string): ProjectLayout {
       continue
     }
     seen.set(result.value.id, folder)
-    const { id, name, description, reference } = result.value
-    layout.projects.push({ id, name, ...(description && { description }), folder, ...(reference && { reference }) })
+    const { id, name, description, reference, git } = result.value
+    layout.projects.push({ id, name, ...(description && { description }), folder, ...(reference && { reference }), ...(git && { git }) })
   }
   if (inProject) layout.current = layout.projects.find((p) => p.folder === basename(dir))
   return layout
@@ -106,4 +118,14 @@ export function enclosingProjectDir(dir: string): string | undefined {
     if (isProjectDir(at)) return at
     if (dirname(at) === at) return undefined
   }
+}
+
+/**
+ * A pasta do Git próprio do projeto (git.pasta), absoluta; undefined quando o projeto usa o Git da raiz do workspace.
+ * O validador do vvpost.project.json já recusa pasta que sai da pasta do projeto.
+ */
+export function projectGitFolder(root: string, project: Pick<WorkspaceProject, 'folder' | 'git'>): string | undefined {
+  const pasta = project.git?.pasta
+  if (!pasta) return undefined
+  return pasta === '.' ? join(root, project.folder) : join(root, project.folder, ...pasta.split('/'))
 }

@@ -3,6 +3,7 @@ import { FolderPlus } from 'lucide-react'
 import type { ProjectTemplate, ProjectTemplateId, WorkspaceState } from '@shared/ipc'
 import { Button, cx, ErrorNotice, useToast } from '../../design-system'
 import { t } from '../../i18n'
+import { WorkspaceFormatPicker, type WorkspaceFormatChoice } from './WorkspaceFormatPicker'
 
 const SHOW = 'vvpost:new-project'
 
@@ -46,6 +47,11 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
   const [templates, setTemplates] = useState<ProjectTemplate[] | null>(null)
   const [choice, setChoice] = useState<ProjectTemplateId>('rest-api')
   const [git, setGit] = useState(true)
+  const [start, setStart] = useState<'template' | 'base'>('template')
+  const [format, setFormat] = useState<WorkspaceFormatChoice>('depois')
+  const [projectNames, setProjectNames] = useState('')
+  const [base, setBase] = useState('')
+  const [baseMode, setBaseMode] = useState<'estender' | 'editar'>('estender')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const restore = useRef(document.activeElement as HTMLElement | null)
@@ -59,7 +65,14 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
     setBusy(true)
     setError(null)
     try {
-      const r = await window.vvpost.createProject({ template: choice, git })
+      const projects = projectNames.split(',').map((n) => n.trim()).filter(Boolean)
+      const r = await window.vvpost.createProject({
+        template: choice,
+        git,
+        ...(format !== 'depois' && { format }),
+        ...(projects.length && format !== 'depois' && { projects }),
+        ...(start === 'base' && { base: base.trim(), baseMode })
+      })
       if (!r.ok) return setError(r.message)
       if (r.value) props.onCreated(r.value)
     } finally {
@@ -95,6 +108,38 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
         <p className="text-muted">
           {t('Escolha um modelo e depois a pasta, que precisa estar vazia. Os segredos entram como pendentes, sem valor.')}
         </p>
+        <div role="radiogroup" aria-label={t('Ponto de partida')} className="flex gap-2">
+          {(
+            [
+              ['template', t('Um modelo')],
+              ['base', t('Um repositório do VVPost que já existe')]
+            ] as const
+          ).map(([id, label]) => (
+            <label key={id} className={cx('flex flex-1 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border p-2', start === id ? 'border-accent bg-accent/10' : 'border-border hover:bg-border/40')}>
+              <input type="radio" name="start" checked={start === id} onChange={() => setStart(id)} />
+              <span className="font-medium text-fg">{label}</span>
+            </label>
+          ))}
+        </div>
+        {start === 'base' && (
+          <div className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-muted">{t('Repositório no GitHub (dono/nome)')}</span>
+              <input value={base} onChange={(e) => setBase(e.target.value)} placeholder="acme/docs-vvpost" className="h-7 rounded-[var(--radius-control)] border border-border bg-transparent px-2 font-mono" />
+            </label>
+            <div role="radiogroup" aria-label={t('O que fazer com ele')} className="flex flex-col gap-1">
+              <label className="flex items-start gap-2">
+                <input type="radio" name="baseMode" checked={baseMode === 'estender'} onChange={() => setBaseMode('estender')} className="mt-0.5" />
+                <span>{t('Estender: ele vira o Compartilhado e os projetos novos herdam dele (extends, herda:)')}</span>
+              </label>
+              <label className="flex items-start gap-2">
+                <input type="radio" name="baseMode" checked={baseMode === 'editar'} onChange={() => setBaseMode('editar')} className="mt-0.5" />
+                <span>{t('Editar: abre o repositório como está, para mudar a documentação dele')}</span>
+              </label>
+            </div>
+          </div>
+        )}
+        {start === 'template' && (
         <div role="radiogroup" aria-label={t('Modelo do projeto')} className="flex flex-col gap-2">
           {(templates ?? []).map((t, i) => (
             <label
@@ -120,7 +165,8 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
             </label>
           ))}
         </div>
-        {selected && (
+        )}
+        {start === 'template' && selected && (
           <div className="flex flex-col gap-1">
             <span className="text-muted">{t('Arquivos que o modelo cria')}</span>
             <ul
@@ -133,10 +179,15 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
             </ul>
           </div>
         )}
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={git} onChange={(e) => setGit(e.target.checked)} />
-          {t('Iniciar um repositório Git na pasta (sem commit)')}
-        </label>
+        {!(start === 'base' && baseMode === 'editar') && (
+          <WorkspaceFormatPicker value={format} onChange={setFormat} projects={projectNames} onProjects={setProjectNames} />
+        )}
+        {start === 'template' && format === 'depois' && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={git} onChange={(e) => setGit(e.target.checked)} />
+            {t('Iniciar um repositório Git na pasta (sem commit)')}
+          </label>
+        )}
         {error && (
           <ErrorNotice
             compact
@@ -155,7 +206,7 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
             size="sm"
             variant="primary"
             icon={<FolderPlus size={14} aria-hidden />}
-            disabled={!selected || busy}
+            disabled={(start === 'template' ? !selected : !/^[\w.-]+\/[\w.-]+$/.test(base.trim())) || busy}
           >
             {t('Escolher a pasta e criar')}
           </Button>

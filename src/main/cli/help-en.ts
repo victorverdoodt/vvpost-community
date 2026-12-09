@@ -42,6 +42,9 @@ Commands:
   list       List connectors with scenarios, environments and flows in the workspace; --profiles lists the
              run profiles (.vvpost/profiles.json) with how many tests each one picks
   projects   List the workspace's projects (subfolders with vvpost.project.json) and Shared
+             and each one's Git; vvpost projects new <name> --git raiz|novo|owner/name creates one
+  git        Each project's Git and the GitHub Git connector: status, init, repos, create, clone, link,
+             setup <format> (vvpost git --help)
   migrate    Convert connectors in the old format into flows (a base flow and one flow per endpoint), in a
              single batch; --dry-run shows the files without writing, --connector narrows it, --json - for JSON.
              --obk replaces the project's JSON files (connectors, flows, environments, schemas) with their

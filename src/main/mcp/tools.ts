@@ -2145,7 +2145,9 @@ const createProjectTool: McpTool = {
     additionalProperties: false,
     properties: {
       name: { type: 'string', minLength: 1, description: 'Nome do projeto (ex.: "Estoque").' },
-      description: { type: 'string' }
+      description: { type: 'string' },
+      git: { type: 'string', description: 'raiz (padrão), novo ou dono/nome' },
+      pasta: { type: 'string' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -2157,7 +2159,11 @@ const createProjectTool: McpTool = {
     const existing = projectLayout(root).projects.find((p) => p.id === slug(name))
     if (existing) return { ok: true, existed: true, project: existing.id, folder: existing.folder }
     try {
-      await createProject(root, name, typeof args['description'] === 'string' ? args['description'] : undefined)
+      const description = typeof args['description'] === 'string' ? args['description'] : undefined
+      if (typeof args['git'] === 'string' && args['git'] !== 'raiz') {
+        const { newProject } = await import('../workspace/project-git-op')
+        await newProject(root, { name, ...(description && { description }), git: args['git'], ...(typeof args['pasta'] === 'string' && { pasta: args['pasta'] }) })
+      } else await createProject(root, name, description)
     } catch (err) {
       throw new ToolError((err as Error).message, { code: 'VALIDATION', hint: 'list_projects mostra os projetos e as pastas que já existem' })
     }

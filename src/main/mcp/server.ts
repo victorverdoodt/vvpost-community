@@ -16,6 +16,7 @@ import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harn
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
 import { load, TOOL_IMAGES, TOOL_TEXT, TOOLS, ToolError, type McpDatabases, type McpPlugins, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
 import { WEBHOOK_TOOLS } from './webhook-tools'
+import { PROJECT_GIT_TOOLS } from './project-git-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { DATABASE_TOOLS } from './database-tools'
 import { PLUGIN_TOOLS } from './plugin-tools'
@@ -289,7 +290,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...WEBHOOK_TOOLS]
+  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]
   const selected = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
   // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
   const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []

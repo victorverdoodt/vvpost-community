@@ -186,8 +186,9 @@ export interface PluginReviewDirective {
 
 /** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
 export interface PluginRepoDirective {
-  sync?: { url: string; ref?: string; since?: string }
-  receive?: { url: string; branch: string }
+  /** project: o Git do projeto do workspace (git do vvpost.project.json), em vez do da raiz. */
+  sync?: { url: string; ref?: string; since?: string; project?: string }
+  receive?: { url: string; branch: string; project?: string }
   review?: PluginReviewDirective
 }
 
@@ -268,12 +269,14 @@ export function repoDirective(raw: unknown): PluginRepoDirective {
   if (url) {
     const ref = text(sync!['ref'], 200)
     const since = text(sync!['since'], 64)
-    out.sync = { url, ...(ref && { ref }), ...(since && { since }) }
+    const project = text(sync!['project'], 100)
+    out.sync = { url, ...(ref && { ref }), ...(since && { since }), ...(project && { project }) }
   }
   const receive = o['receive'] as Record<string, unknown> | undefined
   const rurl = receive && text(receive['url'], 500)
   const branch = receive && text(receive['branch'], 200)
-  if (rurl && branch) out.receive = { url: rurl, branch }
+  const rproject = receive && text(receive['project'], 100)
+  if (rurl && branch) out.receive = { url: rurl, branch, ...(rproject && { project: rproject }) }
   const review = normalizeReview(o['review'])
   if (review) out.review = review
   return out
