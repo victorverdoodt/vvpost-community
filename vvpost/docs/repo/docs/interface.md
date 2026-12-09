@@ -42,6 +42,15 @@ The interface comes in English and Brazilian Portuguese: it follows the system l
 
 The environment chosen in one module applies to all of them.
 
+Short notices (saved, copied, an error) show above the status bar and leave on their own after 4 seconds (8 for an
+error), letting clicks through to what is underneath. A notice with something you need later, like the path of a
+saved file, stays until you dismiss it, lets you select its text and has a **Copy** button. When a response arrives,
+its status badge gets a half-second ring in its own color (none with reduced motion).
+
+The corner bubble has one tab per plugin with a chat and one for the agent's MCP log. While an integration is not
+ready, its tab shows what is missing, one step per line with a button to fix it; an open run shows its steps at the
+top of the conversation and how long the current one has been running.
+
 ### Panel size and position
 
 As in VS Code, every border between panels can be dragged: the explorer's, the inspector's, the

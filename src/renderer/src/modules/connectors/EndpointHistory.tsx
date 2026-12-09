@@ -14,7 +14,7 @@ const OUTCOME: Record<HistoryOutcome, { label: string; tone: Tone }> = {
   canceled: { label: t('cancelado'), tone: 'neutral' }
 }
 
-const ITEM_TONE: Record<NonNullable<PluginEndpointHistoryItem['tone']>, Tone> = { success: 'success', warning: 'warning', danger: 'danger', muted: 'neutral' }
+const ITEM_TONE: Record<NonNullable<PluginEndpointHistoryItem['tone']>, Tone> = { success: 'success', warning: 'warning', danger: 'danger', muted: 'neutral', running: 'info' }
 
 const when = (at: string | undefined) => {
   if (!at) return ''

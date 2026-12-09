@@ -2,7 +2,7 @@ import { basename, join } from 'node:path'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import { interpolate } from '@vvpost/core/connectors/template'
 import { environmentScope, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
-import { driversBaseUrl, installDriver, jdbcEngines, localDriverDirs, officialDriver, rememberJdbcEngine, type OfficialDriver } from '@vvpost/core/database/drivers'
+import { driversBaseUrl, driverUpToDate, installDriver, jdbcEngines, localDriverDirs, officialDriver, rememberJdbcEngine, type OfficialDriver } from '@vvpost/core/database/drivers'
 import { dbeaverDriverDirs, findJdbc, JDBC_BRIDGE_ID, JDBC_ENGINES, withJdbcBridge, type JdbcSetup } from '@vvpost/core/database/jdbc'
 import { databaseScheme } from '@vvpost/core/database/url'
 import type { FlowPluginRunner, PluginManager } from '@vvpost/core/plugins/manager'
@@ -172,8 +172,9 @@ export async function driverRunner(manager: PluginManager, adapter: string, opti
     }
   } else if (driver && !('denied' in found) && found.pluginId === driver.plugin && options.install !== false) {
     // O oficial numa versão antiga (sem exportação aos poucos, por exemplo): sobe para a fixada no VVPost.
-    const installed = (await manager.catalog()).plugins.find((p) => p.id === driver.plugin)?.version
-    if (installed !== undefined && installed !== driver.version) {
+    // A versão mais nova da fonte Oficial (assinada pela curadoria) segue: só a mais velha sobe para a fixada.
+    const installed = (await manager.catalog()).plugins.find((p) => p.id === driver.plugin)
+    if (installed !== undefined && !driverUpToDate(driver, installed)) {
       try {
         options.onInstall?.(driver)
         await install()

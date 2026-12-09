@@ -81,7 +81,7 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   // Só a tradução leva o sufixo no nome sugerido (guia.en.pdf).
   const suffix = languages && languages.current !== languages.native ? languages.current : undefined
   const saved = (r: DocsSaveResult, what: string) => {
-    if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success')
+    if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success', { copy: r.path })
     else if (r.reason === 'error') notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
   }
   const saveMarkdown = () => {

@@ -1033,6 +1033,18 @@ const messages: Catalog = {
   "Fechar próximos passos": "Close next steps",
   "Pronto: os primeiros passos estão feitos.": "Done: the first steps are complete.",
   "O projeto roda, testa e versiona. Daqui, o que diferencia o VVPost: documentação viva, agentes de IA, plugins e o VVBuilder.": "The project runs, tests and is versioned. From here, what sets VVPost apart: living documentation, AI agents, plugins and VVBuilder.",
+  "Para usar o {name}, falta {n} passo.": { one: "To use {name}, {n} step is left.", other: "To use {name}, {n} steps are left." },
+  "Preparo de {name}": "{name} setup",
+  pronto: "ready",
+  falta: "missing",
+  "Conferir de novo": "Check again",
+  agora: "now",
+  "{n} min": "{n} min",
+  "{h} h {m} min": "{h} h {m} min",
+  "{h} h": "{h} h",
+  "Todas as etapas feitas": "All steps done",
+  "Falhou em {label} (etapa {n} de {total})": "Failed at {label} (step {n} of {total})",
+  "Em {label} (etapa {n} de {total})": "At {label} (step {n} of {total})"
 }
 
 export default messages

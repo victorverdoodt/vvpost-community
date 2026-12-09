@@ -1,0 +1,8 @@
+{
+  "summary": "Driver do MySQL e do MariaDB: consulta SQL com parâmetros :nome no banco do conector, só leitura quando o comando só lê, com limite de linhas e dados pessoais mascarados.",
+  "categories": [
+    "banco-de-dados"
+  ],
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md"
+}
