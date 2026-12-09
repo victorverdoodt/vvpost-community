@@ -1204,6 +1204,9 @@ const messages: Catalog = {
   "Comentário (vai com a decisão)": "Comment (sent with the decision)",
   "Precisa do comentário": "Needs the comment",
   "Proposta": "Proposal",
+  "A rodada noturna do índice montou e carregou esta versão no VVPost {version}": "The index's nightly run built and loaded this version in VVPost {version}",
+  "testado com o VVPost {version}": "tested with VVPost {version}",
+  "quebra no VVPost {version}": "breaks in VVPost {version}"
 }
 
 export default messages

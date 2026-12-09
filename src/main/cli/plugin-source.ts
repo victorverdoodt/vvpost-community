@@ -6,6 +6,8 @@ import { isDeepStrictEqual } from 'node:util'
 import type { PluginIndexEntry, PluginIndexVersion, PluginManifest } from '@vvpost/schemas'
 import { validatePluginIndexEntry } from '@vvpost/schemas'
 import { buildPlugin, canonicalPackage, contributesSummary, fetchPluginSource } from '@vvpost/core/plugins/source-build'
+import { readManifest } from '@vvpost/core/plugins/manager'
+import { probePlugin } from '@vvpost/core/plugins/probe'
 import { signPluginDir, SIGNATURE_FILE, verifyPluginDir, type SignatureFile } from '@vvpost/core/plugins/signature'
 import type { Io } from './index'
 import { t } from '../i18n'
@@ -113,10 +115,12 @@ export interface VersionCheck {
   problems: string[]
   artifactSha256?: string
   installScripts?: string[]
+  /** Com `probe`: o plugin montado carregou num processo isolado e exportou o que o manifesto declara. */
+  loaded?: boolean
 }
 
 /** Monta uma versão da entrada a partir do commit e confere contra o que a entrada declara. */
-export async function checkIndexVersion(entry: PluginIndexEntry, v: PluginIndexVersion, signaturesDir: string | undefined, options: { allowLocal?: boolean } = {}): Promise<VersionCheck> {
+export async function checkIndexVersion(entry: PluginIndexEntry, v: PluginIndexVersion, signaturesDir: string | undefined, options: { allowLocal?: boolean; probe?: boolean } = {}): Promise<VersionCheck> {
   const problems: string[] = []
   const work = await mkdtemp(join(tmpdir(), 'vvpost-entry-'))
   try {
@@ -145,7 +149,14 @@ export async function checkIndexVersion(entry: PluginIndexEntry, v: PluginIndexV
         else if (check.publicKey !== entry.publicKey) problems.push(t('a versão foi assinada por {fingerprint}, não pela publicKey da entrada', { fingerprint: check.fingerprint }))
       }
     }
-    return { version: v.version, ok: problems.length === 0, problems, artifactSha256: pkg.sha256, installScripts: built.installScripts }
+    let loaded: boolean | undefined
+    if (options.probe) {
+      const read = await readManifest(built.dir)
+      const probe = 'error' in read ? { ok: false, problems: [read.error] } : await probePlugin(built.dir, read.entry, read.manifest)
+      loaded = probe.ok
+      problems.push(...probe.problems)
+    }
+    return { version: v.version, ok: problems.length === 0, problems, artifactSha256: pkg.sha256, installScripts: built.installScripts, ...(loaded !== undefined && { loaded }) }
   } catch (err) {
     return { version: v.version, ok: false, problems: [...problems, (err as Error).message] }
   } finally {

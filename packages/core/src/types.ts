@@ -1147,6 +1147,10 @@ export interface PluginCatalogItem {
   revoked?: string
   /** A política da organização não deixa instalar: o motivo. */
   blocked?: string
+  /** A matriz noturna do índice carregou a versão mostrada nesta release do VVPost (o selo "testado com"). */
+  tested?: string
+  /** A matriz noturna viu a versão mostrada quebrar na próxima versão do VVPost (a main): qual e por quê. */
+  breaksNext?: { vvpost: string; reason: string }
 }
 
 /** O que uma fonte oferece (ou o erro ao lê-la). */

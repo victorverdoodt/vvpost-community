@@ -88,8 +88,43 @@ export function checkSourceUrl(url: string, allowLocal = process.env['VVPOST_PLU
   throw new RegistryError(t('fonte recusada: {url} (use o index.json por https:// ou o repositório do índice por https:// ou git@)', { url: text }))
 }
 
+/**
+ * Uma rodada da matriz noturna (`vvpost plugin index compat`): o compat.json ao lado do index.json, fora dele para o
+ * índice assinado continuar valendo nos VVPost que não conhecem o campo.
+ */
+export interface IndexCompatibilityRun {
+  vvpost: string
+  channel: 'release' | 'next'
+  checkedAt: string
+  /** id@versão: ok, ou o motivo da falha. */
+  results: Record<string, string>
+  skipped?: Record<string, string>
+}
+
+const MAX_COMPAT_BYTES = 1024 * 1024
+
+/** As rodadas válidas do compat.json; o que não tiver o formato fica de fora (é informativo, não bloqueia nada). */
+export function parseCompatibility(bytes: Buffer | null): IndexCompatibilityRun[] {
+  if (!bytes || bytes.length > MAX_COMPAT_BYTES) return []
+  let doc: unknown
+  try {
+    doc = JSON.parse(bytes.toString('utf8'))
+  } catch {
+    return []
+  }
+  const runs = (doc as { compatibility?: unknown })?.compatibility
+  if (!Array.isArray(runs)) return []
+  const texts = (o: unknown) => !!o && typeof o === 'object' && Object.values(o).every((v) => typeof v === 'string')
+  return runs.filter(
+    (r): r is IndexCompatibilityRun =>
+      !!r && typeof r.vvpost === 'string' && (r.channel === 'release' || r.channel === 'next') && typeof r.checkedAt === 'string' && texts(r.results) && (r.skipped === undefined || texts(r.skipped))
+  )
+}
+
 export interface LoadedIndex {
   index: PluginIndex
+  /** A matriz noturna da fonte (compat.json), quando ela publica uma. */
+  compatibility: IndexCompatibilityRun[]
   indexSignature: 'pinned' | 'valid' | 'unsigned'
   /** A assinatura do autor de uma versão (signatures/<id>/<versão>.sig.json), ou null. */
   signatureOf(id: string, version: string): Promise<Buffer | null>
@@ -181,6 +216,7 @@ interface CachedIndex {
   meta: CacheMeta
   bytes: Buffer
   sig: Buffer | null
+  compat?: Buffer | null
 }
 
 async function readCache(dir: string | undefined, url: string): Promise<CachedIndex | null> {
@@ -190,7 +226,8 @@ async function readCache(dir: string | undefined, url: string): Promise<CachedIn
     if (meta?.url !== url || typeof meta.fetchedAt !== 'string') return null
     const bytes = await readFile(join(dir, 'index.json'))
     const sig = await readFile(join(dir, 'index.sig.json')).catch(() => null)
-    return { meta, bytes, sig }
+    const compat = await readFile(join(dir, 'compat.json')).catch(() => null)
+    return { meta, bytes, sig, compat }
   } catch {
     return null
   }
@@ -205,6 +242,8 @@ async function writeCache(dir: string | undefined, entry: CachedIndex): Promise<
     await writeFile(join(dir, 'index.json'), entry.bytes)
     if (entry.sig) await writeFile(join(dir, 'index.sig.json'), entry.sig)
     else await rm(join(dir, 'index.sig.json'), { force: true })
+    if (entry.compat) await writeFile(join(dir, 'compat.json'), entry.compat)
+    else await rm(join(dir, 'compat.json'), { force: true })
     const tmp = join(dir, `meta.${process.pid}.json`)
     await writeFile(tmp, JSON.stringify(entry.meta))
     await rename(tmp, join(dir, 'meta.json'))
@@ -232,6 +271,7 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
     // A cópia em disco passa pela mesma conferência da assinatura: mexer nela não tira a exigência da chave da curadoria.
     const fromCache = (c: CachedIndex, offline?: string): LoadedIndex => ({
       index: parseIndex(c.bytes, url),
+      compatibility: parseCompatibility(c.compat ?? null),
       indexSignature: checkIndexSignature(c.bytes, c.sig, options.pinnedKey),
       ...remote,
       cachedAt: c.meta.fetchedAt,
@@ -259,12 +299,15 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
     }
     const indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
     const index = parseIndex(bytes, url)
-    await writeCache(options.cacheDir, { meta, bytes, sig })
-    return { index, indexSignature, ...remote }
+    // A matriz muda toda noite, à parte do índice: sempre da rede, com a cópia como reserva.
+    const compat = (await fetcher(new URL('compat.json', url).toString(), { maxBytes: MAX_COMPAT_BYTES }).catch(() => null)) ?? cached?.compat ?? null
+    await writeCache(options.cacheDir, { meta, bytes, sig, compat })
+    return { index, compatibility: parseCompatibility(compat), indexSignature, ...remote }
   }
   // Repositório Git do índice: a cópia em disco guarda o índice montado; as assinaturas e os READMEs ficam no clone.
   const fromGitCache = (c: CachedIndex, offline?: string): LoadedIndex => ({
     index: parseIndex(c.bytes, url),
+    compatibility: parseCompatibility(c.compat ?? null),
     indexSignature: 'unsigned',
     signatureOf: noFile,
     readmeOf: noFile,
@@ -301,10 +344,13 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
     }
     const revokedDoc = JSON.parse(await readFile(join(dir, 'revoked.json'), 'utf8').catch(() => '{}')) as { revoked?: PluginIndex['revoked'] }
     const bytes = Buffer.from(JSON.stringify({ version: 2, name: options.name ?? url, generatedAt: new Date().toISOString(), commit: head, plugins, ...(revokedDoc.revoked?.length && { revoked: revokedDoc.revoked }) }))
+    // A matriz de compatibilidade (compat.json na raiz, gravado pela rodada noturna), quando existe.
+    const compat = await readFile(join(dir, 'compat.json')).catch(() => null)
     const index = parseIndex(bytes, url)
-    await writeCache(options.cacheDir, { meta: { url, fetchedAt: new Date().toISOString(), commit: head }, bytes, sig: null })
+    await writeCache(options.cacheDir, { meta: { url, fetchedAt: new Date().toISOString(), commit: head }, bytes, sig: null, compat })
     return {
       index,
+      compatibility: parseCompatibility(compat),
       indexSignature: 'unsigned',
       signatureOf: async (id, version) => readFile(join(dir, 'signatures', id, `${version}.sig.json`)).catch(() => null),
       readmeOf: async (id, version) => readFile(join(dir, 'readmes', id, `${version}.md`)).then((b) => (b.length > MAX_README_BYTES ? null : b)).catch(() => null),
@@ -347,6 +393,22 @@ export function revocation(index: PluginIndex, id: string, version: string): str
  * O README no commit fixado, direto do repositório, quando o índice não publica o dele: só no GitHub (o
  * raw.githubusercontent.com serve o arquivo de um commit sem clonar). Outros hosts ficam com o link.
  */
+/**
+ * O que a matriz noturna do índice diz de uma versão: a release do VVPost que a carregou (o selo "testado com") e,
+ * se a próxima (a main) quebrou, a versão e o motivo. Vale a rodada mais nova de cada canal.
+ */
+export function compatibilityOf(runs: readonly IndexCompatibilityRun[], id: string, version: string): { tested?: string; breaksNext?: { vvpost: string; reason: string } } {
+  const key = `${id}@${version}`
+  const newest = (channel: 'release' | 'next') => runs.filter((c) => c.channel === channel).sort((a, b) => b.checkedAt.localeCompare(a.checkedAt))[0]
+  const release = newest('release')
+  const next = newest('next')
+  const out: { tested?: string; breaksNext?: { vvpost: string; reason: string } } = {}
+  if (release?.results[key] === 'ok') out.tested = release.vvpost
+  const failed = next?.results[key]
+  if (next && failed && failed !== 'ok') out.breaksNext = { vvpost: next.vvpost, reason: failed }
+  return out
+}
+
 export function rawReadmeUrls(repository: string, commit: string, path?: string): string[] {
   const m = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/.exec(repository)
   if (!m || !/^[0-9a-f]{40}$/.test(commit)) return []

@@ -1361,6 +1361,12 @@ const messages: Catalog = {
   "{label} precisa do comentário.": "{label} needs the comment.",
   "Revisão de {pluginId}": "Review from {pluginId}",
   "{path} não está na revisão.": "{path} is not in the review.",
+  "Testado com o VVPost {version} (rodada noturna do índice)": "Tested with VVPost {version} (the index's nightly run)",
+  "Quebra no VVPost {version}: {reason}": "Breaks in VVPost {version}: {reason}",
+  "--channel vale release ou next": "--channel takes release or next",
+  "VVPost {version} ({channel})": "VVPost {version} ({channel})",
+  "carrega": "loads",
+  "fora: {reason}": "skipped: {reason}"
 }
 
 export default messages

@@ -380,4 +380,7 @@ Private index (a Git repository with the vvpost-plugins layout, read as a source
   index mirror <id>[@version]... [--index-dir <folder>] [--from <source>] [--json -]
                                       Community mirror: copies the chosen versions from the source (the Community,
                                       checked against the curator key) with the authors' signatures and the READMEs
+  index compat [folder] [--channel release|next] [--json -]
+                                      Compatibility matrix: builds each plugin's newest version and loads it in an
+                                      isolated process, like the app; the JSON becomes the index's "tested with" badge
 `

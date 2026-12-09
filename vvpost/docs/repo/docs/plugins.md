@@ -207,6 +207,13 @@ Community URL (a mirror, for example).
   author's signature and the README. A revoked version doesn't come in, and a version already mirrored with another
   commit or hash is refused. The organization approves in its index's pull request and, with Enterprise, turns off the
   Community in the policy: people install only what the mirror lists.
+- **Nightly compatibility matrix:** `vvpost plugin index compat . --channel release|next --json -` builds each plugin's
+  newest stable version from its commit, checks the hash and loads it in an isolated process, like the app, checking
+  that it exports every node, adapter, exporter, publisher and extractor of its manifest. The Community runs it every
+  night against the current VVPost release and against the next one (the `main`) and publishes the result in
+  `compat.json`, next to `index.json` (a Git index keeps it at the root). Extensions and Plugins and `vvpost plugin info`
+  show **tested with VVPost X** and warn when the next version breaks the plugin; what `main` breaks and the release
+  loads becomes an issue in `vvpost-plugins` naming the author, before the release.
 
 With VVPost Enterprise, the organization's policy (`plugins` in the Control Plane) can impose index sources
 (they show with a lock and can't be removed or turned off), turn off the Community, keep only the

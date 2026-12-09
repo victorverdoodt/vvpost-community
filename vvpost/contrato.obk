@@ -81,7 +81,7 @@ error NO_BRAND origin=extracted @src/main/mcp/brand-tools.ts:33
 error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
 error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:54
 error ORACLE_ERROR origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:45
-error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:362
+error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:372
 error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:401
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
