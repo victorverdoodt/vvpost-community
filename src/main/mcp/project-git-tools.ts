@@ -11,14 +11,14 @@ const projectGit: McpTool = {
   title: 'Git dos projetos e conector Git',
   description:
     'Git de cada projeto (campo git do vvpost.project.json) e conector GitHub; o projeto é o project da chamada ("/": a raiz). ' +
-    'op: status; init {pasta}; list {query}; create {name, owner, private}; clone {repo, pasta}; link {repo, pasta}; unlink; ' +
+    'op: status; account; init {pasta}; list {query}; create {name, owner, private}; clone {repo, pasta}; link {repo, pasta}; unlink; ' +
     'setup {format: unico|central|separados|hibrido, projects, base} monta o workspace numa chamada. Push fica com a pessoa.',
   inputSchema: {
     type: 'object',
     required: ['op'],
     additionalProperties: false,
     properties: {
-      op: { enum: ['status', 'init', 'list', 'create', 'clone', 'link', 'unlink', 'setup'] },
+      op: { enum: ['status', 'account', 'init', 'list', 'create', 'clone', 'link', 'unlink', 'setup'] },
       pasta: { type: 'string', description: 'Pasta do Git, relativa ao projeto ("." padrão).' },
       repo: { type: 'string', description: 'dono/nome' },
       name: { type: 'string' },
@@ -33,9 +33,12 @@ const projectGit: McpTool = {
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
     const op = String(args['op'])
-    const reads = op === 'status' || op === 'list'
+    const reads = op === 'status' || op === 'list' || op === 'account'
     if (!reads && (ctx.readOnly || ctx.noWrite)) throw new ToolError('a edição está desligada neste servidor MCP', { code: 'BLOCKED' })
-    const { runProjectGit, setupWorkspace } = await import('../workspace/project-git-op')
+    const [{ runProjectGit, setupWorkspace }, account] = await Promise.all([import('../workspace/project-git-op'), import('../workspace/github-account')])
+    // A conta do GitHub entrada no VVPost (vvpost git login): o agente usa, mas nunca entra nem vê o token.
+    if (op === 'account') return account.gitHubAccountStatus()
+    await account.applyGitHubAuth()
     const layout = projectLayout(ctx.workspaceDir)
     const project = layout.current?.id ?? '/'
     try {
@@ -61,7 +64,7 @@ const projectGit: McpTool = {
     } catch (err) {
       if (err instanceof ToolError) throw err
       const code = (err as { code?: string }).code === 'NO_CREDENTIAL' ? 'BLOCKED' : 'VALIDATION'
-      throw new ToolError((err as Error).message, { code, hint: code === 'BLOCKED' ? 'a pessoa entra no GitHub nesta máquina (gh auth login) e a chamada repete' : 'project_git { op: "status" } mostra o Git de cada projeto' })
+      throw new ToolError((err as Error).message, { code, hint: code === 'BLOCKED' ? 'a pessoa entra no GitHub pelo VVPost (Entrar com GitHub ou vvpost git login) e a chamada repete' : 'project_git { op: "status" } mostra o Git de cada projeto' })
     }
   }
 }

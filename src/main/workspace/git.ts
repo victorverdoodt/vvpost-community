@@ -19,6 +19,29 @@ export class GitError extends Error {
   }
 }
 
+/**
+ * A conta do GitHub entrada no VVPost (github-account.ts): com ela, o Git do app autentica no host dela por um
+ * cabeçalho passado só ao processo (GIT_CONFIG_*), sem gravar nada no .git/config nem pôr o token na linha de comando.
+ * Sem conta, valem as credenciais da máquina.
+ */
+let githubAuth: { token: string; web: string } | null = null
+
+export function setGitHubAuth(auth: { token: string; web: string } | null): void {
+  githubAuth = auth
+}
+
+/** As variáveis que ligam o cabeçalho de autenticação do host do GitHub, somadas às GIT_CONFIG_* que já existam. */
+export function gitAuthEnv(base: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  if (!githubAuth) return {}
+  const start = Number(base['GIT_CONFIG_COUNT'] ?? 0) || 0
+  const basic = Buffer.from(`x-access-token:${githubAuth.token}`).toString('base64')
+  return {
+    GIT_CONFIG_COUNT: String(start + 1),
+    [`GIT_CONFIG_KEY_${start}`]: `http.${githubAuth.web.replace(/\/+$/, '')}/.extraheader`,
+    [`GIT_CONFIG_VALUE_${start}`]: `AUTHORIZATION: basic ${basic}`
+  }
+}
+
 /** Operações locais. Clone, fetch, pull e push usam NETWORK_TIMEOUT_MS. */
 const LOCAL_TIMEOUT_MS = 30_000
 const NETWORK_TIMEOUT_MS = 5 * 60_000
@@ -40,6 +63,7 @@ export async function git(
         windowsHide: true,
         env: {
           ...process.env,
+          ...gitAuthEnv(),
           // Sem terminal para perguntar usuário e senha: sem credencial salva, falha em vez de travar.
           GIT_TERMINAL_PROMPT: '0',
           // Leituras (status) não disputam o index.lock com o Git que o usuário roda no terminal.

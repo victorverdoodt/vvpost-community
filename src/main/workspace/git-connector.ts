@@ -4,8 +4,9 @@ import { t } from '../i18n'
 /**
  * O conector Git do VVPost (docs/git-workspace.md, Conector Git): lista, cria e clona repositórios do provedor, como a
  * lista de repositórios do Claude Code. Hoje o provedor é o GitHub; GitLab e Azure DevOps entram depois pela mesma
- * interface (GitProvider). A credencial é a que já está na máquina (GH_TOKEN/GITHUB_TOKEN, o `gh auth token` ou o Git
- * Credential Manager pelo `git credential fill`), lida a cada uso: nunca vai para o workspace, nem para o VVBuilder.
+ * interface (GitProvider). A credencial é a conta entrada no próprio VVPost (github-account.ts) ou, sem ela, a que já está
+ * na máquina (GH_TOKEN/GITHUB_TOKEN, o `gh auth token` ou o Git Credential Manager pelo `git credential fill`), lida a cada
+ * uso: nunca vai para o workspace, nem para o VVBuilder.
  */
 
 export interface GitRepoSummary {
@@ -84,12 +85,13 @@ export function githubProvider(opts: { token?: () => Promise<string | null>; fet
   const api = (opts.api ?? process.env['VVPOST_GITHUB_API'] ?? 'https://api.github.com').replace(/\/+$/, '')
   const web = api === 'https://api.github.com' ? 'https://github.com' : api.replace(/\/api\/v3$/, '')
   const doFetch: Fetch = opts.fetch ?? ((url, init) => fetch(url, init))
-  const getToken = opts.token ?? (() => machineGitHubToken())
+  // A conta entrada no VVPost primeiro; sem ela, a credencial da máquina.
+  const getToken = opts.token ?? (async () => (await import('./github-account')).gitHubToken())
 
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = await getToken()
     if (!token) {
-      throw new GitConnectorError(t('Sem credencial do GitHub nesta máquina: entre com gh auth login (ou faça um clone pelo Git uma vez) e tente de novo.'), 'NO_CREDENTIAL')
+      throw new GitConnectorError(t('Sem conta do GitHub: entre pelo VVPost (Entrar com GitHub, ou vvpost git login) e tente de novo.'), 'NO_CREDENTIAL')
     }
     const res = await doFetch(`${api}${path}`, {
       method,
@@ -111,7 +113,7 @@ export function githubProvider(opts: { token?: () => Promise<string | null>; fet
       } catch {
         // corpo que não é JSON: vai como veio
       }
-      if (res.status === 401) throw new GitConnectorError(t('O GitHub recusou a credencial desta máquina (401): entre de novo com gh auth login.'), 'NO_CREDENTIAL')
+      if (res.status === 401) throw new GitConnectorError(t('O GitHub recusou a credencial (401): entre de novo pelo VVPost (Entrar com GitHub, ou vvpost git login).'), 'NO_CREDENTIAL')
       throw new GitConnectorError(t('GitHub respondeu {status}: {message}', { status: res.status, message }), 'HTTP')
     }
     return (await res.json()) as T

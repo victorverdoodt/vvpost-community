@@ -5,6 +5,7 @@ import { cx, usePromptDialog, useToast } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { t } from '../../i18n'
 import { RepoPicker } from './RepoPicker'
+import { GitHubAccount } from './GitHubAccount'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const COLLAPSED_KEY = 'vvpost.explorer.workspace-collapsed'
@@ -124,6 +125,7 @@ export function WorkspaceTree() {
       </button>
       {!collapsed && (
         <div role="group" aria-label={t('Projetos do workspace')} className="flex flex-col pb-1">
+          <GitHubAccount compact onChange={load} />
           {nodes.map((v) => (
             <div
               key={v.id}
