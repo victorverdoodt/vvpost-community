@@ -872,6 +872,8 @@ export interface PluginOrigin {
   source?: string
   repository?: string
   commit?: string
+  /** Do catálogo: o SHA-256 do pacote canônico, conferido com o índice na instalação. */
+  artifactSha256?: string
 }
 
 /** Uma fonte do catálogo de plugins: o índice da Comunidade ou um índice que a pessoa acrescentou. */

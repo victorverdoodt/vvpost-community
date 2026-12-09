@@ -9,6 +9,7 @@ import webhooksSchema from '../schemas/webhooks.json' with { type: 'json' }
 import privacySchema from '../schemas/privacy.json' with { type: 'json' }
 import projectSchema from '../schemas/project.json' with { type: 'json' }
 import workspacePluginsSchema from '../schemas/workspace-plugins.json' with { type: 'json' }
+import workspacePluginsLockSchema from '../schemas/workspace-plugins-lock.json' with { type: 'json' }
 import docsSchema from '../schemas/docs.json' with { type: 'json' }
 import backendSchema from '../schemas/backend.json' with { type: 'json' }
 import publishSchema from '../schemas/publish.json' with { type: 'json' }
@@ -25,6 +26,7 @@ import type { WebhooksConfig } from './types/webhooks.ts'
 import type { PrivacyConfig } from './types/privacy.ts'
 import type { Project } from './types/project.ts'
 import type { WorkspacePlugins } from './types/workspace-plugins.ts'
+import type { WorkspacePluginsLock } from './types/workspace-plugins-lock.ts'
 import type { DocsConfig } from './types/docs.ts'
 import type { BackendContract } from './types/backend.ts'
 import type { PublishConfig, PublishNode } from './types/publish.ts'
@@ -87,6 +89,7 @@ const backendValidator = lazy<BackendContract>(backendSchema)
 const publishValidator = lazy<PublishConfig>(publishSchema)
 const projectValidator = lazy<Project>(projectSchema)
 const workspacePluginsValidator = lazy<WorkspacePlugins>(workspacePluginsSchema)
+const workspacePluginsLockValidator = lazy<WorkspacePluginsLock>(workspacePluginsLockSchema)
 const profilesValidator = lazy<ProfilesConfig>(profilesSchema)
 
 function toIssues(errors: ErrorObject[] | null | undefined): ValidationIssue[] {
@@ -637,6 +640,11 @@ export function validateProject(data: unknown): ValidationResult<Project> {
 /** vvpost.plugins.json: os plugins que o workspace usa, com a versão aceita de cada um. */
 export function validateWorkspacePlugins(data: unknown): ValidationResult<WorkspacePlugins> {
   return run('workspace-plugins', workspacePluginsValidator, data)
+}
+
+/** vvpost.plugins.lock.json: a versão, o commit e o hash de cada plugin que a equipe testou. */
+export function validateWorkspacePluginsLock(data: unknown): ValidationResult<WorkspacePluginsLock> {
+  return run('workspace-plugins-lock', workspacePluginsLockValidator, data)
 }
 
 /** plugins/<id>.json de um índice do catálogo de plugins: um plugin, com as versões presas a commits. */

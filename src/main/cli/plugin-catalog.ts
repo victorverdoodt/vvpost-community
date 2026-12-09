@@ -20,6 +20,8 @@ interface CatalogValues {
   name?: string
   yes?: boolean
   detect?: boolean
+  workspace?: string
+  'from-lock'?: boolean
 }
 
 const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'vendor', 'dist', 'build', 'out', 'target', '__pycache__', 'coverage'])
@@ -158,6 +160,9 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
         }
       return 0
     }
+    const workspaceDir = resolve(io.cwd, values.workspace ?? io.env['VVPOST_WORKSPACE'] ?? '.')
+    if (sub === 'lock') return await lockCommand(io, manager, workspaceDir, json)
+    if (values['from-lock']) return await installFromLock(io, manager, workspaceDir, values.yes === true, json)
     const previewOf = async (id: string, version?: string): Promise<PluginInstallPreview> => {
       const listings = sourceFilter(await manager.browseCatalog(), values.source)
       const offering = listings.filter((l) => l.plugins.some((p) => p.id === id))
@@ -215,4 +220,76 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
   } finally {
     await manager.shutdown()
   }
+}
+
+/** `vvpost plugin lock`: grava o vvpost.plugins.lock.json com o que está instalado para os plugins pedidos. */
+async function lockCommand(io: Io, manager: PluginManager, dir: string, json: boolean): Promise<number> {
+  const r = await import('@vvpost/core/plugins/requirements')
+  const required = await r.readPluginRequirements(dir)
+  if (!required) throw new Error(t('o workspace não tem {file}: declare os plugins antes de fixar', { file: r.PLUGINS_FILE }))
+  const { plugins, problems } = r.lockFromInstalled(required, await manager.catalog())
+  if (problems.length) {
+    for (const p of problems) io.stderr(`${p}\n`)
+    return 1
+  }
+  const path = await r.writePluginLock(dir, plugins)
+  if (json) io.stdout(`${JSON.stringify({ file: path, plugins }, null, 2)}\n`)
+  else {
+    for (const [id, p] of Object.entries(plugins)) io.stdout(`${`${id}@${p.version}`.padEnd(36)} ${p.origin === 'catalog' ? `[${p.source ?? p.sourceUrl}] ${p.commit?.slice(0, 12) ?? ''}` : p.origin}\n`)
+    io.stdout(`${t('Gravado: {file}', { file: path })}\n`)
+  }
+  return 0
+}
+
+/**
+ * `vvpost plugin install --from-lock [--yes]`: instala exatamente o que o lock fixa. Cada plugin do catálogo vem da
+ * mesma fonte, na versão do lock, e o commit e o hash montados têm de ser os do lock; o que já está igual fica.
+ */
+async function installFromLock(io: Io, manager: PluginManager, dir: string, yes: boolean, json: boolean): Promise<number> {
+  const r = await import('@vvpost/core/plugins/requirements')
+  const lock = await r.readPluginLock(dir)
+  if (!lock) throw new Error(t('o workspace não tem {file}: rode vvpost plugin lock', { file: r.PLUGINS_LOCK_FILE }))
+  const installed = (await manager.catalog()).plugins
+  const sources = await manager.catalogSources()
+  const report: { id: string; version: string; status: 'ok' | 'installed' | 'would-install' | 'failed'; reason?: string }[] = []
+  for (const [id, locked] of Object.entries(lock.plugins)) {
+    const have = installed.find((p) => p.id === id)
+    const same = have?.version === locked.version && (locked.origin !== 'catalog' || (have.origin?.commit === locked.commit && (!locked.artifactSha256 || !have.origin?.artifactSha256 || have.origin.artifactSha256 === locked.artifactSha256)))
+    if (same) {
+      report.push({ id, version: locked.version, status: 'ok' })
+      continue
+    }
+    if (locked.origin !== 'catalog') {
+      report.push({ id, version: locked.version, status: 'failed', reason: locked.origin === 'official' ? t('o plugin oficial vem com o VVPost: atualize o VVPost para a versão que traz o {version}', { version: locked.version }) : t('veio de {origin}: instale à mão', { origin: locked.origin }) })
+      continue
+    }
+    const source = sources.find((s) => s.url === locked.sourceUrl) ?? sources.find((s) => locked.source && s.name.toLowerCase() === locked.source.toLowerCase())
+    if (!source) {
+      report.push({ id, version: locked.version, status: 'failed', reason: t('a fonte {source} não está na lista: vvpost plugin sources add {url} --name "{source}"', { source: locked.source ?? '?', url: locked.sourceUrl ?? '<url>' }) })
+      continue
+    }
+    const preview = await manager.previewFromCatalog(source.url, id, locked.version, (step) => {
+      if (!json) io.stderr(`… ${id}: ${STEP_TEXT[step]()}\n`)
+    })
+    const differs =
+      (locked.commit && preview.origin.commit && preview.origin.commit !== locked.commit && t('a fonte fixa agora o commit {now}, não o {locked} do lock', { now: preview.origin.commit.slice(0, 12), locked: locked.commit.slice(0, 12) })) ||
+      (locked.artifactSha256 && preview.build && preview.build.artifactSha256 !== locked.artifactSha256 && t('o pacote montado tem outro SHA-256 ({now}) que o do lock ({locked})', { now: preview.build.artifactSha256.slice(0, 12), locked: locked.artifactSha256.slice(0, 12) }))
+    if (differs || !preview.canInstall) {
+      report.push({ id, version: locked.version, status: 'failed', reason: differs || preview.problems.join('; ') })
+      continue
+    }
+    if (!yes) {
+      report.push({ id, version: locked.version, status: 'would-install' })
+      continue
+    }
+    await manager.install(preview.id)
+    report.push({ id, version: locked.version, status: 'installed' })
+  }
+  if (json) io.stdout(`${JSON.stringify(report, null, 2)}\n`)
+  else {
+    const label = { ok: t('já instalado'), installed: t('instalado'), 'would-install': t('a instalar'), failed: t('falhou') }
+    for (const x of report) io.stdout(`${`${x.id}@${x.version}`.padEnd(36)} ${label[x.status]}${x.reason ? `: ${x.reason}` : ''}\n`)
+    if (!yes && report.some((x) => x.status === 'would-install')) io.stdout(`\n${t('Nada foi instalado. Rode de novo com --yes.')}\n`)
+  }
+  return report.some((x) => x.status === 'failed') ? 1 : 0
 }

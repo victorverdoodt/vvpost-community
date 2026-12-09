@@ -355,3 +355,75 @@ describe('vvpost plugin search|info|install|sources', () => {
     }
   })
 })
+
+describe('lock no workspace (vvpost.plugins.lock.json)', () => {
+  it('grava o que está instalado, acusa o que difere e instala exatamente o lock', async () => {
+    const { lockProblems, pluginProblems, readPluginLock, readPluginRequirements } = await import('@vvpost/core/plugins/requirements')
+    const a = await authorPlugin()
+    const index = gitIndex([entry(a)], { 'signatures/acme-greeter/1.2.0.sig.json': a.signature })
+    const ws = join(tmp, 'ws')
+    write(ws, 'vvpost.plugins.json', { plugins: { 'acme-greeter': { version: '^1.2.0', source: 'Acme' } } })
+    const previous = process.env['VVPOST_PLUGIN_SOURCE_LOCAL']
+    process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] = '1'
+    const run = async (...args: string[]) => {
+      const out: string[] = []
+      const err: string[] = []
+      const io: Io = { stdout: (s) => void out.push(s), stderr: (s) => void err.push(s), env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: userData }, cwd: ws, isTTY: false, appDir: tmp }
+      const code = await main(['plugin', ...args], io)
+      return { code, out: out.join(''), err: err.join('') }
+    }
+    try {
+      expect((await run('lock')).err).toMatch(/acme-greeter \^1\.2\.0, que não está instalado/)
+      await manager.setSourceEnabled(COMMUNITY_INDEX_URL, false)
+      await manager.addSource(index.url, 'Acme')
+      expect((await run('install', 'acme-greeter', '--yes')).code).toBe(0)
+
+      const locked = await run('lock')
+      expect(locked.code).toBe(0)
+      const file = JSON.parse(readFileSync(join(ws, 'vvpost.plugins.lock.json'), 'utf8'))
+      expect(file).toMatchObject({ lockVersion: 1, plugins: { 'acme-greeter': { version: '1.2.0', origin: 'catalog', source: 'Acme', sourceUrl: index.url, repository: a.url, commit: a.commit, artifactSha256: a.sha256 } } })
+
+      const lock = await readPluginLock(ws)
+      let catalog = await manager.catalog()
+      expect(lockProblems(lock, catalog)).toEqual([])
+      expect(pluginProblems(await readPluginRequirements(ws), catalog, [])).toEqual([])
+
+      // Fonte declarada diferente da de onde o plugin veio.
+      write(ws, 'vvpost.plugins.json', { plugins: { 'acme-greeter': { version: '^1.2.0', source: 'Outra' } } })
+      expect(pluginProblems(await readPluginRequirements(ws), catalog, [])).toEqual([expect.stringMatching(/da fonte Outra; o instalado veio de Acme/)])
+
+      // Sem o plugin: o validate manda instalar pelo lock; o --from-lock mostra, e com --yes instala o mesmo commit.
+      catalog = await manager.remove('acme-greeter')
+      expect(lockProblems(lock, catalog)).toEqual([expect.stringMatching(/fixa o plugin acme-greeter 1\.2\.0, que não está instalado \(rode vvpost plugin install --from-lock\)/)])
+      const dry = await run('install', '--from-lock')
+      expect(dry.out).toMatch(/acme-greeter@1\.2\.0\s+a instalar/)
+      expect((await manager.catalog()).plugins.some((p) => p.id === 'acme-greeter')).toBe(false)
+      const done = await run('install', '--from-lock', '--yes')
+      expect(done.code).toBe(0)
+      expect(done.out).toMatch(/acme-greeter@1\.2\.0\s+instalado/)
+      catalog = await manager.catalog()
+      expect(catalog.plugins.find((p) => p.id === 'acme-greeter')!.origin).toMatchObject({ commit: a.commit, artifactSha256: a.sha256 })
+      expect(lockProblems(lock, catalog)).toEqual([])
+      expect((await run('install', '--from-lock', '--yes')).out).toMatch(/já instalado/)
+
+      // Lock com outro commit: o instalado difere e o --from-lock recusa o que a fonte fixa agora.
+      write(ws, 'vvpost.plugins.lock.json', { ...file, plugins: { 'acme-greeter': { ...file.plugins['acme-greeter'], commit: 'c'.repeat(40) } } })
+      const other = await readPluginLock(ws)
+      expect(lockProblems(other, catalog)[0]).toMatch(/no commit cccccccccccc; o instalado foi montado de/)
+      const refused = await run('install', '--from-lock', '--yes')
+      expect(refused.code).toBe(1)
+      expect(refused.out).toMatch(/a fonte fixa agora o commit/)
+
+      // Revogada pela fonte: o validate lê da cópia do índice em disco, sem rede.
+      write(index.dir, 'revoked.json', { revoked: [{ id: 'acme-greeter', version: '1.2.0', reason: 'manda o token para fora' }] })
+      git(index.dir, 'commit', '-qam', 'revoga')
+      await manager.browseCatalog()
+      const revoked = await manager.revokedInstalled()
+      expect(revoked.get('acme-greeter')).toBe('manda o token para fora')
+      expect(lockProblems(null, catalog, revoked)).toEqual([expect.stringMatching(/acme-greeter 1\.2\.0 foi revogado pela fonte Acme: manda o token para fora/)])
+    } finally {
+      if (previous === undefined) delete process.env['VVPOST_PLUGIN_SOURCE_LOCAL']
+      else process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] = previous
+    }
+  })
+})

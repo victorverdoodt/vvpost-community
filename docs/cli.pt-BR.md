@@ -512,7 +512,9 @@ que foram desligados. `VVPOST_USER_DATA` troca a pasta, útil no CI. Nada é car
 O `vvpost.plugins.json` da raiz do workspace declara quais plugins e versões o projeto pede. O
 `run` e o `validate` param com o código 2 e o motivo quando falta um, quando a versão instalada é
 outra ou quando um nó usa um plugin fora da lista
-([Plugins declarados no workspace](plugins.pt-BR.md#plugins-declarados-no-workspace)).
+([Plugins declarados no workspace](plugins.pt-BR.md#plugins-declarados-no-workspace)). Com um `vvpost.plugins.lock.json`
+(`vvpost plugin lock`), `vvpost plugin install --from-lock --yes` instala no CI os mesmos commits e hashes que a equipe
+testou.
 
 ## Exemplos
 

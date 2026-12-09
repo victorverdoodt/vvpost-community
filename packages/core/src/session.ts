@@ -117,8 +117,20 @@ export function createCoreSession(options: CoreSessionOptions): CoreSession {
       } catch (err) {
         return [(err as Error).message]
       }
-      if (!required && !used.length) return []
-      return r.pluginProblems(required, await (await loadManager()).catalog(), used)
+      let lock
+      try {
+        lock = await r.readPluginLock(options.workspaceDir)
+      } catch (err) {
+        return [(err as Error).message]
+      }
+      if (!required && !used.length && !lock) return []
+      const manager = await loadManager()
+      const catalog = await manager.catalog()
+      // Revogado só conta para o plugin que este workspace pede, fixa ou usa.
+      const wanted = new Set([...Object.keys(required?.plugins ?? {}), ...Object.keys(lock?.plugins ?? {})])
+      for (const u of used) for (const p of catalog.plugins) if (p.contributions.some((c) => c.kind === u.kind && c.name === u.name)) wanted.add(p.id)
+      const revoked = new Map([...(await manager.revokedInstalled().catch(() => new Map<string, string>()))].filter(([id]) => wanted.has(id)))
+      return [...r.pluginProblems(required, catalog, used), ...r.lockProblems(lock, catalog, revoked)]
     },
     async close() {
       await Promise.allSettled([dispatcher?.close(), manager?.then((p) => p.shutdown())])
