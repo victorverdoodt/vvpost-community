@@ -32,6 +32,15 @@ visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development
 
 O ambiente escolhido num módulo vale para todos.
 
+Os avisos curtos (salvo, copiado, um erro) aparecem acima da barra de status e saem sozinhos em 4 segundos (8 num
+erro), deixando o clique passar para o que está embaixo. O aviso com algo que você vai usar depois, como o caminho de
+um arquivo salvo, fica até você dispensar, deixa selecionar o texto e tem o botão **Copiar**. Quando uma resposta chega,
+o selo de status ganha um anel de meio segundo na cor dele (nenhum com "reduzir movimento").
+
+O balão do canto tem uma aba para cada plugin com chat e uma para o log do agente pelo MCP. Enquanto uma integração
+não está pronta, a aba dela mostra o que falta, um passo por linha com o botão para resolver; uma execução aberta
+mostra as etapas no topo da conversa e há quanto tempo a atual roda.
+
 ### Tamanho e posição dos painéis
 
 Como no VS Code, toda borda entre painéis arrasta: a do explorador, a do inspector, a divisão

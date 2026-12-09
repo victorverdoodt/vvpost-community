@@ -23,7 +23,7 @@ export {
   type ErrorDescription,
   type FailureKind
 } from './feedback/errors'
-export { ToastProvider, useToast, type ToastTone } from './feedback/Toast'
+export { ToastProvider, useToast, type ToastOptions, type ToastTone } from './feedback/Toast'
 export { usePromptDialog } from './feedback/PromptDialog'
 export { CommandPalette, type Command } from './navigation/CommandPalette'
 export {

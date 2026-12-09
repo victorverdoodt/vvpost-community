@@ -133,7 +133,7 @@ export interface PluginEndpointHistoryItem {
   detail?: string
   /** O estado como o plugin diz ("entregue", "rodando"). */
   state?: string
-  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  tone?: PluginTone
   /** ISO 8601 ou epoch em ms, como texto. */
   at?: string
   chat?: string
@@ -145,7 +145,7 @@ export interface PluginStatusItem {
   pluginId: string
   pageId: string
   text: string
-  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  tone?: PluginTone
   title?: string
   refreshSeconds: number
   /** A página tem chat: o clique abre o chat no balão. */
@@ -235,13 +235,19 @@ export interface PluginMenuInput {
   environmentId?: string
 }
 
+/**
+ * O tom de um item de plugin (Explorador, chat, barra de status, história do endpoint). `running` é o que está em
+ * andamento: tem cor própria para não se confundir com o resultado bom (`success`).
+ */
+export type PluginTone = 'success' | 'warning' | 'danger' | 'muted' | 'running'
+
 /** Um item da seção de uma página de plugin no Explorador (o que pages[id].call com method "explorer" devolve). */
 export interface PluginExplorerItem {
   id: string
   label: string
   detail?: string
   badge?: string
-  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  tone?: PluginTone
   /** Entregue a vvpost.onRoute quando o item é clicado. */
   route?: string
   /** Um botão no item: chama pages[id].call com este method (e params). */
@@ -270,9 +276,30 @@ export interface PluginChatThread {
   title: string
   detail?: string
   badge?: string
-  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  tone?: PluginTone
   /** Espera alguém (aprovar, responder): conta no balão. */
   waiting?: boolean
+}
+
+/**
+ * Um passo para a integração funcionar (o que chat.threads devolve em `setup`): enquanto algum não está feito, o balão
+ * mostra a lista no lugar das conversas, cada linha com o estado e o que fazer. `doc` abre uma página do plugin em
+ * Documentos, `route` abre a página do plugin nessa rota e `import` abre a importação de contrato do app.
+ */
+export interface PluginChatSetupStep {
+  id: string
+  label: string
+  done: boolean
+  detail?: string
+  action?: { label: string; doc?: string; route?: string; import?: true }
+}
+
+/** Uma etapa da execução no topo da conversa (chat.thread em `steps`): a posição na esteira e há quanto tempo roda. */
+export interface PluginChatStep {
+  label: string
+  state: 'done' | 'current' | 'failed' | 'todo'
+  /** ISO 8601: desde quando a etapa atual roda (ou espera). */
+  since?: string
 }
 
 export interface PluginChatMessage {
@@ -309,6 +336,7 @@ export interface PluginChatView {
   messages: PluginChatMessage[]
   actions: PluginChatAction[]
   compose?: { placeholder?: string; to?: { value: string; label: string }[] }
+  steps?: PluginChatStep[]
 }
 
 /** Os chats das páginas de plugin, para o balão do canto. */
