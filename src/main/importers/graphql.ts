@@ -232,16 +232,137 @@ function selection(types: Map<string, TypeDef>, ref: TypeRef, indent: string): s
   return ` {\n${names.map((n) => `${indent}  ${n}`).join('\n')}\n${indent}}`
 }
 
+type Parsed = ReturnType<typeof parseSdl>
+
+/** A consulta de introspecção que o import manda ao servidor (os tipos com campos, argumentos e valores de enum). */
+export const INTROSPECTION_QUERY = `query IntrospectionQuery {
+  __schema {
+    queryType { name }
+    mutationType { name }
+    subscriptionType { name }
+    types {
+      kind name description
+      fields(includeDeprecated: true) { name description args { name type { ...Ref } defaultValue } type { ...Ref } }
+      inputFields { name type { ...Ref } defaultValue }
+      enumValues(includeDeprecated: true) { name }
+    }
+  }
+}
+fragment Ref on __Type { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name } } } } } }
+`
+
+interface IntroRef {
+  kind?: string
+  name?: string | null
+  ofType?: IntroRef | null
+}
+
+interface IntroInput {
+  name?: string
+  type?: IntroRef
+  defaultValue?: string | null
+}
+
+interface IntroType {
+  kind?: string
+  name?: string
+  description?: string | null
+  fields?: (IntroInput & { description?: string | null; args?: IntroInput[] })[] | null
+  inputFields?: IntroInput[] | null
+  enumValues?: { name?: string }[] | null
+}
+
+interface IntroSchema {
+  queryType?: { name?: string } | null
+  mutationType?: { name?: string } | null
+  subscriptionType?: { name?: string } | null
+  types?: IntroType[]
+}
+
+function introSchema(data: unknown): IntroSchema | undefined {
+  if (typeof data !== 'object' || data === null) return undefined
+  const d = data as { __schema?: unknown; data?: { __schema?: unknown } }
+  const s = d.__schema ?? d.data?.__schema
+  return typeof s === 'object' && s !== null && Array.isArray((s as IntroSchema).types) ? (s as IntroSchema) : undefined
+}
+
+/** O JSON é o resultado de uma introspecção GraphQL (`{ data: { __schema } }` ou `{ __schema }`). */
+export function isGraphqlIntrospection(data: unknown): boolean {
+  return !!introSchema(data)
+}
+
+/** O tipo da introspecção (NON_NULL e LIST aninhados) no formato do SDL. */
+function refOf(ref: IntroRef | undefined | null): TypeRef {
+  if (!ref) return { name: 'String', list: false, literal: 'String', required: false }
+  if (ref.kind === 'NON_NULL') {
+    const inner = refOf(ref.ofType)
+    return { ...inner, literal: `${inner.literal}!`, required: true }
+  }
+  if (ref.kind === 'LIST') {
+    const inner = refOf(ref.ofType)
+    return { name: inner.name, list: true, literal: `[${inner.literal}]`, required: false }
+  }
+  const name = ref.name ?? 'String'
+  return { name, list: false, literal: name, required: false }
+}
+
+const INTRO_KINDS: Record<string, TypeDef['kind']> = { OBJECT: 'type', INTERFACE: 'interface', INPUT_OBJECT: 'input', ENUM: 'enum', UNION: 'union', SCALAR: 'scalar' }
+
+function fromIntrospection(schema: IntroSchema): Parsed {
+  const types = new Map<string, TypeDef>()
+  for (const ty of schema.types ?? []) {
+    const kind = INTRO_KINDS[ty.kind ?? '']
+    if (!kind || !ty.name || ty.name.startsWith('__')) continue
+    const arg = (a: IntroInput): Arg => ({ name: a.name ?? '', type: refOf(a.type), ...(a.defaultValue != null && { default: a.defaultValue }) })
+    const fields: Field[] =
+      kind === 'input'
+        ? (ty.inputFields ?? []).map((f) => ({ name: f.name ?? '', args: [], type: refOf(f.type) }))
+        : (ty.fields ?? []).map((f) => ({ name: f.name ?? '', args: (f.args ?? []).map(arg), type: refOf(f.type), ...(f.description && { description: f.description.replace(/\s+/g, ' ').trim() }) }))
+    types.set(ty.name, { kind, fields: fields.filter((f) => f.name), values: (ty.enumValues ?? []).flatMap((v) => (v.name ? [v.name] : [])) })
+  }
+  return {
+    types,
+    roots: { query: schema.queryType?.name ?? 'Query', mutation: schema.mutationType?.name ?? 'Mutation', subscription: schema.subscriptionType?.name ?? 'Subscription' }
+  }
+}
+
+/**
+ * O resultado de uma introspecção (o JSON salvo, ou o que o servidor respondeu ao `vvpost import <url>`) vira os
+ * mesmos endpoints do SDL. Com `url` (a introspecção ao vivo), o conector já sai com a origem do servidor e o caminho.
+ */
+export function convertGraphqlIntrospection(file: string, data: unknown): ImportSourceResult {
+  const schema = introSchema(data)
+  const marked = (data as { $url?: unknown }).$url
+  const url = typeof marked === 'string' && /^https?:\/\//i.test(marked) ? marked : undefined
+  if (!schema) {
+    const out = emptyResult()
+    out.errors.push({ file, message: t('schema GraphQL ilegível ({message})', { message: t('sem __schema') }) })
+    return out
+  }
+  return buildGraphql(file, fromIntrospection(schema), url)
+}
+
+function emptyResult(): ImportSourceResult {
+  return { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
+}
+
 export function convertGraphql(file: string, text: string): ImportSourceResult {
-  const out: ImportSourceResult = { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
-  let parsed: ReturnType<typeof parseSdl>
+  let parsed: Parsed
   try {
     parsed = parseSdl(text)
   } catch (err) {
+    const out = emptyResult()
     out.errors.push({ file, message: t('schema GraphQL ilegível ({message})', { message: (err as Error).message }) })
     return out
   }
-  const title = file.replace(/\.(graphqls?|gql)$/i, '').replace(/^.*[\\/]/, '')
+  return buildGraphql(file, parsed)
+}
+
+function buildGraphql(file: string, parsed: Parsed, url?: string): ImportSourceResult {
+  const out = emptyResult()
+  const live = url ? new URL(url) : undefined
+  const path = live ? live.pathname || '/graphql' : '/graphql'
+  const title = live ? live.host : file.replace(/\.(graphqls?|gql|json)$/i, '').replace(/^.*[\\/]/, '')
   out.sources.push({ file, kind: 'graphql', name: t('{title} (GraphQL)', { title }) })
   const { types, roots } = parsed
   const ids = new UniqueIds()
@@ -257,10 +378,10 @@ export function convertGraphql(file: string, text: string): ImportSourceResult {
         name: `${op} ${f.name}`,
         ...(f.description && { description: f.description }),
         method: 'POST',
-        path: '/graphql',
+        path,
         plugin: {
           adapter: 'graphql',
-          config: { url: '/graphql', query, operationName: f.name, ...(Object.keys(variables).length && { variables }) }
+          config: { url: path, query, operationName: f.name, ...(Object.keys(variables).length && { variables }) }
         }
       } as Endpoint)
     }
@@ -278,9 +399,9 @@ export function convertGraphql(file: string, text: string): ImportSourceResult {
     id: slug(title) || 'graphql',
     name: title,
     version: '1.0.0',
-    config: { baseUrl: '{{GRAPHQL_URL}}' },
+    config: { baseUrl: live ? live.origin : '{{GRAPHQL_URL}}' },
     endpoints
   } as Connector)
-  out.warnings.push({ source: title, message: t('o schema não diz o endereço da API: a URL base ficou {{GRAPHQL_URL}}; defina GRAPHQL_URL no ambiente (o endpoint chama /graphql nela).') })
+  if (!live) out.warnings.push({ source: title, message: t('o schema não diz o endereço da API: a URL base ficou {{GRAPHQL_URL}}; defina GRAPHQL_URL no ambiente (o endpoint chama /graphql nela).') })
   return out
 }

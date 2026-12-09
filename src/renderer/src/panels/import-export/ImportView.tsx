@@ -423,10 +423,10 @@ export function ImportView({ reimport }: { reimport?: { connectorId: string; non
   )
 }
 
-/** URL de uma spec OpenAPI/Swagger (ou de outro arquivo de import) para baixar e revisar. */
+/** URL de uma spec (OpenAPI, AsyncAPI, a API GraphQL em /graphql pela introspecção, grpc:// pelo reflection) para baixar e revisar. */
 function UrlForm(props: { busy: boolean; compact?: boolean; onSubmit: (url: string) => void }) {
   const [url, setUrl] = useState('')
-  const valid = /^https?:\/\/\S+$/i.test(url.trim())
+  const valid = /^(https?|grpcs?):\/\/\S+$/i.test(url.trim())
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (valid) props.onSubmit(url.trim())

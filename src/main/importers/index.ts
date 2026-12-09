@@ -16,8 +16,9 @@ import { convertInsomnia, isInsomnia } from './insomnia'
 import { EMPTY_PROJECT, planImport, type ImportOp, type ProjectSnapshot } from './plan'
 import { convertOpenApi, isOpenApi } from './openapi'
 import { convertAsyncApi, isAsyncApi } from './asyncapi'
-import { convertGraphql, isGraphqlText } from './graphql'
+import { convertGraphql, convertGraphqlIntrospection, isGraphqlIntrospection, isGraphqlText } from './graphql'
 import { convertProto, isProtoText } from './proto'
+import { convertGrpcReflection, isGrpcReflection } from './grpc-reflection'
 import { convertPostman, type PostmanSource } from './postman'
 import { convertWsdl, isWsdlText } from './wsdl'
 import { fetchImportUrl, isUrl, readImportFile, readSourceLocation, storedLocation } from './source'
@@ -128,7 +129,7 @@ function convertForeign(sources: ImportSource[]): { postman: PostmanSource[]; fo
     const d = s.data
     let conv: ForeignConversion | undefined
     if (bru.includes(s)) continue
-    if (isProtoText(s.file, d) || isGraphqlText(s.file, d)) {
+    if (isProtoText(s.file, d) || isGraphqlText(s.file, d) || isGraphqlIntrospection(d) || isGrpcReflection(d)) {
       rest.push(s)
       continue
     }
@@ -161,7 +162,8 @@ function convertForeign(sources: ImportSource[]): { postman: PostmanSource[]; fo
 /** O mesmo que `prepareImport`, com o conteúdo já lido (MCP, CLI, testes). */
 export function prepareSources(input: ImportSource[], readErrors: { file: string; message: string }[] = []): PreparedImport {
   const { postman: converted, foreign, rest: sources } = convertForeign(input)
-  const spec = (s: ImportSource) => isBundle(s.data) || isOpenApi(s.data) || isAsyncApi(s.data) || isProtoText(s.file, s.data) || isGraphqlText(s.file, s.data)
+  const spec = (s: ImportSource) =>
+    isBundle(s.data) || isOpenApi(s.data) || isAsyncApi(s.data) || isProtoText(s.file, s.data) || isGraphqlText(s.file, s.data) || isGraphqlIntrospection(s.data) || isGrpcReflection(s.data)
   const postman = [...sources.filter((s) => !spec(s)), ...converted]
   const result: ImportSourceResult = postman.length
     ? { ...convertPostman(postman), flows: [], docs: {} }
@@ -177,7 +179,11 @@ export function prepareSources(input: ImportSource[], readErrors: { file: string
           ? convertProto(s.file, s.data.$text)
           : isGraphqlText(s.file, s.data)
             ? convertGraphql(s.file, s.data.$text)
-            : convertOpenApi(s.file, s.data, s.location ?? s.file)
+            : isGraphqlIntrospection(s.data)
+              ? convertGraphqlIntrospection(s.file, s.data)
+              : isGrpcReflection(s.data)
+                ? convertGrpcReflection(s.file, s.data)
+                : convertOpenApi(s.file, s.data, s.location ?? s.file)
     result.sources.push(...b.sources)
     result.warnings.push(...b.warnings)
     result.errors.push(...b.errors)

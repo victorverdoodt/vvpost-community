@@ -11,7 +11,8 @@ import { t } from '../i18n'
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
 const FETCH_TIMEOUT_MS = 30_000
 
-export const isUrl = (location: string): boolean => /^https?:\/\//i.test(location)
+/** Um endereço em vez de um arquivo: HTTP(S), ou grpc:// e grpcs:// (o import pelo server reflection). */
+export const isUrl = (location: string): boolean => /^(https?|grpcs?):\/\//i.test(location)
 
 /**
  * Lê o conteúdo de um arquivo de import: JSON e, se não for JSON, YAML (specs OpenAPI e a
@@ -88,9 +89,47 @@ export async function readImportFolder(dir: string): Promise<ImportFolder> {
   return { $folder: files, name: basename(dir) }
 }
 
-/** Baixa uma spec (ou coleção) por HTTP(S), com timeout e limite de tamanho. */
+/** O endereço é de uma API GraphQL (o caminho termina em /graphql): o import pede a introspecção em vez de um GET. */
+export const isGraphqlUrl = (url: string): boolean => /^https?:\/\//i.test(url) && /\/graphql\/?$/i.test(new URL(url).pathname)
+
+/**
+ * A introspecção de uma API GraphQL no ar: um POST com a consulta de introspecção. O resultado leva a URL em `$url`,
+ * e o conector importado já sai com o endereço do servidor.
+ */
+async function fetchGraphqlIntrospection(url: string): Promise<unknown> {
+  const { INTROSPECTION_QUERY } = await import('./graphql')
+  let res: Response
+  try {
+    res = await networkFetch(url, {
+      method: 'POST',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ query: INTROSPECTION_QUERY, operationName: 'IntrospectionQuery' })
+    })
+  } catch (err) {
+    throw new Error(t('não foi possível baixar {url}: {x2}', { url, x2: describeNetworkError(err) }))
+  }
+  if (!res.ok) throw new Error(`${url} respondeu ${res.status}`)
+  const text = await res.text()
+  if (text.length > MAX_FILE_BYTES) throw new Error(t('resposta maior que 50 MB'))
+  let body: { data?: { __schema?: unknown }; errors?: { message?: string }[] }
+  try {
+    body = JSON.parse(text) as typeof body
+  } catch {
+    throw new Error(t('{url} não respondeu JSON à introspecção GraphQL', { url }))
+  }
+  if (!body.data?.__schema) {
+    const reason = body.errors?.map((e) => e.message).filter(Boolean).join('; ') || t('sem __schema')
+    throw new Error(t('{url} recusou a introspecção GraphQL: {reason}', { url, reason }))
+  }
+  return { data: body.data, $url: url }
+}
+
+/** Baixa uma spec (ou coleção) por HTTP(S), com timeout e limite de tamanho. Numa URL /graphql, a introspecção. */
 export async function fetchImportUrl(url: string): Promise<unknown> {
   if (!isUrl(url)) throw new Error(t('a URL precisa começar com http:// ou https://'))
+  if (/^grpcs?:/i.test(url)) return (await import('./grpc-reflection')).fetchGrpcReflection(url)
+  if (isGraphqlUrl(url)) return fetchGraphqlIntrospection(url)
   let res: Response
   try {
     res = await networkFetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json, application/yaml, text/yaml, text/xml, application/xml, */*' } })

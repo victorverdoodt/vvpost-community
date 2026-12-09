@@ -1453,7 +1453,16 @@ const messages: Catalog = {
   "já no código": "already in the code",
   "{kind} \"{name}\" ficou de fora: o nome tem espaço": "{kind} \"{name}\" was left out: the name has a space",
   "Importar AsyncAPI no contrato do backend": "Import AsyncAPI into the backend contract",
-  "Importar": "Import"
+  "Importar": "Import",
+  "sem __schema": "no __schema",
+  "o reflection de {url} falhou: {reason}": "reflection on {url} failed: {reason}",
+  "erro sem mensagem": "error without a message",
+  "o servidor fechou o stream antes de responder": "the server closed the stream before answering",
+  "o endereço do gRPC começa com grpc:// ou grpcs://": "the gRPC address starts with grpc:// or grpcs://",
+  "sem resposta em {seconds} s": "no answer within {seconds} s",
+  "o servidor não tem serviços com rpc no reflection.": "the server has no services with rpcs in its reflection.",
+  "{url} não respondeu JSON à introspecção GraphQL": "{url} did not answer the GraphQL introspection with JSON",
+  "{url} recusou a introspecção GraphQL: {reason}": "{url} refused the GraphQL introspection: {reason}"
 }
 
 export default messages

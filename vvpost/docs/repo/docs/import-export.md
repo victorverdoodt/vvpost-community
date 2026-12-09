@@ -221,11 +221,21 @@ description, and client streaming sends the message in a list. A `.proto` that i
 `google/protobuf` ones goes without the text (types come from reflection), with a warning. The base URL is
 `{{GRPC_URL}}`.
 
+Without the `.proto` at hand, the running server answers through server reflection: `vvpost import grpc://host:port`
+(or `grpcs://`, and the same address in the panel's URL field) lists the services, asks for each one's file with its
+dependencies and builds the same endpoints, with the example from the types of every file. The connector comes with the
+server address as the base URL, and the adapter finds the types through the same reflection at call time. It speaks
+`grpc.reflection.v1` and, when the server only has `v1alpha`, that one.
+
 A GraphQL schema in SDL (`.graphql`, `.graphqls`, `.gql`) becomes a GraphQL plugin adapter connector: each field of
 `Query` and `Mutation` (with `extend type` and the root types named in `schema { ... }`) is an endpoint
 **query produtos** or **mutation criarPedido**, with the operation (one variable per argument and the return type's
 scalar fields), example variables for the required arguments and `/graphql` on the base URL `{{GRAPHQL_URL}}`.
-`Subscription` is skipped with a warning. With the endpoints in the catalog, documentation coverage counts the GraphQL
+`Subscription` is skipped with a warning. An introspection result comes in the same way: the saved JSON
+(`{ "data": { "__schema": ... } }` or just the `__schema`) or the API itself, with
+`vvpost import https://api.example.com/graphql`: on a URL ending in `/graphql`, the import sends the introspection query
+instead of downloading a file, and the connector comes with the server address instead of `{{GRAPHQL_URL}}`. A server
+that turns introspection off answers with its error, and SDL is still the way. With the endpoints in the catalog, documentation coverage counts the GraphQL
 operations and gRPC methods read from the code as cited.
 
 ## Importing from Postman
