@@ -54,7 +54,7 @@ import {
   type ContextMenuEntries,
   type FindState
 } from '../design-system'
-import { NAVIGATE, type NavigateTarget } from '../lib/navigate'
+import { navigate, NAVIGATE, type NavigateTarget } from '../lib/navigate'
 import { PageFind } from './PageFind'
 import { panels } from '../panels/registry'
 import { pluginPanels, usePluginPages } from '../panels/plugin-panels'
@@ -681,6 +681,14 @@ export function App() {
         group: 'Workspace',
         icon: <BookOpen size={16} aria-hidden />,
         run: () => openDocs({ kind: 'project' })
+      },
+      {
+        id: 'docs-backend',
+        title: t('Cobertura e contrato do backend'),
+        group: 'Workspace',
+        keywords: ['backend', 'cobertura', 'coverage', 'contrato', 'contrato.obk', 'fatos', 'sync'],
+        icon: <BookOpen size={16} aria-hidden />,
+        run: () => navigate({ module: 'docs', view: 'backend' })
       },
       {
         id: 'onboarding-show',

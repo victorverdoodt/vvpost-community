@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Circle, ExternalLink, Paperclip, Send } from 'lucide-react'
-import type { PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginStatusItem } from '@shared/ipc'
+import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, Paperclip, Plus, Send } from 'lucide-react'
+import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
 import { Button, cx, formatBytes, formatTime, IconButton } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { PLUGINS_CHANGED, pluginPanelId } from '../../panels/plugin-panels'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
+import { useConfirmClick } from '../../lib/confirm-click'
 import { t } from '../../i18n'
 import { PluginChatSteps } from './PluginChatSteps'
 
@@ -48,15 +49,17 @@ export function usePluginChats(): PluginChatInfo[] {
 /** As conversas de um chat, relidas a cada refreshSeconds com a janela visível (o balão conta as que esperam alguém). */
 export function useChatThreads(chat: PluginChatInfo | undefined, environmentId: string) {
   const [threads, setThreads] = useState<PluginChatThread[]>([])
+  const [create, setCreate] = useState<PluginChatCreate | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
   const [setup, setSetup] = useState<PluginChatSetupStep[] | undefined>(undefined)
   const load = useCallback(() => {
     if (!chat) return
     void window.vvpost.pluginChat({ pluginId: chat.pluginId, pageId: chat.pageId, op: 'threads', ...(environmentId && { environmentId }) }).then((r) => {
       if (r.ok) {
-        const v = r.value as { threads: PluginChatThread[]; setup?: PluginChatSetupStep[] }
+        const v = r.value as { threads: PluginChatThread[]; setup?: PluginChatSetupStep[]; create?: PluginChatCreate }
         setThreads(v.threads)
         setSetup(v.setup)
+        setCreate(v.create)
         setError(null)
       } else setError(r.message)
     })
@@ -71,7 +74,66 @@ export function useChatThreads(chat: PluginChatInfo | undefined, environmentId: 
       clearInterval(id)
     }
   }, [load, chat?.refreshSeconds])
-  return { threads, error, setup, reload: load }
+  return { threads, create, error, setup, reload: load }
+}
+
+/** O aviso do chat depois de mandar ou agir: o tom separa "foi" de "não foi", e `copy` fica num bloco com Copiar. */
+export interface ChatNotice {
+  text: string
+  tone: NonNullable<PluginNativeOutcome['tone']>
+  copy?: { label?: string; text: string }
+}
+
+/** O aviso de uma resposta de plugin (ação, chat, menu); null quando ela não diz nada. */
+export function noticeOf(v: PluginNativeOutcome, fallback?: string | null): ChatNotice | null {
+  const branch = (v.received as { branch?: string } | undefined)?.branch
+  const text = v.message ?? (branch ? t('A branch {branch} está no repositório.', { branch }) : v.review ? t('A revisão abriu no painel Git.') : (fallback ?? null))
+  if (!text && !v.copy) return null
+  return { text: text ?? '', tone: v.tone ?? 'success', ...(v.copy && { copy: v.copy }) }
+}
+
+const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
+  success: 'border-success/40 text-fg',
+  warning: 'border-warning/60 text-warning',
+  danger: 'border-danger/60 text-danger',
+  muted: 'border-border text-muted',
+  running: 'border-accent/40 text-fg'
+}
+
+function Notice({ notice, onClose }: { notice: ChatNotice; onClose(): void }) {
+  const [copied, setCopied] = useState(false)
+  const Icon = notice.tone === 'danger' || notice.tone === 'warning' ? AlertCircle : Check
+  return (
+    <div role={notice.tone === 'danger' ? 'alert' : 'status'} className={cx('flex flex-col gap-1 rounded border px-2 py-1 text-[12px]', NOTICE_TONE[notice.tone])}>
+      <div className="flex items-start gap-1.5">
+        <Icon size={13} aria-hidden className={cx('mt-0.5 shrink-0', notice.tone === 'success' ? 'text-success' : undefined)} />
+        <p className="min-w-0 flex-1 break-words select-text">{notice.text}</p>
+        <button type="button" className="shrink-0 text-[11px] text-muted hover:text-fg" onClick={onClose} aria-label={t('Dispensar o aviso')}>
+          ×
+        </button>
+      </div>
+      {notice.copy && (
+        <div className="flex flex-col gap-0.5">
+          {notice.copy.label && <span className="text-[11px] text-muted">{notice.copy.label}</span>}
+          <div className="flex items-start gap-1">
+            <pre className="min-w-0 flex-1 overflow-x-auto rounded bg-surface px-1.5 py-1 font-mono text-[11.5px] whitespace-pre-wrap break-all text-fg select-text">{notice.copy.text}</pre>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                void navigator.clipboard.writeText(notice.copy!.text).then(
+                  () => setCopied(true),
+                  () => setCopied(false)
+                )
+              }
+            >
+              <Copy size={12} aria-hidden /> {copied ? t('Copiado') : t('Copiar')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Bubble({ m, onReply }: { m: PluginChatMessage; onReply?: () => void }) {
@@ -110,7 +172,7 @@ function Bubble({ m, onReply }: { m: PluginChatMessage; onReply?: () => void }) 
  * desenhadas pelo app com o que o processo do plugin devolve. Escrever, responder uma pergunta e as ações da conversa
  * (aprovar, pedir mudança...) vão ao plugin; o que volta é conferido no main antes de chegar aqui.
  */
-export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: string; threads: PluginChatThread[]; error: string | null; reloadThreads(): void }) {
+export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: string; threads: PluginChatThread[]; create?: PluginChatCreate | undefined; error: string | null; reloadThreads(): void }) {
   const { chat, environmentId } = props
   const key = `${chat.pluginId}/${chat.pageId}`
   const [openId, setOpenId] = useState<string | null>(() => remembered(key))
@@ -120,35 +182,67 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
   const [to, setTo] = useState('')
   const [replyTo, setReplyTo] = useState<PluginChatMessage | null>(null)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ChatNotice | null>(null)
+  // O pedido novo (chat.create): a caixa do balão vazio, o "Novo pedido" da lista e o pedido sugerido pelo menu de contexto.
+  const [request, setRequest] = useState<{ text: string; target?: unknown; focus?: boolean } | null>(null)
+  // A mensagem mandada aparece na hora, até a conversa relida trazer a do plugin.
+  const [echo, setEcho] = useState<PluginChatMessage[]>([])
+  // Mensagens que chegaram com a lista rolada para cima.
+  const [unseen, setUnseen] = useState(0)
+  const confirmClick = useConfirmClick()
   const list = useRef<HTMLOListElement>(null)
   const atEnd = useRef(true)
+  const seenCount = useRef(0)
   const base = { pluginId: chat.pluginId, pageId: chat.pageId, ...(environmentId && { environmentId }) }
 
-  useEffect(() => {
-    const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string }>).detail
-      if (d.pluginId === chat.pluginId && d.pageId === chat.pageId && d.threadId) open(d.threadId)
-    }
-    window.addEventListener(OPEN_PLUGIN_CHAT, onOpen)
-    return () => window.removeEventListener(OPEN_PLUGIN_CHAT, onOpen)
-  })
-  const open = (id: string | null) => {
+  const open = (id: string | null, keep?: ChatNotice | null) => {
     setOpenId(id)
     remember(key, id)
     setView(null)
     setViewError(null)
     setReplyTo(null)
-    setNotice(null)
+    setNotice(keep ?? null)
+    setEcho([])
+    setUnseen(0)
+    seenCount.current = 0
+    confirmClick.disarm()
     atEnd.current = true
   }
+  // Quem pediu para abrir o chat (barra de status, notificação, Explorador, menu de contexto) pode mandar junto o aviso
+  // da resposta e o pedido sugerido; o balão fechado ainda não tem o painel, então o pedido espera aqui.
+  const consume = () => {
+    const p = takePending(key)
+    if (!p) return
+    if (p.threadId) open(p.threadId, p.notice)
+    else if (p.notice) setNotice(p.notice)
+    if (p.draft !== undefined) {
+      if (!p.threadId) open(null, p.notice)
+      setRequest({ text: p.draft, ...(p.target !== undefined && { target: p.target }), focus: true })
+    }
+  }
+  useEffect(() => {
+    consume()
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string }>).detail
+      if (d.pluginId !== chat.pluginId || d.pageId !== chat.pageId) return
+      if (pending.has(key)) consume()
+      else if (d.threadId) open(d.threadId)
+    }
+    window.addEventListener(OPEN_PLUGIN_CHAT, onOpen)
+    return () => window.removeEventListener(OPEN_PLUGIN_CHAT, onOpen)
+  })
 
   const loadView = useCallback(() => {
     if (!openId) return
     void window.vvpost.pluginChat({ ...base, op: 'thread', params: { id: openId } }).then((r) => {
       if (r.ok) {
-        setView(r.value as PluginChatView)
+        const v = r.value as PluginChatView
+        setView(v)
+        setEcho([])
         setViewError(null)
+        // Chegou mensagem com a lista rolada para cima: conta, para o "novas mensagens".
+        if (seenCount.current && v.messages.length > seenCount.current && !atEnd.current) setUnseen((n) => n + v.messages.length - seenCount.current)
+        seenCount.current = v.messages.length
       } else setViewError(r.message)
     })
     // base muda a cada render; o que importa é o chat, o ambiente e a conversa
@@ -160,53 +254,127 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     return () => clearInterval(id)
   }, [loadView, chat.refreshSeconds])
 
+  const shown = view ? [...view.messages, ...echo] : echo
   useLayoutEffect(() => {
     const el = list.current
     if (el && atEnd.current) el.scrollTop = el.scrollHeight
-  }, [view?.messages.length])
+  }, [shown.length])
+  const toEnd = () => {
+    const el = list.current
+    if (el) el.scrollTop = el.scrollHeight
+    atEnd.current = true
+    setUnseen(0)
+  }
 
   const after = (r: Awaited<ReturnType<typeof window.vvpost.pluginChat>>) => {
     setBusy(false)
     if (!r.ok) {
-      setNotice(r.message)
+      setEcho([])
+      setNotice({ text: r.message, tone: 'danger' })
       return
     }
-    const v = r.value as { message?: string; received?: { branch?: string }; review?: { id: string } }
+    const v = r.value as PluginNativeOutcome
     // A resposta pediu uma revisão: o diff abre no painel Git, ao lado do chat.
     if (v.review) navigate({ module: 'git', reviewId: v.review.id })
-    setNotice(v.message ?? (v.received?.branch ? t('A branch {branch} está no repositório.', { branch: v.received.branch }) : v.review ? t('A revisão abriu no painel Git.') : null))
-    atEnd.current = true
-    loadView()
+    const said = noticeOf(v)
+    // A resposta levou a outra conversa (o pedido virou "job:12"): abre nela, com o aviso.
+    if (v.chat && v.chat !== openId) open(v.chat, said)
+    else {
+      setNotice(said)
+      atEnd.current = true
+      loadView()
+    }
     props.reloadThreads()
   }
   const send = () => {
     const text = draft.trim()
     if (!text || !openId || busy) return
     setBusy(true)
+    setNotice(null)
+    setEcho([{ id: `eco-${Date.now()}`, from: t('Você'), me: true, text, ...(replyTo && { quote: `${replyTo.from}: ${replyTo.text.slice(0, 160)}` }), kind: t('enviando') }])
+    atEnd.current = true
+    // A caixa esvazia na hora, com a mensagem no eco; se o plugin recusar, o texto volta para a caixa.
+    setDraft('')
     void window.vvpost
       .pluginChat({ ...base, op: 'send', params: { id: openId, text, ...(to && { to }), ...(replyTo && { replyTo: replyTo.id }) } })
       .then((r) => {
-        if (r.ok) {
-          setDraft('')
-          setReplyTo(null)
-        }
+        if (r.ok) setReplyTo(null)
+        else setDraft((d) => d || text)
         after(r)
       })
   }
-  const act = (action: string) => {
+  const act = (action: string, confirm?: string) => {
     if (!openId || busy) return
+    if (!confirmClick.click(action, confirm)) return
     setBusy(true)
     void window.vvpost.pluginChat({ ...base, op: 'action', params: { id: openId, action, ...(draft.trim() && { text: draft.trim() }) } }).then((r) => {
       if (r.ok) setDraft('')
       after(r)
     })
   }
+  const create = (action?: string) => {
+    const text = request?.text.trim()
+    if (!text || busy) return
+    setBusy(true)
+    setNotice(null)
+    void window.vvpost
+      .pluginChat({ ...base, op: 'create', params: { text, ...(action && { action }), ...(request?.target !== undefined && { target: request.target }) } })
+      .then((r) => {
+        if (r.ok) setRequest(null)
+        after(r)
+      })
+  }
 
   if (!openId) {
+    const offer = props.create ?? (request ? {} : undefined)
+    const boxOpen = !!offer && (!!request || (!props.threads.length && !props.error))
+    const buttons = offer?.actions?.length ? offer.actions : [{ id: '', label: t('Enviar'), primary: true }]
+    const main = buttons.find((b) => b.primary) ?? buttons[0]!
     return (
       <div className="flex min-h-0 flex-col gap-1">
         {props.error && <p className="text-[12px] text-danger">{props.error}</p>}
-        {!props.threads.length && !props.error && <p className="py-2 text-[12px] text-muted">{t('Nenhuma conversa agora.')}</p>}
+        {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
+        {boxOpen && (
+          <div className="flex shrink-0 flex-col gap-1 pb-1" role="group" aria-label={t('Pedido novo a {name}', { name: chat.title })}>
+            <span className="text-[12px] font-semibold text-fg">{t('Peça algo a {name}', { name: chat.title })}</span>
+            {offer.detail && <span className="text-[11px] text-muted">{offer.detail}</span>}
+            <textarea
+              value={request?.text ?? ''}
+              // O pedido sugerido pelo menu de contexto chega com o foco, para a pessoa ajustar e mandar.
+              autoFocus={request?.focus}
+              onChange={(e) => setRequest((r) => ({ ...r, text: e.target.value, focus: false }))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault()
+                  create(main.id || undefined)
+                }
+              }}
+              rows={request?.target !== undefined ? 5 : 3}
+              aria-label={t('O pedido')}
+              placeholder={offer.placeholder ?? t('Descreva o que você quer')}
+              className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
+            />
+            <div className="flex flex-wrap items-center gap-1">
+              {!!props.threads.length && (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRequest(null)}>
+                  {t('Cancelar')}
+                </Button>
+              )}
+              <span className="flex-1" />
+              {buttons.map((b) => (
+                <Button key={b.id || 'enviar'} size="sm" variant={b.primary ? 'primary' : 'secondary'} disabled={busy || !request?.text.trim()} onClick={() => create(b.id || undefined)} title={b === main ? t('Ctrl+Enter envia') : undefined}>
+                  {b === main && <Send size={12} aria-hidden />} {b.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        {!boxOpen && offer && (
+          <Button size="sm" variant="secondary" className="self-start" onClick={() => setRequest({ text: '', focus: true })}>
+            <Plus size={12} aria-hidden /> {t('Novo pedido')}
+          </Button>
+        )}
+        {!props.threads.length && !props.error && !offer && <p className="py-2 text-[12px] text-muted">{t('Nenhuma conversa agora.')}</p>}
         <ul className="flex min-h-0 flex-col overflow-auto" aria-label={t('Conversas de {name}', { name: chat.title })}>
           {props.threads.map((th) => (
             <li key={th.id}>
@@ -250,11 +418,12 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
         onScroll={(e) => {
           const el = e.currentTarget
           atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          if (atEnd.current) setUnseen(0)
         }}
         className="flex min-h-[80px] flex-col gap-1.5 overflow-auto"
       >
-        {view && !view.messages.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
-        {view?.messages.map((m) => (
+        {view && !shown.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
+        {shown.map((m) => (
           <Bubble
             key={m.id}
             m={m}
@@ -267,7 +436,12 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
           />
         ))}
       </ol>
-      {notice && <p className="text-[12px] text-muted">{notice}</p>}
+      {unseen > 0 && (
+        <button type="button" onClick={toEnd} className="flex items-center gap-1 self-center rounded-full border border-accent/60 bg-accent/10 px-2 text-[11px] text-accent">
+          <ArrowDown size={11} aria-hidden /> {t('Novas mensagens abaixo')}
+        </button>
+      )}
+      {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
       {view && (view.compose || view.actions.length > 0) && (
         <div className="flex shrink-0 flex-col gap-1 border-t border-border pt-1.5">
           {replyTo && (
@@ -293,11 +467,14 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
             className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
           />
           <div className="flex flex-wrap items-center gap-1">
-            {view.actions.map((a) => (
-              <Button key={a.id} size="sm" variant={a.primary ? 'primary' : 'secondary'} disabled={busy || (a.text === 'required' && !draft.trim())} onClick={() => act(a.id)}>
-                {a.label}
-              </Button>
-            ))}
+            {view.actions.map((a) => {
+              const armed = confirmClick.armed === a.id && !!a.confirm
+              return (
+                <Button key={a.id} size="sm" variant={armed ? 'danger' : a.primary ? 'primary' : 'secondary'} disabled={busy || (a.text === 'required' && !draft.trim())} onClick={() => act(a.id, a.confirm)}>
+                  {armed ? a.confirm : a.label}
+                </Button>
+              )
+            })}
             <span className="flex-1" />
             {view.compose?.to && !replyTo && (
               <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('Para quem')} className="h-6 rounded border border-border bg-surface px-1 text-[12px] text-fg">
@@ -321,10 +498,25 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
   )
 }
 
-/** Pede ao balão do canto que abra o chat de uma página (barra de status, notificação). */
+/** Pede ao balão do canto que abra o chat de uma página (barra de status, notificação, resposta de ação ou de menu). */
 export const OPEN_PLUGIN_CHAT = 'vvpost:open-plugin-chat'
-export function openPluginChat(pluginId: string, pageId: string, threadId?: string): void {
-  if (threadId) remember(`${pluginId}/${pageId}`, threadId)
+/** O que vai junto ao abrir: o aviso da resposta e o pedido sugerido (com o alvo do menu de contexto). */
+export interface OpenChatExtra {
+  notice?: ChatNotice | null
+  draft?: string
+  target?: unknown
+}
+const pending = new Map<string, OpenChatExtra & { threadId?: string }>()
+function takePending(key: string) {
+  const p = pending.get(key)
+  pending.delete(key)
+  return p
+}
+export function openPluginChat(pluginId: string, pageId: string, threadId?: string, extra?: OpenChatExtra): void {
+  const key = `${pluginId}/${pageId}`
+  if (threadId) remember(key, threadId)
+  // Com o balão fechado, o painel ainda não existe: ele lê o que ficou aqui ao montar.
+  if (extra && (extra.notice || extra.draft !== undefined)) pending.set(key, { ...extra, ...(threadId && { threadId }) })
   window.dispatchEvent(new CustomEvent(OPEN_PLUGIN_CHAT, { detail: { pluginId, pageId, threadId } }))
 }
 

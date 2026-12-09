@@ -325,6 +325,20 @@ extraído que difere do código (troque para `origin=declared` quando o contrato
 `backend-undeclared` (aviso) para o que o código tem e o contrato não declara. O objeto que nenhum extrator
 instalado lê (falta o extrator do ecossistema) não é dado como sumido: o `vvpost backend sync` avisa e o deixa.
 
+#### Aba Backend no app
+
+Em **Documentação**, a aba **Backend** junta a cobertura e o contrato sem abrir o terminal. A cobertura mostra, por
+tipo de fato, quantos estão citados, só mencionados e ausentes, com uma barra; abrir um tipo lista os que faltam citar,
+com o arquivo e a linha do código, e o botão de copiar põe a citação pronta (`` `tarefa:backup` ``) na área de
+transferência para colar numa página. Quando falta o extrator oficial da stack, a aba mostra o comando que o instala.
+Sem contrato, **Criar o contrato com o código** grava o `contrato.obk` como o `vvpost backend init`. Com contrato, a
+aba lista os objetos por tipo (do código, escritos à mão, ignorados), mostra o que o código mudou desde o último sync
+(o `vvpost backend sync --check`: novo, atualizado, renomeado, sumiu do código) e **Sincronizar com o código** grava
+como o `vvpost backend sync`, sempre com confirmação e sem tocar no que foi escrito à mão. O `vvpost.backend.json` de
+antes ganha **Importar para .obk** (o `vvpost backend migrate`). A paleta de comandos abre a aba por "Cobertura e
+contrato do backend". O tipo declarado só nos `facts.patterns` do `vvpost.docs.json` conta como lido no sync: o objeto
+dele que sai do código é apontado como sumido, como os dos extratores.
+
 ### Integrações externas
 
 A chamada de saída só vira fato `call` com a URL escrita. O resto do que o backend chama vira fato `integration`: o

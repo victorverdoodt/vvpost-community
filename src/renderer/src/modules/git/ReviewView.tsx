@@ -4,6 +4,7 @@ import { ArrowLeft, GitCommitHorizontal, MessageSquarePlus, X } from 'lucide-rea
 import { Button, DockablePane } from '../../design-system'
 import { DiffView, type DiffSide } from './DiffView'
 import type { DiffRow } from '@shared/json-diff'
+import { useConfirmClick } from '../../lib/confirm-click'
 import { t } from '../../i18n'
 
 const KIND: Record<PluginReviewFile['kind'], { letter: string; title: string; color: string }> = {
@@ -66,6 +67,8 @@ export function ReviewView(props: {
     }
   }, [review.id, focused])
 
+  // Recusar e o que mais o plugin marcar com confirm pedem um segundo clique.
+  const confirmClick = useConfirmClick()
   const needsText = review.actions.some((a) => a.text === 'required' || a.text === 'optional')
   const act = (id: string) => {
     setBusy(true)
@@ -252,9 +255,9 @@ export function ReviewView(props: {
                     variant={a.primary ? 'primary' : 'secondary'}
                     disabled={busy || (a.text === 'required' && !comment.trim() && !notes.length)}
                     title={a.text === 'required' ? (canNote ? t('Precisa do comentário ou de uma nota no diff') : t('Precisa do comentário')) : undefined}
-                    onClick={() => act(a.id)}
+                    onClick={() => confirmClick.click(a.id, a.confirm) && act(a.id)}
                   >
-                    {a.label}
+                    {confirmClick.armed === a.id && a.confirm ? a.confirm : a.label}
                   </Button>
                 ))}
               </div>

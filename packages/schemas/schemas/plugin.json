@@ -330,7 +330,7 @@
         "chat": {
           "title": "PluginPageChat",
           "type": "object",
-          "description": "O chat da página no balão do canto do VVPost (o mesmo do log do agente pelo MCP, que fica numa aba ao lado). O VVPost chama pages[id].call(ctx) com ctx.method = \"chat.threads\" ({ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }), \"chat.thread\" (ctx.params.id; { title, detail?, messages: [{ id, from, to?, kind?, text, at?, attachments?, open?, replyTo? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to? } }), \"chat.send\" (ctx.params { id, text, to?, replyTo? }) e \"chat.action\" (ctx.params { id, action, text? }), e desenha tudo com os componentes do app. Exige main.",
+          "description": "O chat da página no balão do canto do VVPost (o mesmo do log do agente pelo MCP, que fica numa aba ao lado). O VVPost chama pages[id].call(ctx) com ctx.method = \"chat.threads\" ({ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }), \"chat.thread\" (ctx.params.id; { title, detail?, messages: [{ id, from, to?, kind?, text, at?, attachments?, open?, replyTo? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to? } }), \"chat.send\" (ctx.params { id, text, to?, replyTo? }) e \"chat.action\" (ctx.params { id, action, text? }; a ação pode ter confirm, a frase do segundo clique) e \"chat.create\" (ctx.params { text, action?, target? }, quando chat.threads devolve create { placeholder?, detail?, actions? }: a caixa de pedido novo do balão), e desenha tudo com os componentes do app. A resposta de ação, envio e pedido pode trazer tone, copy { label?, text } (um bloco com Copiar que não some) e chat (a conversa que o balão abre). Exige main.",
           "additionalProperties": false,
           "properties": {
             "title": { "type": "string", "description": "O nome do chat no balão (padrão: o da página).", "minLength": 1, "maxLength": 40 },
@@ -349,7 +349,7 @@
         "menu": {
           "title": "PluginPageMenu",
           "type": "object",
-          "description": "Um item do plugin no menu de contexto (clique direito) do Explorador: em conectores, endpoints, cenários, fluxos e páginas de documentação. O VVPost chama pages[id].call(ctx) com ctx.method = \"menu\" e ctx.params.target ({ kind, connectorId?, endpointId?, scenarioId?, flowId?, file?, name }), e mostra a mensagem que volta ({ message? }). Exige main.",
+          "description": "Um item do plugin no menu de contexto (clique direito) do Explorador: em conectores, endpoints, cenários, fluxos e páginas de documentação. O VVPost chama pages[id].call(ctx) com ctx.method = \"menu\" e ctx.params.target ({ kind, connectorId?, endpointId?, scenarioId?, flowId?, file?, name }) e ctx.params.draft = true: a resposta { draft } é o pedido sugerido, que o balão mostra na caixa de pedido novo para a pessoa editar e mandar (chat.create com o mesmo target); { message? } diz que o plugin já fez o pedido. Exige main.",
           "required": ["label"],
           "additionalProperties": false,
           "properties": {
