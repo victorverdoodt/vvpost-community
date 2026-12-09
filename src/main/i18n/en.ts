@@ -1267,7 +1267,6 @@ const messages: Catalog = {
   "v\u00e1lida, chave n\u00e3o confi\u00e1vel ({fingerprint})": "valid, untrusted key ({fingerprint})",
   "{id} est\u00e1 em mais de uma fonte ({list}): escolha com --source": "{id} is in more than one source ({list}): pick one with --source",
   "Use vvpost backend --help para ver as opções.": "Use vvpost backend --help to see the options.",
-  "use init, sync, migrate ou export": "use init, sync, migrate or export",
   "O projeto tem o vvpost.backend.json de antes: importe com vvpost backend migrate.": "The project has the old vvpost.backend.json: import it with vvpost backend migrate.",
   "o projeto não tem contrato do backend": "the project has no backend contract",
   "nada a migrar: não há vvpost.backend.json nem backend/*.backend.json": "nothing to migrate: there is no vvpost.backend.json or backend/*.backend.json",
@@ -1428,6 +1427,14 @@ const messages: Catalog = {
   "o vvpost backend sync falhou": "vvpost backend sync failed",
   "ação do contrato inválida: {action}": "invalid contract action: {action}",
   "o vvpost backend {action} falhou": "vvpost backend {action} failed",
+  "o destino é o contrato.obk ou backend/<nome>.obk": "the destination is contrato.obk or backend/<name>.obk",
+  "use init, sync, migrate, export ou import <spec>": "use init, sync, migrate, export or import <spec>",
+  "o contrato já tem o que a spec {title} descreve": "the contract already has what the {title} spec describes",
+  "mantido": "kept",
+  "já no código": "already in the code",
+  "{kind} \"{name}\" ficou de fora: o nome tem espaço": "{kind} \"{name}\" was left out: the name has a space",
+  "Importar AsyncAPI no contrato do backend": "Import AsyncAPI into the backend contract",
+  "Importar": "Import",
 }
 
 export default messages

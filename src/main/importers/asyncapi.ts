@@ -9,7 +9,7 @@ import { t } from '../i18n'
  * no valor, e o que ela consome vira "Consumir". O conector leva o broker do servidor (kafka://host). Canais de outros protocolos (amqp, mqtt, ws) ficam de fora com aviso: o VVPost ainda não tem adapter para eles.
  */
 
-type Obj = Record<string, unknown>
+export type Obj = Record<string, unknown>
 const CONNECTOR_SCHEMA = 'https://vvpost.dev/schemas/v1/connector.json'
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
@@ -18,7 +18,7 @@ export function isAsyncApi(data: unknown): boolean {
   return isObject(data) && typeof data['asyncapi'] === 'string' && /^[23]\./.test(data['asyncapi'])
 }
 
-interface Operation {
+export interface Operation {
   /** send: a aplicação publica (vira Produzir); receive: consome (vira Consumir). */
   action: 'send' | 'receive'
   address: string
@@ -48,12 +48,18 @@ function sample(schema: unknown, resolve: (v: unknown) => unknown, depth = 0): u
   return null
 }
 
-export function convertAsyncApi(file: string, data: unknown): ImportSourceResult {
-  const out: ImportSourceResult = { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
-  if (!isAsyncApi(data)) {
-    out.errors.push({ file, message: t('não é uma spec AsyncAPI 2.x nem 3.0') })
-    return out
-  }
+export interface AsyncApiDocument {
+  spec: Obj
+  title: string
+  info: Obj
+  servers: [string, Obj][]
+  ops: Operation[]
+  /** Resolve um $ref local (#/components/...). */
+  resolve: (v: unknown) => unknown
+}
+
+/** As operações de uma spec AsyncAPI 2.x ou 3.0 (já conferida por isAsyncApi), com o $ref local resolvido. */
+export function parseAsyncApi(data: unknown, file: string): AsyncApiDocument {
   const spec = data as Obj
   const v3 = String(spec['asyncapi']).startsWith('3.')
   const info = isObject(spec['info']) ? spec['info'] : {}
@@ -69,18 +75,25 @@ export function convertAsyncApi(file: string, data: unknown): ImportSourceResult
   }
   const servers = Object.entries(isObject(spec['servers']) ? spec['servers'] : {}).filter(([, s]) => isObject(s)) as [string, Obj][]
   const protocolOf = new Map(servers.map(([id, s]) => [id, str(s['protocol'])?.toLowerCase() ?? '']))
-  const kafka = servers.find(([, s]) => /^kafka/.test(str(s['protocol'])?.toLowerCase() ?? ''))
   const ops: Operation[] = []
   const channels = isObject(spec['channels']) ? spec['channels'] : {}
   const channelProtocols = (ch: Obj): string[] => {
     const list = Array.isArray(ch['servers']) ? ch['servers'].map((s) => (isObject(s) ? String(s['$ref'] ?? '').split('/').pop() : str(s))).filter(Boolean) as string[] : [...protocolOf.keys()]
     return [...new Set(list.map((s) => protocolOf.get(s) ?? ''))]
   }
+  // A mensagem resolvida guarda o nome da referência (#/components/messages/PedidoCriado) quando não tem `name`.
+  const named = (m: unknown): Obj | undefined => {
+    const r = resolve(m)
+    if (!isObject(r)) return undefined
+    const ref = isObject(m) && typeof m['$ref'] === 'string' ? m['$ref'].split('/').pop() : undefined
+    return !str(r['name']) && ref ? { ...r, name: ref } : r
+  }
   const messagesOf = (m: unknown): Obj[] => {
     const r = resolve(m)
     if (!isObject(r)) return []
-    if (Array.isArray(r['oneOf'])) return r['oneOf'].map((x) => resolve(x)).filter(isObject)
-    return [r]
+    if (Array.isArray(r['oneOf'])) return r['oneOf'].map(named).filter(isObject)
+    const one = named(m)
+    return one ? [one] : []
   }
   if (v3) {
     for (const [id, raw] of Object.entries(isObject(spec['operations']) ? spec['operations'] : {})) {
@@ -91,7 +104,7 @@ export function convertAsyncApi(file: string, data: unknown): ImportSourceResult
       if (!action || !isObject(channel)) continue
       const channelId = isObject(op['channel']) ? String((op['channel'] as Obj)['$ref'] ?? id).split('/').pop()! : id
       const address = str(channel['address']) ?? channelId
-      const msgs = Array.isArray(op['messages']) && op['messages'].length ? op['messages'].flatMap(messagesOf) : Object.values(isObject(channel['messages']) ? channel['messages'] : {}).flatMap(messagesOf)
+      const msgs = Array.isArray(op['messages']) && op['messages'].length ? op['messages'].flatMap(messagesOf) : Object.entries(isObject(channel['messages']) ? channel['messages'] : {}).flatMap(([key, m]) => messagesOf(m).map((x) => (str(x['name']) ? x : { ...x, name: key })))
       ops.push({ action, address, channelId, messages: msgs, ...(str(op['summary']) && { summary: str(op['summary']) }), ...(str(op['description']) && { description: str(op['description']) }), protocols: channelProtocols(channel) })
     }
   } else {
@@ -106,6 +119,16 @@ export function convertAsyncApi(file: string, data: unknown): ImportSourceResult
       }
     }
   }
+  return { spec, title, info, servers, ops, resolve }
+}
+
+export function convertAsyncApi(file: string, data: unknown): ImportSourceResult {
+  const out: ImportSourceResult = { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
+  if (!isAsyncApi(data)) {
+    out.errors.push({ file, message: t('não é uma spec AsyncAPI 2.x nem 3.0') })
+    return out
+  }
+  const { spec, title, info, servers, ops, resolve } = parseAsyncApi(data, file)
   const rootId = slug(title) || 'asyncapi'
   const ids = new UniqueIds()
   const endpoints: Endpoint[] = []
@@ -137,6 +160,7 @@ export function convertAsyncApi(file: string, data: unknown): ImportSourceResult
     out.sources.push({ file, kind: 'asyncapi', name: `${title} (AsyncAPI ${String(spec['asyncapi'])})` })
     return out
   }
+  const kafka = servers.find(([, s]) => /^kafka/.test(str(s['protocol'])?.toLowerCase() ?? ''))
   const host = kafka ? (str(kafka[1]['host']) ?? str(kafka[1]['url'])?.replace(/^[a-z+]+:\/\//, '')) : undefined
   const connector: Connector = {
     $schema: CONNECTOR_SCHEMA,

@@ -145,6 +145,7 @@ const api: VvpostApi = {
   docsProject: () => ipcRenderer.invoke(IpcChannel.DocsProject),
   backendOverview: () => ipcRenderer.invoke(IpcChannel.BackendOverview),
   backendApply: (action) => ipcRenderer.invoke(IpcChannel.BackendApply, action),
+  backendImportAsyncApi: () => ipcRenderer.invoke(IpcChannel.BackendImportAsyncApi),
   saveDocsProject: (draft) => ipcRenderer.invoke(IpcChannel.DocsSaveProject, draft),
   compileDocs: (draft) => ipcRenderer.invoke(IpcChannel.DocsCompile, draft),
   applyDocsTemplate: (id, current) => ipcRenderer.invoke(IpcChannel.DocsApplyTemplate, id, current),

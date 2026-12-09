@@ -318,7 +318,8 @@ export async function workspaceMessaging(ws: { dir: string; root?: string }, fac
   if (!names.length) return { model, schemas: new Map(), root: read.root }
   const inside = resolve(read.root) === resolve(ws.dir)
   const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], kinds: ['message-schema'], config: { messages: names } })
-  return { model, schemas: schemasFromFacts(found.facts), root: read.root }
+  // O payload declarado no contrato (o import de AsyncAPI) vale quando o código não declara o tipo.
+  return { model, schemas: schemasFromFacts([...found.facts, ...read.facts.filter((f) => f.kind === 'message-schema')]), root: read.root }
 }
 
 /**

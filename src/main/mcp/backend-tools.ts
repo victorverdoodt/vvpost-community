@@ -7,7 +7,7 @@ import { ToolError, type McpTool, type ToolContext } from './tools'
  * (upsertBackend) ou pedir o terminal. O CLI segue a fonte: aqui ele roda no mesmo processo, com a saída em JSON.
  */
 
-const ACTIONS = ['init', 'sync', 'migrate', 'project'] as const
+const ACTIONS = ['init', 'sync', 'migrate', 'project', 'import'] as const
 type Action = (typeof ACTIONS)[number]
 
 function blocked(ctx: ToolContext): void {
@@ -46,16 +46,17 @@ export const backendContract: McpTool = {
   name: 'backend_contract',
   title: 'Contrato do backend e migração para .obk',
   description:
-    'Em lote, como o vvpost backend: init grava o contrato.obk com os fatos do código; sync atualiza o extraído (o escrito à mão fica); migrate passa o vvpost.backend.json para .obk; project passa o projeto em JSON para .obk. check só relata.',
+    'Em lote, como o vvpost backend: init grava o contrato.obk do código; sync refaz o extraído; migrate e project passam o vvpost.backend.json e o projeto em JSON a .obk; import traz a AsyncAPI (spec) como declared. check só relata.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     required: ['action'],
     properties: {
       action: { type: 'string', enum: [...ACTIONS] },
-      kinds: { type: 'array', items: { type: 'string' }, description: 'Só esses tipos (table, job, route...).' },
+      kinds: { type: 'array', items: { type: 'string' }, description: 'Só esses tipos (table, route).' },
       check: { type: 'boolean' },
-      force: { type: 'boolean', description: 'init sobre um contrato que existe.' }
+      force: { type: 'boolean', description: 'init sobre o contrato atual.' },
+      spec: { type: 'string' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -68,6 +69,12 @@ export const backendContract: McpTool = {
       const { migrateToObk } = await import('../project/migrate-obk')
       const r = await migrateToObk(ctx.workspaceDir, { dryRun: check })
       return { ...r, written: !check, ...(!r.converted.length && !r.skipped.length && { note: 'nenhum arquivo em JSON para converter' }) }
+    }
+    if (action === 'import') {
+      const spec = typeof args['spec'] === 'string' ? args['spec'].trim() : ''
+      if (!spec) throw new ToolError('import pede spec: o caminho da AsyncAPI', { code: 'INVALID_ARGS' })
+      const argv = ['import', spec, ...(check ? ['--check'] : [])]
+      return { action, ...(await runBackend(ctx, argv)) }
     }
     const kinds = Array.isArray(args['kinds']) ? (args['kinds'] as unknown[]).filter((k): k is string => typeof k === 'string' && !!k.trim()) : []
     const argv: string[] = [action, ...kinds.flatMap((k) => ['--kind', k.trim()])]

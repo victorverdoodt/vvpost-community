@@ -311,6 +311,14 @@ que o contrato tem, renomeia o que mudou de nome no mesmo arquivo e aponta o que
 (`origin: declared`, summary, description, links) nunca é reescrito. `--check` só relata e sai com 1 quando o contrato
 está atrás do código: o gate do CI.
 
+`vvpost backend import eventos.yaml` traz uma AsyncAPI (2.x ou 3.0) para o contrato como `origin: declared`, para o
+time que escreve a spec antes do código: cada operação `send` vira `publish`, cada `receive` vira `queue`, cada
+mensagem vira `message` e, com payload, `message-schema` com os campos e os tipos. Os objetos levam a tag `asyncapi`, e
+importar de novo atualiza só esses; o que já existe escrito à mão fica, e o que o código já tem é só relatado. Vai para
+o `contrato.obk` ou, com `--file backend/eventos.obk`, para outro arquivo; `--check` mostra o que mudaria sem gravar.
+Pelo MCP é o `backend_contract` com `action: import` e `spec`. O `{{> events}}` e o `vvpost docs asyncapi` passam a
+ver os canais e os campos importados como os do código.
+
 Pelo MCP, o `edit_project` muda o contrato objeto a objeto, sem reescrever o arquivo: `upsertBackend` (cria, ou muda
 resumo, atributos, ligações e fontes do que já existe), `renameBackend` (as ligações para ele acompanham o nome novo) e
 `deleteBackend`. Cada objeto fica no arquivo em que está, e o que o lote não tocou volta igual. O `search_docs` acha os
@@ -336,7 +344,8 @@ aba lista os objetos por tipo (do código, escritos à mão, ignorados), mostra 
 (o `vvpost backend sync --check`: novo, atualizado, renomeado, sumiu do código) e **Sincronizar com o código** grava
 como o `vvpost backend sync`, sempre com confirmação e sem tocar no que foi escrito à mão. O `vvpost.backend.json` de
 antes ganha **Importar para .obk** (o `vvpost backend migrate`). A paleta de comandos abre a aba por "Cobertura e
-contrato do backend". O tipo declarado só nos `facts.patterns` do `vvpost.docs.json` conta como lido no sync: o objeto
+contrato do backend". **Importar AsyncAPI…** escolhe o arquivo da spec e faz o `vvpost backend import`, com os
+objetos marcados "da AsyncAPI". O tipo declarado só nos `facts.patterns` do `vvpost.docs.json` conta como lido no sync: o objeto
 dele que sai do código é apontado como sumido, como os dos extratores.
 
 ### Integrações externas

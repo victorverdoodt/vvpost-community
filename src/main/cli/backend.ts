@@ -19,7 +19,10 @@ export const BACKEND_HELP = `vvpost backend: o contrato do backend (contrato.obk
   vvpost backend sync --check               só relata (sai com 1 se o contrato está atrás do código): gate do CI
   vvpost backend migrate                    importa o vvpost.backend.json de antes (e backend/*.backend.json) para .obk, sem perda
   vvpost backend export                     o contrato em JSON (para outra ferramenta); o arquivo de trabalho é só o .obk
-O que foi escrito à mão (origin=declared, resumo, descrição, ligações) nunca é reescrito. Sem --kind, o init grava todos
+  vvpost backend import eventos.yaml        a AsyncAPI (2.x ou 3.0) no contrato como objetos declared: canais (publish e
+                                            queue), mensagens e payloads; --file backend/<nome>.obk escolhe o destino
+O que foi escrito à mão (origin=declared, resumo, descrição, ligações) nunca é reescrito; o import só atualiza o que
+um import anterior gravou (tags=asyncapi) e deixa de fora o que o código já mostra. Sem --kind, o init grava todos
 os tipos menos rotas, chamadas, dependências, migrations e colunas, e o sync cuida dos tipos que o contrato já tem.
 Opções: --workspace <pasta>, --project <id>, --kind <tipo> (repetível), --force (init sobre um contrato que existe), --json -.
 `
@@ -30,6 +33,7 @@ const OPTIONS = {
   kind: { type: 'string', multiple: true },
   check: { type: 'boolean' },
   force: { type: 'boolean' },
+  file: { type: 'string' },
   json: { type: 'string' },
   help: { type: 'boolean', short: 'h' }
 } as const
@@ -50,8 +54,8 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
     io.stdout(BACKEND_HELP)
     return values.help ? 0 : 2
   }
-  if (!['init', 'sync', 'migrate', 'export'].includes(sub) || positionals.length > 1) {
-    io.stderr(`vvpost backend: ${t('use init, sync, migrate ou export')}\n`)
+  if (!['init', 'sync', 'migrate', 'export', 'import'].includes(sub) || positionals.length > (sub === 'import' ? 2 : 1) || (sub === 'import' && positionals.length < 2)) {
+    io.stderr(`vvpost backend: ${t('use init, sync, migrate, export ou import <spec>')}\n`)
     return 2
   }
   const folder = resolve(io.cwd, values.workspace ?? io.env['VVPOST_WORKSPACE'] ?? '.')
@@ -88,6 +92,29 @@ export async function backendCommand(argv: string[], io: Io): Promise<number> {
       out.push({ file: f.rel, contract: result.value })
     }
     return out
+  }
+
+  if (sub === 'import') {
+    const spec = resolve(io.cwd, positionals[1]!)
+    const [{ readImportFile }, { importAsyncApiToContract }] = await Promise.all([import('../importers/source'), import('../backend-import')])
+    const stop = await usePluginExtractors(io)
+    let result
+    try {
+      result = await importAsyncApiToContract(dir, { file: positionals[1]!, data: await readImportFile(spec) }, { ...(values.check && { check: true }), ...(values.file && { target: values.file }) })
+    } catch (err) {
+      io.stderr(`vvpost backend import: ${(err as Error).message}\n`)
+      return 2
+    } finally {
+      await stop()
+    }
+    for (const w of result.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
+    if (values.json === '-') io.stdout(`${JSON.stringify(result, null, 2)}\n`)
+    else if (!result.changes.length) io.stdout(`${t('o contrato já tem o que a spec {title} descreve', { title: result.title })}\n`)
+    else {
+      const word: Record<string, string> = { added: t('novo'), updated: t('atualizado'), kept: t('mantido'), 'in-code': t('já no código') }
+      for (const c of result.changes) io.stdout(`  ${word[c.change]!.padEnd(16)} ${c.kind}:${c.name}  ${c.file ?? ''}\n`)
+    }
+    return 0
   }
 
   const legacyHint = async () =>
