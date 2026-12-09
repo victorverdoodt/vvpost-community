@@ -30,6 +30,8 @@ export interface AppMcpOptions {
   databases?: McpDatabases
   /** O catálogo de plugins (search_plugins). */
   plugins?: McpPlugins
+  /** Os comandos dos plugins ligados, como ferramentas <namespace>_<comando>: o mesmo gerenciador da janela. */
+  pluginCommands?: import('./plugin-command-tools').McpPluginCommands
   log?: (line: string) => void
 }
 
@@ -56,6 +58,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.history && { history: options.history }),
     ...(options.databases && { databases: options.databases }),
     ...(options.plugins && { plugins: options.plugins }),
+    ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
     ...(options.log && { log: options.log })
   })
   try {

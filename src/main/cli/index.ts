@@ -28,6 +28,7 @@ import type { RunReportMeta } from '@vvpost/core/report'
 import { exitCode, runWorkspace, summarize, UsageError, type CliRunResult } from './run'
 import { lazyWebhookServer, serveWebhooks } from './webhooks'
 import { pluginCommand } from './plugin'
+import { pluginNamespaceCommand } from './plugin-commands'
 import { serveMock } from './mock'
 import { readCatalogFile } from './catalog'
 import { searchCommand } from './search'
@@ -485,6 +486,9 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'git') return gitCommand(argv.slice(1), io)
   if (argv[0] === 'projects' && argv[1] === 'new') return projectsNewCommand(argv.slice(2), io)
   if (argv[0] === 'secrets' && argv[1] === 'engine-token') return secretsEngineTokenCommand(argv.slice(2), io)
+  // vvpost <namespace> ...: os comandos de um plugin ligado (contributes.commands); nome do VVPost nunca chega lá.
+  const fromPlugin = await pluginNamespaceCommand(argv, io)
+  if (fromPlugin !== null) return fromPlugin
   let parsed
   try {
     parsed = parse(argv)
@@ -533,7 +537,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
     return 2
   }
   if (!['run', 'list', 'projects', 'migrate', 'validate', 'doctor', 'lint', 'export', 'import', 'sync', 'docs', 'schema', 'webhooks', 'mock', 'guard', 'connect', 'secrets'].includes(command)) {
-    io.stderr(`vvpost: ${t('comando desconhecido "{command}" (use run, report, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)', { command })}\n`)
+    io.stderr(`vvpost: ${t('comando desconhecido "{command}" (use run, report, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login, plugin ou o namespace de um plugin ligado)', { command })}\n`)
     return 2
   }
   const portText = values.port ?? io.env[command === 'mock' ? 'VVPOST_MOCK_PORT' : 'VVPOST_WEBHOOK_PORT']

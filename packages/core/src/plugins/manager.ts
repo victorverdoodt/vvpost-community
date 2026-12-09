@@ -35,6 +35,7 @@ import { assertFeature, featureDenial, pluginContributionDenial } from '../polic
 import { notifyPlugin, pluginPolicy, pluginPolicyDenial, sourcePolicyDenial, type PluginPolicySubject } from '../policy/plugins'
 import { PluginWorker, type Invocation, type InvokeOutcome, type PluginWorkerOptions } from './host'
 import type { ContributionKind, PluginHttpRequest, PluginHttpResult } from './protocol'
+import { COMMAND_TIMEOUT_MS, commandToolName, RESERVED_NAMESPACES, type PluginCommandEntry } from './commands'
 import { t } from '../i18n'
 
 export const MANIFEST_FILE = 'vvpost-plugin.json'
@@ -151,7 +152,7 @@ export interface PluginPublisherEntry {
   ): Promise<unknown>
 }
 
-export type { PluginPageEntry }
+export type { PluginPageEntry, PluginCommandEntry }
 
 /** Um exportador de plugin ligado: quem chama monta o exportador (docs/export/plugin.ts) com invoke. */
 export interface PluginExporterEntry {
@@ -224,6 +225,21 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
     if (p.containers) summary.push(t('a página {title} sobe contêineres no Docker desta máquina (projeto {project}, com acesso ao Docker): {images}', { title: p.title, project: p.containers.project, images: p.containers.images.join(', ') }))
     if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
   }
+  const commands = manifest.contributes.commands
+  if (commands) {
+    const tools = commands.items.filter((c) => c.access !== 'person')
+    const names = commands.items.map((c) => c.name).join(', ')
+    summary.push(
+      commands.connector
+        ? t('acrescenta comandos à CLI (vvpost {namespace}: {names}) que falam com o conector {connector} do workspace (pelo VVPost)', { namespace: commands.namespace, names, connector: commands.connector })
+        : t('acrescenta comandos à CLI (vvpost {namespace}: {names}), sem acesso à rede pelo VVPost', { namespace: commands.namespace, names })
+    )
+    if (tools.length) summary.push(t('acrescenta ferramentas ao MCP do VVPost ({prefix}_*), que um agente conectado pode chamar', { prefix: commandToolName(commands.namespace, '').slice(0, -1) }))
+    const destructive = tools.filter((c) => c.access === 'destructive').map((c) => c.name)
+    if (destructive.length) summary.push(t('pelo MCP, {names} pedem confirmação no cliente do agente (destrutivas)', { names: destructive.join(', ') }))
+    const person = commands.items.filter((c) => c.access === 'person').map((c) => c.name)
+    if (person.length) summary.push(t('só pela pessoa, na CLI: {names}', { names: person.join(', ') }))
+  }
   for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
 }
@@ -256,6 +272,10 @@ export async function readManifest(dir: string, options: { requireMain?: boolean
   const perms = result.value.permissions
   if (perms?.connectorCredentials && (perms.network ?? []).some((r) => r !== 'connector' && !r.startsWith('config:'))) {
     return { error: t('{MANIFEST_FILE}: connectorCredentials só vale com permissions.network restrito a connector e config:<campo>', { MANIFEST_FILE }) }
+  }
+  const namespace = result.value.contributes.commands?.namespace
+  if (namespace && RESERVED_NAMESPACES.has(namespace)) {
+    return { error: t('{MANIFEST_FILE}: o namespace de comandos "{namespace}" é um comando do VVPost', { MANIFEST_FILE, namespace }) }
   }
   const semConector = (result.value.contributes.pages ?? []).find((p) => p.repo && !p.connector)
   if (semConector) return { error: t('{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)', { MANIFEST_FILE, pageId: semConector.id }) }
@@ -356,6 +376,7 @@ export class PluginManager {
   private extractorSources: Omit<PluginExtractorEntry, 'invoke'>[] = []
   private publisherSources: Omit<PluginPublisherEntry, 'invoke'>[] = []
   private pageSources: (PluginPageEntry & { dir: string; file: string })[] = []
+  private commandSources: PluginCommandEntry[] = []
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
   private readonly denied = new Map<string, string>()
@@ -1109,6 +1130,45 @@ export class PluginManager {
     return outcome.value
   }
 
+  /** Os comandos dos plugins ligados (contributes.commands), na ordem dos plugins. Só lê os manifestos: nenhum processo sobe. */
+  async commands(): Promise<PluginCommandEntry[]> {
+    await this.scan()
+    return this.commandSources.map((c) => ({ ...c, command: structuredClone(c.command) }))
+  }
+
+  /**
+   * Roda commands[name].run(ctx) no processo do plugin, com ctx.args já conferidos por quem chama (a CLI ou o MCP). As
+   * requisições de ctx.http vão a onHttp, que quem chama prende ao conector do manifesto.
+   */
+  async invokeCommand(
+    pluginId: string,
+    name: string,
+    args: Record<string, unknown>,
+    onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
+    signal?: AbortSignal
+  ): Promise<unknown> {
+    await this.scan()
+    const entry = this.commandSources.find((c) => c.pluginId === pluginId && c.command.name === name)
+    const worker = this.workers.get(pluginId)
+    if (!entry || !worker) throw Object.assign(new Error(t('o comando {name} do plugin {pluginId} não está disponível (Extensões e Plugins)', { name, pluginId })), { code: 'PLUGIN_UNAVAILABLE' })
+    const outcome = await worker.invoke({
+      kind: 'command',
+      name,
+      context: {
+        config: {},
+        nodes: {},
+        node: { id: `${entry.namespace} ${name}`, name: entry.command.title ?? name },
+        timeoutMs: COMMAND_TIMEOUT_MS,
+        args,
+        ...(entry.connector && { connector: entry.connector })
+      },
+      ...(signal && { signal }),
+      onHttp
+    })
+    if (!outcome.ok) throw Object.assign(new Error(outcome.message), { code: outcome.code })
+    return outcome.value
+  }
+
   async shutdown(): Promise<void> {
     await Promise.allSettled([...this.workers.values()].map((w) => w.terminate(t('o app está fechando'))))
     this.workers.clear()
@@ -1185,6 +1245,8 @@ export class PluginManager {
     const publisherSources: typeof this.publisherSources = []
     const pageSources: typeof this.pageSources = []
     const extractorSources: typeof this.extractorSources = []
+    const commandSources: PluginCommandEntry[] = []
+    const namespaces = new Map<string, string>()
     for (const s of [...official, ...user]) {
       if (!s.manifest) {
         catalog.issues.push({ dir: s.dir, message: s.error ?? t('manifesto inválido') })
@@ -1227,6 +1289,8 @@ export class PluginManager {
         if (!error && exporters.length > MAX_EXPORTERS) error = t('o plugin declara mais de {MAX_EXPORTERS} exportadores e publicadores', { MAX_EXPORTERS })
         const pageIds = (manifest.contributes.pages ?? []).map((p) => p.id)
         if (!error && pageIds.length > MAX_PAGES) error = t('o plugin declara mais de {MAX_PAGES} páginas', { MAX_PAGES })
+        const namespace = manifest.contributes.commands?.namespace
+        if (!error && namespace && namespaces.has(namespace)) error = t('conflito: os comandos vvpost {namespace} já vêm de {x2}', { namespace, x2: namespaces.get(namespace) })
         if (!error && exporterClash) error = t('conflito: o exportador ou publicador {id} já vem de {x2}', { id: exporterClash.id, x2: exporterIds.get(exporterClash.id) ?? (BUILTIN_EXPORTERS.has(exporterClash.id) ? 'VVPost' : manifest.name) })
       }
       const network = manifest.permissions?.network ?? []
@@ -1261,6 +1325,13 @@ export class PluginManager {
         }
         for (const p of manifest.contributes.pages ?? []) {
           pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, pluginVersion: manifest.version, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: structuredClone(p.containers) }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
+        }
+        const commands = manifest.contributes.commands
+        if (commands) {
+          namespaces.set(commands.namespace, manifest.name)
+          for (const command of commands.items) {
+            commandSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, namespace: commands.namespace, ...(commands.connector && { connector: commands.connector }), command: structuredClone(command) })
+          }
         }
         for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {
@@ -1302,6 +1373,13 @@ export class PluginManager {
         }),
         ...(manifest.contributes.publishers?.length && { publishers: publisherInfo(manifest) }),
         ...(manifest.contributes.pages?.length && { pages: pageInfo(manifest) }),
+        ...(manifest.contributes.commands && {
+          commands: {
+            namespace: manifest.contributes.commands.namespace,
+            ...(manifest.contributes.commands.connector && { connector: manifest.contributes.commands.connector }),
+            items: manifest.contributes.commands.items.map((c) => ({ name: c.name, description: c.description, access: c.access }))
+          }
+        }),
         permissions: toPermissions(manifest),
         ...(s.source === 'user' && {
           signature: describeSignature(record?.signature ?? { status: 'unsigned' }, state.trustedKeys),
@@ -1313,6 +1391,7 @@ export class PluginManager {
     this.exporterSources = exporterSources
     this.publisherSources = publisherSources
     this.pageSources = pageSources
+    this.commandSources = commandSources
     this.extractorSources = extractorSources
     return { catalog, available }
   }

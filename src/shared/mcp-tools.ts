@@ -107,6 +107,8 @@ export function resolveToolSelection(spec: string, known: readonly string[]): { 
   for (const item of spec.split(',').map((s) => s.trim()).filter(Boolean)) {
     if (item === 'tudo') return { tools: null, unknown: [] }
     if (item in MCP_TOOL_PROFILES) for (const name of MCP_TOOL_PROFILES[item as McpToolProfile]) tools.add(name)
+    // As ferramentas dos plugins ligados (contributes.commands) mudam com os plugins: o servidor resolve "plugins".
+    else if (item === 'plugins') tools.add('plugins')
     else if (known.includes(item)) tools.add(item)
     else unknown.push(item)
   }

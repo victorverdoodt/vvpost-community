@@ -59,7 +59,7 @@ Uso: node out/main/mcp.js [opções]
                         Com o VVPost Enterprise, o catálogo central entra sozinho depois do login
   --stats <arquivo>     Acrescenta uma linha JSON por chamada de ferramenta (ferramenta, ms, caracteres
                         dos argumentos e da resposta), para medir chamadas e tokens por tarefa
-  --tools <lista>       Anuncia só estas ferramentas: perfis (${Object.keys(MCP_TOOL_PROFILES).join(', ')}, tudo) e
+  --tools <lista>       Anuncia só estas ferramentas: perfis (${Object.keys(MCP_TOOL_PROFILES).join(', ')}, plugins, tudo) e
                         nomes, separados por vírgula (ex.: contrato,get_brand). Padrão: tudo. Cada ferramenta
                         anunciada vai em todo turno do agente
   --enxuto             O tools/list traz só a primeira frase e os tipos dos argumentos de cada ferramenta, e
@@ -310,6 +310,12 @@ async function main(): Promise<void> {
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
     plugins: { browse: async () => (await managerFor()).browseCatalog() },
+    ...(process.env['VVPOST_NO_PLUGINS'] !== '1' && {
+      pluginCommands: {
+        list: async () => (await managerFor()).commands(),
+        invoker: { invokeCommand: async (...args) => (await managerFor()).invokeCommand(...args) }
+      }
+    }),
     databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env), () => driverPlaces(userData)),
     surface: 'stdio',
     log
