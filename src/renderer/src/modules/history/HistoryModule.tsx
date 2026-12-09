@@ -57,9 +57,13 @@ import { useWorkspace } from '../../panels/useWorkspace'
 import { t, tr } from '../../i18n'
 import { ExportReportButton } from '../tests/ExportReport'
 import { RunComparison } from './RunComparison'
+import { OriginBadge, OriginLinks, originSentence, useHistoryOrigins } from '../../lib/history-origin'
 
-/** remote: as execuções de um Execution Runner, de qualquer origem; agent: as do agente pelo MCP. */
-type SourceFilter = HistorySource | 'all' | 'remote' | 'agent'
+/**
+ * remote: as execuções de um Execution Runner, de qualquer origem; agent: as do agente pelo MCP; origin:<plugin>/<página>:
+ * as que um plugin trouxe (o VVBuilder).
+ */
+type SourceFilter = HistorySource | 'all' | 'remote' | 'agent' | `origin:${string}`
 
 export const SOURCE_LABEL: Record<HistorySource, string> = {
   request: 'Quick Request',
@@ -112,7 +116,13 @@ export default function HistoryModule() {
 
   const query = useMemo<HistoryQuery>(
     () => ({
-      ...(source === 'remote' ? { remote: true } : source === 'agent' ? { agent: true } : source !== 'all' && { source }),
+      ...(source === 'remote'
+        ? { remote: true }
+        : source === 'agent'
+          ? { agent: true }
+          : source.startsWith('origin:')
+            ? { origin: source.slice('origin:'.length) }
+            : source !== 'all' && { source: source as HistorySource }),
       ...(outcome && { outcome }),
       ...(search.trim() && { search: search.trim() }),
       ...(profile && { profileId: profile }),
@@ -129,6 +139,28 @@ export default function HistoryModule() {
     void window.vvpost.listHistoryProfiles().then(setProfiles)
   }, [query])
 
+  // As execuções dos plugins com history (o VVBuilder) entram quando o Histórico está à vista: o main respeita o intervalo
+  // de cada origem, então chamar a cada volta do relógio não chama o plugin a cada vez.
+  const origins = useHistoryOrigins()
+  const ws = useWorkspace()
+  const environmentId = ws.selection.environmentId
+  const syncOrigins = useCallback(
+    (force = false) => {
+      if (!origins.length) return
+      void window.vvpost.syncHistoryOrigins(environmentId || undefined, force).then((r) => {
+        if (r.imported > 0) refresh()
+      })
+    },
+    [origins.length, environmentId, refresh]
+  )
+  useEffect(() => {
+    if (root.current?.offsetParent) syncOrigins()
+  }, [syncOrigins])
+  // Um filtro de origem que saiu (plugin desligado) volta para Tudo.
+  useEffect(() => {
+    if (source.startsWith('origin:') && !origins.some((o) => `origin:${o.pluginId}/${o.pageId}` === source)) setSource('all')
+  }, [origins, source])
+
   // A busca espera a digitação parar; os filtros recarregam na hora.
   useEffect(() => {
     const timer = setTimeout(refresh, search ? 200 : 0)
@@ -138,7 +170,9 @@ export default function HistoryModule() {
   // O módulo fica montado quando oculto: só relê enquanto está visível (execuções de outros módulos).
   useEffect(() => {
     const tick = () => {
-      if (root.current?.offsetParent) refresh()
+      if (!root.current?.offsetParent) return
+      refresh()
+      syncOrigins()
     }
     const interval = setInterval(tick, 4000)
     window.addEventListener('focus', tick)
@@ -146,7 +180,7 @@ export default function HistoryModule() {
       clearInterval(interval)
       window.removeEventListener('focus', tick)
     }
-  }, [refresh])
+  }, [refresh, syncOrigins])
 
   // Uma execução do agente pelo MCP entrou no histórico: aparece na hora, como as do app.
   useEffect(
@@ -188,7 +222,6 @@ export default function HistoryModule() {
   const ctx = useContextMenu()
   const notify = useToast()
   const dialog = usePromptDialog()
-  const ws = useWorkspace()
   // Reproduzir num ambiente protegido pede confirmação, como qualquer disparo (docs/security-model.md).
   const confirmReplay = (x: HistoryExchange) =>
     confirmProtected(dialog.confirm, [ws.workspace?.environments.find((e) => e.id === x.environmentId)], t('Reproduzir a requisição'))
@@ -268,7 +301,15 @@ export default function HistoryModule() {
   ]
   const selectedRun = runs?.find((r) => r.id === selectedId)
   useMenuCommands(t('Histórico'), [
-    { id: 'reload', label: t('Recarregar o histórico'), icon: <RefreshCw size={14} aria-hidden />, run: refresh },
+    {
+      id: 'reload',
+      label: t('Recarregar o histórico'),
+      icon: <RefreshCw size={14} aria-hidden />,
+      run: () => {
+        refresh()
+        syncOrigins(true)
+      }
+    },
     { id: 'settings', label: view === 'settings' ? t('Voltar às execuções') : t('Configurar o histórico'), icon: <Settings2 size={14} aria-hidden />, run: () => setView(view === 'settings' ? 'runs' : 'settings') },
     ...(selectedRun && view === 'runs' ? runEntries(selectedRun).filter((e) => e && 'id' in e && e.id !== 'open') : [])
   ], { shortcuts: true })
@@ -293,7 +334,8 @@ export default function HistoryModule() {
               { value: 'flow', label: t('Fluxos') },
               { value: 'cli', label: 'CLI' },
               { value: 'remote', label: t('Remotas') },
-              { value: 'agent', label: t('Agente') }
+              { value: 'agent', label: t('Agente') },
+              ...origins.map((o) => ({ value: `origin:${o.pluginId}/${o.pageId}` as SourceFilter, label: o.label }))
             ]}
           />
           <select
@@ -451,6 +493,7 @@ function RunsTable(props: {
                       <Bot size={11} aria-hidden />{' '}{t('Agente')}
                     </Badge>
                   )}
+                  {r.origin && <OriginBadge origin={r.origin} />}
                 </span>
               </td>
               <td className={cx(table.td, 'max-w-0 w-full')}>
@@ -746,6 +789,17 @@ function RunInspector(props: {
               span: <span className="font-mono">{run.agent.tool}</span>,
               surface: run.agent.surface === 'app' ? t('servidor do app') : t('vvpost-mcp por stdio')
             })}
+          </Field>
+        )}
+        {run.origin && (
+          <Field label={t('De onde')}>
+            <span className="flex flex-col gap-1">
+              <span>
+                {originSentence(run.origin)}
+                {run.origin.ref.detail && <span className="text-muted"> · {run.origin.ref.detail}</span>}
+              </span>
+              <OriginLinks origin={{ pluginId: run.origin.pluginId, pageId: run.origin.pageId, label: run.origin.label, ...(run.origin.ref.chat && { chat: run.origin.ref.chat }), ...(run.origin.ref.route && { route: run.origin.ref.route }) }} />
+            </span>
           </Field>
         )}
         {run.remote && (

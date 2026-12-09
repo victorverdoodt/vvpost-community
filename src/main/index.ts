@@ -219,6 +219,15 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.HistoryComparable, (_e, runId: unknown) => services.listComparableRuns(runId))
   ipcMain.handle(IpcChannel.HistoryTimeline, (_e, keys: unknown, limit: unknown) => services.getTestTimeline(keys, limit))
   ipcMain.handle(IpcChannel.HistoryProfiles, () => services.listHistoryProfiles())
+  ipcMain.handle(IpcChannel.HistoryOrigins, () => services.listHistoryOrigins())
+  ipcMain.handle(IpcChannel.HistorySyncOrigins, (_e, environmentId?: unknown, force?: unknown) =>
+    services.syncHistoryOrigins(typeof environmentId === 'string' ? environmentId : undefined, force === true)
+  )
+  ipcMain.handle(IpcChannel.HistoryEndpoint, async (_e, input: unknown) =>
+    forPeople(await services.getEndpointHistory(input), (_v, r, m) =>
+      r.ok ? { ...r, value: { ...r.value, runs: r.value.runs.map((x) => ({ ...x, run: { ...x.run, title: m.text(x.run.title), url: x.run.url === null ? null : m.text(x.run.url) }, tests: x.tests.map((s) => m.text(s)) })) } } : r
+    )
+  )
   ipcMain.handle(IpcChannel.PostmanPreview, (e, options: unknown) =>
     services.previewPostmanImport(BrowserWindow.fromWebContents(e.sender), (options as { folder?: unknown } | undefined)?.folder === true)
   )

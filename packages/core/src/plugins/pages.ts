@@ -355,3 +355,78 @@ export function normalizeStatus(raw: unknown): { text: string; tone?: 'success' 
   const title = text(o['title'], 300)
   return { text: s, ...(tn && { tone: tn }), ...(title && { title }) }
 }
+
+const HISTORY_MAX_RUNS = 20
+const HISTORY_MAX_REPORT = 5 * 1024 * 1024
+const HISTORY_MAX_ITEMS = 50
+
+/** O que a página devolve em ref.chat e ref.route: curto, sem quebra de linha. */
+const ref = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : text(v, max))
+
+/**
+ * O que method "history.runs" devolve, conferido: `{ runs }` ou a lista, até 20 execuções, cada uma com id, a referência
+ * (rótulo e, se quiser, a conversa do chat ou a rota da página) e o relatório do `vvpost run --json` (version 1, com
+ * startedAt e as listas scenarios e flows, até 5 MB). O que não confere fica de fora, sem derrubar o resto.
+ */
+export function normalizeHistoryRuns(raw: unknown): import('../types').PluginHistoryRun[] {
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { runs?: unknown }).runs : raw
+  const seen = new Set<string>()
+  const out: import('../types').PluginHistoryRun[] = []
+  for (const v of Array.isArray(root) ? root : []) {
+    if (out.length >= HISTORY_MAX_RUNS) break
+    if (!v || typeof v !== 'object') continue
+    const o = v as Record<string, unknown>
+    const id = ref(o['id'], 128)
+    const r = o['ref'] && typeof o['ref'] === 'object' ? (o['ref'] as Record<string, unknown>) : {}
+    const label = text(r['label'], 60)
+    const report = o['report']
+    if (!id || !label || seen.has(id) || !report || typeof report !== 'object' || Array.isArray(report)) continue
+    const rep = report as Record<string, unknown>
+    if ((rep['version'] !== undefined && rep['version'] !== 1) || typeof rep['startedAt'] !== 'number' || !Array.isArray(rep['scenarios']) || !Array.isArray(rep['flows'])) continue
+    let size = 0
+    try {
+      size = JSON.stringify(rep).length
+    } catch {
+      continue
+    }
+    if (size > HISTORY_MAX_REPORT) continue
+    seen.add(id)
+    const at = typeof o['at'] === 'number' && Number.isFinite(o['at']) && o['at'] > 0 ? o['at'] : typeof o['at'] === 'string' && Date.parse(o['at']) > 0 ? Date.parse(o['at']) : undefined
+    const title = text(o['title'], 200)
+    const detail = text(r['detail'], 200)
+    const chat = ref(r['chat'], 128)
+    const route = ref(r['route'], 500)
+    out.push({
+      id,
+      ...(at && { at }),
+      ...(title && { title }),
+      ref: { label, ...(detail && { detail }), ...(chat && { chat }), ...(route && { route }) },
+      report: rep
+    })
+  }
+  return out
+}
+
+/** O que method "history.endpoint" devolve: `{ items }` ou a lista, até 50, só texto. */
+export function normalizeEndpointHistory(raw: unknown): import('../types').PluginEndpointHistoryItem[] {
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { items?: unknown }).items : raw
+  const seen = new Set<string>()
+  const out: import('../types').PluginEndpointHistoryItem[] = []
+  for (const v of Array.isArray(root) ? root : []) {
+    if (out.length >= HISTORY_MAX_ITEMS) break
+    if (!v || typeof v !== 'object') continue
+    const o = v as Record<string, unknown>
+    const id = ref(o['id'], 128)
+    const title = text(o['title'], 160)
+    if (!id || !title || seen.has(id)) continue
+    seen.add(id)
+    const detail = text(o['detail'], 200)
+    const state = text(o['state'], 32)
+    const tn = tone(o['tone'])
+    const at = ref(o['at'], 40)
+    const chat = ref(o['chat'], 128)
+    const route = ref(o['route'], 500)
+    out.push({ id, title, ...(detail && { detail }), ...(state && { state }), ...(tn && { tone: tn }), ...(at && { at }), ...(chat && { chat }), ...(route && { route }) })
+  }
+  return out
+}

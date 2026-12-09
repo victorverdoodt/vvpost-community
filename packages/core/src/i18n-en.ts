@@ -1142,6 +1142,7 @@ const messages: Catalog = {
   "a página {title} mostra páginas só leitura em Documentos": "the {title} page shows read-only pages in Documents",
   "a página {title} mostra um item na barra de status": "the {title} page shows an item in the status bar",
   "a página {title} põe \"{label}\" no menu de contexto do Explorador": "the {title} page adds \"{label}\" to the Explorer context menu",
+  "a página {title} grava execuções no Histórico com a origem {label} e mostra a história de cada endpoint": "the {title} page records runs in History with the {label} origin and shows each endpoint's history",
   "o plugin não carregou em {seconds} s": "the plugin did not load within {seconds} s",
   "o manifesto declara {what} {name}, mas o plugin não o exporta": "the manifest declares {what} {name}, but the plugin does not export it",
   "o plugin não carregou: {message}": "the plugin did not load: {message}"

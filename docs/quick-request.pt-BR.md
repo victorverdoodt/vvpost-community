@@ -239,6 +239,12 @@ abre com o modelo, a requisição enviada, a resposta, as asserções e os nós 
   da execução. O filtro **Remotas** mostra só elas. Ficam os cenários com status, erro e asserções;
   as requisições rodaram no runner, então nenhuma reproduz daqui. Um runner que sumiu aparece como
   erro `RUNNER_LOST`.
+- Execuções que um plugin traz (o VVBuilder, com os cenários dos gates de cada job) entram com o selo e o
+  filtro do plugin, ao lado de **Agente**, no nível metadados. O inspector diz de onde vieram ("Rodado pelo
+  VVBuilder, job #12") e leva à conversa no chat do balão. Como as remotas, nenhuma reproduz daqui
+  ([plugins](plugins.pt-BR.md#no-histórico-e-na-história-de-cada-endpoint-history)).
+- No Catálogo, a aba **História** de cada endpoint lista as execuções do Histórico que passaram por ele, com o
+  resultado só dos testes dele, e as execuções dos plugins que mexeram nele, com o estado de cada uma.
 - Credenciais nunca vão em claro, em nenhum nível: no modelo viram `__REQUIRED_SECRET__`, e o resto
   passa pelo Secret Sanitizer. O banco usa o `node:sqlite` embutido no Electron, então não há
   módulo nativo para recompilar.

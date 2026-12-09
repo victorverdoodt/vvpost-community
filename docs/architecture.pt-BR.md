@@ -188,11 +188,11 @@ Tabelas do histórico local:
 
 | Tabela | Detalhe | Onde |
 | --- | --- | --- |
-| `history_exchange` | Each request and response of a run | `src/main/history/store.ts:193` |
-| `history_results` | Result of each test of a run | `src/main/history/store.ts:261` |
-| `history_run` | Scenario and flow runs kept in the history | `src/main/history/store.ts:169` |
-| `history_settings` | History settings (retention) | `src/main/history/store.ts:215` |
-| `request_history` | Request history of the app (local SQLite) | `src/main/history/store.ts:142` |
+| `history_exchange` | Each request and response of a run | `src/main/history/store.ts:199` |
+| `history_results` | Result of each test of a run | `src/main/history/store.ts:267` |
+| `history_run` | Scenario and flow runs kept in the history | `src/main/history/store.ts:175` |
+| `history_settings` | History settings (retention) | `src/main/history/store.ts:221` |
+| `request_history` | Request history of the app (local SQLite) | `src/main/history/store.ts:148` |
 
 Variáveis de ambiente:
 
@@ -218,10 +218,10 @@ Variáveis de ambiente:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3432` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3517` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:344` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3554` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3639` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -230,7 +230,7 @@ Variáveis de ambiente:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3613` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3698` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

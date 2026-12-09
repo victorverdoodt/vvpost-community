@@ -811,7 +811,36 @@ if (ctx.method === 'chat.send') {
 }
 ```
 
-Nas permissões, a aba Extensões e Plugins lista cada um deles, e o plugin oficial do VVBuilder usa os quatro.
+Nas permissões, a aba Extensões e Plugins lista cada um deles, e o plugin oficial do VVBuilder usa os quatro, além de `history`.
+
+#### No Histórico e na história de cada endpoint (`history`)
+
+Uma página com `main` pode trazer ao Histórico as execuções que rodaram fora do VVPost, como os cenários que o VVBuilder
+roda nos gates de cada job, e contar a história de cada endpoint no Catálogo.
+
+```json
+"history": { "label": "VVBuilder", "refreshSeconds": 60 }
+```
+
+| Chamada | Quando | O que volta |
+| --- | --- | --- |
+| `history.runs` (`params.known`: os ids que o Histórico já tem, até 200) | Com o Histórico ou a história de um endpoint à vista, no máximo a cada `refreshSeconds` (padrão 60, de 15 a 3600); Recarregar o histórico lê na hora | `{ runs: [{ id, at?, title?, ref: { label, detail?, chat?, route? }, report }] }`, até 20 por chamada. `report` é o JSON do `vvpost run --json` (version 1), até 5 MB |
+| `history.endpoint` (`params.target { connectorId, endpointId, name, method, path }`, `params.refs`: os ids das execuções deste plugin que passaram pelo endpoint) | Ao abrir a aba História de um endpoint no Catálogo | `{ items: [{ id, title, detail?, state?, tone?, at?, chat?, route? }] }`, até 50: as execuções do plugin que mexeram no endpoint, com o estado de cada uma |
+
+Cada execução de `history.runs` entra como uma execução do CLI no nível metadados (status, tempos e asserções de cada
+cenário, pelo Secret Sanitizer e pela máscara de dados pessoais), com o selo `label` e o filtro de mesmo nome ao lado de
+Agente. O inspector diz "Rodado pelo VVBuilder, job #12" e leva à conversa no chat do balão (`ref.chat`, com `chat` no
+manifesto) ou à página na rota (`ref.route`). O mesmo `id` não entra duas vezes, e as requisições de fora não reproduzem
+daqui. A aba História de um endpoint junta as execuções do Histórico que passaram por ele (de qualquer origem, com o
+resultado só dos testes dele) e, para cada plugin com `history`, o que `history.endpoint` devolveu.
+
+```js
+// index.js
+if (ctx.method === 'history.runs') {
+  const jobs = (await ctx.http.send({ method: 'GET', url: '/api/jobs?gates=1' })).json()
+  return { runs: jobs.filter((j) => !ctx.params.known.includes(String(j.id))).map((j) => ({ id: j.id, ref: { label: 'job #' + j.id, chat: 'job:' + j.id }, report: j.contrato })) }
+}
+```
 
 #### O Git do workspace (`repo`)
 

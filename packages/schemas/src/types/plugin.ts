@@ -1014,6 +1014,7 @@ export interface PluginPageContribution {
   status?: PluginPageStatus
   menu?: PluginPageMenu
   docs?: PluginPageDocs
+  history?: PluginPageHistory
 }
 /**
  * O Git do workspace aberto para a página (vvpost.repo), só com connector: info() lê o estado do repositório; send(url, { ref, since }) manda o histórico commitado de uma branch local ao conector, num bundle do Git em partes (POST url com { ref, head, since, part, parts, data em base64 }); receive(url, { branch }) traz um bundle do conector (GET url?part=n responde { parts, data }) e cria ou atualiza a branch, só com o prefixo de branches e nunca a atual. A página não vê o conteúdo, a árvore de trabalho não muda e o push fica com quem usa o VVPost.
@@ -1085,4 +1086,17 @@ export interface PluginPageDocs {
    * O nome do grupo em Documentos (padrão: o da página).
    */
   title?: string
+}
+/**
+ * Uma origem de execuções no Histórico do VVPost, com o filtro de mesmo nome, e a história de cada endpoint no Catálogo. O VVPost chama pages[id].call(ctx) com ctx.method = "history.runs" (ctx.params.known: os ids que o Histórico já tem) e grava cada execução que volta ({ runs: [{ id, at?, title?, ref: { label, detail?, chat?, route? }, report }] }, até 20 por chamada, report é o JSON do vvpost run --json) marcada com a origem: o balão mostra de onde veio e leva ao chat (ref.chat) ou à página (ref.route). Na aba História de um endpoint, chama "history.endpoint" (ctx.params { target: { connectorId, endpointId, name, method, path }, refs }) e mostra { items: [{ id, title, detail?, state?, tone?, at?, chat?, route? }] } (até 50). Exige main.
+ */
+export interface PluginPageHistory {
+  /**
+   * O nome da origem no filtro e no selo do Histórico (ex.: VVBuilder).
+   */
+  label: string
+  /**
+   * De quanto em quanto tempo, no mínimo, o VVPost busca execuções novas com o Histórico aberto (padrão 60).
+   */
+  refreshSeconds?: number
 }

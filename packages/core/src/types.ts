@@ -109,6 +109,35 @@ export interface PluginPageEntry {
   menu?: { label: string; targets?: PluginMenuTargetKind[] }
   /** Um item na barra de status: pages[id].call com method "status". */
   status?: { refreshSeconds?: number }
+  /** Uma origem no Histórico e a história dos endpoints: pages[id].call com method "history.runs" e "history.endpoint". */
+  history?: { label: string; refreshSeconds?: number }
+}
+
+/** Uma execução que o plugin devolve em "history.runs", já conferida: vira uma entrada do Histórico com a origem. */
+export interface PluginHistoryRun {
+  /** O id da execução no plugin (único por página): o Histórico não grava o mesmo duas vezes. */
+  id: string
+  /** Epoch em ms (padrão: o startedAt do relatório). */
+  at?: number
+  title?: string
+  /** De onde veio, como a tela mostra: "job #12", e para onde leva (a conversa no chat do balão ou a rota da página). */
+  ref: { label: string; detail?: string; chat?: string; route?: string }
+  /** O JSON do `vvpost run --json` (version 1). */
+  report: Record<string, unknown>
+}
+
+/** Um item da história de um endpoint vindo do plugin ("history.endpoint"): uma execução que mexeu nele, com o estado. */
+export interface PluginEndpointHistoryItem {
+  id: string
+  title: string
+  detail?: string
+  /** O estado como o plugin diz ("entregue", "rodando"). */
+  state?: string
+  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  /** ISO 8601 ou epoch em ms, como texto. */
+  at?: string
+  chat?: string
+  route?: string
 }
 
 /** O item de uma página de plugin na barra de status (method "status"). */
@@ -1064,7 +1093,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

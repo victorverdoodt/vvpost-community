@@ -1356,6 +1356,7 @@ const messages: Catalog = {
   "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
   "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
   "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest.",
+  "Endpoint inválido.": "Invalid endpoint.",
   "Esta revisão já foi fechada.": "This review was already closed.",
   "Ação desconhecida nesta revisão: {action}": "Unknown action in this review: {action}",
   "{label} precisa do comentário.": "{label} needs the comment.",

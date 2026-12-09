@@ -68,7 +68,8 @@ put(workspace, 'connectors/api.connector.vvpost.json', {
   id: 'api',
   name: 'API',
   version: '1.0.0',
-  config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } }
+  config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } },
+  endpoints: [{ id: 'jobs', name: 'Jobs', method: 'GET', path: '/jobs' }]
 })
 put(workspace, 'environments/dev.env.json', {
   id: 'dev',
@@ -101,7 +102,7 @@ put(userData, 'plugins/acme-painel/vvpost-plugin.json', {
   version: '1.0.0',
   main: 'index.js',
   apiVersion: 1,
-  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'], icon: 'rocket', explorer: { title: 'Acme', refreshSeconds: 10 }, chat: { title: 'Acme', refreshSeconds: 5 }, docs: { title: 'Guias do Acme' }, menu: { label: 'Pedir ao Acme', targets: ['connector', 'endpoint'] }, status: { refreshSeconds: 5 } }] }
+  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'], icon: 'rocket', explorer: { title: 'Acme', refreshSeconds: 10 }, chat: { title: 'Acme', refreshSeconds: 5 }, docs: { title: 'Guias do Acme' }, menu: { label: 'Pedir ao Acme', targets: ['connector', 'endpoint'] }, status: { refreshSeconds: 5 }, history: { label: 'Acme', refreshSeconds: 15 } }] }
 })
 put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inicio: { async call(ctx) {
   if (ctx.method === 'explorer') {
@@ -116,6 +117,16 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
   if (ctx.method === 'menu') {
     await post({ menu: ctx.params.target.kind + ' ' + ctx.params.target.connectorId })
     return { message: 'Pedido do ' + ctx.params.target.kind + ' ' + ctx.params.target.name }
+  }
+  if (ctx.method === 'history.runs') {
+    if (ctx.params.known.includes('7')) return { runs: [] }
+    const result = { endpointId: 'jobs', scenarioId: 'lista', environmentId: 'dev', outcome: 'failed', request: { method: 'GET', url: '/jobs' }, status: 500, durationMs: 5, assertions: [] }
+    const report = { version: 1, startedAt: Date.now() - 1000, durationMs: 900, environments: ['dev'], canceled: false, flows: [],
+      scenarios: [{ runId: 'g', connectorId: 'api', startedAt: Date.now() - 1000, durationMs: 5, results: [result], totals: { passed: 0, failed: 1, error: 0 }, canceled: false }] }
+    return { runs: [{ id: 7, ref: { label: 'job #7', chat: 't1' }, report }] }
+  }
+  if (ctx.method === 'history.endpoint') {
+    return { items: [{ id: 'j7', title: '#7 Jobs ' + ctx.params.target.endpointId + ' refs ' + ctx.params.refs.join(','), state: 'entregue', tone: 'success', chat: 't1' }] }
   }
   if (ctx.method === 'status') return { text: 'Acme: 1 espera', tone: 'warning', title: 'Abrir o chat do Acme' }
   if (ctx.method === 'docs') return { pages: [{ id: 'guia', title: 'Guia do Acme', group: 'acme', markdown: '# Bem-vindo ao Acme\\n\\nRegras do repositório.' }] }
@@ -251,6 +262,23 @@ try {
   await review.getByRole('button', { name: 'Aprovar o diff' }).click()
   await win.getByText('Diff aprovado.').waitFor({ timeout: 30_000 })
   assert.equal(git(workspace, 'for-each-ref', 'refs/vvpost/review'), '', 'a ref da revisão ficou')
+  // O Histórico traz a execução do plugin (history.runs) com o filtro Acme, diz de onde veio e leva ao chat.
+  await modules.getByRole('button', { name: 'Histórico', exact: true }).click()
+  const history = win.locator('main > div:not([hidden])')
+  await history.getByRole('radio', { name: 'Acme' }).click()
+  await history.getByRole('button', { name: 'Acme · job #7' }).click({ timeout: 30_000 })
+  await history.getByText('Rodado pelo Acme, job #7').waitFor({ timeout: 30_000 })
+  await history.getByRole('button', { name: 'Abrir no chat do Acme' }).click()
+  await balloon.getByText('Qual página primeiro?').waitFor({ timeout: 30_000 })
+  // No Catálogo, a aba História do endpoint junta a execução do Histórico e o que o plugin conta dele.
+  await modules.getByRole('button', { name: 'Catálogo' }).click()
+  const catalog = win.locator('main > div:not([hidden])')
+  await catalog.getByRole('tab', { name: 'Documentação' }).click()
+  const endpoint = catalog.getByRole('region', { name: 'Endpoint Jobs' })
+  await endpoint.getByRole('tab', { name: 'História' }).click()
+  await endpoint.getByText('Acme · job #7').waitFor({ timeout: 30_000 })
+  await endpoint.getByText('#7 Jobs jobs refs 7').waitFor({ timeout: 30_000 })
+  await endpoint.getByText('entregue').waitFor()
   assert.deepEqual(chat, [{ rodar: 'explorador' }, { menu: 'connector api' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', base: 'main' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)

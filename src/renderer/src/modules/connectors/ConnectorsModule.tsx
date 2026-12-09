@@ -35,6 +35,7 @@ import { EndpointSchemaEditor } from './editor/EndpointSchemaEditor'
 import { openDocs } from '../docs/open'
 import { AiReviewBanner } from './AiReview'
 import { LintPanel } from './LintPanel'
+import { EndpointHistoryView } from './EndpointHistory'
 import { t, tr } from '../../i18n'
 
 type Tab = 'hierarchy' | 'docs' | 'edit'
@@ -758,6 +759,8 @@ function DocsView({ connector: c, onChanged }: { connector: RegistryConnector; o
 function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: string; endpoint: RegistryEndpoint; onChanged: () => void }) {
   const failing = e.checks.filter((k) => k.issues.length > 0)
   const [editingFields, setEditingFields] = useState(false)
+  // Cada endpoint tem duas abas: a documentação e a história (as execuções do Histórico e dos plugins que mexeram nele).
+  const [view, setView] = useState<'doc' | 'history'>('doc')
   return (
     <section
       className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-panel p-3"
@@ -784,99 +787,115 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
           <BookOpen size={14} aria-hidden />
         </IconButton>
       </div>
-      {e.url && <code className="font-mono text-xs text-cyan">{e.url}</code>}
-      {e.description && <Markdown source={e.description} />}
-      {e.docs && <Markdown source={e.docs} />}
-      {(e.headers.length > 0 || e.query.length > 0) && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-          {e.headers.map((h) => (
-            <Pair key={`h-${h.name}`} term={`header ${h.name}`} value={h.value} />
-          ))}
-          {e.query.map((q) => (
-            <Pair key={`q-${q.name}`} term={`query ${q.name}`} value={q.value} />
-          ))}
-        </dl>
-      )}
-      {editingFields ? (
-        <EndpointSchemaEditor
-          connectorId={connectorId}
-          endpointId={e.id}
-          onClose={() => setEditingFields(false)}
-          onSaved={() => {
-            setEditingFields(false)
-            onChanged()
-          }}
-        />
+      <Tabs
+        label={t('Visões do endpoint {name}', { name: e.name })}
+        idPrefix={`endpoint-${connectorId}-${e.id}`}
+        value={view}
+        onChange={setView}
+        tabs={[
+          { id: 'doc', label: t('Detalhes') },
+          { id: 'history', label: t('História') }
+        ]}
+      />
+      {view === 'history' ? (
+        <EndpointHistoryView connectorId={connectorId} endpointId={e.id} />
       ) : (
-        e.method !== 'GET' &&
-        e.method !== 'HEAD' && (
-          <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditingFields(true)}>
-            {e.bodySchema ? t('Editar os campos do corpo') : t('Definir os campos do corpo')}
-          </Button>
-        )
-      )}
-      {!editingFields && e.fields.length > 0 && (
-        <table className={table.root} aria-label={t('Campos do corpo de {name}', { name: e.name })}>
-          <thead className={table.head}>
-            <tr>
-              <th className={table.th}>{t('Campo')}</th>
-              <th className={table.th}>{t('Tipo')}</th>
-              <th className={table.th}>{t('Obrigatório')}</th>
-              <th className={table.th}>{t('Descrição')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {e.fields.map((f) => (
-              <tr key={f.path} className={table.row}>
-                <td className={`${table.td} font-mono`}>{f.path}</td>
-                <td className={`${table.td} font-mono text-muted`}>{f.values ? f.values.join(' | ') : f.type}</td>
-                <td className={table.td}>{f.required ? t('sim') : ''}</td>
-                <td className={table.td}>{f.description}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {e.checks.length > 0 && (
-        <ul className="flex flex-col gap-1 text-xs" aria-label={t('Validação dos corpos de {name}', { name: e.name })}>
-          {e.checks.map((k) => (
-            <li key={k.source}>
-              <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-warning' : 'text-success')}>
-                {k.issues.length ? (
-                  <X size={12} aria-label={t('fora do schema')} />
-                ) : (
-                  <Check size={12} aria-label={t('de acordo')} />
-                )}
-              </span>{' '}
-              {k.label}
-              {k.issues.length > 0 && <IssueList issues={k.issues} />}
-            </li>
-          ))}
-          {failing.some((k) => k.source !== 'body') && (
-            <li className="text-muted">
-              {t('Cenários de erro costumam mandar corpo inválido de propósito: aqui é aviso, não falha.')}
-            </li>
+        <>
+          {e.url && <code className="font-mono text-xs text-cyan">{e.url}</code>}
+          {e.description && <Markdown source={e.description} />}
+          {e.docs && <Markdown source={e.docs} />}
+          {(e.headers.length > 0 || e.query.length > 0) && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+              {e.headers.map((h) => (
+                <Pair key={`h-${h.name}`} term={`header ${h.name}`} value={h.value} />
+              ))}
+              {e.query.map((q) => (
+                <Pair key={`q-${q.name}`} term={`query ${q.name}`} value={q.value} />
+              ))}
+            </dl>
           )}
-        </ul>
+          {editingFields ? (
+            <EndpointSchemaEditor
+              connectorId={connectorId}
+              endpointId={e.id}
+              onClose={() => setEditingFields(false)}
+              onSaved={() => {
+                setEditingFields(false)
+                onChanged()
+              }}
+            />
+          ) : (
+            e.method !== 'GET' &&
+            e.method !== 'HEAD' && (
+              <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditingFields(true)}>
+                {e.bodySchema ? t('Editar os campos do corpo') : t('Definir os campos do corpo')}
+              </Button>
+            )
+          )}
+          {!editingFields && e.fields.length > 0 && (
+            <table className={table.root} aria-label={t('Campos do corpo de {name}', { name: e.name })}>
+              <thead className={table.head}>
+                <tr>
+                  <th className={table.th}>{t('Campo')}</th>
+                  <th className={table.th}>{t('Tipo')}</th>
+                  <th className={table.th}>{t('Obrigatório')}</th>
+                  <th className={table.th}>{t('Descrição')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {e.fields.map((f) => (
+                  <tr key={f.path} className={table.row}>
+                    <td className={`${table.td} font-mono`}>{f.path}</td>
+                    <td className={`${table.td} font-mono text-muted`}>{f.values ? f.values.join(' | ') : f.type}</td>
+                    <td className={table.td}>{f.required ? t('sim') : ''}</td>
+                    <td className={table.td}>{f.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {e.checks.length > 0 && (
+            <ul className="flex flex-col gap-1 text-xs" aria-label={t('Validação dos corpos de {name}', { name: e.name })}>
+              {e.checks.map((k) => (
+                <li key={k.source}>
+                  <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-warning' : 'text-success')}>
+                    {k.issues.length ? (
+                      <X size={12} aria-label={t('fora do schema')} />
+                    ) : (
+                      <Check size={12} aria-label={t('de acordo')} />
+                    )}
+                  </span>{' '}
+                  {k.label}
+                  {k.issues.length > 0 && <IssueList issues={k.issues} />}
+                </li>
+              ))}
+              {failing.some((k) => k.source !== 'body') && (
+                <li className="text-muted">
+                  {t('Cenários de erro costumam mandar corpo inválido de propósito: aqui é aviso, não falha.')}
+                </li>
+              )}
+            </ul>
+          )}
+          {e.exampleChecks && (
+            <ul className="flex flex-col gap-1 text-xs" aria-label={t('Exemplos de resposta de {name}', { name: e.name })}>
+              {e.exampleChecks.map((k) => (
+                <li key={k.id}>
+                  {tr('{span} Exemplo {status}: {name}{x}', { span: <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-danger' : 'text-success')}>
+                    {k.issues.length ? <X size={12} aria-label={t('fora do schema')} /> : <Check size={12} aria-label={t('de acordo')} />}
+                  </span>, status: k.status, name: k.name, x: k.issues.length > 0 && (
+                    <>
+                      {' '}
+                      <span className="text-muted">{t('fora do schema dele; o vvpost validate reprova')}</span>
+                      <IssueList issues={k.issues} />
+                    </>
+                  ) })}
+                </li>
+              ))}
+            </ul>
+          )}
+          {e.bodySchema && <BodyTester connectorId={connectorId} endpoint={e} />}
+        </>
       )}
-      {e.exampleChecks && (
-        <ul className="flex flex-col gap-1 text-xs" aria-label={t('Exemplos de resposta de {name}', { name: e.name })}>
-          {e.exampleChecks.map((k) => (
-            <li key={k.id}>
-              {tr('{span} Exemplo {status}: {name}{x}', { span: <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-danger' : 'text-success')}>
-                {k.issues.length ? <X size={12} aria-label={t('fora do schema')} /> : <Check size={12} aria-label={t('de acordo')} />}
-              </span>, status: k.status, name: k.name, x: k.issues.length > 0 && (
-                <>
-                  {' '}
-                  <span className="text-muted">{t('fora do schema dele; o vvpost validate reprova')}</span>
-                  <IssueList issues={k.issues} />
-                </>
-              ) })}
-            </li>
-          ))}
-        </ul>
-      )}
-      {e.bodySchema && <BodyTester connectorId={connectorId} endpoint={e} />}
     </section>
   )
 }

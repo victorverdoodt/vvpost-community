@@ -42,6 +42,7 @@ import type {
   PluginMenuInput,
   PluginMenuTarget,
   PluginStatusItem,
+  PluginEndpointHistoryItem,
   PluginReview,
   PluginReviewFile,
   PluginReviewCommit,
@@ -140,6 +141,7 @@ export type {
   PluginMenuInput,
   PluginMenuTarget,
   PluginStatusItem,
+  PluginEndpointHistoryItem,
   PluginReview,
   PluginReviewFile,
   PluginReviewCommit,
@@ -210,6 +212,9 @@ export const IpcChannel = {
   HistoryComparable: 'history:comparable',
   HistoryTimeline: 'history:timeline',
   HistoryProfiles: 'history:profiles',
+  HistoryOrigins: 'history:origins',
+  HistorySyncOrigins: 'history:sync-origins',
+  HistoryEndpoint: 'history:endpoint',
   RunReportExport: 'run-report:export',
   PostmanPreview: 'import:postman-preview',
   PostmanPlan: 'import:postman-plan',
@@ -811,6 +816,8 @@ export interface HistoryRunSummary {
   remote: { runId: number; source: string } | null
   /** Disparada pelo agente de IA pelo MCP (execute_flow, execute_dry_run): a ferramenta e por onde ele chegou. */
   agent: HistoryAgent | null
+  /** Veio de um plugin (contributes.pages[].history), como as execuções do VVBuilder: a origem e a referência dela. */
+  origin: HistoryOrigin | null
   /** Perfil de execução (.vvpost/profiles.json) que escolheu os testes. */
   profileId: string | null
   gitCommit: string | null
@@ -822,6 +829,49 @@ export interface HistoryRunSummary {
 export interface HistoryAgent {
   tool: string
   surface: 'app' | 'stdio'
+}
+
+/** Uma execução que um plugin trouxe ao Histórico: quem (o plugin e a página), o nome da origem e de onde veio. */
+export interface HistoryOrigin {
+  pluginId: string
+  pageId: string
+  /** O nome da origem no manifesto (history.label): "VVBuilder". */
+  label: string
+  /** O id da execução no plugin. */
+  id: string
+  /** "job #12", com a conversa no chat do balão (chat) ou a rota da página (route). */
+  ref: { label: string; detail?: string; chat?: string; route?: string }
+}
+
+/** Uma origem de plugin no filtro do Histórico. */
+export interface HistoryOriginInfo {
+  pluginId: string
+  pageId: string
+  label: string
+  /** A página tem chat: a referência abre a conversa no balão. */
+  chat: boolean
+  refreshSeconds: number
+}
+
+/** O que a busca de execuções nos plugins trouxe: quantas entraram e as origens que falharam. */
+export interface HistoryOriginSync {
+  imported: number
+  errors: { pluginId: string; pageId: string; label: string; message: string }[]
+}
+
+/** Uma execução do Histórico que passou por um endpoint, com o resultado só dos testes dele. */
+export interface EndpointHistoryRun {
+  run: HistoryRunSummary
+  outcome: HistoryOutcome
+  totals: { passed: number; failed: number; error: number }
+  /** Os cenários (ou rótulos das requisições) do endpoint nessa execução. */
+  tests: string[]
+}
+
+/** A história de um endpoint no Catálogo: as execuções do Histórico e o que cada plugin com history conta dele. */
+export interface EndpointHistory {
+  runs: EndpointHistoryRun[]
+  plugins: { pluginId: string; pageId: string; label: string; chat: boolean; items: PluginEndpointHistoryItem[]; error?: string }[]
 }
 
 export interface HistoryExchange {
@@ -938,6 +988,8 @@ export interface HistoryQuery {
   remote?: boolean
   /** true: só as do agente pelo MCP; false: só as do app e do CLI. */
   agent?: boolean
+  /** Só as que um plugin trouxe: "<plugin>/<página>", ou true para qualquer plugin. */
+  origin?: string | true
   /** Só as execuções deste perfil. */
   profileId?: string
   limit?: number
@@ -1637,6 +1689,12 @@ export interface VvpostApi {
   getTestTimeline(keys: string[], limit?: number): Promise<Record<string, HistoryTimelinePoint[]>>
   /** Os perfis que aparecem no histórico (o filtro por perfil). */
   listHistoryProfiles(): Promise<string[]>
+  /** As origens de plugin do Histórico (contributes.pages[].history), para o filtro. */
+  listHistoryOrigins(): Promise<HistoryOriginInfo[]>
+  /** Busca as execuções novas nos plugins com history ("history.runs") e grava no Histórico; force ignora o intervalo. */
+  syncHistoryOrigins(environmentId?: string, force?: boolean): Promise<HistoryOriginSync>
+  /** A história de um endpoint: as execuções do Histórico que passaram por ele e o que os plugins contam ("history.endpoint"). */
+  getEndpointHistory(input: { connectorId: string; endpointId: string; environmentId?: string }): Promise<WorkspaceResult<EndpointHistory>>
   /**
    * Exportar relatório: o resultado da tela de Testes (`run`) ou uma execução do Histórico
    * (`historyId`) em HTML, Markdown, JUnit, JSON ou PDF, pelo mesmo motor do vvpost run. O main
