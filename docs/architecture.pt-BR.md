@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-f9787defea.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-665e13c509.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -38,7 +38,7 @@ C4Component
   title Componentes de VVPost (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 arquivo(s)")
-    Component(a1, "cli", "", "42 arquivo(s)")
+    Component(a1, "cli", "", "43 arquivo(s)")
     Component(a2, "containers", "", "3 arquivo(s)")
     Component(a3, "docs", "", "9 arquivo(s)")
     Component(a4, "enterprise", "", "5 arquivo(s)")
@@ -228,7 +228,7 @@ Variáveis de ambiente:
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
-| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:100` |
+| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:99` |
 | `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |

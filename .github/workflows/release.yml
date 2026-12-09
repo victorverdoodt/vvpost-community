@@ -99,13 +99,32 @@ jobs:
       - name: Somas SHA-256
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      # As somas assinadas com a chave de release (Ed25519 + ML-DSA-65): quem baixa confere com
+      # `vvpost release verify <pasta>`. Node 24 tem ML-DSA no node:crypto, então o script roda sem npm ci.
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          sparse-checkout: scripts/sign-sums.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Assinar as somas
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::warning::RELEASE_SIGNING_KEY não configurado: a release sai sem SHA256SUMS.txt.sig.json"
+          else
+            node repo/scripts/sign-sums.mjs dist/SHA256SUMS.txt
+          fi
       - name: Notas da release
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
           cat > notes.md <<EOF
           > [!WARNING]
-          > **Beta, unsigned.** This is an early build for testing. The installers are not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info** → **Run anyway**. Check the file against \`SHA256SUMS.txt\` if you want to be sure it's this build.
+          > **Beta, unsigned.** This is an early build for testing. The installers are not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info** → **Run anyway**. Check the file against \`SHA256SUMS.txt\` if you want to be sure it's this build: with the installer, \`SHA256SUMS.txt\` and \`SHA256SUMS.txt.sig.json\` in one folder, \`vvpost release verify <folder>\` checks the signature (Ed25519 and ML-DSA-65) and the hash.
           >
           > **Beta, sem assinatura.** Versão de teste. Os instaladores ainda não são assinados, então o SmartScreen do Windows mostra "O Windows protegeu o computador": clique em **Mais informações** → **Executar assim mesmo**.
 

@@ -16,7 +16,7 @@ export const RESERVED_NAMESPACES: ReadonlySet<string> = new Set([
   'docs', 'schema', 'webhooks', 'mock', 'guard', 'connect', 'secrets', 'login', 'logout', 'plugin', 'plugins', 'call',
   'db', 'search', 'backend', 'git', 'help', 'version', 'mcp', 'app', 'init', 'new', 'open', 'config', 'update',
   'install', 'uninstall', 'vault', 'tunnel', 'agent', 'agents', 'vvpost', 'catalog', 'flow', 'flows', 'env', 'test',
-  'tools', 'skills', 'brand', 'history', 'workspace', 'enterprise', 'cloud', 'org'
+  'tools', 'skills', 'brand', 'history', 'workspace', 'enterprise', 'cloud', 'org', 'release'
 ])
 
 /** Um comando de um plugin ligado, como o gerenciador lista. */

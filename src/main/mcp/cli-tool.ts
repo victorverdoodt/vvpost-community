@@ -46,7 +46,8 @@ export const CLI_MCP_PARITY: Record<string, { tools: readonly string[] } | { hum
   'secrets gen': { tools: ['vvpost_cli'] },
   'secrets engine-token': { human: 'o token que deixa um contêiner ler o cofre pelo Secret Engine: fica com a pessoa, que o põe no .env do VVBuilder' },
   login: { human: 'entrada da pessoa no Control Plane do VVPost Enterprise, pelo navegador' },
-  plugin: { human: 'instalar, chaves e assinatura de quem publica plugin: ficam com a pessoa (buscar é o search_plugins)' }
+  plugin: { human: 'instalar, chaves e assinatura de quem publica plugin: ficam com a pessoa (buscar é o search_plugins)' },
+  release: { human: 'conferir o instalador baixado do VVPost, antes de instalar: é da pessoa, na máquina dela' }
 }
 
 /** Os comandos que o vvpost_cli roda: os do mapa que não têm ferramenta própria. */

@@ -1561,7 +1561,13 @@ const messages: Catalog = {
   'Nenhum runtime de contêineres achado.': 'No container runtime found.',
   'algoritmo desconhecido: {target} (só ml-dsa-65)': 'unknown algorithm: {target} (only ml-dsa-65)',
   'Impressão digital ML-DSA-65: {fingerprint}': 'ML-DSA-65 fingerprint: {fingerprint}',
-  'Assinatura ML-DSA-65: {fingerprint}': 'ML-DSA-65 signature: {fingerprint}'
+  'Assinatura ML-DSA-65: {fingerprint}': 'ML-DSA-65 signature: {fingerprint}',
+  'VVPOST_RELEASE_KEYS precisa ter publicKey e publicKeyPq': 'VVPOST_RELEASE_KEYS needs publicKey and publicKeyPq',
+  'use vvpost release verify <pasta>': 'use vvpost release verify <folder>',
+  'esta versão do VVPost ainda não tem a chave de release fixada': 'this VVPost version doesn\'t have the release key pinned yet',
+  'Assinatura das somas: confere (Ed25519 e ML-DSA-65)': 'Sums signature: valid (Ed25519 and ML-DSA-65)',
+  'o SHA-256 não bate com as somas': 'the SHA-256 doesn\'t match the sums',
+  'Nenhum arquivo da pasta aparece nas somas: baixe o instalador para a mesma pasta': 'No file in the folder is in the sums: download the installer to the same folder'
 }
 
 export default messages
