@@ -88,6 +88,8 @@ export interface PluginRequestInput {
 export interface PluginPageEntry {
   pluginId: string
   pluginName: string
+  /** A versão do plugin: a página aberta se recarrega quando ela muda (o plugin foi atualizado). */
+  pluginVersion?: string
   id: string
   title: string
   description?: string
