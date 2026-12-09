@@ -21,7 +21,8 @@ export type NavigateTarget =
    * `file`, é a mudança não salva do fluxo desse arquivo (a visão Simples passando ao canvas).
    */
   | { module: 'flows'; flowId: string; flow?: Flow; file?: string }
-  | { module: 'secrets'; environmentId?: string; variable?: string }
+  /** `section: 'settings'`: as configurações do ambiente (proteção e banco), com `field` em destaque. */
+  | { module: 'secrets'; environmentId?: string; variable?: string; section?: 'settings'; field?: string }
   | { module: 'history'; runId?: number }
   | { module: 'webhooks'; eventId?: number }
   | { module: 'docs'; connectorId?: string; endpointId?: string }

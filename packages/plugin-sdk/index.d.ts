@@ -294,6 +294,24 @@ export interface PublisherImplementation {
   publish(ctx: PublisherPublishContext): { items: PublishResultItem[]; destination?: { label: string; url?: string } } | Promise<{ items: PublishResultItem[]; destination?: { label: string; url?: string } }>
 }
 
+/** O ctx de pages[id].call: o vvpost.call(method, params) que o HTML da página mandou. */
+export interface PageContext<Params = unknown> {
+  readonly method: string
+  readonly params: Params
+  /** O conector da página (contributes.pages[].connector). */
+  readonly connector?: string
+  /** Só URL relativa: sai pelo VVPost, com a baseUrl e a auth do conector da página no ambiente escolhido. */
+  readonly http: PluginHttp
+  readonly timeoutMs: number
+  readonly signal: AbortSignal
+  log(...args: unknown[]): void
+}
+
+export interface PageImplementation {
+  /** Responde o vvpost.call da página; o valor (serializável em JSON) volta como a promessa resolvida. */
+  call(ctx: PageContext): unknown | Promise<unknown>
+}
+
 /** O que o arquivo de main exporta (module.exports, ou export default num .mjs). */
 export interface PluginModule {
   /** Uma implementação por tipo declarado em contributes.nodes. */
@@ -304,6 +322,8 @@ export interface PluginModule {
   exporters?: Record<string, ExporterImplementation>
   /** Uma implementação por id declarado em contributes.publishers. */
   publishers?: Record<string, PublisherImplementation>
+  /** Uma implementação por id declarado em contributes.pages (opcional: a página pode usar só vvpost.request). */
+  pages?: Record<string, PageImplementation>
 }
 
 export declare function definePlugin<T extends PluginModule>(plugin: T): T

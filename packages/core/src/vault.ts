@@ -226,7 +226,7 @@ export interface GeneratedMark {
 /** A impressão digital de um valor para a marca de gerado. */
 export const secretFingerprint = (value: string): string => createHash('sha256').update(`vvpost-gerado:${value}`).digest('hex').slice(0, 16)
 
-/** Tira do cofre lido as seções internas ("#destinos", "#gerados"): "#" não cabe num id de ambiente. */
+/** Tira do cofre lido as seções internas ("#destinos", "#gerados", "#motor"): "#" não cabe num id de ambiente. */
 function withoutScopes(store: SecretsStore): SecretsStore {
   for (const key of Object.keys(store)) if (key.startsWith('#')) delete store[key]
   return store
@@ -247,6 +247,32 @@ function parseGenerated(section: Record<string, string> | undefined, store: Secr
     }
   }
   return out
+}
+
+/**
+ * Seção do cofre com o token com que um contêiner desta máquina lê o Secret Engine (`containers` no
+ * `.vvpost/secrets-engine.json`; o worker do VVBuilder no modo local). Cifrado com o resto e fora de toda leitura de
+ * valores: só o `vvpost secrets engine-token` mostra.
+ */
+export const ENGINE_SCOPE = '#motor'
+const CONTAINER_TOKEN = 'conteineres'
+
+/** O token dos contêineres do cofre da pasta; cria um na primeira vez e troca com `rotate`. */
+export async function engineContainerToken(dir: string, options: { rotate?: boolean } = {}, env: NodeJS.ProcessEnv = process.env): Promise<string> {
+  const current = (await readRaw(dir, env))[ENGINE_SCOPE]?.[CONTAINER_TOKEN]
+  if (current && !options.rotate) return current
+  let token = ''
+  await updateVault(
+    dir,
+    (store) => {
+      const section = store[ENGINE_SCOPE] ?? {}
+      if (!section[CONTAINER_TOKEN] || options.rotate) section[CONTAINER_TOKEN] = randomBytes(32).toString('base64url')
+      token = section[CONTAINER_TOKEN]
+      store[ENGINE_SCOPE] = section
+    },
+    env
+  )
+  return token
 }
 
 /** Os valores do cofre da pasta (migrando o arquivo antigo, se houver). Sem cofre, {}. */

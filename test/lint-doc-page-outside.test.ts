@@ -10,6 +10,8 @@ import { buildLintDocument } from '@vvpost/core/lint/document'
 const base = mkdtempSync(join(tmpdir(), 'vvpost-outside-'))
 afterAll(() => rmSync(base, { recursive: true, force: true }))
 
+let hints: string[] = []
+
 async function fora(files: Record<string, string>): Promise<string[]> {
   const dir = mkdtempSync(join(base, 'ws-'))
   for (const [f, text] of Object.entries(files)) {
@@ -18,7 +20,8 @@ async function fora(files: Record<string, string>): Promise<string[]> {
   }
   const ws = await loadWorkspace(dir)
   const flows = await loadFlows(dir)
-  const drift = ((await buildLintDocument(ws, flows)).data as { drift: { code: string; file: string }[] }).drift
+  const drift = ((await buildLintDocument(ws, flows)).data as { drift: { code: string; file: string; hint?: string }[] }).drift
+  hints = drift.filter((d) => d.code === 'doc-page-outside').map((d) => d.hint ?? '')
   return drift.filter((d) => d.code === 'doc-page-outside').map((d) => d.file).sort()
 }
 
@@ -35,6 +38,8 @@ describe('doc-page-outside', () => {
         'docs/visao-geral.md': '# Visão geral\n\n[link](guia.md)\n'
       })
     ).toEqual(['docs/visao-geral.md'])
+    // A dica traz a diretiva pronta, com o arquivo (antes saía {file} sem trocar).
+    expect(hints[0]).toContain('{{> include docs/visao-geral.md}}')
   })
 
   it('o vvpost.publish.json também leva a página ao leitor, e sem documento-fonte nada é acusado', async () => {

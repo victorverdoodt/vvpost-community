@@ -1485,6 +1485,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
           id: incoming.id,
           name: incoming.name,
           ...(incoming.description !== undefined && { description: incoming.description }),
+          ...(typeof incoming.protected === 'boolean' && { protected: incoming.protected }),
+          ...(incoming.database && { database: incoming.database }),
           variables: incoming.variables ?? {}
         }
         draft.environments.set(incoming.id, { file: envFile(incoming.id), doc, dirty: true, op: i })
@@ -1493,6 +1495,10 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const doc = existing.doc
       if (incoming.name !== undefined) doc.name = incoming.name
       if (incoming.description !== undefined) doc.description = incoming.description
+      if (incoming.protected === null) delete doc.protected
+      else if (typeof incoming.protected === 'boolean') doc.protected = incoming.protected
+      if (incoming.database === null || (incoming.database && Object.keys(incoming.database).length === 0)) delete doc.database
+      else if (incoming.database) doc.database = incoming.database
       for (const [name, variable] of Object.entries(incoming.variables ?? {})) {
         const current = doc.variables[name]
         if (current && !op.overwriteValues) {

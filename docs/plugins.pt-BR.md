@@ -3,7 +3,7 @@
 
 # Plugin SDK e a aba Extensões e Plugins
 
-Plugins acrescentam ao Flow Studio dois tipos de contribuição, e à documentação mais dois:
+Plugins acrescentam ao Flow Studio dois tipos de contribuição, à documentação mais dois, e ao app telas próprias:
 
 - **Tipos de nó**: um passo do fluxo que recebe a configuração e a saída dos nós anteriores
   (`$nodes`) e devolve um valor, que vira `$nodes.<nome>.data`.
@@ -15,6 +15,8 @@ Plugins acrescentam ao Flow Studio dois tipos de contribuição, e à documenta�
   export` ([abaixo](#exportadores-da-documentação)).
 - **Publicadores da documentação**: um destino remoto a mais no **Enviar para…** (uma wiki, um
   portal), com a conta da pessoa ([abaixo](#publicadores-da-documentação)).
+- **Páginas**: uma tela do plugin em **Páginas de plugins**, isolada num iframe sem rede, que fala
+  com a API de um conector do workspace pelo VVPost ([abaixo](#páginas-de-plugin)).
 
 Cada plugin roda num **processo** só dele, com as permissões que declara. O VVPost traz cinco
 plugins oficiais, e outros são instalados pela aba **Extensões e Plugins**: de um registro, de um pacote
@@ -145,6 +147,14 @@ padrão: um espelho ou uma fonte que você acrescentou nunca marca um plugin com
 Depois vem a mesma prévia de sempre (permissões, rede, assinatura), e nada é copiado antes de você
 confirmar. Com a chave do autor fixada na entrada (`publicKey`), o pacote precisa estar assinado por
 ela. A montagem precisa do `git` e, para plugins com dependências, do `npm`.
+
+A aba abre com a cópia de cada índice guardada em disco (`plugins.indexes` na pasta de dados do usuário), sem rede, e
+depois lê as fontes de novo: um `index.json` publicado é revalidado pelo `ETag`, então o índice que não mudou não é
+baixado outra vez. Sem rede, Explorar mantém a lista guardada e diz de quando ela é. A cópia passa pela mesma
+conferência da assinatura (a Comunidade continua exigindo a chave da curadoria), e **Instalar** sempre lê o índice de
+agora, para nenhuma revogação nova passar. Na Command Palette, **Buscar plugins…** abre Explorar com o foco na busca e
+**Instalar plugin…** pede o id (`id` ou `id@versão`) e abre a prévia; o VVPost não escolhe sozinho
+um id que está em duas fontes.
 
 Regras do catálogo:
 
@@ -543,6 +553,7 @@ Validado pelo schema [`plugin.json`](../packages/schemas/schemas/plugin.json) (`
 | `contributes.diagrams` | ícones e blocos do editor de diagramas ([abaixo](#ícones-e-blocos-do-editor-de-diagramas)) |
 | `contributes.exporters[].id` | exportador da documentação, o `provider` de um destino do `vvpost.publish.json` ([abaixo](#exportadores-da-documentação)); `html` e `confluence-cloud` são reservados |
 | `contributes.publishers[]` | publicador remoto da documentação, com `hosts` e `auth` ([abaixo](#publicadores-da-documentação)); o `id` não repete o de um exportador |
+| `contributes.pages[]` | página do plugin, com `id`, `title`, o HTML em `file` (dentro da pasta, até 2 MB) e o `connector` com que fala ([abaixo](#páginas-de-plugin)); até 10 por plugin |
 | `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (com `options`) |
 | `fields[].templates` | `false` entrega o texto sem resolver `{{ $nodes... }}` |
 | `fields[].language` | só para `code`; `javascript` com `templates: false` faz o Data Picker escrever `nodes.X` |
@@ -639,6 +650,86 @@ arquivos e 100 MB por plugin).
 `run` (nó) devolve qualquer valor serializável em JSON, que vira `$nodes.<nome>.data`.
 `send` (adapter) devolve `{ data, status?, headers? }`. Lançar um erro falha o nó com
 `PLUGIN_ERROR`; um `code` no erro aparece na mensagem.
+
+### Páginas de plugin
+
+Uma página é a tela que o plugin traz ao app, como a do VVBuilder: ela aparece em **Páginas de plugins**
+(na sidebar, em Integrações), com o seletor de ambiente do app.
+
+```json
+"contributes": {
+  "pages": [{ "id": "inicio", "title": "VVBuilder", "file": "ui/inicio.html", "connector": "vvbuilder" }]
+}
+```
+
+O HTML de `file` roda num iframe `sandbox="allow-scripts"`: origem opaca, sem acesso ao app, ao preload nem ao Node, e
+com uma CSP que corta a rede (`fetch` direto falha). Scripts, estilos, imagens (em `data:`) e fontes vão no próprio
+arquivo. A página fala com o VVPost só por `window.vvpost`:
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.request({ method, url, headers, body, timeoutMs })` | Manda a requisição pelo conector da página (`connector`), no ambiente escolhido: o VVPost põe a baseUrl, os headers e a auth do conector, e a página recebe `{ status, statusText, headers, body, truncated, durationMs, json() }`, nunca a credencial. Só URL relativa (`/jobs`); absoluta é recusada com `POLICY_DENIED`. O que a página escreve vai como está: um `{{VAR}}` na URL, num header ou no corpo não vira o valor do ambiente |
+| `vvpost.call(method, params)` | Roda `pages[id].call(ctx)` no processo do plugin, com `ctx.method`, `ctx.params` e `ctx.http` preso ao mesmo conector. O valor devolvido resolve a promessa; um erro a rejeita com `message` e `code` |
+| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+
+As requisições de uma página aberta (as diretas e as do `ctx.http`) somam até 120 por minuto, 6 ao mesmo tempo e 120 s
+cada; passar disso rejeita com `POLICY_DENIED`. Elas não vão para o Histórico. Fechar a página cancela o que estava em
+andamento. Sem `connector` no manifesto, a página não faz requisição nenhuma; com um conector que o workspace não tem, a
+tela avisa e as chamadas falham com `CONNECTOR_MISSING`. A aba Extensões e Plugins mostra nas permissões com que
+conector cada página fala.
+
+#### O Git do workspace (`repo`)
+
+Uma página com `connector` pode declarar `"repo": { "branches": "vvbuilder/" }` para levar o repositório do workspace
+aberto ao serviço do conector e trazer o trabalho de volta como branch, com o Git e as credenciais do VVPost (a página
+não precisa de token do GitHub). O conteúdo vai e volta pelo VVPost: a página recebe só o resumo.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.repo.info()` | `{ name, branch, head, defaultBranch, remote, changes }`: o nome vem do `origin` (ou da pasta), o `remote` sai sem usuário, senha nem query, e `changes` conta o que não foi commitado |
+| `vvpost.repo.send(url, { ref, since })` | Manda o histórico commitado da branch local `ref` (padrão: a principal) num bundle do Git, em partes de 4 MB: `POST url` com `{ ref, head, since, part, parts, data }` (`data` em base64). Com `since` (um commit que o serviço já tem) ancestral do head, só vai o que veio depois; igual ao head, nada sai. O que não foi commitado não vai. Devolve `{ ref, head, since, parts, bytes }` |
+| `vvpost.repo.receive(url, { branch })` | Busca `GET url?part=n` até completar o bundle (cada resposta é `{ parts, data }`), que precisa ter uma branch só, e cria ou atualiza `branch` com ela. Só com o prefixo de `branches` e nunca a branch atual; a árvore de trabalho e o index não mudam. Os commits de que o bundle depende precisam existir no repositório. Devolve `{ branch, head, bytes }` |
+
+O push da branch que voltou fica com quem usa o VVPost (painel Git). O bundle tem teto de 512 MB, e as partes contam
+nos limites da página. Nas permissões, a aba Extensões e Plugins mostra que a página lê o Git e com que prefixo cria
+branches; `repo` sem `connector` é recusado na instalação.
+
+#### Os achados do workspace (`findings`)
+
+Uma página pode declarar `"findings": ["history", "contract", "docs"]` (um ou mais) para ler o que está errado no
+workspace aberto e transformar em trabalho, como faz a aba Achados do VVBuilder. Só leitura, e só o que é deste
+workspace: o Histórico é do app inteiro, então um teste só entra quando o conector (ou o fluxo) dele existe aqui. Os
+segredos saem mascarados.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.findings.list(kinds)` | `{ history, contract, docs }`, cada um uma lista de `{ id, kind, title, detail, severity, file?, state?, runId?, at?, flips? }` (no máximo 200). `history`: os testes cujo último resultado falhou (`state: "falhando"`) ou que alternaram entre passar e falhar 3 vezes ou mais nas últimas execuções (`"instavel"`), com a execução que serve de evidência em `runId`. `contract`: o que o lint acusa entre o código e o `.obk` (rota do código fora do catálogo, rota sem cenário, backend que mudou). `docs`: os achados do lint da documentação. Só `error` e `warn` |
+| `vvpost.findings.evidence(id, runId)` | `{ id, runId, markdown }`: o relatório da execução em markdown com o teste no topo, com teto de 30.000 caracteres. Só com `history` |
+
+`kinds` limita o que é lido, dentro do que o manifesto declara. Nas permissões, a aba Extensões e Plugins mostra o que
+cada página lê.
+
+```js
+// ui/inicio.html: <script> no próprio arquivo
+vvpost.onContext(async () => {
+  const r = await vvpost.request({ url: '/api/jobs/page?page=0' })
+  document.querySelector('#total').textContent = r.json().total
+})
+```
+
+```js
+// index.js: o vvpost.call('resumo') da página
+module.exports = {
+  pages: {
+    inicio: {
+      async call(ctx) {
+        if (ctx.method === 'resumo') return (await ctx.http.send({ method: 'GET', url: '/api/state' })).json()
+        throw new Error('método desconhecido: ' + ctx.method)
+      }
+    }
+  }
+}
+```
 
 ### Extratores de fatos do backend
 

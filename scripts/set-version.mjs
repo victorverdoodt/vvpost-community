@@ -25,8 +25,9 @@ const TARGETS = [
     json: (data, v) => ({ ...data, version: v, packages: { ...data.packages, '': { ...data.packages[''], version: v } } })
   },
   { file: 'packages/cli/package.json', json: (data, v) => ({ ...data, version: v }) },
-  { file: 'README.md', text: [[/\(`v[^`]+`, still a beta\)/g, (v) => `(\`v${v}\`, still a beta)`]] },
-  { file: 'README.pt-BR.md', text: [[/\(`v[^`]+`, ainda beta\)/g, (v) => `(\`v${v}\`, ainda beta)`]] },
+  // O README sai da página do projeto (vvpost/docs/repo, pelo vvpost docs files do CI): as duas citam a versão.
+  ...['README.md', 'vvpost/docs/repo/README.md'].map((file) => ({ file, text: [[/\(`v[^`]+`, still a beta\)/g, (v) => `(\`v${v}\`, still a beta)`]] })),
+  ...['README.pt-BR.md', 'vvpost/docs/repo/README.pt-BR.md'].map((file) => ({ file, text: [[/\(`v[^`]+`, ainda beta\)/g, (v) => `(\`v${v}\`, ainda beta)`]] })),
   ...['site/index.html', 'site/pt-BR/index.html'].map((file) => ({
     file,
     text: [

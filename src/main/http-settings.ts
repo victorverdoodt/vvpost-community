@@ -1,5 +1,6 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import * as tls from 'node:tls'
 import { app, safeStorage, session } from 'electron'
 import type { HttpSettings, HttpSettingsInput, CookieEntry, CookieInput } from '@shared/ipc'
 import type { HttpClientConfig } from '@vvpost/core/http/dispatcher'
@@ -160,10 +161,25 @@ export function getCookieJar(): Promise<CookieJar> {
     }))
 }
 
+let systemCas: string[] | null = null
+
+/** As CAs do repositório do sistema (Node 22.15+; antes disso, nenhuma). Lidas uma vez. */
+function systemCertificates(): string[] {
+  if (systemCas) return systemCas
+  try {
+    systemCas = (tls as { getCACertificates?: (type: 'system') => string[] }).getCACertificates?.('system') ?? []
+  } catch {
+    systemCas = []
+  }
+  return systemCas
+}
+
 /** A configuração do dispatcher a partir das configurações salvas. */
 export async function httpClientConfig(): Promise<HttpClientConfig> {
   const s = await loadSettings()
-  const ca: string[] = []
+  // Os certificados do sistema entram sempre: atrás de proxy que inspeciona HTTPS, a CA da empresa está no Windows
+  // (ou no keychain), não na lista do Node, e a pessoa não precisa exportá-la à mão.
+  const ca: string[] = [...systemCertificates()]
   for (const file of s.caFiles) {
     const pem = await readFile(file, 'utf8').catch(() => null)
     if (pem) ca.push(pem)

@@ -2,7 +2,7 @@
 
 # Plugin SDK and the Extensions and Plugins tab
 
-Plugins add two kinds of contributions to Flow Studio, and two more to the documentation:
+Plugins add two kinds of contributions to Flow Studio, two more to the documentation, and screens of their own to the app:
 
 - **Node types**: a flow step that receives its configuration and the output of the previous nodes
   (`$nodes`) and returns a value, which becomes `$nodes.<name>.data`.
@@ -14,6 +14,8 @@ Plugins add two kinds of contributions to Flow Studio, and two more to the docum
   export` ([below](#documentation-exporters)).
 - **Documentation publishers**: one more remote destination in **Send to…** (a wiki, a
   portal), using the person's own account ([below](#documentation-publishers)).
+- **Pages**: a plugin screen in **Plugin pages**, isolated in an iframe with no network, that talks
+  to the API of a workspace connector through VVPost ([below](#plugin-pages)).
 
 Each plugin runs in its **own process**, with the permissions it declares. VVPost ships five
 official plugins, and others are installed through the **Extensions and Plugins** tab: from a registry, from a
@@ -144,6 +146,14 @@ the index hash and adds the author signature the index keeps; the steps show ins
 Then comes the usual preview (permissions, network, signature), and nothing is copied before you
 confirm. With the author key pinned in the entry (`publicKey`), the package has to be signed by it.
 Building needs `git` and, for plugins with dependencies, `npm`.
+
+The tab opens with the copy of each index saved on disk (`plugins.indexes` in the user data folder), with no
+network, and then reads the sources again: a published `index.json` is revalidated by its `ETag`, so an unchanged
+index isn't downloaded again. Without network, Explore keeps the saved list and says from when it is. The saved copy
+goes through the same signature check (the Community still needs the curator key), and **Install** always reads the
+index of now, so a new revocation is never missed. In the Command Palette, **Search plugins…** opens Explore with the
+focus on the search and **Install plugin…** asks for the id (`id` or `id@version`) and opens the preview; an id that
+is in two sources isn't picked for you.
 
 Catalog rules:
 
@@ -543,6 +553,7 @@ Validated by the [`plugin.json`](../packages/schemas/schemas/plugin.json) schema
 | `contributes.diagrams` | icons and blocks for the diagram editor ([below](#diagram-editor-icons-and-blocks)) |
 | `contributes.exporters[].id` | a documentation exporter, the `provider` of a `vvpost.publish.json` target ([below](#documentation-exporters)); `html` and `confluence-cloud` are reserved |
 | `contributes.publishers[]` | a remote documentation publisher, with `hosts` and `auth` ([below](#documentation-publishers)); its `id` can't repeat an exporter's |
+| `contributes.pages[]` | a plugin page, with `id`, `title`, the HTML in `file` (inside the folder, up to 2 MB) and the `connector` it talks to ([below](#plugin-pages)); up to 10 per plugin |
 | `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (with `options`) |
 | `fields[].templates` | `false` delivers the text without resolving `{{ $nodes... }}` |
 | `fields[].language` | only for `code`; `javascript` with `templates: false` makes the Data Picker write `nodes.X` |
@@ -639,6 +650,85 @@ files and 100 MB per plugin).
 `run` (node) returns any JSON-serializable value, which becomes `$nodes.<name>.data`.
 `send` (adapter) returns `{ data, status?, headers? }`. Throwing an error fails the node with
 `PLUGIN_ERROR`; a `code` on the error shows up in the message.
+
+### Plugin pages
+
+A page is the screen a plugin brings to the app, like VVBuilder's: it shows up in **Plugin pages** (in the sidebar,
+under Integrations), with the app's environment selector.
+
+```json
+"contributes": {
+  "pages": [{ "id": "home", "title": "VVBuilder", "file": "ui/home.html", "connector": "vvbuilder" }]
+}
+```
+
+The HTML in `file` runs in a `sandbox="allow-scripts"` iframe: an opaque origin, with no access to the app, the preload
+or Node, and a CSP that cuts the network (a direct `fetch` fails). Scripts, styles, images (as `data:`) and fonts go in
+the file itself. The page talks to VVPost only through `window.vvpost`:
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.request({ method, url, headers, body, timeoutMs })` | Sends the request through the page's connector (`connector`), in the chosen environment: VVPost adds the connector's baseUrl, headers and auth, and the page gets `{ status, statusText, headers, body, truncated, durationMs, json() }`, never the credential. Relative URLs only (`/jobs`); an absolute one is refused with `POLICY_DENIED`. What the page writes is sent as is: a `{{VAR}}` in the URL, a header or the body is not replaced by the environment's value |
+| `vvpost.call(method, params)` | Runs `pages[id].call(ctx)` in the plugin process, with `ctx.method`, `ctx.params` and `ctx.http` bound to the same connector. The returned value resolves the promise; an error rejects it with `message` and `code` |
+| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme }`; `onContext` fires when the person switches environment, without reloading the page |
+
+The requests of an open page (direct ones and those from `ctx.http`) add up to at most 120 a minute, 6 at a time and
+120 s each; going over rejects with `POLICY_DENIED`. They don't go to History. Closing the page cancels what was in
+flight. Without `connector` in the manifest, the page makes no requests at all; with a connector the workspace doesn't
+have, the screen says so and calls fail with `CONNECTOR_MISSING`. The Extensions and Plugins tab shows in the
+permissions which connector each page talks to.
+
+#### The workspace's Git (`repo`)
+
+A page with `connector` can declare `"repo": { "branches": "vvbuilder/" }` to take the open workspace's repository to
+the connector's service and bring the work back as a branch, with VVPost's Git and credentials (the page needs no GitHub
+token). The content goes and comes back through VVPost: the page only gets the summary.
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.repo.info()` | `{ name, branch, head, defaultBranch, remote, changes }`: the name comes from `origin` (or the folder), `remote` has no user, password or query, and `changes` counts what isn't committed |
+| `vvpost.repo.send(url, { ref, since })` | Sends the committed history of the local branch `ref` (default: the main one) as a Git bundle, in 4 MB parts: `POST url` with `{ ref, head, since, part, parts, data }` (`data` in base64). With `since` (a commit the service already has) an ancestor of the head, only what came after goes; equal to the head, nothing goes. Uncommitted work doesn't go. Returns `{ ref, head, since, parts, bytes }` |
+| `vvpost.repo.receive(url, { branch })` | Fetches `GET url?part=n` until the bundle is complete (each response is `{ parts, data }`), which must hold a single branch, and creates or updates `branch` with it. Only with the `branches` prefix and never the current branch; the working tree and the index don't change. The commits the bundle depends on must exist in the repository. Returns `{ branch, head, bytes }` |
+
+Pushing the branch that came back is up to the person using VVPost (Git panel). The bundle is capped at 512 MB, and the
+parts count toward the page's limits. In the permissions, the Extensions and Plugins tab shows that the page reads Git
+and with which prefix it creates branches; `repo` without `connector` is refused at install.
+
+#### The workspace's findings (`findings`)
+
+A page can declare `"findings": ["history", "contract", "docs"]` (one or more) to read what is wrong in the open
+workspace and turn it into work, as VVBuilder's Findings tab does. Read only, and only what belongs to this workspace:
+History is app-wide, so a test counts only when its connector (or flow) exists here. Secrets come out redacted.
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.findings.list(kinds)` | `{ history, contract, docs }`, each a list of `{ id, kind, title, detail, severity, file?, state?, runId?, at?, flips? }` (at most 200). `history`: the tests whose last result failed (`state: "falhando"`) or that flipped between passing and failing 3 or more times in the last runs (`"instavel"`), with the run that serves as evidence in `runId`. `contract`: what the lint flags between code and the `.obk` (a route in the code missing from the catalog, a route without a scenario, a backend that changed). `docs`: the documentation lint findings. Only `error` and `warn` |
+| `vvpost.findings.evidence(id, runId)` | `{ id, runId, markdown }`: the run report in markdown with the test on top, capped at 30,000 characters. Only with `history` |
+
+`kinds` limits what is read, within what the manifest declares. In the permissions, the Extensions and Plugins tab shows
+what each page reads.
+
+```js
+// ui/home.html: a <script> in the file itself
+vvpost.onContext(async () => {
+  const r = await vvpost.request({ url: '/api/jobs/page?page=0' })
+  document.querySelector('#total').textContent = r.json().total
+})
+```
+
+```js
+// index.js: the page's vvpost.call('summary')
+module.exports = {
+  pages: {
+    home: {
+      async call(ctx) {
+        if (ctx.method === 'summary') return (await ctx.http.send({ method: 'GET', url: '/api/state' })).json()
+        throw new Error('unknown method: ' + ctx.method)
+      }
+    }
+  }
+}
+```
 
 ### Backend fact extractors
 

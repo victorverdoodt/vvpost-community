@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parse as parseYaml } from 'yaml'
+import { describeNetworkError, networkFetch } from '@vvpost/core/net'
 import type { ImportFolder, ImportText } from './foreign'
 import { isInsomnia } from './insomnia'
 import { isOpenApi } from './openapi'
@@ -92,10 +93,9 @@ export async function fetchImportUrl(url: string): Promise<unknown> {
   if (!isUrl(url)) throw new Error(t('a URL precisa começar com http:// ou https://'))
   let res: Response
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json, application/yaml, text/yaml, text/xml, application/xml, */*' } })
+    res = await networkFetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json, application/yaml, text/yaml, text/xml, application/xml, */*' } })
   } catch (err) {
-    const cause = (err as { cause?: { message?: string } }).cause?.message
-    throw new Error(t('não foi possível baixar {url}: {x2}', { url, x2: cause ?? (err as Error).message }))
+    throw new Error(t('não foi possível baixar {url}: {x2}', { url, x2: describeNetworkError(err) }))
   }
   if (!res.ok) throw new Error(`${url} respondeu ${res.status}`)
   if (Number(res.headers.get('content-length') ?? 0) > MAX_FILE_BYTES) throw new Error(t('resposta maior que 50 MB'))

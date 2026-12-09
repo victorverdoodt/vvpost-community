@@ -17,6 +17,7 @@ import type {
   PluginInfo,
   PluginInstallPreview,
   PluginOrigin,
+  PluginPageEntry,
   PluginPermissionsInfo,
   PluginRegistryListing,
   PluginSignatureInfo,
@@ -24,9 +25,9 @@ import type {
 } from '../types'
 import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
-import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
+import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type ConditionalFetcher, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
-import { absoluteReadmeLinks, catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type LoadedIndex } from './catalog'
+import { absoluteReadmeLinks, catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, IndexNotCachedError, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type IndexMode, type LoadedIndex } from './catalog'
 import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
@@ -43,6 +44,9 @@ const MAX_ICONS_PER_PACK = 10_000
 const MAX_ICON_BODY = 64 * 1024
 /** Exportadores por plugin e o tempo de uma exportação (um site grande leva segundos). */
 const MAX_EXPORTERS = 16
+const MAX_PAGES = 10
+const MAX_PAGE_BYTES = 2 * 1024 * 1024
+export const PAGE_TIMEOUT_MS = 60_000
 export const EXPORT_TIMEOUT_MS = 180_000
 /** Tempo de cada chamada de um publicador: a sessão é rápida; publicar um espaço grande, não. */
 export const PUBLISHER_TIMEOUT_MS = { session: 30_000, plan: 180_000, publish: 600_000 } as const
@@ -63,6 +67,8 @@ export interface PluginManagerOptions extends PluginWorkerOptions {
   stagingDir?: string
   /** Downloads dos registros (testes trocam). */
   fetcher?: Fetcher
+  /** Download condicional do index.json das fontes (ETag); sem ele, o fetcher acima (sem ETag) ou o da rede. */
+  conditionalFetcher?: ConditionalFetcher
   /** Versão do VVPost, para conferir engines.vvpost do manifesto na instalação. */
   appVersion?: string
   /** Aceita fontes e repositórios locais (file://, pastas): só os testes e o CI do índice. */
@@ -144,6 +150,8 @@ export interface PluginPublisherEntry {
   ): Promise<unknown>
 }
 
+export type { PluginPageEntry }
+
 /** Um exportador de plugin ligado: quem chama monta o exportador (docs/export/plugin.ts) com invoke. */
 export interface PluginExporterEntry {
   pluginId: string
@@ -203,8 +211,17 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
   const summary = describeNetworkRules(network, (key) => labels.get(key) ?? key)
   if (manifest.permissions?.connectorCredentials) summary.push(t('recebe as credenciais do conector do nó'))
   for (const p of manifest.contributes.publishers ?? []) summary.push(t('publica em {x1} com a sua conta (pelo VVPost)', { x1: p.hosts.join(', ') }))
+  for (const p of manifest.contributes.pages ?? []) summary.push(p.connector ? t('abre a página {title}, que fala com o conector {connector} do workspace (pelo VVPost)', { title: p.title, connector: p.connector }) : t('abre a página {title}, sem acesso à rede', { title: p.title }))
+  for (const p of manifest.contributes.pages ?? []) {
+    if (p.findings?.length) summary.push(t('a página {title} lê os achados do workspace: {kinds}', { title: p.title, kinds: p.findings.map((k) => ({ history: t('testes vermelhos e instáveis do Histórico, com o relatório'), contract: t('o lint do contrato'), docs: t('o lint da documentação') })[k]).join(', ') }))
+    if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
+  }
   for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
+}
+
+function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
+  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }) }))
 }
 
 function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publishers']> {
@@ -232,6 +249,8 @@ export async function readManifest(dir: string, options: { requireMain?: boolean
   if (perms?.connectorCredentials && (perms.network ?? []).some((r) => r !== 'connector' && !r.startsWith('config:'))) {
     return { error: t('{MANIFEST_FILE}: connectorCredentials só vale com permissions.network restrito a connector e config:<campo>', { MANIFEST_FILE }) }
   }
+  const semConector = (result.value.contributes.pages ?? []).find((p) => p.repo && !p.connector)
+  if (semConector) return { error: t('{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)', { MANIFEST_FILE, pageId: semConector.id }) }
   const entry = resolve(dir, result.value.main)
   if (!entry.startsWith(resolve(dir) + sep)) return { error: t('main fora da pasta do plugin') }
   if (options.requireMain === false) return { manifest: result.value, entry }
@@ -328,6 +347,7 @@ export class PluginManager {
   private exporterSources: { pluginId: string; pluginName: string; id: string; title: string; description?: string }[] = []
   private extractorSources: Omit<PluginExtractorEntry, 'invoke'>[] = []
   private publisherSources: Omit<PluginPublisherEntry, 'invoke'>[] = []
+  private pageSources: (PluginPageEntry & { dir: string; file: string })[] = []
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
   private readonly denied = new Map<string, string>()
@@ -365,7 +385,7 @@ export class PluginManager {
     const state = await this.readState()
     const existing = catalogSources(state)
     if (existing.some((s) => s.url === normalized)) throw new Error(t('A fonte {url} já está na lista.', { url: normalized }))
-    const loaded = await this.openIndex({ name: name?.trim() || normalized, url: normalized, builtin: false })
+    const loaded = await this.openIndex({ name: name?.trim() || normalized, url: normalized, builtin: false }, 'network')
     const label = name?.trim() || loaded.index.name || normalized
     await loaded.dispose()
     if (existing.some((s) => s.name.toLowerCase() === label.toLowerCase())) throw new Error(t('Já existe uma fonte chamada {name}. Dê outro nome.', { name: label }))
@@ -379,6 +399,7 @@ export class PluginManager {
     const locked = catalogSources(state).find((s) => s.url === url)?.locked
     if (locked) throw new Error(locked)
     await this.writeState({ ...state, sources: state.sources.filter((s) => s.url !== url), disabledSources: state.disabledSources.filter((u) => u !== url) })
+    await rm(this.indexCacheDir(url), { recursive: true, force: true })
     return this.catalog()
   }
 
@@ -394,7 +415,7 @@ export class PluginManager {
   }
 
   /** O que cada fonte ligada oferece, com o que já está instalado e de onde veio. */
-  async browseCatalog(): Promise<PluginCatalogListing[]> {
+  async browseCatalog(options: { cached?: boolean } = {}): Promise<PluginCatalogListing[]> {
     const [{ plugins }, state] = await Promise.all([this.catalog(), this.readState()])
     const records = new Map<string, InstallRecord | null>()
     await Promise.all(plugins.filter((p) => p.source === 'user').map(async (p) => records.set(p.id, await readRecord(p.dir))))
@@ -403,8 +424,9 @@ export class PluginManager {
       sources.map(async (source): Promise<PluginCatalogListing> => {
         let loaded: LoadedIndex
         try {
-          loaded = await this.openIndex(source)
+          loaded = await this.openIndex(source, options.cached ? 'cache' : 'prefer-network')
         } catch (err) {
+          if (err instanceof IndexNotCachedError) return { source, indexSignature: 'unsigned', notCached: true, plugins: [] }
           return { source, indexSignature: 'unsigned', error: (err as Error).message, plugins: [] }
         }
         await loaded.dispose()
@@ -446,7 +468,7 @@ export class PluginManager {
             ...(blocked && { blocked })
           }
         })
-        return { source, indexSignature: loaded.indexSignature, plugins: items }
+        return { source, indexSignature: loaded.indexSignature, ...(loaded.cachedAt && { cachedAt: loaded.cachedAt }), ...(loaded.offline && { offline: loaded.offline }), plugins: items }
       })
     )
   }
@@ -467,7 +489,8 @@ export class PluginManager {
       if (!source) throw new Error(t('A fonte {url} não está na lista.', { url: sourceUrl }))
       if (!source.enabled) throw new Error(t('A fonte {name} está desligada.', { name: source.name }))
       onStep?.('index')
-      loaded = await this.openIndex(source)
+      // Instalar lê o índice de agora: uma revogação nova não pode passar por causa da cópia em disco.
+      loaded = await this.openIndex(source, 'network')
       const entry = loaded.index.plugins.find((p) => p.id === pluginId)
       if (!entry) throw new Error(t('a fonte {name} não tem o plugin {pluginId}', { name: source.name, pluginId }))
       const picked = pickVersion(entry, this.options.appVersion, version)
@@ -478,7 +501,7 @@ export class PluginManager {
       onStep?.('fetch')
       const srcDir = await fetchPluginSource({ repository: entry.repository, commit: chosen.commit, ...(chosen.path && { path: chosen.path }) }, join(work, 'src'), { allowLocal: this.allowLocal })
       onStep?.('build')
-      const built = await buildPlugin(srcDir, join(work, 'pkg'))
+      const built = await buildPlugin(srcDir, join(work, 'pkg'), { ...(this.options.fetcher && { fetcher: this.options.fetcher }) })
       onStep?.('verify')
       const pkg = await canonicalPackage(built.dir)
       if (pkg.sha256 !== chosen.artifactSha256) {
@@ -511,7 +534,7 @@ export class PluginManager {
   async catalogReadme(sourceUrl: string, pluginId: string, version?: string): Promise<PluginCatalogReadme> {
     const source = catalogSources(await this.readState()).find((s) => s.url === sourceUrl)
     if (!source) throw new Error(t('A fonte {url} não está na lista.', { url: sourceUrl }))
-    const loaded = await this.openIndex(source)
+    const loaded = await this.openIndex(source, 'prefer-network')
     try {
       const entry = loaded.index.plugins.find((p) => p.id === pluginId)
       if (!entry) throw new Error(t('a fonte {name} não tem o plugin {pluginId}', { name: source.name, pluginId }))
@@ -542,9 +565,22 @@ export class PluginManager {
   }
 
   /** Lê o índice de uma fonte; a Comunidade padrão exige a chave da curadoria, quando fixada. */
-  private openIndex(source: { name: string; url: string; builtin: boolean }): Promise<LoadedIndex> {
+  private openIndex(source: { name: string; url: string; builtin: boolean }, mode: IndexMode): Promise<LoadedIndex> {
     const pinnedKey = source.builtin && source.url === COMMUNITY_INDEX_URL ? COMMUNITY_INDEX_KEY : undefined
-    return loadIndex(source.url, { fetcher: this.options.fetcher ?? defaultFetcher, name: source.name, allowLocal: this.allowLocal, ...(pinnedKey && { pinnedKey }) })
+    return loadIndex(source.url, {
+      ...(this.options.fetcher && { fetcher: this.options.fetcher }),
+      ...(this.options.conditionalFetcher && { conditionalFetcher: this.options.conditionalFetcher }),
+      cacheDir: this.indexCacheDir(source.url),
+      mode,
+      name: source.name,
+      allowLocal: this.allowLocal,
+      ...(pinnedKey && { pinnedKey })
+    })
+  }
+
+  /** A cópia em disco do índice de uma fonte (userData/plugins.indexes/<hash da URL>). */
+  private indexCacheDir(url: string): string {
+    return join(dirname(this.options.stateFile), 'plugins.indexes', createHash('sha256').update(url).digest('hex').slice(0, 16))
   }
 
   private get allowLocal(): boolean {
@@ -969,6 +1005,63 @@ export class PluginManager {
     }))
   }
 
+  /** As páginas dos plugins ligados (contributes.pages), na ordem dos plugins. */
+  async pages(): Promise<PluginPageEntry[]> {
+    await this.scan()
+    return this.pageSources.map(({ dir: _dir, file: _file, ...page }) => page)
+  }
+
+  /**
+   * O HTML de uma página, lido de dentro da pasta do plugin (o caminho real não sai dela) e com teto de tamanho. Quem
+   * mostra põe a CSP e a ponte (window.vvpost) por cima; o texto do plugin não muda aqui.
+   */
+  async pageDocument(pluginId: string, pageId: string): Promise<{ page: PluginPageEntry; html: string }> {
+    await this.scan()
+    const source = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
+    if (!source) throw new Error(t('a página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins)', { pageId, pluginId }))
+    const root = await realpath(source.dir)
+    const file = await realpath(resolve(source.dir, source.file)).catch(() => null)
+    if (!file || (file !== root && !file.startsWith(root + sep))) throw new Error(t('o arquivo da página {pageId} não está na pasta do plugin', { pageId }))
+    const info = await stat(file)
+    if (info.size > MAX_PAGE_BYTES) throw new Error(t('o HTML da página {pageId} passa de 2 MB', { pageId }))
+    const { dir: _dir, file: _file, ...page } = source
+    return { page, html: await readFile(file, 'utf8') }
+  }
+
+  /**
+   * vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin com ctx.method e ctx.params. As
+   * requisições de ctx.http vão a onHttp, que quem chama prende ao conector da página.
+   */
+  async invokePage(
+    pluginId: string,
+    pageId: string,
+    input: { method: string; params?: unknown },
+    onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
+    signal?: AbortSignal
+  ): Promise<unknown> {
+    await this.scan()
+    const page = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
+    const worker = this.workers.get(pluginId)
+    if (!page || !worker) throw new Error(t('a página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins)', { pageId, pluginId }))
+    const outcome = await worker.invoke({
+      kind: 'page',
+      name: pageId,
+      context: {
+        config: {},
+        nodes: {},
+        node: { id: pageId, name: page.title },
+        timeoutMs: PAGE_TIMEOUT_MS,
+        method: input.method,
+        ...(input.params !== undefined && { params: input.params }),
+        ...(page.connector && { connector: page.connector })
+      },
+      ...(signal && { signal }),
+      onHttp
+    })
+    if (!outcome.ok) throw Object.assign(new Error(outcome.message), { code: outcome.code })
+    return outcome.value
+  }
+
   async shutdown(): Promise<void> {
     await Promise.allSettled([...this.workers.values()].map((w) => w.terminate(t('o app está fechando'))))
     this.workers.clear()
@@ -1043,6 +1136,7 @@ export class PluginManager {
     const exporterSources: typeof this.exporterSources = []
     const exporterIds = new Map<string, string>()
     const publisherSources: typeof this.publisherSources = []
+    const pageSources: typeof this.pageSources = []
     const extractorSources: typeof this.extractorSources = []
     for (const s of [...official, ...user]) {
       if (!s.manifest) {
@@ -1084,6 +1178,8 @@ export class PluginManager {
           return repeated || exporterIds.has(e.id) || BUILTIN_EXPORTERS.has(e.id)
         })
         if (!error && exporters.length > MAX_EXPORTERS) error = t('o plugin declara mais de {MAX_EXPORTERS} exportadores e publicadores', { MAX_EXPORTERS })
+        const pageIds = (manifest.contributes.pages ?? []).map((p) => p.id)
+        if (!error && pageIds.length > MAX_PAGES) error = t('o plugin declara mais de {MAX_PAGES} páginas', { MAX_PAGES })
         if (!error && exporterClash) error = t('conflito: o exportador ou publicador {id} já vem de {x2}', { id: exporterClash.id, x2: exporterIds.get(exporterClash.id) ?? (BUILTIN_EXPORTERS.has(exporterClash.id) ? 'VVPost' : manifest.name) })
       }
       const network = manifest.permissions?.network ?? []
@@ -1115,6 +1211,9 @@ export class PluginManager {
         for (const e of manifest.contributes.exporters ?? []) {
           exporterIds.set(e.id, manifest.name)
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
+        }
+        for (const p of manifest.contributes.pages ?? []) {
+          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), dir: s.dir, file: p.file })
         }
         for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {
@@ -1155,6 +1254,7 @@ export class PluginManager {
           exporters: manifest.contributes.exporters.map((e) => ({ id: e.id, title: e.title, ...(e.description && { description: e.description }) }))
         }),
         ...(manifest.contributes.publishers?.length && { publishers: publisherInfo(manifest) }),
+        ...(manifest.contributes.pages?.length && { pages: pageInfo(manifest) }),
         permissions: toPermissions(manifest),
         ...(s.source === 'user' && {
           signature: describeSignature(record?.signature ?? { status: 'unsigned' }, state.trustedKeys),
@@ -1165,6 +1265,7 @@ export class PluginManager {
     this.diagramSources = diagramSources
     this.exporterSources = exporterSources
     this.publisherSources = publisherSources
+    this.pageSources = pageSources
     this.extractorSources = extractorSources
     return { catalog, available }
   }

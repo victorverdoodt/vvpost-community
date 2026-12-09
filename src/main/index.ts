@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
-import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
+import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type PluginPageRepoInput, type PluginPageFindingsInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import type { ExecutionProfile } from '@vvpost/schemas'
+import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
@@ -439,7 +440,7 @@ function registerIpc(): void {
     services.previewPluginFromRegistry(String(registryUrl), String(pluginId), typeof version === 'string' ? version : undefined)
   )
   ipcMain.handle(IpcChannel.PluginsBrowseRegistries, () => services.browsePluginRegistries())
-  ipcMain.handle(IpcChannel.PluginsBrowseCatalog, () => services.browsePluginCatalog())
+  ipcMain.handle(IpcChannel.PluginsBrowseCatalog, (_e, options?: { cached?: boolean }) => services.browsePluginCatalog({ cached: options?.cached === true }))
   ipcMain.handle(IpcChannel.PluginsCatalogReadme, (_e, sourceUrl: string, pluginId: string, version?: string) =>
     services.pluginCatalogReadme(String(sourceUrl), String(pluginId), typeof version === 'string' ? version : undefined)
   )
@@ -459,6 +460,13 @@ function registerIpc(): void {
     forPeople(await services.sendPluginRequest(input), (v, r, m) => v.peopleHttpResult(r, m))
   )
   ipcMain.handle(IpcChannel.PluginsRemove, (_e, id: string) => services.removePlugin(String(id)))
+  ipcMain.handle(IpcChannel.PluginsPages, () => services.listPluginPages())
+  ipcMain.handle(IpcChannel.PluginsPageDocument, (_e, pluginId: string, pageId: string) => services.pluginPageDocument(String(pluginId), String(pageId)))
+  ipcMain.handle(IpcChannel.PluginsPageRequest, (_e, input: PluginPageRequestInput) => services.pluginPageRequest(input))
+  ipcMain.handle(IpcChannel.PluginsPageCall, (_e, input: PluginPageCallInput) => services.pluginPageCall(input))
+  ipcMain.handle(IpcChannel.PluginsPageRepo, (_e, input: PluginPageRepoInput) => services.pluginPageRepo(input))
+  ipcMain.handle(IpcChannel.PluginsPageFindings, (_e, input: PluginPageFindingsInput) => services.pluginPageFindings(input))
+  ipcMain.handle(IpcChannel.PluginsPageClose, (_e, session: string) => services.cancelPluginPage(String(session)))
   ipcMain.handle(IpcChannel.DatabaseInstallDriver, (_e, engine: string) => services.installDatabaseDriver(String(engine)))
   ipcMain.handle(IpcChannel.DatabaseInstallDriverFrom, (e, engine: string) => services.installDatabaseDriverFrom(BrowserWindow.fromWebContents(e.sender), String(engine)))
   ipcMain.handle(IpcChannel.DatabaseExport, (e, input: DatabaseExportInput) =>
@@ -569,6 +577,9 @@ void app.whenReady().then(() => {
     )
     return
   }
+  // Downloads internos (plugins, drivers, specs por URL) pela rede do Chromium: proxy do sistema, PAC, autenticação
+  // integrada e certificados do Windows, como o navegador. O fetch do Node não sai atrás de proxy corporativo.
+  setNetworkFetch((url, init) => net.fetch(url, init))
   setMainLocale(currentLocale())
   identity.setProfileDir(app.getPath('userData'))
   startUxStudy()

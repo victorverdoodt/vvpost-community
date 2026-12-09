@@ -16,6 +16,7 @@ import {
   ListChecks,
   PanelsTopLeft,
   Plus,
+  Puzzle,
   RotateCcw,
   Save,
   Search,
@@ -74,6 +75,7 @@ import {
 import { moduleOpening, useModuleShown } from '../lib/perf'
 import { ProjectSearch } from './ProjectSearch'
 import { OPEN_DOCS, openDocs } from '../modules/docs/open'
+import { openPlugins } from '../modules/extensions/open'
 import { Sidebar } from './shell/Sidebar'
 import { EnterpriseBar } from './shell/EnterpriseBar'
 import { Onboarding, showOnboarding } from './shell/Onboarding'
@@ -682,6 +684,32 @@ export function App() {
         icon: <ListChecks size={16} aria-hidden />,
         run: showOnboarding
       },
+      ...(panels.some((p) => p.id === 'extensions')
+        ? [
+            {
+              id: 'plugins-search',
+              title: t('Buscar plugins…'),
+              group: t('Plugins'),
+              keywords: ['extensões', 'catálogo', 'plugin', 'extensions'],
+              icon: <Puzzle size={16} aria-hidden />,
+              run: () => {
+                open('extensions')
+                openPlugins({ kind: 'search' })
+              }
+            },
+            {
+              id: 'plugins-install',
+              title: t('Instalar plugin…'),
+              group: t('Plugins'),
+              keywords: ['extensões', 'catálogo', 'plugin', 'install'],
+              icon: <Puzzle size={16} aria-hidden />,
+              run: () => {
+                open('extensions')
+                openPlugins({ kind: 'install' })
+              }
+            }
+          ]
+        : []),
       {
         id: 'toggle-secrets',
         title:

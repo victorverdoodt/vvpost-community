@@ -9,7 +9,7 @@ import { t } from '../i18n'
  */
 
 // i18n-ignore-next-line: a ajuda em inglês fica em help-en.ts.
-const SECRETS_HELP_PT = `Uso: vvpost secrets <list | set | gen | rm | approve> [opções]
+const SECRETS_HELP_PT = `Uso: vvpost secrets <list | set | gen | rm | approve | engine-token> [opções]
 
   vvpost secrets list                  Cada variável secreta por ambiente: configurada ou pendente
   vvpost secrets set <ambiente> <VAR>  Grava o valor no cofre local. No terminal, pede o valor sem
@@ -22,6 +22,8 @@ const SECRETS_HELP_PT = `Uso: vvpost secrets <list | set | gen | rm | approve> [
                                        Aprova os destinos de agora do conector para os segredos do
                                        cofre que ele usa (pede confirmação no terminal). call, run e
                                        o MCP recusam mandar um segredo para destino não aprovado
+  vvpost secrets engine-token          O token com que um contêiner da máquina lê o Secret Engine
+                                       ("containers" ligado). vvpost secrets engine-token --help
 
 Opções:
   --workspace <pasta>   Workspace VVPost (padrão: $VVPOST_WORKSPACE ou a pasta atual)

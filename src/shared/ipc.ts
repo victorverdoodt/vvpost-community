@@ -8,6 +8,7 @@ import type {
   BodyValidation,
   CatalogConnector,
   CatalogScenario,
+  ConfigFix,
   ConnectorCatalog,
   ConnectorRegistry,
   ConnectorSource,
@@ -25,6 +26,12 @@ import type {
   HttpMethod,
   HttpRequestInput,
   PluginRequestInput,
+  PluginPageEntry,
+  PluginPageRequestInput,
+  PluginPageCallInput,
+  PluginPageRepoInput,
+  PluginPageFindingsInput,
+  PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
   HttpResponseData,
@@ -79,6 +86,7 @@ export type {
   BodyValidation,
   CatalogConnector,
   CatalogScenario,
+  ConfigFix,
   ConnectorCatalog,
   ConnectorRegistry,
   ConnectorSource,
@@ -96,6 +104,12 @@ export type {
   HttpMethod,
   HttpRequestInput,
   PluginRequestInput,
+  PluginPageEntry,
+  PluginPageRequestInput,
+  PluginPageCallInput,
+  PluginPageRepoInput,
+  PluginPageFindingsInput,
+  PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
   HttpResponseData,
@@ -276,6 +290,13 @@ export const IpcChannel = {
   PluginsTrustKey: 'plugins:trust-key',
   PluginsUntrustKey: 'plugins:untrust-key',
   PluginsSendRequest: 'plugins:send-request',
+  PluginsPages: 'plugins:pages',
+  PluginsPageDocument: 'plugins:page-document',
+  PluginsPageRequest: 'plugins:page-request',
+  PluginsPageCall: 'plugins:page-call',
+  PluginsPageRepo: 'plugins:page-repo',
+  PluginsPageFindings: 'plugins:page-findings',
+  PluginsPageClose: 'plugins:page-close',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
   PluginsCatalogReadme: 'plugins:catalog-readme',
@@ -1293,6 +1314,14 @@ export interface GeneratedSecretInfo {
   publicKey?: string
 }
 
+/** O bloco database de um ambiente (ver o schema do ambiente). */
+export interface EnvironmentDatabase {
+  allowWrite?: boolean
+  rowLimit?: number
+  timeoutMs?: number
+  credentials?: Record<string, string>
+}
+
 export interface SecretInventory {
   dir: string
   /** Onde ficam os valores, para a interface: o cofre local, fora da pasta, e onde fica a chave. */
@@ -1308,6 +1337,10 @@ export interface SecretInventory {
     shared?: true
     /** Ambiente protegido (produção): o VVPost não gera valor nele. */
     protected?: true
+    /** O que o arquivo diz em `protected` (sem o campo, vale pelo nome: prod, produção, live...). */
+    protectedSetting?: boolean
+    /** O bloco database do ambiente: escrita, linhas e tempo das consultas aos bancos. */
+    database?: { allowWrite?: boolean; rowLimit?: number; timeoutMs?: number; credentials?: Record<string, string> }
     /**
      * `shared`: o segredo vem do ambiente do Compartilhado; o valor fica no cofre da raiz. `generated`: o valor
      * gravado é o que o VVPost gerou (secrets gen, botão Gerar).
@@ -1822,7 +1855,8 @@ export interface VvpostApi {
   addPluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
   removePluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
   /** O que cada fonte ligada do catálogo de plugins oferece (a Comunidade primeiro). */
-  browsePluginCatalog(): Promise<WorkspaceResult<PluginCatalogListing[]>>
+  /** `cached`: só a cópia dos índices em disco, sem rede (a aba abre com ela e depois lê da rede). */
+  browsePluginCatalog(options?: { cached?: boolean }): Promise<WorkspaceResult<PluginCatalogListing[]>>
   /** O README do plugin no commit fixado da versão (a recomendada, sem `version`), guardado depois da primeira vez. */
   pluginCatalogReadme(sourceUrl: string, pluginId: string, version?: string): Promise<WorkspaceResult<PluginCatalogReadme>>
   /**
@@ -1839,6 +1873,20 @@ export interface VvpostApi {
   untrustPluginKey(publicKey: string): Promise<WorkspaceResult<PluginCatalog>>
   /** Chama o adapter de um plugin (gRPC, Kafka...) pelo Quick Request; cancela com `cancelRequest(id)`. */
   sendPluginRequest(input: PluginRequestInput): Promise<HttpResult>
+  /** As páginas dos plugins ligados (contributes.pages). */
+  listPluginPages(): Promise<WorkspaceResult<PluginPageEntry[]>>
+  /** O HTML de uma página, lido de dentro da pasta do plugin; a tela põe a CSP e a ponte por cima. */
+  pluginPageDocument(pluginId: string, pageId: string): Promise<WorkspaceResult<{ page: PluginPageEntry; html: string }>>
+  /** vvpost.request: pelo conector da página, com URL relativa; não vai para o histórico. */
+  pluginPageRequest(input: PluginPageRequestInput): Promise<PluginPageResponse>
+  /** vvpost.call: pages[id].call(ctx) no processo do plugin. */
+  pluginPageCall(input: PluginPageCallInput): Promise<WorkspaceResult<unknown>>
+  /** vvpost.repo de uma página: o Git do workspace aberto, pelo conector da página (manifesto com repo). */
+  pluginPageRepo(input: PluginPageRepoInput): Promise<WorkspaceResult<unknown>>
+  /** vvpost.findings de uma página: os achados do workspace aberto (manifesto com findings). */
+  pluginPageFindings(input: PluginPageFindingsInput): Promise<WorkspaceResult<unknown>>
+  /** A página fechou: cancela o que ela tinha em andamento. */
+  closePluginPage(session: string): Promise<void>
   /** Copia o plugin pré-visualizado para a pasta de plugins do usuário; trustKey passa a confiar na chave que o assinou. */
   installPlugin(previewId: string, options?: { trustKey?: boolean }): Promise<WorkspaceResult<PluginCatalog>>
   /** Apaga um plugin instalado pelo usuário. */
@@ -1951,8 +1999,14 @@ export type ProjectEdit =
   | { op: 'deleteExample'; connectorId: string; endpointId: string; exampleId: string }
   | { op: 'upsertFlow'; flow: Flow }
   | { op: 'deleteFlow'; id: string }
-  /** Cria o ambiente ou muda nome e descrição (as variáveis vão por setVariable). */
-  | { op: 'upsertEnvironment'; environment: { id: string; name: string; description?: string } }
+  /**
+   * Cria o ambiente ou muda nome, descrição, `protected` e o bloco `database` (as variáveis vão
+   * por setVariable). `null` tira o campo do arquivo.
+   */
+  | {
+      op: 'upsertEnvironment'
+      environment: { id: string; name: string; description?: string; protected?: boolean | null; database?: EnvironmentDatabase | null }
+    }
   | { op: 'deleteEnvironment'; id: string }
   /** Cria ou muda uma variável; com `secret`, o valor vai para o vault local e o arquivo guarda __REQUIRED_SECRET__. */
   | {

@@ -118,6 +118,11 @@ quoting do Postgres, a barra invertida e o `/*! */` do MySQL e os `[colchetes]` 
 { "id": "env.dev", "name": "Dev", "variables": { "...": "..." }, "database": { "allowWrite": true, "rowLimit": 500 } }
 ```
 
+No app, esses campos e a proteção ficam em **Secrets › Configurações do ambiente**. A consulta recusada por
+eles mostra o botão que leva até lá, no campo certo: **Liberar escrita no ambiente** (sem `allowWrite`),
+**Abrir a proteção do ambiente** (ambiente protegido) ou **Ver a política da organização** (política central).
+Liberar a escrita ou tirar a proteção pede confirmação, e o agente pelo MCP não muda nenhum dos dois.
+
 ## Dados pessoais
 
 Colunas cujo nome diz que guardam dado pessoal (`cpf`, `cnpj`, `email`, `telefone`, `celular`, `rg`,

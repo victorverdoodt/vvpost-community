@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { FlowPluginNode, PluginField } from '@vvpost/schemas'
-import type { AuthUsage, FlowErrorCode, FlowNodeResult, HttpHeader, HttpMethod } from '../types'
+import type { AuthUsage, ConfigFix, FlowErrorCode, FlowNodeResult, HttpHeader, HttpMethod } from '../types'
 import { AuthError, ConfigError } from '../connectors/errors'
 import { resolveConnection, sendHeadless, type ConnectorConnection } from '../connectors/headless'
 import { resolveConnector } from '../connectors/resolve'
@@ -165,6 +165,11 @@ function savedQueryConfig(
   return { ...saved, ...own, ...(Object.keys(params).length && { params }) }
 }
 
+/** O erro do nó com o lugar onde se corrige (o app leva até a tela). */
+export function withFix(result: FlowNodeResult, fix: ConfigFix | undefined): FlowNodeResult {
+  return fix && result.error ? { ...result, error: { ...result.error, fix } } : result
+}
+
 /** Roda um nó de plugin: resolve a contribuição, monta a config e chama o processo do plugin. */
 export async function runPluginNode(
   node: FlowPluginNode,
@@ -188,7 +193,7 @@ export async function runPluginNode(
   const name = (p.node ?? p.adapter)!
   const found = ctx.plugins ? ctx.plugins.find(kind, name) : t('nenhum plugin carregado')
   if (typeof found === 'string') return fail('PLUGIN_UNAVAILABLE', found)
-  if ('denied' in found) return fail('POLICY_DENIED', found.denied)
+  if ('denied' in found) return withFix(fail('POLICY_DENIED', found.denied), { kind: 'policy' })
   const connector = p.connector ? resolveConnector(p.connector, ctx.workspace.connectors) : undefined
 
   // Textos com "{{" na saída dos nós anteriores: chegam ao plugin pela config ou por ctx.nodes, e não podem virar {{VAR}} no envio.
@@ -253,7 +258,7 @@ export async function runPluginNode(
     } catch (err) {
       if (err instanceof DatabaseDenied) {
         trail('denied', { errorCode: 'POLICY_DENIED' })
-        return fail('POLICY_DENIED', err.message)
+        return withFix(fail('POLICY_DENIED', err.message), err.fix)
       }
       throw err
     }
@@ -345,7 +350,7 @@ export async function runPluginNode(
       } catch (err) {
         if (err instanceof DatabaseCredentialError) {
           trail('error', { errorCode: 'AUTH_FAILED' })
-          return fail('AUTH_FAILED', err.message)
+          return withFix(fail('AUTH_FAILED', err.message), environmentId ? { kind: 'environment', environmentId, field: 'database.credentials' } : undefined)
         }
         throw err
       }

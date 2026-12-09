@@ -286,7 +286,7 @@ docs' field table), without writing JSON Schema by hand. With no options, lists 
   --json -                Write the resulting JSON Schema to stdout
 `
 
-export const SECRETS_HELP_EN = `Usage: vvpost secrets <list | set | gen | rm | approve> [options]
+export const SECRETS_HELP_EN = `Usage: vvpost secrets <list | set | gen | rm | approve | engine-token> [options]
 
   vvpost secrets list                  Each secret variable per environment: configured or missing
   vvpost secrets set <environment> <VAR>  Save the value in the local vault. In a terminal, asks for the value
@@ -300,6 +300,8 @@ export const SECRETS_HELP_EN = `Usage: vvpost secrets <list | set | gen | rm | a
                                        Approve the connector's current destinations for the vault
                                        secrets it uses (asks for confirmation in the terminal). call, run
                                        and the MCP refuse to send a secret to a destination not approved
+  vvpost secrets engine-token          The token a container on this machine uses to read the Secret
+                                       Engine ("containers" on). vvpost secrets engine-token --help
 
 Options:
   --workspace <folder>  VVPost workspace (default: $VVPOST_WORKSPACE or the current folder)

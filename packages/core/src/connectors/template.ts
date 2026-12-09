@@ -4,8 +4,16 @@ import { t } from '../i18n'
 
 /** Uma referência {{NOME}} sem valor no ambiente ativo. */
 export class UnresolvedVariableError extends ConfigError {
-  constructor(readonly variable: string, detail?: string) {
-    super(detail ?? t('variável {ref} não definida no ambiente ativo', { ref: `{{${variable}}}` }))
+  constructor(
+    readonly variable: string,
+    detail?: string,
+    where: { environment?: string; secret?: boolean } = {}
+  ) {
+    // Variável dinâmica ({{$uuid}}, {{$totp}}) não se define no ambiente: sem atalho.
+    super(
+      detail ?? t('variável {ref} não definida no ambiente ativo', { ref: `{{${variable}}}` }),
+      variable.startsWith('$') ? undefined : { kind: 'variable', name: variable, ...(where.environment && { environmentId: where.environment }), ...(where.secret && { secret: true }) }
+    )
   }
 }
 
@@ -59,11 +67,11 @@ export function interpolateDeep(value: unknown, scope: VariableScope): unknown {
 
 function unresolved(name: string, scope: VariableScope): UnresolvedVariableError {
   const ref = `{{${name}}}`
-  if (scope.missingSecrets?.has(name)) return new UnresolvedVariableError(name, t('segredo {ref} sem valor no cofre local', { ref }))
+  if (scope.missingSecrets?.has(name)) return new UnresolvedVariableError(name, t('segredo {ref} sem valor no cofre local', { ref }), { ...(scope.environment && { environment: scope.environment }), secret: true })
   // Escopo montado à mão (sem ambiente conhecido): a mensagem genérica.
   if (scope.environment === undefined) return new UnresolvedVariableError(name)
   const similar = similarVariable(name, [...scope.values.keys(), ...(scope.missingSecrets ?? [])])
-  return new UnresolvedVariableError(name, missingVariableMessage(name, scope.environment, scope.definedIn?.get(name) ?? [], similar))
+  return new UnresolvedVariableError(name, missingVariableMessage(name, scope.environment, scope.definedIn?.get(name) ?? [], similar), { environment: scope.environment })
 }
 
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '')

@@ -6,7 +6,7 @@ import { packageVersion, syncVersion } from '../scripts/set-version.mjs'
 import { VVPOST_VERSION } from '../src/main/version'
 
 const root = join(__dirname, '..')
-const FILES = ['package.json', 'package-lock.json', 'packages/cli/package.json', 'README.md', 'README.pt-BR.md', 'site/index.html', 'site/pt-BR/index.html']
+const FILES = ['package.json', 'package-lock.json', 'packages/cli/package.json', 'README.md', 'vvpost/docs/repo/README.md', 'README.pt-BR.md', 'vvpost/docs/repo/README.pt-BR.md', 'site/index.html', 'site/pt-BR/index.html']
 
 describe('versão do VVPost', () => {
   let tmp: string | undefined

@@ -1,0 +1,118 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { PluginHttpRequest, PluginHttpResult } from '@vvpost/core/plugins/protocol'
+import { cleanRemote, repoInfo, repoReceive, repoSend } from '../src/main/workspace/page-repo'
+
+const run = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' }).trim()
+
+const okResponse = (body: string): PluginHttpResult => ({ ok: true, response: { status: 200, statusText: 'OK', headers: {}, body, truncated: false, durationMs: 1 } })
+
+let tmp: string
+let repo: string
+
+beforeEach(() => {
+  tmp = mkdtempSync(join(tmpdir(), 'vvpost-page-repo-'))
+  repo = join(tmp, 'repo')
+  execFileSync('git', ['init', '-q', '-b', 'main', repo])
+  writeFileSync(join(repo, 'a.txt'), 'um\n')
+  run(repo, 'add', '-A')
+  run(repo, 'commit', '-q', '-m', 'um')
+  run(repo, 'remote', 'add', 'origin', 'https://usuario:segredo@github.com/dono/projeto.git?x=1')
+})
+
+afterEach(() => rmSync(tmp, { recursive: true, force: true }))
+
+/** Um "servidor" no lugar do conector: guarda as partes que chegam, e responde as de um bundle que tem. */
+function fakeConnector(serve: Buffer[] = []) {
+  const received: Record<string, unknown>[] = []
+  const urls: string[] = []
+  const send = async (req: PluginHttpRequest): Promise<PluginHttpResult> => {
+    urls.push(`${req.method} ${req.url}`)
+    if (req.method === 'POST') {
+      received.push(JSON.parse(req.body!) as Record<string, unknown>)
+      return okResponse('{}')
+    }
+    const part = Number(new URL(req.url, 'http://x').searchParams.get('part'))
+    return okResponse(JSON.stringify({ parts: serve.length, data: serve[part]!.toString('base64') }))
+  }
+  const bundle = () => Buffer.concat(received.map((r) => Buffer.from(String(r['data']), 'base64')))
+  return { send, received, urls, bundle }
+}
+
+describe('vvpost.repo (page-repo.ts)', () => {
+  it('info: nome do origin sem credencial, branch, head e alterações não commitadas', async () => {
+    writeFileSync(join(repo, 'b.txt'), 'novo\n')
+    const info = await repoInfo(join(repo))
+    expect(info).toEqual({ name: 'projeto', branch: 'main', head: run(repo, 'rev-parse', 'HEAD'), defaultBranch: 'main', remote: 'https://github.com/dono/projeto.git', changes: 1 })
+    expect(JSON.stringify(info)).not.toContain('segredo')
+    expect(cleanRemote('git@github.com:dono/projeto.git')).toBe('github.com:dono/projeto.git')
+  })
+
+  it('send: o histórico commitado vai inteiro na primeira vez e só o que mudou depois; o since igual ao head não manda nada', async () => {
+    writeFileSync(join(repo, 'sujo.txt'), 'não commitado\n')
+    const a = fakeConnector()
+    const first = await repoSend(repo, '/api/repos/projeto/vvpost', {}, a.send)
+    const head1 = run(repo, 'rev-parse', 'HEAD')
+    expect(first).toMatchObject({ ref: 'main', head: head1, since: null, parts: 1 })
+    expect(a.received[0]).toMatchObject({ ref: 'main', head: head1, since: null, part: 0, parts: 1 })
+    // O bundle clona num repositório vazio e não leva o que não foi commitado.
+    const file = join(tmp, 'um.bundle')
+    writeFileSync(file, a.bundle())
+    run(tmp, 'clone', '-q', file, 'clone1')
+    expect(readFileSync(join(tmp, 'clone1', 'a.txt'), 'utf8')).toBe('um\n')
+    expect(() => readFileSync(join(tmp, 'clone1', 'sujo.txt'))).toThrow()
+
+    expect(await repoSend(repo, '/x', { since: head1 }, fakeConnector().send)).toMatchObject({ parts: 0, bytes: 0 })
+
+    writeFileSync(join(repo, 'a.txt'), 'dois\n')
+    run(repo, 'commit', '-q', '-am', 'dois')
+    const b = fakeConnector()
+    expect(await repoSend(repo, '/x', { since: head1 }, b.send)).toMatchObject({ since: head1, parts: 1 })
+    const inc = join(tmp, 'dois.bundle')
+    writeFileSync(inc, b.bundle())
+    run(join(tmp, 'clone1'), 'fetch', '-q', inc, 'main:refs/heads/novo')
+    expect(run(join(tmp, 'clone1'), 'show', 'novo:a.txt')).toBe('dois')
+
+    // since que não existe aqui (outra história): vai tudo.
+    expect(await repoSend(repo, '/x', { since: 'f'.repeat(40) }, fakeConnector().send)).toMatchObject({ since: null })
+    await expect(repoSend(repo, '/x', { ref: 'nao-existe' }, fakeConnector().send)).rejects.toThrow(/não existe/)
+    await expect(repoSend(repo, '/x', { ref: '--upload-pack=x' }, fakeConnector().send)).rejects.toThrow(/inválido/)
+  })
+
+  it('receive: a branch volta em partes, com o prefixo do manifesto, sem mexer na árvore nem na branch atual', async () => {
+    run(tmp, 'clone', '-q', repo, 'job')
+    const job = join(tmp, 'job')
+    run(job, 'switch', '-q', '-c', 'vvbuilder/job-7')
+    writeFileSync(join(job, 'a.txt'), 'do job\n')
+    run(job, 'commit', '-q', '-am', 'job 7')
+    const file = join(tmp, 'job.bundle')
+    run(job, 'bundle', 'create', '-q', file, 'vvbuilder/job-7', '^main')
+    const bytes = readFileSync(file)
+    const half = Math.ceil(bytes.length / 2)
+    const c = fakeConnector([bytes.subarray(0, half), bytes.subarray(half)])
+
+    const r = await repoReceive(repo, '/api/jobs/7/vvpost', { branch: 'vvbuilder/job-7' }, 'vvbuilder/', c.send)
+    expect(r).toEqual({ branch: 'vvbuilder/job-7', head: run(job, 'rev-parse', 'HEAD'), bytes: bytes.length })
+    expect(c.urls).toEqual(['GET /api/jobs/7/vvpost?part=0', 'GET /api/jobs/7/vvpost?part=1'])
+    expect(run(repo, 'show', 'vvbuilder/job-7:a.txt')).toBe('do job')
+    expect(run(repo, 'symbolic-ref', '--short', 'HEAD')).toBe('main')
+    expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('um\n')
+
+    await expect(repoReceive(repo, '/x', { branch: 'main' }, 'vvbuilder/', c.send)).rejects.toThrow(/prefixo vvbuilder\//)
+    await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/' }, 'vvbuilder/', c.send)).rejects.toThrow(/inválido|prefixo/)
+    run(repo, 'switch', '-q', 'vvbuilder/job-7')
+    await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/job-7' }, 'vvbuilder/', c.send)).rejects.toThrow(/branch atual/)
+  })
+
+  it('receive: resposta que não é bundle ou que o conector recusou vira erro claro', async () => {
+    const lixo = fakeConnector([Buffer.from('não é bundle')])
+    await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/a' }, 'vvbuilder/', lixo.send)).rejects.toThrow(/não serve para este repositório/)
+    const recusa = async (): Promise<PluginHttpResult> => ({ ok: true, response: { status: 404, statusText: 'Not Found', headers: {}, body: 'sem bundle', truncated: false, durationMs: 1 } })
+    await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/a' }, 'vvbuilder/', recusa)).rejects.toThrow(/HTTP 404 sem bundle/)
+    await expect(repoSend(repo, '/x', {}, recusa)).rejects.toThrow(/HTTP 404/)
+  })
+})

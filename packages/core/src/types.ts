@@ -84,6 +84,72 @@ export interface PluginRequestInput {
   query?: string
 }
 
+/** Uma página de plugin ligado (contributes.pages): o HTML abre num iframe isolado, que fala com o VVPost por window.vvpost. */
+export interface PluginPageEntry {
+  pluginId: string
+  pluginName: string
+  id: string
+  title: string
+  description?: string
+  /** O conector do workspace com que a página fala (vvpost.request e o ctx.http do vvpost.call). */
+  connector?: string
+  /** vvpost.repo: o Git do workspace aberto, com o prefixo das branches que a página pode criar. */
+  repo?: { branches: string }
+  /** vvpost.findings: os achados do workspace que a página lê (Histórico, contrato, documentação). */
+  findings?: ('history' | 'contract' | 'docs')[]
+}
+
+/** vvpost.request de uma página: o pedido como o HTML mandou, conferido no host (plugins/pages.ts). */
+export interface PluginPageRequestInput {
+  /** A página aberta (gerado pelo renderer): os limites e o cancelamento valem para ela. */
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  request: unknown
+}
+
+/** vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin. */
+/** vvpost.repo de uma página: info, send ou receive no Git do workspace aberto (src/main/workspace/page-repo.ts). */
+export interface PluginPageRepoInput {
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  op: 'info' | 'send' | 'receive'
+  /** send e receive: a URL relativa ao conector da página. */
+  url?: string
+  /** send: { ref, since }; receive: { branch }. */
+  options?: Record<string, unknown>
+}
+
+/** vvpost.findings de uma página: a lista dos achados ou a evidência de um do Histórico (workspace/page-findings.ts). */
+export interface PluginPageFindingsInput {
+  session: string
+  pluginId: string
+  pageId: string
+  op: 'list' | 'evidence'
+  /** list: os tipos pedidos (dentro dos que o manifesto declara). */
+  kinds?: string[]
+  /** evidence: o id do achado (a chave do teste) e a execução dele. */
+  id?: string
+  runId?: number
+}
+
+export interface PluginPageCallInput {
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  method: string
+  params?: unknown
+}
+
+/** A resposta de vvpost.request como chega à página: sem nada da auth além do que o servidor devolveu. */
+export type PluginPageResponse =
+  | { ok: true; response: { status: number; statusText: string; headers: Record<string, string>; body: string; truncated: boolean; durationMs: number } }
+  | { ok: false; error: { code: string; message: string } }
+
 /** Exportar o resultado de uma consulta (editor de consultas): o app pergunta onde salvar e grava aos poucos. */
 export interface DatabaseExportInput {
   /** Gerado pelo renderer: o progresso chega com ele, e `cancelRequest(id)` para. */
@@ -160,9 +226,28 @@ export type HttpErrorCode =
   /** Um script pre-request falhou (erro no código, plugin JavaScript desligado): a requisição não foi enviada. */
   | 'SCRIPT_ERROR'
 
+/**
+ * Onde se corrige um erro de configuração: o app mostra o atalho para a tela certa (ErrorNotice), e
+ * o CLI e o MCP seguem com a mensagem, que já diz o arquivo e o campo.
+ *
+ * - environment: o ambiente (database.allowWrite, database.credentials, protected...), no Secrets.
+ * - variable: a variável ou o segredo do ambiente, no Secrets.
+ * - connector: o conector (baseUrl, auth), no Catálogo.
+ * - plugins: um plugin desligado, proibido ou que falta, em Extensões.
+ * - policy: a política da organização (VVPost Enterprise), em Configurações.
+ */
+export type ConfigFix =
+  | { kind: 'environment'; environmentId: string; field?: string }
+  | { kind: 'variable'; name: string; environmentId?: string; secret?: boolean }
+  | { kind: 'connector'; connectorId: string; field?: string }
+  | { kind: 'plugins'; pluginId?: string }
+  | { kind: 'policy' }
+
 export interface HttpError {
   code: HttpErrorCode
   message: string
+  /** Onde corrigir, quando o erro é de configuração e dá para saber. */
+  fix?: ConfigFix
 }
 
 /** Como a auth do conector foi resolvida para esta requisição. */
@@ -529,7 +614,7 @@ export interface FlowNodeResult {
    * `property`: o campo do nó que causou o erro, como no arquivo do fluxo (`request.url`,
    * `request.headers.Authorization`, `python.code`), quando dá para saber.
    */
-  error?: { code: FlowErrorCode; message: string; property?: string }
+  error?: { code: FlowErrorCode; message: string; property?: string; fix?: ConfigFix }
   /** Requisição como montada, com a baseUrl do conector (ainda com {{VAR}}: valores do ambiente não voltam ao renderer). */
   request?: { method: HttpMethod; url: string }
   /** Tentativas feitas por uma requisição com polling. */
@@ -752,6 +837,8 @@ export interface PluginInfo {
   exporters?: { id: string; title: string; description?: string }[]
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
+  /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[] }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo
@@ -840,6 +927,12 @@ export interface PluginCatalogListing {
   /** pinned: assinado pela chave que o app fixa; valid: assinado, chave não fixada; unsigned: sem assinatura. */
   indexSignature: 'pinned' | 'valid' | 'unsigned'
   error?: string
+  /** A lista veio da cópia do índice em disco: quando ela foi baixada. */
+  cachedAt?: string
+  /** A rede falhou e a cópia em disco entrou no lugar: o motivo. */
+  offline?: string
+  /** Leitura só do disco e a fonte ainda não tem cópia: a lista vem na leitura pela rede. */
+  notCached?: boolean
   plugins: PluginCatalogItem[]
 }
 

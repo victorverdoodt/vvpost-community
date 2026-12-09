@@ -153,6 +153,8 @@ describe('buscar e montar da fonte', () => {
 
   it('resumo do que o plugin contribui, em ordem', () => {
     expect(contributesSummary(manifest() as never)).toEqual({ adapters: ['acme'], nodes: ['acme.greet'] })
+    const comPaginas = { ...manifest(), contributes: { pages: [{ id: 'painel', title: 'Painel', file: 'ui/painel.html', connector: 'api' }, { id: 'ajuda', title: 'Ajuda', file: 'ui/ajuda.html' }] } }
+    expect(contributesSummary(comPaginas as never)).toEqual({ pages: ['ajuda', 'painel'] })
   })
 })
 

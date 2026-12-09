@@ -74,6 +74,7 @@ export interface PluginContributions {
    * @maxItems 50
    */
   extractors?: PluginExtractorContribution[]
+  pages?: PluginPageContribution[]
 }
 /**
  * Tipo de nó do Flow Studio. O plugin exporta nodes[type].run(ctx), e o valor devolvido vira $nodes.<nome>.data.
@@ -968,4 +969,39 @@ export interface PluginExtractorPattern {
       ]
   files?: string | [string, ...string[]]
   flags?: string
+}
+/**
+ * Uma página do plugin em Páginas de plugins. O HTML (file) abre num iframe isolado, sem rede e sem acesso ao app: fala com o VVPost só por window.vvpost. vvpost.request(req) manda uma requisição pelo conector da página (connector), com a auth e o ambiente aplicados no VVPost; vvpost.call(method, params) roda pages[id].call(ctx) no processo do plugin, com ctx.method, ctx.params e ctx.http presos ao mesmo conector.
+ */
+export interface PluginPageContribution {
+  /**
+   * Único dentro do plugin.
+   */
+  id: string
+  title: string
+  description?: string
+  /**
+   * O HTML da página, relativo à pasta do plugin e dentro dela (até 2 MB). Scripts e estilos vão no próprio arquivo: o iframe não carrega nada de fora.
+   */
+  file: string
+  /**
+   * O id do conector do workspace com que a página fala. Sem ele, vvpost.request e ctx.http recusam. Só URLs relativas: o VVPost põe a baseUrl e a auth do conector.
+   */
+  connector?: string
+  repo?: PluginPageRepo
+  /**
+   * Os achados do workspace aberto que a página lê (vvpost.findings), só leitura: history (testes vermelhos ou instáveis no Histórico, com o relatório como evidência), contract (o que o lint acusa no contrato: rota do código fora do .obk, rota sem cenário, backend que mudou) e docs (o que o lint acusa na documentação).
+   *
+   * @minItems 1
+   */
+  findings?: ['history' | 'contract' | 'docs', ...('history' | 'contract' | 'docs')[]]
+}
+/**
+ * O Git do workspace aberto para a página (vvpost.repo), só com connector: info() lê o estado do repositório; send(url, { ref, since }) manda o histórico commitado de uma branch local ao conector, num bundle do Git em partes (POST url com { ref, head, since, part, parts, data em base64 }); receive(url, { branch }) traz um bundle do conector (GET url?part=n responde { parts, data }) e cria ou atualiza a branch, só com o prefixo de branches e nunca a atual. A página não vê o conteúdo, a árvore de trabalho não muda e o push fica com quem usa o VVPost.
+ */
+export interface PluginPageRepo {
+  /**
+   * Prefixo das branches que receive pode criar ou atualizar, terminado em /. Ex.: vvbuilder/.
+   */
+  branches: string
 }
