@@ -22,6 +22,8 @@ export type DocRef =
    */
   /** folder: a pasta da consulta nova ("relatorios/"); run: executa assim que abre (o "Executar" do explorador). */
   | { kind: 'query'; connectorId: string | null; endpointId?: string; folder?: string; run?: true }
+  /** Arquivo do código do projeto (o grupo Código do Explorador), relativo à pasta do código. */
+  | { kind: 'file'; file: string }
   /** Página só leitura de um plugin em Documentos (contributes.pages[].docs). */
   | { kind: 'plugin-doc'; pluginId: string; pageId: string; docId: string; title: string }
 
@@ -50,6 +52,8 @@ export function docKey(ref: DocRef): string {
       return ref.connectorId && ref.endpointId ? `doc:query:${ref.connectorId}/${ref.endpointId}` : `doc:query:new-${++fresh}` // i18n-ignore
     case 'plugin-doc':
       return `doc:plugin:${ref.pluginId}/${ref.pageId}/${ref.docId}` // i18n-ignore
+    case 'file':
+      return `doc:file:${ref.file}`
   }
 }
 
@@ -79,6 +83,8 @@ export function docTitle(
       return ref.connectorId && ref.endpointId ? (names.endpoint(ref.connectorId, ref.endpointId) ?? ref.endpointId) : t('Nova consulta')
     case 'plugin-doc':
       return ref.title
+    case 'file':
+      return base(ref.file)
   }
 }
 

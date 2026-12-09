@@ -257,6 +257,7 @@ export const IpcChannel = {
   ProjectSwitch: 'project:switch',
   ProjectCreate: 'project:create',
   ProjectGit: 'project:git',
+  CodeFiles: 'code:files',
   ProjectMigrate: 'project:migrate',
   ProjectMigrateObk: 'project:migrate-obk',
   SecretsInventory: 'secrets:inventory',
@@ -559,6 +560,43 @@ export interface DiagramSaveInput {
 }
 
 /** Arquivos de documentação do workspace, relativos a ele, para o explorador. */
+/** Uma entrada da árvore do código (Explorador, grupo Código). */
+export interface CodeEntry {
+  name: string
+  /** Relativo à pasta do código, com "/". */
+  path: string
+  dir: boolean
+}
+
+/** Uma pasta da árvore do código. */
+export interface CodeListing {
+  /** A pasta do código, absoluta. */
+  root: string
+  entries: CodeEntry[]
+  /** A pasta tem mais entradas do que o limite: só as primeiras vieram. */
+  truncated: boolean
+}
+
+/** Mudanças não commitadas, para os contadores dos grupos do Explorador. */
+export interface CodeChanges {
+  /** Relativos à pasta do projeto aberto. */
+  project: string[]
+  /** Relativos à pasta do código (a mesma do projeto quando ele não tem Git próprio). */
+  code: string[]
+}
+
+/** Um arquivo do código aberto numa aba. */
+export interface CodeFile {
+  file: string
+  /** Vazio quando binário ou grande demais. */
+  text: string
+  /** Versão do texto lido: vai de volta ao gravar. */
+  version: string | null
+  size: number
+  binary?: true
+  tooLarge?: true
+}
+
 export interface DocsFileList {
   markdown: string[]
   diagrams: string[]
@@ -570,6 +608,8 @@ export interface DocsFileList {
   staleTranslations: string[]
   /** Os arquivos de tokens da marca (brand/*.tokens.json), relativos ao projeto; podem vir da raiz do workspace (../brand/...). */
   brand?: string[]
+  /** Páginas que estendem outra (`extends:`): o arquivo e a base, como caminho do workspace (`/docs/x.md` no Compartilhado). */
+  extendsOf?: Record<string, string>
 }
 
 /** O que a aba de documento grava. */
@@ -1882,6 +1922,14 @@ export interface VvpostApi {
   createWorkspaceProject(input: { name: string; description?: string }): Promise<WorkspaceResult<WorkspaceInfo | null>>
   /** O Git dos projetos e o conector Git (docs/git-workspace.md): status, init, clone, create, link, setup e projeto novo. */
   projectGit(input: ProjectGitRequest): Promise<WorkspaceResult<unknown>>
+  /** O grupo Código do Explorador: uma pasta da árvore do código do projeto aberto (sem o que o .gitignore ignora). */
+  codeFiles(input: { op: 'list'; dir?: string }): Promise<WorkspaceResult<CodeListing>>
+  /** Um arquivo do código para a aba (texto e versão; binário ou grande demais, só o tamanho). */
+  codeFiles(input: { op: 'read'; file: string }): Promise<WorkspaceResult<CodeFile>>
+  /** Grava um arquivo do código: com version, só se o disco não mudou; sem, cria (e não sobrescreve). */
+  codeFiles(input: { op: 'write'; file: string; text: string; version?: string }): Promise<WorkspaceResult<{ file: string; version: string }>>
+  /** Os arquivos com mudança não commitada: os da pasta do projeto (relativos a ela) e os da pasta do código (relativos a ela). */
+  codeFiles(input: { op: 'changes' }): Promise<WorkspaceResult<CodeChanges>>
   /** Converte os conectores do formato antigo em fluxos; com dryRun, só mostra o que mudaria. */
   migrateProject(dryRun: boolean): Promise<WorkspaceResult<ProjectMigration | null>>
   /** "Converter para .obk" (vvpost migrate --obk): com dryRun, só a prévia. */

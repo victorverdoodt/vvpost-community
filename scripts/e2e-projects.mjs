@@ -67,6 +67,14 @@ put('cadastro/flows/empresas/empresas.flow.vvpost.json', { id: 'empresas', name:
 put('cadastro/flows/empresas/consultar.flow.vvpost.json', request('empresas.consultar', 'empresas', 'Consultar empresa', '/1'))
 put('cadastro/flows/estoques/estoques.flow.vvpost.json', { id: 'estoques', name: 'API de estoques', extends: 'auth', defaults: { baseUrl: '{{API_URL}}/estoques' }, nodes: [] })
 put('cadastro/flows/estoques/consultar.flow.vvpost.json', request('estoques.consultar', 'estoques', 'Consultar estoque', '/2'))
+// Uma página do projeto que estende a do Compartilhado: a marca de herança no grupo Proposta e requisitos.
+mkdirSync(join(workspace, 'docs'), { recursive: true })
+writeFileSync(join(workspace, 'docs', 'base.md'), '# Base\n\n## Segurança\n\nBearer.\n')
+mkdirSync(join(workspace, 'cadastro', 'docs'), { recursive: true })
+writeFileSync(join(workspace, 'cadastro', 'docs', 'guia.md'), '---\nextends: /docs/base.md\n---\n\n# Guia\n')
+// Código do projeto, para o grupo Código do Explorador.
+mkdirSync(join(workspace, 'cadastro', 'src'), { recursive: true })
+writeFileSync(join(workspace, 'cadastro', 'src', 'app.ts'), 'export const app = 1\n')
 // Outro projeto ainda no formato antigo.
 put('legado/vvpost.project.json', { id: 'legado', name: 'Legado' })
 put('legado/connectors/pedidos.connector.vvpost.json', {
@@ -135,7 +143,22 @@ try {
   await tree.getByRole('button', { name: 'Consulta CNPJ' }).waitFor({ state: 'detached' })
   // Os arquivos de fluxo que viraram conectores não se repetem na seção Fluxos.
   assert.equal(await tree.getByRole('button', { name: 'Consultar empresa' }).count(), 1)
-  assert.equal(await win.getByRole('group', { name: 'Fluxos' }).getByRole('treeitem').count(), 0)
+  assert.equal(await win.getByRole('group', { name: 'Fluxos e testes' }).getByRole('treeitem').count(), 0)
+  // A página que estende a do Compartilhado leva a marca, com a base no title.
+  const guide = win.getByRole('group', { name: 'Proposta e requisitos' }).getByRole('treeitem').filter({ hasText: 'guia.md' })
+  await guide.getByText('estende', { exact: true }).waitFor()
+  assert.equal(await guide.getByText('estende', { exact: true }).getAttribute('title'), 'Estende docs/base.md, do Compartilhado')
+  // O grupo Código: a pasta do projeto, uma pasta por vez; o arquivo abre numa aba editável e o Ctrl+S grava.
+  const code = win.getByRole('group', { name: 'Código' })
+  await code.getByRole('button', { name: 'src', exact: true }).click()
+  await code.getByRole('button', { name: 'app.ts', exact: true }).click()
+  const source = win.getByRole('textbox', { name: 'Conteúdo de src/app.ts' })
+  await source.waitFor()
+  await source.fill('export const app = 2\n')
+  await source.press('Control+s')
+  const appFile = join(workspace, 'cadastro', 'src', 'app.ts')
+  for (let i = 0; i < 50 && readFileSync(appFile, 'utf8') !== 'export const app = 2\n'; i++) await win.waitForTimeout(100)
+  assert.equal(readFileSync(appFile, 'utf8'), 'export const app = 2\n', 'o Ctrl+S não gravou o arquivo do código')
   // Sem conector no formato antigo, nada a converter.
   assert.equal(await win.getByRole('button', { name: 'Converter para fluxos' }).count(), 0)
 

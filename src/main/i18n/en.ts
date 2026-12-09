@@ -1534,7 +1534,12 @@ const messages: Catalog = {
   "Escolha o projeto a ligar (o Compartilhado usa o Git da raiz).": "Pick the project to link (Shared uses the root Git).",
   "{dir} ainda não é um repositório Git: use clone para trazer {repo}, ou init antes.": "{dir} is not a Git repository yet: use clone to bring {repo}, or init first.",
   "{dir} ainda não é um repositório Git: use init para começar um.": "{dir} is not a Git repository yet: use init to start one.",
-  "Escolha o projeto.": "Pick the project."
+  "Escolha o projeto.": "Pick the project.",
+  "Operação de arquivo desconhecida.": "Unknown file operation.",
+  "caminho fora da pasta do código: {file}": "path outside the code folder: {file}",
+  "{file} não é um arquivo": "{file} is not a file",
+  "texto inválido": "invalid text",
+  "{file} já existe": "{file} already exists"
 }
 
 export default messages
