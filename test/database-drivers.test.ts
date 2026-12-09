@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   DriverDownloadError,
+  driverUpToDate,
   findLocalDriver,
   installDriver,
   installDriverFrom,
@@ -16,6 +17,7 @@ import {
   savedDriverFolders
 } from '@vvpost/core/database/drivers'
 import { sha256Hex } from '@vvpost/core/plugins/registry'
+import { COMMUNITY_INDEX_KEY } from '@vvpost/core/plugins/catalog'
 import { PluginManager } from '@vvpost/core/plugins/manager'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -54,6 +56,23 @@ describe('drivers oficiais', () => {
     expect(officialDriver('mongodb+srv')?.plugin).toBe('vvpost-driver-mongodb')
     expect(officialDriver('db2')).toBeUndefined()
   })
+
+  it('a versão mais nova só atende no lugar da fixada se veio da fonte Oficial, assinada pela curadoria', () => {
+    const driver = OFFICIAL_DRIVERS[0]!
+    const newer = '99.0.0'
+    const official = { kind: 'catalog' as const, location: 'https://github.com/victorverdoodt/vvpost-plugins@abc' }
+    const curator = { status: 'trusted' as const, publicKey: COMMUNITY_INDEX_KEY! }
+    expect(driverUpToDate(driver, undefined)).toBe(false)
+    expect(driverUpToDate(driver, { version: driver.version })).toBe(true)
+    expect(driverUpToDate(driver, { version: newer, origin: official, signature: curator })).toBe(true)
+    // Mais nova, mas de uma pasta, sem assinatura ou de outra chave: volta para a fixada.
+    expect(driverUpToDate(driver, { version: newer, origin: { kind: 'folder', location: '/tmp/x' }, signature: curator })).toBe(false)
+    expect(driverUpToDate(driver, { version: newer, origin: official })).toBe(false)
+    expect(driverUpToDate(driver, { version: newer, origin: official, signature: { status: 'trusted', publicKey: 'outra' } })).toBe(false)
+    expect(driverUpToDate(driver, { version: newer, origin: official, signature: { status: 'untrusted', publicKey: COMMUNITY_INDEX_KEY! } })).toBe(false)
+    // Mais velha, mesmo oficial: sobe para a fixada.
+    expect(driverUpToDate(driver, { version: '0.0.1', origin: official, signature: curator })).toBe(false)
+  })
 })
 
 describe('instalação sob demanda', () => {
@@ -83,6 +102,18 @@ describe('instalação sob demanda', () => {
     expect((await manager.runner()).find('adapter', 'postgres')).toMatchObject({ pluginId: driver.plugin, contribution: { database: { engine: 'postgres' } } })
     expect(await installDriver(manager, driver, options)).toEqual({ installed: false, version: driver.version })
     expect(urls).toHaveLength(1)
+  })
+
+  it('um driver mais novo de uma pasta (sem a assinatura da curadoria) é trocado pelo fixado', async () => {
+    const dir = join(userData, 'falso', driver.plugin)
+    mkdirSync(dir, { recursive: true })
+    for (const f of ['index.js', 'vvpost-plugin.json']) writeFileSync(join(dir, f), readFileSync(join(DRIVERS, driver.plugin, f)))
+    const manifest = JSON.parse(readFileSync(join(dir, 'vvpost-plugin.json'), 'utf8')) as { version: string }
+    writeFileSync(join(dir, 'vvpost-plugin.json'), JSON.stringify({ ...manifest, version: '99.0.0' }))
+    await manager.install((await manager.previewInstall(dir)).id)
+    const fetcher = async () => readFileSync(join(DRIVERS, 'pacotes', driver.file))
+    expect(await installDriver(manager, driver, { fetcher, baseUrl: 'https://espelho.example.com/', stagingDir: join(userData, 'staging') })).toEqual({ installed: true, version: driver.version })
+    expect((await manager.catalog()).plugins.find((p) => p.id === driver.plugin)?.version).toBe(driver.version)
   })
 
   it('pacote que não confere com o hash do código não é instalado', async () => {

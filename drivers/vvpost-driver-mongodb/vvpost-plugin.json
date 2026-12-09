@@ -2,7 +2,7 @@
   "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
   "id": "vvpost-driver-mongodb",
   "name": "MongoDB",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Driver de banco do MongoDB, baixado sob demanda: roda um comando (db.colecao.find(...), aggregate, countDocuments... ou o documento do comando, com parâmetros :nome) no banco do conector pelo driver oficial do MongoDB. O VVPost confere se o comando só lê, aplica o limite de documentos e o tempo do ambiente e mascara os campos de dados pessoais, inclusive dentro de documentos aninhados.",
   "author": "VVPost",
   "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
