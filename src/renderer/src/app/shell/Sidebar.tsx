@@ -17,18 +17,34 @@ export function setSidebarExpanded(expanded: boolean): void {
   window.dispatchEvent(new CustomEvent<boolean>(SIDEBAR_CHANGED, { detail: expanded }))
 }
 
-export function rememberedExpanded(): boolean {
+/**
+ * A partir desta largura de janela a sidebar expandida (208 px) ainda deixa ao conteúdo mais do que a
+ * janela padrão (1280 px) com ela recolhida: o inspector e as listas laterais continuam abertos.
+ */
+const ROOMY_WIDTH = 1600
+
+function savedChoice(): boolean | null {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'expanded'
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? saved === 'expanded' : null
   } catch {
-    return false
+    return null
   }
+}
+
+/**
+ * A escolha lembrada; sem escolha (primeiro uso), expandida em janela larga, para ensinar os nomes
+ * dos módulos antes dos ícones. Recolher ou expandir pelo botão ou em Configurações fica lembrado.
+ */
+export function rememberedExpanded(): boolean {
+  return savedChoice() ?? window.innerWidth >= ROOMY_WIDTH
 }
 
 /**
  * Navegação global entre módulos, agrupada por intenção: 48 px
  * recolhida, só ícones com divisórias entre os grupos; expandida, com rótulos e títulos dos grupos
- * (o atalho de cada módulo fica na dica). A escolha fica lembrada entre sessões. O primeiro botão
+ * (o atalho de cada módulo fica na dica). Até a pessoa escolher, fica expandida em janela larga
+ * (1600 px ou mais) e recolhida nas outras; a escolha fica lembrada entre sessões. O primeiro botão
  * mostra o explorador do projeto, a árvore de arquivos que abre cada um numa aba.
  */
 export function Sidebar(props: {
@@ -43,8 +59,14 @@ export function Sidebar(props: {
   const [expanded, setExpanded] = useState(rememberedExpanded)
   useEffect(() => {
     const follow = (e: Event) => setExpanded((e as CustomEvent<boolean>).detail)
+    // Sem escolha da pessoa, a sidebar acompanha a largura da janela (maximizar expande).
+    const fit = () => savedChoice() === null && setExpanded(window.innerWidth >= ROOMY_WIDTH)
     window.addEventListener(SIDEBAR_CHANGED, follow)
-    return () => window.removeEventListener(SIDEBAR_CHANGED, follow)
+    window.addEventListener('resize', fit)
+    return () => {
+      window.removeEventListener(SIDEBAR_CHANGED, follow)
+      window.removeEventListener('resize', fit)
+    }
   }, [])
   const toggle = () =>
     setExpanded((v) => {
