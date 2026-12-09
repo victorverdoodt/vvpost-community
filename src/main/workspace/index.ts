@@ -293,6 +293,27 @@ export async function checkout(dir: string, name: string): Promise<WorkspaceStat
   return readState(dir)
 }
 
+/**
+ * Junta `name` na branch atual por fast-forward (a entrega aprovada que chegou como branch vai para a principal sem
+ * trocar de branch). Branch atual que tem commits que `name` não tem: erro, para juntar no painel Git.
+ */
+export async function fastForward(dir: string, name: string): Promise<WorkspaceState> {
+  const branches = await gitOps.branches(dir)
+  const branch = branches.find((b) => b.name === name)
+  if (!branch) throw new gitOps.GitError(t('Branch {name} não encontrada.', { name }), 'FAILED')
+  if (branch.current) return readState(dir)
+  try {
+    await gitOps.fastForward(dir, name)
+  } catch (err) {
+    const current = branches.find((b) => b.current)?.name ?? 'HEAD'
+    throw new gitOps.GitError(
+      t('{current} tem commits ou mudanças que {name} não tem: junte pelo painel Git. ({error})', { current, name, error: err instanceof Error ? err.message : String(err) }),
+      'FAILED'
+    )
+  }
+  return readState(dir)
+}
+
 export async function createBranch(dir: string, name: string): Promise<WorkspaceState> {
   await gitOps.createBranch(dir, name.trim())
   return readState(dir)

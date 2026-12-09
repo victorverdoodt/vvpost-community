@@ -279,6 +279,7 @@ export const IpcChannel = {
   WorkspaceGenerateSecret: 'workspace:generate-secret',
   GitCommit: 'git:commit',
   GitCheckout: 'git:checkout',
+  GitFastForward: 'git:fast-forward',
   GitCreateBranch: 'git:create-branch',
   GitSync: 'git:sync',
   GitConflictRead: 'git:conflict-read',
@@ -2009,6 +2010,8 @@ export interface VvpostApi {
   /** Redige segredos dos ambientes escolhidos e commita só esses caminhos. */
   commit(message: string, paths: string[]): Promise<WorkspaceResult<GitCommitOutcome>>
   checkoutBranch(name: string): Promise<WorkspaceResult>
+  /** Junta a branch na atual só por fast-forward (a entrega aprovada vai para a principal sem trocar de branch). */
+  fastForwardBranch(name: string): Promise<WorkspaceResult>
   createBranch(name: string): Promise<WorkspaceResult>
   /** Pull faz fast-forward ou merge; com conflito, o estado volta com operation 'merge'. */
   sync(action: GitSyncAction): Promise<WorkspaceResult>

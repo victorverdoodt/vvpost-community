@@ -1703,6 +1703,8 @@ export const installCommitHook = () =>
 
 export const checkoutBranch = (name: string) => inWorkspace((ws, dir) => ws.checkout(dir, name))
 
+export const fastForwardBranch = (name: string) => inWorkspace((ws, dir) => ws.fastForward(dir, name))
+
 export const createBranch = (name: string) => inWorkspace((ws, dir) => ws.createBranch(dir, name))
 
 export const syncWorkspace = (action: GitSyncAction) => inWorkspace((ws, dir) => ws.sync(dir, action))

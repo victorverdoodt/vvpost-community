@@ -95,24 +95,36 @@ const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
  * de trabalho). Com mudança não commitada, o Git recusa e o aviso diz por quê.
  */
 function SwitchBranch({ branch }: { branch: NonNullable<ChatNotice['branch']> }) {
-  const [state, setState] = useState<{ busy?: boolean; done?: boolean; error?: string }>({})
+  const [state, setState] = useState<{ busy?: boolean; done?: string; error?: string }>({})
   if (branch.project) return <p className="text-[11px] text-muted">{t('Para ver o que ela trouxe, troque para ela no painel Git do projeto {project}.', { project: branch.project })}</p>
-  if (state.done) return <p className="text-[11px] text-success">{t('Na branch {name}: o Explorador já mostra o que ela trouxe.', { name: branch.name })}</p>
-  const go = () => {
+  if (state.done) return <p className="text-[11px] text-success">{state.done}</p>
+  const run = (call: () => ReturnType<typeof window.vvpost.checkoutBranch>, done: string) => {
     setState({ busy: true })
-    void window.vvpost.checkoutBranch(branch.name).then((r) => {
+    void call().then((r) => {
       if (!r.ok) return setState({ error: r.message })
-      setState({ done: true })
+      setState({ done })
       window.dispatchEvent(new Event(WORKSPACE_CHANGED))
     })
   }
   return (
     <div className="flex flex-col gap-0.5">
-      <div className="flex items-center gap-1.5">
-        <Button size="sm" variant="primary" disabled={!!state.busy} onClick={go}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={!!state.busy}
+          onClick={() => run(() => window.vvpost.fastForwardBranch(branch.name), t('{name} entrou na sua branch: o Explorador já mostra a entrega.', { name: branch.name }))}
+        >
+          {t('Juntar na branch atual')}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!!state.busy}
+          onClick={() => run(() => window.vvpost.checkoutBranch(branch.name), t('Na branch {name}: o Explorador já mostra o que ela trouxe.', { name: branch.name }))}
+        >
           {t('Trocar para {name}', { name: branch.name })}
         </Button>
-        <span className="text-[11px] text-muted">{t('para ver a entrega no Explorador')}</span>
       </div>
       {state.error && <p className="text-[11px] text-danger">{state.error}</p>}
     </div>

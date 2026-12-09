@@ -343,6 +343,7 @@ function registerIpc(): void {
     services.commitWorkspace(String(message), Array.isArray(paths) ? paths.map(String) : [])
   )
   ipcMain.handle(IpcChannel.GitCheckout, (_e, name: string) => services.checkoutBranch(String(name)))
+  ipcMain.handle(IpcChannel.GitFastForward, (_e, name: string) => services.fastForwardBranch(String(name)))
   ipcMain.handle(IpcChannel.GitCreateBranch, (_e, name: string) => services.createBranch(String(name)))
   ipcMain.handle(IpcChannel.GitSync, (_e, action: GitSyncAction) => services.syncWorkspace(action))
   ipcMain.handle(IpcChannel.GitConflictRead, (_e, path: string) => services.readConflict(String(path)))
