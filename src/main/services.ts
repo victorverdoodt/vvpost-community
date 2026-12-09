@@ -1395,6 +1395,58 @@ export function createWorkspaceProject(input: unknown): Promise<WorkspaceResult<
  * O Git dos projetos e o conector Git pelo Explorador (docs/git-workspace.md): as mesmas operações do vvpost git e do
  * project_git do MCP. "new" cria um projeto já com o Git escolhido e abre nele.
  */
+// O device flow em andamento: um por vez, no main (o código e o cancelamento).
+let githubDevice: { code: import('./workspace/github-account').DeviceCode; abort: AbortController; wait?: Promise<unknown> } | null = null
+
+/** A conta do GitHub no VVPost (docs/git-workspace.md, Conta do GitHub no VVPost). */
+export function githubAccount(input: unknown): Promise<WorkspaceResult<import('@shared/ipc').GitHubAccountView>> {
+  return attempt(async () => {
+    const req = (input ?? {}) as Record<string, unknown>
+    const m = await import('./workspace/github-account')
+    const view = async () => {
+      const status = await m.gitHubAccountStatus()
+      const p = githubDevice?.code
+      return { ...status, ...(p && { pending: { userCode: p.userCode, verificationUri: p.verificationUri, expiresIn: p.expiresIn } }) }
+    }
+    switch (req['op']) {
+      case 'status':
+        return view()
+      case 'token':
+        await m.saveGitHubToken(String(req['token'] ?? ''))
+        return view()
+      case 'logout':
+        githubDevice?.abort.abort()
+        githubDevice = null
+        await m.forgetGitHubAccount()
+        return view()
+      case 'device-start': {
+        githubDevice?.abort.abort()
+        const code = await m.startDeviceLogin()
+        githubDevice = { code, abort: new AbortController() }
+        void shell.openExternal(code.verificationUri)
+        return view()
+      }
+      case 'device-wait': {
+        const current = githubDevice
+        if (!current) throw new Error(t('Nenhum login em andamento.'))
+        current.wait ??= m.finishDeviceLogin(current.code, { signal: current.abort.signal })
+        try {
+          await current.wait
+        } finally {
+          if (githubDevice === current) githubDevice = null
+        }
+        return view()
+      }
+      case 'device-cancel':
+        githubDevice?.abort.abort()
+        githubDevice = null
+        return view()
+      default:
+        throw new Error(t('Operação de conta desconhecida.'))
+    }
+  })
+}
+
 /** O grupo Código do Explorador (docs/interface.md): listar uma pasta, ler e gravar um arquivo da pasta do código. */
 export function codeFiles(input: unknown): Promise<WorkspaceResult<unknown>> {
   return attempt(async () => {

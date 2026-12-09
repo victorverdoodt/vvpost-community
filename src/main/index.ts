@@ -305,6 +305,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.ProjectCreate, (_e, input: unknown) => services.createWorkspaceProject(input))
   ipcMain.handle(IpcChannel.ProjectGit, (_e, input: unknown) => services.projectGit(input))
   ipcMain.handle(IpcChannel.CodeFiles, (_e, input: unknown) => services.codeFiles(input))
+  ipcMain.handle(IpcChannel.GitHubAccount, (_e, input: unknown) => services.githubAccount(input))
   ipcMain.handle(IpcChannel.ProjectMigrate, (_e, dryRun: unknown) => services.migrateProject(dryRun === true))
   ipcMain.handle(IpcChannel.ProjectMigrateObk, (_e, dryRun: unknown) => services.migrateProjectObk(dryRun === true))
   ipcMain.handle(IpcChannel.SecretsInventory, () => services.getSecretInventory())
@@ -610,6 +611,8 @@ void app.whenReady().then(() => {
     )
     return
   }
+  // A conta do GitHub entrada no VVPost liga a autenticação do Git do app (clone, fetch, push).
+  void import('./workspace/github-account').then((m) => m.applyGitHubAuth())
   // Downloads internos (plugins, drivers, specs por URL) pela rede do Chromium: proxy do sistema, PAC, autenticação
   // integrada e certificados do Windows, como o navegador. O fetch do Node não sai atrás de proxy corporativo.
   setNetworkFetch((url, init) => net.fetch(url, init))
