@@ -100,7 +100,7 @@ try {
   await dbs.getByRole('button', { name: 'Banco da loja' }).click()
   await bar.getByRole('tab', { name: 'Nova consulta' }).waitFor()
   // O banco não aparece de novo entre os conectores de API.
-  assert.equal(await tree.getByRole('group', { name: 'Conectores' }).getByRole('button', { name: 'Banco da loja' }).count(), 0)
+  assert.equal(await tree.getByRole('group', { name: 'Contrato' }).getByRole('button', { name: 'Banco da loja' }).count(), 0)
 
   await panel.getByLabel('Ambiente', { exact: true }).selectOption('env.banco')
   const sql = panel.getByLabel('SQL', { exact: true })

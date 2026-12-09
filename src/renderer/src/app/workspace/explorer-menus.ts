@@ -297,7 +297,21 @@ export function fileMenu(file: string, onOpen: () => void, d: ExplorerMenuDeps):
   ]
 }
 
-export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environments' | 'docs' | 'diagrams' | 'brand'
+/** Um arquivo do grupo Código: abrir e copiar o caminho (relativo à pasta do código). */
+export function codeFileMenu(file: string, onOpen: () => void, d: ExplorerMenuDeps): ContextMenuEntries {
+  return [open(onOpen), separator, copyItem('copy-path', t('Copiar o caminho'), file, t('Caminho copiado'), d, Shortcut.copy)]
+}
+
+/** Uma pasta do grupo Código: um arquivo novo dentro dela. */
+export function codeFolderMenu(dir: string, newFile: (dir: string) => void, d: ExplorerMenuDeps): ContextMenuEntries {
+  return [
+    { id: 'new-file', label: t('Novo arquivo aqui…'), icon: ic(SquarePlus), run: () => newFile(dir) },
+    separator,
+    copyItem('copy-path', t('Copiar o caminho'), dir, t('Caminho copiado'), d, Shortcut.copy)
+  ]
+}
+
+export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environments' | 'docs' | 'diagrams' | 'brand' | 'code'
 
 /** O estado e as ações da seção que o menu do cabeçalho usa. */
 export interface SectionMenuContext {
@@ -314,6 +328,8 @@ export interface SectionMenuContext {
   unused?: number
   showUnused?: boolean
   toggleUnused?: () => void
+  /** Código: um arquivo novo na pasta do código. */
+  newFile?: () => void
 }
 
 const SECTION_FOLDER: Record<ExplorerSection, string> = {
@@ -323,7 +339,8 @@ const SECTION_FOLDER: Record<ExplorerSection, string> = {
   environments: 'environments',
   docs: 'docs',
   diagrams: 'docs/diagramas',
-  brand: 'brand'
+  brand: 'brand',
+  code: ''
 }
 
 const newItem = (id: string, label: string, icon: LucideIcon, kind: NewKind, d: ExplorerMenuDeps): ContextMenuItem => ({
@@ -369,12 +386,14 @@ export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: 
       ...docsMenuItems({ kind: 'project' })
     ],
     diagrams: [newItem('new-diagram', t('Novo diagrama'), Shapes, 'diagram', d)],
-    brand: []
+    brand: [],
+    code: s.newFile ? [{ id: 'new-file', label: t('Novo arquivo…'), icon: ic(SquarePlus), run: s.newFile }] : []
   }[section]
   return [
     ...own,
     separator,
-    {
+    // A pasta do código pode ser outro Git (git.pasta): o Explorador revela pelo caminho do workspace, então fica de fora.
+    section !== 'code' && {
       id: 'reveal-folder',
       label: t('Revelar a pasta {x1}/', { x1: SECTION_FOLDER[section] }),
       icon: ic(FolderOpen),

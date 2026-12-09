@@ -17,10 +17,29 @@ visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development
   acompanha a janela: expandida, com os nomes dos módulos, a partir de 1600 px de largura (janela
   maximizada numa tela Full HD), e só com os ícones nas menores. **Recolher** e **Expandir**, ou a
   opção em Configurações, ficam lembrados.
-- **Explorador** (`Ctrl+Shift+E`): a árvore do projeto, com conectores (e os endpoints e cenários
-  de cada um), fluxos, ambientes, documentos `.md`, diagramas `.mmd` e os tokens da marca (`brand/*.tokens.json`), um filtro e o botão **Novo**.
-  Cada item abre numa aba. Abre sozinho em janela larga; em 150% fica fechado até você abrir, e a
-  escolha fica lembrada.
+- **Explorador** (`Ctrl+Shift+E`): a árvore do projeto, um filtro e o botão **Novo**. Cada item
+  abre numa aba. Abre sozinho em janela larga; em 150% fica fechado até você abrir, e a escolha fica
+  lembrada. No topo, o grupo **Workspace** mostra o Compartilhado e cada projeto com o Git dele
+  ([git-workspace.md](git-workspace.pt-BR.md#git-de-cada-projeto)). Abaixo, os grupos seguem o
+  trabalho, nesta ordem:
+
+  | Grupo | O que tem |
+  |---|---|
+  | Proposta e requisitos | todo `.md` do projeto (specs, planos, ADRs, guias), com as traduções dentro, e as páginas de plugin |
+  | Arquitetura | os diagramas `.mmd` |
+  | Contrato | os conectores pela herança, com os endpoints e cenários, e as seções de plugin |
+  | Bancos de dados | as conexões de banco e as consultas |
+  | Fluxos e testes | os fluxos que não são conectores |
+  | Ambientes e segredos | os ambientes, com os segredos pendentes marcados |
+  | Marca | os tokens da marca (`brand/*.tokens.json`) |
+  | Código | a pasta do código do projeto, uma pasta por vez |
+
+  **Código** mostra a pasta do Git próprio do projeto (`git.pasta`) ou, sem ele, a pasta do
+  projeto, sem o `.git` e sem o que o `.gitignore` ignora (sem Git, sem `node_modules` e as pastas
+  de build). O arquivo abre numa aba editável: `Ctrl+S` salva, e uma mudança feita fora do app não é
+  sobrescrita (a aba avisa e oferece recarregar). Binário e arquivo acima de 1 MB só mostram o
+  tamanho. O menu da pasta cria um arquivo dentro dela (uma barra no nome cria as pastas). Nada sai
+  da pasta do código: `..`, caminho absoluto, `.git` e link que aponta para fora são recusados.
 - **Abas do workspace**: uma barra só para tudo o que está aberto, como num editor de código. O
   editor de cada aba muda pelo tipo do arquivo (tabela abaixo). Os módulos de ferramenta (Catálogo,
   Histórico, Git, Secrets, Extensions...) também abrem como uma aba. `Ctrl+PageDown` e
@@ -100,6 +119,7 @@ layouts com nome ficam nas preferências do app, fora dos repositórios.
 | Documento (`.md`) | Seletor **Prévia viva \| Raw \| Lado a lado** no canto direito do cabeçalho: a prévia monta as diretivas `{{> ...}}` e os diagramas com o projeto de agora, e o Raw é o editor com autocomplete das diretivas. `Ctrl+S` salva; o documento do projeto também abre no **Editor com PDF** ([documentation.md](documentation.pt-BR.md)) |
 | Diagrama (`.mmd`) | O editor Mermaid ao vivo, com blocos e ícones |
 | Tokens da marca (`brand/*.tokens.json`) | Os tokens por grupo com a amostra da cor, o modo, o contraste e o código conferido sob pedido; a visão **JSON** edita o arquivo ([brand.md](brand.pt-BR.md#no-app)) |
+| Arquivo do código (grupo **Código**) | Editor de texto com destaque para JSON, JavaScript/TypeScript e Python; `Ctrl+S` salva sem sobrescrever uma mudança feita fora do app |
 | Ambiente (`*.env.obk`) | Abre no módulo Secrets, no ambiente escolhido |
 
 **Novo** (`Ctrl+Shift+N`, o `+` da barra de abas ou o botão do explorador) abre um modal para
@@ -173,8 +193,8 @@ edição (desfazer, recortar, copiar, colar). Algumas ações que só existem al
   ou no canvas, executar os cenários, copiar o id ou o caminho, revelar o arquivo e excluir (com
   confirmação). Conector compartilhado é só leitura: não tem excluir. Documento e diagrama também
   renomeiam (`F2`, mudar a pasta move o arquivo) e excluem (`Delete`).
-- O cabeçalho de cada seção do explorador (Conectores, Fluxos, Ambientes, Documentos, Diagramas, Marca)
-  tem o menu da seção: criar um item do tipo dela (novo documento, fluxo, ambiente, conector,
+- O cabeçalho de cada grupo do explorador (Proposta e requisitos, Arquitetura, Contrato, Bancos de
+  dados, Fluxos e testes, Ambientes e segredos, Marca, Código) tem o menu do grupo: criar um item do tipo dela (novo documento, fluxo, ambiente, conector,
   endpoint, cenário...), revelar a pasta, recolher ou expandir a seção e recarregar. Em
   Conectores, também expandir ou recolher tudo, converter para fluxos e mostrar o Compartilhado
   sem uso.

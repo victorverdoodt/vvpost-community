@@ -20,11 +20,30 @@ The interface comes in English and Brazilian Portuguese: it follows the system l
   follows the window: expanded, with the module names, from 1600 px wide (a maximized window on a
   Full HD screen), and icons only in smaller ones. **Collapse** and **Expand**, or the option in
   Settings, are remembered.
-- **Explorer** (`Ctrl+Shift+E`): the project tree, with connectors (and each one's endpoints and
-  scenarios), flows, environments, `.md` documents, `.mmd` diagrams and brand tokens
-  (`brand/*.tokens.json`), a filter and the **New** button. Each item opens in a tab. It opens
-  on its own in a wide window; at 150% it stays closed until you open it, and the choice is
-  remembered.
+- **Explorer** (`Ctrl+Shift+E`): the project tree, a filter and the **New** button. Each item opens
+  in a tab. It opens on its own in a wide window; at 150% it stays closed until you open it, and the
+  choice is remembered. At the top, the **Workspace** group shows the Shared folder and each project
+  with its Git ([git-workspace.md](git-workspace.md#each-projects-git)). Below it, the groups follow
+  the work, in this order:
+
+  | Group | What it holds |
+  |---|---|
+  | Proposta e requisitos (Proposal and requirements) | every `.md` in the project (specs, plans, ADRs, guides), with translations nested, and plugin pages |
+  | Arquitetura (Architecture) | the `.mmd` diagrams |
+  | Contrato (Contract) | connectors by inheritance, with endpoints and scenarios, and plugin sections |
+  | Bancos de dados (Databases) | database connections and their queries |
+  | Fluxos e testes (Flows and tests) | flows that are not connectors |
+  | Ambientes e segredos (Environments and secrets) | environments, with pending secrets marked |
+  | Marca (Brand) | brand tokens (`brand/*.tokens.json`) |
+  | Código (Code) | the project's code folder, one folder at a time |
+
+  **Código** shows the folder of the project's own Git (`git.pasta`) or, without one, the project
+  folder, leaving out `.git` and what `.gitignore` ignores (without Git, `node_modules` and build
+  folders). A file opens in an editable tab: `Ctrl+S` saves, and a change made outside the app is
+  not overwritten (the tab warns and offers to reload). Binary files and files over 1 MB only show
+  their size. The folder's menu creates a file inside it (a slash in the name creates folders).
+  Nothing leaves the code folder: `..`, absolute paths, `.git` and links pointing outside are
+  refused.
 - **Workspace tabs**: a single bar for everything that's open, as in a code editor. Each tab's
   editor depends on the file type (table below). The tool modules (Catalog, History, Git, Secrets,
   Extensions...) also open as tabs. `Ctrl+PageDown` and `Ctrl+PageUp` move between tabs, `Ctrl+W`
@@ -106,6 +125,7 @@ the app's preferences, outside repositories.
 | Document (`.md`) | A **Live preview \| Raw \| Side by side** picker on the right of the header: the preview renders the `{{> ...}}` directives and diagrams with the project as it is now, and Raw is the editor with directive autocomplete. `Ctrl+S` saves; the project document also opens in the **Editor with PDF** ([documentation.md](documentation.md)) |
 | Diagram (`.mmd`) | The live Mermaid editor, with blocks and icons |
 | Brand tokens (`brand/*.tokens.json`) | The tokens by group with the color swatch, the mode, contrast and on-demand code checking; the **JSON** view edits the file ([brand.md](brand.md#in-the-app)) |
+| Code file (the **Código** group) | Text editor with highlighting for JSON, JavaScript/TypeScript and Python; `Ctrl+S` saves without overwriting a change made outside the app |
 | Environment (`*.env.obk`) | Opens in the Secrets module, on the chosen environment |
 
 **New** (`Ctrl+Shift+N`, the `+` on the tab bar or the explorer's button) opens a dialog to
@@ -178,8 +198,8 @@ copy, paste). Some actions that only exist there:
   the canvas, run the scenarios, copy the id or path, reveal the file and delete (with
   confirmation). A shared connector is read-only: no delete. Documents and diagrams can also be
   renamed (`F2`; changing the folder moves the file) and deleted (`Delete`).
-- Each explorer section's header (Conectores, Fluxos, Ambientes, Documentos, Diagramas, Marca:
-  Connectors, Flows, Environments, Documents, Diagrams, Brand) has the section menu: create an item
+- Each explorer group's header (Proposta e requisitos, Arquitetura, Contrato, Bancos de dados,
+  Fluxos e testes, Ambientes e segredos, Marca, Código) has the group menu: create an item
   of its type (new document, flow, environment, connector, endpoint, scenario...), reveal the
   folder, collapse or expand the section, and reload. In Connectors, also expand or collapse all,
   convert to flows and show unused Shared items.

@@ -390,12 +390,12 @@ try {
     for (let i = 0; i < 50 && existsSync(join(workspace, rel)) !== exists; i++) await win.waitForTimeout(100)
     assert.equal(existsSync(join(workspace, rel)), exists, `${rel} ${exists ? 'não foi criado' : 'continua lá'}`)
   }
-  await win.getByRole('group', { name: 'Documentos' }).getByRole('button', { name: /^Documentos/ }).click({ button: 'right' })
-  const headerItems = await items('Documentos')
+  await win.getByRole('group', { name: 'Proposta e requisitos' }).getByRole('button', { name: /^Proposta e requisitos/ }).click({ button: 'right' })
+  const headerItems = await items('Proposta e requisitos')
   for (const label of ['Novo documento', 'Revelar a pasta docs/', 'Recolher a seção', 'Recarregar']) {
     assert.ok(headerItems.some((t) => t.startsWith(label)), `menu da seção Documentos sem ${label}: ${headerItems}`)
   }
-  await pick('Documentos', /^Novo documento/)
+  await pick('Proposta e requisitos', /^Novo documento/)
   const newDoc = win.getByRole('dialog', { name: 'Novo' })
   await newDoc.getByRole('textbox').fill('Notas E2E')
   await newDoc.getByRole('textbox').press('Enter')
@@ -417,13 +417,13 @@ try {
   await waitFile('docs/notas-renomeadas.md', false)
   await renamedRow.waitFor({ state: 'detached' })
   // Os outros cabeçalhos também têm menu.
-  await win.getByRole('group', { name: 'Conectores' }).getByRole('button', { name: /^Conectores/ }).click({ button: 'right' })
-  const connectorsHeader = await items('Conectores')
+  await win.getByRole('group', { name: 'Contrato' }).getByRole('button', { name: /^Contrato/ }).click({ button: 'right' })
+  const connectorsHeader = await items('Contrato')
   for (const label of ['Novo fluxo-base (conector)', 'Expandir tudo', 'Recolher tudo']) {
     assert.ok(connectorsHeader.some((t) => t.startsWith(label)), `menu da seção Conectores sem ${label}: ${connectorsHeader}`)
   }
   await win.keyboard.press('Escape')
-  await menu('Conectores').waitFor({ state: 'detached' })
+  await menu('Contrato').waitFor({ state: 'detached' })
   console.log('menus de contexto: Explorador ok')
 
   // --- Atalhos globais: Ctrl+Shift+F, Ctrl+N, Ctrl+L, sinônimos e Esc ------------------------

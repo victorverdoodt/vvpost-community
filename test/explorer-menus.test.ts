@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CatalogConnector } from '@shared/ipc'
 import { cleanEntries, isItem, type ContextMenuEntries, type ContextMenuItem } from '../src/renderer/src/design-system/navigation/menu-entries'
 import {
+  codeFileMenu,
+  codeFolderMenu,
   connectorMenu,
   endpointMenu,
   environmentMenu,
@@ -79,6 +81,24 @@ describe('menus de contexto do explorador', () => {
     expect(d.create).toHaveBeenCalledWith('diagram')
     item(sectionMenu('diagrams', base, d), 'reveal-folder').run!()
     expect(d.reveal).toHaveBeenCalledWith('docs/diagramas')
+  })
+
+  it('Código: arquivo novo pelo cabeçalho e pela pasta, sem revelar a pasta do workspace', () => {
+    const d = deps()
+    const newFile = vi.fn()
+    const header = sectionMenu('code', { collapsed: false, toggle: vi.fn(), reload: vi.fn(), newFile }, d)
+    expect(ids(header)).toEqual(['new-file', 'toggle', 'reload'])
+    item(header, 'new-file').run!()
+    expect(newFile).toHaveBeenCalled()
+    const inFolder = vi.fn()
+    const folder = codeFolderMenu('src/api', inFolder, d)
+    item(folder, 'new-file').run!()
+    expect(inFolder).toHaveBeenCalledWith('src/api')
+    const open = vi.fn()
+    const file = codeFileMenu('src/api/x.ts', open, d)
+    expect(ids(file)).toEqual(['open', 'copy-path'])
+    item(file, 'copy-path').run!()
+    expect(d.copy).toHaveBeenCalledWith('src/api/x.ts', 'Caminho copiado')
   })
 
   it('cabeçalho de Conectores: criar, converter, Compartilhado sem uso e expandir ou recolher tudo', () => {

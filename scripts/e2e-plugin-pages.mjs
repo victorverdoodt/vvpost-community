@@ -233,7 +233,7 @@ try {
   // (uma árvore só, sem seção própria); o item abre a página nele.
   const explorer = modules.getByRole('button', { name: 'Explorador' })
   if ((await explorer.getAttribute('aria-pressed')) !== 'true') await explorer.click()
-  const section = win.getByRole('group', { name: 'Conectores' })
+  const section = win.getByRole('group', { name: 'Contrato' })
   await section.getByText('Jobs').waitFor({ timeout: 30_000 })
   assert.equal(await win.getByRole('group', { name: 'Acme' }).count(), 0, 'o plugin ainda tem seção própria')
   await section.getByText('Guias do Acme').waitFor()
@@ -244,7 +244,7 @@ try {
   await section.getByText('Rodar o Acme').click()
   await win.getByText('Acme rodou pelo explorador').waitFor({ timeout: 30_000 })
   // O menu de contexto do Explorador: "Pedir ao Acme" no conector abre o balão com o pedido sugerido, para editar e mandar.
-  await win.getByRole('group', { name: 'Conectores' }).getByText('API', { exact: true }).click({ button: 'right' })
+  await win.getByRole('group', { name: 'Contrato' }).getByText('API', { exact: true }).click({ button: 'right' })
   await win.getByRole('menuitem', { name: 'Pedir ao Acme' }).click()
   const balloon = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
   const pedido = balloon.getByRole('textbox', { name: 'O pedido' })

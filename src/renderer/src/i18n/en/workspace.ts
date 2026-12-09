@@ -44,7 +44,6 @@ const messages: Catalog = {
   'Mostrar {n} do Compartilhado sem uso aqui': 'Show {n} unused from Shared',
   '{length} segredo(s) pendente(s)': '{length} pending secret(s)',
   'Ambiente {name}': 'Environment {name}',
-  'Documentos': 'Documents',
   'Documento {f}': 'Document {f}',
   'Diagrama {f}': 'Diagram {f}',
   'Nada com “{filter}”.': 'Nothing matches “{filter}”.',
@@ -1266,7 +1265,26 @@ const messages: Catalog = {
   "Ligar ao GitHub": "Link to GitHub",
   "Workspace": "Workspace",
   "{n} alterado(s)": "{n} changed",
-  "Criar projeto novo…": "Create a new project…"
+  "Criar projeto novo…": "Create a new project…",
+  "Proposta e requisitos": "Proposal and requirements",
+  "Contrato": "Contract",
+  "Fluxos e testes": "Flows and tests",
+  "Ambientes e segredos": "Environments and secrets",
+  "Código": "Code",
+  "Arquivo binário ({size}): abra num programa próprio.": "Binary file ({size}): open it in its own program.",
+  "Arquivo grande demais para o editor ({size}).": "File too large for the editor ({size}).",
+  "Arquivo {file}": "File {file}",
+  "Conteúdo de {file}": "Contents of {file}",
+  "Novo arquivo": "New file",
+  "Dentro de {dir}/. Uma barra no nome cria as pastas.": "Inside {dir}/. A slash in the name creates the folders.",
+  "Na pasta do código do projeto. Uma barra no nome cria as pastas.": "In the project's code folder. A slash in the name creates the folders.",
+  "Nome do arquivo": "File name",
+  "Use um nome dentro da pasta.": "Use a name inside the folder.",
+  "Lendo a pasta do código…": "Reading the code folder…",
+  "Arquivo {name}": "File {name}",
+  "A pasta tem mais arquivos do que a árvore mostra.": "The folder has more files than the tree shows.",
+  "Novo arquivo aqui…": "New file here…",
+  "Novo arquivo…": "New file…"
 }
 
 export default messages
