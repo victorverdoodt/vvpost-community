@@ -1557,7 +1557,10 @@ const messages: Catalog = {
   'Última operação: {kind} {state}{error}': 'Last operation: {kind} {state}{error}',
   'em andamento': 'in progress',
   'terminou': 'finished',
-  'Nenhum runtime de contêineres achado.': 'No container runtime found.'
+  'Nenhum runtime de contêineres achado.': 'No container runtime found.',
+  'algoritmo desconhecido: {target} (só ml-dsa-65)': 'unknown algorithm: {target} (only ml-dsa-65)',
+  'Impressão digital ML-DSA-65: {fingerprint}': 'ML-DSA-65 fingerprint: {fingerprint}',
+  'Assinatura ML-DSA-65: {fingerprint}': 'ML-DSA-65 signature: {fingerprint}'
 }
 
 export default messages

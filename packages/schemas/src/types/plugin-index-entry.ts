@@ -60,6 +60,10 @@ export interface PluginIndexEntry {
    */
   publicKey?: string
   /**
+   * Chave pública ML-DSA-65 do autor (base64, 1952 bytes, de vvpost plugin keygen), ao lado da publicKey. Com ela, toda versão precisa trazer também a assinatura pós-quântica dessa chave.
+   */
+  publicKeyPq?: string
+  /**
    * O repositório foi arquivado ou o autor deixou o plugin: sai da busca padrão, mas continua instalável.
    */
   unmaintained?: boolean
