@@ -49,12 +49,16 @@ export function useModuleShown(id: string, active: boolean): void {
   }, [id, active])
 }
 
+/** Uma execução (requisição, cenários, fluxo) terminou: os Primeiros passos releem o progresso na hora. */
+export const RUN_FINISHED = 'vvpost:run-finished'
+
 /** Roda `task` e, se for a primeira execução do módulo na sessão, mede quanto ela levou. */
 export async function timedRun<T>(module: string, task: () => Promise<T>): Promise<T> {
   const start = performance.now()
   try {
     return await task()
   } finally {
+    window.dispatchEvent(new Event(RUN_FINISHED))
     if (!ran.has(module)) {
       ran.add(module)
       track('first-run', { module, ms: measure(`vvpost:run:${module}:first`, start) })

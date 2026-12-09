@@ -886,10 +886,17 @@ side by side diff against the merge-base with `base` (an environment file shows 
 list). The panel lists open reviews while the person works on something else.
 
 An action calls `pages[id].call(ctx)` with `ctx.method === "review.action"` and
-`ctx.params = { action, text?, key?, head, base }`, in the environment where the review opened. An action with
+`ctx.params = { action, text?, notes?, key?, head, base }`, in the environment where the review opened. An action with
 `text: "required"` needs the comment. The response is processed like the others (`message`, `receive` to bring the
 branch, even a new `review`), and the answered review closes; "Close the review" closes it without calling the plugin.
 Either way the hidden ref goes away. Up to 6 actions, `title` up to 160 characters, `detail` up to 300.
+
+With `notes: true` in the `review`, the diff accepts notes pinned to a line: clicking a line number (on either side)
+opens the note, and the notes go with every action, in `ctx.params.notes = [{ path, line, side, text, excerpt? }]`
+(`side` is `head` for the proposal's line and `base` for the one before; `excerpt` is the line as the person read it, to
+find it again if the file changes). Up to 50 notes, only on files in the review, with text up to 2,000 characters. In a
+review with notes, an action with `text: "required"` accepts the comment or at least one note. VVBuilder uses it for
+"Request change": each note goes to the Fixer pinned to the file and the line.
 
 #### Containers on the machine (`containers`)
 

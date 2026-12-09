@@ -17,8 +17,10 @@ The interface comes in English and Brazilian Portuguese: it follows the system l
   a folder, click its name to switch), the Command Palette
   (`Ctrl+K`) and the account menu, on the right. The bar is the window's title bar itself: drag it
   to move the window.
-- **Sidebar**: the **Explorer** button and the modules grouped by intent. It expands to
-  show labels, and the choice is remembered.
+- **Sidebar**: the **Explorer** button and the modules grouped by intent. Until you choose, it
+  follows the window: expanded, with the module names, from 1600 px wide (a maximized window on a
+  Full HD screen), and icons only in smaller ones. **Collapse** and **Expand**, or the option in
+  Settings, are remembered.
 - **Explorer** (`Ctrl+Shift+E`): the project tree, with connectors (and each one's endpoints and
   scenarios), flows, environments, `.md` documents, `.mmd` diagrams and brand tokens
   (`brand/*.tokens.json`), a filter and the **New** button. Each item opens in a tab. It opens
@@ -33,7 +35,11 @@ The interface comes in English and Brazilian Portuguese: it follows the system l
   and shows how many events arrived, [webhooks.md](webhooks.md)), the MCP server (on, off and
   **Copy URL**, Copy URL, [mcp.md](mcp.md#from-the-apps-status-bar)), the Secret Engine (with the
   Mock/Proxy picker when the Enterprise module is present, [secret-engine.md](secret-engine.md)),
-  memory in use (yellow above 180 MB) and **First steps**.
+  **First steps** and, on the far right, memory in use (yellow above 1 GB, which points to a real
+  problem; with modules open, normal use goes past the 150 MB idle target).
+- **Start screen**: with no tab and no project open, the middle of the window shows the three ways
+  in (**New project**, **Open folder** and **Import**) and a one-off request (`Ctrl+N`). With a
+  project, it shows the **New** dialog shortcuts.
 
 The environment chosen in one module applies to all of them.
 
@@ -212,7 +218,12 @@ for the JSON value menu are in [quick-request.md](quick-request.md#the-response)
 The **First steps** button on the status bar lists the tasks to get started
 (create, open or import a project, fill in pending secrets, the first request, scenarios, a flow and
 Git) and checks off the ones that are done. It doesn't open on its own, can be hidden, and comes back
-from the palette ("Show first steps", Show first steps). To explore the app with a
+from the palette ("Show first steps", Show first steps). Each step that closes shows a notice right
+away ("First request sent: 3 of 6 first steps."). At 6/6 the panel opens once with **Done** and the
+button becomes **Next steps**, a second list with the same mechanics: document the project (a `.md`
+page besides the README), turn on MCP and connect an agent (counts once the agent runs something
+through VVPost), install a plugin and make your first request to VVBuilder (counts once its first
+run reaches History). To explore the app with a
 ready-made project, use the [demo project](../examples/demo-workspace-en/README.md).
 
 ### New project from a template

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeStatus, PLUGIN_METHOD, repoDirective } from '@vvpost/core/plugins/pages'
+import { normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeReviewNotes, normalizeStatus, PLUGIN_METHOD, repoDirective, REVIEW_MAX_NOTES } from '@vvpost/core/plugins/pages'
 
 describe('contratos de página de plugin: chat, docs, menu, status, ação e repo', () => {
   it('ação de item do Explorador só com rótulo e method válido', () => {
@@ -46,6 +46,9 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
       }
     })
     expect(repoDirective({ review: { title: 'sem url' } })).toEqual({})
+    // notes só com true: o plugin aceita notas na linha do diff.
+    expect(repoDirective({ review: { url: '/p', notes: true } })).toEqual({ review: { url: '/p', notes: true } })
+    expect(repoDirective({ review: { url: '/p', notes: 'sim' } })).toEqual({ review: { url: '/p' } })
     expect(repoDirective(null)).toEqual({})
   })
 
@@ -117,5 +120,33 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     expect(normalizeStatus({ text: 'x'.repeat(100) })!.text).toHaveLength(48)
     expect(normalizeStatus({ tone: 'warning' })).toBeNull()
     expect(normalizeStatus('livre')).toBeNull()
+  })
+
+  it('notas na linha do diff: só de arquivos da revisão, linha inteira, texto com quebras, sem repetidas e até 50', () => {
+    const paths = ['src/a.js', 'b.txt']
+    expect(
+      normalizeReviewNotes(
+        [
+          { path: 'src/a.js', line: 12, side: 'head', text: '  trate o 404\r\naqui ', excerpt: '  return   null ', extra: 1 },
+          { path: 'src/a.js', line: 12, side: 'head', text: 'trate o 404\naqui', excerpt: 'outro' },
+          { path: 'b.txt', line: 3, side: 'base', text: 'por que saiu?' },
+          { path: 'b.txt', line: 4, side: 'meio', text: 'lado desconhecido vira head' },
+          { path: 'fora.js', line: 1, text: 'arquivo fora da revisão' },
+          { path: 'b.txt', line: 0, text: 'linha zero' },
+          { path: 'b.txt', line: 1.5, text: 'linha quebrada' },
+          { path: 'b.txt', line: 2, text: '   ' },
+          'texto solto'
+        ],
+        paths
+      )
+    ).toEqual([
+      { path: 'src/a.js', line: 12, side: 'head', text: 'trate o 404\naqui', excerpt: 'return null' },
+      { path: 'b.txt', line: 3, side: 'base', text: 'por que saiu?' },
+      { path: 'b.txt', line: 4, side: 'head', text: 'lado desconhecido vira head' }
+    ])
+    const many = Array.from({ length: 70 }, (_, i) => ({ path: 'b.txt', line: i + 1, text: 'x' }))
+    expect(normalizeReviewNotes(many, paths)).toHaveLength(REVIEW_MAX_NOTES)
+    expect(normalizeReviewNotes({ path: 'b.txt' }, paths)).toEqual([])
+    expect(normalizeReviewNotes([{ path: 'b.txt', line: 1, text: 'x'.repeat(3000) }], paths)[0]!.text).toHaveLength(2000)
   })
 })
