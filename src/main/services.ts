@@ -2968,7 +2968,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const directive = pages.repoDirective(value)
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
   let syncError: string | undefined
-  let received: Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> | undefined
+  let received: (Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> & { project?: string }) | undefined
   let review: PluginReview | undefined
   // O Git de um projeto (directive.*.project) ou o da raiz: um projeto que não existe não manda nem traz nada.
   const gitOf = (project?: string): string | null => {
@@ -2985,7 +2985,11 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
     const syncDir = directive.sync && gitOf(directive.sync.project)
     if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     const receiveDir = directive.receive && gitOf(directive.receive.project)
-    if (directive.receive && receiveDir) received = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+    if (directive.receive && receiveDir) {
+      const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+      // O projeto vai junto: a tela só oferece trocar de branch no Git da raiz (o do painel Git).
+      received = directive.receive.project ? { ...got, project: directive.receive.project } : got
+    }
     const reviewDir = directive.review && gitOf(directive.review.project)
     if (directive.review && reviewDir) {
       const reviews = await import('./workspace/page-review')

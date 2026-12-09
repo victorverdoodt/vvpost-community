@@ -77,9 +77,10 @@ export function PluginSectionBody(props: { section: PluginExplorerSection; depth
         props.reload()
         // O que a pessoa precisa usar depois (a linha do terminal) ou a conversa que a ação abriu vai para o chat do balão,
         // que não some como o aviso.
-        if (r.value.chat || r.value.copy) return openPluginChat(s.pluginId, s.pageId, r.value.chat, { notice: noticeOf(r.value, t('{label}: feito.', { label: action.label })) })
+        // A branch trazida também: o aviso do balão tem o botão de trocar para ela, que o aviso que some não teria.
         const branch = (r.value.received as { branch?: string } | undefined)?.branch
-        notify(r.value.message ?? (branch ? t('A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.', { branch }) : t('{label}: feito.', { label: action.label })), r.value.tone === 'danger' ? 'danger' : 'success')
+        if (r.value.chat || r.value.copy || branch) return openPluginChat(s.pluginId, s.pageId, r.value.chat, { notice: noticeOf(r.value, t('{label}: feito.', { label: action.label })) })
+        notify(r.value.message ?? t('{label}: feito.', { label: action.label }), r.value.tone === 'danger' ? 'danger' : 'success')
       })
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const q = props.filter.trim().toLowerCase()
