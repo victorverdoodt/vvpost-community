@@ -475,6 +475,26 @@ export class PluginManager {
   }
 
   /**
+   * As versões instaladas do catálogo que a fonte de origem revogou (id → motivo), lidas só da cópia dos índices em
+   * disco: o vvpost validate e o run não vão à rede por isso. Fonte sem cópia não acusa nada.
+   */
+  async revokedInstalled(): Promise<Map<string, string>> {
+    const [{ plugins }, state] = await Promise.all([this.catalog(), this.readState()])
+    const sources = catalogSources(state)
+    const out = new Map<string, string>()
+    for (const p of plugins) {
+      const o = p.origin
+      if (p.source !== 'user' || o?.kind !== 'catalog' || !o.registry) continue
+      const source = sources.find((s) => s.url === o.registry) ?? { name: o.source ?? o.registry, url: o.registry, builtin: false }
+      const loaded = await this.openIndex(source, 'cache').catch(() => null)
+      if (!loaded) continue
+      const reason = revocation(loaded.index, p.id, p.version)
+      if (reason) out.set(p.id, reason)
+    }
+    return out
+  }
+
+  /**
    * Instalação pelo catálogo: busca o commit que o índice fixa no repositório do autor, monta na pasta
    * temporária (receita do manifesto), confere o hash do pacote canônico com o do índice e põe a
    * assinatura do autor guardada no índice; o resto é a prévia de sempre.
@@ -512,6 +532,7 @@ export class PluginManager {
       const sig = await loaded.signatureOf(entry.id, chosen.version)
       if (sig) await writeFile(join(built.dir, SIGNATURE_FILE), sig)
       const revoked = revocation(loaded.index, entry.id, chosen.version)
+      origin = { ...origin, artifactSha256: pkg.sha256 }
       const build: PluginBuildInfo = { recipe: built.recipe, commit: chosen.commit, artifactSha256: pkg.sha256, installScripts: built.installScripts, ...(revoked && { revoked }) }
       const preview = await this.preview(built.dir, origin, {
         expect: { id: entry.id, version: chosen.version },

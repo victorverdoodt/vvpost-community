@@ -359,6 +359,35 @@ fluxo de outra parte do workspace não bloqueia a execução. Sem o arquivo, ser
 instalado e ligado, sem conferência de versão. Com `--no-plugins`, nada é conferido, e os nós de plugin falham com
 `PLUGIN_UNAVAILABLE`.
 
+Um plugin também pode dizer de qual fonte do catálogo ele tem de vir, na forma de objeto
+`"acme-greeter": { "version": "^1.2.0", "source": "Acme" }`: um plugin com o mesmo id vindo de outra fonte (ou de uma
+pasta) é problema. Assim um índice público não toma o lugar de um plugin privado com o mesmo nome.
+
+#### O lock: `vvpost.plugins.lock.json`
+
+`vvpost plugin lock` grava, ao lado do `vvpost.plugins.json`, a versão, a fonte, o commit e o SHA-256 do pacote
+canônico de cada plugin declarado, como está instalado agora. Faça o commit dele: é o que a equipe testou.
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/workspace-plugins-lock.json",
+  "lockVersion": 1,
+  "plugins": {
+    "acme-greeter": { "version": "1.2.0", "origin": "catalog", "source": "Acme", "sourceUrl": "https://github.com/acme/vvpost-plugins", "repository": "https://github.com/acme/greeter", "commit": "3f1c9a0…", "artifactSha256": "9b2e…" },
+    "vvpost-plugin-javascript": { "version": "1.1.0", "origin": "official" }
+  }
+}
+```
+
+`vvpost plugin install --from-lock --yes` (no CI, antes do `run`) instala exatamente isso: cada plugin do catálogo da
+mesma fonte, na versão do lock, e recusa quando a fonte fixa agora outro commit ou a montagem dá outro hash. O que já
+está igual fica. Plugin oficial vem com o VVPost, então o lock só registra a versão dele.
+
+Com o lock, `validate` e `run` também param quando o plugin instalado tem outra versão, veio de outra fonte, foi
+montado de outro commit ou tem outro hash (a linha manda rodar `install --from-lock`), e quando a fonte revogou a
+versão instalada. A revogação vem da cópia do índice da fonte guardada em disco, então o `validate` não vai à rede por
+isso.
+
 ### vvpost-plugin-javascript
 
 ```js

@@ -48,6 +48,12 @@ Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Exten
   install <id>[@versão] [--source <nome>] [--yes] [--json -]
                                       Busca o commit fixado, monta, confere o hash do índice e a assinatura do
                                       autor e mostra a prévia; só instala com --yes
+  install --from-lock [--workspace <pasta>] [--yes] [--json -]
+                                      Instala exatamente o que o vvpost.plugins.lock.json fixa: a mesma fonte, a versão,
+                                      o commit e o SHA-256 do pacote; o que já está igual fica
+  lock [--workspace <pasta>] [--json -]
+                                      Grava o vvpost.plugins.lock.json com a versão, a fonte, o commit e o hash
+                                      instalados de cada plugin do vvpost.plugins.json, para o CI instalar o mesmo
   install --detect [pasta] [--yes] [--json -]
                                       Acha a stack do repositório (.csproj, package.json, go.mod, Gemfile...) e
                                       instala os extratores oficiais que faltam; sem eles, o VVPost não lê o código
@@ -84,6 +90,8 @@ export async function pluginCommand(
     github?: string
     license?: string
     summary?: string
+    workspace?: string
+    'from-lock'?: boolean
   }
 ): Promise<number> {
   const [sub, target, ...rest] = args
@@ -128,7 +136,7 @@ export async function pluginCommand(
     if (sub === 'build') return await pluginBuild(io, target, values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
     if (sub === 'submit') return await (await import('./plugin-submit')).pluginSubmit(io, target, values)
-    if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources') return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)
+    if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources' || sub === 'lock') return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)
     if (sub === 'verify') {
       if (!target) throw new Error(`verify: ${t('informe a pasta ou o pacote')}`)
       const source = path(target)

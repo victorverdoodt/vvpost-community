@@ -1319,6 +1319,18 @@ const messages: Catalog = {
   "Execução": "Run",
   "relatório cortado": "report truncated",
   'O workspace não tem o conector {connector}.': "The workspace doesn't have the {connector} connector.",
+  "o workspace não tem {file}: declare os plugins antes de fixar": "the workspace has no {file}: declare the plugins before pinning",
+  "Gravado: {file}": "Written: {file}",
+  "o workspace não tem {file}: rode vvpost plugin lock": "the workspace has no {file}: run vvpost plugin lock",
+  "o plugin oficial vem com o VVPost: atualize o VVPost para a versão que traz o {version}": "the official plugin ships with VVPost: update VVPost to the version that brings {version}",
+  "veio de {origin}: instale à mão": "came from {origin}: install it by hand",
+  "a fonte {source} não está na lista: vvpost plugin sources add {url} --name \"{source}\"": "source {source} isn't in the list: vvpost plugin sources add {url} --name \"{source}\"",
+  "a fonte fixa agora o commit {now}, não o {locked} do lock": "the source now pins commit {now}, not {locked} from the lock",
+  "o pacote montado tem outro SHA-256 ({now}) que o do lock ({locked})": "the built package has a different SHA-256 ({now}) than the lock's ({locked})",
+  "já instalado": "already installed",
+  "a instalar": "to install",
+  "falhou": "failed",
+  "Nada foi instalado. Rode de novo com --yes.": "Nothing was installed. Run again with --yes."
 }
 
 export default messages

@@ -1127,7 +1127,17 @@ const messages: Catalog = {
   "o lint do contrato": "the contract lint",
   "o lint da documentação": "the documentation lint",
   "a fonte ainda não tem cópia em disco": "the source has no saved copy yet",
-  "{url} respondeu 304 sem cópia em disco": "{url} answered 304 with no saved copy"
+  "{url} respondeu 304 sem cópia em disco": "{url} answered 304 with no saved copy",
+  "o próprio VVPost": "VVPost itself",
+  "uma pasta": "a folder",
+  "{file} pede o plugin {id} da fonte {source}; o instalado veio de {from}": "{file} asks for plugin {id} from source {source}; the installed one came from {from}",
+  "rode vvpost plugin install --from-lock": "run vvpost plugin install --from-lock",
+  "{file} fixa o plugin {id} {version}, que não está instalado ({fix})": "{file} pins plugin {id} {version}, which isn't installed ({fix})",
+  "{file} fixa o plugin {id} {version}; o instalado é o {installed} ({fix})": "{file} pins plugin {id} {version}; the installed one is {installed} ({fix})",
+  "{file} fixa o plugin {id} da fonte {source}; o instalado veio de outra origem ({fix})": "{file} pins plugin {id} from source {source}; the installed one came from elsewhere ({fix})",
+  "{file} fixa o plugin {id} no commit {commit}; o instalado foi montado de {installed} ({fix})": "{file} pins plugin {id} at commit {commit}; the installed one was built from {installed} ({fix})",
+  "{file} fixa o pacote de {id} com o SHA-256 {sha}; o instalado tem outro ({fix})": "{file} pins the {id} package with SHA-256 {sha}; the installed one differs ({fix})",
+  "o plugin {id} {version} foi revogado pela fonte {source}: {reason}": "plugin {id} {version} was revoked by source {source}: {reason}"
 }
 
 export default messages

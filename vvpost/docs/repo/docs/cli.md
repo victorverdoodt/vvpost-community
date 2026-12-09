@@ -511,7 +511,9 @@ ones that were disabled. `VVPOST_USER_DATA` changes the folder, which is handy i
 The `vvpost.plugins.json` at the workspace root declares which plugins and versions the project needs.
 `run` and `validate` stop with code 2 and the reason when one is missing, when the installed version is
 different or when a node uses a plugin that isn't on the list
-([Plugins declared in the workspace](plugins.md#plugins-declared-in-the-workspace)).
+([Plugins declared in the workspace](plugins.md#plugins-declared-in-the-workspace)). With a `vvpost.plugins.lock.json`
+(`vvpost plugin lock`), `vvpost plugin install --from-lock --yes` installs in CI the same commits and hashes the team
+tested.
 
 ## Examples
 

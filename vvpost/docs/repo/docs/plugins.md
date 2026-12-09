@@ -359,6 +359,35 @@ flow from another part of the workspace doesn't block the run. Without the file,
 enabled plugin works, with no version check. With `--no-plugins`, nothing is checked, and plugin nodes fail with
 `PLUGIN_UNAVAILABLE`.
 
+A plugin can also name the catalog source it must come from, with the object form
+`"acme-greeter": { "version": "^1.2.0", "source": "Acme" }`: a plugin with the same id from another source (or a
+folder) is a problem. That way a public index doesn't stand in for a private plugin with the same name.
+
+#### The lock: `vvpost.plugins.lock.json`
+
+`vvpost plugin lock` writes, next to `vvpost.plugins.json`, the version, the source, the commit and the SHA-256 of
+the canonical package of each declared plugin as it is installed now. Commit it: it is what the team tested.
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/workspace-plugins-lock.json",
+  "lockVersion": 1,
+  "plugins": {
+    "acme-greeter": { "version": "1.2.0", "origin": "catalog", "source": "Acme", "sourceUrl": "https://github.com/acme/vvpost-plugins", "repository": "https://github.com/acme/greeter", "commit": "3f1c9a0…", "artifactSha256": "9b2e…" },
+    "vvpost-plugin-javascript": { "version": "1.1.0", "origin": "official" }
+  }
+}
+```
+
+`vvpost plugin install --from-lock --yes` (in CI, before `run`) installs exactly that: each catalog plugin from the
+same source, at the locked version, and refuses it when the source now pins another commit or the build gives
+another hash. What already matches stays. An official plugin comes with VVPost, so the lock only records its version.
+
+With the lock, `validate` and `run` also stop when the installed plugin has another version, came from another source,
+was built from another commit or has another hash (the line says to run `install --from-lock`), and when the source
+revoked the installed version. The revocation comes from the copy of the source index saved on disk, so `validate`
+doesn't go to the network for it.
+
 ### vvpost-plugin-javascript
 
 ```js

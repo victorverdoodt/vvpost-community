@@ -21,6 +21,7 @@ const targets = [
   { schema: 'backend.json', out: 'backend.ts' },
   { schema: 'publish.json', out: 'publish.ts' },
   { schema: 'workspace-plugins.json', out: 'workspace-plugins.ts' },
+  { schema: 'workspace-plugins-lock.json', out: 'workspace-plugins-lock.ts' },
   { schema: 'profiles.json', out: 'profiles.ts' },
   { schema: 'plugin-index-entry.json', out: 'plugin-index-entry.ts' },
   { schema: 'plugin-index.json', out: 'plugin-index.ts' }
