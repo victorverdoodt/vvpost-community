@@ -1188,6 +1188,7 @@ const messages: Catalog = {
   "Páginas só leitura de {name}": "Read-only pages from {name}",
   "{title} · só leitura, de {name}": "{title} · read only, from {name}",
   "{label}: enviando…": "{label}: sending…",
+  "Os commits não foram enviados": "The commits were not sent",
 }
 
 export default messages

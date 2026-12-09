@@ -177,6 +177,8 @@ export interface PluginExplorerSection {
   error?: string
   /** O que o VVPost fez sozinho nesta leitura: os commits mandados ao conector (sync da resposta). */
   synced?: { head: string }
+  /** O envio dos commits que a resposta pediu falhou: os itens continuam, com o aviso. */
+  syncError?: string
 }
 
 /** Uma conversa no chat de uma página de plugin (method "chat.threads"). */

@@ -2751,8 +2751,8 @@ export async function pluginExplorer(environmentId?: string): Promise<WorkspaceR
         const { controller, done } = pageController(session)
         const timer = setTimeout(() => controller.abort(), page.repo ? 120_000 : 15_000)
         try {
-          const { value, synced } = await invokeNative(page.pluginId, page.id, 'explorer', undefined, env, controller.signal)
-          return { ...base, items: normalizeExplorerItems(value), ...(synced && synced.parts > 0 && { synced: { head: synced.head } }) }
+          const { value, synced, syncError } = await invokeNative(page.pluginId, page.id, 'explorer', undefined, env, controller.signal)
+          return { ...base, items: normalizeExplorerItems(value), ...(synced && synced.parts > 0 && { synced: { head: synced.head } }), ...(syncError && { syncError }) }
         } catch (err) {
           return { ...base, items: [], error: (err as Error).message.slice(0, 300) }
         } finally {
@@ -2785,13 +2785,15 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
   const directive = pages.repoDirective(value)
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
+  let syncError: string | undefined
   let received: Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> | undefined
   if (repo && dir && page.repo && info?.head) {
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
-    if (directive.sync) synced = await repo.repoSend(dir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via)
+    // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
+    if (directive.sync) synced = await repo.repoSend(dir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     if (directive.receive) received = await repo.repoReceive(dir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
   }
-  return { page, value, synced, received }
+  return { page, value, synced, syncError, received }
 }
 
 async function withNative<T>(pluginId: string, pageId: string, method: string, run: (signal: AbortSignal) => Promise<T>, timeoutMs = 20_000): Promise<T> {

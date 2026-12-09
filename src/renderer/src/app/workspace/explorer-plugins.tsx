@@ -180,6 +180,15 @@ export function PluginSections(props: { environmentId: string; filter: string })
                     onOpen={() => navigate({ module: 'git' })}
                   />
                 )}
+                {s.syncError && !q && (
+                  <Row
+                    depth={0}
+                    icon={<AlertTriangle {...icon} className="text-warning" />}
+                    label={<span className="text-warning">{t('Os commits não foram enviados')}</span>}
+                    title={s.syncError}
+                    onOpen={() => navigate({ module: 'git' })}
+                  />
+                )}
                 {rows(s, s.items, 0, key)}
               </div>
             )}

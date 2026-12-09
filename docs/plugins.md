@@ -762,7 +762,7 @@ up as a notice. `method` follows `^[a-z][A-Za-z0-9_.-]{0,63}$`.
 
 With `repo` in the manifest, the response to `explorer`, to an action, to `menu` or to the chat can ask VVPost to do the
 Git work itself, so the person never has to press "send": `sync: { url, ref?, since? }` runs `vvpost.repo.send(url, …)`
-(the section then shows "Commits sent up to …") and `receive: { url, branch }` runs `vvpost.repo.receive(url, …)`,
+(the section then shows "Commits sent up to …", or a warning when sending fails, without hiding the items) and `receive: { url, branch }` runs `vvpost.repo.receive(url, …)`,
 with the same rules as the page's calls. `ctx.params.repo` carries `vvpost.repo.info()` for these calls.
 
 #### In the app's own parts (`chat`, `docs`, `menu`, `status`)
