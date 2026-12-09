@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { afterEach, describe, expect, it } from 'vitest'
-import { codeRoot, listCodeDir, readCodeFile, writeCodeFile } from '../src/main/workspace/project-files'
+import { changedFiles, codeRoot, listCodeDir, readCodeFile, writeCodeFile } from '../src/main/workspace/project-files'
+import { changesByGroup, groupOfFile } from '../src/renderer/src/app/workspace/explorer-status'
+import { listDocsFiles } from '@vvpost/core/docs'
 
 const dirs: string[] = []
 const temp = () => {
@@ -65,8 +67,9 @@ describe('grupo Código do Explorador', () => {
     const root = temp()
     const outside = temp()
     writeFileSync(join(outside, 'segredo.txt'), 'x')
-    symlinkSync(outside, join(root, 'fora'))
-    for (const file of ['../x', '/etc/passwd', '.git/config', 'a/../../x']) {
+    // No Windows, junction: o link de pasta comum pede privilégio de administrador.
+    symlinkSync(outside, join(root, 'fora'), process.platform === 'win32' ? 'junction' : 'dir')
+    for (const file of ['../x', '/var/fora.txt', '.git/config', 'a/../../x']) {
       await expect(readCodeFile(root, file)).rejects.toThrow(/fora da pasta do código/)
       await expect(writeCodeFile(root, { file, text: '' })).rejects.toThrow(/fora da pasta do código/)
     }
@@ -84,5 +87,49 @@ describe('grupo Código do Explorador', () => {
     writeFileSync(join(root, 'web', 'vvpost.project.json'), JSON.stringify({ id: 'web', name: 'Web' }))
     expect(codeRoot(join(root, 'api'))).toBe(join(root, 'api', 'codigo'))
     expect(codeRoot(join(root, 'web'))).toBe(join(root, 'web'))
+  })
+
+  it('mudanças não commitadas da pasta, relativas a ela, sem o resto do repositório', async () => {
+    const root = temp()
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root })
+    git('init', '-q')
+    mkdirSync(join(root, 'api', 'docs'), { recursive: true })
+    writeFileSync(join(root, 'api', 'docs', 'a.md'), 'a\n')
+    writeFileSync(join(root, 'fora.txt'), 'x')
+    git('add', '-A')
+    git('commit', '-qm', 'base')
+    writeFileSync(join(root, 'api', 'docs', 'a.md'), 'b\n')
+    writeFileSync(join(root, 'api', 'novo.ts'), 'x')
+    writeFileSync(join(root, 'fora.txt'), 'y')
+    expect((await changedFiles(join(root, 'api'))).sort()).toEqual(['docs/a.md', 'novo.ts'])
+    expect(await changedFiles(temp())).toEqual([])
+  })
+})
+
+describe('contadores e herança dos grupos do Explorador', () => {
+  it('cada arquivo mudado conta no grupo em que aparece', () => {
+    const contract = new Set(['flows/api/api.flow.obk'])
+    expect(groupOfFile('flows/api/api.flow.obk', contract)).toBe('connectors')
+    expect(groupOfFile('flows/rotina.flow.obk', contract)).toBe('flows')
+    expect(groupOfFile('docs/guia.md', contract)).toBe('docs')
+    expect(groupOfFile('docs/diagramas/c4.mmd', contract)).toBe('diagrams')
+    expect(groupOfFile('brand/marca.tokens.json', contract)).toBe('brand')
+    expect(groupOfFile('environments/dev.env.obk', contract)).toBe('environments')
+    expect(groupOfFile('databases/loja/vendas.sql', contract)).toBe('databases')
+    expect(groupOfFile('src/app.ts', contract)).toBe('code')
+    // Pasta do código igual à do projeto: conta uma vez; Git próprio numa subpasta: os dele vão para Código.
+    expect(changesByGroup({ project: ['docs/a.md', 'src/x.ts'], code: ['docs/a.md', 'src/x.ts'] }, contract)).toEqual({ docs: 1, code: 1 })
+    expect(changesByGroup({ project: ['docs/a.md'], code: ['main.go', 'go.mod'] }, contract)).toEqual({ docs: 1, code: 2 })
+  })
+
+  it('a página com extends leva a base, como caminho do workspace', async () => {
+    const root = temp()
+    mkdirSync(join(root, 'docs'))
+    writeFileSync(join(root, 'docs', 'guia.md'), '---\nextends: /docs/base.md\n---\n\n# Guia\n')
+    writeFileSync(join(root, 'docs', 'local.md'), '---\nextends: ./outra.md\n---\n')
+    writeFileSync(join(root, 'docs', 'solta.md'), '# Solta\n')
+    const files = await listDocsFiles(root)
+    const byFile = Object.fromEntries(files.markdown.map((m) => [m.file, m.extends]))
+    expect(byFile).toEqual({ 'docs/guia.md': '/docs/base.md', 'docs/local.md': 'docs/outra.md', 'docs/solta.md': undefined })
   })
 })

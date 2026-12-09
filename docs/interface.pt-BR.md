@@ -34,6 +34,12 @@ visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development
   | Marca | os tokens da marca (`brand/*.tokens.json`) |
   | Código | a pasta do código do projeto, uma pasta por vez |
 
+  O cabeçalho de cada grupo mostra, ao lado da contagem, quantos arquivos dele têm mudança não
+  commitada no Git (um ponto) e quantos problemas ele tem (um alerta: tradução desatualizada,
+  conector ou banco com erro, segredo pendente; o porquê fica no title). A página que estende outra
+  (`extends:`) leva a marca **estende** com a base no title, e os tokens da marca que vêm do
+  Compartilhado levam **compartilhado**, como os conectores.
+
   **Código** mostra a pasta do Git próprio do projeto (`git.pasta`) ou, sem ele, a pasta do
   projeto, sem o `.git` e sem o que o `.gitignore` ignora (sem Git, sem `node_modules` e as pastas
   de build). O arquivo abre numa aba editável: `Ctrl+S` salva, e uma mudança feita fora do app não é

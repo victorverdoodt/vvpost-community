@@ -311,7 +311,8 @@ export function codeFolderMenu(dir: string, newFile: (dir: string) => void, d: E
   ]
 }
 
-export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environments' | 'docs' | 'diagrams' | 'brand' | 'code'
+export type { ExplorerSection } from './explorer-status'
+import type { ExplorerSection } from './explorer-status'
 
 /** O estado e as ações da seção que o menu do cabeçalho usa. */
 export interface SectionMenuContext {

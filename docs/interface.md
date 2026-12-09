@@ -38,6 +38,12 @@ The interface comes in English and Brazilian Portuguese: it follows the system l
   | Marca (Brand) | brand tokens (`brand/*.tokens.json`) |
   | Código (Code) | the project's code folder, one folder at a time |
 
+  Each group's header shows, next to the count, how many of its files have uncommitted changes
+  in Git (a dot) and how many problems it has (a warning: outdated translations, connectors or
+  databases with errors, pending secrets; hover for the reason). A page that extends another
+  (`extends:`) carries the **estende** (extends) mark with the base in its tooltip, and brand
+  tokens from the Shared folder carry **compartilhado**, like connectors.
+
   **Código** shows the folder of the project's own Git (`git.pasta`) or, without one, the project
   folder, leaving out `.git` and what `.gitignore` ignores (without Git, `node_modules` and build
   folders). A file opens in an editable tab: `Ctrl+S` saves, and a change made outside the app is

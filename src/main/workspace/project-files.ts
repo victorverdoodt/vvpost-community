@@ -2,7 +2,7 @@ import { lstat, mkdir, open, readdir, readFile, realpath, writeFile } from 'node
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { projectGitFolder, projectLayout } from '@vvpost/core/projects'
 import { changedOnDisk, versionOf } from './file-version'
-import { git, isRepository } from './git'
+import { git, isRepository, repositoryRoot } from './git'
 import { t } from '../i18n'
 
 /**
@@ -149,4 +149,28 @@ export async function writeCodeFile(root: string, input: { file: unknown; text: 
   }
   await writeFile(abs, input.text, 'utf8')
   return { file: rel, version: versionOf(input.text)! }
+}
+
+/**
+ * Os arquivos com mudança não commitada dentro de `dir` (relativos a ela, com "/"), do Git que a contém: o que o
+ * Explorador conta em cada grupo. Fora de um Git, nenhum.
+ */
+export async function changedFiles(dir: string): Promise<string[]> {
+  if (!(await isRepository(dir).catch(() => false))) return []
+  const top = (await repositoryRoot(dir)).trim()
+  const out = await git(dir, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.']).catch(() => '')
+  // O Git devolve a raiz já com os links resolvidos (o /tmp do macOS é /private/tmp).
+  const base = relative(await realpath(top), await realpath(dir)).split(sep).join('/')
+  const files: string[] = []
+  const parts = out.split('\0')
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i]!
+    if (entry.length < 4) continue
+    // Num renomeado (R/C), o caminho de origem vem no campo seguinte: fica de fora.
+    if (entry[0] === 'R' || entry[0] === 'C') i++
+    const path = entry.slice(3)
+    if (!base) files.push(path)
+    else if (path.startsWith(`${base}/`)) files.push(path.slice(base.length + 1))
+  }
+  return files
 }
