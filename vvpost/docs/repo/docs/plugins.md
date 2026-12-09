@@ -890,6 +890,42 @@ An action calls `pages[id].call(ctx)` with `ctx.method === "review.action"` and
 branch, even a new `review`), and the answered review closes; "Close the review" closes it without calling the plugin.
 Either way the hidden ref goes away. Up to 6 actions, `title` up to 160 characters, `detail` up to 300.
 
+#### Containers on the machine (`containers`)
+
+A page can start its own service in the Docker of whoever uses VVPost, as VVBuilder does with the orchestrator and the
+worker. The manifest declares the Compose file (a file in the plugin folder), the project name, the images (with the
+tag), the `.env` secrets, the port and, when needed, the variable for the Docker socket group:
+
+```json
+"containers": {
+  "project": "vvbuilder-local",
+  "compose": "setup/compose.yml",
+  "images": ["pgvector/pgvector:pg16-trixie", "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0"],
+  "secrets": ["POSTGRES_PASSWORD", "WORKER_TOKEN"],
+  "port": { "variable": "VVBUILDER_PORT", "default": 8090 },
+  "socketGroup": { "variable": "DOCKER_GID", "image": "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0" }
+}
+```
+
+VVPost finds the runtime through the Docker API: `DOCKER_HOST`, the active `docker` context, Docker Desktop and Docker
+Engine, Rancher Desktop in dockerd (moby) mode, Colima and OrbStack. Without a runtime it says what is missing: nothing
+installed, installed and stopped, or Rancher Desktop in containerd mode (which has no Docker API). Before starting, it
+checks the file: only the manifest images, no `build`, no `privileged`, no host network, PID or IPC, no `env_file`,
+`extends`, `include`, `configs` or `secrets`, and the only machine path mounted is `/var/run/docker.sock`. The files
+live in the VVPost data folder (`containers/<project>/`): the `compose.yml` copied from the plugin on every start and
+the `.env`, readable only by the user, with the secrets generated once (32 bytes in hex) and never changed. When the
+port is taken by another program, it tries the next 20.
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.containers.detect()` | `{ runtime, cli, installed, problem }`: the runtime that answered (name, endpoint, version, CPUs, memory), the `docker` and the compose version, the installed apps (Docker Desktop, Rancher Desktop with its engine) and the problem (`no-runtime`, `stopped`, `containerd`, `no-cli`, `no-compose`) with the hint |
+| `vvpost.containers.status()` | `{ runtime, status, spec, connector }`: `spec` has the project, the images and the preferred port, `connector` says whether the page connector already exists, and `status` has `configured`, `port`, `url`, the services (`name`, `state`, `health`) and the running or last operation (`kind`, `running`, `step`, `error`, the last 200 docker lines, without the `.env` values) |
+| `vvpost.containers.up()` | Starts in the background (check, pull the images, read the socket group, `up -d`); follow it with `status()` |
+| `vvpost.containers.stop()` / `down()` | Stops the containers, or removes them with the network. Volumes stay |
+| `vvpost.containers.connect(url?)` | Creates the page connector (`connector`) in the open workspace, with the baseUrl `http://localhost:<port>` or the `url` of a server already running elsewhere (http or https). An existing connector does not change |
+
+In the permissions, the Extensions and Plugins tab shows the project and the images before installing.
+
 #### The workspace's findings (`findings`)
 
 A page can declare `"findings": ["history", "contract", "docs"]` (one or more) to read what is wrong in the open
