@@ -54,7 +54,19 @@ interface StoredAccount {
 
 async function readAccount(env: NodeJS.ProcessEnv): Promise<StoredAccount | null> {
   const { readVault } = await import('@vvpost/core/vault')
-  const entry = (await readVault(accountDir(env), env).catch(() => ({}) as Record<string, Record<string, string>>))[SCOPE]
+  // No Windows a leitura pode cair enquanto outro processo (a CLI, o app) grava o cofre: tenta de novo antes de dizer
+  // que não há conta, para a tela não piscar "sem conta" no meio de um login.
+  let store: Record<string, Record<string, string>> = {}
+  for (let attempt = 0; ; attempt++) {
+    try {
+      store = await readVault(accountDir(env), env)
+      break
+    } catch (e) {
+      if (attempt >= 3) throw e
+      await new Promise((r) => setTimeout(r, 100 * (attempt + 1)))
+    }
+  }
+  const entry = store[SCOPE]
   if (!entry?.['token'] || !entry['login']) return null
   const num = (k: string) => (entry[k] && Number.isFinite(Number(entry[k])) ? Number(entry[k]) : undefined)
   return {
