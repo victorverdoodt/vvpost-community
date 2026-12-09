@@ -1406,6 +1406,11 @@ export function codeFiles(input: unknown): Promise<WorkspaceResult<unknown>> {
     if (req['op'] === 'list') return files.listCodeDir(root, req['dir'])
     if (req['op'] === 'read') return files.readCodeFile(root, req['file'])
     if (req['op'] === 'write') return files.writeCodeFile(root, { file: req['file'], text: req['text'], version: req['version'] })
+    if (req['op'] === 'changes') {
+      const project = contentDir ?? dir
+      const [inProject, inCode] = await Promise.all([files.changedFiles(project), root === project ? null : files.changedFiles(root)])
+      return { project: inProject, code: inCode ?? inProject }
+    }
     throw new Error(t('Operação de arquivo desconhecida.'))
   })
 }
@@ -2245,6 +2250,7 @@ export function docsFiles(): Promise<WorkspaceResult<DocsFileList>> {
       sourceFile: project.sourceFile,
       language: docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE,
       staleTranslations: files.markdown.filter((f) => f.translationOf?.stale).map((f) => f.file),
+      extendsOf: Object.fromEntries(files.markdown.flatMap((f) => (f.extends ? [[f.file, f.extends]] : []))),
       brand
     }
   })

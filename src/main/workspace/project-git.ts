@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, realpathSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { validateProject } from '@vvpost/schemas'
@@ -198,7 +198,15 @@ export async function initProjectGit(dir: string, id?: string, opts: { pasta?: u
 }
 
 const samePath = (a: string, b: string): boolean => {
-  const norm = (p: string) => p.replace(/[\\/]+$/, '').replace(/\\/g, '/')
+  // O nome real no disco: no Windows o tmpdir() vem curto (RUNNER~1) e o Git devolve o longo; links também se resolvem.
+  const real = (p: string) => {
+    try {
+      return realpathSync.native(p)
+    } catch {
+      return p
+    }
+  }
+  const norm = (p: string) => real(p).replace(/[\\/]+$/, '').replace(/\\/g, '/')
   return process.platform === 'win32' ? norm(a).toLowerCase() === norm(b).toLowerCase() : norm(a) === norm(b)
 }
 
