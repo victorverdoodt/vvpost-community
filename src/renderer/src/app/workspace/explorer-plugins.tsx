@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, Circle, ExternalLink, FolderLock, GitBranch, Network, Play, Sparkles } from 'lucide-react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, Circle, ExternalLink, FolderLock, GitBranch, Play, Sparkles } from 'lucide-react'
 import type { PluginDocsSection, PluginExplorerItem, PluginExplorerSection, PluginMenuInfo, PluginMenuTarget } from '@shared/ipc'
 import { separator, type ContextMenuEntries } from '../../design-system/navigation/menu-entries'
 import { cx, useContextMenu, useToast } from '../../design-system'
@@ -10,6 +10,7 @@ import { noticeOf, openPluginChat } from '../shell/PluginChatPanel'
 import { t } from '../../i18n'
 import { Row } from './explorer-row'
 import { docKey, openDoc } from './docs'
+import { pluginItemMatches } from './explorer-tree'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const COLLAPSED_KEY = 'vvpost.explorer.plugins.collapsed'
@@ -31,7 +32,7 @@ function remembered(): Set<string> {
 }
 
 /** As seções dos plugins, relidas ao montar, ao voltar à janela, ao trocar de ambiente e a cada refreshSeconds. */
-function usePluginExplorer(environmentId: string): { sections: PluginExplorerSection[]; reload(): void } {
+export function usePluginExplorer(environmentId: string): { sections: PluginExplorerSection[]; reload(): void } {
   const [sections, setSections] = useState<PluginExplorerSection[]>([])
   const load = useCallback(() => {
     void window.vvpost.pluginExplorer(environmentId || undefined).then((r) => {
@@ -57,48 +58,31 @@ function usePluginExplorer(environmentId: string): { sections: PluginExplorerSec
   return { sections, reload: load }
 }
 
-const matches = (item: PluginExplorerItem, q: string): boolean =>
-  !q || [item.label, item.detail, item.badge].some((x) => x?.toLowerCase().includes(q)) || (item.items ?? []).some((c) => matches(c, q))
-
 /**
- * As seções que os plugins põem no Explorador (contributes.pages[].explorer), ao lado de Conectores e Fluxos: a do
- * VVBuilder traz a esteira e os projetos. Cada item abre a página do plugin como módulo, já no item (vvpost.onRoute);
- * o conector da página fica na seção, para abrir no Catálogo.
+ * O corpo de uma seção de plugin (contributes.pages[].explorer): o erro, os commits enviados e os itens, a partir de
+ * depth. Fica debaixo do conector da página quando o workspace o tem (a do VVBuilder traz a esteira e os projetos), ou
+ * na seção solta. Cada item abre a página do plugin como módulo, já no item (vvpost.onRoute).
  */
-export function PluginSections(props: { environmentId: string; filter: string }) {
-  const { sections, reload } = usePluginExplorer(props.environmentId)
+export function PluginSectionBody(props: { section: PluginExplorerSection; depth: number; environmentId: string; filter: string; reload(): void }) {
+  const s = props.section
   const ctx = useContextMenu()
   const notify = useToast()
   // O botão do item (action): roda no processo do plugin; a resposta pode pedir que o app traga uma branch.
-  const runAction = (s: PluginExplorerSection, action: NonNullable<PluginExplorerItem['action']>) =>
+  const runAction = (action: NonNullable<PluginExplorerItem['action']>) =>
     void window.vvpost
       .pluginExplorerAction({ pluginId: s.pluginId, pageId: s.pageId, method: action.method, ...(action.params !== undefined && { params: action.params }), ...(props.environmentId && { environmentId: props.environmentId }) })
       .then((r) => {
         if (!r.ok) return notify(r.message, 'danger')
         if (r.value.review) navigate({ module: 'git', reviewId: r.value.review.id })
-        reload()
+        props.reload()
         // O que a pessoa precisa usar depois (a linha do terminal) ou a conversa que a ação abriu vai para o chat do balão,
         // que não some como o aviso.
         if (r.value.chat || r.value.copy) return openPluginChat(s.pluginId, s.pageId, r.value.chat, { notice: noticeOf(r.value, t('{label}: feito.', { label: action.label })) })
         const branch = (r.value.received as { branch?: string } | undefined)?.branch
         notify(r.value.message ?? (branch ? t('A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.', { branch }) : t('{label}: feito.', { label: action.label })), r.value.tone === 'danger' ? 'danger' : 'success')
       })
-  const [collapsed, setCollapsed] = useState(remembered)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const q = props.filter.trim().toLowerCase()
-
-  const toggleSection = (key: string) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      try {
-        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]))
-      } catch {
-        // sem armazenamento local: só não lembra
-      }
-      return next
-    })
   const toggleItem = (key: string) =>
     setOpen((prev) => {
       const next = new Set(prev)
@@ -106,9 +90,10 @@ export function PluginSections(props: { environmentId: string; filter: string })
       else next.add(key)
       return next
     })
+  const module = (route?: string) => navigate({ module: pluginPanelId(s.pluginId, s.pageId), ...(route && { route }) })
 
-  const rows = (s: PluginExplorerSection, items: PluginExplorerItem[], depth: number, parent: string) =>
-    items.filter((i) => matches(i, q)).map((item) => {
+  const rows = (items: PluginExplorerItem[], depth: number, parent: string): ReactNode =>
+    items.filter((i) => pluginItemMatches(i, q)).map((item) => {
       const key = `${parent}/${item.id}`
       const children = item.items ?? []
       const expanded = !!q || open.has(key)
@@ -126,23 +111,72 @@ export function PluginSections(props: { environmentId: string; filter: string })
             title={item.detail ? `${item.label} · ${item.detail}` : item.label}
             expanded={children.length ? expanded : undefined}
             onToggle={children.length ? () => toggleItem(key) : undefined}
-            onOpen={() => (item.action && !item.route ? runAction(s, item.action) : navigate({ module: pluginPanelId(s.pluginId, s.pageId), ...(item.route && { route: item.route }) }))}
+            onOpen={() => (item.action && !item.route ? runAction(item.action) : module(item.route))}
             menu={ctx.bind(item.label, () => [
-              item.action && { id: 'action', label: item.action.label, icon: <Play size={13} aria-hidden />, run: () => runAction(s, item.action!) },
-              { id: 'open', label: t('Abrir em {name}', { name: s.title }), icon: <ExternalLink size={13} aria-hidden />, run: () => navigate({ module: pluginPanelId(s.pluginId, s.pageId), ...(item.route && { route: item.route }) }) }
+              item.action && { id: 'action', label: item.action.label, icon: <Play size={13} aria-hidden />, run: () => runAction(item.action!) },
+              { id: 'open', label: t('Abrir em {name}', { name: s.title }), icon: <ExternalLink size={13} aria-hidden />, run: () => module(item.route) }
             ])}
           />
-          {children.length > 0 && expanded && rows(s, children, depth + 1, key)}
+          {children.length > 0 && expanded && rows(children, depth + 1, key)}
         </div>
       )
     })
 
   return (
     <>
-      {sections.map((s) => {
+      {s.error && (
+        <Row depth={props.depth} icon={<AlertTriangle {...icon} className="text-danger" />} label={<span className="text-danger">{s.error}</span>} title={s.error} onOpen={() => module()} />
+      )}
+      {s.synced && !q && (
+        <Row
+          depth={props.depth}
+          icon={<GitBranch {...icon} className="text-success" />}
+          label={<span className="text-muted">{t('Commits enviados até {head}', { head: s.synced.head.slice(0, 10) })}</span>}
+          title={t('O VVPost mandou sozinho os commits novos do repositório ao {name}.', { name: s.title })}
+          onOpen={() => navigate({ module: 'git' })}
+        />
+      )}
+      {s.syncError && !q && (
+        <Row
+          depth={props.depth}
+          icon={<AlertTriangle {...icon} className="text-warning" />}
+          label={<span className="text-warning">{t('Os commits não foram enviados')}</span>}
+          title={s.syncError}
+          onOpen={() => navigate({ module: 'git' })}
+        />
+      )}
+      {rows(s.items, props.depth, `${s.pluginId}/${s.pageId}`)}
+      {ctx.menu}
+    </>
+  )
+}
+
+/**
+ * As seções de plugin que não têm onde ficar na árvore dos conectores (sem connector, ou com um que o workspace não
+ * tem): uma seção própria, ao lado de Conectores e Fluxos, com o aviso do conector que falta.
+ */
+export function PluginSections(props: { sections: PluginExplorerSection[]; reload(): void; environmentId: string; filter: string }) {
+  const [collapsed, setCollapsed] = useState(remembered)
+  const q = props.filter.trim().toLowerCase()
+
+  const toggleSection = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]))
+      } catch {
+        // sem armazenamento local: só não lembra
+      }
+      return next
+    })
+
+  return (
+    <>
+      {props.sections.map((s) => {
         const key = `${s.pluginId}/${s.pageId}`
-        const shown = s.items.filter((i) => matches(i, q))
-        if (q && !shown.length) return null
+        if (q && !s.items.some((i) => pluginItemMatches(i, q))) return null
         const isCollapsed = collapsed.has(key)
         const count = s.items.reduce((n, i) => n + 1 + (i.items?.length ?? 0), 0)
         return (
@@ -159,54 +193,17 @@ export function PluginSections(props: { environmentId: string; filter: string })
             </button>
             {!isCollapsed && (
               <div className="flex flex-col pb-1">
-                {s.connector && !q && (
-                  <Row
-                    depth={0}
-                    icon={<Network {...icon} />}
-                    label={t('Conector {connector}', { connector: s.connector })}
-                    title={t('Abrir o conector {connector} no Catálogo', { connector: s.connector })}
-                    onOpen={() => navigate({ module: 'catalog', connectorId: s.connector! })}
-                  />
-                )}
-                {s.error && (
-                  <Row
-                    depth={0}
-                    icon={<AlertTriangle {...icon} className="text-danger" />}
-                    label={<span className="text-danger">{s.error}</span>}
-                    title={s.error}
-                    onOpen={() => navigate({ module: pluginPanelId(s.pluginId, s.pageId) })}
-                  />
-                )}
-                {s.synced && !q && (
-                  <Row
-                    depth={0}
-                    icon={<GitBranch {...icon} className="text-success" />}
-                    label={<span className="text-muted">{t('Commits enviados até {head}', { head: s.synced.head.slice(0, 10) })}</span>}
-                    title={t('O VVPost mandou sozinho os commits novos do repositório ao {name}.', { name: s.title })}
-                    onOpen={() => navigate({ module: 'git' })}
-                  />
-                )}
-                {s.syncError && !q && (
-                  <Row
-                    depth={0}
-                    icon={<AlertTriangle {...icon} className="text-warning" />}
-                    label={<span className="text-warning">{t('Os commits não foram enviados')}</span>}
-                    title={s.syncError}
-                    onOpen={() => navigate({ module: 'git' })}
-                  />
-                )}
-                {rows(s, s.items, 0, key)}
+                <PluginSectionBody section={s} depth={0} environmentId={props.environmentId} filter={props.filter} reload={props.reload} />
               </div>
             )}
           </div>
         )
       })}
-      {ctx.menu}
     </>
   )
 }
 
-/** As páginas só leitura dos plugins em Documentos (contributes.pages[].docs), relidas ao voltar à janela. */
+/** As páginas só leitura dos plugins (contributes.pages[].docs), relidas ao voltar à janela. */
 export function usePluginDocs(environmentId: string): PluginDocsSection[] {
   const [sections, setSections] = useState<PluginDocsSection[]>([])
   useEffect(() => {
@@ -226,8 +223,9 @@ export function usePluginDocs(environmentId: string): PluginDocsSection[] {
 
 export const pluginDocCount = (sections: PluginDocsSection[]) => sections.reduce((n, s) => n + s.pages.length, 0)
 
-/** As linhas das páginas de plugin dentro de Documentos: um grupo por plugin (e por group da página), só leitura. */
-export function PluginDocRows(props: { sections: PluginDocsSection[]; filter: string; activeKey: string | null }) {
+/** As linhas das páginas de plugin: um grupo por plugin (e por group da página), só leitura, debaixo do conector ou em Documentos. */
+export function PluginDocRows(props: { sections: PluginDocsSection[]; filter: string; activeKey: string | null; depth?: number }) {
+  const d = props.depth ?? 0
   const q = props.filter.trim().toLowerCase()
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const toggle = (key: string) =>
@@ -248,7 +246,7 @@ export function PluginDocRows(props: { sections: PluginDocsSection[]; filter: st
         return (
           <div key={key}>
             <Row
-              depth={0}
+              depth={d}
               icon={<FolderLock {...icon} />}
               label={<span>{s.title}</span>}
               title={s.error ?? t('Páginas só leitura de {name}', { name: s.title })}
@@ -256,11 +254,11 @@ export function PluginDocRows(props: { sections: PluginDocsSection[]; filter: st
               onToggle={() => toggle(key)}
               onOpen={() => toggle(key)}
             />
-            {open && s.error && <Row depth={1} icon={<AlertTriangle {...icon} className="text-danger" />} label={<span className="text-danger">{s.error}</span>} title={s.error} onOpen={() => undefined} />}
+            {open && s.error && <Row depth={d + 1} icon={<AlertTriangle {...icon} className="text-danger" />} label={<span className="text-danger">{s.error}</span>} title={s.error} onOpen={() => undefined} />}
             {open &&
               groups.map((g) => (
                 <div key={g}>
-                  {g && <Row depth={1} icon={<FolderLock {...icon} />} label={<span className="text-muted">{g}</span>} title={g} onOpen={() => undefined} />}
+                  {g && <Row depth={d + 1} icon={<FolderLock {...icon} />} label={<span className="text-muted">{g}</span>} title={g} onOpen={() => undefined} />}
                   {pages
                     .filter((p) => (p.group ?? '') === g)
                     .map((p) => {
@@ -268,7 +266,7 @@ export function PluginDocRows(props: { sections: PluginDocsSection[]; filter: st
                       return (
                         <Row
                           key={p.id}
-                          depth={g ? 2 : 1}
+                          depth={d + (g ? 2 : 1)}
                           icon={<BookOpen {...icon} />}
                           label={p.title}
                           title={t('{title} · só leitura, de {name}', { title: p.title, name: s.title })}

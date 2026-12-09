@@ -114,7 +114,12 @@ export function buildEnv(
   }
   if (spec.port && values.port !== undefined) env.set(spec.port.variable, String(values.port))
   if (spec.socketGroup && values.socketGroup !== undefined) env.set(spec.socketGroup.variable, values.socketGroup)
+  return { text: emitEnv(env), generated }
+}
+
+/** O texto do .env, com o cabeçalho do setup. */
+export function emitEnv(env: Map<string, string>): string {
   const lines = ['# Gerado pelo VVPost (vvpost.containers). Os segredos ficam aqui e não mudam; o resto pode ser editado.'] // i18n-ignore: comentário do arquivo
   for (const [k, v] of env) lines.push(`${k}=${v}`)
-  return { text: lines.join('\n') + '\n', generated }
+  return lines.join('\n') + '\n'
 }

@@ -1225,6 +1225,7 @@ const messages: Catalog = {
   "Uma pasta de projeto VVPost, como um clone do repositório da equipe.": "A VVPost project folder, like a clone of your team's repository.",
   "Uma coleção do Postman, uma spec OpenAPI ou um pacote do VVPost, com a prévia antes de gravar.": "A Postman collection, an OpenAPI spec or a VVPost package, with a preview before writing.",
   "Ou faça uma requisição avulsa": "Or send a one-off request",
+  'Os endpoints do conector {name}': 'The endpoints of the {name} connector'
 }
 
 export default messages

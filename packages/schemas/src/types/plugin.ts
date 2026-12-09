@@ -1049,6 +1049,7 @@ export interface PluginPageContainers {
    */
   secrets?: string[]
   port?: PluginPageContainersPort
+  login?: PluginPageContainersLogin
   socketGroup?: PluginPageContainersSocketGroup
 }
 /**
@@ -1057,6 +1058,33 @@ export interface PluginPageContainers {
 export interface PluginPageContainersPort {
   variable: string
   default: number
+}
+/**
+ * O login das CLIs desta máquina que os contêineres podem usar (vvpost.containers.login): o VVPost confere só se cada pasta existe na home de quem usa o VVPost (nunca lê o conteúdo), mostra à página quais achou e, quando a pessoa escolhe, grava no .env a home (como o Docker a vê, com barras normais) e os ids escolhidos separados por vírgula. Nada é ligado sem a escolha.
+ */
+export interface PluginPageContainersLogin {
+  /**
+   * A variável do .env que recebe a home da máquina.
+   */
+  home: string
+  /**
+   * A variável do .env que recebe os ids escolhidos, separados por vírgula.
+   */
+  agents: string
+  /**
+   * As CLIs que a página pode oferecer (até 10).
+   *
+   * @minItems 1
+   */
+  options: [PluginPageContainersLoginOption, ...PluginPageContainersLoginOption[]]
+}
+export interface PluginPageContainersLoginOption {
+  id: string
+  /**
+   * A pasta do login, relativa à home (ex.: .claude, .local/share/opencode).
+   */
+  dir: string
+  label: string
 }
 /**
  * A variável do .env que recebe o grupo do socket do Docker visto de dentro do runtime (para group_add), lido por um contêiner curto da imagem indicada, que precisa ter o stat.

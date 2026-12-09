@@ -99,7 +99,8 @@
            * detect() diz qual runtime respondeu (Docker Desktop, Rancher Desktop...) ou o que falta; status() devolve
            * { runtime, status } com os serviços, a URL e a operação em andamento (passo, últimas linhas e erro); up(),
            * stop(), down() e reset() (apaga também os volumes) começam a operação em segundo plano; connect(url?) cria o conector da página na porta escolhida
-           * (ou na URL de um servidor que já roda em outro lugar).
+           * (ou na URL de um servidor que já roda em outro lugar). Com login no manifesto, status().status.login lista as
+           * CLIs da máquina (achada na home, escolhida) e login(ids) grava a escolha no .env para a próxima subida.
            */
           containers: Object.freeze({
             detect: function () {
@@ -122,6 +123,9 @@
             },
             connect: function (url) {
               return ask('containers', { op: 'connect', url: url ? String(url) : undefined })
+            },
+            login: function (ids) {
+              return ask('containers', { op: 'login', agents: Array.isArray(ids) ? ids.map(String) : [] })
             }
           }),
           /**

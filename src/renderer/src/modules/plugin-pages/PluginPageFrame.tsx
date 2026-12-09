@@ -106,10 +106,17 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
       } else if (data.op === 'containers') {
-        const { op, url } = (data.payload ?? {}) as { op?: unknown; url?: unknown }
-        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect'] as const
+        const { op, url, agents } = (data.payload ?? {}) as { op?: unknown; url?: unknown; agents?: unknown }
+        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect', 'login'] as const
         void window.vvpost
-          .pluginPageContainers({ session, pluginId: page.pluginId, pageId: page.id, op: ops.find((o) => o === op) ?? 'status', ...(typeof url === 'string' && { url }) })
+          .pluginPageContainers({
+            session,
+            pluginId: page.pluginId,
+            pageId: page.id,
+            op: ops.find((o) => o === op) ?? 'status',
+            ...(typeof url === 'string' && { url }),
+            ...(Array.isArray(agents) && { agents: agents.map(String).slice(0, 10) })
+          })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))
       } else if (data.op === 'findings') {
         const { op, kinds, id, runId } = (data.payload ?? {}) as { op?: unknown; kinds?: unknown; id?: unknown; runId?: unknown }

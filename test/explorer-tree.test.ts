@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byInheritance, unusedShared } from '../src/renderer/src/app/workspace/explorer-tree'
+import { attachPlugins, byInheritance, pluginsMatch, unusedShared } from '../src/renderer/src/app/workspace/explorer-tree'
 
 const c = (id: string, chain: string[], shared?: string) => ({ id, chain, ...(shared && { shared }) })
 
@@ -25,5 +25,21 @@ describe('explorador do projeto', () => {
     ] as never)
     expect(roots.map((r) => r.id)).toEqual(['a'])
     expect(children.get('a')?.map((k) => k.id)).toEqual(['b'])
+  })
+
+  it('pendura a seção e as páginas do plugin no conector da página, numa árvore só', () => {
+    const sec = (pluginId: string, connector?: string) => ({ pluginId, pageId: 'console', title: pluginId, refreshSeconds: 30, items: [{ id: 'esteira', label: 'Esteira' }], ...(connector && { connector }) })
+    const docs = (pluginId: string) => ({ pluginId, pageId: 'console', title: `${pluginId} docs`, pages: [{ id: 'p', title: 'Guia de uso', markdown: '' }] })
+    const out = attachPlugins(new Set(['vvbuilder']), [sec('vvbuilder', 'vvbuilder'), sec('outro'), sec('sem-conector', 'falta')], [docs('vvbuilder'), docs('outro')])
+    // O VVBuilder aparece uma vez: debaixo do conector, com a esteira e as páginas (que herdam o conector da página).
+    expect(out.byConnector.get('vvbuilder')?.explorer.map((s) => s.pluginId)).toEqual(['vvbuilder'])
+    expect(out.byConnector.get('vvbuilder')?.docs.map((s) => s.pluginId)).toEqual(['vvbuilder'])
+    // Sem conector, ou com um que o workspace não tem, continua solto (onde o aviso do conector que falta aparece).
+    expect(out.explorer.map((s) => s.pluginId)).toEqual(['outro', 'sem-conector'])
+    expect(out.docs.map((s) => s.pluginId)).toEqual(['outro'])
+    // O filtro acha o conector pelo que o plugin pendurou nele.
+    expect(pluginsMatch(out.byConnector.get('vvbuilder'), 'esteira')).toBe(true)
+    expect(pluginsMatch(out.byConnector.get('vvbuilder'), 'guia')).toBe(true)
+    expect(pluginsMatch(out.byConnector.get('vvbuilder'), 'nada')).toBe(false)
   })
 })
