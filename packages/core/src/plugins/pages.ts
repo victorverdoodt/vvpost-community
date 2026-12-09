@@ -182,6 +182,8 @@ export interface PluginReviewDirective {
   actions?: import('../types').PluginChatAction[]
   /** O plugin aceita notas presas a uma linha do diff, que vão em params.notes de review.action. */
   notes?: boolean
+  /** O Git do projeto do workspace (git do vvpost.project.json) em que a prévia abre, em vez do da raiz. */
+  project?: string
 }
 
 /** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
@@ -210,6 +212,7 @@ function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
   const detail = text(o['detail'], 300)
   const base = text(o['base'], 200)
   const key = text(o['key'], 200)
+  const project = text(o['project'], 100)
   const actions: import('../types').PluginChatAction[] = []
   const seen = new Set<string>()
   for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]) : []) {
@@ -229,7 +232,8 @@ function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
     ...(base && { base }),
     ...(key && { key }),
     ...(actions.length && { actions }),
-    ...(o['notes'] === true && { notes: true })
+    ...(o['notes'] === true && { notes: true }),
+    ...(project && { project })
   }
 }
 
