@@ -3173,7 +3173,12 @@ async function containerTools() {
         return out.code === 0 ? out.stdout : null
       }
     })
-  containerSetup ??= new setup.ContainerSetup({ stateDir: join(app.getPath('userData'), 'containers'), detect })
+  containerSetup ??= new setup.ContainerSetup({
+    stateDir: join(app.getPath('userData'), 'containers'),
+    detect,
+    home: app.getPath('home'),
+    exists: (path) => access(path).then(() => true, () => false)
+  })
   return { detect, setup: containerSetup }
 }
 
@@ -3211,6 +3216,8 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         return setup.down(spec)
       case 'reset':
         return setup.reset(spec)
+      case 'login':
+        return setup.login(spec, Array.isArray(input.agents) ? input.agents.map(String) : [])
       case 'connect': {
         if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
         const given = typeof input.url === 'string' && input.url.trim() ? input.url.trim().replace(/\/+$/, '') : null

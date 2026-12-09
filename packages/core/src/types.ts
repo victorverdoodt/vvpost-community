@@ -447,9 +447,11 @@ export interface PluginPageContainersInput {
   session: string
   pluginId: string
   pageId: string
-  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect'
+  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login'
   /** connect: a URL de um orquestrador que já roda em outro lugar (http ou https), no lugar da porta local. */
   url?: string
+  /** login: os ids das CLIs escolhidas (do login do manifesto); vazio desliga. */
+  agents?: string[]
 }
 
 /** vvpost.findings de uma página: a lista dos achados ou a evidência de um do Histórico (workspace/page-findings.ts). */

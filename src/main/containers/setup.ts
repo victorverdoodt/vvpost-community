@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
-import { buildEnv, checkCompose, DOCKER_SOCKET, parseEnv } from './compose'
+import { buildEnv, checkCompose, DOCKER_SOCKET, emitEnv, parseEnv } from './compose'
 import { dockerEnv, type RuntimeReport } from './runtime'
 
 /**
@@ -35,6 +35,16 @@ export interface ContainerService {
   health?: string
 }
 
+/** Uma CLI do login da máquina que a página oferece: achada na home e escolhida no .env. */
+export interface ContainerLoginOption {
+  id: string
+  label: string
+  /** A pasta existe na home (o VVPost não lê o conteúdo). */
+  found: boolean
+  /** Está na variável de agentes do .env. */
+  chosen: boolean
+}
+
 export interface ContainerStatus {
   project: string
   /** O .env já existe (o projeto foi subido alguma vez). */
@@ -43,6 +53,8 @@ export interface ContainerStatus {
   url: string | null
   services: ContainerService[]
   op: ContainerOp | null
+  /** O login das CLIs da máquina (manifesto com login); null sem ele. */
+  login: ContainerLoginOption[] | null
 }
 
 export interface ExecResult {
@@ -58,7 +70,15 @@ export interface SetupDeps {
   exec?: Exec
   portFree?: (port: number) => Promise<boolean>
   env?: NodeJS.ProcessEnv
+  /** A home de quem usa o VVPost e o teste de existência de uma pasta, para o login das CLIs. */
+  home?: string
+  exists?: (path: string) => Promise<boolean>
 }
+
+const MAX_LOGIN_OPTIONS = 10
+
+/** A home como o Docker a lê num caminho de bind: barras normais também no Windows (C:/Users/ana). */
+export const dockerHome = (home: string) => home.replace(/\\/g, '/').replace(/\/+$/, '')
 
 const MAX_LINES = 200
 const PORT_TRIES = 20
@@ -159,7 +179,63 @@ export class ContainerSetup {
         if (out.code === 0) services = parsePs(out.stdout)
       }
     }
-    return { project: spec.project, configured: envText !== null, port, url: port ? `http://127.0.0.1:${port}` : null, services, op: this.ops.get(spec.project) ?? null }
+    return {
+      project: spec.project,
+      configured: envText !== null,
+      port,
+      url: port ? `http://127.0.0.1:${port}` : null,
+      services,
+      op: this.ops.get(spec.project) ?? null,
+      login: await this.loginOptions(spec, env)
+    }
+  }
+
+  private async loginOptions(spec: PluginPageContainers, env: Map<string, string>): Promise<ContainerLoginOption[] | null> {
+    const login = spec.login
+    if (!login) return null
+    const home = this.deps.home
+    const exists = this.deps.exists
+    const chosen = new Set((env.get(login.agents) ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+    const applied = !!env.get(login.home)
+    return Promise.all(
+      login.options.slice(0, MAX_LOGIN_OPTIONS).map(async (o) => ({
+        id: o.id,
+        label: o.label,
+        found: !!(home && exists && (await exists(join(home, ...o.dir.split('/'))))),
+        chosen: applied && chosen.has(o.id)
+      }))
+    )
+  }
+
+  /**
+   * Grava no .env as CLIs escolhidas (só as que o manifesto oferece e que existem na home) e a home como o Docker a lê;
+   * lista vazia desliga. Vale na próxima subida. Sem .env ainda, ele nasce aqui, com os segredos.
+   */
+  async login(spec: PluginPageContainers, ids: string[]): Promise<ContainerStatus> {
+    const login = spec.login
+    if (!login) throw new Error(t('O manifesto não declara login: as CLIs da máquina ficam de fora.'))
+    if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
+    const home = this.deps.home
+    if (!home) throw new Error(t('A home desta máquina não foi encontrada.'))
+    const options = await this.loginOptions(spec, new Map())
+    const wanted = [...new Set(ids.map(String))]
+    for (const id of wanted) {
+      const o = options?.find((x) => x.id === id)
+      if (!o) throw new Error(t('{id} não é uma CLI que a página oferece.', { id }))
+      if (!o.found) throw new Error(t('Não há login de {label} nesta máquina: entre uma vez no terminal e tente de novo.', { label: o.label }))
+    }
+    const dir = this.dir(spec)
+    await mkdir(dir, { recursive: true })
+    const env = parseEnv(buildEnv((await this.readEnv(spec)) ?? '', spec, {}).text)
+    if (wanted.length) {
+      env.set(login.home, dockerHome(home))
+      env.set(login.agents, wanted.join(','))
+    } else {
+      env.delete(login.home)
+      env.delete(login.agents)
+    }
+    await writeFile(join(dir, '.env'), emitEnv(env), { encoding: 'utf8', mode: 0o600 })
+    return this.status(spec)
   }
 
   /** Começa a subir em segundo plano e devolve o estado; a página acompanha por status(). */

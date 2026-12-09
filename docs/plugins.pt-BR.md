@@ -923,7 +923,12 @@ segredos do `.env`, a porta e, se precisar, a variável do grupo do socket do Do
   "images": ["pgvector/pgvector:pg16-trixie", "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0"],
   "secrets": ["POSTGRES_PASSWORD", "WORKER_TOKEN"],
   "port": { "variable": "VVBUILDER_PORT", "default": 8090 },
-  "socketGroup": { "variable": "DOCKER_GID", "image": "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0" }
+  "socketGroup": { "variable": "DOCKER_GID", "image": "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0" },
+  "login": {
+    "home": "WORKER_LOGIN_HOME",
+    "agents": "WORKER_LOGIN_CLI",
+    "options": [{ "id": "claude-code", "dir": ".claude", "label": "Claude Code" }, { "id": "codex", "dir": ".codex", "label": "Codex" }]
+  }
 }
 ```
 
@@ -944,6 +949,7 @@ hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta
 | `vvpost.containers.stop()` / `down()` | Para os contêineres, ou os remove com a rede. Os volumes ficam |
 | `vvpost.containers.reset()` | Apaga tudo do projeto, volumes e `.env` incluídos, para começar do zero. `up()` sem o `.env` e com volumes de uma instalação anterior falha com `code: "stale-volumes"` (as senhas novas não abririam o banco antigo) |
 | `vvpost.containers.connect(url?)` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://127.0.0.1:<porta>` ou a `url` de um servidor que já roda em outro lugar (http ou https). Conector que já existe não muda |
+| `vvpost.containers.login(ids)` | Com `login` no manifesto: `status().status.login` lista as CLIs oferecidas (`id`, `label`, `found` se a pasta existe na home, `chosen` se já está no `.env`); `login(ids)` grava a home (com barras normais, como o Docker lê no Windows) e os ids escolhidos nas variáveis declaradas, para a próxima subida. Só ids do manifesto com a pasta na home; lista vazia desliga. O VVPost confere só se a pasta existe, nunca lê o conteúdo, e a página nunca vê o caminho |
 
 Nas permissões, a aba Extensões e Plugins mostra o projeto e as imagens antes de instalar.
 

@@ -924,7 +924,12 @@ tag), the `.env` secrets, the port and, when needed, the variable for the Docker
   "images": ["pgvector/pgvector:pg16-trixie", "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0"],
   "secrets": ["POSTGRES_PASSWORD", "WORKER_TOKEN"],
   "port": { "variable": "VVBUILDER_PORT", "default": 8090 },
-  "socketGroup": { "variable": "DOCKER_GID", "image": "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0" }
+  "socketGroup": { "variable": "DOCKER_GID", "image": "ghcr.io/victorverdoodt/vvbuilder-worker:v0.11.0" },
+  "login": {
+    "home": "WORKER_LOGIN_HOME",
+    "agents": "WORKER_LOGIN_CLI",
+    "options": [{ "id": "claude-code", "dir": ".claude", "label": "Claude Code" }, { "id": "codex", "dir": ".codex", "label": "Codex" }]
+  }
 }
 ```
 
@@ -945,6 +950,7 @@ port is taken by another program, it tries the next 20.
 | `vvpost.containers.stop()` / `down()` | Stops the containers, or removes them with the network. Volumes stay |
 | `vvpost.containers.reset()` | Deletes everything of the project, volumes and `.env` included, to start over. `up()` without the `.env` and with volumes from an earlier install fails with `code: "stale-volumes"` (new passwords would not open the old database) |
 | `vvpost.containers.connect(url?)` | Creates the page connector (`connector`) in the open workspace, with the baseUrl `http://127.0.0.1:<port>` or the `url` of a server already running elsewhere (http or https). An existing connector does not change |
+| `vvpost.containers.login(ids)` | With `login` in the manifest: `status().status.login` lists the offered CLIs (`id`, `label`, `found` when the folder exists in the home, `chosen` when it is already in the `.env`); `login(ids)` writes the home (with forward slashes, as Docker reads it on Windows) and the chosen ids to the declared variables, for the next start. Only manifest ids whose folder is in the home; an empty list turns it off. VVPost only checks that the folder exists, never reads its content, and the page never sees the path |
 
 In the permissions, the Extensions and Plugins tab shows the project and the images before installing.
 

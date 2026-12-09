@@ -292,6 +292,33 @@
                 "default": { "type": "integer", "minimum": 1024, "maximum": 65535 }
               }
             },
+            "login": {
+              "title": "PluginPageContainersLogin",
+              "type": "object",
+              "description": "O login das CLIs desta máquina que os contêineres podem usar (vvpost.containers.login): o VVPost confere só se cada pasta existe na home de quem usa o VVPost (nunca lê o conteúdo), mostra à página quais achou e, quando a pessoa escolhe, grava no .env a home (como o Docker a vê, com barras normais) e os ids escolhidos separados por vírgula. Nada é ligado sem a escolha.",
+              "required": ["home", "agents", "options"],
+              "additionalProperties": false,
+              "properties": {
+                "home": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64, "description": "A variável do .env que recebe a home da máquina." },
+                "agents": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64, "description": "A variável do .env que recebe os ids escolhidos, separados por vírgula." },
+                "options": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "As CLIs que a página pode oferecer (até 10).",
+                  "items": {
+                    "title": "PluginPageContainersLoginOption",
+                    "type": "object",
+                    "required": ["id", "dir", "label"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 40 },
+                      "dir": { "type": "string", "pattern": "^\\.?[A-Za-z0-9_-]+(/[A-Za-z0-9_.-]+)*$", "maxLength": 80, "description": "A pasta do login, relativa à home (ex.: .claude, .local/share/opencode)." },
+                      "label": { "type": "string", "maxLength": 60 }
+                    }
+                  }
+                }
+              }
+            },
             "socketGroup": {
               "title": "PluginPageContainersSocketGroup",
               "type": "object",

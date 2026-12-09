@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { buildEnv, checkCompose, parseEnv } from '../src/main/containers/compose'
 import { cliCandidates, detectRuntime, dockerEnv, type RuntimeProbe } from '../src/main/containers/runtime'
-import { ContainerSetup, parsePs, type Exec } from '../src/main/containers/setup'
+import { ContainerSetup, dockerHome, parsePs, type Exec } from '../src/main/containers/setup'
 
 const SPEC: PluginPageContainers = {
   project: 'vvbuilder-local',
@@ -300,5 +300,63 @@ describe('ContainerSetup', () => {
     await setup.reset(SPEC)
     expect((await setup.settle('vvbuilder-local'))?.error).toBeUndefined()
     expect(calls.filter((c) => c[0] === 'volume' && c[1] === 'rm').map((c) => c[2])).toEqual(['vvbuilder-local_pgdata', 'vvbuilder-local_worker-data'])
+  })
+
+  describe('login das CLIs da máquina', () => {
+    const LOGIN = {
+      ...SPEC,
+      login: {
+        home: 'WORKER_LOGIN_HOME',
+        agents: 'WORKER_LOGIN_CLI',
+        options: [
+          { id: 'claude-code', dir: '.claude', label: 'Claude Code' },
+          { id: 'opencode', dir: '.local/share/opencode', label: 'OpenCode' },
+          { id: 'codex', dir: '.codex', label: 'Codex' }
+        ]
+      }
+    } satisfies PluginPageContainers
+    const home = win32.join('C:\\', 'Users', 'ana')
+    const found = new Set([join(home, '.claude'), join(home, '.local', 'share', 'opencode')])
+    const make = () =>
+      new ContainerSetup({ stateDir: dir, detect: async () => report, exec: fake().exec, portFree: async () => true, env: {}, home, exists: async (p) => found.has(p) })
+
+    it('mostra o que achou na home e grava a escolha no .env, com a home como o Docker lê e os segredos', async () => {
+      const setup = make()
+      expect((await setup.status(LOGIN)).login).toEqual([
+        { id: 'claude-code', label: 'Claude Code', found: true, chosen: false },
+        { id: 'opencode', label: 'OpenCode', found: true, chosen: false },
+        { id: 'codex', label: 'Codex', found: false, chosen: false }
+      ])
+      const status = await setup.login(LOGIN, ['claude-code', 'opencode'])
+      expect(status.login?.filter((o) => o.chosen).map((o) => o.id)).toEqual(['claude-code', 'opencode'])
+      const env = parseEnv(await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8'))
+      expect(env.get('WORKER_LOGIN_HOME')).toBe('C:/Users/ana')
+      expect(env.get('WORKER_LOGIN_CLI')).toBe('claude-code,opencode')
+      expect(env.get('POSTGRES_PASSWORD')).toMatch(/^[0-9a-f]{64}$/)
+    })
+
+    it('recusa CLI sem login na máquina ou fora do manifesto, e a lista vazia desliga sem perder os segredos', async () => {
+      const setup = make()
+      await expect(setup.login(LOGIN, ['codex'])).rejects.toThrow(/Codex/)
+      await expect(setup.login(LOGIN, ['gemini'])).rejects.toThrow(/gemini/)
+      await setup.login(LOGIN, ['claude-code'])
+      const senha = parseEnv(await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8')).get('POSTGRES_PASSWORD')
+      const status = await setup.login(LOGIN, [])
+      expect(status.login?.some((o) => o.chosen)).toBe(false)
+      const env = parseEnv(await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8'))
+      expect(env.has('WORKER_LOGIN_HOME')).toBe(false)
+      expect(env.get('POSTGRES_PASSWORD')).toBe(senha)
+    })
+
+    it('sem login no manifesto, status não traz login e login() recusa', async () => {
+      const setup = make()
+      expect((await setup.status(SPEC)).login).toBeNull()
+      await expect(setup.login(SPEC, ['claude-code'])).rejects.toThrow()
+    })
+
+    it('a home do Windows vira barras normais', () => {
+      expect(dockerHome('C:\\Users\\ana\\')).toBe('C:/Users/ana')
+      expect(dockerHome('/home/ana')).toBe('/home/ana')
+    })
   })
 })
