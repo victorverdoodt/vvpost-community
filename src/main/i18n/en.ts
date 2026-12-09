@@ -4,6 +4,7 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  "A URL precisa começar com http:// ou https://.": "The URL must start with http:// or https://.",
   "o Compose não é um YAML válido: {message}": "the Compose file is not valid YAML: {message}",
   "o Compose não é um objeto": "the Compose file is not an object",
   "o manifesto declara mais de {n} imagens": "the manifest declares more than {n} images",

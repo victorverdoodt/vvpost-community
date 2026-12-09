@@ -919,10 +919,10 @@ hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta
 | Chamada | O que faz |
 | --- | --- |
 | `vvpost.containers.detect()` | `{ runtime, cli, installed, problem }`: o runtime que respondeu (nome, endpoint, versão, CPUs, memória), o `docker` e a versão do compose, os apps instalados (Docker Desktop, Rancher Desktop com o motor) e o problema (`no-runtime`, `stopped`, `containerd`, `no-cli`, `no-compose`) com a dica |
-| `vvpost.containers.status()` | `{ runtime, status }`: `status` tem `configured`, `port`, `url`, os serviços (`name`, `state`, `health`) e a operação em andamento ou a última (`kind`, `running`, `step`, `error`, as últimas 200 linhas do docker, sem os valores do `.env`) |
+| `vvpost.containers.status()` | `{ runtime, status, spec, connector }`: `spec` traz o projeto, as imagens e a porta preferida, `connector` diz se o conector da página já existe, e `status` tem `configured`, `port`, `url`, os serviços (`name`, `state`, `health`) e a operação em andamento ou a última (`kind`, `running`, `step`, `error`, as últimas 200 linhas do docker, sem os valores do `.env`) |
 | `vvpost.containers.up()` | Começa a subir em segundo plano (conferir, baixar as imagens, ler o grupo do socket, `up -d`); acompanhe por `status()` |
 | `vvpost.containers.stop()` / `down()` | Para os contêineres, ou os remove com a rede. Os volumes ficam |
-| `vvpost.containers.connect()` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://localhost:<porta>`. Conector que já existe não muda |
+| `vvpost.containers.connect(url?)` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://localhost:<porta>` ou a `url` de um servidor que já roda em outro lugar (http ou https). Conector que já existe não muda |
 
 Nas permissões, a aba Extensões e Plugins mostra o projeto e as imagens antes de instalar.
 

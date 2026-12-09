@@ -3127,7 +3127,13 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         return detect()
       case 'status': {
         const report = await detect()
-        return { runtime: report, status: await setup.status(spec, report) }
+        const connectors = (await loadCatalog().catch(() => null))?.connectors
+        return {
+          runtime: report,
+          status: await setup.status(spec, report),
+          spec: { project: spec.project, images: [...spec.images], ...(spec.port && { port: spec.port.default }) },
+          connector: page.connector ? { id: page.connector, exists: !!connectors?.has(page.connector) } : null
+        }
       }
       case 'up':
         return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose)
@@ -3137,7 +3143,9 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         return setup.down(spec)
       case 'connect': {
         if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
-        const status = await setup.status(spec)
+        const given = typeof input.url === 'string' && input.url.trim() ? input.url.trim().replace(/\/+$/, '') : null
+        if (given && !/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(given)) throw new Error(t('A URL precisa começar com http:// ou https://.'))
+        const status = given ? { url: given } : await setup.status(spec)
         if (!status.url) throw new Error(t('Suba os contêineres antes de ligar o conector.'))
         const catalog = await loadCatalog()
         const existing = catalog.connectors.get(page.connector)
