@@ -26,6 +26,8 @@ import {
   type DocsConfig,
   type DocsDraft,
   type DocsProjectState,
+  type BackendApplyResult,
+  type BackendOverview,
   type DocsSaveResult,
   type RunReportExportFormat,
   type RunReportSource,
@@ -1999,6 +2001,25 @@ async function parseDocsDraft(draft: unknown): Promise<DocsDraft> {
   if (!d || typeof d !== 'object' || typeof d.source !== 'string') throw new Error(t('rascunho de documentação inválido'))
   if (Buffer.byteLength(d.source) > 1024 * 1024) throw new Error(t('o documento passa de 1 MB'))
   return { config: (await getDocs()).parseDocsConfig(d.config), source: d.source }
+}
+
+/** A aba Backend da Documentação (backend-view.ts): cobertura, contrato e o sync pendente, sem gravar. */
+export function backendOverview(): Promise<WorkspaceResult<BackendOverview>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    return (await import('./backend-view')).backendOverview(dir, await loadCatalog({ fresh: true }))
+  })
+}
+
+/** Grava o contrato do backend como o `vvpost backend init|sync|migrate` (botões da aba Backend). */
+export function backendApply(action: unknown): Promise<WorkspaceResult<BackendApplyResult>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    if (action !== 'init' && action !== 'sync' && action !== 'migrate') throw new Error(t('ação do contrato inválida: {action}', { action: String(action) }))
+    return (await import('./backend-view')).backendApply(dir, action)
+  })
 }
 
 /** Modelo, documento-fonte e arquivos do workspace para o editor de documentação. */

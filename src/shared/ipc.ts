@@ -91,6 +91,8 @@ import type {
 import type { ApiDocument, DocScope } from '@vvpost/core/docs/model'
 import type { DocDiagnostic, DocsMarkdownFile } from '@vvpost/core/docs/compose'
 import type { DocTemplateOrigin } from '@vvpost/core/docs/templates'
+import type { WorkspaceCoverage } from '@vvpost/core/docs/facts/workspace-coverage'
+import type { ContractSyncChange } from '@vvpost/core/docs/facts/contract-sync'
 import type { BrandFileView, BrandItem } from '@vvpost/core/brand'
 import type { DocsConfig } from '@vvpost/schemas'
 import type { RequestPayload, RequestScripts } from '@vvpost/core/types'
@@ -313,6 +315,8 @@ export const IpcChannel = {
   DocsSaveDiagram: 'docs:save-diagram',
   DiagramCatalog: 'docs:diagram-catalog',
   DocsFiles: 'docs:files',
+  BackendOverview: 'backend:overview',
+  BackendApply: 'backend:apply',
   BrandRead: 'brand:read',
   BrandFindings: 'brand:findings',
   BrandSave: 'brand:save',
@@ -592,6 +596,48 @@ export interface DocsProjectState extends DocsTemplate {
   directives: { kind: string; usage: string; description: string }[]
   /** Modelos de documentação: os do VVPost (C4, arc42, Diátaxis, ADR...), os do projeto e os do usuário. */
   templates: DocTemplateSummary[]
+}
+
+/** Um objeto do contrato do backend (contrato.obk ou backend/*.obk), para a aba Backend. */
+export interface BackendContractObjectView {
+  name: string
+  origin: 'extracted' | 'declared'
+  /** O arquivo do contrato em que ele está. */
+  file: string
+  summary?: string
+  ignore?: boolean
+  status?: string
+  /** Onde o código o declara, relativo à raiz do repositório. */
+  source?: { file: string; line?: number }
+}
+
+export interface BackendContractView {
+  /** Os arquivos .obk do contrato. */
+  files: string[]
+  /** O vvpost.backend.json de antes, que só o migrate lê. */
+  legacy: string[]
+  /** Arquivo que não abriu ou não passou no esquema. */
+  issues: { file: string; message: string }[]
+  kinds: { kind: string; total: number; extracted: number; declared: number; ignored: number; objects: BackendContractObjectView[] }[]
+}
+
+/** A aba Backend: quanto do backend a documentação cita, o contrato e o que o sync mudaria agora. */
+export interface BackendOverview {
+  coverage: WorkspaceCoverage
+  /** null: o projeto não tem contrato do backend. */
+  contract: BackendContractView | null
+  /** O `vvpost backend sync --check`: null sem contrato (ou com o contrato inválido). */
+  sync: { changes: ContractSyncChange[]; warnings: string[]; error?: string } | null
+}
+
+export interface BackendApplyResult {
+  action: 'init' | 'sync' | 'migrate'
+  changes: ContractSyncChange[]
+  /** No init: quantos objetos foram gravados. */
+  objects?: number
+  /** No migrate: "de → para". */
+  migrated?: string[]
+  warnings: string[]
 }
 
 export interface DocTemplateSummary {
@@ -1906,6 +1952,10 @@ export interface VvpostApi {
   saveDocsPdf(title: string, html: string, cover?: boolean, lang?: string): Promise<DocsSaveResult>
   /** Modelo e documento-fonte do projeto, para o editor de documentação. */
   docsProject(): Promise<WorkspaceResult<DocsProjectState>>
+  /** A aba Backend da Documentação: cobertura, contrato e o sync pendente (sem gravar). */
+  backendOverview(): Promise<WorkspaceResult<BackendOverview>>
+  /** Grava o contrato do backend como o `vvpost backend init|sync|migrate`. */
+  backendApply(action: 'init' | 'sync' | 'migrate'): Promise<WorkspaceResult<BackendApplyResult>>
   /** Grava o vvpost.docs.json e o documento-fonte (recusa valor de segredo e caminho fora do workspace). */
   saveDocsProject(draft: DocsDraft): Promise<WorkspaceResult<{ files: string[] }>>
   /** Monta o documento do projeto a partir do rascunho do editor, sem gravar nada. */
