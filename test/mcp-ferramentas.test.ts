@@ -21,8 +21,7 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-// O do_task só aparece com a chave da Messages API; os testes rodam sem ela.
-const ALL = MCP_TOOL_SUMMARIES.map(([name]) => name).filter((n) => n !== 'do_task')
+const ALL = MCP_TOOL_SUMMARIES.map(([name]) => name)
 const serverWith = (toolNames?: Set<string>) => createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), ...(toolNames && { toolNames }) })
 let nextId = 1
 const rpc = async (server: McpServer, method: string, params?: Record<string, unknown>) =>

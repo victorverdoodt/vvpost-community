@@ -28,102 +28,99 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de externo (src/main)](assets/diagrams/docs-architecture-2a6806473b.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-887b4953e7.svg)
 
 <details>
 <summary>Código do diagrama</summary>
 
 ```mermaid
 C4Component
-  title Componentes de externo (src/main)
-  Container_Boundary(c, "externo") {
-    Component(a0, "agent", "Node.js", "9 arquivo(s)")
-    Component(a1, "bundle", "Node.js", "5 arquivo(s)")
-    Component(a2, "cli", "Node.js", "34 arquivo(s)")
-    Component(a3, "docs", "Node.js", "9 arquivo(s)")
-    Component(a4, "enterprise", "Node.js", "5 arquivo(s)")
-    Component(a5, "history", "Node.js", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
-    Component(a6, "i18n", "Node.js", "2 arquivo(s); usada por 13 áreas")
-    Component(a7, "importers", "Node.js", "20 arquivo(s)")
-    Component(a8, "lint", "Node.js", "3 arquivo(s)")
-    Component(a9, "mcp", "Node.js", "40 arquivo(s); 4 rota(s)")
-    Component(a10, "project", "Node.js", "11 arquivo(s)")
-    Component(a11, "search", "Node.js", "2 arquivo(s)")
-    Component(a12, "secret-engine", "Node.js", "7 arquivo(s); 6 rota(s)")
-    Component(a13, "webhooks", "Node.js", "7 arquivo(s)")
-    Component(a14, "workspace", "Node.js", "15 arquivo(s); usada por 10 áreas")
+  title Componentes de VVPost (src/main)
+  Container_Boundary(c, "VVPost") {
+    Component(a0, "bundle", "", "5 arquivo(s)")
+    Component(a1, "cli", "", "34 arquivo(s)")
+    Component(a2, "docs", "", "9 arquivo(s)")
+    Component(a3, "enterprise", "", "5 arquivo(s)")
+    Component(a4, "history", "", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
+    Component(a5, "i18n", "", "2 arquivo(s); usada por 13 áreas")
+    Component(a6, "importers", "", "20 arquivo(s)")
+    Component(a7, "lint", "", "3 arquivo(s)")
+    Component(a8, "mcp", "", "39 arquivo(s); 4 rota(s)")
+    Component(a9, "project", "", "11 arquivo(s)")
+    Component(a10, "search", "", "2 arquivo(s)")
+    Component(a11, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
+    Component(a12, "webhooks", "", "7 arquivo(s)")
+    Component(a13, "workspace", "", "15 arquivo(s); usada por 10 áreas")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
-  Rel(a0, a2, "Usa")
+  Rel(a0, a6, "Usa")
+  Rel(a0, a9, "Usa")
+  Rel(a1, a0, "Usa")
+  Rel(a1, a2, "Usa")
+  Rel(a1, a3, "Usa")
+  Rel(a1, a4, "Usa")
+  Rel(a1, a6, "Usa")
   Rel(a1, a7, "Usa")
+  Rel(a1, a8, "Usa")
+  Rel(a1, a9, "Usa")
   Rel(a1, a10, "Usa")
-  Rel(a2, a1, "Usa")
+  Rel(a1, a11, "Usa")
+  Rel(a1, a12, "Usa")
   Rel(a2, a3, "Usa")
-  Rel(a2, a4, "Usa")
-  Rel(a2, a5, "Usa")
-  Rel(a2, a7, "Usa")
-  Rel(a2, a8, "Usa")
-  Rel(a2, a9, "Usa")
-  Rel(a2, a10, "Usa")
-  Rel(a2, a11, "Usa")
-  Rel(a2, a12, "Usa")
-  Rel(a2, a13, "Usa")
-  Rel(a3, a4, "Usa")
-  Rel(a4, a3, "Usa")
-  Rel(a4, a12, "Usa")
+  Rel(a3, a2, "Usa")
+  Rel(a3, a11, "Usa")
+  Rel(a6, a0, "Usa")
+  Rel(a6, a2, "Usa")
+  Rel(a6, a9, "Usa")
   Rel(a7, a1, "Usa")
-  Rel(a7, a3, "Usa")
-  Rel(a7, a10, "Usa")
+  Rel(a7, a2, "Usa")
+  Rel(a8, a0, "Usa")
+  Rel(a8, a1, "Usa")
   Rel(a8, a2, "Usa")
   Rel(a8, a3, "Usa")
-  Rel(a9, a0, "Usa")
-  Rel(a9, a1, "Usa")
+  Rel(a8, a4, "Usa")
+  Rel(a8, a6, "Usa")
+  Rel(a8, a7, "Usa")
+  Rel(a8, a9, "Usa")
+  Rel(a8, a11, "Usa")
+  Rel(a8, a12, "Usa")
   Rel(a9, a2, "Usa")
-  Rel(a9, a3, "Usa")
-  Rel(a9, a4, "Usa")
-  Rel(a9, a5, "Usa")
-  Rel(a9, a7, "Usa")
-  Rel(a9, a8, "Usa")
-  Rel(a9, a10, "Usa")
-  Rel(a9, a12, "Usa")
-  Rel(a9, a13, "Usa")
-  Rel(a10, a3, "Usa")
-  Rel(a10, a7, "Usa")
-  Rel(a12, a4, "Usa")
-  Rel(a13, a10, "Usa")
-  Rel(a14, a7, "Usa")
-  Rel(a5, d5, "Lê e grava")
+  Rel(a9, a6, "Usa")
+  Rel(a11, a3, "Usa")
+  Rel(a12, a9, "Usa")
+  Rel(a13, a6, "Usa")
+  Rel(a4, d5, "Lê e grava")
 ```
 
 </details>
 
 **Motor** (`packages/core/src`):
 
-![Componentes de externo (packages/core/src)](assets/diagrams/docs-architecture-e9c7559ee4.svg)
+![Componentes de VVPost (packages/core/src)](assets/diagrams/docs-architecture-e9e77547c4.svg)
 
 <details>
 <summary>Código do diagrama</summary>
 
 ```mermaid
 C4Component
-  title Componentes de externo (packages/core/src)
-  Container_Boundary(c, "externo") {
-    Component(a0, "brand", "Node.js", "7 arquivo(s)")
-    Component(a1, "connectors", "Node.js", "21 arquivo(s); usada por 10 áreas")
-    Component(a2, "database", "Node.js", "12 arquivo(s)")
-    Component(a3, "docs", "Node.js", "49 arquivo(s)")
-    Component(a4, "flows", "Node.js", "16 arquivo(s)")
-    Component(a5, "http", "Node.js", "5 arquivo(s)")
-    Component(a6, "lint", "Node.js", "7 arquivo(s)")
-    Component(a7, "mock", "Node.js", "1 arquivo(s)")
-    Component(a8, "open-backend", "Node.js", "3 arquivo(s)")
-    Component(a9, "plugins", "Node.js", "14 arquivo(s)")
-    Component(a10, "policy", "Node.js", "4 arquivo(s)")
-    Component(a11, "realtime", "Node.js", "3 arquivo(s)")
-    Component(a12, "report", "Node.js", "5 arquivo(s)")
-    Component(a13, "sandbox", "Node.js", "2 arquivo(s)")
-    Component(a14, "scenarios", "Node.js", "8 arquivo(s)")
-    Component(a15, "search", "Node.js", "6 arquivo(s)")
+  title Componentes de VVPost (packages/core/src)
+  Container_Boundary(c, "VVPost") {
+    Component(a0, "brand", "", "7 arquivo(s)")
+    Component(a1, "connectors", "", "21 arquivo(s); usada por 10 áreas")
+    Component(a2, "database", "", "12 arquivo(s)")
+    Component(a3, "docs", "", "49 arquivo(s)")
+    Component(a4, "flows", "", "16 arquivo(s)")
+    Component(a5, "http", "", "5 arquivo(s)")
+    Component(a6, "lint", "", "7 arquivo(s)")
+    Component(a7, "mock", "", "1 arquivo(s)")
+    Component(a8, "open-backend", "", "3 arquivo(s)")
+    Component(a9, "plugins", "", "14 arquivo(s)")
+    Component(a10, "policy", "", "4 arquivo(s)")
+    Component(a11, "realtime", "", "3 arquivo(s)")
+    Component(a12, "report", "", "5 arquivo(s)")
+    Component(a13, "sandbox", "", "2 arquivo(s)")
+    Component(a14, "scenarios", "", "8 arquivo(s)")
+    Component(a15, "search", "", "6 arquivo(s)")
   }
   ContainerDb(d3, "SQL Server", "SQL Server", "")
   Rel(a0, a6, "Usa")
@@ -201,20 +198,14 @@ Variáveis de ambiente:
 
 | Chave | Detalhe | Onde |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | Agent: Messages API key; when set, the agent loop calls the API directly | `src/main/agent/cli.ts:77` |
-| `ANTHROPIC_AUTH_TOKEN` | Agent: Messages API bearer token, as an alternative to the key | `src/main/agent/cli.ts:77` |
 | `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:117` |
 | `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:91` |
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:90` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
-| `CLAUDE_BIN` | Agent: the Claude Code executable for the Agent SDK loop (no API key) | `src/main/agent/cli.ts:82` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
 | `NO_PROXY` |  | `packages/core/src/plugins/source-build.ts:293` |
-| `VVPOST_AGENT_MODEL` |  | `src/main/mcp/task-tool.ts:109` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
-| `VVPOST_CLI_JS` |  | `src/main/mcp/task-tool.ts:102` |
-| `VVPOST_DO_TASK` |  | `src/main/mcp/task-tool.ts:41` |
 | `VVPOST_ELECTRON` | Electron binary used to print PDFs and draw diagrams from the CLI | `src/main/docs/print-spawn.ts:22` |
 | `VVPOST_ENTERPRISE_DIR` | Enterprise module folder bundled into the build | `electron-builder.config.cjs:24` |
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |

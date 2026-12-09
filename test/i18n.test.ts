@@ -32,11 +32,11 @@ const en: Catalog = ((await import(join(AREAS, 'index.ts'))) as { default: Catal
 
 /**
  * O processo main (diálogos, avisos e erros que chegam à interface) tem o catálogo dele, em
- * src/main/i18n/en.ts. O MCP fica em português (decisão do plano), e o agente próprio (src/main/agent) também: o texto
+ * src/main/i18n/en.ts. O MCP fica em português (decisão do plano): o texto
  * dele é para o modelo, não para a interface.
  */
 const MAIN = join(RENDERER, '../../main')
-const MAIN_SKIP = /^src\/main\/(mcp|agent)\//
+const MAIN_SKIP = /^src\/main\/mcp\//
 const MAIN_PENDING = new Set<string>([])
 const mainScan = scan(MAIN) as { keys: Key[]; loose: Loose[] }
 const mainKeys = mainScan.keys.filter((k) => !MAIN_SKIP.test(k.at))
