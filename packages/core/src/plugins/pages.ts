@@ -477,7 +477,22 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
   const title = text(o['title'], 160) ?? ''
   const detail = text(o['detail'], 200)
   const route = text(o['route'], 500)
-  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }), ...(steps.length && { steps }) }
+  const live = chatLive(o['live'])
+  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }), ...(steps.length && { steps }), ...(live && { live }) }
+}
+
+/** O agora da conversa (PluginChatView.live): texto curto, data válida e até 30 arquivos com caminho de verdade. */
+function chatLive(v: unknown): import('../types').PluginChatLive | undefined {
+  if (!v || typeof v !== 'object') return undefined
+  const l = v as Record<string, unknown>
+  const body = text(l['text'], 200)
+  if (!body) return undefined
+  const at = text(l['at'], 40)
+  const files = (Array.isArray(l['files']) ? (l['files'] as unknown[]) : [])
+    .map((f) => text(f, 200))
+    .filter((f): f is string => !!f && !/[\u0000-\u001f]/.test(f))
+  const unique = [...new Set(files)].slice(0, 30)
+  return { text: body, ...(at && Date.parse(at) > 0 && { at }), ...(unique.length && { files: unique }) }
 }
 
 const DOCS_MAX_PAGES = 100

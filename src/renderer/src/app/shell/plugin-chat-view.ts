@@ -2,6 +2,7 @@ import type {
   PluginChatInfo,
   PluginChatSetupStep,
   PluginChatStep,
+  PluginNativeOutcome,
 } from "@shared/ipc";
 import { t } from "../../i18n";
 
@@ -49,3 +50,41 @@ export function stepSummary(steps: readonly PluginChatStep[]): string | null {
 /** A chave de um chat de plugin no balão: cada plugin com chat ganha a própria aba. */
 export const chatKey = (c: Pick<PluginChatInfo, "pluginId" | "pageId">) =>
   `chat:${c.pluginId}/${c.pageId}`;
+
+/** O aviso do chat depois de mandar ou agir: o tom separa "foi" de "não foi", e `copy` fica num bloco com Copiar. */
+export interface ChatNotice {
+  text: string;
+  tone: NonNullable<PluginNativeOutcome["tone"]>;
+  copy?: { label?: string; text: string };
+  /** A branch que a resposta trouxe: o aviso oferece trocar para ela (só no Git da raiz, o do painel Git). */
+  branch?: { name: string; project?: string };
+}
+
+/** O aviso de uma resposta de plugin (ação, chat, menu); null quando ela não diz nada. */
+export function noticeOf(
+  v: PluginNativeOutcome,
+  fallback?: string | null,
+): ChatNotice | null {
+  const received = v.received as
+    { branch?: string; project?: string } | undefined;
+  const branch = received?.branch;
+  const text =
+    v.message ??
+    (branch
+      ? t("A branch {branch} está no repositório.", { branch })
+      : v.review
+        ? t("A revisão abriu no painel Git.")
+        : (fallback ?? null));
+  if (!text && !v.copy && !branch) return null;
+  return {
+    text: text ?? "",
+    tone: v.tone ?? "success",
+    ...(v.copy && { copy: v.copy }),
+    ...(branch && {
+      branch: {
+        name: branch,
+        ...(received?.project && { project: received.project }),
+      },
+    }),
+  };
+}
