@@ -31,16 +31,15 @@ export const COMMUNITY_INDEX_KEY: string | undefined = 'NDhSU3qpF1UiN/+CDCvABxEW
 /**
  * Chave ML-DSA-65 da curadoria, que acompanha a COMMUNITY_INDEX_KEY (o bloco ML-DSA do segredo
  * INDEX_SIGNING_KEY_PQ, impressão digital e751:15f5:be92:2ab2:ac62:dc18:cd7a:b187). O index.json da Comunidade
- * precisa trazer a assinatura pós-quântica dela; como o índice fixa o artifactSha256 de cada versão, isso cobre
- * também o conteúdo dos plugins. A assinatura de cada plugin oficial ainda não exige a ML-DSA: as versões
- * assinadas antes dela não a trazem (pinnedPqFor passa a exigir quando todas forem assinadas de novo).
+ * precisa trazer a assinatura pós-quântica dela, e cada plugin assinado pela Ed25519 da curadoria (os oficiais) também:
+ * as 102 versões publicadas antes dela foram co-assinadas em 09/12 (scripts/reassinar.mjs do vvpost-plugins).
  */
 export const COMMUNITY_INDEX_KEY_PQ: string | undefined =
   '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'
 
-/** A pública ML-DSA-65 que precisa acompanhar uma Ed25519 fixada: por enquanto, a que o índice declara (publicKeyPq). */
+/** A pública ML-DSA-65 que precisa acompanhar uma Ed25519 fixada: a da curadoria, ou a que o índice declara (publicKeyPq). */
 export function pinnedPqFor(publicKey: string | undefined, declared?: string): string | undefined {
-  void publicKey
+  if (publicKey && publicKey === COMMUNITY_INDEX_KEY && COMMUNITY_INDEX_KEY_PQ) return COMMUNITY_INDEX_KEY_PQ
   return declared
 }
 

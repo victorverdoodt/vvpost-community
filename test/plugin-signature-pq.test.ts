@@ -184,4 +184,17 @@ describe('chave ML-DSA-65 da curadoria fixada no app', () => {
     const stripped: Fetcher = async (url) => (url.endsWith('index.sig.json') ? Buffer.from(JSON.stringify(classic)) : bytes)
     await expect(loadIndex('https://x.test/index.json', { fetcher: stripped, pinnedKey: COMMUNITY_INDEX_KEY!, pinnedKeyPq: COMMUNITY_INDEX_KEY_PQ! })).rejects.toThrow('o índice não traz a assinatura pós-quântica (ML-DSA-65) que a curadoria exige')
   })
+
+  it('plugin assinado pela curadoria precisa da ML-DSA dela; a assinatura publicada de um oficial confere', async () => {
+    const { COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_KEY_PQ, pinnedPqFor } = await import('@vvpost/core/plugins/catalog')
+    expect(pinnedPqFor(COMMUNITY_INDEX_KEY)).toBe(COMMUNITY_INDEX_KEY_PQ)
+    expect(pinnedPqFor(generateSigningKey().publicKey)).toBeUndefined()
+    // Cópia de signatures/vvpost-driver-mysql/1.0.1.sig.json do vvpost-plugins, co-assinada em 09/12.
+    const sig = JSON.parse(readFileSync(join(HERE, 'fixtures', 'pq', 'oficial-vvpost-driver-mysql-1.0.1.sig.json'), 'utf8')) as { plugin: { id: string; version: string }; files: Record<string, string>; publicKey: string; pq: { publicKey: string; signature: string } }
+    expect(sig.publicKey).toBe(COMMUNITY_INDEX_KEY)
+    expect(sig.pq.publicKey).toBe(COMMUNITY_INDEX_KEY_PQ)
+    const files = Object.fromEntries(Object.keys(sig.files).sort().map((k) => [k, sig.files[k]]))
+    const message = Buffer.from(`vvpost-plugin-signature:ml-dsa-65:v1\n${JSON.stringify({ plugin: sig.plugin, files, publicKey: sig.publicKey, publicKeyPq: sig.pq.publicKey })}`)
+    expect(pqVerify(sig.pq.publicKey, message, sig.pq.signature)).toBe(true)
+  })
 })
