@@ -736,7 +736,7 @@ arquivo. A página fala com o VVPost só por `window.vvpost`:
 | --- | --- |
 | `vvpost.request({ method, url, headers, body, timeoutMs })` | Manda a requisição pelo conector da página (`connector`), no ambiente escolhido: o VVPost põe a baseUrl, os headers e a auth do conector, e a página recebe `{ status, statusText, headers, body, truncated, durationMs, json() }`, nunca a credencial. Só URL relativa (`/jobs`); absoluta é recusada com `POLICY_DENIED`. O que a página escreve vai como está: um `{{VAR}}` na URL, num header ou no corpo não vira o valor do ambiente |
 | `vvpost.call(method, params)` | Roda `pages[id].call(ctx)` no processo do plugin, com `ctx.method`, `ctx.params` e `ctx.http` preso ao mesmo conector. O valor devolvido resolve a promessa; um erro a rejeita com `message` e `code` |
-| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme, theme, route }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, containers, secrets, environmentId, colorScheme, theme, route }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
 | `vvpost.onRoute(fn)` | O item do Explorador que a pessoa clicou com a página já aberta (`route`, abaixo); o que abriu a página vem em `context().route` |
 
 As requisições de uma página aberta (as diretas e as do `ctx.http`) somam até 120 por minuto, 6 ao mesmo tempo e 120 s
@@ -960,6 +960,22 @@ hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta
 | `vvpost.containers.connect(url?)` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://127.0.0.1:<porta>` ou a `url` de um servidor que já roda em outro lugar (http ou https). Conector que já existe não muda |
 
 Nas permissões, a aba Extensões e Plugins mostra o projeto e as imagens antes de instalar.
+
+#### Segredos do cofre local, cifrados (`secrets`)
+
+Uma página pode declarar `"secrets": { "seal": true }` para entregar a um servidor um segredo do cofre local sem ver o
+valor, como faz a aba Contas e regras do VVBuilder com a chave de IA de uma conta ou de um cliente. O servidor diz as
+chaves públicas de quem vai abrir (os workers do VVBuilder), o VVPost cifra o valor para cada uma e a página só manda os
+envelopes adiante.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.secrets.list()` | `{ environmentId, environment, secrets: [{ name, configured }] }`: os segredos do ambiente escolhido (as variáveis marcadas como segredo) e se o cofre local tem valor, nunca o valor |
+| `vvpost.secrets.seal({ name, as, recipients })` | Pede a confirmação da pessoa no VVPost, com o segredo, o ambiente, o nome `as` e a impressão da chave de cada destinatário (os 8 primeiros bytes do SHA-256), e devolve `{ environmentId, environment, name, as, sealed: { [id]: envelope } }`. Cada envelope leva `{ [as]: valor }` (padrão de `as`: `name`; uma variável com escopo opcional, como `ANTHROPIC_API_KEY@cliente:acme`) cifrado para um destinatário `{ id, publicKey, publicKeyPq? }` (de 1 a 50, chaves cruas em base64): X25519 com chave efêmera + HKDF-SHA256 + AES-256-GCM (`v: 1`) e, com a ML-KEM-768 do destinatário, as duas juntas (`v: 2`, pós-quântico), o mesmo envelope das máquinas do VVBuilder. Cancelar rejeita com `CANCELLED`; um segundo pedido com o primeiro na tela, com `SECRETS_BUSY` |
+
+Quem tem a chave privada de um destinatário abre o envelope: por isso a confirmação mostra cada um, e a pessoa só deve
+confirmar destinatários que reconhece. Nas permissões, a aba Extensões e Plugins mostra que a página pede segredos
+cifrados.
 
 #### Os achados do workspace (`findings`)
 
@@ -1359,7 +1375,7 @@ vvpost plugin dev acme-painel --once --json -               # uma rodada só: sa
 
 `vvpost.call` roda no processo do plugin. `vvpost.request` e o `ctx.http` do `call` não vão a servidor nenhum: as
 respostas vêm de `--responses <arquivo.json>`, por método e caminho (`{ "GET /jobs": { "status": 200, "body": [...] } }`),
-e o que não está lá falha com `DEV_NO_RESPONSE`. `vvpost.repo`, `vvpost.findings` e `vvpost.containers` precisam do
+e o que não está lá falha com `DEV_NO_RESPONSE`. `vvpost.repo`, `vvpost.findings`, `vvpost.containers` e `vvpost.secrets` precisam do
 workspace aberto e falham com `DEV_UNAVAILABLE`: confira essas partes no app. A rodada falha (`ok: false`) com o manifesto
 inválido, o `main` que não carrega ou não exporta o que declara, um método de desenho que lança, e a página com exceção
 sem tratamento, erro no console ou chamada sem resposta depois de 10 s.

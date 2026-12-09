@@ -382,6 +382,16 @@
           "uniqueItems": true,
           "minItems": 1
         },
+        "secrets": {
+          "title": "PluginPageSecrets",
+          "type": "object",
+          "description": "Segredos do cofre local que a página pode entregar cifrados (vvpost.secrets): list() devolve só os nomes dos segredos do ambiente escolhido e se têm valor; seal({ name, as, recipients }) lê o valor no cofre, pede a confirmação da pessoa no VVPost (o segredo, o ambiente e a impressão da chave de cada destinatário) e devolve só os envelopes (X25519 + ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, o formato do VVBuilder), um por destinatário. A página nunca vê o valor.",
+          "additionalProperties": false,
+          "required": ["seal"],
+          "properties": {
+            "seal": { "const": true, "description": "Liga vvpost.secrets.list e vvpost.secrets.seal." }
+          }
+        },
         "icon": {
           "type": "string",
           "description": "O ícone da página na barra lateral do VVPost, onde ela aparece como um módulo (padrão: app-window).",

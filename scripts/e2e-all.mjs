@@ -33,6 +33,7 @@ const SCRIPTS = [
   'e2e-docs-publish.mjs',
   'e2e-docs-publish-plugin.mjs',
   'e2e-plugin-pages.mjs',
+  'e2e-plugin-secrets.mjs',
   'e2e-docs-export.mjs',
   'e2e-docs-languages.mjs',
   'e2e-docs-backend.mjs',

@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest'
 const ROOT = 'packages/core/src'
 /**
  * O que o motor pode importar: Node, o próprio pacote, os schemas, o Open Backend, o undici e o marked (o
- * Markdown do "Enviar para…", JS puro e sem dependências) e o ML-DSA-65 do @noble/post-quantum (a assinatura
- * pós-quântica onde o node:crypto não tem, no Node 22; JS puro, dependências só do próprio @noble).
+ * Markdown do "Enviar para…", JS puro e sem dependências) e o ML-DSA-65 e o ML-KEM-768 do @noble/post-quantum (a
+ * assinatura e o envelope pós-quânticos onde o node:crypto não tem, no Node 22 e no Electron; JS puro, dependências só do
+ * próprio @noble).
  */
-const ALLOWED = /^(node:|\.{1,2}\/|@vvpost\/schemas$|@vvpost\/open-backend(\/[\w-]+)?$|undici$|marked$|@noble\/post-quantum\/ml-dsa\.js$)/
+const ALLOWED = /^(node:|\.{1,2}\/|@vvpost\/schemas$|@vvpost\/open-backend(\/[\w-]+)?$|undici$|marked$|@noble\/post-quantum\/ml-(dsa|kem)\.js$)/
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -33,7 +34,7 @@ function offenders(root: string, allowed: RegExp): string[] {
 }
 
 describe('@vvpost/core', () => {
-  it('só importa Node, o próprio pacote, @vvpost/schemas, @vvpost/open-backend, undici, marked e o ML-DSA do @noble (nada do app, do Electron ou do renderer)', () => {
+  it('só importa Node, o próprio pacote, @vvpost/schemas, @vvpost/open-backend, undici, marked e o ML-DSA e o ML-KEM do @noble (nada do app, do Electron ou do renderer)', () => {
     expect(offenders(ROOT, ALLOWED)).toEqual([])
   })
 })

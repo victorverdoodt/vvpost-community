@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PluginPageEntry } from '@shared/ipc'
 import { t } from '../../i18n'
+import { usePromptDialog } from '../../design-system'
 
 /** O que a página recebe em vvpost.context() e vvpost.onContext. */
 export interface PluginPageContext {
@@ -13,6 +14,8 @@ export interface PluginPageContext {
   findings: string[]
   /** A página declara containers (vvpost.containers). */
   containers: boolean
+  /** A página declara secrets (vvpost.secrets: nomes dos segredos e o valor cifrado para chaves públicas, com confirmação). */
+  secrets: boolean
   environmentId: string | null
   colorScheme: 'light' | 'dark'
   /**
@@ -24,11 +27,22 @@ export interface PluginPageContext {
   route: string | null
 }
 
-type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers'; payload: unknown }
+type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers' | 'secrets'; payload: unknown }
 
 const isCall = (data: unknown): data is Call => {
   const d = data as Partial<Call> | null
-  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers')
+  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers' || d.op === 'secrets')
+}
+
+/** A impressão curta de uma chave pública (os 8 primeiros bytes do SHA-256, em hex), para a pessoa conferir. */
+async function keyFingerprint(publicKey: string): Promise<string> {
+  try {
+    const bytes = Uint8Array.from(atob(publicKey), (c) => c.charCodeAt(0))
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    return [...hash.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('').replace(/(.{4})(?!$)/g, '$1:')
+  } catch {
+    return '?'
+  }
 }
 
 /** O esquema do app (o body do VVPost diz color-scheme), não o do sistema: a página acompanha o que a pessoa vê. */
@@ -72,11 +86,16 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     repo: page.repo?.branches ?? null,
     findings: page.findings ?? [],
     containers: !!page.containers,
+    secrets: !!page.secrets?.seal,
     environmentId: environment.current,
     colorScheme: colorScheme(),
     theme: pageTheme(),
     route: route.current?.path ?? null
   })
+
+  // vvpost.secrets.seal: a pessoa confirma cada envio aqui, fora do iframe; um pedido por vez.
+  const dialog = usePromptDialog()
+  const asking = useRef(false)
 
   // A página fechou ou trocou: o main cancela o que ela tinha em andamento.
   useEffect(() => () => void window.vvpost.closePluginPage(session), [session])
@@ -118,6 +137,8 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ...(Array.isArray(agents) && { agents: agents.map(String).slice(0, 10) })
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))
+      } else if (data.op === 'secrets') {
+        void secrets(base, data.payload).then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: r.code, message: r.message } })))
       } else if (data.op === 'findings') {
         const { op, kinds, id, runId } = (data.payload ?? {}) as { op?: unknown; kinds?: unknown; id?: unknown; runId?: unknown }
         void window.vvpost
@@ -136,11 +157,49 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'PLUGIN_ERROR', message: r.message } })))
       }
     }
+    const secrets = async (
+      base: { session: string; pluginId: string; pageId: string; environmentId?: string },
+      payload: unknown
+    ): Promise<{ ok: true; value: unknown } | { ok: false; code: string; message: string }> => {
+      const p = (payload ?? {}) as { op?: unknown; name?: unknown; as?: unknown; recipients?: unknown }
+      const list = await window.vvpost.pluginPageSecrets({ ...base, op: 'list' })
+      if (!list.ok) return { ok: false, code: 'SECRETS_ERROR', message: list.message }
+      if (p.op !== 'seal') return { ok: true, value: list.value }
+      const name = String(p.name ?? '')
+      const as = p.as === undefined ? name : String(p.as)
+      const recipients = (Array.isArray(p.recipients) ? p.recipients : []).slice(0, 50).map((r) => {
+        const x = (r ?? {}) as { id?: unknown; publicKey?: unknown; publicKeyPq?: unknown }
+        return { id: String(x.id ?? ''), publicKey: String(x.publicKey ?? ''), ...(typeof x.publicKeyPq === 'string' && x.publicKeyPq && { publicKeyPq: x.publicKeyPq }) }
+      })
+      const known = list.value as { environment?: string; secrets?: { name: string; configured: boolean }[] }
+      const secret = known.secrets?.find((s) => s.name === name)
+      if (!secret) return { ok: false, code: 'SECRETS_ERROR', message: t('O ambiente {environment} não tem o segredo {name}.', { environment: known.environment ?? '', name }) }
+      if (!secret.configured) return { ok: false, code: 'SECRETS_ERROR', message: t('O segredo {name} não tem valor no cofre local do ambiente {environment}.', { name, environment: known.environment ?? '' }) }
+      if (!recipients.length) return { ok: false, code: 'SECRETS_ERROR', message: t('Diga de 1 a 50 destinatários, cada um com a chave pública.') }
+      if (asking.current) return { ok: false, code: 'SECRETS_BUSY', message: t('Já há um pedido de segredo esperando a sua confirmação.') }
+      asking.current = true
+      try {
+        const lines = await Promise.all(recipients.map(async (r) => `• ${r.id} (${await keyFingerprint(r.publicKey)}${r.publicKeyPq ? ', ML-KEM-768' : ''})`))
+        const confirmed = await dialog.confirm({
+          title: t('Entregar um segredo cifrado à página {title}?', { title: page.title }),
+          message: t(
+            'O plugin {plugin} pede o segredo {name} do ambiente {environment}, cifrado como {as} para:\n{recipients}\n\nSó quem tem a chave privada de cada destinatário abre o envelope; a página não vê o valor. Confirme só se reconhece os destinatários.',
+            { plugin: page.pluginName, name, environment: known.environment ?? '', as, recipients: lines.join('\n') }
+          ),
+          confirmLabel: t('Cifrar e entregar')
+        })
+        if (!confirmed) return { ok: false, code: 'CANCELLED', message: t('A pessoa não confirmou o envio do segredo.') }
+      } finally {
+        asking.current = false
+      }
+      const sealed = await window.vvpost.pluginPageSecrets({ ...base, op: 'seal', name, as, recipients })
+      return sealed.ok ? { ok: true, value: sealed.value } : { ok: false, code: 'SECRETS_ERROR', message: sealed.message }
+    }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
     // context() lê o ambiente pelo ref: trocar o ambiente não recria a página.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html, page, session])
+  }, [html, page, session, dialog.confirm])
 
   // Trocar o ambiente avisa a página (vvpost.onContext), sem recarregar o HTML.
   useEffect(() => {
@@ -157,13 +216,16 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
   }, [routeSeq])
 
   return (
-    <iframe
+    <>
+      {dialog.element}
+      <iframe
       ref={frame}
       title={t('Página {title} do plugin {plugin}', { title: page.title, plugin: page.pluginName })}
       src="./plugin-page.html"
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       className="min-h-0 w-full flex-1 border-0 bg-surface"
-    />
+      />
+    </>
   )
 }

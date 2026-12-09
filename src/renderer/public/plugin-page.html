@@ -5,7 +5,8 @@
     <!--
       Página de plugin (contributes.pages). Roda num iframe sandbox="allow-scripts": origem opaca, sem acesso ao app,
       ao preload nem ao Node, e este CSP corta a rede. O HTML do plugin chega por postMessage e fala com o VVPost só
-      por window.vvpost: request (pelo conector da página, com a auth posta no VVPost) e call (o processo do plugin).
+      por window.vvpost: request (pelo conector da página, com a auth posta no VVPost), call (o processo do plugin) e
+      as permissões do manifesto (repo, findings, containers, secrets).
     -->
     <meta
       http-equiv="Content-Security-Policy"
@@ -141,13 +142,28 @@
             }
           }),
           /**
+           * Os segredos do cofre local, só para a página que declara secrets no manifesto: list() devolve { environmentId,
+           * environment, secrets: [{ name, configured }] } do ambiente escolhido, sem valor; seal({ name, as, recipients })
+           * pede a confirmação da pessoa no VVPost e devolve { sealed: { [id]: envelope } }, o valor como { [as]: valor }
+           * cifrado para a chave pública de cada destinatário ({ id, publicKey, publicKeyPq? }). A página nunca vê o valor.
+           */
+          secrets: Object.freeze({
+            list: function () {
+              return ask('secrets', { op: 'list' })
+            },
+            seal: function (options) {
+              var o = options || {}
+              return ask('secrets', { op: 'seal', name: String(o.name || ''), as: o.as === undefined ? undefined : String(o.as), recipients: Array.isArray(o.recipients) ? o.recipients : [] })
+            }
+          }),
+          /**
            * O item do Explorador do VVPost que a página deve mostrar (o route que pages[id].call devolveu com method
            * "explorer"). O primeiro vem em context().route; com a página aberta, cada clique chama fn(route).
            */
           onRoute: function (fn) {
             routeListeners.push(fn)
           },
-          /** { pluginId, pageId, connector, repo, findings, containers, environmentId, colorScheme, theme, route } */
+          /** { pluginId, pageId, connector, repo, findings, containers, secrets, environmentId, colorScheme, theme, route } */
           context: function () {
             return context
           },

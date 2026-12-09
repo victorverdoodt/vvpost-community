@@ -225,6 +225,7 @@ export async function devRound(state: RoundState, o: DevOptions): Promise<DevRou
           repo: page.repo?.branches ?? null,
           findings: page.findings ?? [],
           containers: !!page.containers,
+          secrets: !!page.secrets?.seal,
           environmentId: null,
           colorScheme: 'dark',
           theme,

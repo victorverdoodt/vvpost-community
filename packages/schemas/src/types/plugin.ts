@@ -997,6 +997,7 @@ export interface PluginPageContribution {
    * @minItems 1
    */
   findings?: ['history' | 'contract' | 'docs', ...('history' | 'contract' | 'docs')[]]
+  secrets?: PluginPageSecrets
   /**
    * O ícone da página na barra lateral do VVPost, onde ela aparece como um módulo (padrão: app-window).
    */
@@ -1093,6 +1094,15 @@ export interface PluginPageContainersLoginOption {
 export interface PluginPageContainersSocketGroup {
   variable: string
   image: string
+}
+/**
+ * Segredos do cofre local que a página pode entregar cifrados (vvpost.secrets): list() devolve só os nomes dos segredos do ambiente escolhido e se têm valor; seal({ name, as, recipients }) lê o valor no cofre, pede a confirmação da pessoa no VVPost (o segredo, o ambiente e a impressão da chave de cada destinatário) e devolve só os envelopes (X25519 + ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, o formato do VVBuilder), um por destinatário. A página nunca vê o valor.
+ */
+export interface PluginPageSecrets {
+  /**
+   * Liga vvpost.secrets.list e vvpost.secrets.seal.
+   */
+  seal: true
 }
 /**
  * A seção da página no Explorador do VVPost, ao lado de Conectores e Fluxos. O VVPost chama pages[id].call(ctx) no processo do plugin com ctx.method = "explorer" (e ctx.http preso ao conector da página, no ambiente escolhido) ao abrir o Explorador, ao voltar à janela e a cada refreshSeconds, e mostra o que volta: { items: [{ id, label, detail?, badge?, tone?, route?, action?, items? }], sync? } (dois níveis, até 200 itens). Clicar num item abre a página e entrega route a vvpost.onRoute; action { label, method, params? } põe um botão no item que chama pages[id].call com esse method. Com repo no manifesto, ctx.params.repo traz o Git do workspace aberto (o mesmo de vvpost.repo.info) e a resposta pode pedir sync { url, ref?, since? }: o VVPost manda sozinho os commits novos ao conector. Qualquer resposta pode pedir receive { url, branch }: o VVPost traz a branch para o repositório. Exige main e, com connector, o conector no workspace.

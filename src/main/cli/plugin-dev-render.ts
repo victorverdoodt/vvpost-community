@@ -204,7 +204,7 @@ export class DevBrowser {
           if (typeof p.method === 'string') record.method = p.method
           if (typeof p.url === 'string') record.url = p.url
         }
-        if ((op === 'repo' || op === 'findings' || op === 'containers') && typeof p.op === 'string') record.method = p.op
+        if ((op === 'repo' || op === 'findings' || op === 'containers' || op === 'secrets') && typeof p.op === 'string') record.method = p.op
         try {
           const result = await o.call(op, payload)
           record.ok = result.ok
