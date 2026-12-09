@@ -4,7 +4,7 @@
 // página (o header da auth posto no VVPost, que a página não vê), que vvpost.call roda no processo do plugin, que URL
 // absoluta é recusada e que o iframe não tem rede própria (fetch direto falha). Com repo no manifesto, vvpost.repo manda o
 // histórico do Git do workspace ao conector e traz de volta uma branch, sem trocar a branch atual. Os contratos que põem o
-// plugin nas partes do app: o chat no balão do canto (aberto pela barra de status), as páginas em Documentos, o item do
+// plugin nas partes do app: o chat no balão do canto (aberto pela barra de status), as páginas debaixo do conector no Explorador, o item do
 // menu de contexto do Explorador, a ação de um item da seção e a revisão de uma branch no painel Git (review), todos pelo
 // processo do plugin.
 // Uso: npm run build && node scripts/e2e-plugin-pages.mjs   (Linux sem display: xvfb-run -a)
@@ -229,13 +229,15 @@ try {
   assert.equal(git(workspace, 'symbolic-ref', '--short', 'HEAD'), 'main', 'a branch atual mudou')
   await page.getByText('achados contract,history true docs passou evidencia recusada contexto history,contract').waitFor({ timeout: 30_000 })
   await page.getByText('tema com cores dark').waitFor()
-  // A seção do plugin no Explorador, lida pelo processo do plugin pelo conector da página; o item abre a página nele.
+  // Os itens do plugin no Explorador, lidos pelo processo do plugin pelo conector da página, ficam debaixo do conector
+  // (uma árvore só, sem seção própria); o item abre a página nele.
   const explorer = modules.getByRole('button', { name: 'Explorador' })
   if ((await explorer.getAttribute('aria-pressed')) !== 'true') await explorer.click()
-  const section = win.getByRole('group', { name: 'Acme' })
+  const section = win.getByRole('group', { name: 'Conectores' })
   await section.getByText('Jobs').waitFor({ timeout: 30_000 })
-  await section.getByText('Conector api').waitFor()
-  await section.getByRole('button', { name: 'Expandir' }).click()
+  assert.equal(await win.getByRole('group', { name: 'Acme' }).count(), 0, 'o plugin ainda tem seção própria')
+  await section.getByText('Guias do Acme').waitFor()
+  await section.getByRole('treeitem').filter({ hasText: 'Jobs' }).getByRole('button', { name: 'Expandir' }).click()
   await section.getByText('Job dois').click()
   await page.getByText('rota item/2').waitFor({ timeout: 30_000 })
   // A ação do item (sem route): roda no processo do plugin, e a mensagem volta num aviso.
@@ -267,8 +269,8 @@ try {
   await balloon.getByRole('alert').getByText('O Acme recusou: o job mudou de estado.').waitFor({ timeout: 30_000 })
   if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'balao-erro.png') })
   await balloon.getByRole('button', { name: 'Voltar às conversas' }).click()
-  // Documentos: a página só leitura do plugin abre numa aba.
-  await win.getByText('Guia do Acme').click()
+  // A página só leitura do plugin, debaixo do conector, abre numa aba.
+  await section.getByText('Guia do Acme').click()
   await win.getByRole('heading', { name: 'Bem-vindo ao Acme' }).waitFor({ timeout: 30_000 })
   // A barra de status mostra o estado e abre o chat no balão; a conversa responde a pergunta e aprova.
   await win.getByRole('button', { name: 'Acme: 1 espera' }).click()
