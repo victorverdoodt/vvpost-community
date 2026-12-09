@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, realpathSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
+import { basename, join, relative, sep } from 'node:path'
 import { validateProject } from '@vvpost/schemas'
-import { PROJECT_FILE, projectGitFolder, projectLayout, type ProjectGit, type WorkspaceProject } from '@vvpost/core/projects'
+import { isProjectDir, PROJECT_FILE, projectGitFolder, projectLayout, type ProjectGit, type WorkspaceProject } from '@vvpost/core/projects'
 import { git, GitError, isRepository, repoNameFromUrl, repositoryRoot } from './git'
 import { cleanRemote } from './page-repo'
 import { t } from '../i18n'
@@ -30,12 +30,13 @@ const quiet = async (dir: string, args: string[]): Promise<string | null> => {
 }
 
 export async function gitFolderState(dir: string): Promise<GitFolderState> {
-  const empty: GitFolderState = { dir, repo: false, top: null, branch: null, head: null, remote: null, name: null, changes: 0 }
+  const empty: GitFolderState = { dir, repo: false, top: null, branch: null, head: null, defaultBranch: null, remote: null, name: null, changes: 0 }
   if (!existsSync(dir) || !(await isRepository(dir))) return empty
   const top = await repositoryRoot(dir).then((s) => s.trim(), () => dir)
-  const [branch, head, origin, status] = await Promise.all([
+  const [branch, head, originHead, origin, status] = await Promise.all([
     quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD']),
     quiet(top, ['rev-parse', '-q', '--verify', 'HEAD^{commit}']),
+    quiet(top, ['symbolic-ref', '--short', '-q', 'refs/remotes/origin/HEAD']),
     quiet(top, ['remote', 'get-url', 'origin']),
     quiet(top, ['status', '--porcelain', '--', '.'])
   ])
@@ -46,6 +47,8 @@ export async function gitFolderState(dir: string): Promise<GitFolderState> {
     top,
     branch,
     head,
+    // A principal: a do origin (origin/HEAD), ou a branch atual num repositório sem remoto, como o vvpost.repo.info().
+    defaultBranch: originHead ? originHead.replace(/^origin\//, '') : branch,
     remote,
     name: (remote && repoNameFromUrl(remote)) || top.split(/[\\/]/).at(-1) || null,
     changes: status ? status.split('\n').filter(Boolean).length : 0
@@ -65,7 +68,10 @@ function steps(mode: ProjectGitMode, state: GitFolderState): ProjectGitStep[] {
   return mode === 'conector' ? [] : ['link']
 }
 
-/** O Git do Compartilhado e de cada projeto do workspace de `dir` (a raiz ou a pasta de um projeto). */
+/**
+ * O Git do Compartilhado e de cada projeto do workspace de `dir` (a raiz ou a pasta de um projeto). `open` diz qual está
+ * aberto: o projeto de `dir`, ou o Compartilhado quando `dir` é a raiz.
+ */
 export async function workspaceGit(dir: string): Promise<WorkspaceGitView> {
   const layout = projectLayout(dir)
   const rootState = await gitFolderState(layout.root)
@@ -79,7 +85,8 @@ export async function workspaceGit(dir: string): Promise<WorkspaceGitView> {
       return { id: p.id, name: p.name, folder: p.folder, mode, ...(p.git && { git: p.git }), state, next: steps(mode, state) }
     })
   )
-  return { root: layout.root, shared, projects }
+  const inProject = isProjectDir(dir) ? layout.projects.find((p) => p.folder === basename(dir)) : undefined
+  return { root: layout.root, open: inProject ? inProject.id : SHARED, shared, projects }
 }
 
 function findProject(root: string, id: string | undefined): WorkspaceProject | undefined {

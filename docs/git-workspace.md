@@ -246,4 +246,8 @@ documentation. A front end or app that only reads another repository's catalog u
 `setup` builds the whole workspace in one call. Plugin pages with `repo` in the manifest get the same
 through `vvpost.repo`: `projects()`, `init({ project, pasta })` and `{ project }` in the `info`, `send`
 and `receive` options; the plugin's answer can ask for `sync` and `receive` with `project`, and
-`ctx.params.projects` carries each project's Git.
+`ctx.params.projects` carries each project's Git. `projects()` also says which project is open (`open`) and each Git's
+main branch (`state.defaultBranch`), and `newProject({ name, git: "raiz" | "novo", pasta })` creates a project without
+switching the open one. Cloning a connector repository stays in the Explorer: a page doesn't bring one of the person's
+account repositories to the machine. This is how [VVBuilder](https://github.com/victorverdoodt/vvpost-plugins/tree/main/official/vvpost-vvbuilder)
+picks the project that receives a job and brings the delivery back to its Git.

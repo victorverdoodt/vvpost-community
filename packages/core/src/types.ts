@@ -439,8 +439,11 @@ export interface PluginPageRepoInput {
   pluginId: string
   pageId: string
   environmentId?: string
-  /** projects: o Git do Compartilhado e de cada projeto; init: inicia o Git (options.project, options.pasta). */
-  op: 'info' | 'send' | 'receive' | 'init' | 'projects'
+  /**
+   * projects: o Git do Compartilhado e de cada projeto; init: inicia o Git (options.project, options.pasta); newProject:
+   * cria um projeto no workspace (options.name, options.git "raiz" ou "novo", options.pasta).
+   */
+  op: 'info' | 'send' | 'receive' | 'init' | 'projects' | 'newProject'
   /** send e receive: a URL relativa ao conector da página. */
   url?: string
   /** send: { ref, since }; receive: { branch }; todas: project (o Git do projeto, em vez do da raiz). */
@@ -1196,6 +1199,8 @@ export interface PluginSignatureInfo {
   publicKey?: string
   /** SHA-256 da chave, 16 bytes em grupos de 4 hex. */
   fingerprint?: string
+  /** Impressão digital da chave ML-DSA-65, quando o plugin traz a assinatura pós-quântica. */
+  fingerprintPq?: string
   /** Nome da chave confiável, ou "registro <nome>" quando o registro fixa a chave. */
   signer?: string
   /** Por que não confere (status invalid). */
@@ -1286,6 +1291,8 @@ export interface PluginCatalogListing {
 export interface TrustedPluginKey {
   publicKey: string
   fingerprint: string
+  /** Pública ML-DSA-65 que acompanha a chave: com ela, só vale a assinatura que traz também a pós-quântica. */
+  publicKeyPq?: string
   name: string
   addedAt: string
 }

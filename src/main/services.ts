@@ -2961,7 +2961,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   // ctx.params.projects: o Git do Compartilhado e de cada projeto do workspace, para a seção montar a árvore por projeto.
   const projectGit = dir ? await import('./workspace/project-git') : null
   const wsRoot = dir ? (await import('@vvpost/core/projects')).projectLayout(contentDir ?? dir).root : null
-  const projects = projectGit && wsRoot ? await projectGit.workspaceGit(wsRoot).catch(() => null) : null
+  const projects = projectGit && dir ? await projectGit.workspaceGit(contentDir ?? dir).catch(() => null) : null
   const base = params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : params === undefined ? {} : { value: params }
   const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }), ...(projects && { projects }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
   const directive = pages.repoDirective(value)
@@ -2978,16 +2978,17 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
       return null
     }
   }
-  if (repo && dir && page.repo && (info?.head || directive.sync?.project || directive.receive?.project)) {
+  if (repo && dir && page.repo && (info?.head || directive.sync?.project || directive.receive?.project || directive.review?.project)) {
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
     // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
     const syncDir = directive.sync && gitOf(directive.sync.project)
     if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     const receiveDir = directive.receive && gitOf(directive.receive.project)
     if (directive.receive && receiveDir) received = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
-    if (directive.review) {
+    const reviewDir = directive.review && gitOf(directive.review.project)
+    if (directive.review && reviewDir) {
       const reviews = await import('./workspace/page-review')
-      review = await reviews.openReview(dir, directive.review, { pluginId, pageId, ...(environmentId && { environmentId }) }, via)
+      review = await reviews.openReview(reviewDir, directive.review, { pluginId, pageId, ...(environmentId && { environmentId }) }, via)
     }
   }
   return { page, value, said: pages.normalizeOutcome(value), synced, syncError, received, review }
@@ -3292,8 +3293,20 @@ export async function pluginPageRepo(input: PluginPageRepoInput): Promise<Worksp
       const [{ projectLayout }, projectGit] = await Promise.all([import('@vvpost/core/projects'), import('./workspace/project-git')])
       const wsRoot = projectLayout(contentDir ?? dir).root
       const projectId = typeof options['project'] === 'string' ? options['project'] : undefined
-      if (input.op === 'projects') return projectGit.workspaceGit(wsRoot)
+      if (input.op === 'projects') return projectGit.workspaceGit(contentDir ?? dir)
       if (input.op === 'init') return projectGit.initProjectGit(wsRoot, projectId, { pasta: options['pasta'] })
+      if (input.op === 'newProject') {
+        // Um projeto novo no workspace, para a página mandar trabalho a ele: com o Git da raiz ou um Git próprio (git:
+        // "novo"). Clonar do conector fica no Explorador: a página não traz para a máquina um repositório da conta da pessoa.
+        const name = typeof options['name'] === 'string' ? options['name'].trim() : ''
+        if (!name) throw new Error(t('Dê um nome ao projeto.'))
+        const mode = options['git'] === 'novo' ? 'novo' : options['git'] === undefined || options['git'] === 'raiz' ? 'raiz' : null
+        if (!mode) throw new Error(t('vvpost.repo.newProject: git é "raiz" ou "novo"; para um repositório do conector, use o Explorador.'))
+        const { newProject } = await import('./workspace/project-git-op')
+        const created = await newProject(wsRoot, { name, git: mode, ...(typeof options['pasta'] === 'string' && { pasta: options['pasta'] }) })
+        invalidateCatalog()
+        return created
+      }
       const gitDir = projectId ? projectGit.projectGitDir(wsRoot, projectId) : dir
       if (input.op === 'info') return repo.repoInfo(gitDir)
       if (typeof input.url !== 'string') throw new Error(t('vvpost.repo: url é obrigatória'))

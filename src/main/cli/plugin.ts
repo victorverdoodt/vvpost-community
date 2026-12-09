@@ -20,7 +20,8 @@ import { t } from '../i18n'
 // i18n-ignore-next-line: a ajuda em inglês fica em help-en.ts.
 const PLUGIN_HELP_PT = `Uso: vvpost plugin <subcomando>
 
-  keygen --out <arquivo.key>          Cria uma chave de assinatura Ed25519 (a privada vai para o arquivo)
+  keygen --out <arquivo.key>          Cria a chave de assinatura: Ed25519 e ML-DSA-65 (pós-quântica) no mesmo arquivo
+  keygen ml-dsa-65 --out <arquivo>    Só a ML-DSA-65, para juntar a uma chave Ed25519 que já existe
   sign <pasta> --key <arquivo.key>    Assina o plugin: grava ${SIGNATURE_FILE} com o hash de cada arquivo
   pack <pasta> [--key <arquivo.key>] [--out <arquivo.zip>]
                                       Gera o pacote .zip (assinando antes, com --key) e mostra o SHA-256
@@ -134,10 +135,13 @@ export async function pluginCommand(
   try {
     if (sub === 'keygen') {
       if (!values.out) throw new Error(`keygen: ${t('informe --out <arquivo.key>')}`)
-      const key = generateSigningKey()
+      if (target && target !== 'ml-dsa-65') throw new Error(`keygen: ${t('algoritmo desconhecido: {target} (só ml-dsa-65)', { target })}`)
+      const key = generateSigningKey(target === 'ml-dsa-65' ? 'ml-dsa-65' : undefined)
       await writeFile(path(values.out), key.privateKeyPem, { mode: 0o600, flag: 'wx' })
       io.stdout(
-        `${t('Chave privada: {file} (guarde fora do repositório)', { file: path(values.out) })}\n${t('Chave pública: {key}', { key: key.publicKey })}\n${t('Impressão digital: {fingerprint}', { fingerprint: key.fingerprint })}\n`
+        `${t('Chave privada: {file} (guarde fora do repositório)', { file: path(values.out) })}\n` +
+          (key.publicKey ? `${t('Chave pública: {key}', { key: key.publicKey })}\n${t('Impressão digital: {fingerprint}', { fingerprint: key.fingerprint })}\n` : '') +
+          (key.fingerprintPq ? `${t('Impressão digital ML-DSA-65: {fingerprint}', { fingerprint: key.fingerprintPq })}\n` : '')
       )
       return 0
     }
@@ -164,6 +168,7 @@ export async function pluginCommand(
       io.stdout(
         `${t('Pacote: {file} ({n} arquivos, {kb} KB)', { file: out, n: files.length, kb: Math.max(1, Math.round(zip.length / 1024)) })}\nSHA-256: ${sha256}\n` +
           `${signed.status === 'valid' ? t('Assinatura: {fingerprint}', { fingerprint: signed.fingerprint }) : t('Sem assinatura (use --key)')}\n` +
+          (signed.status === 'valid' && signed.fingerprintPq ? `${t('Assinatura ML-DSA-65: {fingerprint}', { fingerprint: signed.fingerprintPq })}\n` : '') +
           `${t('Entrada em plugins[].versions do vvpost-registry.json:')}\n${JSON.stringify(entry, null, 2)}\n`
       )
       return 0

@@ -100,7 +100,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
         void window.vvpost
           .pluginPageRepo({
             ...base,
-            op: op === 'send' || op === 'receive' || op === 'init' || op === 'projects' ? op : 'info',
+            op: op === 'send' || op === 'receive' || op === 'init' || op === 'projects' || op === 'newProject' ? op : 'info',
             ...(typeof url === 'string' && { url }),
             ...(options && typeof options === 'object' ? { options: options as Record<string, unknown> } : {})
           })

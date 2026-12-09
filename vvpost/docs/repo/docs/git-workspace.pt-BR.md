@@ -237,4 +237,8 @@ mudar a documentação dele. Um front ou app que só consulta o catálogo de out
 O `setup` monta o workspace inteiro numa chamada. As páginas de plugin com `repo` no manifesto têm o
 mesmo pelo `vvpost.repo`: `projects()`, `init({ project, pasta })` e `{ project }` nas opções do `info`,
 `send` e `receive`; a resposta do plugin pode pedir `sync` e `receive` com `project`, e o
-`ctx.params.projects` traz o Git de cada projeto.
+`ctx.params.projects` traz o Git de cada projeto. O `projects()` diz também o projeto aberto (`open`) e a principal de
+cada Git (`state.defaultBranch`), e o `newProject({ name, git: "raiz" | "novo", pasta })` cria um projeto sem trocar o
+que está aberto. Clonar um repositório do conector fica no Explorador: a página não traz para a máquina um repositório
+da conta da pessoa. É assim que o [VVBuilder](https://github.com/victorverdoodt/vvpost-plugins/tree/main/official/vvpost-vvbuilder)
+escolhe o projeto que recebe uma execução e devolve a entrega ao Git dele.

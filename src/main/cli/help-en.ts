@@ -331,7 +331,8 @@ only opens sign-in by itself for a host confirmed here or with the app's Sign in
 
 export const PLUGIN_HELP_EN = `Usage: vvpost plugin <subcommand>
 
-  keygen --out <file.key>             Create an Ed25519 signing key (the private key goes to the file)
+  keygen --out <file.key>             Create the signing key: Ed25519 and ML-DSA-65 (post-quantum) in the same file
+  keygen ml-dsa-65 --out <file>       Only the ML-DSA-65 key, to add to an Ed25519 key you already have
   sign <folder> --key <file.key>      Sign the plugin: writes ${SIGNATURE_FILE} with the hash of each file
   pack <folder> [--key <file.key>] [--out <file.zip>]
                                       Build the .zip package (signing it first, with --key) and show the SHA-256

@@ -258,6 +258,14 @@ Um plugin assinado traz `vvpost-plugin.sig.json` na raiz: o SHA-256 de cada arqu
 o id e a versão, e uma assinatura Ed25519 sobre tudo isso, com a chave pública junto. Na
 prévia, o app recalcula os hashes e confere a assinatura:
 
+A chave do `vvpost plugin keygen` traz também uma chave ML-DSA-65 (FIPS 204, pós-quântica), e aí o arquivo
+leva uma segunda assinatura, `pq`, sobre os mesmos hashes e as duas chaves públicas. As duas precisam
+conferir. O VVPost antigo ignora o `pq` e confere só a Ed25519, então o plugin assinado com as duas continua
+instalando nele. Uma chave confiável guardada com a ML-DSA-65, uma chave fixada pelo índice com `publicKeyPq`
+e uma versão instalada que trazia o `pq` exigem a assinatura: tirar o `pq` do arquivo não faz o plugin passar
+pelo mesmo autor. O arquivo de chave antigo (só Ed25519) continua valendo; `vvpost plugin keygen ml-dsa-65
+--out <arquivo>` cria a ML-DSA-65 para juntar a ele.
+
 | Assinatura | Na prévia | Instala? |
 | --- | --- | --- |
 | Válida, chave confiável ou fixada pelo registro | "assinado por Acme (impressão digital)" | Sim |
@@ -868,6 +876,9 @@ não precisa de token do GitHub). O conteúdo vai e volta pelo VVPost: a página
 | `vvpost.repo.info()` | `{ name, branch, head, defaultBranch, remote, changes }`: o nome vem do `origin` (ou da pasta), o `remote` sai sem usuário, senha nem query, e `changes` conta o que não foi commitado |
 | `vvpost.repo.send(url, { ref, since })` | Manda o histórico commitado da branch local `ref` (padrão: a principal) num bundle do Git, em partes de 4 MB: `POST url` com `{ ref, head, since, part, parts, data }` (`data` em base64). Com `since` (um commit que o serviço já tem) ancestral do head, só vai o que veio depois; igual ao head, nada sai. O que não foi commitado não vai. Devolve `{ ref, head, since, parts, bytes }` |
 | `vvpost.repo.receive(url, { branch })` | Busca `GET url?part=n` até completar o bundle (cada resposta é `{ parts, data }`), que precisa ter uma branch só, e cria ou atualiza `branch` com ela. Só com o prefixo de `branches` e nunca a branch atual; a árvore de trabalho e o index não mudam. Os commits de que o bundle depende precisam existir no repositório. Devolve `{ branch, head, bytes }` |
+| `vvpost.repo.projects()` | O Git do Compartilhado e de cada projeto do workspace (`{ root, open, shared, projects }`, cada um com `id`, `name`, `mode` e `state`: `{ repo, branch, head, defaultBranch, remote, name, changes }`); `open` é o projeto aberto no app. `info`, `send` e `receive` aceitam `{ project }` nas opções para usar o Git do projeto, e a resposta de uma chamada nativa pode pedir `sync`, `receive` e `review` com `project` |
+| `vvpost.repo.init({ project, pasta })` | Inicia o Git do projeto (ou da raiz, sem `project`), com o commit inicial do que já está na pasta |
+| `vvpost.repo.newProject({ name, git, pasta })` | Cria um projeto no workspace, sem trocar o aberto: `git: "raiz"` usa o Git da raiz e `"novo"` inicia um Git próprio em `pasta` (padrão `.`). Devolve `{ project, folder, git }` |
 
 O push da branch que voltou fica com quem usa o VVPost (painel Git). O bundle tem teto de 512 MB, e as partes contam
 nos limites da página. Nas permissões, a aba Extensões e Plugins mostra que a página lê o Git e com que prefixo cria

@@ -258,6 +258,14 @@ A signed plugin has `vvpost-plugin.sig.json` at its root: the SHA-256 of every f
 the id and the version, and an Ed25519 signature over all of it, with the public key alongside. In the
 preview, the app recomputes the hashes and checks the signature:
 
+The key from `vvpost plugin keygen` also has an ML-DSA-65 key (FIPS 204, post-quantum), and then the file
+carries a second signature, `pq`, over the same hashes and both public keys. Both must match. An older
+VVPost ignores `pq` and checks only the Ed25519 one, so a plugin signed with both still installs there. A
+trusted key saved with its ML-DSA-65 key, a key pinned with `publicKeyPq` by the index, and an installed
+version that carried `pq` all require it: removing `pq` from the file doesn't make the plugin pass for the
+same author. An older key file (Ed25519 only) keeps working; `vvpost plugin keygen ml-dsa-65 --out <file>`
+creates the ML-DSA-65 key to append to it.
+
 | Signature | In the preview | Installs? |
 | --- | --- | --- |
 | Valid, trusted key or pinned by the registry | "signed by Acme (fingerprint)" | Yes |
@@ -868,6 +876,9 @@ token). The content goes and comes back through VVPost: the page only gets the s
 | `vvpost.repo.info()` | `{ name, branch, head, defaultBranch, remote, changes }`: the name comes from `origin` (or the folder), `remote` has no user, password or query, and `changes` counts what isn't committed |
 | `vvpost.repo.send(url, { ref, since })` | Sends the committed history of the local branch `ref` (default: the main one) as a Git bundle, in 4 MB parts: `POST url` with `{ ref, head, since, part, parts, data }` (`data` in base64). With `since` (a commit the service already has) an ancestor of the head, only what came after goes; equal to the head, nothing goes. Uncommitted work doesn't go. Returns `{ ref, head, since, parts, bytes }` |
 | `vvpost.repo.receive(url, { branch })` | Fetches `GET url?part=n` until the bundle is complete (each response is `{ parts, data }`), which must hold a single branch, and creates or updates `branch` with it. Only with the `branches` prefix and never the current branch; the working tree and the index don't change. The commits the bundle depends on must exist in the repository. Returns `{ branch, head, bytes }` |
+| `vvpost.repo.projects()` | The Git of the Shared root and of each workspace project (`{ root, open, shared, projects }`, each with `id`, `name`, `mode` and `state`: `{ repo, branch, head, defaultBranch, remote, name, changes }`); `open` is the project open in the app. `info`, `send` and `receive` take `{ project }` in the options to use the project's Git, and a native call's answer can ask for `sync`, `receive` and `review` with `project` |
+| `vvpost.repo.init({ project, pasta })` | Starts the project's Git (or the root's, without `project`), with an initial commit of what is already in the folder |
+| `vvpost.repo.newProject({ name, git, pasta })` | Creates a project in the workspace without switching the open one: `git: "raiz"` uses the root's Git and `"novo"` starts its own Git in `pasta` (default `.`). Returns `{ project, folder, git }` |
 
 Pushing the branch that came back is up to the person using VVPost (Git panel). The bundle is capped at 512 MB, and the
 parts count toward the page's limits. In the permissions, the Extensions and Plugins tab shows that the page reads Git
