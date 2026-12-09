@@ -32,6 +32,7 @@ import {
 } from './explorer-menus'
 import { locale, t } from '../../i18n'
 import { Row } from './explorer-row'
+import { WorkspaceTree } from './WorkspaceTree'
 import { PluginDocRows, PluginSectionBody, PluginSections, pluginDocCount, usePluginDocs, usePluginExplorer, usePluginMenus } from './explorer-plugins'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -692,6 +693,7 @@ export default function Explorer(props: {
         </div>
       )}
       <div role="tree" aria-label={t('Arquivos do projeto')} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+        {!q && <WorkspaceTree />}
         {(!q || databases.length > 0) &&
           section(
             'databases',

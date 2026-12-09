@@ -1052,7 +1052,28 @@ const messages: Catalog = {
   "{h} h": "{h} h",
   "Todas as etapas feitas": "All steps done",
   "Falhou em {label} (etapa {n} de {total})": "Failed at {label} (step {n} of {total})",
-  "Em {label} (etapa {n} de {total})": "At {label} (step {n} of {total})"
+  "Em {label} (etapa {n} de {total})": "At {label} (step {n} of {total})",
+  "Ponto de partida": "Starting point",
+  "Um modelo": "A template",
+  "Um repositório do VVPost que já existe": "An existing VVPost repository",
+  "Repositório no GitHub (dono/nome)": "GitHub repository (owner/name)",
+  "O que fazer com ele": "What to do with it",
+  "Estender: ele vira o Compartilhado e os projetos novos herdam dele (extends, herda:)": "Extend: it becomes Shared and new projects inherit from it (extends, herda:)",
+  "Editar: abre o repositório como está, para mudar a documentação dele": "Edit: opens the repository as it is, to change its documentation",
+  "Um repositório só": "A single repository",
+  "Docs, VVPost e código no mesmo Git. Cada projeto é uma pasta com a doc dele; o Compartilhado fica na raiz. Bom para monorepo.": "Docs, VVPost and code in the same Git. Each project is a folder with its own docs; Shared sits at the root. Good for a monorepo.",
+  "Docs central e código em repositórios separados": "Central docs and code in separate repositories",
+  "Um Git com a documentação e o VVPost de todos os projetos; o código de cada um num Git próprio (pasta codigo), sem as docs.": "One Git with the documentation and VVPost of every project; each one's code in its own Git (codigo folder), without the docs.",
+  "Base compartilhada e projetos que estendem": "Shared base and projects that extend it",
+  "O Compartilhado é o repositório base da organização; cada projeto tem o Git dele, com o VVPost e o código, e herda da base.": "Shared is the organization's base repository; each project has its own Git, with its VVPost and code, and inherits from the base.",
+  "Vários repositórios, cada um com o seu VVPost": "Several repositories, each with its own VVPost",
+  "Cada projeto é um repositório completo; o workspace só junta todos para abrir, buscar e rodar juntos.": "Each project is a complete repository; the workspace only gathers them to open, search and run together.",
+  "Decidir depois": "Decide later",
+  "Começa com um projeto só; a árvore do Workspace no Explorador oferece o Git de cada projeto quando precisar.": "Starts as a single project; the Workspace tree in the Explorer offers each project's Git when you need it.",
+  "Como organizar o workspace": "How to organize the workspace",
+  "Formato do workspace": "Workspace format",
+  "Projetos para criar já nesse formato (separados por vírgula, opcional)": "Projects to create in this format right away (comma separated, optional)",
+  "Loja, Estoque": "Store, Inventory"
 }
 
 export default messages

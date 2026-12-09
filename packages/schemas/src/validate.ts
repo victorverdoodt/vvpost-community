@@ -672,5 +672,10 @@ function duplicates(values: readonly string[]): number[] {
 
 function projectRules(project: Project): ValidationIssue[] {
   // "flow:<id>" é a chave das marcas de revisão de fluxo; um projeto "flow" se confundiria com ela.
-  return project.id === 'flow' ? [{ path: '/id', message: '"flow" é reservado; use outro id' }] : []
+  const issues: ValidationIssue[] = project.id === 'flow' ? [{ path: '/id', message: '"flow" é reservado; use outro id' }] : []
+  // A pasta do Git fica dentro da pasta do projeto: ".." levaria o VVBuilder e o clone para fora dela.
+  if (project.git?.pasta?.split('/').some((part) => part === '..' || (part === '' && project.git?.pasta !== '.'))) {
+    issues.push({ path: '/git/pasta', message: 'a pasta do Git fica dentro da pasta do projeto (sem "..", sem barra no começo ou no fim)' })
+  }
+  return issues
 }

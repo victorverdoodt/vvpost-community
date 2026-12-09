@@ -303,6 +303,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.WorkspaceInfo, () => services.getWorkspaceInfo())
   ipcMain.handle(IpcChannel.ProjectSwitch, (_e, id: unknown) => services.switchProject(id))
   ipcMain.handle(IpcChannel.ProjectCreate, (_e, input: unknown) => services.createWorkspaceProject(input))
+  ipcMain.handle(IpcChannel.ProjectGit, (_e, input: unknown) => services.projectGit(input))
   ipcMain.handle(IpcChannel.ProjectMigrate, (_e, dryRun: unknown) => services.migrateProject(dryRun === true))
   ipcMain.handle(IpcChannel.ProjectMigrateObk, (_e, dryRun: unknown) => services.migrateProjectObk(dryRun === true))
   ipcMain.handle(IpcChannel.SecretsInventory, () => services.getSecretInventory())
@@ -320,7 +321,13 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.WorkspaceTemplates, () => services.listProjectTemplates())
   ipcMain.handle(IpcChannel.WorkspaceCreate, async (e, input) => {
     const v = (input ?? {}) as Record<string, unknown>
-    const result = await services.createProject(BrowserWindow.fromWebContents(e.sender), v['template'], v['git'] === true)
+    const shape = {
+      ...(typeof v['format'] === 'string' && { format: v['format'] }),
+      ...(Array.isArray(v['projects']) && { projects: (v['projects'] as unknown[]).map(String).slice(0, 50) }),
+      ...(typeof v['base'] === 'string' && v['base'] && { base: v['base'] }),
+      ...(v['baseMode'] === 'editar' && { baseMode: 'editar' as const })
+    }
+    const result = await services.createProject(BrowserWindow.fromWebContents(e.sender), v['template'], v['git'] === true, shape)
     trackUx('workspace-created', { ok: result.ok, template: String(v['template']) })
     return result
   })

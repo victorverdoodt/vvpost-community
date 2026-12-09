@@ -111,9 +111,13 @@ try {
   await win.getByRole('button', { name: 'Trocar de pasta' }).getByText(/vvpost-projects-/).waitFor()
   const cut = await project.locator('span.truncate').evaluate((el) => el.scrollWidth > el.clientWidth)
   assert.equal(cut, false, 'o nome do projeto saiu cortado no seletor')
-
   // O explorador pela herança: a auth do Compartilhado em cima das duas APIs, cada uma com a sua requisição.
   await win.keyboard.press('Control+Shift+E')
+  // A árvore Workspace no topo do Explorador: o Compartilhado e os projetos, com o Git de cada um e o próximo passo.
+  const wsTree = win.getByRole('group', { name: 'Projetos do workspace' })
+  await wsTree.getByRole('treeitem').filter({ hasText: 'Legado' }).getByText('Git: o da raiz (sem Git)').waitFor()
+  assert.ok((await wsTree.getByRole('button', { name: 'Iniciar Git' }).count()) >= 1, 'o nó sem Git oferece Iniciar Git')
+
   const auth = tree.getByRole('treeitem').filter({ hasText: 'Auth corporativa' })
   await auth.getByText('compartilhado').waitFor()
   assert.equal(await auth.getAttribute('aria-level'), '1')

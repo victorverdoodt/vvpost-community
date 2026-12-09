@@ -447,7 +447,8 @@ describe('protocolo MCP', () => {
       'query_database',
       'search_plugins',
       'list_webhook_events',
-      'get_webhook_event'
+      'get_webhook_event',
+      'project_git'
     ])
     // A tela MCP & IA lista as mesmas ferramentas, na mesma ordem.
     expect(MCP_TOOL_SUMMARIES.map(([name]) => name)).toEqual(list.tools.map((t) => t.name))
