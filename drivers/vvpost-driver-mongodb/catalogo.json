@@ -1,0 +1,8 @@
+{
+  "summary": "Driver do MongoDB (o driver oficial empacotado): find, aggregate e outros comandos com parâmetros :nome no banco do conector, com limite de documentos e dados pessoais mascarados.",
+  "categories": [
+    "banco-de-dados"
+  ],
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md"
+}

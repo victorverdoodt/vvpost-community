@@ -3,8 +3,9 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { writeZip } from '../plugins/archive'
 import type { PluginManager } from '../plugins/manager'
-import type { PluginOrigin } from '../types'
-import { defaultFetcher, sha256Hex, type Fetcher } from '../plugins/registry'
+import type { PluginInfo, PluginOrigin } from '../types'
+import { COMMUNITY_INDEX_KEY } from '../plugins/catalog'
+import { compareVersions, defaultFetcher, sha256Hex, type Fetcher } from '../plugins/registry'
 import { listPluginFiles } from '../plugins/signature'
 import { t } from '../i18n'
 
@@ -32,36 +33,36 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
     engine: 'postgres',
     protocol: 'postgres',
     plugin: 'vvpost-driver-postgres',
-    version: '1.2.0',
-    file: 'vvpost-driver-postgres-1.2.0.zip',
-    sha256: '2dc3d15b30536734584056ce7fc56a1f8163380761331a4fa0d3bf91f5ae06cc',
+    version: '1.2.1',
+    file: 'vvpost-driver-postgres-1.2.1.zip',
+    sha256: '855944dcf19511be05edbb1be92d19093e063e6a7cbf52b95d2930bad46ceb2f',
     license: 'Apache-2.0'
   },
   {
     engine: 'mysql',
     protocol: 'mysql',
     plugin: 'vvpost-driver-mysql',
-    version: '1.0.0',
-    file: 'vvpost-driver-mysql-1.0.0.zip',
-    sha256: '3f7866f9712431bb5cb231bc6de200842dd7d70bb3f285ebb370910201e00854',
+    version: '1.0.1',
+    file: 'vvpost-driver-mysql-1.0.1.zip',
+    sha256: 'c5f25890867b94bdc2fff7cf8717c1e3d0c25d3bd8a9f9c37eb6a1f06435d63b',
     license: 'Apache-2.0'
   },
   {
     engine: 'sqlserver',
     protocol: 'sqlserver',
     plugin: 'vvpost-driver-sqlserver',
-    version: '1.0.0',
-    file: 'vvpost-driver-sqlserver-1.0.0.zip',
-    sha256: '0940955dffd36598a0f843392ec321480b5a3b2d50c3158fb35e8870c4613232',
+    version: '1.0.1',
+    file: 'vvpost-driver-sqlserver-1.0.1.zip',
+    sha256: 'bbe073ed4b0e179d4c485f9a39b78e8898899b8d393e630357e346d059111589',
     license: 'Apache-2.0'
   },
   {
     engine: 'oracle',
     protocol: 'oracle',
     plugin: 'vvpost-driver-oracle',
-    version: '1.0.0',
-    file: 'vvpost-driver-oracle-1.0.0.zip',
-    sha256: 'bccbbf02fbe0b0b8216841acccdb166b700b243006852e40c2ccd4259e33411f',
+    version: '1.0.1',
+    file: 'vvpost-driver-oracle-1.0.1.zip',
+    sha256: 'ad740c87839a8d55e8a1e091765271b97bbef28d84dc248e776728dcb765ee83',
     // O node-oracledb (modo thin) vai empacotado no driver: Apache-2.0 ou UPL-1.0.
     license: 'Apache-2.0'
   },
@@ -69,9 +70,9 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
     engine: 'mongodb',
     protocol: 'mongodb',
     plugin: 'vvpost-driver-mongodb',
-    version: '1.0.0',
-    file: 'vvpost-driver-mongodb-1.0.0.zip',
-    sha256: 'd9f23a47d61575bfd28b3290c9d49e78dae8d15a462bf28997ea749dab59fe4b',
+    version: '1.0.1',
+    file: 'vvpost-driver-mongodb-1.0.1.zip',
+    sha256: '6bbcbbf62b5c2e276e25aec93ca8c40cfc45fdabf664ea2f643c97c5ff75fbd2',
     // O driver oficial do MongoDB vai empacotado no driver: Apache-2.0.
     license: 'Apache-2.0'
   }
@@ -92,6 +93,23 @@ export function driversBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 export function officialDriver(name: string): OfficialDriver | undefined {
   const key = ALIASES[name.toLowerCase()] ?? name.toLowerCase()
   return OFFICIAL_DRIVERS.find((d) => d.engine === key || d.protocol === key || d.plugin === key)
+}
+
+/**
+ * O driver instalado atende no lugar do fixado no código: a mesma versão, ou uma mais nova da fonte Oficial (os
+ * drivers moram em official/<id> do vvpost-plugins, montados e assinados pela curadoria). A mais nova só vale com a
+ * assinatura da chave da curadoria conferida: uma pasta ou um .zip qualquer com o mesmo id não passa por oficial.
+ */
+export function driverUpToDate(driver: OfficialDriver, installed: Pick<PluginInfo, 'version' | 'signature' | 'origin'> | undefined): boolean {
+  if (!installed) return false
+  if (installed.version === driver.version) return true
+  return (
+    compareVersions(installed.version, driver.version) > 0 &&
+    !!COMMUNITY_INDEX_KEY &&
+    installed.origin?.kind === 'catalog' &&
+    installed.signature?.status === 'trusted' &&
+    installed.signature.publicKey === COMMUNITY_INDEX_KEY
+  )
 }
 
 /** O .zip de uma pasta de plugin, byte a byte igual ao do `vvpost plugin pack`. */
@@ -123,7 +141,7 @@ export interface InstallDriverOptions {
 export async function installDriver(manager: PluginManager, driver: OfficialDriver, options: InstallDriverOptions): Promise<{ installed: boolean; version: string; from?: string }> {
   const catalog = await manager.catalog()
   const current = catalog.plugins.find((p) => p.id === driver.plugin)
-  if (current && current.version === driver.version) return { installed: false, version: current.version }
+  if (current && driverUpToDate(driver, current)) return { installed: false, version: current.version }
   const base = options.baseUrl ?? driversBaseUrl()
   const url = new URL(driver.file, base.endsWith('/') ? base : `${base}/`).toString()
   const fetcher = options.fetcher ?? defaultFetcher
@@ -171,7 +189,7 @@ export async function installDriverFrom(manager: PluginManager, driver: Official
   }
   const catalog = await manager.catalog()
   const current = catalog.plugins.find((p) => p.id === driver.plugin)
-  if (current && current.version === driver.version) return { installed: false, version: current.version, from: local.found.location }
+  if (current && driverUpToDate(driver, current)) return { installed: false, version: current.version, from: local.found.location }
   await installPackage(manager, driver, local.found.data, options.stagingDir, { kind: 'archive', location: local.found.location })
   return { installed: true, version: driver.version, from: local.found.location }
 }
