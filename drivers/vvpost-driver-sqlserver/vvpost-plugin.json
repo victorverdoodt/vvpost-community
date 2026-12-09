@@ -2,7 +2,7 @@
   "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
   "id": "vvpost-driver-sqlserver",
   "name": "SQL Server",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Driver de banco do SQL Server, baixado sob demanda: roda uma consulta (SQL com parâmetros :nome) no banco do conector. O VVPost confere o SQL, roda a leitura numa transação desfeita no fim, aplica o limite de linhas e o tempo do ambiente e mascara as colunas de dados pessoais.",
   "author": "VVPost",
   "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",

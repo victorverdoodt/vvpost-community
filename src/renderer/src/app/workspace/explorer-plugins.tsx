@@ -17,7 +17,8 @@ const TONE: Record<NonNullable<PluginExplorerItem['tone']>, string> = {
   success: 'text-success',
   warning: 'text-warning',
   danger: 'text-danger',
-  muted: 'text-faint'
+  muted: 'text-faint',
+  running: 'text-info'
 }
 
 function remembered(): Set<string> {

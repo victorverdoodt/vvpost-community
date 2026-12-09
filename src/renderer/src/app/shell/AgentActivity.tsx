@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import type { PluginChatInfo } from '@shared/ipc'
 import { Bot, ChevronDown, GripVertical, Loader2, MessagesSquare } from 'lucide-react'
 import { agentLog, CORNERS, isCorner, nearestCorner, type Corner, type ReviewEntry } from '@shared/agent-log'
 import { Badge, formatTime, IconButton } from '../../design-system'
@@ -7,6 +8,8 @@ import { navigate } from '../../lib/navigate'
 import { PendingReviews, reviewTitle, useAiReviews } from './AiReviewNotice'
 import { t } from '../../i18n'
 import { OPEN_PLUGIN_CHAT, openPluginChat, PluginChatPanel, useChatThreads, usePluginChats } from './PluginChatPanel'
+import { PluginChatSetup } from './PluginChatSetup'
+import { chatKey, setupPending } from './plugin-chat-view'
 
 /** Quanto o painel fica aberto depois da última resposta, sem nada pendente; depois recolhe (não some). */
 const LINGER_MS = 10_000
@@ -85,12 +88,50 @@ function ReviewLine({ review }: { review: ReviewEntry }) {
       ) : review.state === 'approved' ? (
         <span className="pl-3 text-success">✓ {t('aprovada às {time}', { time: time(review.closedAt!) })}</span>
       ) : (
-        <span className="pl-3 text-muted">
-          {t('saiu da revisão às {time}: salva no editor, aprovada no Catálogo ou pela linha de comando', { time: time(review.closedAt!) })}
-        </span>
+        <span className="pl-3 text-muted">{t('saiu da revisão às {time}: salva no editor, aprovada no Catálogo ou pela linha de comando', { time: time(review.closedAt!) })}</span>
       )}
     </li>
   )
+}
+
+type ChatState = ReturnType<typeof useChatThreads>
+
+/**
+ * Lê as conversas de um chat de plugin e avisa pelo sistema a conversa que passou a esperar alguém (aprovar, responder),
+ * mesmo com o app minimizado. Um por plugin com chat, sem desenhar nada: o balão recebe o estado de todos e mostra uma
+ * aba para cada. A primeira leitura só marca o que já esperava, para não notificar o que a pessoa já viu.
+ */
+function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; environmentId: string; onState(key: string, state: ChatState): void }) {
+  const state = useChatThreads(chat, environmentId)
+  const key = chatKey(chat)
+  useEffect(() => onState(key, state), [key, state.threads, state.error, state.setup, state.reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  const notified = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const now = state.threads.filter((th) => th.waiting)
+    if (notified.current === null) {
+      if (state.threads.length || state.error === null) notified.current = new Set(now.map((th) => th.id))
+      return
+    }
+    for (const th of now) {
+      if (notified.current.has(th.id)) continue
+      notified.current.add(th.id)
+      if (typeof Notification === 'undefined' || Notification.permission === 'denied') continue
+      const show = () => {
+        const n = new Notification(t('{name}: {title}', { name: chat.title, title: th.title }), {
+          body: th.detail ?? t('Espera você.'),
+          tag: `${chat.pluginId}/${th.id}`
+        })
+        n.onclick = () => {
+          window.focus()
+          openPluginChat(chat.pluginId, chat.pageId, th.id)
+        }
+      }
+      if (Notification.permission === 'granted') show()
+      else void Notification.requestPermission().then((p) => p === 'granted' && show())
+    }
+    for (const id of [...notified.current]) if (!now.some((th) => th.id === id)) notified.current.delete(id)
+  }, [chat, state.threads, state.error])
+  return null
 }
 
 /**
@@ -101,50 +142,29 @@ function ReviewLine({ review }: { review: ReviewEntry }) {
  */
 export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: boolean; environmentId?: string }) {
   const [calls, setCalls] = useState<readonly AgentCall[]>([])
-  // O chat de um plugin (contributes.pages[].chat, como o do VVBuilder) vira a primeira aba do balão; o log do MCP, a outra.
+  // Cada página de plugin com chat (contributes.pages[].chat, como o do VVBuilder) vira uma aba do balão; o log do MCP, a última.
   const chats = usePluginChats()
-  const chat = chats[0]
-  const chatThreads = useChatThreads(chat, environmentId)
-  const waiting = chatThreads.threads.filter((th) => th.waiting).length
-  const [tab, setTab] = useState<'chat' | 'mcp'>(() => (stored(TAB_KEY, (v): v is 'chat' | 'mcp' => v === 'chat' || v === 'mcp', 'chat')))
-  const shownTab = chat ? tab : 'mcp'
-  // A barra de status e a notificação abrem o chat: o balão abre na aba do chat.
+  const [states, setStates] = useState<Record<string, ChatState>>({})
+  const onState = useCallback((key: string, state: ChatState) => setStates((all) => ({ ...all, [key]: state })), [])
+  const waitingOf = (key: string) => states[key]?.threads.filter((th) => th.waiting).length ?? 0
+  const waiting = chats.reduce((n, c) => n + waitingOf(chatKey(c)), 0)
+  const [tab, setTab] = useState<string>(() => stored(TAB_KEY, (v): v is string => typeof v === 'string', 'chat'))
+  // A aba lembrada de um plugin que saiu (ou o "chat" de antes de haver uma aba por plugin) cai no primeiro chat.
+  const chat = chats.find((c) => chatKey(c) === tab) ?? (tab === 'mcp' ? undefined : chats[0])
+  const shownTab = chat ? chatKey(chat) : 'mcp'
+  const chatState = chat ? states[chatKey(chat)] : undefined
+  // A barra de status e a notificação abrem o chat do plugin que pediu.
   useEffect(() => {
-    const onOpen = () => {
-      setTab('chat')
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ pluginId: string; pageId: string }>).detail
+      setTab(d?.pluginId ? chatKey(d) : 'chat')
       setCollapsed(false)
       setIdle(false)
     }
     window.addEventListener(OPEN_PLUGIN_CHAT, onOpen)
     return () => window.removeEventListener(OPEN_PLUGIN_CHAT, onOpen)
   }, [])
-  // Conversa que passou a esperar alguém (aprovar, responder): notificação do sistema, mesmo com o app minimizado. A
-  // primeira leitura só marca o que já esperava, para não notificar o que a pessoa já viu.
-  const notified = useRef<Set<string> | null>(null)
-  useEffect(() => {
-    if (!chat) return
-    const now = chatThreads.threads.filter((th) => th.waiting)
-    if (notified.current === null) {
-      if (chatThreads.threads.length || chatThreads.error === null) notified.current = new Set(now.map((th) => th.id))
-      return
-    }
-    for (const th of now) {
-      if (notified.current.has(th.id)) continue
-      notified.current.add(th.id)
-      if (typeof Notification === 'undefined' || Notification.permission === 'denied') continue
-      const show = () => {
-        const n = new Notification(t('{name}: {title}', { name: chat.title, title: th.title }), { body: th.detail ?? t('Espera você.'), tag: `${chat.pluginId}/${th.id}` })
-        n.onclick = () => {
-          window.focus()
-          openPluginChat(chat.pluginId, chat.pageId, th.id)
-        }
-      }
-      if (Notification.permission === 'granted') show()
-      else void Notification.requestPermission().then((p) => p === 'granted' && show())
-    }
-    for (const id of [...notified.current]) if (!now.some((th) => th.id === id)) notified.current.delete(id)
-  }, [chat, chatThreads.threads, chatThreads.error])
-  const pickTab = (v: 'chat' | 'mcp') => {
+  const pickTab = (v: string) => {
     setTab(v)
     store(TAB_KEY, v)
   }
@@ -154,7 +174,12 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
   const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED_KEY, isFlag, '0') === '1')
   const [idle, setIdle] = useState(false)
   const [hover, setHover] = useState(false)
-  const [drag, setDrag] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null)
+  const [drag, setDrag] = useState<{
+    x: number
+    y: number
+    dx: number
+    dy: number
+  } | null>(null)
   const panel = useRef<HTMLElement>(null)
   const log = useRef<HTMLOListElement>(null)
   const atEnd = useRef(true)
@@ -169,7 +194,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
 
   const running = calls.some((c) => !c.done)
   useEffect(() => {
-    if (idle || collapsed || running || hover || shownTab === 'chat' || (pending.length && !quiet)) return
+    if (idle || collapsed || running || hover || shownTab !== 'mcp' || (pending.length && !quiet)) return
     const timer = setTimeout(() => setIdle(true), LINGER_MS)
     return () => clearTimeout(timer)
   }, [idle, collapsed, running, hover, shownTab, pending.length, quiet, signature])
@@ -207,101 +232,123 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
     setDrag(null)
   }
 
-  if (!lines.length && !chat) return null
+  if (!lines.length && !chats.length) return null
   const surface = calls.at(-1)?.surface === 'app' ? t('servidor do app') : calls.length ? t('iniciado pelo cliente') : null
   const shownPending = quiet ? [] : pending
+  // Os chats são lidos com o balão aberto ou recolhido: a contagem e o aviso do sistema não dependem dele estar à vista.
+  const watchers = chats.map((c) => <ChatWatcher key={chatKey(c)} chat={c} environmentId={environmentId} onState={onState} />)
 
   if (collapsed || (idle && !shownPending.length)) {
     return (
-      <button
-        type="button"
-        aria-label={chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
-        title={chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
-        onClick={() => setCollapsedBy(false)}
-        className={`fixed ${PLACE[corner]} z-50 flex items-center gap-1.5 rounded-full border ${pending.length || waiting ? 'border-warning' : 'border-accent'} bg-elevated/95 px-3 py-1 text-[12px] text-fg shadow-lg hover:bg-surface`}
-      >
-        {running ? <Loader2 size={13} className="animate-spin text-accent" aria-hidden /> : chat ? <MessagesSquare size={13} className="text-accent" aria-hidden /> : <Bot size={13} className="text-accent" aria-hidden />}
-        {chat ? chat.title : t('Agente')}
-        {waiting > 0 && <Badge tone="warning">{t('{n} esperam você', { n: waiting })}</Badge>}
-        {pending.length > 0 && <Badge tone="warning">{t('{n} para revisar', { n: pending.length })}</Badge>}
-      </button>
+      <>
+        {watchers}
+        <button
+          type="button"
+          aria-label={chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
+          title={chats.length > 1 ? chats.map((c) => c.title).join(' · ') : chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
+          onClick={() => setCollapsedBy(false)}
+          className={`fixed ${PLACE[corner]} z-50 flex items-center gap-1.5 rounded-full border ${pending.length || waiting ? 'border-warning' : 'border-accent'} bg-elevated/95 px-3 py-1 text-[12px] text-fg shadow-lg hover:bg-surface`}
+        >
+          {running ? (
+            <Loader2 size={13} className="animate-spin text-accent" aria-hidden />
+          ) : chat ? (
+            <MessagesSquare size={13} className="text-accent" aria-hidden />
+          ) : (
+            <Bot size={13} className="text-accent" aria-hidden />
+          )}
+          {chat ? chat.title : t('Agente')}
+          {waiting > 0 && <Badge tone="warning">{t('{n} esperam você', { n: waiting })}</Badge>}
+          {pending.length > 0 && <Badge tone="warning">{t('{n} para revisar', { n: pending.length })}</Badge>}
+        </button>
+      </>
     )
   }
 
   return (
-    <section
-      ref={panel}
-      role="status"
-      aria-live="polite"
-      aria-label={t('Atividade do agente pelo MCP')}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
-      className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated/95 px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
-    >
-      <header className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          aria-label={t('Arrastar para outro canto')}
-          title={t('Arrastar para outro canto (clique troca de canto)')}
-          onPointerDown={onGrip}
-          onPointerMove={onGripMove}
-          onPointerUp={onGripUp}
-          onPointerCancel={() => setDrag(null)}
-          className={`-ml-1 flex h-5 w-4 items-center justify-center text-muted hover:text-fg ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
-        >
-          <GripVertical size={13} aria-hidden />
-        </button>
-        {chat ? (
-          <div role="tablist" aria-label={t('Balão do agente')} className="flex min-w-0 flex-1 items-center gap-0.5">
-            {(['chat', 'mcp'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={shownTab === v}
-                onClick={() => pickTab(v)}
-                className={`border-b-2 px-1.5 py-0.5 ${shownTab === v ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
-              >
-                {v === 'chat' ? chat.title : t('MCP')}
-                {v === 'chat' && waiting > 0 && <span className="ml-1 text-warning tabular-nums">{waiting}</span>}
-              </button>
-            ))}
-            {shownTab === 'mcp' && surface && <span className="truncate pl-1 text-muted">({surface})</span>}
-          </div>
-        ) : (
-          <button type="button" className="min-w-0 flex-1 truncate text-left font-mono hover:underline" title={t('Abrir MCP & IA')} onClick={() => navigate({ module: 'mcp' })}>
-            {t('Agente · MCP do VVPost')} {surface && <span className="text-muted">({surface})</span>}
-          </button>
-        )}
-        <IconButton label={t('Recolher o log do agente')} className="h-5 w-5" onClick={() => setCollapsedBy(true)}>
-          <ChevronDown size={13} aria-hidden />
-        </IconButton>
-      </header>
-      {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
-      {shownTab === 'chat' && chat && (
-        <PluginChatPanel chat={chat} environmentId={environmentId} threads={chatThreads.threads} error={chatThreads.error} reloadThreads={chatThreads.reload} />
-      )}
-      {shownTab === 'mcp' && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
-      <ol
-        ref={log}
-        aria-label={t('Log do agente nesta sessão')}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8
-        }}
-        className={`${shownTab === 'mcp' ? 'flex' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-auto font-mono`}
+    <>
+      {watchers}
+      <section
+        ref={panel}
+        role="status"
+        aria-live="polite"
+        aria-label={t('Atividade do agente pelo MCP')}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
+        className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated/95 px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
       >
-        {lines.map((line) =>
-          line.kind === 'call' ? (
-            <AgentCallLines key={`c:${line.call.call}`} call={line.call} />
-          ) : line.kind === 'reads' ? (
-            <ReadGroup key={`g:${line.calls[0]!.call}`} tool={line.tool} calls={line.calls} />
+        <header className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={t('Arrastar para outro canto')}
+            title={t('Arrastar para outro canto (clique troca de canto)')}
+            onPointerDown={onGrip}
+            onPointerMove={onGripMove}
+            onPointerUp={onGripUp}
+            onPointerCancel={() => setDrag(null)}
+            className={`-ml-1 flex h-5 w-4 items-center justify-center text-muted hover:text-fg ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
+          >
+            <GripVertical size={13} aria-hidden />
+          </button>
+          {chats.length ? (
+            <div role="tablist" aria-label={t('Balão do agente')} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+              {[
+                ...chats.map((c) => ({
+                  id: chatKey(c),
+                  label: c.title,
+                  waiting: waitingOf(chatKey(c))
+                })),
+                { id: 'mcp', label: t('MCP'), waiting: 0 }
+              ].map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={shownTab === v.id}
+                  onClick={() => pickTab(v.id)}
+                  className={`shrink-0 border-b-2 px-1.5 py-0.5 ${shownTab === v.id ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
+                >
+                  {v.label}
+                  {v.waiting > 0 && <span className="ml-1 text-warning tabular-nums">{v.waiting}</span>}
+                </button>
+              ))}
+              {shownTab === 'mcp' && surface && <span className="truncate pl-1 text-muted">({surface})</span>}
+            </div>
           ) : (
-            <ReviewLine key={`r:${line.review.id}`} review={line.review} />
-          )
+            <button type="button" className="min-w-0 flex-1 truncate text-left font-mono hover:underline" title={t('Abrir MCP & IA')} onClick={() => navigate({ module: 'mcp' })}>
+              {t('Agente · MCP do VVPost')} {surface && <span className="text-muted">({surface})</span>}
+            </button>
+          )}
+          <IconButton label={t('Recolher o log do agente')} className="h-5 w-5" onClick={() => setCollapsedBy(true)}>
+            <ChevronDown size={13} aria-hidden />
+          </IconButton>
+        </header>
+        {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
+        {chat && chatState && setupPending(chatState.setup) && <PluginChatSetup chat={chat} setup={chatState.setup!} onRetry={chatState.reload} />}
+        {chat && chatState && !setupPending(chatState.setup) && (
+          <PluginChatPanel key={chatKey(chat)} chat={chat} environmentId={environmentId} threads={chatState.threads} error={chatState.error} reloadThreads={chatState.reload} />
         )}
-      </ol>
-    </section>
+        {shownTab === 'mcp' && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
+        <ol
+          ref={log}
+          aria-label={t('Log do agente nesta sessão')}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8
+          }}
+          className={`${shownTab === 'mcp' ? 'flex' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-auto font-mono`}
+        >
+          {lines.map((line) =>
+            line.kind === 'call' ? (
+              <AgentCallLines key={`c:${line.call.call}`} call={line.call} />
+            ) : line.kind === 'reads' ? (
+              <ReadGroup key={`g:${line.calls[0]!.call}`} tool={line.tool} calls={line.calls} />
+            ) : (
+              <ReviewLine key={`r:${line.review.id}`} review={line.review} />
+            )
+          )}
+        </ol>
+      </section>
+    </>
   )
 }
