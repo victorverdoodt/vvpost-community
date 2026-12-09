@@ -1366,7 +1366,13 @@ const messages: Catalog = {
   "--channel vale release ou next": "--channel takes release or next",
   "VVPost {version} ({channel})": "VVPost {version} ({channel})",
   "carrega": "loads",
-  "fora: {reason}": "skipped: {reason}"
+  "fora: {reason}": "skipped: {reason}",
+  "informe a pasta do plugin novo": "name the folder of the new plugin",
+  "a pasta {dir} não está vazia: o plugin nasce numa pasta nova (ou só com o .git)": "the folder {dir} is not empty: the plugin starts in a new folder (or one with only .git)",
+  "id inválido: {id} (minúsculas, números e hífens)": "invalid id: {id} (lowercase letters, digits and hyphens)",
+  "o prefixo vvpost- é reservado aos plugins oficiais": "the vvpost- prefix is reserved for official plugins",
+  "Plugin {id} criado em {dir}:": "Plugin {id} created at {dir}:",
+  "Próximos passos: npm test, git init e o commit, e vvpost plugin submit . --key <arquivo.key> para o catálogo.": "Next steps: npm test, git init and the commit, then vvpost plugin submit . --key <file.key> for the catalog."
 }
 
 export default messages

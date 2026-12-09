@@ -1066,6 +1066,12 @@ Extensions and Plugins tab and its nodes failing with `PLUGIN_UNAVAILABLE`.
 
 ### Publishing a plugin
 
+**Start from the template:** `vvpost plugin new my-plugin --github <login>` creates a plugin with one sample node, no
+dependencies (recipe `none`), tests for `node --test`, a README and a CI (`.github/workflows/ci.yml`) that builds it like
+the index builds and loads it like the app loads (`vvpost plugin build` and `vvpost plugin index compat`). The id comes
+from the folder (the `vvpost-` prefix is reserved); after the commit, `vvpost plugin submit . --key <file.key>` opens the
+pull request in the index, and the index's CI accepts it as generated.
+
 The CLI has the tools for plugin authors (`vvpost plugin`, no workspace needed):
 
 ```sh

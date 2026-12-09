@@ -221,4 +221,31 @@ describe('vvpost plugin index', () => {
     expect(info.out).toMatch(/Testado com o VVPost 0\.5\.4/)
     expect(info.out).toMatch(/Quebra no VVPost 0\.6\.0-main: o plugin não carregou: SyntaxError/)
   })
+
+  it('plugin new gera um plugin que passa nos próprios testes, no check do índice e no compat sem ajuste', async () => {
+    const dir = join(tmp, 'Meu Plugin')
+    const made = await run('new', dir, '--github', 'acme', '--json', '-')
+    expect(made.code).toBe(0)
+    const { id } = JSON.parse(made.out) as { id: string }
+    expect(id).toBe('meu-plugin')
+    execFileSync(process.execPath, ['--test'], { cwd: dir, stdio: 'pipe' })
+    git(dir, 'init', '-q', '-b', 'main')
+    git(dir, 'config', 'uploadpack.allowAnySHA1InWant', 'true')
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-q', '-m', 'plugin')
+    const built = JSON.parse((await run('build', dir, '--out', join(tmp, 'mp-build'), '--json', '-')).out) as { version: { commit: string } }
+    expect(built.version.commit).toBe(git(dir, 'rev-parse', 'HEAD'))
+    const index = join(tmp, 'indice')
+    expect((await run('index', 'init', index)).code).toBe(0)
+    const m = JSON.parse(readFileSync(join(dir, 'vvpost-plugin.json'), 'utf8')) as { id: string; name: string; description: string; author: string }
+    write(index, `plugins/${id}.json`, { id: m.id, name: m.name, summary: m.description, author: { name: m.author, github: 'acme' }, repository: pathToFileURL(dir).href, license: 'MIT', categories: ['no'], versions: [built.version] })
+    const check = await run('index', 'check', index, '--all')
+    expect(check.code, check.out).toBe(0)
+    const compat = JSON.parse((await run('index', 'compat', index, '--json', '-')).out) as { results: Record<string, string> }
+    expect(compat.results).toEqual({ 'meu-plugin@0.1.0': 'ok' })
+    // Pasta com arquivos, id inválido e o prefixo reservado são recusados.
+    expect((await run('new', dir)).err).toMatch(/não está vazia/)
+    expect((await run('new', join(tmp, 'x'), '--id', 'Mau Id')).err).toMatch(/id inválido/)
+    expect((await run('new', join(tmp, 'y'), '--id', 'vvpost-x')).err).toMatch(/reservado/)
+  })
 })

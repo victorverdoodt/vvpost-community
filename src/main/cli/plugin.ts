@@ -28,6 +28,9 @@ const PLUGIN_HELP_PT = `Uso: vvpost plugin <subcomando>
   verify <pasta|pacote>               Confere a assinatura; sai com 0 se ela for válida, 1 se não houver ou não conferir
 
 Catálogo de plugins:
+  new <pasta> [--id <id>] [--name <nome>] [--author <nome>] [--github <login>] [--license <spdx>] [--json -]
+                                      Cria um plugin pelo template: manifesto, um nó de exemplo, testes, README e o CI
+                                      que monta como o índice e carrega como o app; sai pronto para o submit
   build [pasta] [--out <pasta>] [--key <arquivo.key>] [--json -]
                                       Monta o plugin como o VVPost monta da fonte (receita none, npm ou bundle), assina
                                       com --key e mostra o artifactSha256 e a versão para o índice
@@ -110,6 +113,8 @@ export async function pluginCommand(
     from?: string
     all?: boolean
     channel?: string
+    id?: string
+    author?: string
   }
 ): Promise<number> {
   const [sub, target, ...rest] = args
@@ -152,6 +157,7 @@ export async function pluginCommand(
       return 0
     }
     if (sub === 'build') return await pluginBuild(io, target, values)
+    if (sub === 'new') return await (await import('./plugin-new')).pluginNew(io, target, values)
     if (sub === 'index') return await (await import('./plugin-index')).pluginIndexCommand(io, [target, ...rest].filter((a): a is string => !!a), values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
     if (sub === 'submit') return await (await import('./plugin-submit')).pluginSubmit(io, target, values)

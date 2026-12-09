@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-7247873f16.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-a18c2369dc.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -38,7 +38,7 @@ C4Component
   title Componentes de VVPost (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 arquivo(s)")
-    Component(a1, "cli", "", "35 arquivo(s)")
+    Component(a1, "cli", "", "36 arquivo(s)")
     Component(a2, "docs", "", "9 arquivo(s)")
     Component(a3, "enterprise", "", "5 arquivo(s)")
     Component(a4, "history", "", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
@@ -203,6 +203,9 @@ Variáveis de ambiente:
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:90` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
+| `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
+| `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
+| `GITHUB_SHA` |  | `src/main/cli/plugin-new.ts:139` |
 | `NO_PROXY` |  | `packages/core/src/plugins/source-build.ts:293` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
