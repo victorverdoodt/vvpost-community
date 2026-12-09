@@ -11,6 +11,7 @@ let server: Server
 let base = ''
 let polls = 0
 let denied = false
+let refreshes = 0
 beforeAll(async () => {
   server = createServer((req, res) => {
     let body = ''
@@ -27,11 +28,19 @@ beforeAll(async () => {
         return json(200, { device_code: 'dev-1', user_code: 'ABCD-1234', verification_uri: `${base}/login/device`, expires_in: 900, interval: 1 })
       }
       if (req.url === '/login/oauth/access_token') {
+        const q = new URLSearchParams(body)
+        if (q.get('grant_type') === 'refresh_token') {
+          expect(q.get('client_id')).toBe('cid-vvpost')
+          expect(q.get('client_secret')).toBeNull()
+          refreshes++
+          if (q.get('refresh_token') !== 'ref-1') return json(200, { error: 'bad_refresh_token' })
+          return json(200, { access_token: 'tok-novo', expires_in: 28800, refresh_token: 'ref-2', refresh_token_expires_in: 15897600 })
+        }
         if (denied) return json(200, { error: 'access_denied' })
         polls++
         if (polls === 1) return json(200, { error: 'authorization_pending' })
         if (polls === 2) return json(200, { error: 'slow_down', interval: 2 })
-        return json(200, { access_token: 'tok-bom', token_type: 'bearer' })
+        return json(200, { access_token: 'tok-bom', token_type: 'bearer', expires_in: 28800, refresh_token: 'ref-1', refresh_token_expires_in: 15897600 })
       }
       json(404, {})
     })
@@ -58,7 +67,7 @@ const envFor = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({
 
 describe('conta do GitHub no VVPost', () => {
   it('token pessoal: confere no GitHub, guarda no cofre, vale antes da máquina e sai', async () => {
-    const env = envFor()
+    const env = envFor({ VVPOST_GITHUB_CLIENT_ID: '' })
     await expect(saveGitHubToken('tok-ruim', { env })).rejects.toThrow(/recusou o token/)
     expect(await saveGitHubToken('  tok-bom \n', { env })).toEqual({ login: 'victor', source: 'vvpost' })
     expect(await savedGitHubAccount(env)).toEqual({ login: 'victor', token: 'tok-bom' })
@@ -79,10 +88,41 @@ describe('conta do GitHub no VVPost', () => {
     expect(account).toEqual({ login: 'victor', source: 'vvpost' })
     expect(waits).toEqual([1000, 1000, 2000])
     expect((await savedGitHubAccount(env))?.token).toBe('tok-bom')
+    const { readVault } = await import('@vvpost/core/vault')
+    const stored = (await readVault(join(env['VVPOST_USER_DATA']!, 'contas'), env))['github']
+    expect(stored?.['refresh']).toBe('ref-1')
+    expect(Number(stored?.['expiresAt']) - Date.now()).toBeGreaterThan(28000 * 1000)
+  })
+
+  it('token que expira: renova pelo refresh_token sem segredo, e o refresh recusado tira a conta', async () => {
+    const env = envFor({ VVPOST_GITHUB_CLIENT_ID: 'cid-vvpost' })
+    refreshes = 0
+    await saveGitHubToken('tok-bom', { env, expiry: { expiresAt: Date.now() + 60 * 60_000, refresh: 'ref-1' } })
+    expect(await savedGitHubAccount(env)).toEqual({ login: 'victor', token: 'tok-bom' })
+    expect(refreshes).toBe(0)
+    // A 2 minutos de expirar (dentro da margem de 5): renova uma vez e o Git do processo passa a usar o novo.
+    await saveGitHubToken('tok-bom', { env, expiry: { expiresAt: Date.now() + 2 * 60_000, refresh: 'ref-1' } })
+    expect(refreshes).toBe(1)
+    expect(await savedGitHubAccount(env)).toEqual({ login: 'victor', token: 'tok-novo' })
+    expect(gitAuthEnv({})['GIT_CONFIG_VALUE_0']).toBe(`AUTHORIZATION: basic ${Buffer.from('x-access-token:tok-novo').toString('base64')}`)
+    // Sem rede: a conta fica.
+    const offline = envFor({ VVPOST_GITHUB_CLIENT_ID: 'cid-vvpost' })
+    await saveGitHubToken('tok-bom', { env: offline, expiry: { expiresAt: Date.now() + 60 * 60_000, refresh: 'ref-1' } })
+    const { updateVault } = await import('@vvpost/core/vault')
+    await updateVault(join(offline['VVPOST_USER_DATA']!, 'contas'), (store) => void (store['github']!['expiresAt'] = String(Date.now() - 1)), offline)
+    const semRede = async () => {
+      throw new Error('offline')
+    }
+    expect(await savedGitHubAccount(offline, semRede)).toEqual({ login: 'victor', token: 'tok-bom' })
+    // Refresh recusado: a conta sai.
+    const velho = envFor({ VVPOST_GITHUB_CLIENT_ID: 'cid-vvpost' })
+    await saveGitHubToken('tok-bom', { env: velho, expiry: { expiresAt: Date.now() - 1, refresh: 'ref-velho' } })
+    expect(await savedGitHubAccount(velho)).toBeNull()
+    setGitHubAuth(null)
   })
 
   it('device flow recusado e sem Client ID', async () => {
-    await expect(startDeviceLogin({ env: envFor() })).rejects.toThrow(/token pessoal/)
+    await expect(startDeviceLogin({ env: envFor({ VVPOST_GITHUB_CLIENT_ID: '' }) })).rejects.toThrow(/token pessoal/)
     const env = envFor({ VVPOST_GITHUB_CLIENT_ID: 'cid-vvpost' })
     denied = true
     try {
@@ -112,7 +152,7 @@ describe('conta do GitHub no VVPost', () => {
     expect(out.join('')).not.toContain('tok-bom')
     out.length = 0
     expect(await main(['git', 'whoami', '--json', '-'], io)).toBe(0)
-    expect(JSON.parse(out.join(''))).toEqual({ account: { login: 'victor', source: 'vvpost' }, deviceFlow: false })
+    expect(JSON.parse(out.join(''))).toEqual({ account: { login: 'victor', source: 'vvpost' }, deviceFlow: true })
     out.length = 0
     expect(await main(['git', 'logout'], io)).toBe(0)
     expect(out.join('')).toContain('sem conta')

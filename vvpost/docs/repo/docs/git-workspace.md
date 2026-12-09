@@ -208,6 +208,11 @@ fetch, pull and push) authenticates to github.com through a header passed only t
 written to `.git/config` and the token never shows up on the command line. Without an account, the machine's
 credential applies.
 
+The sign-in through GitHub gives a token that expires after 8 hours, plus a single-use refresh token. VVPost
+renews it on its own (the app and the CLI alike) a few minutes before it expires, with no secret, and keeps
+the new pair in the vault. If GitHub refuses the renewal (refresh token revoked or six months unused), the
+account is removed and you sign in again. Without network, the account stays and the next call tries again.
+
 ### Workspace formats
 
 The **New project** wizard asks how to organize the workspace, and each format is just the root Git plus

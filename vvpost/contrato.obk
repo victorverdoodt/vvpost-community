@@ -89,7 +89,7 @@ error NETWORK_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvp
 error NO_BRAND origin=extracted @src/main/mcp/brand-tools.ts:33
 error NO_CREDENTIAL detail=GitConnectorError origin=extracted @src/main/workspace/git-connector.ts:94
 error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
-error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:78
+error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:89
 error ORACLE_ERROR origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:45
 error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:374
 error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:401

@@ -200,6 +200,11 @@ qualquer workspace e nunca vai para um projeto, um log ou o VVBuilder. Com a con
 fetch, pull e push) autentica no github.com por um cabeçalho passado só ao processo do Git: nada é gravado no
 `.git/config` e o token não aparece na linha de comando. Sem conta, vale a credencial da máquina.
 
+O login pelo GitHub dá um token que expira em 8 horas e um token de renovação de uso único. O VVPost renova
+sozinho (no app e na CLI) alguns minutos antes de expirar, sem segredo, e guarda o par novo no cofre. Se o
+GitHub recusar a renovação (token revogado ou seis meses sem uso), a conta sai e você entra de novo. Sem rede,
+a conta fica e a próxima chamada tenta de novo.
+
 ### Formatos do workspace
 
 O assistente de **Novo projeto** pergunta como organizar o workspace, e cada formato é só o Git da raiz
