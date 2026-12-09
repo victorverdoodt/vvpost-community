@@ -85,8 +85,6 @@ try {
 
   // Explorador: a borda direita ajusta a largura.
   await win.locator('[data-start-screen]').waitFor()
-  // As medidas abaixo contam com a sidebar recolhida (48 px); no primeiro uso ela começa expandida.
-  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Recolher a navegação' }).click()
   await setExplorer(win)
   // O invólucro leva a largura (com a borda); o explorador fica dentro dele.
   const explorer = win.locator('[data-explorer-side]')

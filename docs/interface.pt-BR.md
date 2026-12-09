@@ -13,8 +13,10 @@ visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development
 - **Barra superior**: o workspace aberto (**Abrir workspace** sem pasta; com pasta, clique no
   nome para trocar), a Command Palette (`Ctrl+K`) e o menu da
   conta, no canto direito. A barra é a própria barra de título da janela: arraste por ela.
-- **Sidebar**: o botão do **Explorador** e os módulos agrupados por intenção. Ela expande para
-  mostrar os rótulos, e a escolha fica lembrada.
+- **Sidebar**: o botão do **Explorador** e os módulos agrupados por intenção. Até você escolher, ela
+  acompanha a janela: expandida, com os nomes dos módulos, a partir de 1600 px de largura (janela
+  maximizada numa tela Full HD), e só com os ícones nas menores. **Recolher** e **Expandir**, ou a
+  opção em Configurações, ficam lembrados.
 - **Explorador** (`Ctrl+Shift+E`): a árvore do projeto, com conectores (e os endpoints e cenários
   de cada um), fluxos, ambientes, documentos `.md`, diagramas `.mmd` e os tokens da marca (`brand/*.tokens.json`), um filtro e o botão **Novo**.
   Cada item abre numa aba. Abre sozinho em janela larga; em 150% fica fechado até você abrir, e a
@@ -27,8 +29,12 @@ visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development
 - **Status bar**: o motor de requisições, a pasta do workspace, o servidor de webhooks (liga,
   desliga e mostra quantos eventos chegaram, [webhooks.md](webhooks.pt-BR.md)), o servidor MCP (liga, desliga e
   **Copiar URL**, [mcp.md](mcp.pt-BR.md#pela-barra-de-status-do-app)), o Secret Engine (com o seletor
-  Mock/Proxy quando há módulo Enterprise, [secret-engine.md](secret-engine.pt-BR.md)), a memória em
-  uso (amarela acima de 180 MB) e os **Primeiros passos**.
+  Mock/Proxy quando há módulo Enterprise, [secret-engine.md](secret-engine.pt-BR.md)), os
+  **Primeiros passos** e, no canto direito, a memória em uso (amarela acima de 1 GB, o que indica
+  problema de fato; com módulos abertos o uso normal passa dos 150 MB da meta em repouso).
+- **Tela inicial**: sem aba aberta e sem projeto, o centro da janela mostra as três portas de entrada
+  (**Novo projeto**, **Abrir pasta** e **Importar**) e a requisição avulsa (`Ctrl+N`). Com projeto,
+  mostra os atalhos do modal **Novo**.
 
 O ambiente escolhido num módulo vale para todos.
 
@@ -197,7 +203,11 @@ valores do JSON estão em [quick-request.md](quick-request.pt-BR.md#a-resposta).
 O botão **Primeiros passos** da status bar lista as tarefas para começar (criar, abrir ou importar um
 projeto, preencher os segredos pendentes, a primeira requisição, os cenários, um fluxo e o Git) e
 marca as concluídas. Ele não abre sozinho, pode ser ocultado e volta pela paleta ("Mostrar os
-primeiros passos"). Para conhecer o app com um projeto pronto, use o
+primeiros passos"). Cada passo que fecha avisa na hora ("Primeira requisição feita: 3 de 6 nos
+primeiros passos."). No 6/6 o painel abre uma vez com **Pronto** e o botão vira **Próximos passos**,
+a segunda lista, com a mesma mecânica: documentar o projeto (uma página `.md` além do README), ligar
+o MCP e conectar um agente (conta quando o agente roda algo pelo VVPost), instalar um plugin e fazer
+o primeiro pedido ao VVBuilder (conta quando a primeira execução dele chega ao Histórico). Para conhecer o app com um projeto pronto, use o
 [projeto de demonstração](../examples/demo-workspace/README.md).
 
 ### Projeto novo a partir de um modelo
