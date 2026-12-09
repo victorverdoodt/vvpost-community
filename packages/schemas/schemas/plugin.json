@@ -84,11 +84,54 @@
         "exporters": { "type": "array", "items": { "$ref": "#/$defs/exporterContribution" } },
         "publishers": { "type": "array", "items": { "$ref": "#/$defs/publisherContribution" } },
         "extractors": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/extractorContribution" } },
-        "pages": { "type": "array", "items": { "$ref": "#/$defs/pageContribution" } }
+        "pages": { "type": "array", "items": { "$ref": "#/$defs/pageContribution" } },
+        "commands": { "$ref": "#/$defs/commandsContribution" }
       }
     }
   },
   "$defs": {
+    "commandsContribution": {
+      "title": "PluginCommandsContribution",
+      "type": "object",
+      "description": "Comandos na CLI (vvpost <namespace> <comando>) e ferramentas no MCP do VVPost (<namespace>_<comando>). Cada comando roda commands[nome].run(ctx) no processo do plugin, com ctx.args e, com connector, ctx.http preso ao conector do workspace (URL relativa, a auth no host, como uma página).",
+      "required": ["namespace", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "description": "O primeiro nome depois de vvpost na CLI e o prefixo das ferramentas no MCP. Não pode ser um comando do VVPost." },
+        "connector": { "type": "string", "minLength": 1, "maxLength": 120, "description": "O conector do workspace por onde ctx.http vai. Sem ele, o comando não tem rede pelo host." },
+        "items": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/command" } }
+      }
+    },
+    "command": {
+      "title": "PluginCommand",
+      "type": "object",
+      "required": ["name", "description", "access"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$", "description": "vvpost <namespace> <name> na CLI; <namespace>_<name> (com - trocado por _) no MCP. O plugin exporta commands[name].run(ctx)." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 600, "description": "O que o comando faz: a ajuda da CLI e a descrição da ferramenta no MCP." },
+        "access": {
+          "enum": ["read", "write", "destructive", "person"],
+          "description": "read: CLI e MCP, só leitura. write: CLI e MCP, fora do MCP somente leitura. destructive: como write, marcada como destrutiva (o cliente do agente pede confirmação). person: só na CLI, nunca vira ferramenta do MCP."
+        },
+        "args": { "type": "array", "maxItems": 30, "items": { "$ref": "#/$defs/commandArg" } }
+      }
+    },
+    "commandArg": {
+      "title": "PluginCommandArg",
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$", "description": "Na CLI, --nome (ou a posição, com positional); no MCP, o nome com - trocado por _." },
+        "type": { "enum": ["string", "integer", "number", "boolean"] },
+        "description": { "type": "string", "maxLength": 300 },
+        "required": { "type": "boolean" },
+        "positional": { "type": "boolean", "description": "Na CLI, pode vir sem --nome, na ordem dos posicionais (vvpost vvbuilder job 12)." },
+        "enum": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "type": ["string", "integer", "number"] } }
+      }
+    },
     "nodeContribution": {
       "title": "PluginNodeContribution",
       "type": "object",

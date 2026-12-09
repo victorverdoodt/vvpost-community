@@ -443,9 +443,10 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const publishers = manifest.contributes.publishers ?? []
   const extractors = manifest.contributes.extractors ?? []
   const pages = manifest.contributes.pages ?? []
+  const commands = manifest.contributes.commands?.items ?? []
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
-  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + diagramItems === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, pacote de ícones nem bloco de diagrama' })
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones nem bloco de diagrama' })
   }
   const pageIds = new Set<string>()
   pages.forEach((page, i) => {
@@ -455,6 +456,23 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
     if (file.startsWith('/') || /^[A-Za-z]:/.test(file) || file.split('/').includes('..')) {
       issues.push({ path: `/contributes/pages/${i}/file`, message: 'o arquivo da página precisa ser um caminho relativo dentro da pasta do plugin' })
     }
+  })
+  commands.forEach((command, i) => {
+    const base = `/contributes/commands/items/${i}`
+    if (commands.findIndex((c) => c.name === command.name) !== i) issues.push({ path: `${base}/name`, message: `comando ${command.name} repetido no plugin` })
+    const args = command.args ?? []
+    let optionalPositional = false
+    args.forEach((arg, j) => {
+      if (args.findIndex((a) => a.name === arg.name) !== j) issues.push({ path: `${base}/args/${j}/name`, message: `argumento ${arg.name} repetido no comando ${command.name}` })
+      if (['help', 'json', 'env', 'workspace', 'project', 'yes'].includes(arg.name)) issues.push({ path: `${base}/args/${j}/name`, message: `--${arg.name} é uma opção do VVPost em todo comando de plugin` })
+      if (arg.enum && arg.type === 'boolean') issues.push({ path: `${base}/args/${j}/enum`, message: 'um argumento boolean não tem enum' })
+      if (arg.enum?.some((v) => (arg.type === 'string' ? typeof v !== 'string' : typeof v !== 'number' || (arg.type === 'integer' && !Number.isInteger(v))))) {
+        issues.push({ path: `${base}/args/${j}/enum`, message: `os valores do enum precisam ser do tipo ${arg.type}` })
+      }
+      if (arg.positional && arg.type === 'boolean') issues.push({ path: `${base}/args/${j}/positional`, message: 'um argumento boolean é uma opção (--nome), não um posicional' })
+      if (arg.positional && arg.required && optionalPositional) issues.push({ path: `${base}/args/${j}/required`, message: 'um posicional obrigatório não pode vir depois de um opcional' })
+      if (arg.positional && !arg.required) optionalPositional = true
+    })
   })
   const extractorIds = new Set<string>()
   extractors.forEach((x, i) => {

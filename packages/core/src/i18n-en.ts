@@ -1152,7 +1152,25 @@ const messages: Catalog = {
   "o plugin não carregou: {message}": "the plugin did not load: {message}",
   "Conector {connector} no workspace": "Connector {connector} in the workspace",
   "Importe o contrato do serviço com o id {connector}, ou abra um workspace que já o tenha.": "Import the service contract with the id {connector}, or open a workspace that already has it.",
-  "Importar o contrato": "Import the contract"
+  "Importar o contrato": "Import the contract",
+  "Ambiente do conector {connector} (padrão: o único que não é protegido)": "Environment of the {connector} connector (default: the only one that is not protected)",
+  "--{name} espera true ou false, veio \"{value}\"": "--{name} expects true or false, got \"{value}\"",
+  "--{name} espera um número inteiro, veio \"{value}\"": "--{name} expects an integer, got \"{value}\"",
+  "--{name} espera um número, veio \"{value}\"": "--{name} expects a number, got \"{value}\"",
+  "opção desconhecida --{name} em vvpost {command}": "unknown option --{name} in vvpost {command}",
+  "--{name} precisa de um valor": "--{name} needs a value",
+  "argumento inesperado \"{arg}\"": "unexpected argument \"{arg}\"",
+  "--{name} aceita {values}": "--{name} accepts {values}",
+  "falta {args}": "missing {args}",
+  "o comando": "the command",
+  "acrescenta comandos à CLI (vvpost {namespace}: {names}) que falam com o conector {connector} do workspace (pelo VVPost)": "adds commands to the CLI (vvpost {namespace}: {names}) that talk to the workspace's {connector} connector (through VVPost)",
+  "acrescenta comandos à CLI (vvpost {namespace}: {names}), sem acesso à rede pelo VVPost": "adds commands to the CLI (vvpost {namespace}: {names}), with no network access through VVPost",
+  "acrescenta ferramentas ao MCP do VVPost ({prefix}_*), que um agente conectado pode chamar": "adds tools to the VVPost MCP ({prefix}_*) that a connected agent can call",
+  "pelo MCP, {names} pedem confirmação no cliente do agente (destrutivas)": "through MCP, {names} ask for confirmation in the agent's client (destructive)",
+  "só pela pessoa, na CLI: {names}": "only by a person, in the CLI: {names}",
+  "{MANIFEST_FILE}: o namespace de comandos \"{namespace}\" é um comando do VVPost": "{MANIFEST_FILE}: the command namespace \"{namespace}\" is a VVPost command",
+  "o comando {name} do plugin {pluginId} não está disponível (Extensões e Plugins)": "the command {name} of the plugin {pluginId} is not available (Extensions and Plugins)",
+  "conflito: os comandos vvpost {namespace} já vêm de {x2}": "conflict: the vvpost {namespace} commands already come from {x2}"
 }
 
 export default messages

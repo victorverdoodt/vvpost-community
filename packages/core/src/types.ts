@@ -1172,6 +1172,8 @@ export interface PluginInfo {
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
   pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; containers?: boolean; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
+  /** contributes.commands: vvpost <namespace> <comando> na CLI e <namespace>_<comando> no MCP. */
+  commands?: { namespace: string; connector?: string; items: { name: string; description: string; access: 'read' | 'write' | 'destructive' | 'person' }[] }
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

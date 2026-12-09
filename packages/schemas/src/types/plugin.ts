@@ -75,6 +75,7 @@ export interface PluginContributions {
    */
   extractors?: PluginExtractorContribution[]
   pages?: PluginPageContribution[]
+  commands?: PluginCommandsContribution
 }
 /**
  * Tipo de nó do Flow Studio. O plugin exporta nodes[type].run(ctx), e o valor devolvido vira $nodes.<nome>.data.
@@ -1167,4 +1168,59 @@ export interface PluginPageHistory {
    * De quanto em quanto tempo, no mínimo, o VVPost busca execuções novas com o Histórico aberto (padrão 60).
    */
   refreshSeconds?: number
+}
+/**
+ * Comandos na CLI (vvpost <namespace> <comando>) e ferramentas no MCP do VVPost (<namespace>_<comando>). Cada comando roda commands[nome].run(ctx) no processo do plugin, com ctx.args e, com connector, ctx.http preso ao conector do workspace (URL relativa, a auth no host, como uma página).
+ */
+export interface PluginCommandsContribution {
+  /**
+   * O primeiro nome depois de vvpost na CLI e o prefixo das ferramentas no MCP. Não pode ser um comando do VVPost.
+   */
+  namespace: string
+  /**
+   * O conector do workspace por onde ctx.http vai. Sem ele, o comando não tem rede pelo host.
+   */
+  connector?: string
+  /**
+   * @minItems 1
+   * @maxItems 40
+   */
+  items: [PluginCommand, ...PluginCommand[]]
+}
+export interface PluginCommand {
+  /**
+   * vvpost <namespace> <name> na CLI; <namespace>_<name> (com - trocado por _) no MCP. O plugin exporta commands[name].run(ctx).
+   */
+  name: string
+  title?: string
+  /**
+   * O que o comando faz: a ajuda da CLI e a descrição da ferramenta no MCP.
+   */
+  description: string
+  /**
+   * read: CLI e MCP, só leitura. write: CLI e MCP, fora do MCP somente leitura. destructive: como write, marcada como destrutiva (o cliente do agente pede confirmação). person: só na CLI, nunca vira ferramenta do MCP.
+   */
+  access: 'read' | 'write' | 'destructive' | 'person'
+  /**
+   * @maxItems 30
+   */
+  args?: PluginCommandArg[]
+}
+export interface PluginCommandArg {
+  /**
+   * Na CLI, --nome (ou a posição, com positional); no MCP, o nome com - trocado por _.
+   */
+  name: string
+  type: 'string' | 'integer' | 'number' | 'boolean'
+  description?: string
+  required?: boolean
+  /**
+   * Na CLI, pode vir sem --nome, na ordem dos posicionais (vvpost vvbuilder job 12).
+   */
+  positional?: boolean
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  enum?: [string | number | number, ...(string | number | number)[]]
 }

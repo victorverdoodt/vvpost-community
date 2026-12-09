@@ -19,6 +19,7 @@ import { WEBHOOK_TOOLS } from './webhook-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { DATABASE_TOOLS } from './database-tools'
 import { PLUGIN_TOOLS } from './plugin-tools'
+import { pluginCommandTools, type McpPluginCommands } from './plugin-command-tools'
 import { LINT_TOOLS } from './lint-tools'
 import { READINESS_TOOLS } from './readiness-tools'
 import { featureDenial } from '@vvpost/core/policy/features'
@@ -221,6 +222,11 @@ export interface McpServerOptions {
   databases?: McpDatabases
   /** O catálogo de plugins (search_plugins). */
   plugins?: McpPlugins
+  /**
+   * Os comandos dos plugins ligados (contributes.commands), que viram as ferramentas <namespace>_<comando>: lidos a cada
+   * tools/list, para um plugin ligado ou desligado no app aparecer sem reiniciar o servidor.
+   */
+  pluginCommands?: McpPluginCommands
 }
 
 export interface McpCallStats {
@@ -294,6 +300,18 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
   const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []
   const tools = options.nucleo ? [...selected.filter((t) => NUCLEO.includes(t.name)), ...gateTools(behindGates)] : selected
+  const builtinNames = new Set(allTools.map((t) => t.name))
+  /** As ferramentas dos plugins ligados agora; um nome de ferramenta do VVPost nunca é trocado por uma de plugin. */
+  async function pluginTools(): Promise<McpTool[]> {
+    if (!options.pluginCommands) return []
+    try {
+      const list = await pluginCommandTools(options.pluginCommands, !!(options.readOnly || options.noWrite))
+      return list.filter((t) => !builtinNames.has(t.name) && (!options.toolNames || options.toolNames.has(t.name) || options.toolNames.has('plugins')))
+    } catch (err) {
+      options.log?.(`as ferramentas dos plugins não carregaram: ${(err as Error).message}`)
+      return []
+    }
+  }
   if (options.enxuto) {
     tools.push({
       name: 'describe_tool',
@@ -309,11 +327,12 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       annotations: { readOnlyHint: true },
       async call(args) {
         const names = args['names'] as string[]
-        const unknown = names.filter((n) => !tools.some((t) => t.name === n))
+        const known = [...tools, ...(await pluginTools())]
+        const unknown = names.filter((n) => !known.some((t) => t.name === n))
         if (unknown.length) throw new ToolError(`ferramenta desconhecida: ${unknown.join(', ')}`, { code: 'NOT_FOUND', hint: 'os nomes estão no tools/list' })
         return {
           tools: names.map((n) => {
-            const t = tools.find((x) => x.name === n)!
+            const t = known.find((x) => x.name === n)!
             return { name: t.name, description: fullDescription(t), inputSchema: withProject(t.inputSchema), ...(t.annotations && { annotations: t.annotations }) }
           })
         }
@@ -433,7 +452,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
 
   async function callTool(params: Record<string, unknown>, signal?: AbortSignal) {
     const name = params['name']
-    const asked = tools.find((t) => t.name === name)
+    const asked = tools.find((t) => t.name === name) ?? (typeof name === 'string' && !builtinNames.has(name) ? (await pluginTools()).find((t) => t.name === name) : undefined)
     if (!asked) return null
     const sent = (params['arguments'] ?? {}) as Record<string, unknown>
     // Porta do núcleo: a ferramenta de verdade, pelo nome, e os argumentos dela; daqui em diante é a chamada comum.
@@ -750,7 +769,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       }
       case 'tools/list':
         return ok(id, {
-          tools: tools.map((t) => ({
+          tools: [...tools, ...(await pluginTools())].map((t) => ({
             ...(options.enxuto && t.name !== 'describe_tool'
               ? leanTool(t)
               : { name: t.name, title: t.title, description: fullDescription(t), inputSchema: withProject(t.inputSchema) }),
