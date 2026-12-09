@@ -798,9 +798,9 @@ VVPost draws everything with its own components, from what the plugin process re
 
 | Manifest | Where it shows | What VVPost calls |
 | --- | --- | --- |
-| `"chat": { "title"?, "refreshSeconds"? }` | A tab in the corner bubble, next to the agent's MCP log; the closed bubble counts the conversations that wait for the person and the system notifies new ones | `chat.threads` → `{ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }` (up to 100); `chat.thread` (`params.id`) → `{ title, detail?, route?, messages: [{ id, from, me?, to?, kind?, text, at?, attachments?, open?, replyTo?, quote? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to?: [{ value, label }] } }` (the last 500 messages, 20 KB each, up to 8 actions); `chat.send` (`params { id, text, to?, replyTo? }`); `chat.action` (`params { id, action, text? }`). An `open` message gets a Reply button; an action with `text: "required"` needs the comment box filled |
+| `"chat": { "title"?, "refreshSeconds"? }` | A tab in the corner bubble, next to the agent's MCP log; the closed bubble counts the conversations that wait for the person and the system notifies new ones | `chat.threads` → `{ threads: [{ id, title, detail?, badge?, tone?, waiting? }], create?: { placeholder?, detail?, actions?: [{ id, label, primary? }] } }` (up to 100 conversations, up to 3 buttons); `chat.thread` (`params.id`) → `{ title, detail?, route?, messages: [{ id, from, me?, to?, kind?, text, at?, attachments?, open?, replyTo?, quote? }], actions?: [{ id, label, primary?, text?, confirm? }], compose?: { placeholder?, to?: [{ value, label }] } }` (the last 500 messages, 20 KB each, up to 8 actions); `chat.send` (`params { id, text, to?, replyTo? }`); `chat.action` (`params { id, action, text? }`); `chat.create` (`params { text, action?, target? }`). An `open` message gets a Reply button; an action with `text: "required"` needs the comment box filled; an action with `confirm` (the phrase, or `true` for the label with "?") needs a second click within 4 s. With `create`, the bubble with no conversation shows the "Ask … for something" box and, with conversations, a "New request" button; without `create`, the bubble offers no way to ask |
 | `"docs": { "title"? }` | Read-only pages in Documents, grouped by `group`, opened in a tab | `docs` → `{ pages: [{ id, title, group?, markdown }] }` (up to 100 pages of 200 KB, rendered like the workspace's Markdown, without HTML) |
-| `"menu": { "label", "targets"? }` | An item in the Explorer context menu of connectors, endpoints, scenarios, flows and Markdown pages (`targets` limits the kinds) | `menu` with `params.target` `{ kind, name, connectorId?, endpointId?, scenarioId?, flowId?, file? }` → `{ message? }` |
+| `"menu": { "label", "targets"? }` | An item in the Explorer context menu of connectors, endpoints, scenarios, flows and Markdown pages (`targets` limits the kinds) | `menu` with `params.target` `{ kind, name, connectorId?, endpointId?, scenarioId?, flowId?, file? }` and `params.draft: true` → `{ draft }` (the suggested request: the bubble opens with it in the new-request box for the person to edit, and sending goes to `chat.create` with the same `target`) or `{ message? }` (the plugin already made the request) |
 | `"status": { "refreshSeconds"? }` | An item in the status bar; clicking opens the chat (with `chat`) or the page | `status` → `{ text, tone?, title? }` (text up to 48 characters) |
 
 ```js
@@ -811,6 +811,19 @@ if (ctx.method === 'chat.send') {
   return {}
 }
 ```
+
+A response to an item action, `chat.action`, `chat.send`, `chat.create` or `menu` can carry, besides `message` (up to
+300 characters):
+
+- `tone` (`success`, the default, `warning`, `danger` or `muted`): the chat notice uses that tone. An error the plugin
+  throws always shows as an error, with the error icon and color, apart from the success notice.
+- `copy: { label?, text }` (or just the text, up to 2,000 characters): what the person needs to use later, like the
+  terminal line. It goes in a block with a Copy button that stays until dismissed; for an Explorer action, the bubble
+  opens with it instead of a toast that goes away.
+- `chat`: the conversation the bubble opens next (the request became `"job:12"`).
+
+The chat shows the person's message right away (it goes back to the box if the plugin refuses it) and says "New
+messages below" when a message arrives with the list scrolled up.
 
 In the permissions, the Extensions and Plugins tab lists each of these, and the official VVBuilder plugin uses all four, plus `history`.
 

@@ -1353,6 +1353,7 @@ const messages: Catalog = {
   "Confira com vvpost plugin index check --base <branch principal> e abra o PR no índice do espelho.": "Check with vvpost plugin index check --base <main branch> and open the PR in the mirror index.",
   "Método de plugin inválido: {method}": "Invalid plugin method: {method}",
   "chat de plugin: operação desconhecida": "plugin chat: unknown operation",
+  "O pedido está vazio.": "The request is empty.",
   "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
   "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
   "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest.",

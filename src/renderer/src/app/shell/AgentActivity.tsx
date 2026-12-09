@@ -280,7 +280,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
       </header>
       {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
       {shownTab === 'chat' && chat && (
-        <PluginChatPanel chat={chat} environmentId={environmentId} threads={chatThreads.threads} error={chatThreads.error} reloadThreads={chatThreads.reload} />
+        <PluginChatPanel chat={chat} environmentId={environmentId} threads={chatThreads.threads} create={chatThreads.create} error={chatThreads.error} reloadThreads={chatThreads.reload} />
       )}
       {shownTab === 'mcp' && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
       <ol

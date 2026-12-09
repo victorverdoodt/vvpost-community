@@ -191,6 +191,13 @@ export interface PluginRepoDirective {
 
 const REVIEW_MAX_ACTIONS = 6
 
+/** Uma ação de conversa ou de revisão, só com os campos conhecidos: confirm é a frase do segundo clique (até 80). */
+function chatAction(id: string, label: string, a: Record<string, unknown>): import('../types').PluginChatAction {
+  const needs = a['text'] === 'required' || a['text'] === 'optional' ? (a['text'] as 'required' | 'optional') : undefined
+  const confirm = a['confirm'] === true ? `${label}?` : text(a['confirm'], 80)
+  return { id, label, ...(a['primary'] === true && { primary: true }), ...(needs && { text: needs }), ...(confirm && { confirm }) }
+}
+
 function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
   const o = raw as Record<string, unknown>
@@ -210,8 +217,7 @@ function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
     const label = text(a['label'], 40)
     if (!id || !label || seen.has(id)) continue
     seen.add(id)
-    const needs = a['text'] === 'required' || a['text'] === 'optional' ? (a['text'] as 'required' | 'optional') : undefined
-    actions.push({ id, label, ...(a['primary'] === true && { primary: true }), ...(needs && { text: needs }) })
+    actions.push(chatAction(id, label, a))
   }
   return { url, ...(title && { title }), ...(detail && { detail }), ...(base && { base }), ...(key && { key }), ...(actions.length && { actions }) }
 }
@@ -259,6 +265,58 @@ export function normalizeChatThreads(raw: unknown): import('../types').PluginCha
   return out
 }
 
+/**
+ * O pedido novo que a resposta de "chat.threads" pode oferecer (`create`): a caixa do balão vazio e o botão "Novo
+ * pedido", que mandam method "chat.create". Sem `create`, o balão não oferece pedir nada.
+ */
+export function normalizeChatCreate(raw: unknown): import('../types').PluginChatCreate | undefined {
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { create?: unknown }).create : undefined
+  if (root === true) return {}
+  if (!root || typeof root !== 'object' || Array.isArray(root)) return undefined
+  const o = root as Record<string, unknown>
+  const placeholder = text(o['placeholder'], 160)
+  const detail = text(o['detail'], 200)
+  const seen = new Set<string>()
+  const actions: NonNullable<import('../types').PluginChatCreate['actions']> = []
+  for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]) : []) {
+    if (actions.length >= 3) break
+    if (!v || typeof v !== 'object') continue
+    const a = v as Record<string, unknown>
+    const id = text(a['id'], 64)
+    const label = text(a['label'], 40)
+    if (!id || !label || seen.has(id)) continue
+    seen.add(id)
+    actions.push({ id, label, ...(a['primary'] === true && { primary: true }) })
+  }
+  return { ...(placeholder && { placeholder }), ...(detail && { detail }), ...(actions.length && { actions }) }
+}
+
+/** O texto para copiar: até 2.000 caracteres, sem caractere de controle além da quebra de linha. */
+const copyText = (v: unknown): string | undefined => {
+  if (typeof v !== 'string') return undefined
+  // eslint-disable-next-line no-control-regex
+  const s = v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()
+  return s ? s.slice(0, 2000) : undefined
+}
+
+/**
+ * O que uma resposta de plugin pede à tela além do que o host faz sozinho (ação, chat, menu): a mensagem (até 300) e o
+ * tom dela, o texto para copiar (`copy`, como a linha do terminal: fica num bloco com Copiar, não num aviso que some) e a
+ * conversa do chat que a tela abre (`chat`, como "job:12" depois de um pedido). Ao `menu`, `draft` é o pedido sugerido: o
+ * balão abre com ele na caixa de pedido novo, para a pessoa editar antes de mandar (chat.create com o mesmo alvo).
+ */
+export function normalizeOutcome(raw: unknown): Pick<import('../types').PluginNativeOutcome, 'message' | 'tone' | 'copy' | 'chat' | 'draft'> {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const message = typeof o['message'] === 'string' && o['message'].trim() ? o['message'].slice(0, 300) : undefined
+  const tn = tone(o['tone'])
+  const c = o['copy']
+  const cText = typeof c === 'string' ? copyText(c) : c && typeof c === 'object' ? copyText((c as Record<string, unknown>)['text']) : undefined
+  const cLabel = c && typeof c === 'object' ? text((c as Record<string, unknown>)['label'], 60) : undefined
+  const chat = text(o['chat'], 128)
+  const draft = typeof o['draft'] === 'string' && o['draft'].trim() ? o['draft'].slice(0, 20_000) : undefined
+  return { ...(message && { message }), ...(tn && { tone: tn }), ...(cText && { copy: { ...(cLabel && { label: cLabel }), text: cText } }), ...(chat && { chat }), ...(draft && { draft }) }
+}
+
 /** O que method "chat.thread" devolve, conferido: mensagens (até 500, texto até 20 KB), ações e a caixa de escrever. */
 export function normalizeChatView(raw: unknown): import('../types').PluginChatView {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
@@ -303,8 +361,7 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
     const id = text(a['id'], 64)
     const label = text(a['label'], 40)
     if (!id || !label) continue
-    const needs = a['text'] === 'required' || a['text'] === 'optional' ? (a['text'] as 'required' | 'optional') : undefined
-    actions.push({ id, label, ...(a['primary'] === true && { primary: true }), ...(needs && { text: needs }) })
+    actions.push(chatAction(id, label, a))
   }
   const c = o['compose']
   let compose: import('../types').PluginChatView['compose']

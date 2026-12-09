@@ -194,6 +194,14 @@ export interface PluginReview {
 /** O que a tela recebe de uma chamada ao processo do plugin pelo app (ação, chat, menu, revisão). */
 export interface PluginNativeOutcome {
   message?: string
+  /** O tom do aviso (padrão: sucesso). */
+  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  /** Um texto para a pessoa copiar (a linha do terminal): o app mostra num bloco com Copiar, que não some sozinho. */
+  copy?: { label?: string; text: string }
+  /** A conversa do chat da página que a resposta pede para abrir (o pedido virou "job:12"). */
+  chat?: string
+  /** Resposta ao "menu": o pedido sugerido, que o balão mostra na caixa de pedido novo para a pessoa editar e mandar (chat.create com o alvo). */
+  draft?: string
   received?: unknown
   /** A resposta pediu uma revisão: o painel Git a abre. */
   review?: PluginReview
@@ -299,6 +307,18 @@ export interface PluginChatAction {
   primary?: boolean
   /** O texto que a ação leva: obrigatório, opcional ou nenhum (padrão). */
   text?: 'required' | 'optional' | 'none'
+  /** Ação cara ou sem volta (recusar, cancelar): o botão pede um segundo clique com esta frase ("Clique de novo para recusar"). */
+  confirm?: string
+}
+
+/** O pedido novo no chat de uma página (method "chat.create"), que vem na resposta de "chat.threads". */
+export interface PluginChatCreate {
+  /** O texto de dentro da caixa vazia. */
+  placeholder?: string
+  /** Uma linha acima da caixa ("No repositório vvpost-community"). */
+  detail?: string
+  /** Os botões de enviar (até 3): o id volta em params.action. Sem nenhum, um botão Enviar. */
+  actions?: { id: string; label: string; primary?: boolean }[]
 }
 
 /** Uma conversa aberta (method "chat.thread"). */
@@ -352,8 +372,8 @@ export interface PluginChatInput {
   pluginId: string
   pageId: string
   environmentId?: string
-  op: 'threads' | 'thread' | 'send' | 'action'
-  /** thread: { id }; send: { id, text, to?, replyTo? }; action: { id, action, text? }. */
+  op: 'threads' | 'thread' | 'send' | 'action' | 'create'
+  /** thread: { id }; send: { id, text, to?, replyTo? }; action: { id, action, text? }; create: { text, action?, target? }. */
   params?: Record<string, unknown>
 }
 
