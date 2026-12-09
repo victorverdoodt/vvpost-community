@@ -1318,6 +1318,7 @@ const messages: Catalog = {
   "Ambiente": "Environment",
   "Execução": "Run",
   "relatório cortado": "report truncated",
+  'O workspace não tem o conector {connector}.': "The workspace doesn't have the {connector} connector.",
   "o workspace não tem {file}: declare os plugins antes de fixar": "the workspace has no {file}: declare the plugins before pinning",
   "Gravado: {file}": "Written: {file}",
   "o workspace não tem {file}: rode vvpost plugin lock": "the workspace has no {file}: run vvpost plugin lock",

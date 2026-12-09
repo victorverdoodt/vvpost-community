@@ -195,6 +195,7 @@ const api: VvpostApi = {
   pluginPageDocument: (pluginId, pageId) => ipcRenderer.invoke(IpcChannel.PluginsPageDocument, pluginId, pageId),
   pluginPageRequest: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageRequest, input),
   pluginPageCall: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageCall, input),
+  pluginExplorer: (environmentId) => ipcRenderer.invoke(IpcChannel.PluginsExplorer, environmentId),
   pluginPageRepo: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageRepo, input),
   pluginPageFindings: (input) => ipcRenderer.invoke(IpcChannel.PluginsPageFindings, input),
   closePluginPage: (session) => ipcRenderer.invoke(IpcChannel.PluginsPageClose, session),

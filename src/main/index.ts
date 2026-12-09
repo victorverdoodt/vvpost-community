@@ -464,6 +464,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.PluginsPageDocument, (_e, pluginId: string, pageId: string) => services.pluginPageDocument(String(pluginId), String(pageId)))
   ipcMain.handle(IpcChannel.PluginsPageRequest, (_e, input: PluginPageRequestInput) => services.pluginPageRequest(input))
   ipcMain.handle(IpcChannel.PluginsPageCall, (_e, input: PluginPageCallInput) => services.pluginPageCall(input))
+  ipcMain.handle(IpcChannel.PluginsExplorer, (_e, environmentId?: string) => services.pluginExplorer(typeof environmentId === 'string' ? environmentId : undefined))
   ipcMain.handle(IpcChannel.PluginsPageRepo, (_e, input: PluginPageRepoInput) => services.pluginPageRepo(input))
   ipcMain.handle(IpcChannel.PluginsPageFindings, (_e, input: PluginPageFindingsInput) => services.pluginPageFindings(input))
   ipcMain.handle(IpcChannel.PluginsPageClose, (_e, session: string) => services.cancelPluginPage(String(session)))

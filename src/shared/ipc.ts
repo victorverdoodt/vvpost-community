@@ -27,6 +27,8 @@ import type {
   HttpRequestInput,
   PluginRequestInput,
   PluginPageEntry,
+  PluginExplorerItem,
+  PluginExplorerSection,
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
@@ -105,6 +107,8 @@ export type {
   HttpRequestInput,
   PluginRequestInput,
   PluginPageEntry,
+  PluginExplorerItem,
+  PluginExplorerSection,
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
@@ -297,6 +301,7 @@ export const IpcChannel = {
   PluginsPageRepo: 'plugins:page-repo',
   PluginsPageFindings: 'plugins:page-findings',
   PluginsPageClose: 'plugins:page-close',
+  PluginsExplorer: 'plugins:explorer',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
   PluginsCatalogReadme: 'plugins:catalog-readme',
@@ -1887,6 +1892,8 @@ export interface VvpostApi {
   pluginPageFindings(input: PluginPageFindingsInput): Promise<WorkspaceResult<unknown>>
   /** A página fechou: cancela o que ela tinha em andamento. */
   closePluginPage(session: string): Promise<void>
+  /** As seções das páginas de plugin no Explorador, lidas no ambiente escolhido. */
+  pluginExplorer(environmentId?: string): Promise<WorkspaceResult<PluginExplorerSection[]>>
   /** Copia o plugin pré-visualizado para a pasta de plugins do usuário; trustKey passa a confiar na chave que o assinou. */
   installPlugin(previewId: string, options?: { trustKey?: boolean }): Promise<WorkspaceResult<PluginCatalog>>
   /** Apaga um plugin instalado pelo usuário. */

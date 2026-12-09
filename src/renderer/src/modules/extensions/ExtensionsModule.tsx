@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { PLUGINS_CHANGED } from '../../panels/plugin-panels'
 import type {
   PluginCatalog,
   PluginCatalogItem,
@@ -78,6 +79,8 @@ export default function ExtensionsModule() {
     if (!result.ok) return setMessage({ kind: 'error', text: result.message })
     setCatalog(result.value)
     setMessage(info ? { kind: 'info', text: info } : null)
+    // As páginas de plugin viram módulos da barra lateral e seções do Explorador: eles releem.
+    window.dispatchEvent(new Event(PLUGINS_CHANGED))
   }, [])
 
   const reload = useCallback(

@@ -13,6 +13,13 @@ export interface PluginPageContext {
   findings: string[]
   environmentId: string | null
   colorScheme: 'light' | 'dark'
+  /**
+   * As cores, fontes e cantos do VVPost (os tokens do design system): a ponte os aplica como variáveis CSS
+   * (--vvpost-surface, --vvpost-fg, --vvpost-accent...) no documento da página, que fica com a cara do app.
+   */
+  theme: Record<string, string>
+  /** O item do Explorador que abriu a página (vvpost.onRoute recebe os seguintes). */
+  route: string | null
 }
 
 type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings'; payload: unknown }
@@ -22,19 +29,39 @@ const isCall = (data: unknown): data is Call => {
   return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings')
 }
 
-const colorScheme = (): 'light' | 'dark' => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+/** O esquema do app (o body do VVPost diz color-scheme), não o do sistema: a página acompanha o que a pessoa vê. */
+const colorScheme = (): 'light' | 'dark' => (getComputedStyle(document.body).colorScheme.includes('light') ? 'light' : 'dark')
+
+const TOKENS = ['surface', 'panel', 'elevated', 'fg', 'muted', 'faint', 'border', 'border-subtle', 'accent', 'accent-hover', 'success', 'warning', 'danger', 'info'] as const
+
+/** Os tokens do design system como a página os recebe: surface, fg, accent... e font-sans, font-mono, radius-control, radius-card. */
+export function pageTheme(): Record<string, string> {
+  const css = getComputedStyle(document.documentElement)
+  const theme: Record<string, string> = {}
+  for (const name of TOKENS) {
+    const value = css.getPropertyValue(`--color-${name}`).trim()
+    if (value) theme[name] = value
+  }
+  for (const name of ['font-sans', 'font-mono', 'radius-control', 'radius-card']) {
+    const value = css.getPropertyValue(`--${name}`).trim()
+    if (value) theme[name] = value
+  }
+  return theme
+}
 
 /**
  * Uma página de plugin (contributes.pages) em `plugin-page.html`: iframe sandbox só com allow-scripts (origem opaca, sem
  * acesso ao app, ao preload nem ao Node) e CSP sem rede. O HTML do plugin chega por postMessage; as chamadas de
  * window.vvpost voltam por aqui e vão ao main process, que prende as requisições ao conector da página.
  */
-export function PluginPageFrame(props: { page: PluginPageEntry; html: string; environmentId: string | null }) {
+export function PluginPageFrame(props: { page: PluginPageEntry; html: string; environmentId: string | null; route?: { path: string; n: number } | null }) {
   const { page, html, environmentId } = props
   const frame = useRef<HTMLIFrameElement>(null)
   const [session] = useState(() => `${page.pluginId}:${page.id}:${crypto.randomUUID()}`)
   const environment = useRef(environmentId)
   environment.current = environmentId
+  const route = useRef(props.route ?? null)
+  route.current = props.route ?? null
 
   const context = (): PluginPageContext => ({
     pluginId: page.pluginId,
@@ -43,7 +70,9 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     repo: page.repo?.branches ?? null,
     findings: page.findings ?? [],
     environmentId: environment.current,
-    colorScheme: colorScheme()
+    colorScheme: colorScheme(),
+    theme: pageTheme(),
+    route: route.current?.path ?? null
   })
 
   // A página fechou ou trocou: o main cancela o que ela tinha em andamento.
@@ -102,6 +131,14 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     frame.current?.contentWindow?.postMessage({ type: 'vvpost-page-context', context: context() }, '*')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [environmentId])
+
+  // Um item do Explorador com a página já aberta: a rota vai por vvpost.onRoute, sem recarregar.
+  const routeSeq = props.route?.n ?? 0
+  useEffect(() => {
+    if (!routeSeq || !props.route) return
+    frame.current?.contentWindow?.postMessage({ type: 'vvpost-page-route', route: props.route.path }, '*')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeSeq])
 
   return (
     <iframe

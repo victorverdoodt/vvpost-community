@@ -1122,6 +1122,7 @@ const messages: Catalog = {
   "a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta": "the {title} page reads the open workspace's Git, sends the committed history to the {connector} connector and creates {branches}* branches with what comes back",
   "{MANIFEST_FILE}: a página {pageId} declara repo sem connector (o Git só vai e volta pelo conector da página)": "{MANIFEST_FILE}: the {pageId} page declares repo without connector (Git only goes and comes back through the page's connector)",
   "a página {title} lê os achados do workspace: {kinds}": "the {title} page reads the workspace findings: {kinds}",
+  "a página {title} mostra uma seção no Explorador, lida pelo processo do plugin": "the {title} page shows a section in the Explorer, read by the plugin process",
   "testes vermelhos e instáveis do Histórico, com o relatório": "failing and flaky tests from the History, with the report",
   "o lint do contrato": "the contract lint",
   "o lint da documentação": "the documentation lint",
