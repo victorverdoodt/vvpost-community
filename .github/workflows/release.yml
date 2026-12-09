@@ -47,6 +47,9 @@ jobs:
       - run: npm run typecheck
       # Build antes dos testes: o test/bench-setup.test.ts chama o CLI construído (out/main/cli.js).
       - run: npm run build
+      # O vvpost plugin dev abre as páginas de plugin num Chromium sem janela (test/plugin-dev.test.ts), como no CI.
+      - name: Chromium do Playwright para o plugin dev
+        run: npx playwright-core install --only-shell chromium
       - run: npm test
       # Sem os segredos o build sai sem assinatura; com eles, assina (e notariza no macOS).
       - run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target }}
