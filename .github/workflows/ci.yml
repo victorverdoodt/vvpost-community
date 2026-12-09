@@ -67,6 +67,10 @@ jobs:
       - name: Drivers montados da fonte (Linux)
         if: runner.os == 'Linux'
         run: node scripts/build-driver.mjs --check
+      # O vvpost plugin dev abre as páginas de plugin num Chromium sem janela (test/plugin-dev.test.ts): o do Playwright,
+      # na mesma versão do playwright-core. O Chrome do runner abre, mas cai ao desenhar no Ubuntu 24.04.
+      - name: Chromium do Playwright para o plugin dev
+        run: npx playwright-core install --only-shell chromium
       - run: npm test
       - name: E2E (Linux, display virtual)
         if: runner.os == 'Linux'
