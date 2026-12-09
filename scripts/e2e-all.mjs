@@ -75,6 +75,7 @@ const SCRIPTS = [
   'e2e-request-flow.mjs',
   'e2e-flow-inheritance.mjs',
   'e2e-projects.mjs',
+  'e2e-explorer-groups.mjs',
   'e2e-docs-shared-base.mjs',
   'e2e-architecture-drift.mjs',
   'e2e-locale.mjs'

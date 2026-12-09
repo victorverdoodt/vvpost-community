@@ -577,6 +577,14 @@ export interface CodeListing {
   truncated: boolean
 }
 
+/** Mudanças não commitadas, para os contadores dos grupos do Explorador. */
+export interface CodeChanges {
+  /** Relativos à pasta do projeto aberto. */
+  project: string[]
+  /** Relativos à pasta do código (a mesma do projeto quando ele não tem Git próprio). */
+  code: string[]
+}
+
 /** Um arquivo do código aberto numa aba. */
 export interface CodeFile {
   file: string
@@ -600,6 +608,8 @@ export interface DocsFileList {
   staleTranslations: string[]
   /** Os arquivos de tokens da marca (brand/*.tokens.json), relativos ao projeto; podem vir da raiz do workspace (../brand/...). */
   brand?: string[]
+  /** Páginas que estendem outra (`extends:`): o arquivo e a base, como caminho do workspace (`/docs/x.md` no Compartilhado). */
+  extendsOf?: Record<string, string>
 }
 
 /** O que a aba de documento grava. */
@@ -1918,6 +1928,8 @@ export interface VvpostApi {
   codeFiles(input: { op: 'read'; file: string }): Promise<WorkspaceResult<CodeFile>>
   /** Grava um arquivo do código: com version, só se o disco não mudou; sem, cria (e não sobrescreve). */
   codeFiles(input: { op: 'write'; file: string; text: string; version?: string }): Promise<WorkspaceResult<{ file: string; version: string }>>
+  /** Os arquivos com mudança não commitada: os da pasta do projeto (relativos a ela) e os da pasta do código (relativos a ela). */
+  codeFiles(input: { op: 'changes' }): Promise<WorkspaceResult<CodeChanges>>
   /** Converte os conectores do formato antigo em fluxos; com dryRun, só mostra o que mudaria. */
   migrateProject(dryRun: boolean): Promise<WorkspaceResult<ProjectMigration | null>>
   /** "Converter para .obk" (vvpost migrate --obk): com dryRun, só a prévia. */

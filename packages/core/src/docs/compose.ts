@@ -288,6 +288,8 @@ export interface DocsMarkdownFile {
    * nativa mudou depois dela, ou ela nunca foi marcada). `missing`: a página nativa não existe.
    */
   translationOf?: { native: string; lang: string; stale?: boolean; missing?: boolean }
+  /** A base que a página estende (`extends:` no cabeçalho), já como caminho do workspace (`/docs/x.md` no Compartilhado). */
+  extends?: string
 }
 
 /**
@@ -301,15 +303,21 @@ export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdo
   const markdown: DocsMarkdownFile[] = []
   for (const path of all.filter((f) => /\.md$/i.test(f))) {
     let sections: DocsMarkdownFile['sections'] = []
+    let base: string | undefined
     if (markdown.length < MAX_LISTED_MARKDOWN) {
       try {
-        if ((await stat(path)).size <= MAX_SOURCE_BYTES) sections = markdownSections(await readFile(path, 'utf8'))
+        if ((await stat(path)).size <= MAX_SOURCE_BYTES) {
+          const text = await readFile(path, 'utf8')
+          sections = markdownSections(text)
+          const ext = extendsOf(text)
+          if (ext) base = extendsPath(ext.target, rel(path))
+        }
       } catch {
         // arquivo sumiu ou sem permissão: entra sem seções
       }
     }
     const tr = parseTranslation(rel(path))
-    markdown.push({ file: rel(path), sections, ...(tr && { translationOf: tr }) })
+    markdown.push({ file: rel(path), sections, ...(tr && { translationOf: tr }), ...(base && { extends: base }) })
   }
   // Cada tradução contra a página nativa de agora: velha, em dia ou sem nativa.
   const listed = new Set(markdown.map((m) => m.file))

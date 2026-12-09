@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, Database, FlaskConical, FolderOpen, KeyRound, Network, Palette, Plus, RefreshCw, ScrollText, Search, Shapes, Workflow } from 'lucide-react'
-import type { CatalogConnector, DocsFileList, FlowCatalog } from '@shared/ipc'
+import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, Circle, Database, FlaskConical, FolderOpen, KeyRound, Network, Palette, Plus, RefreshCw, ScrollText, Search, Shapes, TriangleAlert, Workflow } from 'lucide-react'
+import type { CatalogConnector, CodeChanges, DocsFileList, FlowCatalog } from '@shared/ipc'
 import { languageName, normalizeLanguage, sameLanguage } from '@vvpost/core/docs/languages'
 import { groupTranslations, preferredFile, type TranslatedFile } from './explorer-translations'
 import { attachPlugins, byInheritance, pluginsMatch, unusedShared } from './explorer-tree'
@@ -34,6 +34,7 @@ import { locale, t } from '../../i18n'
 import { Row } from './explorer-row'
 import { WorkspaceTree } from './WorkspaceTree'
 import { useCodeTree } from './explorer-code'
+import { changesByGroup } from './explorer-status'
 import { PluginDocRows, PluginSectionBody, PluginSections, pluginDocCount, usePluginDocs, usePluginExplorer, usePluginMenus } from './explorer-plugins'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -142,6 +143,7 @@ export default function Explorer(props: {
   const ws = props.ws
   const [flows, setFlows] = useState<FlowCatalog['flows']>([])
   const [files, setFiles] = useState<Partial<DocsFileList> & { markdown: string[]; diagrams: string[] }>({ markdown: [], diagrams: [] })
+  const [changes, setChanges] = useState<CodeChanges>({ project: [], code: [] })
   const [collapsed, setCollapsed] = useState(rememberedCollapsed)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   // Bases com conectores que herdam delas começam abertas; aqui ficam as que a pessoa fechou.
@@ -160,6 +162,7 @@ export default function Explorer(props: {
   const loadFiles = useCallback(() => {
     void window.vvpost.listFlows().then((r) => setFlows(r.ok && r.value ? r.value.flows : []))
     void window.vvpost.docsFiles().then((r) => setFiles(r.ok ? r.value : { markdown: [], diagrams: [] }))
+    void window.vvpost.codeFiles({ op: 'changes' }).then((r) => setChanges(r.ok ? r.value : { project: [], code: [] }))
   }, [])
   // Lê depois do primeiro paint e de novo quando a janela volta ao foco ou um arquivo muda.
   useEffect(() => {
@@ -238,7 +241,33 @@ export default function Explorer(props: {
   const isOpen = (id: string) => !!q || expanded.has(id)
   const isBaseOpen = (id: string) => !!q || !closed.has(id)
 
-  const section = (s: Section, label: string, count: number, children: ReactNode, extra: Partial<SectionMenuContext> = {}) => (
+  const changed_ = useMemo(() => {
+    const contract = new Set<string>([...(ws.workspace?.flowFiles ?? []), ...(ws.workspace?.connectors ?? []).flatMap((c) => (c.file ? [c.file] : []))])
+    return changesByGroup(changes, contract)
+  }, [changes, ws.workspace])
+  /** O estado do grupo no cabeçalho: arquivos com mudança não commitada e problemas (com o porquê no title). */
+  const groupStatus = (s: Section, problems?: { n: number; title: string }): ReactNode => {
+    const changed = changed_[s] ?? 0
+    return (
+      <>
+        {changed > 0 && (
+          <span className="flex items-center gap-0.5 font-normal normal-case tracking-normal text-accent tabular-nums" title={t('{n} arquivo(s) com mudança não commitada', { n: changed })}>
+            <Circle size={6} fill="currentColor" aria-hidden />
+            {changed}
+            <span className="sr-only">{t('com mudança não commitada')}</span>
+          </span>
+        )}
+        {problems && problems.n > 0 && (
+          <span className="flex items-center gap-0.5 font-normal normal-case tracking-normal text-warning tabular-nums" title={problems.title}>
+            <TriangleAlert size={10} aria-hidden />
+            {problems.n}
+            <span className="sr-only">{problems.title}</span>
+          </span>
+        )}
+      </>
+    )
+  }
+  const section = (s: Section, label: string, count: number, children: ReactNode, extra: Partial<SectionMenuContext> = {}, problems?: { n: number; title: string }) => (
     <div role="group" aria-label={label}>
       <button
         type="button"
@@ -251,7 +280,8 @@ export default function Explorer(props: {
       >
         {collapsed.has(s) ? <ChevronRight size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
         <span className="flex-1 text-left">{label}</span>
-        <span className="font-normal tabular-nums">{count}</span>
+        {groupStatus(s, problems)}
+        <span className="ml-1 font-normal tabular-nums">{count}</span>
       </button>
       {!collapsed.has(s) && <div className="flex flex-col pb-1">{children}</div>}
     </div>
@@ -460,6 +490,9 @@ export default function Explorer(props: {
       const open = nested && isOpen(id)
       const target = preferredFile(g, locale(), native)
       const openTarget = () => openDoc(fileRef(target))
+      // Herança (docs/documentation.md, extends): a página que estende outra leva a marca e a base no title.
+      const base = files.extendsOf?.[g.file]
+      const inherits = base ? (base.startsWith('/') ? t('Estende {base}, do Compartilhado', { base: base.slice(1) }) : t('Estende {base}', { base })) : ''
       const rows: ReactNode[] = [
         <Row
           key={g.file}
@@ -468,6 +501,11 @@ export default function Explorer(props: {
           label={
             <>
               {g.file.replace(strip, '')}
+              {base && (
+                <span className="ml-1.5 text-[10px] text-faint" title={inherits}>
+                  {t('estende')}
+                </span>
+              )}
               {g.orphanLang && <span className="ml-1.5 text-[10px] uppercase text-warning">{g.orphanLang}</span>}
               {nested && !open && <span className="ml-1.5 text-[10px] uppercase text-faint">{g.translations.map((tr) => tr.lang).join(' ')}</span>}
             </>
@@ -477,7 +515,9 @@ export default function Explorer(props: {
               ? t('{file}: tradução sem a página original', { file: g.file })
               : nested
                 ? t('{file} · traduções: {langs}', { file: target, langs: g.translations.map((tr) => languageName(tr.lang)).join(', ') })
-                : g.file
+                : inherits
+                  ? `${g.file} · ${inherits}`
+                  : g.file
           }
           active={isActive(g.file) || (!open && g.translations.some((tr) => isActive(tr.file)))}
           {...(nested && { expanded: open, onToggle: () => toggle(id) })}
@@ -637,6 +677,11 @@ export default function Explorer(props: {
     </>
   )
   const envs = ws.workspace.environments.filter((e) => hit(e.name, e.id))
+  // Os problemas que cada grupo conta no cabeçalho (o porquê fica no title).
+  const staleCount = (files.staleTranslations ?? []).length
+  const brokenConnectors = visible.filter((c) => c.error).length
+  const brokenDatabases = databases.filter((c) => c.error).length
+  const pendingSecrets = ws.workspace.environments.reduce((n, e) => n + e.missingSecrets.length, 0)
 
   return (
     <aside aria-label={t('Explorador do projeto')} className="flex h-full w-full flex-col bg-panel">
@@ -703,7 +748,9 @@ export default function Explorer(props: {
           <>
             {translatedRows(md, 'markdown')}
             <PluginDocRows sections={pluginDocs} filter={filter} activeKey={props.activeKey} />
-          </>
+          </>,
+          {},
+          { n: staleCount, title: t('{n} tradução(ões) desatualizada(s)', { n: staleCount }) }
         )}
         {section('diagrams', t('Arquitetura'), mmd.length, translatedRows(mmd, 'diagram'))}
         {section(
@@ -739,7 +786,8 @@ export default function Explorer(props: {
             unused: q ? 0 : unused.size,
             showUnused,
             toggleUnused: () => setShowUnused((v) => !v)
-          }
+          },
+          { n: brokenConnectors, title: t('{n} conector(es) com erro', { n: brokenConnectors }) }
         )}
         <PluginSections sections={plugins.explorer} reload={pluginExplorer.reload} environmentId={ws.selection.environmentId} filter={filter} />
         {(!q || databases.length > 0) &&
@@ -775,7 +823,8 @@ export default function Explorer(props: {
             {
               expandAll: () => setClosed((prev) => new Set([...prev].filter((k) => !k.startsWith('db:')))),
               collapseAll: () => setClosed((prev) => new Set([...prev, ...databases.map((c) => `db:${c.id}`)]))
-            }
+            },
+            { n: brokenDatabases, title: t('{n} banco(s) com erro', { n: brokenDatabases }) }
           )}
         {section(
           'flows',
@@ -809,7 +858,9 @@ export default function Explorer(props: {
               onOpen={() => navigate({ module: 'secrets', environmentId: e.id })}
               menu={ctx.bind(t('Ambiente {name}', { name: e.name }), () => environmentMenu(e, () => navigate({ module: 'secrets', environmentId: e.id }), deps))}
             />
-          ))
+          )),
+          {},
+          { n: pendingSecrets, title: t('{length} segredo(s) pendente(s)', { length: pendingSecrets }) }
         )}
         {tokens.length > 0 &&
           section(
@@ -821,8 +872,13 @@ export default function Explorer(props: {
                 key={f}
                 depth={0}
                 icon={<Palette {...icon} />}
-                label={f.replace(/^(\.\.\/)*brand\//, '')}
-                title={f}
+                label={
+                  <>
+                    {f.replace(/^(\.\.\/)*brand\//, '')}
+                    {f.startsWith('../') && <span className="ml-1.5 text-[10px] text-faint">{t('compartilhado')}</span>}
+                  </>
+                }
+                title={f.startsWith('../') ? t('{file} · do Compartilhado', { file: f }) : f}
                 active={doc?.kind === 'brand' && doc.file === f}
                 onOpen={() => openDoc({ kind: 'brand', file: f })}
               />

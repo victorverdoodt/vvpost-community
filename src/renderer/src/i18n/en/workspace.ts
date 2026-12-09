@@ -1284,7 +1284,16 @@ const messages: Catalog = {
   "Arquivo {name}": "File {name}",
   "A pasta tem mais arquivos do que a árvore mostra.": "The folder has more files than the tree shows.",
   "Novo arquivo aqui…": "New file here…",
-  "Novo arquivo…": "New file…"
+  "Novo arquivo…": "New file…",
+  "{n} arquivo(s) com mudança não commitada": "{n} file(s) with uncommitted changes",
+  "com mudança não commitada": "with uncommitted changes",
+  "Estende {base}, do Compartilhado": "Extends {base}, from Shared",
+  "Estende {base}": "Extends {base}",
+  "estende": "extends",
+  "{n} tradução(ões) desatualizada(s)": "{n} outdated translation(s)",
+  "{n} conector(es) com erro": "{n} connector(s) with errors",
+  "{n} banco(s) com erro": "{n} database(s) with errors",
+  "{file} · do Compartilhado": "{file} · from Shared"
 }
 
 export default messages
