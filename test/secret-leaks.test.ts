@@ -1098,6 +1098,18 @@ describe('enviar para (publicação da documentação)', () => {
   })
 })
 
+describe('segredo entregue cifrado (vvpost.secrets.seal)', () => {
+  it('o envelope e a resposta para a página não levam o valor em nenhuma codificação', async () => {
+    const { seal } = await import('@vvpost/core/sealed-envelope')
+    const { generateKeyPairSync } = await import('node:crypto')
+    const { ml_kem768 } = await import('@noble/post-quantum/ml-kem.js')
+    const publicKey = generateKeyPairSync('x25519').publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64')
+    const publicKeyPq = Buffer.from(ml_kem768.keygen().publicKey).toString('base64')
+    const sealed = { w1: seal({ id: 'w1', publicKey }, { 'ANTHROPIC_API_KEY@cliente:acme': API_TOKEN }), w2: seal({ id: 'w2', publicKey, publicKeyPq }, { X: API_TOKEN }) }
+    expectClean(JSON.stringify({ environmentId: 'dev', name: 'CHAVE_IA', as: 'ANTHROPIC_API_KEY@cliente:acme', sealed }), 'resposta do vvpost.secrets.seal')
+  })
+})
+
 describe('logs', () => {
   let historyDir: string
   beforeAll(() => {
