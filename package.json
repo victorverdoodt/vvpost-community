@@ -1,6 +1,6 @@
 {
   "name": "vvpost",
-  "version": "0.5.13-beta",
+  "version": "0.5.14-beta",
   "private": true,
   "description": "VVPost: workspace local-first de documentação viva para backend, preparado para agentes de IA.",
   "license": "Apache-2.0",

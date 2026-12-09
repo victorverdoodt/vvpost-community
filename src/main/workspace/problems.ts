@@ -38,7 +38,7 @@ export async function workspaceProblems(
     const file = (endpointId: string) => ws.flowSources?.get(`${c.id}/${endpointId}`) ?? c.file
     for (const e of c.endpoints) {
       for (const check of e.checks) {
-        if (!check.issues.length) continue
+        if (!check.issues.length || check.expectsError) continue
         const issue = {
           file: file(e.id),
           message: t('{id}: {x2} fora do bodySchema ({x3})', { id: e.id, x2: check.label.toLowerCase(), x3: check.issues
