@@ -16,8 +16,9 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `inicio/` | O ponto de partida das tarefas de setup: o repositório sem descrição da API, sem páginas e sem testes de contrato (`inicio/vvpost/api` só tem o ambiente `homolog`, com a chave no cofre) |
 | `entrada/` | O material que a tarefa `setup-postman` recebe: a coleção do Postman da Loja, gerada por `gerar-entrada.mjs` com as respostas de verdade do código; a `setup-openapi` recebe as specs de `baseline/openapi` |
 | `aceite/` | Testes de aceite ocultos: o agente não os vê; rodam depois, contra o código que ele deixou |
-| `rodar.mjs` | Monta o repositório de cada rodada, roda o Claude Code (ou o Codex, com `--agente codex`) em modo headless e corrige |
+| `rodar.mjs` | Monta o repositório de cada rodada, roda o Claude Code (ou o Codex, com `--agente codex`, ou o OpenCode, com `--agente opencode`) em modo headless e corrige |
 | `codex.mjs` | Os argumentos do `codex exec` e a leitura do `--json` dele, na forma das métricas do Claude Code |
+| `opencode.mjs` | O OpenCode como agente (`--agente opencode` no `rodar.mjs`, no `reais/rodar.mjs` e no `realworld/rodar.mjs`): a configuração da rodada por variável (MCP do VVPost com `--nucleo`, permissões), a leitura do `run --format json` e a cota do modelo grátis como infraestrutura |
 | `corrigir.mjs` | Os critérios de qualidade e correção de cada tarefa |
 | `manutencao.mjs` | Os critérios das tarefas de manutenção variada |
 | `setup.mjs` | Os critérios das tarefas de setup: a descrição da API, a página de visão geral, os testes de contrato e o tamanho do que se revisa no fim |

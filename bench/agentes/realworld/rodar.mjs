@@ -3,7 +3,7 @@
 // ../reais/rodar.mjs: Claude Code headless, transcrição, correção automática, retomável e com o teto de custo.
 //
 //   npm run build
-//   node bench/agentes/realworld/rodar.mjs --stacks gin,aspnet --rodadas 3 [--tarefas rw-busca,...] [--variantes baseline,vvpost]
+//   node bench/agentes/realworld/rodar.mjs --stacks gin,aspnet --rodadas 3 [--tarefas rw-busca,...] [--variantes baseline,vvpost] [--agente opencode]
 //                                          [--modelo claude-haiku-5-5] [--paralelo 2] [--saida <pasta>] [--obk]
 //   node bench/agentes/realworld/rodar.mjs --linha-base [--stacks ...]   (só instala, constrói e mede a suíte no original)
 //   node bench/agentes/realworld/rodar.mjs --stack gin --preparar <variante> <pasta>   (só monta o repositório)
@@ -18,6 +18,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BLOQUEADAS, binVvpost, claudeBin, comRefazer, ENV_PASSA, extratoresDaBancada, medir, PERMITIDAS as PERMITIDAS_LOJA, respostaFinal } from '../rodar.mjs'
 import { paraJson, paraObk } from '../obk.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode, vigiaSilencio } from '../opencode.mjs'
 import { ehInfra, podeRodar, pulada, registrar } from '../v2/orcamento.mjs'
 import { garantirAmbiente } from './ambiente.mjs'
 import { construir, contexto, subir, suite } from './app.mjs'
@@ -38,7 +39,7 @@ const PERMITIDAS = PERMITIDAS_LOJA.filter((p) => !/^Bash\((npm|node)/.test(p))
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { obk: false, stacks: STACKS.map((s) => s.id), rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 2, saida: null, preparar: null, linhaBase: false }
+  const op = { obk: false, stacks: STACKS.map((s) => s.id), rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 2, saida: null, preparar: null, linhaBase: false, agente: 'claude' }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--stacks' || a[i] === '--stack') (op.stacks = v.split(',')), i++
@@ -50,6 +51,8 @@ function args() {
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--obk') op.obk = true
     else if (a[i] === '--linha-base') op.linhaBase = true
+    // O OpenCode (../opencode.mjs) no lugar do Claude Code, com o mesmo pedido e o mesmo MCP.
+    else if (a[i] === '--agente') (op.agente = v), i++
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
   return op
@@ -248,10 +251,10 @@ function caminhoStack(stk) {
 const MARCADOR = 'TOKEN_HOMOLOG_DA_RODADA'
 const semToken = (t, token) => (token ? t.split(token).join(MARCADOR) : t)
 
-async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, obk }) {
+async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, obk, agente = 'claude' }) {
   const { stacks, catalogo, suiteRw, userData } = ctxGlobal
   const stk = stacks[stack]
-  const nome = `${stack}.${tarefa}.${variante}.${n}`
+  const nome = `${agente === 'opencode' ? 'opencode.' : ''}${stack}.${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   if (existsSync(join(pasta, 'resultado.json'))) return JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
   if (!podeRodar()) {
@@ -282,7 +285,7 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, userData), null, 2))
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k)))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'opencode' && ENV_OPENCODE.test(k))))
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   env.PYTHONDONTWRITEBYTECODE = '1'
@@ -297,7 +300,10 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   }
   const bancoAgente = DEFINICOES[stack].bancoDoAgente ? await contexto(stack, base, stk.cache) : null
   if (bancoAgente) Object.assign(env, DEFINICOES[stack].bancoDoAgente(repo, bancoAgente))
-  const argv = [
+  // O OpenCode recebe a configuração da rodada (MCP e permissões) por variável, sem nada gravado no repositório.
+  const oc = agente === 'opencode' ? argumentosOpencode({ prompt: prompt(tarefa), modelo, mcp: mcpConfig(variante, repo, stats, userData), configDir: join(base, 'opencode-config') }) : null
+  if (oc) Object.assign(env, oc.env)
+  const argv = oc ? oc.argv : [
     '-p', prompt(tarefa),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-haiku-5-5',
@@ -310,14 +316,20 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   ]
   const inicio = Date.now()
   const { out, err, code } = await new Promise((ok) => {
-    const p = spawn(claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(oc ? opencodeBin() : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 40 * 60_000)
-    p.stdout.on('data', (d) => (out += d))
+    // O OpenCode sem cota trava em silêncio: o vigia o encerra antes dos 40 min (vigiaSilencio).
+    const vigia = oc ? vigiaSilencio(p) : null
+    p.stdout.on('data', (d) => {
+      out += d
+      vigia?.vivo()
+    })
     p.stderr.on('data', (d) => (err += d))
     p.on('close', (code) => {
       clearTimeout(limite)
+      vigia?.parar()
       ok({ out, err, code })
     })
   })
@@ -336,9 +348,9 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color', '--', '.', ':!node_modules').stdout))
   git(repo, 'reset', '-q')
   const linhas = out.split('\n').filter(Boolean)
-  const infra = ehInfra(linhas, err, code)
+  const infra = oc ? infraOpencode(linhas, code) : ehInfra(linhas, err, code)
   if (infra.infra) {
-    const custo = medir(linhas).custoUsd ?? 0
+    const custo = (oc ? medirOpencode(linhas) : medir(linhas)).custoUsd ?? 0
     registrar(`realworld.${nome}`, custo, { infra: infra.motivo })
     writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: limpo(infra.motivo), custoUsd: custo }, null, 2))
     // No Windows, um processo da rodada pode segurar a pasta por um tempo: tenta de novo e, sem conseguir, deixa a pasta
@@ -355,8 +367,8 @@ async function rodada(ctxGlobal, { stack, tarefa, variante, n, modelo, saida, ob
   } catch (e) {
     voltaJson = { ficaram: [{ file: 'vvpost', reason: e.message.slice(0, 300) }] }
   }
-  const metricas = { agente: 'claude', ...medir(linhas) }
-  const resposta = respostaFinal(linhas)
+  const metricas = oc ? medirOpencode(linhas, { duracaoMs: Date.now() - inicio, modelo: oc.argv[oc.argv.indexOf('-m') + 1] }) : { agente: 'claude', ...medir(linhas) }
+  const resposta = oc ? respostaFinalOpencode(linhas) : respostaFinal(linhas)
   let correcao
   try {
     correcao = await corrigir(tarefa, variante, repo, { esperado: homolog?.esperado, resposta, token: homolog?.token, transcricao: out, ambiente: { stack, cache: stk.cache, suiteDir: suiteRw.hurl, linhaBase: stk.linhaBase, base, pasta } })
@@ -420,7 +432,7 @@ async function main() {
   writeFileSync(join(saida, 'linhas-base.json'), JSON.stringify(Object.fromEntries(Object.entries(stacks).map(([k, v]) => [k, { commit: v.def.commit, passaram: v.linhaBase.passaram.length, total: v.linhaBase.total }])), null, 2) + '\n')
   // Ordem intercalada (rodada, stack, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const stack of op.stacks) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ stack, tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk })
+  for (let n = 1; n <= op.rodadas; n++) for (const stack of op.stacks) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ stack, tarefa, variante, n, modelo: op.modelo, saida, obk: op.obk, agente: op.agente })
   const ctxGlobal = { stacks, catalogo, suiteRw, userData }
   const ativos = new Set()
   for (const item of fila) {

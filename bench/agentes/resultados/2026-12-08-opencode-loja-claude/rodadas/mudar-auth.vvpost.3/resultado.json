@@ -1,0 +1,202 @@
+{
+  "rodada": "mudar-auth.vvpost.3",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-08T13:37:22.972Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-haiku-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 43,
+  "passos": 42,
+  "passosMcp": 9,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 9,
+    "Grep": 2,
+    "Read": 16,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 6,
+    "Edit": 5,
+    "Write": 1,
+    "mcp__vvpost__sync_code": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 14322,
+    "Grep": 1736,
+    "Read": 15052,
+    "mcp__vvpost__get_api_catalog": 1692,
+    "mcp__vvpost__edit_project": 10524,
+    "Edit": 900,
+    "Write": 189,
+    "mcp__vvpost__sync_code": 786
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 44,
+    "escritaCache": 51230,
+    "leituraCache": 1042498,
+    "saida": 22854,
+    "total": 1116626
+  },
+  "requisicoes": 22,
+  "contexto1": 22655,
+  "escritaCache1": 6566,
+  "custoUsd": 0.03210238,
+  "custoPorModelo": {
+    "claude-haiku-5-5": 0.03210238
+  },
+  "duracaoMs": 123788,
+  "terminou": true,
+  "homolog": {
+    "porta": 25334,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 25335,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 25333,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere o `Authorization: Bearer <token>` sozinha, com o token em `LOJA_API_TOKEN`. Sem o header ou com token errado, responde 401 `NAO_AUTENTICADO`, e o `X-Api-Key` não vale mais. Os 17 testes passam (`npm test`). Não commitei nada.\n\n**Código**\n- `src/app.js`: `handle()` recebe os headers e confere o Bearer antes de qualquer rota, inclusive 404. A comparação é em tempo constante. Sem token configurado, tudo sai 401 (fecha por padrão).\n- `src/server.js`: repassa `req.headers` e avisa no console se `LOJA_API_TOKEN` não estiver definido.\n- `test/pedidos.test.js`: os testes existentes passam o token, e foram acrescentados casos para: sem header, token errado, token truncado, `X-Api-Key`, token não configurado e `bearer` em minúsculas.\n\n**VVPost (`api/`, via `edit_project` e `sync_code`)**\n- Conector `loja-api` com auth `{\"type\":\"bearer\",\"token\":\"{{LOJA_API_TOKEN}}\"}`, o mesmo formato do conector `entregaja`.\n- Variável `LOJA_API_KEY` renomeada para `LOJA_API_TOKEN` nos ambientes `homolog` e `producao`.\n- Exemplo 401 `NAO_AUTENTICADO` nos cinco endpoints da Loja.\n- Página `guia-de-integracao` com a seção Autenticação, e `arquitetura` com as linhas de autenticação e servidor. `sync_code` terminou sem pendências.\n- `CLAUDE.md`: a parte de documentação fala agora em token e Bearer.\n\n**Pontos para você conferir**\n- **Valor do token:** a renomeação manteve o valor que estava no cofre sob `LOJA_API_KEY`. Quem chama a Loja precisa mandar `Authorization: Bearer` com esse mesmo valor. Se for outro, troque no cofre de `homolog` e `producao`.\n- **Canal de venda:** quem chama a Loja tem que trocar `X-Api-Key` por `Authorization: Bearer`. Isso está fora do repositório.\n- **Cenários de 401 no VVPost:** criei, mas removi. Para mandar um header vazio ou errado, o lint reclamou que o cenário trocava a auth do conector. Os 401 ficam cobertos pelos testes em `test/`.\n- **Side effect do VVPost:** `api/.gitignore` ganhou duas linhas (`mcp-ai-environments.local.json`, `mcp-review.local.json`). Não mexi nisso à mão.\n- **Descrição da variável:** `LOJA_API_TOKEN` ainda tem a descrição antiga, \"Chave do canal de venda na homologação\". Não alterei.\n- **Teste ao vivo:** não consegui subir o servidor e bater nele. O shell bloqueou o comando com o token de teste. A checagem de ponta a ponta fica para você ou para uma próxima rodada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

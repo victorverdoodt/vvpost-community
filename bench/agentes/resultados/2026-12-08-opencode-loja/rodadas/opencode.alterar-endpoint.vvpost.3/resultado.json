@@ -1,0 +1,127 @@
+{
+  "rodada": "opencode.alterar-endpoint.vvpost.3",
+  "tarefa": "alterar-endpoint",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-08T14:56:36.012Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "opencode",
+  "claudeCode": null,
+  "modelo": "opencode/deepseek-v4.1-flash-free",
+  "ferramentasDisponiveis": [],
+  "mcp": [],
+  "turnos": 21,
+  "passos": 58,
+  "passosMcp": 14,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_source"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Glob": 1,
+    "Bash": 5,
+    "Read": 26,
+    "Grep": 3,
+    "TodoWrite": 2,
+    "mcp__vvpost__list_projects": 1,
+    "Edit": 7,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 7,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__write_docs_page": 1,
+    "mcp__vvpost__sync_code": 2
+  },
+  "caracteresPorFerramenta": {
+    "Glob": 4910,
+    "Bash": 8818,
+    "Read": 30329,
+    "Grep": 12111,
+    "TodoWrite": 1034,
+    "mcp__vvpost__list_projects": 241,
+    "Edit": 182,
+    "mcp__vvpost__get_api_catalog": 3338,
+    "mcp__vvpost__get_source": 10455,
+    "mcp__vvpost__edit_project": 3111,
+    "mcp__vvpost__write_docs_page": 260,
+    "mcp__vvpost__sync_code": 254
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 65239,
+    "escritaCache": 0,
+    "leituraCache": 960000,
+    "saida": 14081,
+    "total": 1039320
+  },
+  "requisicoes": 21,
+  "contexto1": 25174,
+  "escritaCache1": 0,
+  "custoUsd": 0,
+  "custoPorModelo": {
+    "opencode/deepseek-v4.1-flash-free": 0
+  },
+  "duracaoMs": 273708,
+  "terminou": true,
+  "homolog": {
+    "porta": 34777,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 34778,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 34776,
+    "recebidos": []
+  },
+  "resposta": "Pronto.\n\n- Código: `src/pedidos.js:15` valida `cepEntrega` (mesma regra, obrigatório); resposta em `src/pedidos.js:40` agora traz `cepEntrega` e `prazoEntregaDias` vindo de `cotacao.prazoDias`.\n- Testes: `test/pedidos.test.js` cobre o novo campo, o prazo e recusa quando só vem o `cep` antigo — 12/12 passando.\n- Documentação via VVPost: `NovoPedido` e `Pedido` (campo renomeado + `prazoEntregaDias` obrigatório), exemplos dos flows (`criarPedido`, `listarPedidos`, `obterPedido`, `cancelarPedido`) e as páginas `guia-de-integracao.md`/`frete.md`. `sync_code` sem `pending`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
