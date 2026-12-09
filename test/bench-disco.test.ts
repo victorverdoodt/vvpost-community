@@ -94,5 +94,7 @@ describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
     git(repo, 'checkout', '-q', '--', '.')
     const estado = JSON.parse(readFileSync(join(repo, '.claude', 'portao.json'), 'utf8'))
     expect(estado).toMatchObject({ bloqueios: 3, falhas: 4 })
-  })
+    // Quatro chamadas ao portão (o CLI construído, com lint e sync pelo diff): 22 s no Windows do CI sozinho e acima dos
+    // 30 s padrão quando outro teste de bancada que chama o CLI roda junto.
+  }, 90_000)
 })
