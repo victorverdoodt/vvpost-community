@@ -115,8 +115,14 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
     return { message: 'Acme rodou pelo ' + ctx.params.quem }
   }
   if (ctx.method === 'menu') {
+    // O app pede um pedido sugerido (params.draft): ele vai à caixa do balão, para a pessoa editar antes de mandar.
+    if (ctx.params.draft) return { draft: 'Trabalhe no ' + ctx.params.target.kind + ' ' + ctx.params.target.connectorId }
     await post({ menu: ctx.params.target.kind + ' ' + ctx.params.target.connectorId })
     return { message: 'Pedido do ' + ctx.params.target.kind + ' ' + ctx.params.target.name }
+  }
+  if (ctx.method === 'chat.create') {
+    await post({ create: ctx.params.text, action: ctx.params.action, target: ctx.params.target && ctx.params.target.kind })
+    return { chat: 't1', message: 'Pedido aberto no Job um.' }
   }
   if (ctx.method === 'history.runs') {
     if (ctx.params.known.includes('7')) return { runs: [] }
@@ -130,14 +136,14 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
   }
   if (ctx.method === 'status') return { text: 'Acme: 1 espera', tone: 'warning', title: 'Abrir o chat do Acme' }
   if (ctx.method === 'docs') return { pages: [{ id: 'guia', title: 'Guia do Acme', group: 'acme', markdown: '# Bem-vindo ao Acme\\n\\nRegras do repositório.' }] }
-  if (ctx.method === 'chat.threads') return { threads: [{ id: 't1', title: 'Job um', detail: 'Espera você', waiting: true }] }
+  if (ctx.method === 'chat.threads') return { threads: [{ id: 't1', title: 'Job um', detail: 'Espera você', waiting: true }], create: { placeholder: 'Peça ao Acme', actions: [{ id: 'executar', label: 'Executar', primary: true }, { id: 'conversar', label: 'Conversar' }] } }
   if (ctx.method === 'chat.thread') {
     const said = (await ctx.http.send({ method: 'GET', url: '/chat' })).json().filter((c) => c.text)
     return {
       title: 'Job um',
       route: 'item/1',
       messages: [{ id: 1, from: 'Planner', text: 'Qual página primeiro?', open: true }, ...said.map((c, i) => ({ id: 'm' + i, from: 'Você', me: true, text: c.text }))],
-      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'revisar', label: 'Revisar o diff' }],
+      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'revisar', label: 'Revisar o diff' }, { id: 'assumir', label: 'Assumir' }, { id: 'recusar', label: 'Recusar', confirm: 'Clique de novo para recusar' }, { id: 'quebrar', label: 'Quebrar' }],
       compose: { placeholder: 'Fale com o Acme' }
     }
   }
@@ -149,6 +155,10 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
     // A revisão no painel Git: a proposta (o mesmo bundle da volta) numa ref escondida, com as ações do plugin.
     return { review: { url: '/volta', title: 'Job um', detail: 'aguarda aprovação', key: 't1', notes: true, actions: [{ id: 'ok', label: 'Aprovar o diff', primary: true, text: 'required' }] } }
   }
+  if (ctx.method === 'chat.action' && ctx.params.action === 'assumir') {
+    return { message: 'O Job um está com você.', copy: { label: 'Cole no terminal', text: 'acme assumir 1' } }
+  }
+  if (ctx.method === 'chat.action' && ctx.params.action === 'quebrar') throw new Error('O Acme recusou: o job mudou de estado.')
   if (ctx.method === 'chat.action') {
     await post({ action: ctx.params.action, thread: ctx.params.id })
     return { message: 'Aprovado.' }
@@ -231,16 +241,37 @@ try {
   // A ação do item (sem route): roda no processo do plugin, e a mensagem volta num aviso.
   await section.getByText('Rodar o Acme').click()
   await win.getByText('Acme rodou pelo explorador').waitFor({ timeout: 30_000 })
-  // O menu de contexto do Explorador: "Pedir ao Acme" no conector.
+  // O menu de contexto do Explorador: "Pedir ao Acme" no conector abre o balão com o pedido sugerido, para editar e mandar.
   await win.getByRole('group', { name: 'Conectores' }).getByText('API', { exact: true }).click({ button: 'right' })
   await win.getByRole('menuitem', { name: 'Pedir ao Acme' }).click()
-  await win.getByText('Pedido do connector API').waitFor({ timeout: 30_000 })
+  const balloon = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
+  const pedido = balloon.getByRole('textbox', { name: 'O pedido' })
+  await pedido.waitFor({ timeout: 30_000 })
+  assert.equal(await pedido.inputValue(), 'Trabalhe no connector api')
+  if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'balao-pedido-sugerido.png') })
+  await pedido.fill('Trabalhe no connector api e cubra o login')
+  await balloon.getByRole('button', { name: 'Executar' }).click()
+  // A resposta leva à conversa do pedido, com o aviso no tom de sucesso.
+  await balloon.getByText('Pedido aberto no Job um.').waitFor({ timeout: 30_000 })
+  await balloon.getByText('Qual página primeiro?').waitFor({ timeout: 30_000 })
+  // Assumir devolve a linha do terminal num bloco com Copiar, que não some com a próxima leitura.
+  await balloon.getByRole('button', { name: 'Assumir' }).click()
+  await balloon.getByText('acme assumir 1').waitFor({ timeout: 30_000 })
+  await balloon.getByRole('button', { name: 'Copiar' }).waitFor()
+  // Recusar pede o segundo clique; sem ele, nada vai ao plugin.
+  await balloon.getByRole('button', { name: 'Recusar' }).click()
+  await balloon.getByRole('button', { name: 'Clique de novo para recusar' }).waitFor()
+  if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'balao-copiar-e-confirmar.png') })
+  // O erro vem no tom de erro (alerta), não na mesma linha cinza do sucesso.
+  await balloon.getByRole('button', { name: 'Quebrar' }).click()
+  await balloon.getByRole('alert').getByText('O Acme recusou: o job mudou de estado.').waitFor({ timeout: 30_000 })
+  if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'balao-erro.png') })
+  await balloon.getByRole('button', { name: 'Voltar às conversas' }).click()
   // Documentos: a página só leitura do plugin abre numa aba.
   await win.getByText('Guia do Acme').click()
   await win.getByRole('heading', { name: 'Bem-vindo ao Acme' }).waitFor({ timeout: 30_000 })
   // A barra de status mostra o estado e abre o chat no balão; a conversa responde a pergunta e aprova.
   await win.getByRole('button', { name: 'Acme: 1 espera' }).click()
-  const balloon = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
   await balloon.getByRole('button', { name: /Job um/ }).click()
   await balloon.getByText('Qual página primeiro?').waitFor({ timeout: 30_000 })
   await balloon.getByRole('button', { name: 'Responder' }).first().click()
@@ -284,7 +315,7 @@ try {
   await endpoint.getByText('Acme · job #7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('#7 Jobs jobs refs 7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('entregue').waitFor()
-  assert.deepEqual(chat, [{ rodar: 'explorador' }, { menu: 'connector api' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
+  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

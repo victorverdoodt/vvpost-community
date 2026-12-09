@@ -1187,7 +1187,6 @@ const messages: Catalog = {
   "O VVPost mandou sozinho os commits novos do repositório ao {name}.": "VVPost sent the repository's new commits to {name} on its own.",
   "Páginas só leitura de {name}": "Read-only pages from {name}",
   "{title} · só leitura, de {name}": "{title} · read only, from {name}",
-  "{label}: enviando…": "{label}: sending…",
   "Os commits não foram enviados": "The commits were not sent",
   "{length} revisão(ões) esperando você:": "{length} review(s) waiting for you:",
   "Revisão: {title}": "Review: {title}",
