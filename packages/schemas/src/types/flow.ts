@@ -220,6 +220,10 @@ export interface FlowRequest {
    */
   ignoreHttpErrors?: boolean
   /**
+   * O status que o passo espera, um ou uma lista (ex.: 409 ao concluir de novo): o nó passa com ele, mesmo 4xx/5xx, e falha com UNEXPECTED_STATUS com qualquer outro, mesmo 2xx. A resposta segue para $nodes.
+   */
+  expectStatus?: number | number[]
+  /**
    * Corpo estruturado (urlencoded, multipart com arquivos, binary), como o payload de um endpoint (connector.json).
    */
   payload?: import('./connector').RequestPayload

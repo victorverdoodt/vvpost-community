@@ -6,6 +6,7 @@ import {
   type Hint,
   type FlowNode,
   type FlowPythonNode,
+  type FlowRequest,
   type FlowRequestNode,
   type FlowWebhookNode
 } from '@vvpost/schemas'
@@ -566,10 +567,10 @@ async function runRequest(
       headers: headerRecord(result.response.headers),
       durationMs: result.response.timings.totalMs
     }
-    const httpError = () =>
-      result.response.status >= 400 && !r.ignoreHttpErrors
-        ? fail('HTTP_STATUS', `HTTP ${result.response.status} ${result.response.statusText}`.trim(), { ...extra, output })
-        : null
+    const httpError = () => {
+      const s = statusFailure(r, result.response.status, result.response.statusText)
+      return s ? fail(s.code, s.message, { ...extra, output }) : null
+    }
     if (!poll) return httpError() ?? { nodeId: node.id, name: node.name, status: 'success', durationMs: elapsed(), output, ...extra }
 
     const check = evaluateCondition(poll.until, { ...nodes, [node.name]: output }, visible, subs, node.name)
@@ -691,10 +692,22 @@ async function runWithScripts(
   if (usage.error) return fail('SCRIPT_ERROR', `script ${usage.error.script}: ${usage.error.message}`, { ...extra, output })
   const failedTest = usage.tests.find((t) => !t.passed)
   if (failedTest) return fail('ASSERTION_FAILED', `teste "${failedTest.name}": ${failedTest.message}`, { ...extra, output })
-  if (output.status !== undefined && output.status >= 400 && !r.ignoreHttpErrors) {
-    return fail('HTTP_STATUS', `HTTP ${output.status}`, { ...extra, output })
-  }
+  const bad = output.status !== undefined ? statusFailure(r, output.status) : null
+  if (bad) return fail(bad.code, bad.message, { ...extra, output })
   return { nodeId: node.id, name: node.name, status: 'success', durationMs: elapsed(), output, ...extra }
+}
+
+/**
+ * O status da resposta reprova o nó? Com expectStatus, só o esperado passa (um 409 ao concluir de novo é o passo dar
+ * certo, e um 200 ali é o defeito); sem ele, 4xx/5xx reprova, a menos de ignoreHttpErrors.
+ */
+export function statusFailure(r: Pick<FlowRequest, 'expectStatus' | 'ignoreHttpErrors'>, status: number, statusText = ''): { code: 'HTTP_STATUS' | 'UNEXPECTED_STATUS'; message: string } | null {
+  if (r.expectStatus !== undefined) {
+    const want = Array.isArray(r.expectStatus) ? r.expectStatus : [r.expectStatus]
+    if (want.includes(status)) return null
+    return { code: 'UNEXPECTED_STATUS', message: t('esperava HTTP {want}, veio {status}', { want: want.join(t(' ou ')), status: `${status} ${statusText}`.trim() }) }
+  }
+  return status >= 400 && !r.ignoreHttpErrors ? { code: 'HTTP_STATUS', message: `HTTP ${status} ${statusText}`.trim() } : null
 }
 
 function withBase(url: string, baseUrl: string, basePath: string): string {

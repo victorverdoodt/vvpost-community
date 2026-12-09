@@ -231,7 +231,7 @@ function baseToConnector(flow: Flow): { connector: Connector; login?: FlowReques
 /** O nó de login com cache, e o header de `defaults` que lê a saída dele, viram a auth `login`. */
 function loginNodeToAuth(node: FlowRequestNode, headers: Record<string, string>): { auth: AuthLogin; header: string } | string {
   const r = node.request
-  const extra = (['connector', 'endpoint', 'query', 'queryParams', 'pathParams', 'rawPathParams', 'timeoutMs', 'ignoreHttpErrors', 'followRedirects', 'insecureTls', 'fromScript', 'scripts', 'requestScripts', 'poll', 'bodySchema'] as const).filter(
+  const extra = (['connector', 'endpoint', 'query', 'queryParams', 'pathParams', 'rawPathParams', 'timeoutMs', 'ignoreHttpErrors', 'expectStatus', 'followRedirects', 'insecureTls', 'fromScript', 'scripts', 'requestScripts', 'poll', 'bodySchema'] as const).filter(
     (k) => r[k] !== undefined
   )
   if (extra.length) return t('o nó de login "{name}" não aceita {x2} por enquanto', { name: node.name, x2: extra.join(', ') })

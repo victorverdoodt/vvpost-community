@@ -198,6 +198,7 @@ const messages: Catalog = {
   'o adapter não devolveu resultado': 'the adapter returned no result',
   '{target}: o nó {name} não rodou nem devolveu saída': '{target}: node {name} didn\'t run or return output',
   'com {code}': 'with {code}',
+  'esperava HTTP {want}, veio {status}': 'expected HTTP {want}, got {status}',
   'esperava erro{want} no nó {node}, mas ele não rodou': 'expected an error{want} on node {node}, but it didn\'t run',
   'esperava erro{want} no nó {node}, mas ele {x3}': 'expected an error{want} on node {node}, but it {x3}',
   'passou': 'passed',
