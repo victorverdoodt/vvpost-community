@@ -131,7 +131,7 @@ export function WorkspaceTree() {
               aria-level={v.id === '/' ? 1 : 2}
               aria-selected={(v.id === '/' ? null : v.id) === current}
               className={cx(
-                'group flex h-7 items-center gap-1 rounded-[var(--radius-control)] pr-1 text-xs',
+                'group flex flex-col rounded-[var(--radius-control)] py-0.5 pr-1 text-xs',
                 (v.id === '/' ? null : v.id) === current ? 'bg-accent/15 text-fg' : 'text-muted hover:bg-border/50 hover:text-fg'
               )}
               style={{ paddingLeft: v.id === '/' ? 8 : 20 }}
@@ -140,13 +140,16 @@ export function WorkspaceTree() {
                 type="button"
                 onClick={() => void open(v.id === '/' ? null : v.id)}
                 title={`${gitLabel(v)}${v.state.branch ? ` · ${v.state.branch}` : ''}${v.state.remote ? ` · ${v.state.remote}` : ''}${v.state.changes ? ` · ${t('{n} alterado(s)', { n: v.state.changes })}` : ''}`}
-                className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex h-6 min-w-0 items-center gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className="shrink-0">{v.id === '/' ? <Boxes {...icon} /> : <Layers {...icon} />}</span>
                 <span className="min-w-0 truncate">{v.id === '/' ? t('Compartilhado') : v.name}</span>
-                <span className="min-w-0 flex-1 truncate text-[10px] text-faint">{gitLabel(v)}</span>
               </button>
-              {steps(v)}
+              {/* Segunda linha: de onde vem o Git e o próximo passo, para o nome não disputar espaço com os botões. */}
+              <div className="flex min-w-0 items-center gap-1 pl-5">
+                <span className="min-w-0 flex-1 truncate text-[10px] text-faint">{gitLabel(v)}</span>
+                {steps(v)}
+              </div>
             </div>
           ))}
           <button
@@ -184,10 +187,9 @@ function Step(props: { label: string; icon: React.ReactNode; onClick: () => void
       disabled={props.busy}
       title={props.label}
       aria-label={props.label}
-      className="flex h-5 items-center gap-1 rounded-[var(--radius-control)] border border-border px-1 text-[10px] text-muted hover:border-accent hover:text-fg disabled:opacity-50"
+      className="flex h-5 w-5 items-center justify-center rounded-[var(--radius-control)] border border-border text-muted hover:border-accent hover:text-fg disabled:opacity-50"
     >
       {props.icon}
-      <span className="hidden xl:inline">{props.label}</span>
     </button>
   )
 }
