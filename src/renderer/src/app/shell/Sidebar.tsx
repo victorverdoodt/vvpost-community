@@ -17,18 +17,28 @@ export function setSidebarExpanded(expanded: boolean): void {
   window.dispatchEvent(new CustomEvent<boolean>(SIDEBAR_CHANGED, { detail: expanded }))
 }
 
+/** Abaixo disso a sidebar expandida (208 px) aperta o conteúdo: começa recolhida mesmo no primeiro uso. */
+const ROOMY_WIDTH = 1100
+
+/**
+ * A escolha lembrada; sem escolha (primeiro uso), expandida em janela larga, para ensinar os nomes
+ * dos módulos antes dos ícones. Recolher pelo botão ou em Configurações fica lembrado.
+ */
 export function rememberedExpanded(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'expanded'
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) return saved === 'expanded'
   } catch {
     return false
   }
+  return window.innerWidth >= ROOMY_WIDTH
 }
 
 /**
  * Navegação global entre módulos, agrupada por intenção: 48 px
  * recolhida, só ícones com divisórias entre os grupos; expandida, com rótulos e títulos dos grupos
- * (o atalho de cada módulo fica na dica). A escolha fica lembrada entre sessões. O primeiro botão
+ * (o atalho de cada módulo fica na dica). No primeiro uso começa expandida (em janela larga), e a
+ * escolha fica lembrada entre sessões. O primeiro botão
  * mostra o explorador do projeto, a árvore de arquivos que abre cada um numa aba.
  */
 export function Sidebar(props: {

@@ -102,8 +102,14 @@ try {
   for (let i = 0; i < 50 && (await win.evaluate(() => window.vvpost.getIdentity())).profile.displayName !== 'Ana Testadora'; i++)
     await win.waitForTimeout(20)
   assert.equal((await win.evaluate(() => window.vvpost.getIdentity())).profile.displayName, 'Ana Testadora')
-  assert.equal(await nav.getByText('Integrações', { exact: true }).count(), 0, 'a sidebar começa recolhida')
-  await panel.getByRole('region', { name: 'Interface' }).getByLabel('Expandida, com os rótulos dos módulos').check()
+  // No primeiro uso, em janela larga, a sidebar começa expandida (os nomes antes dos ícones); a
+  // escolha em Configurações vale na hora, nos dois sentidos.
+  await nav.getByText('Integrações', { exact: true }).waitFor()
+  const expandedBox = panel.getByRole('region', { name: 'Interface' }).getByLabel('Expandida, com os rótulos dos módulos')
+  assert.ok(await expandedBox.isChecked(), 'a sidebar começa expandida')
+  await expandedBox.uncheck()
+  await nav.getByText('Integrações', { exact: true }).waitFor({ state: 'detached' })
+  await expandedBox.check()
   await nav.getByText('Integrações', { exact: true }).waitFor()
   const services = panel.getByRole('region', { name: 'Serviços locais' })
   await services.getByText('Servidor MCP').waitFor()

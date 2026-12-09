@@ -108,8 +108,11 @@ try {
   assert.ok(modules.length >= 5, `módulos na sidebar: ${modules}`)
   const panel = win.locator('main > div:not([hidden])')
 
-  // Medidas do shell (seção 3): sidebar fixa de 48 px, barra superior de 44 a 48, status de 24.
+  // Medidas do shell (seção 3): sidebar de 48 px recolhida, barra superior de 44 a 48, status de 24.
   const box = async (selector) => win.locator(selector).first().boundingBox()
+  // Primeiro uso numa janela larga (1280 px): a sidebar começa expandida, com os nomes dos módulos.
+  assert.equal((await box('nav[aria-label="Módulos"]')).width, 208)
+  await nav.getByRole('button', { name: 'Recolher a navegação' }).click()
   assert.equal((await box('nav[aria-label="Módulos"]')).width, 48)
   // Expandida: rótulos e grupos por intenção.
   await nav.getByRole('button', { name: 'Expandir a navegação' }).click()
