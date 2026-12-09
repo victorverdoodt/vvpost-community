@@ -60,6 +60,11 @@ const app = await _electron.launch({
 })
 
 try {
+  // O "Entrar com GitHub" abre o navegador do sistema: aqui ele só anota o endereço. Um navegador de verdade no CI
+  // herdaria a saída do teste e deixaria o e2e-all esperando para sempre.
+  await app.evaluate(({ shell }) => {
+    shell.openExternal = async (url) => void (globalThis.__opened = url)
+  })
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
@@ -84,6 +89,7 @@ try {
   const account = tree.getByLabel('Conta do GitHub')
   await account.getByRole('button', { name: 'Entrar com GitHub' }).click()
   await account.getByLabel('Código de autorização').getByText('WXYZ-9876').waitFor()
+  assert.equal(await app.evaluate(() => globalThis.__opened), 'https://github.com/login/device')
   await account.getByRole('button', { name: 'Cancelar' }).click()
   await account.getByRole('button', { name: 'Usar um token' }).click()
   await account.getByLabel('Token do GitHub').fill('tok-ruim')
@@ -108,5 +114,6 @@ try {
   await app.close()
   rmSync(userData, { recursive: true, force: true })
   rmSync(workspace, { recursive: true, force: true })
+  github.closeAllConnections()
   github.close()
 }
