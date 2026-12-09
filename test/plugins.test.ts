@@ -601,9 +601,9 @@ describe('páginas de plugin (contributes.pages)', () => {
     write(join(userData, 'outro'), 'x.html', 'segredo')
     symlinkSync(join(userData, 'outro'), join(root, 'ui', 'link'), 'junction')
     expect(await manager.pages()).toEqual([
-      { pluginId: 'painel', pluginName: 'Plugin painel', id: 'inicio', title: 'Início', connector: 'api' },
-      { pluginId: 'painel', pluginName: 'Plugin painel', id: 'fora', title: 'Fora' },
-      { pluginId: 'painel', pluginName: 'Plugin painel', id: 'grande', title: 'Grande' }
+      { pluginId: 'painel', pluginName: 'Plugin painel', pluginVersion: '1.0.0', id: 'inicio', title: 'Início', connector: 'api' },
+      { pluginId: 'painel', pluginName: 'Plugin painel', pluginVersion: '1.0.0', id: 'fora', title: 'Fora' },
+      { pluginId: 'painel', pluginName: 'Plugin painel', pluginVersion: '1.0.0', id: 'grande', title: 'Grande' }
     ])
     expect(await manager.pageDocument('painel', 'inicio')).toEqual({ page: expect.objectContaining({ id: 'inicio', connector: 'api' }), html: '<h1>oi</h1>' })
     await expect(manager.pageDocument('painel', 'fora')).rejects.toThrow(/não está na pasta do plugin/)

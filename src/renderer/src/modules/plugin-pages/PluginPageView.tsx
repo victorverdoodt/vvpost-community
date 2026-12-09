@@ -31,7 +31,8 @@ export function EnvironmentSelect() {
 export function PluginPageView(props: { page: PluginPageEntry; route?: { path: string; n: number } | null; header?: ReactNode }) {
   const { page } = props
   const ws = useWorkspace()
-  const key = `${page.pluginId}/${page.id}`
+  // Com a versão na chave, a página aberta lê o HTML novo e remonta quando o plugin é atualizado.
+  const key = `${page.pluginId}/${page.id}@${page.pluginVersion ?? ''}`
   const [doc, setDoc] = useState<{ key: string; page: PluginPageEntry; html: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -49,7 +50,7 @@ export function PluginPageView(props: { page: PluginPageEntry; route?: { path: s
     return () => {
       live = false
     }
-    // Recarrega só ao trocar de página.
+    // Recarrega só ao trocar de página ou de versão do plugin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 

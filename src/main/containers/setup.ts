@@ -33,6 +33,10 @@ export interface ContainerService {
   name: string
   state: string
   health?: string
+  /** A imagem com que o contêiner roda (o Image do compose ps). */
+  image?: string
+  /** A imagem não é mais uma das do manifesto: o plugin foi atualizado e a pilha segue na versão anterior até subir de novo. */
+  outdated?: true
 }
 
 /** Uma CLI do login da máquina que a página oferece: achada na home e escolhida no .env. */
@@ -114,6 +118,12 @@ export const portFree = (port: number): Promise<boolean> =>
     server.listen(port, '0.0.0.0', () => server.close(() => resolve(true)))
   })
 
+/** Os serviços que rodam uma imagem fora do manifesto atual (o plugin mudou as imagens e a pilha não subiu de novo). */
+export function marcarAntigas(services: ContainerService[], images: readonly string[]): ContainerService[] {
+  const atuais = new Set(images)
+  return services.map((s) => (s.image && !atuais.has(s.image) ? { ...s, outdated: true as const } : s))
+}
+
 /** A saída de `docker compose ps --format json`: um JSON por linha (compose novo) ou uma lista (compose antigo). */
 export function parsePs(stdout: string): ContainerService[] {
   const text = stdout.trim()
@@ -137,7 +147,8 @@ export function parsePs(stdout: string): ContainerService[] {
   return rows.map((r) => {
     const o = r as Record<string, unknown>
     const health = String(o['Health'] ?? '')
-    return { name: String(o['Service'] ?? o['Name'] ?? ''), state: String(o['State'] ?? ''), ...(health && { health }) }
+    const image = String(o['Image'] ?? '')
+    return { name: String(o['Service'] ?? o['Name'] ?? ''), state: String(o['State'] ?? ''), ...(health && { health }), ...(image && { image }) }
   })
 }
 
@@ -176,7 +187,7 @@ export class ContainerSetup {
       const r = report ?? (await this.deps.detect())
       if (r.runtime && r.cli?.compose) {
         const out = await this.exec(r.cli.path, [...this.composeArgs(spec), 'ps', '--all', '--format', 'json'], dockerEnv(this.env, r.runtime.host))
-        if (out.code === 0) services = parsePs(out.stdout)
+        if (out.code === 0) services = marcarAntigas(parsePs(out.stdout), spec.images)
       }
     }
     return {
