@@ -413,7 +413,7 @@ export interface PluginPageContainersInput {
   session: string
   pluginId: string
   pageId: string
-  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'connect'
+  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect'
   /** connect: a URL de um orquestrador que já roda em outro lugar (http ou https), no lugar da porta local. */
   url?: string
 }

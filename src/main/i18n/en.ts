@@ -4,6 +4,9 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  "apagar os dados": "delete the data",
+  "O volume {volume} não foi removido (está em uso?).": "The volume {volume} was not removed (is it in use?).",
+  "Há dados de uma instalação anterior ({volumes}), mas as senhas dela não estão mais aqui. Apague os dados antigos para começar do zero, ou ponha de volta o .env em {dir}.": "There is data from an earlier install ({volumes}), but its passwords are no longer here. Delete the old data to start over, or put the .env back in {dir}.",
   "A URL precisa começar com http:// ou https://.": "The URL must start with http:// or https://.",
   "o Compose não é um YAML válido: {message}": "the Compose file is not valid YAML: {message}",
   "o Compose não é um objeto": "the Compose file is not an object",

@@ -107,7 +107,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
       } else if (data.op === 'containers') {
         const { op, url } = (data.payload ?? {}) as { op?: unknown; url?: unknown }
-        const ops = ['detect', 'status', 'up', 'stop', 'down', 'connect'] as const
+        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect'] as const
         void window.vvpost
           .pluginPageContainers({ session, pluginId: page.pluginId, pageId: page.id, op: ops.find((o) => o === op) ?? 'status', ...(typeof url === 'string' && { url }) })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))

@@ -98,7 +98,7 @@
            * Os contêineres da página no Docker desta máquina, só para a página que declara containers no manifesto:
            * detect() diz qual runtime respondeu (Docker Desktop, Rancher Desktop...) ou o que falta; status() devolve
            * { runtime, status } com os serviços, a URL e a operação em andamento (passo, últimas linhas e erro); up(),
-           * stop() e down() começam a operação em segundo plano; connect(url?) cria o conector da página na porta escolhida
+           * stop(), down() e reset() (apaga também os volumes) começam a operação em segundo plano; connect(url?) cria o conector da página na porta escolhida
            * (ou na URL de um servidor que já roda em outro lugar).
            */
           containers: Object.freeze({
@@ -116,6 +116,9 @@
             },
             down: function () {
               return ask('containers', { op: 'down' })
+            },
+            reset: function () {
+              return ask('containers', { op: 'reset' })
             },
             connect: function (url) {
               return ask('containers', { op: 'connect', url: url ? String(url) : undefined })

@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
@@ -14,7 +14,7 @@ import { dockerEnv, type RuntimeReport } from './runtime'
  * com as últimas linhas do docker (sem os valores do .env) e o erro, se houver.
  */
 
-export type ContainerOpKind = 'up' | 'stop' | 'down'
+export type ContainerOpKind = 'up' | 'stop' | 'down' | 'reset'
 
 export interface ContainerOp {
   kind: ContainerOpKind
@@ -24,6 +24,8 @@ export interface ContainerOp {
   /** O passo de agora: detectar, conferir, baixar, grupo, subir, parar, remover. */
   step: string
   error?: string
+  /** stale-volumes: há volumes de uma instalação anterior, mas o .env com as senhas dela sumiu (reset() recomeça). */
+  code?: 'stale-volumes'
   lines: string[]
 }
 
@@ -157,7 +159,7 @@ export class ContainerSetup {
         if (out.code === 0) services = parsePs(out.stdout)
       }
     }
-    return { project: spec.project, configured: envText !== null, port, url: port ? `http://localhost:${port}` : null, services, op: this.ops.get(spec.project) ?? null }
+    return { project: spec.project, configured: envText !== null, port, url: port ? `http://127.0.0.1:${port}` : null, services, op: this.ops.get(spec.project) ?? null }
   }
 
   /** Começa a subir em segundo plano e devolve o estado; a página acompanha por status(). */
@@ -175,6 +177,30 @@ export class ContainerSetup {
   async down(spec: PluginPageContainers): Promise<ContainerStatus> {
     this.start(spec, 'down', (op, log) => this.runCompose(spec, ['down', '--remove-orphans'], t('remover'), op, log))
     return this.status(spec)
+  }
+
+  /** Recomeça do zero: remove os contêineres, a rede e os volumes do projeto (o banco e os repositórios) e o .env. */
+  async reset(spec: PluginPageContainers): Promise<ContainerStatus> {
+    this.start(spec, 'reset', async (op, log) => {
+      const { cli, env } = await this.ready()
+      op.step = t('apagar os dados')
+      if ((await this.readEnv(spec)) !== null) {
+        const out = await this.exec(cli, [...this.composeArgs(spec), 'down', '--volumes', '--remove-orphans'], env, log)
+        if (out.code !== 0) throw new Error(t('docker compose {args} falhou (código {code}).', { args: 'down', code: out.code }))
+      }
+      for (const volume of await this.volumes(spec, cli, env)) {
+        const out = await this.exec(cli, ['volume', 'rm', volume], env, log)
+        if (out.code !== 0) throw new Error(t('O volume {volume} não foi removido (está em uso?).', { volume }))
+      }
+      await rm(join(this.dir(spec), '.env'), { force: true })
+    })
+    return this.status(spec)
+  }
+
+  /** Os volumes que o Compose criou para o projeto (pela etiqueta, com ou sem o .env). */
+  private async volumes(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv): Promise<string[]> {
+    const out = await this.exec(cli, ['volume', 'ls', '-q', '--filter', `label=com.docker.compose.project=${spec.project}`], env)
+    return out.code === 0 ? out.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : []
   }
 
   /** Para os testes: espera a operação em andamento terminar. */
@@ -211,6 +237,8 @@ export class ContainerSetup {
         await task(op, log, hide)
       } catch (err) {
         op.error = (err as Error).message
+        const code = (err as { code?: unknown }).code
+        if (code === 'stale-volumes') op.code = code
         log(op.error)
       } finally {
         op.running = false
@@ -249,6 +277,14 @@ export class ContainerSetup {
     const dir = this.dir(spec)
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, 'compose.yml'), compose, 'utf8')
+    const existing = await this.readEnv(spec)
+    if (existing === null && spec.secrets?.length) {
+      // Sem o .env, as senhas novas não abrem o banco que ficou no volume: melhor parar aqui do que subir quebrado.
+      const left = await this.volumes(spec, cli, env)
+      if (left.length) {
+        throw Object.assign(new Error(t('Há dados de uma instalação anterior ({volumes}), mas as senhas dela não estão mais aqui. Apague os dados antigos para começar do zero, ou ponha de volta o .env em {dir}.', { volumes: left.join(', '), dir })), { code: 'stale-volumes' })
+      }
+    }
     const before = await this.status(spec)
     const running = before.services.some((s) => s.state === 'running')
     const port = await this.choosePort(spec, before.port, running)

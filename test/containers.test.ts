@@ -205,12 +205,13 @@ describe('ContainerSetup', () => {
 
   const report = { runtime: { name: 'Docker Desktop', host: 'unix:///var/run/docker.sock', source: 'default' as const, version: '27', os: 'Docker Desktop', arch: 'amd64' }, cli: { path: '/usr/bin/docker', compose: 'v2' }, installed: [], problem: null }
 
-  function fake(options: { ps?: string; gid?: string; pullCode?: number } = {}) {
+  function fake(options: { ps?: string; gid?: string; pullCode?: number; volumes?: string } = {}) {
     const calls: string[][] = []
     const exec: Exec = async (_file, args, env, onLine) => {
       calls.push(args)
       expect(env['DOCKER_HOST']).toBe('unix:///var/run/docker.sock')
       if (args.includes('ps')) return { code: 0, stdout: options.ps ?? '' }
+      if (args[0] === 'volume' && args[1] === 'ls') return { code: 0, stdout: options.volumes ?? '' }
       if (args[0] === 'run') return { code: 0, stdout: `${options.gid ?? '998'}\n` }
       if (args.includes('pull')) {
         const env = await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8')
@@ -243,7 +244,7 @@ describe('ContainerSetup', () => {
     expect(calls).toContainEqual(['run', '--rm', '--entrypoint', 'stat', '-v', '/var/run/docker.sock:/vvpost.sock', SPEC.socketGroup!.image, '-c', '%g', '/vvpost.sock'])
     expect(calls.at(-1)).toEqual([...base, 'up', '-d', '--remove-orphans'])
     const status = await setup.status(SPEC)
-    expect(status).toMatchObject({ configured: true, port: 8091, url: 'http://localhost:8091' })
+    expect(status).toMatchObject({ configured: true, port: 8091, url: 'http://127.0.0.1:8091' })
   })
 
   it('subir de novo mantém os segredos e a porta do projeto que já roda', async () => {
@@ -286,5 +287,18 @@ describe('ContainerSetup', () => {
     expect(ops.at(-2)?.slice(-1)).toEqual(['stop'])
     expect(ops.at(-1)?.slice(-2)).toEqual(['down', '--remove-orphans'])
     expect(calls.flat()).not.toContain('-v')
+  })
+
+  it('sem o .env e com os volumes de antes, não sobe com senhas novas; reset() apaga tudo e recomeça', async () => {
+    const { calls, exec } = fake({ volumes: 'vvbuilder-local_pgdata\nvvbuilder-local_worker-data\n' })
+    const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => true, env: {} })
+    await setup.up(SPEC, COMPOSE)
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.code).toBe('stale-volumes')
+    expect(op?.error).toContain('vvbuilder-local_pgdata')
+    expect(calls.some((c) => c.includes('pull'))).toBe(false)
+    await setup.reset(SPEC)
+    expect((await setup.settle('vvbuilder-local'))?.error).toBeUndefined()
+    expect(calls.filter((c) => c[0] === 'volume' && c[1] === 'rm').map((c) => c[2])).toEqual(['vvbuilder-local_pgdata', 'vvbuilder-local_worker-data'])
   })
 })

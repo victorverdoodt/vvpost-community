@@ -1052,7 +1052,7 @@ export interface PluginPageContainers {
   socketGroup?: PluginPageContainersSocketGroup
 }
 /**
- * A porta publicada na máquina: a variável do .env e a preferida. Ocupada por outro programa, o VVPost tenta as 20 seguintes. Com connector, connect() cria o conector da página com a baseUrl http://localhost:<porta>.
+ * A porta publicada na máquina: a variável do .env e a preferida. Ocupada por outro programa, o VVPost tenta as 20 seguintes. Com connector, connect() cria o conector da página com a baseUrl http://127.0.0.1:<porta>.
  */
 export interface PluginPageContainersPort {
   variable: string

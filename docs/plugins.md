@@ -923,7 +923,8 @@ port is taken by another program, it tries the next 20.
 | `vvpost.containers.status()` | `{ runtime, status, spec, connector }`: `spec` has the project, the images and the preferred port, `connector` says whether the page connector already exists, and `status` has `configured`, `port`, `url`, the services (`name`, `state`, `health`) and the running or last operation (`kind`, `running`, `step`, `error`, the last 200 docker lines, without the `.env` values) |
 | `vvpost.containers.up()` | Starts in the background (check, pull the images, read the socket group, `up -d`); follow it with `status()` |
 | `vvpost.containers.stop()` / `down()` | Stops the containers, or removes them with the network. Volumes stay |
-| `vvpost.containers.connect(url?)` | Creates the page connector (`connector`) in the open workspace, with the baseUrl `http://localhost:<port>` or the `url` of a server already running elsewhere (http or https). An existing connector does not change |
+| `vvpost.containers.reset()` | Deletes everything of the project, volumes and `.env` included, to start over. `up()` without the `.env` and with volumes from an earlier install fails with `code: "stale-volumes"` (new passwords would not open the old database) |
+| `vvpost.containers.connect(url?)` | Creates the page connector (`connector`) in the open workspace, with the baseUrl `http://127.0.0.1:<port>` or the `url` of a server already running elsewhere (http or https). An existing connector does not change |
 
 In the permissions, the Extensions and Plugins tab shows the project and the images before installing.
 

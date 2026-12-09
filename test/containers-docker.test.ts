@@ -54,7 +54,7 @@ describe.skipIf(!dir)('vvpost.containers com Docker de verdade', () => {
       console.log('runtime', report.runtime?.name, 'url', status.url, 'status', ok, 'services', JSON.stringify(status.services))
       expect(ok).toBeGreaterThan(0)
     } finally {
-      await setup.down(spec)
+      await setup.reset(spec)
       await setup.settle(spec.project)
       await rm(state, { recursive: true, force: true })
     }

@@ -922,7 +922,8 @@ hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta
 | `vvpost.containers.status()` | `{ runtime, status, spec, connector }`: `spec` traz o projeto, as imagens e a porta preferida, `connector` diz se o conector da página já existe, e `status` tem `configured`, `port`, `url`, os serviços (`name`, `state`, `health`) e a operação em andamento ou a última (`kind`, `running`, `step`, `error`, as últimas 200 linhas do docker, sem os valores do `.env`) |
 | `vvpost.containers.up()` | Começa a subir em segundo plano (conferir, baixar as imagens, ler o grupo do socket, `up -d`); acompanhe por `status()` |
 | `vvpost.containers.stop()` / `down()` | Para os contêineres, ou os remove com a rede. Os volumes ficam |
-| `vvpost.containers.connect(url?)` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://localhost:<porta>` ou a `url` de um servidor que já roda em outro lugar (http ou https). Conector que já existe não muda |
+| `vvpost.containers.reset()` | Apaga tudo do projeto, volumes e `.env` incluídos, para começar do zero. `up()` sem o `.env` e com volumes de uma instalação anterior falha com `code: "stale-volumes"` (as senhas novas não abririam o banco antigo) |
+| `vvpost.containers.connect(url?)` | Cria o conector da página (`connector`) no workspace aberto, com a baseUrl `http://127.0.0.1:<porta>` ou a `url` de um servidor que já roda em outro lugar (http ou https). Conector que já existe não muda |
 
 Nas permissões, a aba Extensões e Plugins mostra o projeto e as imagens antes de instalar.
 

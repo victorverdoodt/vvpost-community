@@ -3147,6 +3147,8 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         return setup.stop(spec)
       case 'down':
         return setup.down(spec)
+      case 'reset':
+        return setup.reset(spec)
       case 'connect': {
         if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
         const given = typeof input.url === 'string' && input.url.trim() ? input.url.trim().replace(/\/+$/, '') : null
