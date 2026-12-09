@@ -250,6 +250,61 @@
             }
           }
         },
+        "containers": {
+          "title": "PluginPageContainers",
+          "type": "object",
+          "description": "Contêineres que a página sobe no Docker desta máquina (vvpost.containers): o VVPost acha o runtime (Docker Desktop, Docker Engine, Rancher Desktop no modo dockerd, Colima, OrbStack ou o DOCKER_HOST), gera os segredos do .env uma vez, escolhe a porta livre e roda o docker compose do arquivo do plugin, sempre com o nome de projeto declarado. Só imagens da lista, sem build, sem privileged nem rede ou PID do host, e o único caminho da máquina montado é o socket do Docker. A página vê o estado e o progresso, nunca os segredos.",
+          "required": ["project", "compose", "images"],
+          "additionalProperties": false,
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "O nome do projeto do Compose (docker compose -p); o name: do arquivo, se houver, tem que ser o mesmo.",
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "maxLength": 40
+            },
+            "compose": {
+              "type": "string",
+              "description": "O arquivo do Compose, relativo à pasta do plugin e dentro dela.",
+              "pattern": "\\.ya?ml$"
+            },
+            "images": {
+              "type": "array",
+              "description": "As imagens que o Compose pode usar (até 10), com a tag (ou o digest): o Extensions Hub as mostra antes de instalar e o VVPost recusa o arquivo que usa outra.",
+              "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$", "maxLength": 200 },
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "secrets": {
+              "type": "array",
+              "description": "Variáveis do .env (até 20) geradas na primeira vez (32 bytes aleatórios em hexadecimal) e nunca trocadas depois.",
+              "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64 },
+              "uniqueItems": true
+            },
+            "port": {
+              "title": "PluginPageContainersPort",
+              "type": "object",
+              "description": "A porta publicada na máquina: a variável do .env e a preferida. Ocupada por outro programa, o VVPost tenta as 20 seguintes. Com connector, connect() cria o conector da página com a baseUrl http://127.0.0.1:<porta>.",
+              "required": ["variable", "default"],
+              "additionalProperties": false,
+              "properties": {
+                "variable": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64 },
+                "default": { "type": "integer", "minimum": 1024, "maximum": 65535 }
+              }
+            },
+            "socketGroup": {
+              "title": "PluginPageContainersSocketGroup",
+              "type": "object",
+              "description": "A variável do .env que recebe o grupo do socket do Docker visto de dentro do runtime (para group_add), lido por um contêiner curto da imagem indicada, que precisa ter o stat.",
+              "required": ["variable", "image"],
+              "additionalProperties": false,
+              "properties": {
+                "variable": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64 },
+                "image": { "type": "string", "maxLength": 200 }
+              }
+            }
+          }
+        },
         "findings": {
           "type": "array",
           "description": "Os achados do workspace aberto que a página lê (vvpost.findings), só leitura: history (testes vermelhos ou instáveis no Histórico, com o relatório como evidência), contract (o que o lint acusa no contrato: rota do código fora do .obk, rota sem cenário, backend que mudou) e docs (o que o lint acusa na documentação).",

@@ -989,6 +989,7 @@ export interface PluginPageContribution {
    */
   connector?: string
   repo?: PluginPageRepo
+  containers?: PluginPageContainers
   /**
    * Os achados do workspace aberto que a página lê (vvpost.findings), só leitura: history (testes vermelhos ou instáveis no Histórico, com o relatório como evidência), contract (o que o lint acusa no contrato: rota do código fora do .obk, rota sem cenário, backend que mudou) e docs (o que o lint acusa na documentação).
    *
@@ -1024,6 +1025,45 @@ export interface PluginPageRepo {
    * Prefixo das branches que receive pode criar ou atualizar, terminado em /. Ex.: vvbuilder/.
    */
   branches: string
+}
+/**
+ * Contêineres que a página sobe no Docker desta máquina (vvpost.containers): o VVPost acha o runtime (Docker Desktop, Docker Engine, Rancher Desktop no modo dockerd, Colima, OrbStack ou o DOCKER_HOST), gera os segredos do .env uma vez, escolhe a porta livre e roda o docker compose do arquivo do plugin, sempre com o nome de projeto declarado. Só imagens da lista, sem build, sem privileged nem rede ou PID do host, e o único caminho da máquina montado é o socket do Docker. A página vê o estado e o progresso, nunca os segredos.
+ */
+export interface PluginPageContainers {
+  /**
+   * O nome do projeto do Compose (docker compose -p); o name: do arquivo, se houver, tem que ser o mesmo.
+   */
+  project: string
+  /**
+   * O arquivo do Compose, relativo à pasta do plugin e dentro dela.
+   */
+  compose: string
+  /**
+   * As imagens que o Compose pode usar (até 10), com a tag (ou o digest): o Extensions Hub as mostra antes de instalar e o VVPost recusa o arquivo que usa outra.
+   *
+   * @minItems 1
+   */
+  images: [string, ...string[]]
+  /**
+   * Variáveis do .env (até 20) geradas na primeira vez (32 bytes aleatórios em hexadecimal) e nunca trocadas depois.
+   */
+  secrets?: string[]
+  port?: PluginPageContainersPort
+  socketGroup?: PluginPageContainersSocketGroup
+}
+/**
+ * A porta publicada na máquina: a variável do .env e a preferida. Ocupada por outro programa, o VVPost tenta as 20 seguintes. Com connector, connect() cria o conector da página com a baseUrl http://127.0.0.1:<porta>.
+ */
+export interface PluginPageContainersPort {
+  variable: string
+  default: number
+}
+/**
+ * A variável do .env que recebe o grupo do socket do Docker visto de dentro do runtime (para group_add), lido por um contêiner curto da imagem indicada, que precisa ter o stat.
+ */
+export interface PluginPageContainersSocketGroup {
+  variable: string
+  image: string
 }
 /**
  * A seção da página no Explorador do VVPost, ao lado de Conectores e Fluxos. O VVPost chama pages[id].call(ctx) no processo do plugin com ctx.method = "explorer" (e ctx.http preso ao conector da página, no ambiente escolhido) ao abrir o Explorador, ao voltar à janela e a cada refreshSeconds, e mostra o que volta: { items: [{ id, label, detail?, badge?, tone?, route?, action?, items? }], sync? } (dois níveis, até 200 itens). Clicar num item abre a página e entrega route a vvpost.onRoute; action { label, method, params? } põe um botão no item que chama pages[id].call com esse method. Com repo no manifesto, ctx.params.repo traz o Git do workspace aberto (o mesmo de vvpost.repo.info) e a resposta pode pedir sync { url, ref?, since? }: o VVPost manda sozinho os commits novos ao conector. Qualquer resposta pode pedir receive { url, branch }: o VVPost traz a branch para o repositório. Exige main e, com connector, o conector no workspace.

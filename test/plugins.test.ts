@@ -634,6 +634,29 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/achados do workspace: testes vermelhos.*lint da documentação$/)]))
   })
 
+  it('containers na página: o projeto e as imagens na permissão, o Compose lido de dentro da pasta e manifesto sem imagem recusado', async () => {
+    const containers = { project: 'demo', compose: 'setup/compose.yml', images: ['ghcr.io/x/api:v1'], secrets: ['TOKEN'], port: { variable: 'PORTA', default: 8090 } }
+    const root = plugin('docker', [
+      { id: 'inicio', title: 'Início', file: 'ui/inicio.html', connector: 'api', containers },
+      { id: 'fora', title: 'Fora', file: 'ui/inicio.html', containers: { ...containers, compose: '../fora.yml' } },
+      { id: 'sem', title: 'Sem', file: 'ui/inicio.html' }
+    ])
+    write(root, 'setup/compose.yml', 'services: {}')
+    plugin('docker-ruim', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', containers: { ...containers, images: [] } }])
+    expect((await manager.pages()).filter((p) => p.containers).map((p) => [p.pluginId, p.id, p.containers?.project])).toEqual([
+      ['docker', 'inicio', 'demo'],
+      ['docker', 'fora', 'demo']
+    ])
+    expect((await manager.pageCompose('docker', 'inicio')).compose).toBe('services: {}')
+    await expect(manager.pageCompose('docker', 'fora')).rejects.toThrow(/não está na pasta do plugin/)
+    await expect(manager.pageCompose('docker', 'sem')).rejects.toThrow(/não declara containers/)
+    const plugins = (await manager.catalog()).plugins
+    const info = plugins.find((p) => p.id === 'docker')!
+    expect(info.pages?.[0]?.containers).toBe(true)
+    expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/contêineres no Docker desta máquina \(projeto demo.*ghcr.io\/x\/api:v1$/)]))
+    expect(plugins.some((p) => p.id === 'docker-ruim')).toBe(false)
+  })
+
   it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {
     plugin(
       'conversa',
