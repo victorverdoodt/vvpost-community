@@ -419,6 +419,8 @@ const OPTIONS = {
   'from-lock': { type: 'boolean' },
   base: { type: 'string' },
   channel: { type: 'string' },
+  author: { type: 'string' },
+  id: { type: 'string' },
   from: { type: 'string' },
   client: { type: 'string', multiple: true },
   http: { type: 'string' },

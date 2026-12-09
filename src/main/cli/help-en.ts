@@ -336,6 +336,9 @@ export const PLUGIN_HELP_EN = `Usage: vvpost plugin <subcommand>
   verify <folder|package>             Check the signature; exits with 0 if it is valid, 1 if it is missing or doesn't match
 
 Plugin catalog:
+  new <folder> [--id <id>] [--name <name>] [--author <name>] [--github <login>] [--license <spdx>] [--json -]
+                                      Creates a plugin from the template: manifest, a sample node, tests, README and the
+                                      CI that builds like the index and loads like the app; ready for submit
   build [folder] [--out <folder>] [--key <file.key>] [--json -]
                                       Build the plugin the way VVPost builds it from source (none, npm or bundle recipe),
                                       sign it with --key and show the artifactSha256 and the version for the index

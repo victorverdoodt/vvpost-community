@@ -1034,6 +1034,12 @@ aba Extensões e Plugins e os nós com `PLUGIN_UNAVAILABLE`.
 
 ### Publicar um plugin
 
+**Comece pelo template:** `vvpost plugin new meu-plugin --github <login>` cria um plugin com um nó de exemplo, sem
+dependências (receita `none`), testes do `node --test`, um README e o CI (`.github/workflows/ci.yml`) que monta como o
+índice monta e carrega como o app carrega (`vvpost plugin build` e `vvpost plugin index compat`). O id vem da pasta (o
+prefixo `vvpost-` é reservado); depois do commit, `vvpost plugin submit . --key <arquivo.key>` abre o pull request no
+índice, e o CI do índice aceita do jeito que saiu.
+
 O CLI tem as ferramentas de quem publica (`vvpost plugin`, sem precisar de workspace):
 
 ```sh
