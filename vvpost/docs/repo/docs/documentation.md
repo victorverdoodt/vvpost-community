@@ -323,6 +323,20 @@ extracted attribute that differs from the code (change to `origin=declared` when
 `backend-undeclared` (warning) for what the code has and the contract doesn't declare. An object that no installed
 extractor reads (the ecosystem's extractor is missing) is not called stale: `vvpost backend sync` warns and leaves it.
 
+#### Backend tab in the app
+
+In **Documentation**, the **Backend** tab brings coverage and the contract together without a terminal. Coverage shows,
+per kind of fact, how many are cited, only mentioned and missing, with a bar; opening a kind lists the ones still to
+cite, with the code file and line, and the copy button puts the ready citation (`` `tarefa:backup` ``) on the
+clipboard to paste into a page. When the stack's official extractor is missing, the tab shows the command that
+installs it. Without a contract, **Create the contract from the code** writes `contrato.obk` like `vvpost backend
+init`. With a contract, the tab lists the objects per kind (from the code, written by hand, ignored), shows what the
+code changed since the last sync (`vvpost backend sync --check`: new, updated, renamed, gone from the code) and **Sync
+with the code** writes like `vvpost backend sync`, always after a confirmation and without touching what was written
+by hand. The old `vvpost.backend.json` gets **Import into .obk** (`vvpost backend migrate`). The command palette opens
+the tab with "Backend coverage and contract". A kind declared only in the `facts.patterns` of `vvpost.docs.json`
+counts as read by the sync: its object that leaves the code is reported as gone, like the extractors' ones.
+
 ### External integrations
 
 An outbound call only becomes a `call` fact with a literal URL. The rest of what the backend talks to becomes an
