@@ -3111,7 +3111,7 @@ export async function pluginDocs(environmentId?: string): Promise<WorkspaceResul
     const env = environmentId ? String(environmentId) : undefined
     return Promise.all(
       pages.map(async (page): Promise<PluginDocsSection> => {
-        const base = { pluginId: page.pluginId, pageId: page.id, title: page.docs?.title ?? page.title }
+        const base = { pluginId: page.pluginId, pageId: page.id, title: page.docs?.title ?? page.title, ...(page.connector && { connector: page.connector }) }
         try {
           const out = await withNative(page.pluginId, page.id, 'docs', (signal) => invokeNative(page.pluginId, page.id, 'docs', undefined, env, signal))
           return { ...base, pages: pagesMod.normalizeDocPages(out.value) }

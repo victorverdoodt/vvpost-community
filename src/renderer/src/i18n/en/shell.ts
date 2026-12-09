@@ -964,8 +964,6 @@ const messages: Catalog = {
   'Nenhum plugin ligado traz uma página': 'No enabled plugin brings a page',
   'Plugins com páginas (como o do VVBuilder) aparecem aqui. Cada página roda isolada, sem rede própria, e fala com a API pelo conector do workspace que o plugin declara.': "Plugins with pages (like VVBuilder's) show up here. Each page runs isolated, with no network of its own, and talks to the API through the workspace connector the plugin declares.",
   'Páginas de plugins': 'Plugin pages',
-  'Conector {connector}': 'Connector {connector}',
-  'Abrir o conector {connector} no Catálogo': 'Open the {connector} connector in the Catalog',
   'O workspace não tem o conector {connector}, com que esta página fala. Importe a API dele (Importar e exportar) ou abra o workspace certo.': "The workspace has no {connector} connector, which this page talks to. Import its API (Import and export) or open the right workspace.",
   'As telas que os plugins trazem, isoladas e ligadas a um conector do workspace': 'The screens plugins bring, isolated and tied to a workspace connector',
   "{name}: {title}": "{name}: {title}",

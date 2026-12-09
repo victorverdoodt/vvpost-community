@@ -395,6 +395,8 @@ export interface PluginDocsSection {
   pluginId: string
   pageId: string
   title: string
+  /** O conector da página: com ele no workspace, as páginas ficam debaixo do conector no Explorador. */
+  connector?: string
   pages: PluginDocPage[]
   error?: string
 }

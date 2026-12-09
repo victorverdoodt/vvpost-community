@@ -3,7 +3,7 @@ import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, Database, F
 import type { CatalogConnector, DocsFileList, FlowCatalog } from '@shared/ipc'
 import { languageName, normalizeLanguage, sameLanguage } from '@vvpost/core/docs/languages'
 import { groupTranslations, preferredFile, type TranslatedFile } from './explorer-translations'
-import { byInheritance, unusedShared } from './explorer-tree'
+import { attachPlugins, byInheritance, pluginsMatch, unusedShared } from './explorer-tree'
 import { databaseConnectors, queryTree, type QueryTreeNode } from './databases'
 import { createDatabase } from './new-database'
 import { Button, cx, IconButton, MethodBadge, useContextMenu, usePromptDialog, useToast } from '../../design-system'
@@ -32,7 +32,7 @@ import {
 } from './explorer-menus'
 import { locale, t } from '../../i18n'
 import { Row } from './explorer-row'
-import { PluginDocRows, PluginSections, pluginDocCount, usePluginDocs, usePluginMenus } from './explorer-plugins'
+import { PluginDocRows, PluginSectionBody, PluginSections, pluginDocCount, usePluginDocs, usePluginExplorer, usePluginMenus } from './explorer-plugins'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -150,7 +150,8 @@ export default function Explorer(props: {
   const dialog = usePromptDialog()
   const notify = useToast()
   const ctx = useContextMenu()
-  const pluginDocs = usePluginDocs(ws.selection.environmentId)
+  const pluginDocsAll = usePluginDocs(ws.selection.environmentId)
+  const pluginExplorer = usePluginExplorer(ws.selection.environmentId)
   const pluginMenu = usePluginMenus(ws.selection.environmentId)
 
   const loadFiles = useCallback(() => {
@@ -191,6 +192,13 @@ export default function Explorer(props: {
 
   const q = filter.trim().toLowerCase()
   const hit = (...texts: (string | undefined)[]) => !q || texts.some((text) => text?.toLowerCase().includes(q))
+  // O plugin de uma página com conector fica debaixo dele, numa árvore só: a seção (a esteira do VVBuilder) e as páginas só
+  // leitura. Sem o conector no workspace, a seção fica solta (com o aviso) e as páginas em Documentos.
+  const plugins = useMemo(
+    () => attachPlugins(new Set((ws.workspace?.connectors ?? []).map((c) => c.id)), pluginExplorer.sections, pluginDocsAll),
+    [ws.workspace, pluginExplorer.sections, pluginDocsAll]
+  )
+  const pluginDocs = plugins.docs
   // Os bancos (baseUrl postgres://, consultas do driver) ficam na seção Bancos de dados, fora dos conectores.
   const isDb = useMemo(() => new Set(databaseConnectors(ws.workspace?.connectors ?? []).map((c) => c.id)), [ws.workspace])
   const databases = useMemo(
@@ -208,10 +216,11 @@ export default function Explorer(props: {
       (ws.workspace?.connectors ?? []).flatMap((c) => {
         if (isDb.has(c.id)) return []
         const endpoints = c.endpoints.filter((e) => hit(c.name, c.id, e.name, e.path, ...e.scenarios.map((s) => s.name)))
-        return hit(c.name, c.id) || endpoints.length ? [{ ...c, endpoints: hit(c.name, c.id) ? c.endpoints : endpoints }] : []
+        const byPlugin = pluginsMatch(plugins.byConnector.get(c.id), q)
+        return hit(c.name, c.id) || byPlugin || endpoints.length ? [{ ...c, endpoints: hit(c.name, c.id) ? c.endpoints : endpoints }] : []
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ws.workspace, isDb, q]
+    [ws.workspace, isDb, q, plugins]
   )
   // Do Compartilhado (e do catálogo da organização), só o que algum conector do projeto herda; o resto fica atrás de um clique.
   const [showUnused, setShowUnused] = useState(false)
@@ -503,7 +512,12 @@ export default function Explorer(props: {
 
   const connectorRow = (c: CatalogConnector, depth: number): ReactNode => {
     const kids = tree.children.get(c.id) ?? []
-    const open = kids.length ? isBaseOpen(c.id) : isOpen(c.id)
+    const plugin = plugins.byConnector.get(c.id)
+    // Com plugin, o conector começa aberto (a esteira à vista) e os endpoints vão para uma pasta, fechada.
+    const opensAsBase = kids.length > 0 || !!plugin
+    const open = opensAsBase ? isBaseOpen(c.id) : isOpen(c.id)
+    const endpointsKey = `${c.id}#endpoints`
+    const endpointsOpen = !plugin || isOpen(endpointsKey)
     return (
       <div key={c.id}>
         <Row
@@ -518,12 +532,34 @@ export default function Explorer(props: {
           title={`${c.id}${c.file ? ` · ${c.file}` : ''}${c.shared ? t(' · compartilhado ({shared}), só leitura', { shared: c.shared }) : ''}${c.error ? ` · ${c.error}` : ''}`}
           active={doc?.kind === 'connector' && doc.connectorId === c.id}
           expanded={open}
-          onToggle={kids.length ? () => toggleBase(c.id) : c.endpoints.length ? () => toggle(c.id) : undefined}
+          onToggle={opensAsBase ? () => toggleBase(c.id) : c.endpoints.length ? () => toggle(c.id) : undefined}
           onOpen={() => openDoc({ kind: 'connector', connectorId: c.id })}
           menu={ctx.bind(t('Conector {name}', { name: c.name }), () => [...connectorMenu(c, () => openDoc({ kind: 'connector', connectorId: c.id }), deps), ...pluginMenu({ kind: 'connector', name: c.name, connectorId: c.id })])}
         />
         {open && kids.map((k) => connectorRow(k, depth + 1))}
         {open &&
+          plugin?.explorer.map((s) => (
+            <PluginSectionBody key={`${s.pluginId}/${s.pageId}`} section={s} depth={depth + 1} environmentId={ws.selection.environmentId} filter={filter} reload={pluginExplorer.reload} />
+          ))}
+        {open && plugin && plugin.docs.length > 0 && <PluginDocRows sections={plugin.docs} filter={filter} activeKey={props.activeKey} depth={depth + 1} />}
+        {open && plugin && c.endpoints.length > 0 && (
+          <Row
+            depth={depth + 1}
+            icon={<FolderOpen {...icon} />}
+            label={
+              <>
+                {t('Endpoints')}
+                <span className="ml-1.5 text-faint tabular-nums">{c.endpoints.length}</span>
+              </>
+            }
+            title={t('Os endpoints do conector {name}', { name: c.name })}
+            expanded={endpointsOpen}
+            onToggle={() => toggle(endpointsKey)}
+            onOpen={() => toggle(endpointsKey)}
+          />
+        )}
+        {open &&
+          endpointsOpen &&
           c.endpoints.map((e) => {
             const key = `${c.id}/${e.id}`
             const flow = e.flowFile ? flows.find((f) => f.file === e.flowFile) : undefined
@@ -532,7 +568,7 @@ export default function Explorer(props: {
             return (
               <div key={e.id}>
                 <Row
-                  depth={depth + 1}
+                  depth={depth + (plugin ? 2 : 1)}
                   icon={<MethodBadge method={e.method} className="!h-4 min-w-9 !px-1 text-[10px]" />}
                   label={e.name}
                   active={doc?.kind === 'endpoint' && doc.connectorId === c.id && doc.endpointId === e.id}
@@ -546,7 +582,7 @@ export default function Explorer(props: {
                   e.scenarios.map((s) => (
                     <Row
                       key={s.id}
-                      depth={depth + 2}
+                      depth={depth + (plugin ? 3 : 2)}
                       icon={<FlaskConical {...icon} />}
                       label={s.name}
                       active={doc?.kind === 'scenario' && doc.connectorId === c.id && doc.endpointId === e.id && doc.scenarioId === s.id}
@@ -726,7 +762,7 @@ export default function Explorer(props: {
             toggleUnused: () => setShowUnused((v) => !v)
           }
         )}
-        <PluginSections environmentId={ws.selection.environmentId} filter={filter} />
+        <PluginSections sections={plugins.explorer} reload={pluginExplorer.reload} environmentId={ws.selection.environmentId} filter={filter} />
         {section(
           'flows',
           t('Fluxos'),
