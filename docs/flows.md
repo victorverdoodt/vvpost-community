@@ -66,7 +66,9 @@ a node in the inspector updates the references to it in the other nodes.
   it holds. Its edges don't need `branch` (or use `"true"`; `"false"` is rejected).
 - **Errors.** A node with an error skips the nodes that depend on it; independent branches keep
   going. A 4xx/5xx response is an error, unless the node sets `ignoreHttpErrors` (then a condition
-  decides).
+  decides). A step that expects an error (completing twice → 409) sets `expectStatus` (`409` or
+  `[403, 409]`): the node passes with that status, the response goes to `$nodes`, and any other,
+  even 2xx, fails with `UNEXPECTED_STATUS`.
 - **Cancel** stops the requests and scripts in progress and doesn't start the remaining nodes.
 
 ## Flow inheritance

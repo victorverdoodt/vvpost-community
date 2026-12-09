@@ -278,6 +278,25 @@ describe('Context Engine', () => {
     expect(byName(report, 'Tolerant')).toMatchObject({ status: 'success', output: { status: 401, data: { error: 'unauthorized' } } })
   })
 
+  it('expectStatus: o 4xx esperado é o passo dar certo e segue; outro status, mesmo 2xx, reprova com UNEXPECTED_STATUS', async () => {
+    const flow: Flow = {
+      id: 'flow.expect',
+      name: 'Esperado',
+      nodes: [
+        request('a', 'DeNovo', { method: 'GET', url: '{{BASE_URL}}/customers/me', expectStatus: 401 }),
+        request('b', 'Depois', { method: 'GET', url: '{{BASE_URL}}/echo?s={{ $nodes.DeNovo.status }}' }),
+        request('c', 'Lista', { method: 'GET', url: '{{BASE_URL}}/customers/me', expectStatus: [403, 409] }),
+        request('d', 'Ok', { method: 'GET', url: '{{BASE_URL}}/echo', expectStatus: 409 })
+      ],
+      edges: [{ from: 'a', to: 'b' }]
+    }
+    const { report } = await run(flow)
+    expect(byName(report, 'DeNovo')).toMatchObject({ status: 'success', output: { status: 401 } })
+    expect(byName(report, 'Depois').status).toBe('success')
+    expect(byName(report, 'Lista')).toMatchObject({ status: 'error', error: { code: 'UNEXPECTED_STATUS', message: 'esperava HTTP 403 ou 409, veio 401 Unauthorized' }, output: { status: 401 } })
+    expect(byName(report, 'Ok')).toMatchObject({ status: 'error', error: { code: 'UNEXPECTED_STATUS' }, output: { status: 200 } })
+  })
+
   it('referência a um nó que não é anterior, ou a um campo que não existe, é erro de expressão', async () => {
     const flow: Flow = {
       id: 'flow.refs',
