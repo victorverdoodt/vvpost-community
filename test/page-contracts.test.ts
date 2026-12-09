@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeReviewNotes, normalizeStatus, PLUGIN_METHOD, repoDirective, REVIEW_MAX_NOTES } from '@vvpost/core/plugins/pages'
+import { normalizeChatCreate, normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeOutcome, normalizeReviewNotes, normalizeStatus, PLUGIN_METHOD, repoDirective, REVIEW_MAX_NOTES } from '@vvpost/core/plugins/pages'
 
 describe('contratos de página de plugin: chat, docs, menu, status, ação e repo', () => {
   it('ação de item do Explorador só com rótulo e method válido', () => {
@@ -98,6 +98,37 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     const view = normalizeChatView({ title: 'T', messages: Array.from({ length: 600 }, (_, i) => ({ id: i, from: 'A', text: `m${i}` })) })
     expect(view.messages).toHaveLength(500)
     expect(view.messages[0]!.id).toBe('100')
+  })
+
+  it('chat.thread e review: confirm na ação vira a frase do segundo clique (true usa o rótulo)', () => {
+    const view = normalizeChatView({ title: 'T', actions: [{ id: 'recusar', label: 'Recusar', confirm: 'Clique de novo para recusar' }, { id: 'cancelar', label: 'Cancelar', confirm: true }, { id: 'x', label: 'X', confirm: 3 }] })
+    expect(view.actions).toEqual([{ id: 'recusar', label: 'Recusar', confirm: 'Clique de novo para recusar' }, { id: 'cancelar', label: 'Cancelar', confirm: 'Cancelar?' }, { id: 'x', label: 'X', confirm: '3' }])
+    expect(repoDirective({ review: { url: '/p', actions: [{ id: 'recusar', label: 'Recusar', confirm: 'Recusar mesmo?' }] } }).review!.actions).toEqual([{ id: 'recusar', label: 'Recusar', confirm: 'Recusar mesmo?' }])
+  })
+
+  it('regressão V3: chat.threads pode oferecer o pedido novo (create), com até 3 botões', () => {
+    expect(normalizeChatCreate({ threads: [], create: { placeholder: 'Peça algo', detail: 'No repositório x', actions: [{ id: 'executar', label: 'Executar', primary: true }, { id: 'executar', label: 'de novo' }, { label: 'sem id' }, { id: 'conversar', label: 'Conversar' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' }], cor: 'x' } })).toEqual({
+      placeholder: 'Peça algo',
+      detail: 'No repositório x',
+      actions: [{ id: 'executar', label: 'Executar', primary: true }, { id: 'conversar', label: 'Conversar' }, { id: 'a', label: 'A' }]
+    })
+    expect(normalizeChatCreate({ threads: [], create: true })).toEqual({})
+    expect(normalizeChatCreate({ threads: [] })).toBeUndefined()
+    expect(normalizeChatCreate([{ id: 't', title: 'T' }])).toBeUndefined()
+  })
+
+  it('regressão V2, V5 e V7: a resposta traz tom, texto para copiar, conversa para abrir e pedido sugerido', () => {
+    expect(normalizeOutcome({ message: 'A execução #12 está com você.', tone: 'success', copy: { label: 'Cole no terminal', text: 'python3 assumir.py 12\u0007\r\n' }, chat: 'job:12', extra: 1 })).toEqual({
+      message: 'A execução #12 está com você.',
+      tone: 'success',
+      copy: { label: 'Cole no terminal', text: 'python3 assumir.py 12' },
+      chat: 'job:12'
+    })
+    expect(normalizeOutcome({ copy: 'linha\ncom duas', tone: 'roxo' })).toEqual({ copy: { text: 'linha\ncom duas' } })
+    expect(normalizeOutcome({ copy: 'x'.repeat(3000) }).copy!.text).toHaveLength(2000)
+    expect(normalizeOutcome({ draft: 'Trabalhe no endpoint\n\ncom cenários' })).toEqual({ draft: 'Trabalhe no endpoint\n\ncom cenários' })
+    expect(normalizeOutcome({ message: '   ', draft: '  ' })).toEqual({})
+    expect(normalizeOutcome('oi')).toEqual({})
   })
 
   it('docs: páginas com id, título e Markdown, sem repetidas, cortadas em 200 KB', () => {

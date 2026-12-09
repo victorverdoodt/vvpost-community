@@ -104,7 +104,7 @@ type ChatState = ReturnType<typeof useChatThreads>
 function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; environmentId: string; onState(key: string, state: ChatState): void }) {
   const state = useChatThreads(chat, environmentId)
   const key = chatKey(chat)
-  useEffect(() => onState(key, state), [key, state.threads, state.error, state.setup, state.reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onState(key, state), [key, state.threads, state.error, state.setup, state.create, state.reload]) // eslint-disable-line react-hooks/exhaustive-deps
   const notified = useRef<Set<string> | null>(null)
   useEffect(() => {
     const now = state.threads.filter((th) => th.waiting)
@@ -326,7 +326,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
         {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
         {chat && chatState && setupPending(chatState.setup) && <PluginChatSetup chat={chat} setup={chatState.setup!} onRetry={chatState.reload} />}
         {chat && chatState && !setupPending(chatState.setup) && (
-          <PluginChatPanel key={chatKey(chat)} chat={chat} environmentId={environmentId} threads={chatState.threads} error={chatState.error} reloadThreads={chatState.reload} />
+          <PluginChatPanel key={chatKey(chat)} chat={chat} environmentId={environmentId} threads={chatState.threads} create={chatState.create} error={chatState.error} reloadThreads={chatState.reload} />
         )}
         {shownTab === 'mcp' && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
         <ol

@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of fa321a70ab7c -->
+<!-- vvpost:translation-of 73f90d5108ae -->
 [English](plugins.md) · **Português**
 
 # Plugin SDK e a aba Extensões e Plugins
@@ -797,9 +797,9 @@ O VVPost desenha tudo com os componentes dele, a partir do que o processo do plu
 
 | Manifesto | Onde aparece | O que o VVPost chama |
 | --- | --- | --- |
-| `"chat": { "title"?, "refreshSeconds"? }` | Uma aba no balão do canto, ao lado do log do agente pelo MCP; o balão fechado conta as conversas que esperam a pessoa e o sistema avisa as novas | `chat.threads` → `{ threads: [{ id, title, detail?, badge?, tone?, waiting? }], setup?: [{ id, label, done, detail?, action?: { label, doc? \| route? \| import? } }] }` (até 100 conversas e 8 passos de preparo); `chat.thread` (`params.id`) → `{ title, detail?, route?, messages: [{ id, from, me?, to?, kind?, text, at?, attachments?, open?, replyTo?, quote? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to?: [{ value, label }] }, steps?: [{ label, state, since? }] }` (as 500 últimas mensagens, 20 KB cada, até 8 ações, até 12 etapas); `chat.send` (`params { id, text, to?, replyTo? }`); `chat.action` (`params { id, action, text? }`). Mensagem `open` ganha o botão Responder; ação com `text: "required"` pede a caixa de comentário preenchida. Enquanto algum passo de `setup` não está `done`, o balão mostra a lista no lugar das conversas, cada passo com o estado e um botão (`doc` abre uma página do plugin em Documentos, `route` abre a página do plugin nessa rota, `import` abre a importação de contrato); com `connector` no manifesto, o VVPost põe o passo do conector ele mesmo e responde sem chamar o plugin quando o workspace não o tem. `steps` (`state`: `done`, `current`, `failed` ou `todo`; `since` em ISO 8601) mostra no topo da conversa em que ponto a execução está e há quanto tempo roda a etapa atual. Cada plugin com `chat` ganha a própria aba |
+| `"chat": { "title"?, "refreshSeconds"? }` | Uma aba no balão do canto, ao lado do log do agente pelo MCP; o balão fechado conta as conversas que esperam a pessoa e o sistema avisa as novas | `chat.threads` → `{ threads: [{ id, title, detail?, badge?, tone?, waiting? }], setup?: [{ id, label, done, detail?, action?: { label, doc? \| route? \| import? } }], create?: { placeholder?, detail?, actions?: [{ id, label, primary? }] } }` (até 100 conversas, 8 passos de preparo e 3 botões de pedido); `chat.thread` (`params.id`) → `{ title, detail?, route?, messages: [{ id, from, me?, to?, kind?, text, at?, attachments?, open?, replyTo?, quote? }], actions?: [{ id, label, primary?, text?, confirm? }], compose?: { placeholder?, to?: [{ value, label }] }, steps?: [{ label, state, since? }] }` (as 500 últimas mensagens, 20 KB cada, até 8 ações, até 12 etapas); `chat.send` (`params { id, text, to?, replyTo? }`); `chat.action` (`params { id, action, text? }`); `chat.create` (`params { text, action?, target? }`). Mensagem `open` ganha o botão Responder; ação com `text: "required"` pede a caixa de comentário preenchida; ação com `confirm` (a frase, ou `true` para o rótulo com "?") pede um segundo clique em até 4 s. Com `create`, o balão sem conversa mostra a caixa "Peça algo a…" e, com conversas, o botão "Novo pedido"; sem `create`, o balão não oferece pedir nada. Enquanto algum passo de `setup` não está `done`, o balão mostra a lista no lugar das conversas, cada passo com o estado e um botão (`doc` abre uma página do plugin em Documentos, `route` abre a página do plugin nessa rota, `import` abre a importação de contrato); com `connector` no manifesto, o VVPost põe o passo do conector ele mesmo e responde sem chamar o plugin quando o workspace não o tem. `steps` (`state`: `done`, `current`, `failed` ou `todo`; `since` em ISO 8601) mostra no topo da conversa em que ponto a execução está e há quanto tempo roda a etapa atual. Cada plugin com `chat` ganha a própria aba |
 | `"docs": { "title"? }` | Páginas só leitura em Documentos, agrupadas por `group`, abertas numa aba | `docs` → `{ pages: [{ id, title, group?, markdown }] }` (até 100 páginas de 200 KB, desenhadas como o Markdown do workspace, sem HTML) |
-| `"menu": { "label", "targets"? }` | Um item no menu de contexto do Explorador em conectores, endpoints, cenários, fluxos e páginas Markdown (`targets` limita os tipos) | `menu` com `params.target` `{ kind, name, connectorId?, endpointId?, scenarioId?, flowId?, file? }` → `{ message? }` |
+| `"menu": { "label", "targets"? }` | Um item no menu de contexto do Explorador em conectores, endpoints, cenários, fluxos e páginas Markdown (`targets` limita os tipos) | `menu` com `params.target` `{ kind, name, connectorId?, endpointId?, scenarioId?, flowId?, file? }` e `params.draft: true` → `{ draft }` (o pedido sugerido: o balão abre com ele na caixa de pedido novo, para a pessoa editar, e o envio vai a `chat.create` com o mesmo `target`) ou `{ message? }` (o plugin já fez o pedido) |
 | `"status": { "refreshSeconds"? }` | Um item na barra de status; clicar abre o chat (com `chat`) ou a página | `status` → `{ text, tone?, title? }` (texto até 48 caracteres) |
 
 ```js
@@ -810,6 +810,19 @@ if (ctx.method === 'chat.send') {
   return {}
 }
 ```
+
+A resposta a uma ação de item, ao `chat.action`, ao `chat.send`, ao `chat.create` ou ao `menu` pode trazer, além de
+`message` (até 300 caracteres):
+
+- `tone` (`success`, o padrão, `warning`, `danger` ou `muted`): o aviso do chat sai com esse tom. Erro lançado pelo
+  plugin sai sempre como erro, com o ícone e a cor de erro, separado do aviso de sucesso.
+- `copy: { label?, text }` (ou só o texto, até 2.000 caracteres): o que a pessoa precisa usar depois, como a linha do
+  terminal. Vai num bloco com o botão Copiar, que fica até ela dispensar; numa ação do Explorador, o balão abre com ele
+  em vez de um aviso que some.
+- `chat`: a conversa que o balão abre em seguida (o pedido virou `"job:12"`).
+
+O chat mostra na hora a mensagem que a pessoa mandou (volta para a caixa se o plugin recusar) e avisa "Novas mensagens
+abaixo" quando chega mensagem com a lista rolada para cima.
 
 Nas permissões, a aba Extensões e Plugins lista cada um deles, e o plugin oficial do VVBuilder usa os quatro, além de `history`.
 

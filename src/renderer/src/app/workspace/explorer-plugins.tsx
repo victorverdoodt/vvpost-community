@@ -6,6 +6,7 @@ import { cx, useContextMenu, useToast } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { PLUGINS_CHANGED, pluginPanelId } from '../../panels/plugin-panels'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
+import { noticeOf, openPluginChat } from '../shell/PluginChatPanel'
 import { t } from '../../i18n'
 import { Row } from './explorer-row'
 import { docKey, openDoc } from './docs'
@@ -75,9 +76,12 @@ export function PluginSections(props: { environmentId: string; filter: string })
       .then((r) => {
         if (!r.ok) return notify(r.message, 'danger')
         if (r.value.review) navigate({ module: 'git', reviewId: r.value.review.id })
-        const branch = (r.value.received as { branch?: string } | undefined)?.branch
-        notify(r.value.message ?? (branch ? t('A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.', { branch }) : t('{label}: feito.', { label: action.label })), 'success')
         reload()
+        // O que a pessoa precisa usar depois (a linha do terminal) ou a conversa que a ação abriu vai para o chat do balão,
+        // que não some como o aviso.
+        if (r.value.chat || r.value.copy) return openPluginChat(s.pluginId, s.pageId, r.value.chat, { notice: noticeOf(r.value, t('{label}: feito.', { label: action.label })) })
+        const branch = (r.value.received as { branch?: string } | undefined)?.branch
+        notify(r.value.message ?? (branch ? t('A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.', { branch }) : t('{label}: feito.', { label: action.label })), r.value.tone === 'danger' ? 'danger' : 'success')
       })
   const [collapsed, setCollapsed] = useState(remembered)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
@@ -305,11 +309,13 @@ export function usePluginMenus(environmentId: string): (target: PluginMenuTarget
         label: m.label,
         icon: <Sparkles size={13} aria-hidden />,
         run: () => {
-          notify(t('{label}: enviando…', { label: m.label }), 'info')
           void window.vvpost.pluginMenuRun({ pluginId: m.pluginId, pageId: m.pageId, target, ...(environmentId && { environmentId }) }).then((r) => {
             if (!r.ok) return notify(r.message, 'danger')
             if (r.value.review) navigate({ module: 'git', reviewId: r.value.review.id })
-            notify(r.value.message ?? t('{label}: feito.', { label: m.label }), 'success')
+            // O pedido sugerido vai à caixa do balão, para a pessoa dizer o que quer antes de mandar (chat.create com o alvo).
+            if (r.value.draft !== undefined) return openPluginChat(m.pluginId, m.pageId, undefined, { draft: r.value.draft, target, notice: r.value.message ? noticeOf(r.value) : null })
+            if (r.value.chat || r.value.copy) return openPluginChat(m.pluginId, m.pageId, r.value.chat, { notice: noticeOf(r.value, t('{label}: feito.', { label: m.label })) })
+            notify(r.value.message ?? t('{label}: feito.', { label: m.label }), r.value.tone === 'danger' ? 'danger' : 'success')
           })
         }
       }))

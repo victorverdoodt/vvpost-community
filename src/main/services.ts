@@ -2805,14 +2805,12 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
       review = await reviews.openReview(dir, directive.review, { pluginId, pageId, ...(environmentId && { environmentId }) }, via)
     }
   }
-  return { page, value, synced, syncError, received, review }
+  return { page, value, said: pages.normalizeOutcome(value), synced, syncError, received, review }
 }
 
 /** A mensagem, a branch trazida e a revisão aberta de uma chamada nativa, para a tela. */
 function outcome(out: Awaited<ReturnType<typeof invokeNative>>): PluginNativeOutcome {
-  const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
-  const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
-  return { ...(message && { message }), ...(out.received && { received: out.received }), ...(out.review && { review: out.review }) }
+  return { ...out.said, ...(out.received && { received: out.received }), ...(out.review && { review: out.review }) }
 }
 
 async function withNative<T>(pluginId: string, pageId: string, method: string, run: (signal: AbortSignal) => Promise<T>, timeoutMs = 20_000): Promise<T> {
@@ -2835,8 +2833,8 @@ export async function pluginChats(): Promise<WorkspaceResult<PluginChatInfo[]>> 
 }
 
 /**
- * O chat de uma página de plugin: threads (a lista), thread (uma conversa), send (mandar mensagem) e action (aprovar,
- * responder...). O que volta é conferido em plugins/pages.ts antes de ir à tela.
+ * O chat de uma página de plugin: threads (a lista), thread (uma conversa), send (mandar mensagem), action (aprovar,
+ * responder...) e create (um pedido novo, da caixa do balão ou do "Pedir ao..." do Explorador). O que volta é conferido em plugins/pages.ts antes de ir à tela.
  */
 export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResult<unknown>> {
   return attempt(async () => {
@@ -2845,21 +2843,41 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const env = input.environmentId ? String(input.environmentId) : undefined
     const pages = await import('@vvpost/core/plugins/pages')
     const op = input.op
-    const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : null
+    const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : op === 'create' ? 'chat.create' : null
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
-    const params = input.params && typeof input.params === 'object' ? input.params : {}
-    const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'action' || op === 'send' ? 120_000 : 20_000)
+    const raw = input.params && typeof input.params === 'object' ? input.params : {}
+    const params = op === 'create' ? createParams(raw) : raw
+    const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
     if (typeof out === 'string') return { threads: [], setup: [pages.connectorSetupStep(out, false)] }
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') {
       const setup = pages.normalizeChatSetup(out.value)
-      return { threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }) }
+      const create = pages.normalizeChatCreate(out.value)
+      return { threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }
     }
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }
   })
+}
+
+/** O alvo do menu de contexto que chega ao plugin: só os campos conhecidos, curtos. */
+function menuTarget(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const o = raw as Record<string, unknown>
+  const target: Record<string, string> = {}
+  for (const k of ['kind', 'name', 'connectorId', 'endpointId', 'scenarioId', 'flowId', 'file']) if (typeof o[k] === 'string') target[k] = (o[k] as string).slice(0, 500)
+  return target['kind'] ? target : undefined
+}
+
+/** chat.create: o texto do pedido, o botão escolhido e o alvo do menu de contexto, se o pedido veio de lá. */
+function createParams(raw: Record<string, unknown>): Record<string, unknown> {
+  const text = typeof raw['text'] === 'string' ? raw['text'].trim().slice(0, 20_000) : ''
+  if (!text) throw new Error(t('O pedido está vazio.'))
+  const action = typeof raw['action'] === 'string' ? raw['action'].slice(0, 64) : undefined
+  const target = menuTarget(raw['target'])
+  return { text, ...(action && { action }), ...(target && { target }) }
 }
 
 /** Um botão de item do Explorador (action.method): roda no processo do plugin e volta com a mensagem dele. */
@@ -2988,16 +3006,17 @@ export async function pluginMenus(): Promise<WorkspaceResult<PluginMenuInfo[]>> 
   })
 }
 
-/** Um item de plugin no menu de contexto: method "menu" com params.target; volta a mensagem do plugin. */
+/**
+ * Um item de plugin no menu de contexto: method "menu" com params.target e params.draft (o app aceita um pedido
+ * sugerido em vez de abrir na hora: a resposta com `draft` vai à caixa do balão). Volta a mensagem do plugin.
+ */
 export async function pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<PluginNativeOutcome>> {
   return attempt(async () => {
     const pluginId = String(input.pluginId)
     const pageId = String(input.pageId)
     const env = input.environmentId ? String(input.environmentId) : undefined
-    const raw = input.target && typeof input.target === 'object' ? (input.target as unknown as Record<string, unknown>) : {}
-    const target: Record<string, string> = {}
-    for (const k of ['kind', 'name', 'connectorId', 'endpointId', 'scenarioId', 'flowId', 'file']) if (typeof raw[k] === 'string') target[k] = (raw[k] as string).slice(0, 500)
-    const out = await withNative(pluginId, pageId, 'menu', (signal) => invokeNative(pluginId, pageId, 'menu', { target }, env, signal), 120_000)
+    const target = menuTarget(input.target) ?? {}
+    const out = await withNative(pluginId, pageId, 'menu', (signal) => invokeNative(pluginId, pageId, 'menu', { target, draft: true }, env, signal), 120_000)
     if (!out.page.menu) throw new Error(t('A página {pageId} não declara menu no manifesto.', { pageId }))
     return outcome(out)
   })
