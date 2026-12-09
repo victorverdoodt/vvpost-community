@@ -1217,7 +1217,15 @@ const messages: Catalog = {
   "Proposta": "Proposal",
   "A rodada noturna do índice montou e carregou esta versão no VVPost {version}": "The index's nightly run built and loaded this version in VVPost {version}",
   "testado com o VVPost {version}": "tested with VVPost {version}",
-  "quebra no VVPost {version}": "breaks in VVPost {version}"
+  "quebra no VVPost {version}": "breaks in VVPost {version}",
+  "Comece por um projeto": "Start with a project",
+  "Um projeto guarda conectores, ambientes, cenários, fluxos e documentação numa pasta versionada no Git.": "A project keeps connectors, environments, scenarios, flows and documentation in a folder versioned in Git.",
+  "Como começar": "How to start",
+  "A partir de um modelo, com ambiente e auth prontos para a primeira requisição.": "From a template, with an environment and auth ready for the first request.",
+  "Abrir pasta": "Open folder",
+  "Uma pasta de projeto VVPost, como um clone do repositório da equipe.": "A VVPost project folder, like a clone of your team's repository.",
+  "Uma coleção do Postman, uma spec OpenAPI ou um pacote do VVPost, com a prévia antes de gravar.": "A Postman collection, an OpenAPI spec or a VVPost package, with a preview before writing.",
+  "Ou faça uma requisição avulsa": "Or send a one-off request",
 }
 
 export default messages

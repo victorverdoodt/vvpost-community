@@ -5,8 +5,12 @@ import { SegmentedControl } from '../../design-system'
 import type { AppServices } from './useAppServices'
 import { t } from '../../i18n'
 
-/** Memória acima disso aparece como estado degradado. */
-const MEMORY_WARN_MB = 180
+/**
+ * Memória acima disso aparece como estado degradado. A meta em repouso é 150 MB, mas com módulos
+ * abertos o uso normal passa de 200 e chega a 700 MB (capturas da documentação): o amarelo fica
+ * para o que indica problema de fato (vazamento), senão a barra ensina a ignorar o alerta.
+ */
+const MEMORY_WARN_MB = 1024
 
 /**
  * Barra de status do AppShell (spec, seções 7.1 e 7.3): métricas reais do app, o workspace e os
@@ -33,18 +37,6 @@ export function StatusBar({ services, children, plugins }: { services: AppServic
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-4 overflow-hidden whitespace-nowrap border-t border-border bg-panel px-3 text-[11px] text-muted">
-      <Metric
-        tone={usage === null ? 'idle' : memoryHigh ? 'warn' : 'ok'}
-        title={
-          usage
-            ? t('Memória somada dos processos ({metric}): {x2}{x3}', { metric: usage.metric, x2: Object.entries(usage.byProcessType)
-                .map(([type, mb]) => `${type} ${Math.round(mb)} MB`)
-                .join(', '), x3: memoryHigh ? `. Acima de ${MEMORY_WARN_MB} MB.` : '' })
-            : undefined
-        }
-      >
-        {t('Memória:')} {usage ? `${Math.round(usage.totalMemoryMB)} MB` /* i18n-ignore */ : '…'}
-      </Metric>
       <Metric tone={engineReady ? 'ok' : 'warn'} title={t('Motor de requisições (dispatcher HTTP e histórico)')}>
         {t('Motor:')} {engineReady ? t('Ready') : t('Starting')}
       </Metric>
@@ -128,6 +120,20 @@ export function StatusBar({ services, children, plugins }: { services: AppServic
           disabled={busy !== null || engine?.status === 'starting'}
           onClick={services.toggleEngine}
         />
+        {/* A memória fica junto dos serviços, à direita: é leitura de fundo, não o primeiro item. */}
+        <Metric
+          className="px-2"
+          tone={usage === null ? 'idle' : memoryHigh ? 'warn' : 'ok'}
+          title={
+            usage
+              ? t('Memória somada dos processos ({metric}): {x2}{x3}', { metric: usage.metric, x2: Object.entries(usage.byProcessType)
+                  .map(([type, mb]) => `${type} ${Math.round(mb)} MB`)
+                  .join(', '), x3: memoryHigh ? `. Acima de ${MEMORY_WARN_MB} MB.` : '' })
+              : undefined
+          }
+        >
+          {t('Memória:')} {usage ? `${Math.round(usage.totalMemoryMB)} MB` /* i18n-ignore */ : '…'}
+        </Metric>
       </div>
     </footer>
   )
@@ -139,9 +145,9 @@ function Dot({ tone }: { tone: keyof typeof dots }) {
   return <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${dots[tone]}`} />
 }
 
-function Metric(props: { tone: keyof typeof dots; title?: string; children: React.ReactNode }) {
+function Metric(props: { tone: keyof typeof dots; title?: string; className?: string; children: React.ReactNode }) {
   return (
-    <span title={props.title} className={`flex items-center gap-1.5 ${props.tone === 'warn' ? 'text-warning' : ''}`}>
+    <span title={props.title} className={`flex items-center gap-1.5 ${props.className ?? ''} ${props.tone === 'warn' ? 'text-warning' : ''}`}>
       <Dot tone={props.tone} />
       {props.children}
     </span>

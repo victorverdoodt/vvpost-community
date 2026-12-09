@@ -1,17 +1,25 @@
-import { History } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { FileInput, FolderOpen, FolderPlus, History } from 'lucide-react'
 import { Button, cx, formatShortcut, Shortcut } from '../../design-system'
 import { useWorkspace } from '../../panels/useWorkspace'
+import { navigate } from '../../lib/navigate'
+import { showNewProject } from '../shell/NewProject'
 import { showNewItemStep } from './NewItem'
 import { createDirect, isStep, needsWorkspace, NEW_ITEM_OPTIONS } from './new-items'
 import { t } from '../../i18n'
 
 /**
- * A área de trabalho sem nenhuma aba aberta: os atalhos do modal Novo, no meio da tela. O que
- * pede um nome ou um conector abre o modal já no passo do tipo.
+ * A área de trabalho sem nenhuma aba aberta. Sem workspace, o centro da tela diz o que o VVPost faz
+ * e aponta as três portas de entrada (projeto novo, pasta, importação), com a requisição avulsa
+ * logo abaixo: quase tudo do modal Novo pede um projeto. Com workspace, os atalhos do modal Novo;
+ * o que pede um nome ou um conector abre o modal já no passo do tipo.
  */
 export function StartScreen(props: { onNewRequest: () => void; onReopen?: () => void }) {
   const ws = useWorkspace()
   const noWorkspace = !ws.workspace
+  // O workspace é lido depois do primeiro paint: até lá, nada no centro (sem piscar uma tela e trocar pela outra).
+  if (!ws.result) return <div className="h-full" data-start-screen="loading" />
+  if (noWorkspace) return <Doors onNewRequest={props.onNewRequest} onOpenFolder={ws.open} />
   return (
     <div className="flex h-full items-center justify-center overflow-auto p-8" data-start-screen>
       <div className="flex w-[min(40rem,100%)] flex-col gap-4">
@@ -55,6 +63,68 @@ export function StartScreen(props: { onNewRequest: () => void; onReopen?: () => 
             </Button>
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+function Doors(props: { onNewRequest: () => void; onOpenFolder: () => void }) {
+  const doors: { id: string; icon: ReactNode; label: string; description: string; run: () => void }[] = [
+    {
+      id: 'new-project',
+      icon: <FolderPlus size={22} aria-hidden />,
+      label: t('Novo projeto'),
+      description: t('A partir de um modelo, com ambiente e auth prontos para a primeira requisição.'),
+      run: showNewProject
+    },
+    {
+      id: 'open-folder',
+      icon: <FolderOpen size={22} aria-hidden />,
+      label: t('Abrir pasta'),
+      description: t('Uma pasta de projeto VVPost, como um clone do repositório da equipe.'),
+      run: props.onOpenFolder
+    },
+    {
+      id: 'import',
+      icon: <FileInput size={22} aria-hidden />,
+      label: t('Importar'),
+      description: t('Uma coleção do Postman, uma spec OpenAPI ou um pacote do VVPost, com a prévia antes de gravar.'),
+      run: () => navigate({ module: 'import-export' })
+    }
+  ]
+  return (
+    <div className="flex h-full items-center justify-center overflow-auto p-8" data-start-screen="doors">
+      <div className="flex w-[min(44rem,100%)] flex-col gap-5">
+        <div className="space-y-1 text-center">
+          <h2 className="text-base font-semibold text-fg">{t('Comece por um projeto')}</h2>
+          <p className="text-xs text-muted">
+            {t('Um projeto guarda conectores, ambientes, cenários, fluxos e documentação numa pasta versionada no Git.')}
+          </p>
+        </div>
+        <div role="list" aria-label={t('Como começar')} className="grid gap-3 sm:grid-cols-3">
+          {doors.map((d) => (
+            <div role="listitem" key={d.id} className="flex">
+              <button
+                type="button"
+                data-start-door={d.id}
+                onClick={d.run}
+                className={cx(
+                  'flex flex-1 flex-col items-start gap-2 rounded-[var(--radius-card)] border border-border bg-panel p-4 text-left text-xs',
+                  'hover:border-accent/60 hover:bg-elevated focus-visible:border-accent focus-visible:outline-none'
+                )}
+              >
+                <span className="text-accent">{d.icon}</span>
+                <span className="text-sm font-medium text-fg">{d.label}</span>
+                <span className="text-muted">{d.description}</span>
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-center">
+          <Button size="sm" variant="ghost" onClick={props.onNewRequest}>
+            {t('Ou faça uma requisição avulsa')} <span className="text-faint">{formatShortcut(Shortcut.newRequest)}</span>
+          </Button>
+        </div>
       </div>
     </div>
   )
