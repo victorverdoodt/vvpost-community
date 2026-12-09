@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
-import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type PluginPageRepoInput, type PluginChatInput, type PluginExplorerActionInput, type PluginMenuInput, type PluginPageFindingsInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
+import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type PluginPageRepoInput, type PluginChatInput, type PluginExplorerActionInput, type PluginMenuInput, type PluginReviewActionInput, type PluginPageFindingsInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import type { ExecutionProfile } from '@vvpost/schemas'
 import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
@@ -471,6 +471,10 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.PluginsDocs, (_e, environmentId?: string) => services.pluginDocs(typeof environmentId === 'string' ? environmentId : undefined))
   ipcMain.handle(IpcChannel.PluginsMenus, () => services.pluginMenus())
   ipcMain.handle(IpcChannel.PluginsStatus, (_e, environmentId?: string) => services.pluginStatus(typeof environmentId === 'string' ? environmentId : undefined))
+  ipcMain.handle(IpcChannel.PluginsReviews, () => services.pluginReviews())
+  ipcMain.handle(IpcChannel.PluginsReviewDiff, (_e, id: string, path: string) => services.pluginReviewDiff(String(id), String(path)))
+  ipcMain.handle(IpcChannel.PluginsReviewAction, (_e, input: PluginReviewActionInput) => services.pluginReviewAction(input))
+  ipcMain.handle(IpcChannel.PluginsReviewClose, (_e, id: string) => services.pluginReviewClose(String(id)))
   ipcMain.handle(IpcChannel.PluginsMenuRun, (_e, input: PluginMenuInput) => services.pluginMenuRun(input))
   ipcMain.handle(IpcChannel.PluginsPageRepo, (_e, input: PluginPageRepoInput) => services.pluginPageRepo(input))
   ipcMain.handle(IpcChannel.PluginsPageFindings, (_e, input: PluginPageFindingsInput) => services.pluginPageFindings(input))

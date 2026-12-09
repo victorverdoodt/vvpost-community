@@ -988,6 +988,7 @@ const messages: Catalog = {
   "Para quem": "To",
   "Ctrl+Enter envia": "Ctrl+Enter sends",
   "Algumas ações pedem um comentário na caixa acima.": "Some actions need a comment in the box above.",
+  "A revisão abriu no painel Git.": "The review opened in the Git panel.",
 }
 
 export default messages
