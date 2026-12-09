@@ -5,7 +5,8 @@
 // absoluta é recusada e que o iframe não tem rede própria (fetch direto falha). Com repo no manifesto, vvpost.repo manda o
 // histórico do Git do workspace ao conector e traz de volta uma branch, sem trocar a branch atual. Os contratos que põem o
 // plugin nas partes do app: o chat no balão do canto (aberto pela barra de status), as páginas em Documentos, o item do
-// menu de contexto do Explorador e a ação de um item da seção, todos pelo processo do plugin.
+// menu de contexto do Explorador, a ação de um item da seção e a revisão de uma branch no painel Git (review), todos pelo
+// processo do plugin.
 // Uso: npm run build && node scripts/e2e-plugin-pages.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -125,7 +126,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
       title: 'Job um',
       route: 'item/1',
       messages: [{ id: 1, from: 'Planner', text: 'Qual página primeiro?', open: true }, ...said.map((c, i) => ({ id: 'm' + i, from: 'Você', me: true, text: c.text }))],
-      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }],
+      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'revisar', label: 'Revisar o diff' }],
       compose: { placeholder: 'Fale com o Acme' }
     }
   }
@@ -133,9 +134,17 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
     await post({ text: ctx.params.text, thread: ctx.params.id, replyTo: ctx.params.replyTo })
     return {}
   }
+  if (ctx.method === 'chat.action' && ctx.params.action === 'revisar') {
+    // A revisão no painel Git: a proposta (o mesmo bundle da volta) numa ref escondida, com as ações do plugin.
+    return { review: { url: '/volta', title: 'Job um', detail: 'aguarda aprovação', key: 't1', actions: [{ id: 'ok', label: 'Aprovar o diff', primary: true, text: 'required' }] } }
+  }
   if (ctx.method === 'chat.action') {
     await post({ action: ctx.params.action, thread: ctx.params.id })
     return { message: 'Aprovado.' }
+  }
+  if (ctx.method === 'review.action') {
+    await post({ review: ctx.params.action, key: ctx.params.key, text: ctx.params.text, base: ctx.params.base })
+    return { message: 'Diff aprovado.' }
   }
   if (ctx.method !== 'resumo') throw new Error('método desconhecido: ' + ctx.method)
   const r = await ctx.http.send({ method: 'GET', url: '/jobs' })
@@ -229,7 +238,20 @@ try {
   await balloon.getByText('A de pedidos').waitFor({ timeout: 30_000 })
   await balloon.getByRole('button', { name: 'Aprovar' }).click()
   await balloon.getByText('Aprovado.').waitFor({ timeout: 30_000 })
-  assert.deepEqual(chat, [{ rodar: 'explorador' }, { menu: 'connector api' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }])
+  // Revisar o diff: o painel Git abre na revisão, com o arquivo da proposta lado a lado, sem criar branch.
+  const branches = git(workspace, 'branch', '--list')
+  await balloon.getByRole('button', { name: 'Revisar o diff' }).click()
+  const review = win.getByRole('region', { name: 'Revisão: Job um' })
+  await review.getByText('novo.txt').first().waitFor({ timeout: 30_000 })
+  await review.getByLabel('Diff de novo.txt').getByText('do job').waitFor({ timeout: 30_000 })
+  assert.equal(git(workspace, 'branch', '--list'), branches, 'a revisão criou branch')
+  assert.equal(git(workspace, 'for-each-ref', '--format=%(refname)', 'refs/vvpost/review').split('/').length, 4)
+  if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'revisao-painel-git.png') })
+  await review.getByRole('textbox', { name: 'Comentário da revisão' }).fill('Li o diff')
+  await review.getByRole('button', { name: 'Aprovar o diff' }).click()
+  await win.getByText('Diff aprovado.').waitFor({ timeout: 30_000 })
+  assert.equal(git(workspace, 'for-each-ref', 'refs/vvpost/review'), '', 'a ref da revisão ficou')
+  assert.deepEqual(chat, [{ rodar: 'explorador' }, { menu: 'connector api' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', base: 'main' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

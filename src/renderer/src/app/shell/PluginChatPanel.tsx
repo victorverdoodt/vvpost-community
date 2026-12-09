@@ -166,8 +166,10 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
       setNotice(r.message)
       return
     }
-    const v = r.value as { message?: string; received?: { branch?: string } }
-    setNotice(v.message ?? (v.received?.branch ? t('A branch {branch} está no repositório.', { branch: v.received.branch }) : null))
+    const v = r.value as { message?: string; received?: { branch?: string }; review?: { id: string } }
+    // A resposta pediu uma revisão: o diff abre no painel Git, ao lado do chat.
+    if (v.review) navigate({ module: 'git', reviewId: v.review.id })
+    setNotice(v.message ?? (v.received?.branch ? t('A branch {branch} está no repositório.', { branch: v.received.branch }) : v.review ? t('A revisão abriu no painel Git.') : null))
     atEnd.current = true
     loadView()
     props.reloadThreads()

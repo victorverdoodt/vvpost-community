@@ -73,6 +73,7 @@ export function PluginSections(props: { environmentId: string; filter: string })
       .pluginExplorerAction({ pluginId: s.pluginId, pageId: s.pageId, method: action.method, ...(action.params !== undefined && { params: action.params }), ...(props.environmentId && { environmentId: props.environmentId }) })
       .then((r) => {
         if (!r.ok) return notify(r.message, 'danger')
+        if (r.value.review) navigate({ module: 'git', reviewId: r.value.review.id })
         const branch = (r.value.received as { branch?: string } | undefined)?.branch
         notify(r.value.message ?? (branch ? t('A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.', { branch }) : t('{label}: feito.', { label: action.label })), 'success')
         reload()
@@ -305,8 +306,9 @@ export function usePluginMenus(environmentId: string): (target: PluginMenuTarget
         run: () => {
           notify(t('{label}: enviando…', { label: m.label }), 'info')
           void window.vvpost.pluginMenuRun({ pluginId: m.pluginId, pageId: m.pageId, target, ...(environmentId && { environmentId }) }).then((r) => {
-            if (!r.ok) notify(r.message, 'danger')
-            else notify(r.value.message ?? t('{label}: feito.', { label: m.label }), 'success')
+            if (!r.ok) return notify(r.message, 'danger')
+            if (r.value.review) navigate({ module: 'git', reviewId: r.value.review.id })
+            notify(r.value.message ?? t('{label}: feito.', { label: m.label }), 'success')
           })
         }
       }))

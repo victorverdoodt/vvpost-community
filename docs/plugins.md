@@ -823,6 +823,38 @@ Pushing the branch that came back is up to the person using VVPost (Git panel). 
 parts count toward the page's limits. In the permissions, the Extensions and Plugins tab shows that the page reads Git
 and with which prefix it creates branches; `repo` without `connector` is refused at install.
 
+##### Reviewing a branch in the Git panel (`review`)
+
+With `repo`, the response to an item action, to `chat.action`, `chat.send` or `menu` can ask VVPost to open a review in
+the native Git panel, so the person reads the diff there before deciding, instead of a text summary:
+
+```js
+return {
+  review: {
+    url: `/api/jobs/${id}/vvpost/previa`, // GET url?part=n → { parts, data }, the same bundle as receive
+    title: `#${id} Fix the login`,
+    detail: 'awaits approval · score 92',
+    base: 'main',                          // local branch to compare against (default: the main one)
+    key: String(id),                       // comes back in review.action; a new review with the same key replaces the old one
+    actions: [
+      { id: 'aprovar', label: 'Approve', primary: true, text: 'optional' },
+      { id: 'pedir-mudanca', label: 'Request change', text: 'required' }
+    ]
+  }
+}
+```
+
+VVPost fetches the bundle (one ref) into a hidden ref, `refs/vvpost/review/<id>`, never a branch: the working tree, the
+index and the branches don't change. The Git panel opens on the review, with the proposal's commits and each file's
+side by side diff against the merge-base with `base` (an environment file shows secrets redacted, as in the changes
+list). The panel lists open reviews while the person works on something else.
+
+An action calls `pages[id].call(ctx)` with `ctx.method === "review.action"` and
+`ctx.params = { action, text?, key?, head, base }`, in the environment where the review opened. An action with
+`text: "required"` needs the comment. The response is processed like the others (`message`, `receive` to bring the
+branch, even a new `review`), and the answered review closes; "Close the review" closes it without calling the plugin.
+Either way the hidden ref goes away. Up to 6 actions, `title` up to 160 characters, `detail` up to 300.
+
 #### The workspace's findings (`findings`)
 
 A page can declare `"findings": ["history", "contract", "docs"]` (one or more) to read what is wrong in the open

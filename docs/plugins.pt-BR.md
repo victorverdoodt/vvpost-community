@@ -822,6 +822,38 @@ O push da branch que voltou fica com quem usa o VVPost (painel Git). O bundle te
 nos limites da página. Nas permissões, a aba Extensões e Plugins mostra que a página lê o Git e com que prefixo cria
 branches; `repo` sem `connector` é recusado na instalação.
 
+##### Revisar uma branch no painel Git (`review`)
+
+Com `repo`, a resposta a uma ação de item, ao `chat.action`, ao `chat.send` ou ao `menu` pode pedir que o VVPost abra uma
+revisão no painel Git nativo, para a pessoa ler o diff ali antes de decidir, em vez de um resumo em texto:
+
+```js
+return {
+  review: {
+    url: `/api/jobs/${id}/vvpost/previa`, // GET url?part=n → { parts, data }, o mesmo bundle do receive
+    title: `#${id} Corrige o login`,
+    detail: 'aguarda aprovação · score 92',
+    base: 'main',                          // a branch local de comparação (padrão: a principal)
+    key: String(id),                       // volta no review.action; uma revisão nova com a mesma key troca a anterior
+    actions: [
+      { id: 'aprovar', label: 'Aprovar', primary: true, text: 'optional' },
+      { id: 'pedir-mudanca', label: 'Pedir mudança', text: 'required' }
+    ]
+  }
+}
+```
+
+O VVPost baixa o bundle (uma ref) para uma ref escondida, `refs/vvpost/review/<id>`, nunca uma branch: a árvore de
+trabalho, o index e as branches não mudam. O painel Git abre na revisão, com os commits da proposta e o diff lado a lado
+de cada arquivo contra o merge-base com `base` (arquivo de ambiente mostra os segredos redigidos, como na lista de
+mudanças). O painel lista as revisões abertas enquanto a pessoa faz outra coisa.
+
+Uma ação chama `pages[id].call(ctx)` com `ctx.method === "review.action"` e
+`ctx.params = { action, text?, key?, head, base }`, no ambiente em que a revisão abriu. Ação com `text: "required"` pede
+o comentário. A resposta vale como as outras (`message`, `receive` para trazer a branch, até uma `review` nova), e a
+revisão respondida fecha; "Fechar a revisão" fecha sem chamar o plugin. Nos dois casos a ref escondida some. Até 6 ações,
+`title` com até 160 caracteres e `detail` com até 300.
+
 #### Os achados do workspace (`findings`)
 
 Uma página pode declarar `"findings": ["history", "contract", "docs"]` (um ou mais) para ler o que está errado no

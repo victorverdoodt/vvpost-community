@@ -1303,10 +1303,10 @@ const messages: Catalog = {
   "vvpost.repo.send: o histórico de {ref} passa de 512 MB": "vvpost.repo.send: the history of {ref} is over 512 MB",
   "vvpost.repo.receive: a página só cria branches com o prefixo {prefix}": "vvpost.repo.receive: the page only creates branches with the {prefix} prefix",
   "vvpost.repo.receive: {branch} é a branch atual; troque de branch antes de trazer de novo": "vvpost.repo.receive: {branch} is the current branch; switch branches before bringing it again",
-  "vvpost.repo.receive: a resposta não é JSON com parts e data": "vvpost.repo.receive: the response is not JSON with parts and data",
-  "vvpost.repo.receive: o bundle passa de 512 MB": "vvpost.repo.receive: the bundle is over 512 MB",
-  "vvpost.repo.receive: o bundle não serve para este repositório ({detail})": "vvpost.repo.receive: the bundle does not fit this repository ({detail})",
-  "vvpost.repo.receive: o bundle precisa ter uma branch só (tem {n})": "vvpost.repo.receive: the bundle must have exactly one branch (it has {n})",
+  "{label}: a resposta não é JSON com parts e data": "{label}: the response is not JSON with parts and data",
+  "{label}: o bundle passa de 512 MB": "{label}: the bundle is over 512 MB",
+  "{label}: o bundle não serve para este repositório ({detail})": "{label}: the bundle does not fit this repository ({detail})",
+  "{label}: o bundle precisa ter uma branch só (tem {n})": "{label}: the bundle must have exactly one branch (it has {n})",
   "A página {pageId} não declara findings no manifesto: vvpost.findings fica fechado.": "The {pageId} page does not declare findings in its manifest: vvpost.findings stays closed.",
   "A página {pageId} não lê o Histórico (findings sem history).": "The {pageId} page does not read the History (findings without history).",
   "O teste {key} não é deste workspace.": "The test {key} is not from this workspace.",
@@ -1355,7 +1355,12 @@ const messages: Catalog = {
   "chat de plugin: operação desconhecida": "plugin chat: unknown operation",
   "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
   "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
-  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest."
+  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest.",
+  "Esta revisão já foi fechada.": "This review was already closed.",
+  "Ação desconhecida nesta revisão: {action}": "Unknown action in this review: {action}",
+  "{label} precisa do comentário.": "{label} needs the comment.",
+  "Revisão de {pluginId}": "Review from {pluginId}",
+  "{path} não está na revisão.": "{path} is not in the review.",
 }
 
 export default messages
