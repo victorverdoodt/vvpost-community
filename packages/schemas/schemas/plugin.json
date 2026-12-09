@@ -265,11 +265,56 @@
         "explorer": {
           "title": "PluginPageExplorer",
           "type": "object",
-          "description": "A seção da página no Explorador do VVPost, ao lado de Conectores e Fluxos. O VVPost chama pages[id].call(ctx) no processo do plugin com ctx.method = \"explorer\" (e ctx.http preso ao conector da página, no ambiente escolhido) ao abrir o Explorador, ao voltar à janela e a cada refreshSeconds, e mostra o que volta: { items: [{ id, label, detail?, badge?, tone?, route?, items? }] } (dois níveis, até 200 itens). Clicar num item abre a página e entrega route a vvpost.onRoute. Exige main e, com connector, o conector no workspace.",
+          "description": "A seção da página no Explorador do VVPost, ao lado de Conectores e Fluxos. O VVPost chama pages[id].call(ctx) no processo do plugin com ctx.method = \"explorer\" (e ctx.http preso ao conector da página, no ambiente escolhido) ao abrir o Explorador, ao voltar à janela e a cada refreshSeconds, e mostra o que volta: { items: [{ id, label, detail?, badge?, tone?, route?, action?, items? }], sync? } (dois níveis, até 200 itens). Clicar num item abre a página e entrega route a vvpost.onRoute; action { label, method, params? } põe um botão no item que chama pages[id].call com esse method. Com repo no manifesto, ctx.params.repo traz o Git do workspace aberto (o mesmo de vvpost.repo.info) e a resposta pode pedir sync { url, ref?, since? }: o VVPost manda sozinho os commits novos ao conector. Qualquer resposta pode pedir receive { url, branch }: o VVPost traz a branch para o repositório. Exige main e, com connector, o conector no workspace.",
           "additionalProperties": false,
           "properties": {
             "title": { "type": "string", "description": "O título da seção (padrão: o da página).", "minLength": 1, "maxLength": 40 },
             "refreshSeconds": { "type": "integer", "description": "De quanto em quanto tempo o VVPost relê a seção com o Explorador aberto (padrão 30).", "minimum": 10, "maximum": 600 }
+          }
+        },
+        "chat": {
+          "title": "PluginPageChat",
+          "type": "object",
+          "description": "O chat da página no balão do canto do VVPost (o mesmo do log do agente pelo MCP, que fica numa aba ao lado). O VVPost chama pages[id].call(ctx) com ctx.method = \"chat.threads\" ({ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }), \"chat.thread\" (ctx.params.id; { title, detail?, messages: [{ id, from, to?, kind?, text, at?, attachments?, open?, replyTo? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to? } }), \"chat.send\" (ctx.params { id, text, to?, replyTo? }) e \"chat.action\" (ctx.params { id, action, text? }), e desenha tudo com os componentes do app. Exige main.",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "description": "O nome do chat no balão (padrão: o da página).", "minLength": 1, "maxLength": 40 },
+            "refreshSeconds": { "type": "integer", "description": "De quanto em quanto tempo o VVPost relê as conversas e a conversa aberta (padrão 10).", "minimum": 3, "maximum": 600 }
+          }
+        },
+        "status": {
+          "title": "PluginPageStatus",
+          "type": "object",
+          "description": "Um item na barra de status do VVPost (ao lado de Mock e MCP). O VVPost chama pages[id].call(ctx) com ctx.method = \"status\" a cada refreshSeconds e mostra { text, tone?, title? } (tone: success, warning, danger ou muted). Clicar abre o chat da página, se ela tem chat, ou a página. Exige main.",
+          "additionalProperties": false,
+          "properties": {
+            "refreshSeconds": { "type": "integer", "description": "De quanto em quanto tempo o VVPost relê o item (padrão 30).", "minimum": 5, "maximum": 600 }
+          }
+        },
+        "menu": {
+          "title": "PluginPageMenu",
+          "type": "object",
+          "description": "Um item do plugin no menu de contexto (clique direito) do Explorador: em conectores, endpoints, cenários, fluxos e páginas de documentação. O VVPost chama pages[id].call(ctx) com ctx.method = \"menu\" e ctx.params.target ({ kind, connectorId?, endpointId?, scenarioId?, flowId?, file?, name }), e mostra a mensagem que volta ({ message? }). Exige main.",
+          "required": ["label"],
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string", "description": "O texto do item no menu (ex.: Pedir ao VVBuilder).", "minLength": 1, "maxLength": 40 },
+            "targets": {
+              "type": "array",
+              "description": "Onde o item aparece (padrão: todos).",
+              "items": { "enum": ["connector", "endpoint", "scenario", "flow", "markdown"] },
+              "uniqueItems": true,
+              "minItems": 1
+            }
+          }
+        },
+        "docs": {
+          "title": "PluginPageDocs",
+          "type": "object",
+          "description": "Páginas só leitura que o plugin mostra em Documentos, no Explorador do VVPost. O VVPost chama pages[id].call(ctx) com ctx.method = \"docs\" e mostra { pages: [{ id, title, group?, markdown }] } (até 100 páginas de 200 KB). O Markdown passa pelo mesmo leitor das páginas do workspace, sem HTML.",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "description": "O nome do grupo em Documentos (padrão: o da página).", "minLength": 1, "maxLength": 40 }
           }
         }
       }

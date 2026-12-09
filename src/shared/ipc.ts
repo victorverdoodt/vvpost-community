@@ -29,6 +29,19 @@ import type {
   PluginPageEntry,
   PluginExplorerItem,
   PluginExplorerSection,
+  PluginChatInput,
+  PluginChatInfo,
+  PluginChatThread,
+  PluginChatView,
+  PluginChatMessage,
+  PluginChatAction,
+  PluginDocPage,
+  PluginDocsSection,
+  PluginExplorerActionInput,
+  PluginMenuInfo,
+  PluginMenuInput,
+  PluginMenuTarget,
+  PluginStatusItem,
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
@@ -109,6 +122,19 @@ export type {
   PluginPageEntry,
   PluginExplorerItem,
   PluginExplorerSection,
+  PluginChatInput,
+  PluginChatInfo,
+  PluginChatThread,
+  PluginChatView,
+  PluginChatMessage,
+  PluginChatAction,
+  PluginDocPage,
+  PluginDocsSection,
+  PluginExplorerActionInput,
+  PluginMenuInfo,
+  PluginMenuInput,
+  PluginMenuTarget,
+  PluginStatusItem,
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
@@ -302,6 +328,13 @@ export const IpcChannel = {
   PluginsPageFindings: 'plugins:page-findings',
   PluginsPageClose: 'plugins:page-close',
   PluginsExplorer: 'plugins:explorer',
+  PluginsExplorerAction: 'plugins:explorer-action',
+  PluginsChats: 'plugins:chats',
+  PluginsChat: 'plugins:chat',
+  PluginsDocs: 'plugins:docs',
+  PluginsMenus: 'plugins:menus',
+  PluginsMenuRun: 'plugins:menu-run',
+  PluginsStatus: 'plugins:status',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
   PluginsCatalogReadme: 'plugins:catalog-readme',
@@ -1894,6 +1927,20 @@ export interface VvpostApi {
   closePluginPage(session: string): Promise<void>
   /** As seções das páginas de plugin no Explorador, lidas no ambiente escolhido. */
   pluginExplorer(environmentId?: string): Promise<WorkspaceResult<PluginExplorerSection[]>>
+  /** O botão de um item do Explorador: roda action.method no processo do plugin. */
+  pluginExplorerAction(input: PluginExplorerActionInput): Promise<WorkspaceResult<{ message?: string; received?: unknown }>>
+  /** As páginas de plugin com chat (abas do balão do canto). */
+  pluginChats(): Promise<WorkspaceResult<PluginChatInfo[]>>
+  /** O chat de uma página de plugin: threads, thread, send e action. */
+  pluginChat(input: PluginChatInput): Promise<WorkspaceResult<unknown>>
+  /** As páginas só leitura dos plugins em Documentos. */
+  pluginDocs(environmentId?: string): Promise<WorkspaceResult<PluginDocsSection[]>>
+  /** Os itens de plugin no menu de contexto do Explorador. */
+  pluginMenus(): Promise<WorkspaceResult<PluginMenuInfo[]>>
+  /** Os itens dos plugins na barra de status. */
+  pluginStatus(environmentId?: string): Promise<WorkspaceResult<PluginStatusItem[]>>
+  /** Roda o item de plugin escolhido no menu de contexto. */
+  pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<{ message?: string }>>
   /** Copia o plugin pré-visualizado para a pasta de plugins do usuário; trustKey passa a confiar na chave que o assinou. */
   installPlugin(previewId: string, options?: { trustKey?: boolean }): Promise<WorkspaceResult<PluginCatalog>>
   /** Apaga um plugin instalado pelo usuário. */

@@ -756,6 +756,39 @@ items, cuts long texts and drops items without `id` or `label`. Clicking an item
 connector, which opens in the Catalog. When the workspace doesn't have the connector, or the call fails, the section
 shows the error. These calls count toward the limits of a page of their own, like any open page.
 
+An item can also carry `action: { label, method, params? }`: clicking an item without `route` (or its context menu)
+runs `pages[id].call(ctx)` with `ctx.method === method` and `ctx.params === params`, and the response's `message` shows
+up as a notice. `method` follows `^[a-z][A-Za-z0-9_.-]{0,63}$`.
+
+With `repo` in the manifest, the response to `explorer`, to an action, to `menu` or to the chat can ask VVPost to do the
+Git work itself, so the person never has to press "send": `sync: { url, ref?, since? }` runs `vvpost.repo.send(url, …)`
+(the section then shows "Commits sent up to …") and `receive: { url, branch }` runs `vvpost.repo.receive(url, …)`,
+with the same rules as the page's calls. `ctx.params.repo` carries `vvpost.repo.info()` for these calls.
+
+#### In the app's own parts (`chat`, `docs`, `menu`, `status`)
+
+A page with `main` can put what it does in the parts VVPost already has instead of drawing them inside its own screen.
+VVPost draws everything with its own components, from what the plugin process returns, and checks each response
+(lengths, counts, known fields only) before it reaches the screen.
+
+| Manifest | Where it shows | What VVPost calls |
+| --- | --- | --- |
+| `"chat": { "title"?, "refreshSeconds"? }` | A tab in the corner bubble, next to the agent's MCP log; the closed bubble counts the conversations that wait for the person and the system notifies new ones | `chat.threads` → `{ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }` (up to 100); `chat.thread` (`params.id`) → `{ title, detail?, route?, messages: [{ id, from, me?, to?, kind?, text, at?, attachments?, open?, replyTo?, quote? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to?: [{ value, label }] } }` (the last 500 messages, 20 KB each, up to 8 actions); `chat.send` (`params { id, text, to?, replyTo? }`); `chat.action` (`params { id, action, text? }`). An `open` message gets a Reply button; an action with `text: "required"` needs the comment box filled |
+| `"docs": { "title"? }` | Read-only pages in Documents, grouped by `group`, opened in a tab | `docs` → `{ pages: [{ id, title, group?, markdown }] }` (up to 100 pages of 200 KB, rendered like the workspace's Markdown, without HTML) |
+| `"menu": { "label", "targets"? }` | An item in the Explorer context menu of connectors, endpoints, scenarios, flows and Markdown pages (`targets` limits the kinds) | `menu` with `params.target` `{ kind, name, connectorId?, endpointId?, scenarioId?, flowId?, file? }` → `{ message? }` |
+| `"status": { "refreshSeconds"? }` | An item in the status bar; clicking opens the chat (with `chat`) or the page | `status` → `{ text, tone?, title? }` (text up to 48 characters) |
+
+```js
+// index.js
+if (ctx.method === 'status') return { text: 'VVBuilder: 2 waiting for you', tone: 'warning' }
+if (ctx.method === 'chat.send') {
+  await ctx.http.send({ method: 'POST', url: `/api/jobs/${ctx.params.id}/canal`, body: { texto: ctx.params.text } })
+  return {}
+}
+```
+
+In the permissions, the Extensions and Plugins tab lists each of these, and the official VVBuilder plugin uses all four.
+
 #### The workspace's Git (`repo`)
 
 A page with `connector` can declare `"repo": { "branches": "vvbuilder/" }` to take the open workspace's repository to

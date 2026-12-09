@@ -1330,7 +1330,12 @@ const messages: Catalog = {
   "já instalado": "already installed",
   "a instalar": "to install",
   "falhou": "failed",
-  "Nada foi instalado. Rode de novo com --yes.": "Nothing was installed. Run again with --yes."
+  "Nada foi instalado. Rode de novo com --yes.": "Nothing was installed. Run again with --yes.",
+  "Método de plugin inválido: {method}": "Invalid plugin method: {method}",
+  "chat de plugin: operação desconhecida": "plugin chat: unknown operation",
+  "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
+  "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
+  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest.",
 }
 
 export default messages

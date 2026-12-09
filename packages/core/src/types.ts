@@ -101,6 +101,55 @@ export interface PluginPageEntry {
   icon?: string
   /** A seção da página no Explorador: o VVPost chama pages[id].call com method "explorer". */
   explorer?: { title?: string; refreshSeconds?: number }
+  /** O chat da página no balão do canto: pages[id].call com method "chat.threads", "chat.thread", "chat.send" e "chat.action". */
+  chat?: { title?: string; refreshSeconds?: number }
+  /** Páginas só leitura em Documentos: pages[id].call com method "docs". */
+  docs?: { title?: string }
+  /** Um item no menu de contexto do Explorador: pages[id].call com method "menu" e params.target. */
+  menu?: { label: string; targets?: PluginMenuTargetKind[] }
+  /** Um item na barra de status: pages[id].call com method "status". */
+  status?: { refreshSeconds?: number }
+}
+
+/** O item de uma página de plugin na barra de status (method "status"). */
+export interface PluginStatusItem {
+  pluginId: string
+  pageId: string
+  text: string
+  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  title?: string
+  refreshSeconds: number
+  /** A página tem chat: o clique abre o chat no balão. */
+  chat?: boolean
+}
+
+export type PluginMenuTargetKind = 'connector' | 'endpoint' | 'scenario' | 'flow' | 'markdown'
+
+/** O item do Explorador em que a pessoa clicou com o botão direito (params.target do method "menu"). */
+export interface PluginMenuTarget {
+  kind: PluginMenuTargetKind
+  name: string
+  connectorId?: string
+  endpointId?: string
+  scenarioId?: string
+  flowId?: string
+  file?: string
+}
+
+/** Os itens de plugin no menu de contexto do Explorador. */
+export interface PluginMenuInfo {
+  pluginId: string
+  pageId: string
+  label: string
+  targets: PluginMenuTargetKind[]
+}
+
+/** Um item de plugin no menu de contexto foi escolhido. */
+export interface PluginMenuInput {
+  pluginId: string
+  pageId: string
+  target: PluginMenuTarget
+  environmentId?: string
 }
 
 /** Um item da seção de uma página de plugin no Explorador (o que pages[id].call com method "explorer" devolve). */
@@ -112,6 +161,8 @@ export interface PluginExplorerItem {
   tone?: 'success' | 'warning' | 'danger' | 'muted'
   /** Entregue a vvpost.onRoute quando o item é clicado. */
   route?: string
+  /** Um botão no item: chama pages[id].call com este method (e params). */
+  action?: { label: string; method: string; params?: unknown }
   items?: PluginExplorerItem[]
 }
 
@@ -123,6 +174,79 @@ export interface PluginExplorerSection {
   connector?: string
   refreshSeconds: number
   items: PluginExplorerItem[]
+  error?: string
+  /** O que o VVPost fez sozinho nesta leitura: os commits mandados ao conector (sync da resposta). */
+  synced?: { head: string }
+}
+
+/** Uma conversa no chat de uma página de plugin (method "chat.threads"). */
+export interface PluginChatThread {
+  id: string
+  title: string
+  detail?: string
+  badge?: string
+  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  /** Espera alguém (aprovar, responder): conta no balão. */
+  waiting?: boolean
+}
+
+export interface PluginChatMessage {
+  id: string
+  /** Quem escreveu, como o plugin quer mostrar ("Planner", "Você"); `me` põe a mensagem do lado de quem usa o app. */
+  from: string
+  me?: boolean
+  to?: string
+  /** Um rótulo curto (pergunta, achado...). */
+  kind?: string
+  text: string
+  at?: string
+  attachments?: { name: string; size?: number }[]
+  /** Pergunta ainda sem resposta: ganha destaque e o botão Responder. */
+  open?: boolean
+  replyTo?: string
+  /** O trecho da mensagem respondida, para mostrar a citação. */
+  quote?: string
+}
+
+export interface PluginChatAction {
+  id: string
+  label: string
+  primary?: boolean
+  /** O texto que a ação leva: obrigatório, opcional ou nenhum (padrão). */
+  text?: 'required' | 'optional' | 'none'
+}
+
+/** Uma conversa aberta (method "chat.thread"). */
+export interface PluginChatView {
+  title: string
+  detail?: string
+  route?: string
+  messages: PluginChatMessage[]
+  actions: PluginChatAction[]
+  compose?: { placeholder?: string; to?: { value: string; label: string }[] }
+}
+
+/** Os chats das páginas de plugin, para o balão do canto. */
+export interface PluginChatInfo {
+  pluginId: string
+  pageId: string
+  title: string
+  refreshSeconds: number
+}
+
+/** Uma página só leitura de plugin em Documentos (method "docs"). */
+export interface PluginDocPage {
+  id: string
+  title: string
+  group?: string
+  markdown: string
+}
+
+export interface PluginDocsSection {
+  pluginId: string
+  pageId: string
+  title: string
+  pages: PluginDocPage[]
   error?: string
 }
 
@@ -138,6 +262,25 @@ export interface PluginPageRequestInput {
 
 /** vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin. */
 /** vvpost.repo de uma página: info, send ou receive no Git do workspace aberto (src/main/workspace/page-repo.ts). */
+/** O chat de uma página de plugin pelo app (o balão do canto). */
+export interface PluginChatInput {
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  op: 'threads' | 'thread' | 'send' | 'action'
+  /** thread: { id }; send: { id, text, to?, replyTo? }; action: { id, action, text? }. */
+  params?: Record<string, unknown>
+}
+
+/** Um botão de item do Explorador (action do item). */
+export interface PluginExplorerActionInput {
+  pluginId: string
+  pageId: string
+  method: string
+  params?: unknown
+  environmentId?: string
+}
+
 export interface PluginPageRepoInput {
   session: string
   pluginId: string
@@ -865,7 +1008,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; explorer?: boolean }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo
