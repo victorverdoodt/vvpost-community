@@ -146,7 +146,7 @@ Also in this README: [What the documentation covers](#what-the-documentation-cov
 > [!WARNING]
 > **Beta.** The first installers (Windows and Linux) are on the
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases/latest) page
-> (`v0.5.9-beta`, still a beta). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
+> (`v0.5.10-beta`, still a beta). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
 > your PC", and you open it with **More info** → **Run anyway**. Expect rough edges; macOS isn't
 > there yet.
 
