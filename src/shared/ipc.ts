@@ -1605,6 +1605,8 @@ export interface GitFolderState {
   top: string | null
   branch: string | null
   head: string | null
+  /** A principal: a do origin (origin/HEAD) ou, sem ela, a branch atual. */
+  defaultBranch: string | null
   /** origin sem credencial. */
   remote: string | null
   /** Nome do repositório: o do origin, ou o da pasta. */
@@ -1631,6 +1633,8 @@ export type ProjectGitStep = 'init' | 'connector' | 'create' | 'link'
 
 export interface WorkspaceGitView {
   root: string
+  /** O projeto aberto no app ("/": o Compartilhado). */
+  open: string
   shared: ProjectGitView
   projects: ProjectGitView[]
 }
