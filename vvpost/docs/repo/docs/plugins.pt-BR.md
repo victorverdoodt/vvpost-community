@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 7ab86c3837e9 -->
+<!-- vvpost:translation-of 599f5c9148b0 -->
 [English](plugins.md) · **Português**
 
 # Plugin SDK e a aba Extensões e Plugins
@@ -898,10 +898,17 @@ de cada arquivo contra o merge-base com `base` (arquivo de ambiente mostra os se
 mudanças). O painel lista as revisões abertas enquanto a pessoa faz outra coisa.
 
 Uma ação chama `pages[id].call(ctx)` com `ctx.method === "review.action"` e
-`ctx.params = { action, text?, key?, head, base }`, no ambiente em que a revisão abriu. Ação com `text: "required"` pede
+`ctx.params = { action, text?, notes?, key?, head, base }`, no ambiente em que a revisão abriu. Ação com `text: "required"` pede
 o comentário. A resposta vale como as outras (`message`, `receive` para trazer a branch, até uma `review` nova), e a
 revisão respondida fecha; "Fechar a revisão" fecha sem chamar o plugin. Nos dois casos a ref escondida some. Até 6 ações,
 `title` com até 160 caracteres e `detail` com até 300.
+
+Com `notes: true` na `review`, o diff aceita notas presas a uma linha: clicar no número da linha (de qualquer lado) abre a
+nota, e as notas vão em toda ação, em `ctx.params.notes = [{ path, line, side, text, excerpt? }]` (`side` é `head`
+para a linha da proposta e `base` para a de antes; `excerpt` é a linha como a pessoa a leu, para achar de novo se o
+arquivo mudar). Até 50 notas, só de arquivos da revisão, com o texto até 2.000 caracteres. Numa revisão com notas, a ação
+com `text: "required"` vale com o comentário ou com ao menos uma nota. O VVBuilder usa no "Pedir mudança": cada nota vai
+ao Fixer presa ao arquivo e à linha.
 
 #### Os achados do workspace (`findings`)
 

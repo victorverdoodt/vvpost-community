@@ -153,7 +153,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
   }
   if (ctx.method === 'chat.action' && ctx.params.action === 'revisar') {
     // A revisão no painel Git: a proposta (o mesmo bundle da volta) numa ref escondida, com as ações do plugin.
-    return { review: { url: '/volta', title: 'Job um', detail: 'aguarda aprovação', key: 't1', actions: [{ id: 'ok', label: 'Aprovar o diff', primary: true, text: 'required' }] } }
+    return { review: { url: '/volta', title: 'Job um', detail: 'aguarda aprovação', key: 't1', notes: true, actions: [{ id: 'ok', label: 'Aprovar o diff', primary: true, text: 'required' }] } }
   }
   if (ctx.method === 'chat.action' && ctx.params.action === 'assumir') {
     return { message: 'O Job um está com você.', copy: { label: 'Cole no terminal', text: 'acme assumir 1' } }
@@ -164,7 +164,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
     return { message: 'Aprovado.' }
   }
   if (ctx.method === 'review.action') {
-    await post({ review: ctx.params.action, key: ctx.params.key, text: ctx.params.text, base: ctx.params.base })
+    await post({ review: ctx.params.action, key: ctx.params.key, text: ctx.params.text, notes: ctx.params.notes, base: ctx.params.base })
     return { message: 'Diff aprovado.' }
   }
   if (ctx.method !== 'resumo') throw new Error('método desconhecido: ' + ctx.method)
@@ -289,6 +289,11 @@ try {
   assert.equal(git(workspace, 'branch', '--list'), branches, 'a revisão criou branch')
   assert.equal(git(workspace, 'for-each-ref', '--format=%(refname)', 'refs/vvpost/review').split('/').length, 4)
   if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'revisao-painel-git.png') })
+  // Nota presa a uma linha: o número da linha da proposta abre a nota, e ela vai com a decisão.
+  await review.getByLabel('Diff de novo.txt').getByRole('button', { name: 'Anotar a linha 1' }).last().click()
+  await review.getByRole('textbox', { name: 'Nota na linha 1' }).fill('Explique o "do job"')
+  await review.getByRole('button', { name: 'Adicionar nota' }).click()
+  await review.getByText('1 nota(s) no diff vão com a decisão.').waitFor({ timeout: 10_000 })
   await review.getByRole('textbox', { name: 'Comentário da revisão' }).fill('Li o diff')
   await review.getByRole('button', { name: 'Aprovar o diff' }).click()
   await win.getByText('Diff aprovado.').waitFor({ timeout: 30_000 })
@@ -310,7 +315,7 @@ try {
   await endpoint.getByText('Acme · job #7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('#7 Jobs jobs refs 7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('entregue').waitFor()
-  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', base: 'main' }])
+  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

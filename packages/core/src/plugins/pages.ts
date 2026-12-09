@@ -180,6 +180,8 @@ export interface PluginReviewDirective {
   /** Volta ao plugin em review.action (ex.: o id do job); uma revisão nova com a mesma key troca a anterior. */
   key?: string
   actions?: import('../types').PluginChatAction[]
+  /** O plugin aceita notas presas a uma linha do diff, que vão em params.notes de review.action. */
+  notes?: boolean
 }
 
 /** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
@@ -219,7 +221,43 @@ function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
     seen.add(id)
     actions.push(chatAction(id, label, a))
   }
-  return { url, ...(title && { title }), ...(detail && { detail }), ...(base && { base }), ...(key && { key }), ...(actions.length && { actions }) }
+  return {
+    url,
+    ...(title && { title }),
+    ...(detail && { detail }),
+    ...(base && { base }),
+    ...(key && { key }),
+    ...(actions.length && { actions }),
+    ...(o['notes'] === true && { notes: true })
+  }
+}
+
+export const REVIEW_MAX_NOTES = 50
+
+/**
+ * As notas na linha do diff que vão ao plugin em review.action: até 50, só de arquivos da revisão, linha inteira a partir
+ * de 1, texto até 2.000 (com as quebras de linha) e o trecho da linha até 400, sem repetidas.
+ */
+export function normalizeReviewNotes(raw: unknown, paths: readonly string[]): import('../types').PluginReviewNote[] {
+  const known = new Set(paths)
+  const out: import('../types').PluginReviewNote[] = []
+  const seen = new Set<string>()
+  for (const v of Array.isArray(raw) ? (raw as unknown[]) : []) {
+    if (out.length >= REVIEW_MAX_NOTES) break
+    if (!v || typeof v !== 'object') continue
+    const n = v as Record<string, unknown>
+    const path = typeof n['path'] === 'string' ? n['path'] : ''
+    const line = n['line']
+    const body = typeof n['text'] === 'string' ? n['text'].replace(/\r\n?/g, '\n').trim().slice(0, 2000) : ''
+    if (!known.has(path) || typeof line !== 'number' || !Number.isInteger(line) || line < 1 || !body) continue
+    const side = n['side'] === 'base' ? 'base' : 'head'
+    const key = `${path}\0${side}\0${line}\0${body}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const excerpt = text(n['excerpt'], 400)
+    out.push({ path, line, side, text: body, ...(excerpt && { excerpt }) })
+  }
+  return out
 }
 export function repoDirective(raw: unknown): PluginRepoDirective {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}

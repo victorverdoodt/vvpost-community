@@ -189,6 +189,18 @@ export interface PluginReview {
   files: PluginReviewFile[]
   commits: PluginReviewCommit[]
   actions: PluginChatAction[]
+  /** O plugin aceita notas presas a uma linha do diff (`notes: true` no review): vão em params.notes de review.action. */
+  notes?: boolean
+}
+
+/** Uma nota presa a uma linha do diff da revisão: `head` é a linha na proposta, `base` a linha na base. */
+export interface PluginReviewNote {
+  path: string
+  line: number
+  side: 'head' | 'base'
+  text: string
+  /** A linha como a pessoa a leu (até 400), para achar de novo se o arquivo mudar. */
+  excerpt?: string
 }
 
 /** O que a tela recebe de uma chamada ao processo do plugin pelo app (ação, chat, menu, revisão). */
@@ -212,6 +224,8 @@ export interface PluginReviewActionInput {
   id: string
   action: string
   text?: string
+  /** As notas na linha do diff, quando a revisão aceita notas. */
+  notes?: PluginReviewNote[]
 }
 
 export type PluginMenuTargetKind = 'connector' | 'endpoint' | 'scenario' | 'flow' | 'markdown'

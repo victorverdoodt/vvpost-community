@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 import type { FileDiff } from '@shared/ipc'
 import { jsonSideBySide, type DiffCell, type DiffRow } from '@shared/json-diff'
 import { t } from '../../i18n'
@@ -9,8 +9,24 @@ const tone: Record<'removed' | 'added' | 'none', string> = {
   none: ''
 }
 
-/** Diff JSON lado a lado: HEAD à esquerda, o que vai para o commit à direita. */
-export function DiffView({ diff, labels }: { diff: FileDiff; labels?: [string, string] }) {
+/** O lado de uma linha do diff: base (esquerda) ou o novo (direita). */
+export type DiffSide = 'base' | 'head'
+
+/**
+ * Diff JSON lado a lado: HEAD à esquerda, o que vai para o commit à direita. Com `onLine`, o número de cada linha vira um
+ * botão (anotar a linha), e `after` põe o que for daquela linha logo abaixo dela (as notas da revisão).
+ */
+export function DiffView({
+  diff,
+  labels,
+  onLine,
+  after
+}: {
+  diff: FileDiff
+  labels?: [string, string]
+  onLine?: (side: DiffSide, cell: DiffCell) => void
+  after?: (row: DiffRow) => ReactNode
+}) {
   const rows = useMemo(() => (diff.tooLarge ? [] : jsonSideBySide(diff.before, diff.after)), [diff])
 
   if (diff.tooLarge) {
@@ -30,16 +46,28 @@ export function DiffView({ diff, labels }: { diff: FileDiff; labels?: [string, s
           <col />
         </colgroup>
         <tbody>
-          {rows.map((row, i) => (
-            <Row key={i} row={row} />
-          ))}
+          {rows.map((row, i) => {
+            const extra = after?.(row)
+            return (
+              <Fragment key={i}>
+                <Row row={row} onLine={onLine} />
+                {extra ? (
+                  <tr>
+                    <td colSpan={4} className="border-y border-border bg-panel px-3 py-1.5 font-sans">
+                      {extra}
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            )
+          })}
         </tbody>
       </table>
     </div>
   )
 }
 
-function Row({ row }: { row: DiffRow }) {
+function Row({ row, onLine }: { row: DiffRow; onLine?: (side: DiffSide, cell: DiffCell) => void }) {
   if (row.kind === 'gap') {
     return (
       <tr>
@@ -52,21 +80,33 @@ function Row({ row }: { row: DiffRow }) {
   const changed = row.kind !== 'same'
   return (
     <tr data-kind={row.kind}>
-      <Cell cell={row.left} tone={changed && row.left ? 'removed' : 'none'} />
-      <Cell cell={row.right} tone={changed && row.right ? 'added' : 'none'} border />
+      <Cell cell={row.left} tone={changed && row.left ? 'removed' : 'none'} onLine={onLine && ((c) => onLine('base', c))} />
+      <Cell cell={row.right} tone={changed && row.right ? 'added' : 'none'} border onLine={onLine && ((c) => onLine('head', c))} />
     </tr>
   )
 }
 
-function Cell({ cell, tone: t, border }: { cell?: DiffCell; tone: keyof typeof tone; border?: boolean }) {
+function Cell({ cell, tone: tn, border, onLine }: { cell?: DiffCell; tone: keyof typeof tone; border?: boolean; onLine?: (cell: DiffCell) => void }) {
   return (
     <>
       <td
-        className={`select-none px-2 text-right align-top text-muted/70 ${border ? 'border-l border-border' : ''} ${cell ? tone[t] : 'bg-border/20'}`}
+        className={`select-none px-2 text-right align-top text-muted/70 ${border ? 'border-l border-border' : ''} ${cell ? tone[tn] : 'bg-border/20'}`}
       >
-        {cell?.line}
+        {cell && onLine ? (
+          <button
+            type="button"
+            className="w-full text-right hover:text-accent hover:underline"
+            title={t('Anotar a linha {line}', { line: cell.line })}
+            aria-label={t('Anotar a linha {line}', { line: cell.line })}
+            onClick={() => onLine(cell)}
+          >
+            {cell.line}
+          </button>
+        ) : (
+          cell?.line
+        )}
       </td>
-      <td className={`px-2 align-top break-all whitespace-pre-wrap ${cell ? tone[t] : 'bg-border/20'}`}>
+      <td className={`px-2 align-top break-all whitespace-pre-wrap ${cell ? tone[tn] : 'bg-border/20'}`}>
         {cell?.text}
       </td>
     </>
