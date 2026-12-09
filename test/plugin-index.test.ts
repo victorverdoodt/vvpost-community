@@ -167,7 +167,8 @@ describe('vvpost plugin index', () => {
     expect(mirrored.publicKey).toBe(a.publicKey)
     expect(mirrored.versions.map((v) => v.commit)).toEqual([a.commit])
     expect(readFileSync(join(dir, 'signatures/acme-greeter/1.2.0.sig.json'), 'utf8')).toBe(a.signature)
-    expect(readFileSync(join(dir, 'readmes/acme-greeter/1.2.0.md'), 'utf8')).toBe('# Acme Greeter\n')
+    // No Windows, o clone da fonte pode trazer CRLF (core.autocrlf).
+    expect(readFileSync(join(dir, 'readmes/acme-greeter/1.2.0.md'), 'utf8').replace(/\r\n/g, '\n')).toBe('# Acme Greeter\n')
     // De novo: já está; e o espelho monta e confere como o CI do índice faria.
     expect((await run('index', 'mirror', 'acme-greeter@1.2.0', '--index-dir', dir, '--from', 'Origem')).out).toMatch(/já está no espelho/)
     expect((await run('index', 'check', dir, '--all')).out).toMatch(/Índice ok: 1 plugin\(s\), 1 versão\(ões\) montada\(s\)/)
