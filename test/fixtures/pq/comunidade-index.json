@@ -1,0 +1,1664 @@
+{
+  "version": 2,
+  "name": "Comunidade",
+  "generatedAt": "2026-12-09T19:27:12.561Z",
+  "commit": "4eec74da53abe9e89e803522b3f6eb7782e109ca",
+  "plugins": [
+    {
+      "id": "vvpost-driver-mongodb",
+      "name": "MongoDB",
+      "summary": "Driver do MongoDB (o driver oficial empacotado): find, aggregate e outros comandos com parâmetros :nome no banco do conector, com limite de documentos e dados pessoais mascarados.",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+      "license": "Apache-2.0",
+      "categories": [
+        "banco-de-dados"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.1",
+          "commit": "9610d768a96583480d39c528ce961b66294d37ad",
+          "path": "official/vvpost-driver-mongodb",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "6bbcbbf62b5c2e276e25aec93ca8c40cfc45fdabf664ea2f643c97c5ff75fbd2",
+          "permissions": {
+            "network": [
+              "connector",
+              "config:hosts"
+            ],
+            "connectorCredentials": true
+          },
+          "contributes": {
+            "adapters": [
+              "mongodb"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-driver-mysql",
+      "name": "MySQL e MariaDB",
+      "summary": "Driver do MySQL e do MariaDB: consulta SQL com parâmetros :nome no banco do conector, só leitura quando o comando só lê, com limite de linhas e dados pessoais mascarados.",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+      "license": "Apache-2.0",
+      "categories": [
+        "banco-de-dados"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.1",
+          "commit": "9610d768a96583480d39c528ce961b66294d37ad",
+          "path": "official/vvpost-driver-mysql",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "c5f25890867b94bdc2fff7cf8717c1e3d0c25d3bd8a9f9c37eb6a1f06435d63b",
+          "permissions": {
+            "network": [
+              "connector"
+            ],
+            "connectorCredentials": true
+          },
+          "contributes": {
+            "adapters": [
+              "mysql"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-driver-oracle",
+      "name": "Oracle",
+      "summary": "Driver do Oracle (node-oracledb no modo thin, sem Instant Client): consulta SQL com parâmetros :nome no banco do conector, com limite de linhas e dados pessoais mascarados.",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+      "license": "Apache-2.0",
+      "categories": [
+        "banco-de-dados"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.1",
+          "commit": "9610d768a96583480d39c528ce961b66294d37ad",
+          "path": "official/vvpost-driver-oracle",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "ad740c87839a8d55e8a1e091765271b97bbef28d84dc248e776728dcb765ee83",
+          "permissions": {
+            "network": [
+              "connector"
+            ],
+            "connectorCredentials": true
+          },
+          "contributes": {
+            "adapters": [
+              "oracle"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-driver-postgres",
+      "name": "Postgres",
+      "summary": "Driver do Postgres (9.6 ou mais novo): consulta SQL com parâmetros :nome no banco do conector, só leitura quando o comando só lê, com limite de linhas e dados pessoais mascarados.",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+      "license": "Apache-2.0",
+      "categories": [
+        "banco-de-dados"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.2.1",
+          "commit": "9610d768a96583480d39c528ce961b66294d37ad",
+          "path": "official/vvpost-driver-postgres",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "855944dcf19511be05edbb1be92d19093e063e6a7cbf52b95d2930bad46ceb2f",
+          "permissions": {
+            "network": [
+              "connector"
+            ],
+            "connectorCredentials": true
+          },
+          "contributes": {
+            "adapters": [
+              "postgres"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-driver-sqlserver",
+      "name": "SQL Server",
+      "summary": "Driver do SQL Server: consulta SQL com parâmetros :nome no banco do conector, só leitura quando o comando só lê, com limite de linhas e dados pessoais mascarados.",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+      "license": "Apache-2.0",
+      "categories": [
+        "banco-de-dados"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.1",
+          "commit": "9610d768a96583480d39c528ce961b66294d37ad",
+          "path": "official/vvpost-driver-sqlserver",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "bbe073ed4b0e179d4c485f9a39b78e8898899b8d393e630357e346d059111589",
+          "permissions": {
+            "network": [
+              "connector"
+            ],
+            "connectorCredentials": true
+          },
+          "contributes": {
+            "adapters": [
+              "sqlserver"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-contratos",
+      "name": "Extrator de contratos",
+      "summary": "Lê o que não é de uma linguagem para a documentação do backend: as tabelas, migrations e enums em SQL, o schema do Prisma, os serviços gRPC do .proto, as operações do GraphQL, as variáveis do .env.exa",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "67b424ce054e705e360127b12cf20aa49f93e091d8aed99cab9a12cb66cb540e",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "72a4c2ab8e11b83791f0d28527649e85c42517f89c52af435ec5816f0905af25",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "29a945a27e5d64876c7ba27878baec352d76177c080403fdda5cb9684615a8c9",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "e219b3aaf397cda6de65d6a340f12a5c62a4881f088f2eedd379708032c82322",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "18fa672363ad7c0a3cb517b0081666061cfa20210ed043a764f75b0c59f60603",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "73a8eb0ba18a23873a27974878461dc27b951fc4a2dc2d5e092379b21169504f",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-contratos",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "1cd02d8d6fa974a0cb9e097a66a3a0da321e19696e9046672aa118703748720e",
+          "contributes": {
+            "extractors": [
+              "contratos"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-dotnet",
+      "name": "Extrator .NET",
+      "summary": "Lê o código .NET (C#, F#) e o appsettings.json para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permiss",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "commit": "0c0fcd1174bf6f1969193998b478b652e03be14b",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "4bd343b2c1fdd164b4d1ef47748c48f96f254a93db5fb3b652db842a1bfc284a",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "e335402f32aa1a5b473b37952bd34eee495338f487e7d47ff538455423d7886e",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "d41570cb2d6afbbfcc293bcafac36586e26b389a00f2584c53c0bb1c2a9c3ce1",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "a3944b661d79d7d9dd42ef4830ba7d28aca66956d82572373c8883c659b669cb",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "afa762c7f3ea8a8a59b6b0217d62d436153fe3727d53794bff6717be9150a00b",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "9339f05172f2ac22cc01fa300fecd22646f00173d0fdac625a66d8fcce1e4179",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "1dfa4e351ff3e5cb65a614e7f48fb19c6dc67c7fa990cebcb6005f773adad3e3",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-dotnet",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "d686f53dafad0046cc6170e138033d82c0d70ab5d236abd2d63f8343459bb70e",
+          "contributes": {
+            "extractors": [
+              "dotnet"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-go",
+      "name": "Extrator Go",
+      "summary": "Lê o código Go para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permissões, acesso, cache e limites por",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "230afaec4d5feb3d2fb5d1a810773c273e816251d5f64decffac2b0266955fdf",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "240a1a898ce5c96b0ebf8a4557d5fcfd3414d97bf907fa6f01f97d0f415e269c",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "97fd4fef4ff88768a579b33c6b5033ae178a12de20bdd39e52b1c20eea8ab34c",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "d9fbc4a1ecf84b74736c62eb84f7de3041c38a331c77416d328c27e73c54b08c",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "b59351b9cf8744756e0801ccda0384f8f14b23b2b8883db52be99caaa208772e",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "5e380bddd50f400361ce9d64ddb7572a552b2d6d4b9c7e36db7477570038f4ab",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-go",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "b9c742a5d3e2f403ef3ecdce32bb441e735e8a4932ec41d67e8c72138a284d23",
+          "contributes": {
+            "extractors": [
+              "go"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-iac",
+      "name": "Extrator IaC",
+      "summary": "Lê a infraestrutura como código para a documentação do backend: Terraform, CloudFormation/SAM, Kubernetes e Helm (para o C4), as agendas, as flags por ambiente, os alertas do Prometheus, os dashboards",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "commit": "0c0fcd1174bf6f1969193998b478b652e03be14b",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "2bbe6a54b8b0af766f249753fa843979815373e6355f335ac7a15dc8d20c1cbb",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "1abcd06e9d99e59ca7316f2a31d956c7a2aa575767fde15c6f7980eab9355996",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "63a8e7ee4bb514116ec6df6b3cb1356bbd660706c41adda7f6031bdca990eef2",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "1a7a2fbfc4c67480cbe12039e40dd4072d086c95caadf48fd3770443b0d5998c",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "4a162844152ea5b850bec7c3859eb493ea84b144512011b3ff3dda0332b1c38e",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "134dde4ddeecce17193b60204f909f50cd3c4b0ab9dc150177ca29612dde79a7",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "3c52aec46fdb3b2776fee2cf9e7c8f9ab9d3479dce8a4f81d570bb5021617476",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-iac",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "5e04b035fc8d1437d9b2405d064d47fab6227ba041cf5199d2f1e90a35651be7",
+          "contributes": {
+            "extractors": [
+              "iac"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-java",
+      "name": "Extrator Java",
+      "summary": "Lê o código Java e Kotlin e o application.yml para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permissõ",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "commit": "0c0fcd1174bf6f1969193998b478b652e03be14b",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "45c0be931f8eee8995ab3077e85b7e6065922c2b878f08559e9ccb6caaa1c68a",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "5b1166140e0798fd95d46684e134e16e8455dc812ea662d3c5c56c491535150f",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "4f4d13c3c0d7b100a9b25cae58d4d75f40f65a92f30410bff005fbc138148db5",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "84069897af87f8302383169eda6a977dc325355355b281cf5a110eec5e1bd544",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "1b36b25428cd8bbdfb685b43f6d0fed35e026cdff7a49f985f01bedb5441ab69",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "700c45135a3aae9c289a41e22afde95e9e59ae9cff7af48fcb267e6c99f8f00e",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "8c2371b8f2a5acfbe2d0fe8b44e5cfbb57d6a8a5fbfbf3b2f46b1aadfd02d92f",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-java",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "db96e7d37ea63e7b4954ffe2f4a154ab0b2f6167a10917eb9766e6f083160edd",
+          "contributes": {
+            "extractors": [
+              "java"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-node",
+      "name": "Extrator Node.js",
+      "summary": "Lê o código Node.js (TypeScript e JavaScript) para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permissõ",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "commit": "0c0fcd1174bf6f1969193998b478b652e03be14b",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "7308c6322e03ef8fa65e9b876a42f3a4c13445cefb943bbb5ea7b9d9e4043e10",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "ecbbeb57424ba354e4b636b7ff1903e1ad7595a7e3b13b6d7746b27cffd619b2",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "e672810db1753974ff691548b985c9e4773652e77e6043723f9f242853498ca2",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "25d764c95652c80fb1a3786fa0f72dc7b69541d83b63f38f52a68b8074a4c78a",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "74bd896ac9ad6bb515bab7570d5988f543eff542c6432723eb2ed16282f41b54",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "cb1b98559ffb696a2b13b7c81f2d22162217c7e4426eb4c77880ebc0e4142a2e",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "ad01174b17a85f48dc3231ef97a3c76aa96a86d32be8e39c8cd2bddf0d11fd82",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-node",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "74660fcdc90aaec632e759baca07be4bc6e1fd6248d8117ad6d390a55612ca6b",
+          "contributes": {
+            "extractors": [
+              "node"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-php",
+      "name": "Extrator PHP",
+      "summary": "Lê o código PHP para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permissões, acesso, cache e limites po",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "3e3730e73c8078448d61a2f8df942085c2bab201294874a36dd11cb25e5ed496",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "fb5760fdb6cbd241233cc00e5533f5132222945e1fc3c2bcd1906dbc87114aa5",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "2436fa7d92a56486d2cf6be186d01601902c85678432bb4fb9d06c0076329bfe",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "6a36a3da6c18780d048ef473bba982124a00b82a249f14d7f67bf00f6803d0df",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "ef62d10b7be3ca780d3ea873b26d493283b427bf7ca4faf4c2f838397a0f35b2",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "a166c6828c970bfd47926acd6fae522480ec7fe3669279a2bce5c5fa9700e641",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-php",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "8b36a359ae1a2085a9f98a24de9db920bfdcc88fda976195460a79b17d3e1281",
+          "contributes": {
+            "extractors": [
+              "php"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-python",
+      "name": "Extrator Python",
+      "summary": "Lê o código Python para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permissões, acesso, cache e limites",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "commit": "0c0fcd1174bf6f1969193998b478b652e03be14b",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "22bf0549ca8a1c2641eae02bddb9c7f082d61c55a9cd288f0d62121c3e788d2c",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "d33c84ec5ac6dc505ca8a0eae41d0224d0e6d9d8de70dbe30760a8e211e2b3fc",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "fb2bdf70a1b2d1b70f91f288f743f677d86862574a0ffa3775cdc812935a8289",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "8110f138e22ff5f830f5b6e21109aa452e1b958d2462dfa3104bc63336ae736c",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "ce6081f58fe62f35ef5c46753d737c1439309a836dad2bf3b0de8f2ddeec3bb4",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "9f6eb14040ebf17ddebf131875828e8f0dd0234fe3c97c267fa0cfa2c96f3a33",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "d793865ea9fc0a35dda8a2592a0cb56ee51825576392563477793dbafaaa6031",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-python",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "20791d793588f74885650b9ce1c991b4832853e604961ac207a5ded118d13d17",
+          "contributes": {
+            "extractors": [
+              "python"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-extractor-ruby",
+      "name": "Extrator Ruby",
+      "summary": "Lê o código Ruby para a documentação do backend: rotas e chamadas HTTP, tabelas e migrations, configuração e feature flags, filas e mensagens, jobs e agendamento, permissões, acesso, cache e limites p",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors",
+      "license": "Apache-2.0",
+      "categories": [
+        "documentacao"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "2.0.0",
+          "commit": "c74b6a7a5b2948e0e61e0b9752f2f37a465935c3",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "76d56722398824cc687566e5952e68dede233607d116581eb88db631d8d170fb",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        },
+        {
+          "version": "2.1.0",
+          "commit": "baff1cb98542149ba7f12123006ab7952abeb516",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "d70551e66e6f93acfccebc897d111345bd5f24bc841bff8146c38cb7498f2bb6",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        },
+        {
+          "version": "2.1.1",
+          "commit": "6133af330c447c374d0a3eccbe7f9d9422d12283",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "5ef18f1b593132b6e7b62c16231d7d652877301b7fa451f02b7dd559b41d016a",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        },
+        {
+          "version": "2.1.2",
+          "commit": "0fae537eb500acdd60891af723a3b9ccedbd547b",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "40803d01761176cde126c7112828da46df59b5a6e52b4a3642ce13b84f9f1c70",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        },
+        {
+          "version": "2.2.0",
+          "commit": "c1881dfdd1988387cd166adc7f3d7db50087d820",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "702108099db761443a339b245f6f4a9b299ec1d0df6d62050fbfe58c69ac6e32",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        },
+        {
+          "version": "2.2.1",
+          "commit": "417beb297da9fa05a2d685f3da2d81c65e5c5b2d",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "95e723b061e549300de3dead3c32cf72b1001421b3369ff28b6731ee0a93a46d",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        },
+        {
+          "version": "2.3.0",
+          "commit": "ccd1f42c1aa6a316e4524070c1d956a461b2a47b",
+          "path": "official/vvpost-extractor-ruby",
+          "build": "none",
+          "apiVersion": 1,
+          "artifactSha256": "7a5732a96b307053f34695ebcdd26faa14b32b2b4e8e0c5667fa5f5bbcdee3e6",
+          "contributes": {
+            "extractors": [
+              "ruby"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vvpost-vvbuilder",
+      "name": "VVBuilder",
+      "summary": "Liga o VVBuilder community ao VVPost: chat das execuções no balão, esteira no Explorador, regras nos Documentos, \"Pedir ao VVBuilder\", estado na barra de status e os gates no Histórico.",
+      "author": {
+        "name": "VVPost",
+        "github": "victorverdoodt"
+      },
+      "repository": "https://github.com/victorverdoodt/vvpost-plugins",
+      "homepage": "https://github.com/victorverdoodt/vvbuilder-community",
+      "license": "Apache-2.0",
+      "categories": [
+        "outro"
+      ],
+      "publicKey": "NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU=",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "commit": "31ec71736503ce7705d0d28baf175606cb97a50d",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.3",
+          "artifactSha256": "2f0b5d3715a71cec0d32d8fa8c52c41f771d374611815d43ecc3a7356b3ccc92",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.2.0",
+          "commit": "63865123c7a6be7f68cb3780a7f65d7f2b1b018a",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.4",
+          "artifactSha256": "1a0b02e260a252acfda9ab47fe90a715a59203f0a01e2bb9e2de02ea71d8cfeb",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.3.0",
+          "commit": "d320ffcc8badd200350748bde89c093d5ec4e82b",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.6",
+          "artifactSha256": "45a0640993a367f9be9494575edad50038352b383b9fd118b4b60be079ffebcc",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.4.0",
+          "commit": "45d201de0489d271b3aaa306bb68576fd51f8eab",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.7",
+          "artifactSha256": "31d6b9856616f9f9ff2d8b820909ab823d80d3b79de9edcb54741044a9a6c3bc",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.4.1",
+          "commit": "7182ee8174aa5746f0f7b1e0856b07276373888b",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.7",
+          "artifactSha256": "9baa024d15de840532ecd3eb14a1254749a3bbe458cb5b28fefad64780d31749",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.5.0",
+          "commit": "1770ff76ea5616740002438cc7a59a7e2fcd4f89",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "1e4b69df09f36b125ec8228ce11bebb9853c9002454ac81baac5874e825997d7",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.6.0",
+          "commit": "f2123ade8b511e9fbaa9bc8235cc09257b812a0f",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "2c32af76c6f4ed98500940f9a67ba0e03c09cb822e6ff4270fc451cacb85b11a",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.6.1",
+          "commit": "33935bef4961ca8e2003cb1ed66eed50dd741ea4",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "add1d2c7b640b98fafe336cc65ff0aea4f733bcea0c08c7b57250be5404bf7f9",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.7.0",
+          "commit": "78192ee235cdbde2a3f30ddfa811531e5337d3f8",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "de7e6ca8fe2b48803472f5e7c74b6425b733a3f7e1984f76cdc16a6daa8bd918",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.8.0",
+          "commit": "1261ee6d7233b30029e83ea58f92a3e7c914508e",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "fa780ecdb6a28ee572dd9b4b8170516b27ebb34ca2cad05822126d150b010d32",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.9.0",
+          "commit": "cc06b6e18c7de562498ba2170045b18612682760",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "0cba5a60e8bf1947a7eb5d0be9042dd56d1880276c45ca00bd66bedbee5657e7",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.10.0",
+          "commit": "376991144c5615279b851207d59c639a3880ee38",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.8",
+          "artifactSha256": "c389c356370f951c666d5f5db77da9d4793c18a1b3fdcac9a89f5086743ef056",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.11.0",
+          "commit": "f536ca4a79558f8617e4720511f2872f8218c892",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.9",
+          "artifactSha256": "c40c876777cb5b3fdb169ac93b6d1cfcb1139273e8aa86ed0dfeda07b85296b0",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.12.0",
+          "commit": "c4a67c977eef3a66443f28699de97dda66af4629",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "d7edd6c128d479ffdce6a7140acfb4da62c177357c6b98b7a8a309484ca47191",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.12.1",
+          "commit": "a92235c797f3187d89e93069c6a520ee7f777983",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "e873a37d861a36cac20cf83de5486eb4bf81fc5c035eabcdfe025be8a33b41e3",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.12.2",
+          "commit": "84cec30bee14f19020ef615d89b1a2efdf7aee21",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "de2112971ddd928fa209bba8d08b579bc7f56c4eb8c965dcfda5fba253b71dd1",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.13.0",
+          "commit": "0bdb934f184494f28b94e74f97ef32cb0d510ba5",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "f6184ea5576a67ff056cbc011f8ed5cb45b117d728390d1b1273f600282ff858",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.13.1",
+          "commit": "71a866bc70af61f1bb3d2df986afcc06dfd25612",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "16b9766f9dfa8e85dd279bda8e1a511ae957705c37fabc2e6e3a03f4ac1bef16",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.14.0",
+          "commit": "c77043e97ebe6266eed7411ba6d8d5d757e387ca",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "4774cfaf6e1a4ca63ee78805fa3e1d8e52a027028e048716ca258f60508a0271",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.14.1",
+          "commit": "8b3b8e4511941afd5db81bb7f4da965cd54a50fd",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "611634c51c782ea62b344a0820978ad27a770f4e541c99667810f2aa2ce77896",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.14.2",
+          "commit": "ecbdc2d36ff5dd8c1a84b7b8b99c1a54b8c34e79",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.10-beta",
+          "artifactSha256": "20f8b7fb4c350b520e772f19816cc3da4f9bff0ff529be128cef2d25899044f9",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.15.0",
+          "commit": "06eb3735849d665a887ab0cd8c7f834e91916e20",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "1d0b3cb77645fba68008b52ed8af05371ff31e52a66c303a31ca377bb643bb3b",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.15.1",
+          "commit": "2e91d12eb2f8f9ca296dccfcd2383a29891a23b4",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "236a3d3c67a924b9d43b8e79ee86942da2cfc041920f252b1db56bb9a9d134ee",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.15.2",
+          "commit": "0a8e354e01b18417211a5597964e3c222eba8538",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "1f13c5845326a9ef0f3d347526d58986aa020b19d8160044dfbacad04ffcb1b9",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.16.0",
+          "commit": "b0c08c105beb03acc1e3fe83b692edfd19010b67",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "5f1007dca09cdca2416efbb493027b0bca8abf7e11222a6a6063ba9467c589c4",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.16.1",
+          "commit": "92a64b629d74f99cb441564068ebc48df67211ca",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "28e687958cdfcb1287eb4f6097aeb1775d6df804604b79e3dc4c60aa74aa54df",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.16.2",
+          "commit": "92569696c80ce3270c1e736e240b222dc60d5280",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "4781f5d474e984882e283ebe31f98481d1e43866d5bee0f5240bf7095a4b2cd1",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.17.0",
+          "commit": "cd70f81e436bb826d8372d30a0fdb5b0b23911ad",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "135753dbfdb3520b09a4bc64c9c73c99d38be69f2d0ee8216dc7ee33a38a4b20",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        },
+        {
+          "version": "0.17.1",
+          "commit": "17275703942e8ca6f302055a19206d1398b27a36",
+          "path": "official/vvpost-vvbuilder",
+          "build": "none",
+          "apiVersion": 1,
+          "vvpost": ">=0.5.12-beta",
+          "artifactSha256": "b0d7cc7274b9480334189b8ba00aa70a599b1b108ebc995d8647bf4d5c69c4bc",
+          "contributes": {
+            "pages": [
+              "console"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -169,3 +169,19 @@ describe('index.sig.json com ML-DSA-65', () => {
     await expect(load({ ...base, pq: { algorithm: 'ml-dsa-65' } })).rejects.toThrow('a assinatura pós-quântica do índice está num formato desconhecido')
   })
 })
+
+describe('chave ML-DSA-65 da curadoria fixada no app', () => {
+  it('o índice publicado da Comunidade (cópia de 09/12) confere com as duas chaves fixadas', async () => {
+    const { COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_KEY_PQ } = await import('@vvpost/core/plugins/catalog')
+    expect(pqFingerprintOf(COMMUNITY_INDEX_KEY_PQ!)).toBe('e751:15f5:be92:2ab2:ac62:dc18:cd7a:b187')
+    const bytes = readFileSync(join(HERE, 'fixtures', 'pq', 'comunidade-index.json'))
+    const sig = readFileSync(join(HERE, 'fixtures', 'pq', 'comunidade-index.sig.json'))
+    const fetcher: Fetcher = async (url) => (url.endsWith('index.sig.json') ? sig : bytes)
+    const loaded = await loadIndex('https://x.test/index.json', { fetcher, pinnedKey: COMMUNITY_INDEX_KEY!, pinnedKeyPq: COMMUNITY_INDEX_KEY_PQ! })
+    expect(loaded.indexSignature).toBe('pinned')
+    // Sem o campo pq (um índice velho, ou alguém que o tirou): recusado.
+    const { pq: _pq, ...classic } = JSON.parse(sig.toString('utf8')) as Record<string, unknown>
+    const stripped: Fetcher = async (url) => (url.endsWith('index.sig.json') ? Buffer.from(JSON.stringify(classic)) : bytes)
+    await expect(loadIndex('https://x.test/index.json', { fetcher: stripped, pinnedKey: COMMUNITY_INDEX_KEY!, pinnedKeyPq: COMMUNITY_INDEX_KEY_PQ! })).rejects.toThrow('o índice não traz a assinatura pós-quântica (ML-DSA-65) que a curadoria exige')
+  })
+})
