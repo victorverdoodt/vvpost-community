@@ -149,6 +149,23 @@ parte, carregado antes do primeiro render só quando o idioma é inglês.
   `docs/benchmark-agentes(.pt-BR).md`. Mudou um número na tabela, rode de novo: o `test/benchmark-chart.test.ts`
   reprova SVG desatualizado.
 
+## Retorno: aviso, balão ou painel
+
+Onde uma mensagem vai depende do que a pessoa faz com ela em seguida. Os componentes ficam em
+`src/renderer/src/design-system/feedback`.
+
+- **Aviso** (`useToast()`): confirmação, alerta ou erro curto ("Salvo"). Dura 4 s (8 s em erro), deixa o clique
+  atravessar e empilha no máximo 4, para nunca trancar a tela e nunca ser o único lugar de algo que a pessoa vai
+  precisar depois.
+- **O que a pessoa copia ou abre depois não vai num aviso que some.** Arquivo salvo ou exportado fora do workspace,
+  comando ou id vai com `copy` (botão Copiar; o aviso fica até a pessoa dispensar e o texto pode ser selecionado), ou
+  `keep` quando não há o que copiar. O `test/toast-rule.test.ts` falha em aviso com `{path}`, `{command}` ou `{cmd}`
+  sem `copy`.
+- **Balão do chat de plugin**: resposta de plugin com `copy`, `chat` ou `draft` abre o balão, com o bloco de copiar, a
+  conversa ou o pedido para editar, em vez de um aviso ([Plugins](plugins.pt-BR.md)).
+- **No painel** (`ErrorNotice`, a linha de mensagem do próprio painel): erro ou resultado que pertence ao que está na
+  tela e fica ali enquanto a pessoa trabalha nele.
+
 ## Metas de desempenho
 
 As metas ficam em `perf-budgets.json` e o CI roda o benchmark em Linux e

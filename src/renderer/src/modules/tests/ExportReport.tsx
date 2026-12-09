@@ -30,7 +30,7 @@ export function ExportReportButton(props: { source: () => RunReportSource | null
     setBusy(true)
     try {
       const r = await window.vvpost.exportRunReport(source, format)
-      if (r.ok) toast(t('Relatório salvo em {path}', { path: r.path }), 'success')
+      if (r.ok) toast(t('Relatório salvo em {path}', { path: r.path }), 'success', { copy: r.path })
       else if (r.reason === 'error') toast(r.message, 'danger')
     } finally {
       setBusy(false)

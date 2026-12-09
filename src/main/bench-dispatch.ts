@@ -99,6 +99,8 @@ export async function measureDispatchOverhead(renderer: WebContents): Promise<{ 
     return { overheadMs: round(Math.max(0, appMs - rawMs)), rawMs: round(rawMs), appMs: round(appMs), samples: SAMPLES }
   } finally {
     server.close()
-    await rm(dir, { recursive: true, force: true })
+    // No Windows o workspace acabou de ser aberto (observador de arquivos) e o rmdir às vezes volta EBUSY: a limpeza
+    // tenta de novo e, se ainda falhar, não joga fora a medida (a pasta temporária fica para o sistema).
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined)
   }
 }

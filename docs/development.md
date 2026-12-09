@@ -153,6 +153,23 @@ separate chunk, loaded before the first render only when the language is English
   `docs/benchmark-agentes(.pt-BR).md`. Changed a number in the table? Run it again:
   `test/benchmark-chart.test.ts` fails on an outdated SVG.
 
+## Feedback: toast, balloon or panel
+
+Where a message goes depends on what the person does with it next. The components live in
+`src/renderer/src/design-system/feedback`.
+
+- **Toast** (`useToast()`): a short confirmation, alert or error ("Saved"). It lasts 4 s (8 s on an error), lets
+  clicks through and stacks at most 4, so it never blocks the screen and is never the only place for something the
+  person needs later.
+- **What the person copies or opens later doesn't go in a toast that disappears.** A saved or exported file outside
+  the workspace, a command or an id goes with `copy` (a Copy button; the toast stays until dismissed and the text can
+  be selected), or `keep` when there is nothing to copy. `test/toast-rule.test.ts` fails on a toast with `{path}`,
+  `{command}` or `{cmd}` without `copy`.
+- **Plugin chat balloon**: a plugin response with `copy`, `chat` or `draft` opens the balloon, with the copy block,
+  the conversation or the request to edit, instead of a toast ([Plugins](plugins.md)).
+- **In the panel** (`ErrorNotice`, the panel's own message line): an error or result that belongs to what is on screen
+  and stays there while the person works on it.
+
 ## Performance budgets
 
 The budgets live in `perf-budgets.json`, and CI runs the benchmark on Linux and Windows on every
