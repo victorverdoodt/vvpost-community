@@ -645,11 +645,19 @@ describe('vvpost list e validate', () => {
     put(file, billing)
     put('vvpost.docs.json', { title: 'Docs' })
     put('docs/projeto.md', '## Cobrança\n\n{{> endpoint billing/charge}}\n')
-    // Teste negativo manda corpo inválido de propósito: aviso, não erro (só com --strict).
+    // Teste negativo (espera 400) manda corpo inválido de propósito: nem aviso, nem com --strict.
     let r = await cli(['validate'])
     expect(r.code).toBe(0)
-    expect(r.stderr).toContain('aviso: connectors/billing.connector.vvpost.json: charge: cenário: valor inválido fora do bodySchema')
+    expect(r.stderr).not.toContain('valor inválido fora do bodySchema')
+    expect((await cli(['validate', '--strict'])).code).toBe(0)
+    // Cenário que não espera erro e manda corpo fora do schema: aviso, e erro só com --strict.
+    charge.scenarios[0].overrides = { body: { amount: 'cento e cinquenta' } }
+    put(file, billing)
+    r = await cli(['validate'])
+    expect(r.code).toBe(0)
+    expect(r.stderr).toContain('aviso: connectors/billing.connector.vvpost.json: charge: cenário: sucesso fora do bodySchema')
     expect((await cli(['validate', '--strict'])).code).toBe(2)
+    delete charge.scenarios[0].overrides
 
     charge.body = { amount: '150' }
     put(file, billing)

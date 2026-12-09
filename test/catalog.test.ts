@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Connector } from '@vvpost/schemas'
 import type { ConnectorRegistry } from '@shared/ipc'
-import { buildRegistry, checkBody, schemaFields, splitDocs, validateEndpointBody } from '@vvpost/core/connectors/registry'
+import { buildRegistry, checkBody, esperaErroDoCliente, schemaFields, splitDocs, validateEndpointBody } from '@vvpost/core/connectors/registry'
 import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 
 describe('documentação do conector em Markdown', () => {
@@ -207,7 +207,9 @@ describe('Connector Registry', () => {
       {
         source: 'negativo',
         label: 'Cenário: Sem cliente',
-        issues: [{ path: '', message: expect.stringContaining('customerId') }]
+        issues: [{ path: '', message: expect.stringContaining('customerId') }],
+        // Espera 4xx: o corpo inválido é de propósito, e o validate não avisa.
+        expectsError: true
       },
       { source: 'ok', label: 'Cenário: Válido', issues: [] }
     ])
@@ -245,5 +247,18 @@ describe('checkBody com variáveis no texto', () => {
   it('continua acusando o texto sem variável e o erro de tipo', () => {
     expect(checkBody(schema, { codigo: 'abc-1-1' }).map((i) => i.path)).toEqual(['/codigo'])
     expect(checkBody(schema, { valor: '{{V}} reais' })).toEqual([{ path: '/valor', message: expect.any(String) }])
+  })
+})
+
+describe('esperaErroDoCliente', () => {
+  it('reconhece o cenário que confere um status 4xx', () => {
+    const sc = (operator: string, expected: unknown, target = 'status') => ({ assertions: [{ target, operator, expected }] })
+    expect(esperaErroDoCliente(sc('equals', 400))).toBe(true)
+    expect(esperaErroDoCliente(sc('equals', '422'))).toBe(true)
+    expect(esperaErroDoCliente(sc('greaterThanOrEqual', 400))).toBe(true)
+    expect(esperaErroDoCliente(sc('equals', 200))).toBe(false)
+    expect(esperaErroDoCliente(sc('equals', 500))).toBe(false)
+    expect(esperaErroDoCliente(sc('equals', 400, 'body.status'))).toBe(false)
+    expect(esperaErroDoCliente({ assertions: [] })).toBe(false)
   })
 })

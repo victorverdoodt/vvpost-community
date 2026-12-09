@@ -1025,6 +1025,8 @@ export interface BodyCheck {
   source: string
   label: string
   issues: SchemaIssue[]
+  /** O cenário espera 4xx: o corpo fora do schema é de propósito, e o validate não avisa. */
+  expectsError?: true
 }
 
 export interface RegistryEndpoint {
