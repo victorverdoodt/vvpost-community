@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { generateSigningKey } from '@vvpost/core/plugins/signature'
-import { readKeyFile } from '@vvpost/core/plugins/pq'
+import { fingerprintOf, generateSigningKey } from '@vvpost/core/plugins/signature'
+import { pqFingerprintOf, readKeyFile } from '@vvpost/core/plugins/pq'
 import { parseSums, pinnedReleaseKeys, signSums, SUMS_FILE, SUMS_SIGNATURE_FILE, verifyReleaseDir, verifySums } from '@vvpost/core/release-sums'
 import { main, type Io } from '../src/main/cli'
 
@@ -101,11 +101,15 @@ describe('SHA256SUMS.txt assinado', () => {
     expect(bad.stdout).toContain('✗ VVPost-1.0.0-amd64.deb')
   })
 
-  it('sem chave fixada nem VVPOST_RELEASE_KEYS, o verify diz que falta a chave', async () => {
-    if (pinnedReleaseKeys()) return
+  it('a chave de release fixada é a criada em 09/12, e o verify sem VVPOST_RELEASE_KEYS só aceita ela', async () => {
+    const pinned = pinnedReleaseKeys()!
+    expect(fingerprintOf(pinned.publicKey)).toBe('b426:a6ed:b99a:0c34:4a51:d18f:ba95:2512')
+    expect(pqFingerprintOf(pinned.publicKeyPq)).toBe('b870:f148:64f7:ce02:eb05:fb85:0ad8:0eb9')
+    const sums = release()
+    writeFileSync(join(tmp, SUMS_SIGNATURE_FILE), JSON.stringify(signSums(sums, key.privateKeyPem)))
     let stderr = ''
     const code = await main(['release', 'verify', tmp], { stdout: () => {}, stderr: (s) => (stderr += s), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: tmp, isTTY: false, appDir: tmp })
     expect(code).toBe(1)
-    expect(stderr).toMatch(/chave de release/)
+    expect(stderr).toMatch(/outra chave/)
   })
 })

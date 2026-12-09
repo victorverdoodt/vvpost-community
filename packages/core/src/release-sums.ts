@@ -18,10 +18,37 @@ import { t } from './i18n'
 export const SUMS_FILE = 'SHA256SUMS.txt'
 export const SUMS_SIGNATURE_FILE = 'SHA256SUMS.txt.sig.json'
 
-/** Chave Ed25519 de release (base64 crua). Enquanto não houver, `release verify` pede a chave por --key. */
-export const RELEASE_KEY: string | undefined = undefined
-/** Chave ML-DSA-65 de release (base64 crua, 1952 bytes). */
-export const RELEASE_KEY_PQ: string | undefined = undefined
+/** Chave Ed25519 de release (base64 crua), criada pelo Victor em 09/12/2026; impressão digital b426:a6ed:b99a:0c34:4a51:d18f:ba95:2512. */
+export const RELEASE_KEY: string | undefined = 'iEcuegboBClQ2yVQ4zm5poa/QIYD0qCcdtY/W9GdKtk='
+/** Chave ML-DSA-65 de release (base64 crua, 1952 bytes); impressão digital b870:f148:64f7:ce02:eb05:fb85:0ad8:0eb9. */
+export const RELEASE_KEY_PQ: string | undefined =
+  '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' +
+  '1VQ='
 
 const CONTEXT = 'vvpost-release-sums:ed25519:v1\n'
 const CONTEXT_PQ = 'vvpost-release-sums:ml-dsa-65:v1\n'
