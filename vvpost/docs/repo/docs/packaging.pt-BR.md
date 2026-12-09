@@ -152,13 +152,21 @@ Tag criada por workflow não dispara o `push: tags` de outro workflow (regra do 
 
 - **Uma tag `v*`** (criada pelo `release-tag.yml` ou empurrada à mão, que continua valendo): primeiro confere que o repositório já está na versão da tag e para se não
   estiver; depois gera os instaladores de Windows e Linux com essa versão (no nome dos arquivos e no Sobre), confere o
-  tamanho e cria uma GitHub Release com os arquivos e o `SHA256SUMS.txt`. Toda release sai completa e marcada como Latest,
+  tamanho e cria uma GitHub Release com os arquivos, o `SHA256SUMS.txt` e o `SHA256SUMS.txt.sig.json` (as somas assinadas
+  com a chave de release, Ed25519 e ML-DSA-65, pelo `scripts/sign-sums.mjs` no Node 24; sem o segredo `RELEASE_SIGNING_KEY`
+  a release sai sem assinatura, com um aviso). Toda release sai completa e marcada como Latest,
   mesmo com sufixo (`-beta`, `-rc.1`), para o `/releases/latest` sempre resolver. Sem os segredos de assinatura, os instaladores saem sem assinatura, e
   as notas da release dizem isso (SmartScreen do Windows: **Mais informações** → **Executar assim mesmo**).
 - **À mão num branch** (Actions → Release → Run workflow): Windows, macOS e Linux como artefatos do workflow,
   sem release, e o pacote npm, publicado só com `publish_npm` marcado.
 
-Os segredos e variáveis do repositório que ele usa são os da tabela de assinatura, mais `NPM_TOKEN`.
+Os segredos e variáveis do repositório que ele usa são os da tabela de assinatura, mais `NPM_TOKEN` e `RELEASE_SIGNING_KEY`
+(o arquivo da chave de release, como o `vvpost plugin keygen` grava: os blocos Ed25519 e ML-DSA-65; só para as somas, não é
+a chave da curadoria dos plugins).
+
+Quem baixa confere o instalador com `vvpost release verify <pasta>`, com o instalador, o `SHA256SUMS.txt` e o
+`SHA256SUMS.txt.sig.json` na pasta: as duas assinaturas contra a chave de release fixada no VVPost
+(`packages/core/src/release-sums.ts`) e o SHA-256 de cada arquivo que as somas listam.
 
 ## O que o mantenedor precisa fornecer
 

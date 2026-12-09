@@ -38,6 +38,7 @@ import { docsAsyncApiCommand } from './docs-asyncapi'
 import { schemaCommand, schemaHelp } from './schema'
 import { secretsCommand, secretsHelp } from './vault-command'
 import { secretsGenCommand } from './secrets-gen'
+import { releaseCommand } from './release'
 import { secretsEngineTokenCommand } from './secrets-engine-token'
 import { loginCommand, loginHelp } from './login'
 import { inLocale, mainHelpEn } from './help-en'
@@ -134,6 +135,7 @@ Comandos:
   login      VVPost Enterprise: registra a organização pelo endereço do Control Plane e confere o login;
              a configuração vem do Control Plane: vvpost login <url> [--project <projeto>]
   plugin     Para quem publica plugins: keygen, sign, pack e verify (vvpost plugin para os detalhes)
+  release    Confere um instalador baixado: a assinatura do SHA256SUMS.txt e o hash (vvpost release verify <pasta>)
 
 Opções de run:
   --workspace <pasta>   Workspace VVPost (padrão: $VVPOST_WORKSPACE ou a pasta atual). Dentro da pasta
@@ -485,6 +487,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'docs' && argv[1] === 'files') return docsFilesCommand(argv.slice(2), io)
   if (argv[0] === 'docs' && argv[1] === 'translated') return docsTranslatedCommand(argv.slice(2), io)
   if (argv[0] === 'secrets' && argv[1] === 'gen') return secretsGenCommand(argv.slice(2), io)
+  if (argv[0] === 'release') return releaseCommand(argv.slice(1), io)
   if (argv[0] === 'git') return gitCommand(argv.slice(1), io)
   if (argv[0] === 'projects' && argv[1] === 'new') return projectsNewCommand(argv.slice(2), io)
   if (argv[0] === 'secrets' && argv[1] === 'engine-token') return secretsEngineTokenCommand(argv.slice(2), io)

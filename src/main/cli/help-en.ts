@@ -98,6 +98,7 @@ Commands:
   login      VVPost Enterprise: registers the organization by its Control Plane address and checks the sign-in;
              the configuration comes from the Control Plane: vvpost login <url> [--project <project>]
   plugin     For plugin publishers: keygen, sign, pack and verify (vvpost plugin for details)
+  release    Checks a downloaded installer: the SHA256SUMS.txt signature and the hash (vvpost release verify <folder>)
 
 run options:
   --workspace <folder>  VVPost workspace (default: $VVPOST_WORKSPACE or the current folder). Inside a project's

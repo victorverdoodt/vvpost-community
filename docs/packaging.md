@@ -155,13 +155,21 @@ pushed tag.
 
 - **A `v*` tag** (created by `release-tag.yml`, or pushed by hand, which still works): it first checks that the repository is already at the tag's version and stops if
   not, then builds the Windows and Linux installers with that version (in the file names and in About), checks
-  their size and creates a GitHub Release with the files and `SHA256SUMS.txt`. Every release is a full release marked Latest, even with a
+  their size and creates a GitHub Release with the files, `SHA256SUMS.txt` and `SHA256SUMS.txt.sig.json` (the sums signed
+  with the release key, Ed25519 and ML-DSA-65, by `scripts/sign-sums.mjs` on Node 24; without the `RELEASE_SIGNING_KEY`
+  secret the release goes out unsigned, with a warning). Every release is a full release marked Latest, even with a
   suffix (`-beta`, `-rc.1`), so `/releases/latest` always resolves. Without the signing secrets the installers are unsigned, and
   the release notes say so (Windows SmartScreen: **More info** → **Run anyway**).
 - **By hand on a branch** (Actions → Release → Run workflow): Windows, macOS and Linux as workflow artifacts,
   with no release, plus the npm package, only published with `publish_npm` checked.
 
-The repository secrets and variables it uses are those in the signing table, plus `NPM_TOKEN`.
+The repository secrets and variables it uses are those in the signing table, plus `NPM_TOKEN` and `RELEASE_SIGNING_KEY`
+(the release key file, as `vvpost plugin keygen` writes it: the Ed25519 and the ML-DSA-65 blocks; only for the sums, not the
+plugin curation key).
+
+Whoever downloads checks the installer with `vvpost release verify <folder>`, with the installer, `SHA256SUMS.txt` and
+`SHA256SUMS.txt.sig.json` in the folder: both signatures against the release key pinned in VVPost
+(`packages/core/src/release-sums.ts`) and the SHA-256 of every file the sums list.
 
 ## What the maintainer needs to provide
 

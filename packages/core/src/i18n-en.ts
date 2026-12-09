@@ -1183,7 +1183,17 @@ const messages: Catalog = {
   "o arquivo de chave tem duas chaves ML-DSA-65": "the key file has two ML-DSA-65 keys",
   "o arquivo de chave tem duas chaves Ed25519": "the key file has two Ed25519 keys",
   "a assinatura pós-quântica está num formato desconhecido": "the post-quantum signature is in an unknown format",
-  "a assinatura pós-quântica (ML-DSA-65) não confere": "the post-quantum (ML-DSA-65) signature doesn't match"
+  "a assinatura pós-quântica (ML-DSA-65) não confere": "the post-quantum (ML-DSA-65) signature doesn't match",
+  "a chave de release precisa ter a Ed25519 e a ML-DSA-65 (vvpost plugin keygen)": "the release key needs both the Ed25519 and the ML-DSA-65 key (vvpost plugin keygen)",
+  "{file} não é JSON": "{file} isn't JSON",
+  "as somas foram assinadas por outra chave ({fingerprint}), não pela de release": "the sums were signed by another key ({fingerprint}), not the release key",
+  "a assinatura Ed25519 das somas não confere": "the Ed25519 signature of the sums doesn't match",
+  "as somas não trazem a assinatura pós-quântica (ML-DSA-65)": "the sums don't carry the post-quantum (ML-DSA-65) signature",
+  "a assinatura pós-quântica das somas está num formato desconhecido": "the post-quantum signature of the sums is in an unknown format",
+  "as somas trazem a assinatura pós-quântica de outra chave ({fingerprint})": "the sums carry the post-quantum signature of another key ({fingerprint})",
+  "a assinatura pós-quântica (ML-DSA-65) das somas não confere": "the post-quantum (ML-DSA-65) signature of the sums doesn't match",
+  "linha que não é do sha256sum em {file}: {line}": "line that isn't sha256sum output in {file}: {line}",
+  "não há {file} em {dir}": "there's no {file} in {dir}"
 }
 
 export default messages
