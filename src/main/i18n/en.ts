@@ -1557,7 +1557,25 @@ const messages: Catalog = {
   "Login cancelado.": "Sign-in cancelled.",
   "O login foi recusado no GitHub.": "The sign-in was declined on GitHub.",
   "O GitHub não concluiu o login: {message}": "GitHub did not complete the sign-in: {message}",
-  "O código expirou antes da autorização: comece o login de novo.": "The code expired before authorization: start the sign-in again."
+  "O código expirou antes da autorização: comece o login de novo.": "The code expired before authorization: start the sign-in again.",
+  'operação desconhecida "{op}" (use {ops})': 'unknown operation "{op}" (use {ops})',
+  'Remover os contêineres de {project}? Os volumes ficam.': 'Remove the containers of {project}? The volumes stay.',
+  'Conector {connector} criado ({baseUrl}) em {file}': 'Connector {connector} created ({baseUrl}) in {file}',
+  'O conector {connector} já existe ({baseUrl}): nada mudou.': 'The connector {connector} already exists ({baseUrl}): nothing changed.',
+  'A instalação de {title} no Docker desta máquina (status, up, stop, down, connect)': 'The {title} installation in this machine\'s Docker (status, up, stop, down, connect)',
+  'vvpost {namespace} containers: a instalação de {title} no Docker desta máquina (projeto {project})': 'vvpost {namespace} containers: the {title} installation in this machine\'s Docker (project {project})',
+  '  status              O runtime, os serviços e o endereço': '  status              The runtime, the services and the address',
+  '  up                  Baixa as imagens e sobe ({images})': '  up                  Pulls the images and starts ({images})',
+  '  stop                Para os contêineres (os dados ficam)': '  stop                Stops the containers (the data stays)',
+  '  down                Remove os contêineres e a rede (os volumes ficam)': '  down                Removes the containers and the network (the volumes stay)',
+  '  connect [--url <u>] Cria o conector {connector} no workspace, para esta instalação ou outro endereço': '  connect [--url <u>] Creates the {connector} connector in the workspace, for this installation or another address',
+  'Runtime: {name} {version} ({host})': 'Runtime: {name} {version} ({host})',
+  'Projeto {project}: {state}': 'Project {project}: {state}',
+  'nunca subiu': 'never started',
+  'Última operação: {kind} {state}{error}': 'Last operation: {kind} {state}{error}',
+  'em andamento': 'in progress',
+  'terminou': 'finished',
+  'Nenhum runtime de contêineres achado.': 'No container runtime found.'
 }
 
 export default messages
