@@ -26,9 +26,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Nenhum recurso de outro host
-        # A página não carrega nada de fora (a CSP também bloqueia): só links do GitHub.
+        # A página não carrega nada de fora (a CSP também bloqueia): só links do GitHub e do catálogo de plugins.
         run: |
-          if grep -rnE '(src|srcset|href)="https?://' site --include='*.html' | grep -vE 'href="https://(github\.com/victorverdoodt/vvpost-community|victorverdoodt\.github\.io/vvpost-community)'; then
+          if grep -rnE '(src|srcset|href)="https?://' site --include='*.html' | grep -vE 'href="https://(github\.com/victorverdoodt/vvpost-community|victorverdoodt\.github\.io/vvpost-(community|plugins))'; then
             echo "::error::recurso ou link externo inesperado em site/"; exit 1
           fi
       - uses: actions/configure-pages@v5
