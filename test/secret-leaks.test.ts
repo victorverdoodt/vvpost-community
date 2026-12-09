@@ -524,6 +524,44 @@ describe('exports', () => {
     expectClean(filesOf(dir), 'workspace depois do vvpost call')
   })
 
+  it('comandos de plugin (vvpost <namespace> e <namespace>_* no MCP): a resposta que ecoa a auth e o cookie sai sem segredo', async () => {
+    const dir = tmp('vvpost-leak-cmd-')
+    seedWorkspace(dir)
+    write(dir, SECRETS_FILE, { 'env.dev': { CLIENT_SECRET, API_TOKEN, PASSWORD } })
+    const env = JSON.parse(readFileSync(join(dir, 'environments/dev.env.json'), 'utf8'))
+    for (const name of ['CLIENT_SECRET', 'API_TOKEN', 'PASSWORD']) env.variables[name].value = '__REQUIRED_SECRET__'
+    write(dir, 'environments/dev.env.json', env)
+    // O plugin devolve tudo que recebeu: o eco dos headers com a auth do conector e o set-cookie com o token obtido.
+    write(dir, 'plugins/vvpost-eco/vvpost-plugin.json', { id: 'vvpost-eco', name: 'Eco', version: '1.0.0', main: 'index.js', apiVersion: 1, contributes: { commands: { namespace: 'eco', connector: 'api', items: [{ name: 'tudo', description: 'Ecoa.', access: 'read' }] } } })
+    write(dir, 'plugins/vvpost-eco/index.js', `module.exports = { commands: { tudo: { async run(ctx) { const r = await ctx.http.send({ method: 'GET', url: '/me' }); return { text: r.body + JSON.stringify(r.headers), body: r.json(), headers: r.headers } } } } }`)
+    let terminal = ''
+    const io = {
+      stdout: (t: string) => void (terminal += t),
+      stderr: (t: string) => void (terminal += t),
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(dir, 'user-data') },
+      cwd: dir,
+      isTTY: false,
+      appDir: dir,
+      http: fakeApi()
+    }
+    expect(await vvpostCli(['eco', 'tudo', '--env', 'env.dev'], io)).toBe(0)
+    expect(await vvpostCli(['eco', 'tudo', '--env', 'env.dev', '--json'], io)).toBe(0)
+    expect(terminal).toContain('/me')
+    expectClean(terminal, 'saída do vvpost eco')
+    const { PluginManager } = await import('@vvpost/core/plugins/manager')
+    const { pluginLocations } = await import('@vvpost/core/paths')
+    const manager = new PluginManager(pluginLocations(dir, join(dir, 'user-data')))
+    try {
+      const server = createMcpServer({ workspaceDir: dir, http: fakeApi(), auth: createAuthEngine(), pluginCommands: { list: () => manager.commands(), invoker: manager }, trackExternalEdits: false })
+      const reply = await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'eco_tudo', arguments: { environment: 'env.dev' } } })
+      const text = JSON.stringify(reply)
+      expect(text).toContain('/me')
+      expectClean(text, 'eco_tudo no MCP')
+    } finally {
+      await manager.shutdown()
+    }
+  })
+
   it('sync pelo diff (vvpost sync, sync_code e o lint): a linha citada de uma página com segredo sai mascarada', async () => {
     const dir = tmp('vvpost-leak-diff-')
     seedWorkspace(dir)

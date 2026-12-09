@@ -17,6 +17,8 @@ Plugins add two kinds of contributions to Flow Studio, two more to the documenta
   portal), using the person's own account ([below](#documentation-publishers)).
 - **Pages**: a plugin screen in **Plugin pages**, isolated in an iframe with no network, that talks
   to the API of a workspace connector through VVPost ([below](#plugin-pages)).
+- **Commands**: `vvpost <namespace> <command>` in the CLI and the same actions as MCP tools
+  ([below](#commands-in-the-cli-and-tools-in-mcp)).
 
 Each plugin runs in its **own process**, with the permissions it declares. VVPost ships five
 official plugins, and others are installed through the **Extensions and Plugins** tab: from a registry, from a
@@ -983,6 +985,63 @@ module.exports = {
   }
 }
 ```
+
+### Commands in the CLI and tools in MCP
+
+A plugin adds commands to the CLI (`vvpost <namespace> <command>`) and the same actions as tools of the VVPost MCP
+server (`<namespace>_<command>`), so the person in a terminal and a connected agent can use them without opening the app:
+
+```json
+"contributes": {
+  "commands": {
+    "namespace": "vvbuilder",
+    "connector": "vvbuilder",
+    "items": [
+      { "name": "jobs", "description": "Lists the runs.", "access": "read",
+        "args": [{ "name": "status", "type": "string", "enum": ["running", "delivered"] }] },
+      { "name": "approve", "description": "Approves the run.", "access": "destructive",
+        "args": [{ "name": "id", "type": "integer", "required": true, "positional": true }] }
+    ]
+  }
+}
+```
+
+- `namespace`: the first word after `vvpost` and the tool prefix (`-` becomes `_`). It can't be a VVPost command (`run`,
+  `docs`, `plugin`...), and two enabled plugins with the same namespace get a conflict error.
+- `connector`: the workspace connector `ctx.http.send` goes through, with the rules of [pages](#plugin-pages): relative
+  URLs only, the connector's baseUrl and auth in the chosen environment, the credential kept in the host and the same
+  limits. Without it, the command has no network through VVPost.
+- `access`, per command: `read` (CLI and MCP, read only), `write` (CLI and MCP; left out of MCP with `--read-only` or
+  `--no-write`), `destructive` (like `write`, with `destructiveHint`: the agent's client asks for confirmation first; in
+  the CLI, VVPost asks, and `--yes` skips) and `person` (CLI only, never an MCP tool).
+- `args`: `string`, `integer`, `number` or `boolean`, with `required`, `enum` and `positional` (in the CLI, without
+  `--name`, in order). `--env`, `--workspace`, `--project`, `--json` and `--yes` belong to VVPost in every plugin command.
+
+The plugin exports `commands[name].run(ctx)`, with `ctx.args` already checked by VVPost, `ctx.http`, `ctx.signal` and
+`ctx.log`, and returns JSON. The CLI prints the answer's `text` (or the indented JSON; with `--json`, the whole JSON) and
+exits with 0, 1 (the plugin threw), 2 (usage or configuration) or 3 (refused by policy). In MCP, the answer goes through
+the Secret Sanitizer and personal data masking, like the other tools.
+
+```js
+module.exports = {
+  commands: {
+    jobs: {
+      async run(ctx) {
+        const r = await ctx.http.send({ method: 'GET', url: '/api/jobs' + (ctx.args.status ? '?status=' + ctx.args.status : '') })
+        const jobs = r.json().items
+        return { text: jobs.map((j) => `#${j.id} ${j.status}`).join('\n'), jobs }
+      }
+    }
+  }
+}
+```
+
+`vvpost vvbuilder` lists the plugin's commands and `vvpost vvbuilder jobs --help` shows the arguments. In the CLI, the
+person runs in any environment (`--env`, protected ones included). Over MCP, the agent's guards apply: the server's
+`--allow-env` and no protected environment. The install preview and `vvpost plugin info` show the namespace, the
+commands, the tool prefix, which ones ask for confirmation and which are person only. `tools/list` reads the manifests
+of the enabled plugins on every listing, without starting a process; enabling or disabling the plugin in the app changes
+the tools on the next one. In `--tools`, the `plugins` profile brings all plugin tools.
 
 ### Backend fact extractors
 

@@ -17,7 +17,7 @@ import { matchesNetworkRule } from '../sandbox/network-rules'
  * Protocolo (host ⇄ processo), ver protocol.ts:
  * - `init` traz o main e as regras de rede; o processo carrega o main e responde `ready` ou `load-error`;
  * - `invoke` roda nodes[name].run(ctx), adapters[name].send(ctx), exporters[name].export(ctx) ou
- *   publishers[name][ctx.op](ctx) ou pages[name].call(ctx) e responde `result`;
+ *   publishers[name][ctx.op](ctx) pages[name].call(ctx) ou commands[name].run(ctx) e responde `result`;
  * - ctx.http.send vira uma mensagem `http`, que o host responde com `http-result`;
  * - com context.stream, ctx.emit(data) vira `chunk`, e a promessa só resolve no `chunk-ack` (o host gravou);
  * - `cancel` aborta o ctx.signal da chamada;
@@ -374,8 +374,8 @@ function makeHttp(call) {
 
 async function load(entry) {
   let mod = /\.mjs$/i.test(entry) ? await import(pathToFileURL(entry).href) : require(entry)
-  if (mod && mod.default && !mod.nodes && !mod.adapters && !mod.exporters && !mod.publishers && !mod.extractors && !mod.pages) mod = mod.default
-  if (!mod || typeof mod !== 'object') throw new Error('o main do plugin não exporta um objeto { nodes, adapters, exporters, publishers, extractors, pages }')
+  if (mod && mod.default && !mod.nodes && !mod.adapters && !mod.exporters && !mod.publishers && !mod.extractors && !mod.pages && !mod.commands) mod = mod.default
+  if (!mod || typeof mod !== 'object') throw new Error('o main do plugin não exporta um objeto { nodes, adapters, exporters, publishers, extractors, pages, commands }')
   return mod
 }
 
@@ -385,6 +385,7 @@ const KINDS = {
   exporter: { map: 'exporters', method: 'export', label: 'exportador' },
   extractor: { map: 'extractors', method: 'extract', label: 'extrator' },
   page: { map: 'pages', method: 'call', label: 'página' },
+  command: { map: 'commands', method: 'run', label: 'comando' },
   // O método do publicador vem em ctx.op (session, plan ou publish); session é opcional.
   publisher: { map: 'publishers', method: null, label: 'publicador' }
 }
@@ -441,7 +442,7 @@ process.on('message', (message) => {
       load(message.entry).then(
         (mod) => {
           plugin = mod
-          post({ type: 'ready', nodes: implemented(mod.nodes, 'run'), adapters: implemented(mod.adapters, 'send'), exporters: implemented(mod.exporters, 'export'), publishers: implemented(mod.publishers, 'plan').filter((k) => typeof mod.publishers[k].publish === 'function'), extractors: implemented(mod.extractors, 'extract'), pages: implemented(mod.pages, 'call') })
+          post({ type: 'ready', nodes: implemented(mod.nodes, 'run'), adapters: implemented(mod.adapters, 'send'), exporters: implemented(mod.exporters, 'export'), publishers: implemented(mod.publishers, 'plan').filter((k) => typeof mod.publishers[k].publish === 'function'), extractors: implemented(mod.extractors, 'extract'), pages: implemented(mod.pages, 'call'), commands: implemented(mod.commands, 'run') })
         },
         (err) => post({ type: 'load-error', message: err && err.stack ? String(err.stack) : String(err) })
       )

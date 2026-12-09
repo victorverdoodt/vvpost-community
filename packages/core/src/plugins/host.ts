@@ -65,9 +65,10 @@ export interface Ready {
   publishers: string[]
   extractors: string[]
   pages: string[]
+  commands: string[]
 }
 
-const what = (): Record<ContributionKind, string> => ({ node: t('o nó'), adapter: t('o adapter'), exporter: t('o exportador'), publisher: t('o publicador'), extractor: t('o extrator'), page: t('a página') })
+const what = (): Record<ContributionKind, string> => ({ node: t('o nó'), adapter: t('o adapter'), exporter: t('o exportador'), publisher: t('o publicador'), extractor: t('o extrator'), page: t('a página'), command: t('o comando') })
 
 /** Mensagem do stderr que o V8 escreve quando o heap estoura. */
 const OUT_OF_MEMORY = /heap out of memory|Allocation failed/i
@@ -127,7 +128,7 @@ export class PluginWorker {
       this.scheduleIdle()
       return failure('PLUGIN_UNAVAILABLE', t('o plugin {pluginId} não carregou: {message}', { pluginId: this.pluginId, message: (err as Error).message }))
     }
-    const implemented = { node: ready.nodes, adapter: ready.adapters, exporter: ready.exporters, publisher: ready.publishers, extractor: ready.extractors, page: ready.pages }[invocation.kind]
+    const implemented = { node: ready.nodes, adapter: ready.adapters, exporter: ready.exporters, publisher: ready.publishers, extractor: ready.extractors, page: ready.pages, command: ready.commands }[invocation.kind]
     if (!implemented.includes(invocation.name)) {
       this.scheduleIdle()
       return failure('PLUGIN_ERROR', t('o plugin {pluginId} declara {x2} {name} no manifesto mas não o exporta', { pluginId: this.pluginId, x2: what()[invocation.kind], name: invocation.name }))
@@ -283,7 +284,8 @@ export class PluginWorker {
           exporters: Array.isArray(message.exporters) ? message.exporters : [],
           publishers: Array.isArray(message.publishers) ? message.publishers : [],
           extractors: Array.isArray(message.extractors) ? message.extractors : [],
-          pages: Array.isArray(message.pages) ? message.pages : []
+          pages: Array.isArray(message.pages) ? message.pages : [],
+          commands: Array.isArray(message.commands) ? message.commands : []
         })
         this.settleReady = null
         return
