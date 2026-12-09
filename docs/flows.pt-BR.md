@@ -65,6 +65,9 @@ inspetor atualiza as referências a ele nos outros nós.
   dela dispensam `branch` (ou usam `"true"`; `"false"` é recusado).
 - **Erros.** Um nó com erro pula os nós que dependem dele; ramos independentes continuam. Uma
   resposta 4xx/5xx é erro, a menos que o nó marque `ignoreHttpErrors` (aí uma condição decide).
+  Um passo que espera um erro (concluir de novo → 409) marca `expectStatus` (`409` ou `[403, 409]`):
+  o nó passa com esse status, a resposta segue para `$nodes`, e qualquer outro, mesmo 2xx, falha
+  com `UNEXPECTED_STATUS`.
 - **Cancelar** interrompe as requisições e os scripts em andamento e não começa os nós restantes.
 
 ## Herança entre fluxos

@@ -18,6 +18,7 @@ const CODES: Record<FlowErrorCode, true> = {
   POLICY_DENIED: true,
   PREPARE_FAILED: true,
   HTTP_STATUS: true,
+  UNEXPECTED_STATUS: true,
   EXPRESSION_ERROR: true,
   PYTHON_NOT_FOUND: true,
   PYTHON_ERROR: true,

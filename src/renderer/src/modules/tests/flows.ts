@@ -75,5 +75,5 @@ export function flowOutcome(report: FlowRunReport): FlowOutcome | undefined {
   // Num caso, o que o caso confere e não valeu (asserção, erro esperado que não veio) é falha.
   if (!node && report.case?.failures.length) return 'failed'
   const code = node?.error?.code
-  return !code || code === 'ASSERTION_FAILED' || code === 'POLL_TIMEOUT' || code === 'HTTP_STATUS' ? 'failed' : 'error'
+  return !code || code === 'ASSERTION_FAILED' || code === 'POLL_TIMEOUT' || code === 'HTTP_STATUS' || code === 'UNEXPECTED_STATUS' ? 'failed' : 'error'
 }

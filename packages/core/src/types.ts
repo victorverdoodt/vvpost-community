@@ -923,6 +923,8 @@ export type FlowErrorCode =
   | HttpErrorCode
   /** A resposta veio com status 4xx/5xx (e o nó não tem ignoreHttpErrors). */
   | 'HTTP_STATUS'
+  /** O nó tem expectStatus e a resposta veio com outro status. */
+  | 'UNEXPECTED_STATUS'
   /** Uma referência {{ $nodes... }} não pôde ser resolvida. */
   | 'EXPRESSION_ERROR'
   | 'PYTHON_NOT_FOUND'

@@ -62,10 +62,11 @@ error GRAPHQL_INTROSPECTION origin=extracted @src/renderer/src/modules/quick-req
 error GRPC_METHOD_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:221
 error GRPC_PROTOCOL detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/transport.js:57
 error GRPC_SERVICE_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/index.js:47
+error HTTP_STATUS origin=extracted @packages/core/src/flows/run.ts:704
 error INHERITED_AUTH_NEW_ORIGIN origin=extracted @packages/core/src/connectors/resolve.ts:14
 error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/backend-tools.ts:65
 error INVALID_ARGUMENT detail=ToolError origin=extracted @src/main/mcp/batch.ts:56
-error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:254
+error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:259
 error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:36
 error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
 error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
@@ -106,8 +107,9 @@ error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/edito
 error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
-error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:751
+error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:756
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
+error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:554
 route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:95
