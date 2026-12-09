@@ -24,9 +24,13 @@ let served: Map<string, { body: Buffer; etag?: string }>
 let offline: boolean
 let calls: { url: string; etag?: string; status: number }[]
 
+/** O que a origem serve quando o pedido passa por cima da CDN (com a query): a CDN pode estar com o arquivo velho. */
+let origin: Map<string, Buffer>
 const fetcher: Fetcher = async (url) => {
   if (offline) throw new Error(`sem rede: ${url}`)
-  const hit = served.get(url)
+  const behind = url.includes('?') ? origin.get(url.split('?')[0]!) : undefined
+  if (behind) return behind
+  const hit = served.get(url.split('?')[0]!)
   if (!hit) throw new Error(`404 ${url}`)
   return hit.body
 }
@@ -68,6 +72,7 @@ beforeEach(() => {
   process.env['VVPOST_PLUGIN_INDEX_URL'] = URL_INDEX
   userData = mkdtempSync(join(tmpdir(), 'vvpost-pcache-'))
   served = new Map()
+  origin = new Map()
   offline = false
   calls = []
 })
@@ -148,6 +153,31 @@ describe('cópia do índice em disco', () => {
     writeFileSync(join(cacheDir, 'index.json'), JSON.stringify({ version: 2, name: 'Falsa', generatedAt: '2026-12-01T00:00:00Z', plugins: [plugin('acme-falso')] }))
     await expect(loadIndex(URL_INDEX, { cacheDir, mode: 'cache', pinnedKey: curator.publicKey })).rejects.toThrow(/assinatura do índice não confere/)
     await expect(loadIndex(URL_INDEX, { cacheDir: join(userData, 'vazio'), mode: 'cache' })).rejects.toBeInstanceOf(IndexNotCachedError)
+  })
+
+  it('logo depois de publicar, a CDN com a assinatura velha: lê de novo por cima dela; sem conferir, fica a cópia', async () => {
+    const curator = generateSigningKey()
+    const sigUrl = new URL('index.sig.json', URL_INDEX).toString()
+    serve(['acme-um'], '"v1"', curator)
+    const m = manager()
+    await m.browseCatalog()
+    // Publicou o v2: o index.json novo já chegou à CDN, a assinatura ainda é a do v1.
+    const staleSig = served.get(sigUrl)!.body
+    serve(['acme-um', 'acme-dois'], '"v2"', curator)
+    origin.set(URL_INDEX, served.get(URL_INDEX)!.body)
+    origin.set(sigUrl, served.get(sigUrl)!.body)
+    served.set(sigUrl, { body: staleSig })
+    const fresh = await m.browseCatalog()
+    expect(fresh[0]!.error).toBeUndefined()
+    expect(fresh[0]!.plugins.map((p) => p.id).sort()).toEqual(['acme-dois', 'acme-um'])
+    // Nem a origem confere (um índice falso): a cópia conferida fica, com o motivo, e o falso não é guardado.
+    serve(['acme-falso'], '"v3"', curator)
+    served.set(sigUrl, { body: staleSig })
+    origin.clear()
+    const kept = await m.browseCatalog()
+    expect(kept[0]!.plugins.map((p) => p.id).sort()).toEqual(['acme-dois', 'acme-um'])
+    expect(kept[0]!.offline).toMatch(/assinatura do índice não confere/)
+    await m.shutdown()
   })
 
   it('remover a fonte apaga a cópia dela', async () => {
