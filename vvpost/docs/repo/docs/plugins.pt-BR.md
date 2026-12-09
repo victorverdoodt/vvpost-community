@@ -1043,6 +1043,20 @@ o prefixo das ferramentas, quais pedem confirmação e quais são só da pessoa.
 plugins ligados a cada listagem, sem subir processo; ligar ou desligar o plugin no app muda as ferramentas na próxima.
 No `--tools`, o perfil `plugins` traz todas as de plugin.
 
+Quando o mesmo plugin tem uma [página com containers](#contêineres-na-máquina-containers), o namespace ganha
+`vvpost <namespace> containers`, a aba Instalação pelo terminal, com a mesma pasta de estado do app (subir pela CLI e
+abrir o app mostram a mesma instalação):
+
+| Operação | O que faz |
+|---|---|
+| `status` | O runtime achado, os serviços do Compose e o endereço (`--json` para o objeto). |
+| `up` | Baixa as imagens e sobe o Compose de dentro da pasta do plugin, mostrando o progresso. |
+| `stop` | Para os contêineres; os dados ficam. |
+| `down` | Remove os contêineres e a rede; os volumes ficam. Pergunta antes (`--yes` pula). |
+| `connect [--url <u>]` | Cria o conector da página no workspace, apontando para esta instalação ou para o endereço dado. Não mexe num conector que já existe. |
+
+Por isso `containers` não pode ser nome de comando de plugin. Fica só na CLI: o agente não sobe nem remove contêineres.
+
 ### Extratores de fatos do backend
 
 Um plugin ensina o VVPost a ler uma linguagem, um framework ou um padrão da casa com `contributes.extractors`. O que ele

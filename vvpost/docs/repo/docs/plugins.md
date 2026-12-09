@@ -1042,6 +1042,20 @@ commands, the tool prefix, which ones ask for confirmation and which are person 
 of the enabled plugins on every listing, without starting a process; enabling or disabling the plugin in the app changes
 the tools on the next one. In `--tools`, the `plugins` profile brings all plugin tools.
 
+When the same plugin has a [page with containers](#containers-on-the-machine-containers), the namespace gets
+`vvpost <namespace> containers`, the Installation tab in the terminal, with the same state folder as the app (starting
+it in the CLI and opening the app show the same installation):
+
+| Operation | What it does |
+|---|---|
+| `status` | The runtime found, the Compose services and the address (`--json` for the object). |
+| `up` | Pulls the images and starts the Compose from inside the plugin folder, showing the progress. |
+| `stop` | Stops the containers; the data stays. |
+| `down` | Removes the containers and the network; the volumes stay. Asks first (`--yes` skips). |
+| `connect [--url <u>]` | Creates the page's connector in the workspace, pointing to this installation or to the given address. Leaves an existing connector alone. |
+
+That is why `containers` can't be a plugin command name. It is CLI only: the agent doesn't start or remove containers.
+
 ### Backend fact extractors
 
 A plugin teaches VVPost to read a language, a framework or an in-house pattern with `contributes.extractors`. What it
