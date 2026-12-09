@@ -204,8 +204,8 @@ export class ContainerSetup {
   }
 
   /** Para os testes: espera a operação em andamento terminar. */
-  async settle(project: string): Promise<ContainerOp | null> {
-    for (let i = 0; i < 500; i++) {
+  async settle(project: string, timeoutMs = 5000): Promise<ContainerOp | null> {
+    for (let i = 0; i < timeoutMs / 10; i++) {
       const op = this.ops.get(project)
       if (!op?.running) return op ?? null
       await new Promise((r) => setTimeout(r, 10))

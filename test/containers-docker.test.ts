@@ -55,7 +55,7 @@ describe.skipIf(!dir)('vvpost.containers com Docker de verdade', () => {
       expect(ok).toBeGreaterThan(0)
     } finally {
       await setup.reset(spec)
-      await setup.settle(spec.project)
+      expect((await setup.settle(spec.project, 300_000))?.error).toBeUndefined()
       await rm(state, { recursive: true, force: true })
     }
   })
