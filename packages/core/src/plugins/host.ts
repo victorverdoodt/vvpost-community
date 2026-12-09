@@ -58,7 +58,7 @@ interface Pending {
   finish(outcome: InvokeOutcome): void
 }
 
-interface Ready {
+export interface Ready {
   nodes: string[]
   adapters: string[]
   exporters: string[]
@@ -190,6 +190,16 @@ export class PluginWorker {
   }
 
   /** Encerra o processo; chamadas em andamento falham com `reason`. */
+  /** Sobe o processo (se ainda não subiu) e devolve o que o plugin exporta: a sonda da matriz de compatibilidade. */
+  async probe(): Promise<Ready> {
+    this.clearIdle()
+    try {
+      return await (this.ready ??= this.start())
+    } finally {
+      this.scheduleIdle()
+    }
+  }
+
   async terminate(reason = t('o plugin {pluginId} foi parado', { pluginId: this.pluginId }), crashed = false): Promise<void> {
     const child = this.child
     if (!child) return

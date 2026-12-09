@@ -1189,6 +1189,9 @@ const messages: Catalog = {
   "{title} · só leitura, de {name}": "{title} · read only, from {name}",
   "{label}: enviando…": "{label}: sending…",
   "Os commits não foram enviados": "The commits were not sent",
+  "A rodada noturna do índice montou e carregou esta versão no VVPost {version}": "The index's nightly run built and loaded this version in VVPost {version}",
+  "testado com o VVPost {version}": "tested with VVPost {version}",
+  "quebra no VVPost {version}": "breaks in VVPost {version}"
 }
 
 export default messages

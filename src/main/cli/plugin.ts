@@ -71,6 +71,9 @@ Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Exten
   index mirror <id>[@versão]... [--index-dir <pasta>] [--from <fonte>] [--json -]
                                       Espelho da Comunidade: copia as versões escolhidas da fonte (a Comunidade,
                                       conferida pela chave da curadoria) com as assinaturas dos autores e os READMEs
+  index compat [pasta] [--channel release|next] [--json -]
+                                      Matriz de compatibilidade: monta a versão mais nova de cada plugin e carrega num
+                                      processo isolado, como o app; o JSON vira o selo "testado com" do índice
 `
 
 const pluginHelp = (): string => inLocale(PLUGIN_HELP_PT, PLUGIN_HELP_EN)
@@ -106,6 +109,7 @@ export async function pluginCommand(
     base?: string
     from?: string
     all?: boolean
+    channel?: string
   }
 ): Promise<number> {
   const [sub, target, ...rest] = args

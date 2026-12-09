@@ -103,6 +103,7 @@ export function PluginDetail({ item, busy, onInstall, onBack }: { item: PluginCa
             <SourceTag source={item.source} />
             {item.team && <Badge tone="accent">{t('oficial')}</Badge>}
             {item.signed && !item.team && <Badge tone="success">{t('autor assina')}</Badge>}
+            <CompatBadges item={item} />
           </div>
           <p className="font-mono text-[11px] text-muted">
             {item.id} · {item.author.name}
@@ -310,6 +311,7 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
             {item.signed && !item.team && <Badge tone="success">{t('autor assina')}</Badge>}
             {item.unmaintained && <Badge tone="warning">{t('sem manutenção')}</Badge>}
             {item.revoked && <Badge tone="danger">{t('versão instalada revogada')}</Badge>}
+            <CompatBadges item={item} />
           </div>
           <p className="font-mono text-[11px] text-muted">
             {item.id} · {item.author.name} · {item.license}
@@ -462,5 +464,23 @@ export function SourcesView({
       </form>
       {registries !== null && registrySlot}
     </section>
+  )
+}
+
+/** O que a matriz noturna do índice diz da versão mostrada: testada com a release, ou quebra na próxima. */
+function CompatBadges({ item }: { item: PluginCatalogItem }): JSX.Element | null {
+  return (
+    <>
+      {item.tested && (
+        <Badge tone="info" title={t('A rodada noturna do índice montou e carregou esta versão no VVPost {version}', { version: item.tested })}>
+          {t('testado com o VVPost {version}', { version: item.tested })}
+        </Badge>
+      )}
+      {item.breaksNext && (
+        <Badge tone="warning" title={item.breaksNext.reason}>
+          {t('quebra no VVPost {version}', { version: item.breaksNext.vvpost })}
+        </Badge>
+      )}
+    </>
   )
 }
