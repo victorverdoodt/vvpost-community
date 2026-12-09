@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Teste ponta a ponta dos primeiros passos: sem projeto, a status bar
-// mostra o progresso sem abrir nada sozinha; o painel leva a cada módulo, mostra os segredos
+// Teste ponta a ponta dos primeiros passos: sem projeto, a tela inicial mostra as portas de
+// entrada e a status bar mostra o progresso sem abrir nada sozinha; cada passo feito avisa na hora; o painel leva a cada módulo, mostra os segredos
 // pendentes por ambiente sem valores e marca as etapas pelo que foi feito (projeto aberto,
 // primeira requisição). "Não mostrar mais" esconde e vale na próxima abertura; a paleta mostra de novo.
 // Uso: npm run build && node scripts/e2e-onboarding.mjs   (Linux sem display: xvfb-run -a)
@@ -51,6 +51,14 @@ try {
   const footer = win.locator('footer')
   const trigger = footer.getByRole('button', { name: /^Primeiros passos \d\/6$/ })
   await trigger.waitFor()
+  // Sem projeto, o centro da tela aponta as portas de entrada, não a grade do modal Novo desabilitada.
+  const doors = win.locator('[data-start-screen="doors"]')
+  await doors.getByRole('heading', { name: 'Comece por um projeto' }).waitFor()
+  assert.deepEqual(
+    await doors.locator('[data-start-door]').evaluateAll((els) => els.map((e) => e.getAttribute('data-start-door'))),
+    ['new-project', 'open-folder', 'import']
+  )
+  assert.equal(await doors.locator('button:disabled').count(), 0)
   const steps = win.getByRole('dialog', { name: 'Primeiros passos' })
   assert.equal(await steps.count(), 0)
   await trigger.click()
@@ -71,6 +79,8 @@ try {
   await trigger.click()
   await steps.getByRole('button', { name: 'Abrir pasta…' }).click()
   await footer.getByText(/Git: /).waitFor()
+  // O marco sai na hora do feito, com a contagem.
+  await win.getByText('Projeto aberto: 1 de 6 nos primeiros passos.').waitFor()
   await trigger.click()
   await steps.getByText('Criar, abrir ou importar um projeto (concluída)').waitFor()
   // Segredos pendentes por ambiente, só contagem: nenhum valor nem nome de variável.
@@ -84,6 +94,8 @@ try {
   await panel.locator('select[aria-label="Endpoint"]').selectOption('me')
   await panel.getByRole('button', { name: 'Enviar' }).click()
   await panel.getByText('200 OK').waitFor()
+  // Sem trocar de módulo nem de foco: o fim da execução já relê o progresso e avisa.
+  await win.getByText(/^Primeira requisição feita: \d de 6 nos primeiros passos\.$/).waitFor()
   await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Histórico', exact: true }).click()
   await trigger.click()
   await steps.getByText('Fazer a primeira requisição (concluída)').waitFor()
