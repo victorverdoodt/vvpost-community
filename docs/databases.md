@@ -363,10 +363,19 @@ plugin: a package that doesn't match is not installed, wherever it came from. `V
 company mirror. The driver runs in a plugin process that can only reach the connector's host and receives the
 connection already resolved, never the vault.
 
+**Official source.** The drivers are also official plugins of the Community index (`official/<id>` in
+[vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins)): they show up in **Extensions and Plugins** with
+the official mark, go through the nightly compatibility matrix and get updates there. The index builds each version
+from the same files, so its package has the same SHA-256 pinned in VVPost. A newer version installed from the index
+(signed by the curator key) keeps serving queries; an older one, or a newer one from a folder or an unsigned `.zip`,
+is replaced by the pinned version on the next query. A driver change goes in the same pull request in both places:
+the folder in `drivers/` here, with the new `.zip` in `drivers/pacotes/` and the hash in `drivers.ts`, and
+`official/<id>` in vvpost-plugins with the same files.
+
 **Offline (or with the download blocked).** When the download fails, VVPost looks for the same package in the
 folders of `VVPOST_DRIVERS_DIR` (separated like `PATH`) and in the ones already chosen. In the app, the query notice
 gets a **Choose the driver folder** button; in the terminal, `vvpost db drivers --install <database> --from
-<folder>`. It accepts the folder with the official `.zip` (`vvpost-driver-postgres-1.2.0.zip`), a renamed `.zip`,
+<folder>`. It accepts the folder with the official `.zip` (`vvpost-driver-postgres-1.2.1.zip`), a renamed `.zip`,
 the extracted driver folder or a clone of the repository (`drivers/pacotes/`). The local package goes through the
 same SHA-256 as the download: another version is not installed, and the message says which file it found. The
 chosen folder is kept in `driver-folders.json`, in VVPost's data directory, for the next installs and updates.
