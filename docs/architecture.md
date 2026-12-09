@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-ad805aaabe.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-fb93178c9e.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -39,57 +39,58 @@ C4Component
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 file(s)")
     Component(a1, "cli", "", "36 file(s)")
-    Component(a2, "docs", "", "9 file(s)")
-    Component(a3, "enterprise", "", "5 file(s)")
-    Component(a4, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
-    Component(a5, "i18n", "", "2 file(s); used by 13 areas")
-    Component(a6, "importers", "", "20 file(s)")
-    Component(a7, "lint", "", "3 file(s)")
-    Component(a8, "mcp", "", "39 file(s); 4 route(s)")
-    Component(a9, "project", "", "11 file(s)")
-    Component(a10, "search", "", "2 file(s)")
-    Component(a11, "secret-engine", "", "7 file(s); 6 route(s)")
-    Component(a12, "webhooks", "", "7 file(s)")
-    Component(a13, "workspace", "", "16 file(s); used by 10 areas")
+    Component(a2, "containers", "", "3 file(s)")
+    Component(a3, "docs", "", "9 file(s)")
+    Component(a4, "enterprise", "", "5 file(s)")
+    Component(a5, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
+    Component(a6, "i18n", "", "2 file(s); used by 14 areas")
+    Component(a7, "importers", "", "20 file(s)")
+    Component(a8, "lint", "", "3 file(s)")
+    Component(a9, "mcp", "", "39 file(s); 4 route(s)")
+    Component(a10, "project", "", "11 file(s)")
+    Component(a11, "search", "", "2 file(s)")
+    Component(a12, "secret-engine", "", "7 file(s); 6 route(s)")
+    Component(a13, "webhooks", "", "7 file(s)")
+    Component(a14, "workspace", "", "16 file(s); used by 10 areas")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
-  Rel(a0, a6, "Uses")
-  Rel(a0, a9, "Uses")
+  Rel(a0, a7, "Uses")
+  Rel(a0, a10, "Uses")
   Rel(a1, a0, "Uses")
-  Rel(a1, a2, "Uses")
   Rel(a1, a3, "Uses")
   Rel(a1, a4, "Uses")
-  Rel(a1, a6, "Uses")
+  Rel(a1, a5, "Uses")
   Rel(a1, a7, "Uses")
   Rel(a1, a8, "Uses")
   Rel(a1, a9, "Uses")
   Rel(a1, a10, "Uses")
   Rel(a1, a11, "Uses")
   Rel(a1, a12, "Uses")
-  Rel(a2, a3, "Uses")
-  Rel(a3, a2, "Uses")
-  Rel(a3, a11, "Uses")
-  Rel(a6, a0, "Uses")
-  Rel(a6, a2, "Uses")
-  Rel(a6, a9, "Uses")
-  Rel(a7, a1, "Uses")
-  Rel(a7, a2, "Uses")
-  Rel(a8, a0, "Uses")
+  Rel(a1, a13, "Uses")
+  Rel(a3, a4, "Uses")
+  Rel(a4, a3, "Uses")
+  Rel(a4, a12, "Uses")
+  Rel(a7, a0, "Uses")
+  Rel(a7, a3, "Uses")
+  Rel(a7, a10, "Uses")
   Rel(a8, a1, "Uses")
-  Rel(a8, a2, "Uses")
   Rel(a8, a3, "Uses")
-  Rel(a8, a4, "Uses")
-  Rel(a8, a6, "Uses")
-  Rel(a8, a7, "Uses")
-  Rel(a8, a9, "Uses")
-  Rel(a8, a11, "Uses")
-  Rel(a8, a12, "Uses")
-  Rel(a9, a2, "Uses")
-  Rel(a9, a6, "Uses")
-  Rel(a11, a3, "Uses")
-  Rel(a12, a9, "Uses")
-  Rel(a13, a6, "Uses")
-  Rel(a4, d5, "Reads and writes")
+  Rel(a9, a0, "Uses")
+  Rel(a9, a1, "Uses")
+  Rel(a9, a3, "Uses")
+  Rel(a9, a4, "Uses")
+  Rel(a9, a5, "Uses")
+  Rel(a9, a7, "Uses")
+  Rel(a9, a8, "Uses")
+  Rel(a9, a10, "Uses")
+  Rel(a9, a12, "Uses")
+  Rel(a9, a13, "Uses")
+  Rel(a10, a3, "Uses")
+  Rel(a10, a7, "Uses")
+  Rel(a12, a4, "Uses")
+  Rel(a13, a10, "Uses")
+  Rel(a14, a7, "Uses")
+  Rel(a5, d5, "Reads and writes")
 ```
 
 </details>
@@ -218,10 +219,10 @@ Environment variables:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3545` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3622` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:344` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3667` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3744` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -230,7 +231,7 @@ Environment variables:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3726` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3803` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

@@ -46,6 +46,7 @@ const MAX_ICON_BODY = 64 * 1024
 const MAX_EXPORTERS = 16
 const MAX_PAGES = 10
 const MAX_PAGE_BYTES = 2 * 1024 * 1024
+const MAX_COMPOSE_BYTES = 256 * 1024
 export const PAGE_TIMEOUT_MS = 60_000
 export const EXPORT_TIMEOUT_MS = 180_000
 /** Tempo de cada chamada de um publicador: a sessão é rápida; publicar um espaço grande, não. */
@@ -220,6 +221,7 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
     if (p.menu) summary.push(t('a página {title} põe "{label}" no menu de contexto do Explorador', { title: p.title, label: p.menu.label }))
     if (p.history) summary.push(t('a página {title} grava execuções no Histórico com a origem {label} e mostra a história de cada endpoint', { title: p.title, label: p.history.label }))
     if (p.findings?.length) summary.push(t('a página {title} lê os achados do workspace: {kinds}', { title: p.title, kinds: p.findings.map((k) => ({ history: t('testes vermelhos e instáveis do Histórico, com o relatório'), contract: t('o lint do contrato'), docs: t('o lint da documentação') })[k]).join(', ') }))
+    if (p.containers) summary.push(t('a página {title} sobe contêineres no Docker desta máquina (projeto {project}, com acesso ao Docker): {images}', { title: p.title, project: p.containers.project, images: p.containers.images.join(', ') }))
     if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
   }
   for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
@@ -227,7 +229,7 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
 }
 
 function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
-  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.explorer && { explorer: true }), ...(p.chat && { chat: true }), ...(p.docs && { docs: true }), ...(p.menu && { menu: true }), ...(p.history && { history: true }) }))
+  return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: true }), ...(p.explorer && { explorer: true }), ...(p.chat && { chat: true }), ...(p.docs && { docs: true }), ...(p.menu && { menu: true }), ...(p.history && { history: true }) }))
 }
 
 function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publishers']> {
@@ -1057,6 +1059,23 @@ export class PluginManager {
   }
 
   /**
+   * O Compose de uma página que declara containers, lido de dentro da pasta do plugin (o caminho real não sai dela) e
+   * com teto de 256 KB. Quem sobe confere o arquivo contra o manifesto (src/main/containers/compose.ts).
+   */
+  async pageCompose(pluginId: string, pageId: string): Promise<{ page: PluginPageEntry; compose: string }> {
+    await this.scan()
+    const source = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
+    if (!source) throw new Error(t('a página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins)', { pageId, pluginId }))
+    if (!source.containers) throw new Error(t('a página {pageId} não declara containers no manifesto', { pageId }))
+    const root = await realpath(source.dir)
+    const file = await realpath(resolve(source.dir, source.containers.compose)).catch(() => null)
+    if (!file || !file.startsWith(root + sep)) throw new Error(t('o Compose da página {pageId} não está na pasta do plugin', { pageId }))
+    if ((await stat(file)).size > MAX_COMPOSE_BYTES) throw new Error(t('o Compose da página {pageId} passa de 256 KB', { pageId }))
+    const { dir: _dir, file: _file, ...page } = source
+    return { page, compose: await readFile(file, 'utf8') }
+  }
+
+  /**
    * vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin com ctx.method e ctx.params. As
    * requisições de ctx.http vão a onHttp, que quem chama prende ao conector da página.
    */
@@ -1241,7 +1260,7 @@ export class PluginManager {
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
         }
         for (const p of manifest.contributes.pages ?? []) {
-          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
+          pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: structuredClone(p.containers) }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
         }
         for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {

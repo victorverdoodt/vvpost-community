@@ -60,6 +60,7 @@ import {
   type PluginPageCallInput,
   type PluginPageRepoInput,
   type PluginPageFindingsInput,
+  type PluginPageContainersInput,
   type PluginPageEntry,
   type PluginExplorerSection,
   type PluginChatInfo,
@@ -3111,6 +3112,82 @@ export async function pluginPageRepo(input: PluginPageRepoInput): Promise<Worksp
   } finally {
     done()
   }
+}
+
+let containerSetup: import('./containers/setup').ContainerSetup | undefined
+
+async function containerTools() {
+  const [runtime, setup] = await Promise.all([import('./containers/runtime'), import('./containers/setup')])
+  const { access, readFile: read } = await import('node:fs/promises')
+  const { execFile } = setup
+  const detect = () =>
+    runtime.detectRuntime({
+      platform: process.platform,
+      env: process.env,
+      home: app.getPath('home'),
+      exists: (path) => access(path).then(() => true, () => false),
+      readText: (path) => read(path, 'utf8').catch(() => null),
+      get: (host, path) => runtime.dockerGet(host, path),
+      run: async (file, args, env) => {
+        const out = await execFile(file, args, env)
+        return out.code === 0 ? out.stdout : null
+      }
+    })
+  containerSetup ??= new setup.ContainerSetup({ stateDir: join(app.getPath('userData'), 'containers'), detect })
+  return { detect, setup: containerSetup }
+}
+
+/**
+ * vvpost.containers de uma página que declara containers no manifesto: acha o runtime (Docker ou Rancher Desktop),
+ * sobe, para e remove o Compose do plugin (src/main/containers) e cria o conector da página apontando para a porta
+ * escolhida. A página recebe o estado e o progresso, nunca o .env.
+ */
+export async function pluginPageContainers(input: PluginPageContainersInput): Promise<WorkspaceResult<unknown>> {
+  return attempt(async () => {
+    const plugins = await getPlugins()
+    const page = (await plugins.pages()).find((p) => p.pluginId === String(input.pluginId) && p.id === String(input.pageId))
+    if (!page) throw new Error(t('A página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins).', { pageId: String(input.pageId), pluginId: String(input.pluginId) }))
+    const spec = page.containers
+    if (!spec) throw new Error(t('A página {pageId} não declara containers no manifesto: vvpost.containers fica fechado.', { pageId: page.id }))
+    const { detect, setup } = await containerTools()
+    switch (input.op) {
+      case 'detect':
+        return detect()
+      case 'status': {
+        const report = await detect()
+        const connectors = (await loadCatalog().catch(() => null))?.connectors
+        return {
+          runtime: report,
+          status: await setup.status(spec, report),
+          spec: { project: spec.project, images: [...spec.images], ...(spec.port && { port: spec.port.default }) },
+          connector: page.connector ? { id: page.connector, exists: !!connectors?.has(page.connector) } : null
+        }
+      }
+      case 'up':
+        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose)
+      case 'stop':
+        return setup.stop(spec)
+      case 'down':
+        return setup.down(spec)
+      case 'reset':
+        return setup.reset(spec)
+      case 'connect': {
+        if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
+        const given = typeof input.url === 'string' && input.url.trim() ? input.url.trim().replace(/\/+$/, '') : null
+        if (given && !/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(given)) throw new Error(t('A URL precisa começar com http:// ou https://.'))
+        const status = given ? { url: given } : await setup.status(spec)
+        if (!status.url) throw new Error(t('Suba os contêineres antes de ligar o conector.'))
+        const catalog = await loadCatalog()
+        const existing = catalog.connectors.get(page.connector)
+        if (existing) return { connector: page.connector, created: false, baseUrl: existing.config?.baseUrl ?? null }
+        const saved = await saveConnector({ id: page.connector, name: page.title, version: '1.0.0', description: t('Criado pelo setup da página {title} (vvpost.containers).', { title: page.title }), config: { baseUrl: status.url }, endpoints: [] })
+        if (!saved.ok) throw new Error(saved.message)
+        return { connector: page.connector, created: true, baseUrl: status.url, file: saved.value.file }
+      }
+      default:
+        throw new Error(t('vvpost.containers: operação desconhecida'))
+    }
+  })
 }
 
 /**

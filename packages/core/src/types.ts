@@ -1,4 +1,4 @@
-import type { Connector, Flow, Hint, PluginField, QueryParam, RequestPayload, RequestScripts, ResponseExample } from '@vvpost/schemas'
+import type { Connector, Flow, Hint, PluginField, PluginPageContainers, QueryParam, RequestPayload, RequestScripts, ResponseExample } from '@vvpost/schemas'
 
 export type { RequestPayload, RequestScripts } from '@vvpost/schemas'
 
@@ -97,6 +97,8 @@ export interface PluginPageEntry {
   repo?: { branches: string }
   /** vvpost.findings: os achados do workspace que a página lê (Histórico, contrato, documentação). */
   findings?: ('history' | 'contract' | 'docs')[]
+  /** vvpost.containers: o Compose que a página sobe no Docker desta máquina (src/main/containers). */
+  containers?: PluginPageContainers
   /** O ícone da página na barra lateral (o nome do ícone, de uma lista fixa). */
   icon?: string
   /** A seção da página no Explorador: o VVPost chama pages[id].call com method "explorer". */
@@ -438,6 +440,16 @@ export interface PluginPageRepoInput {
   url?: string
   /** send: { ref, since }; receive: { branch }. */
   options?: Record<string, unknown>
+}
+
+/** vvpost.containers de uma página que declara containers (src/main/containers). */
+export interface PluginPageContainersInput {
+  session: string
+  pluginId: string
+  pageId: string
+  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect'
+  /** connect: a URL de um orquestrador que já roda em outro lugar (http ou https), no lugar da porta local. */
+  url?: string
 }
 
 /** vvpost.findings de uma página: a lista dos achados ou a evidência de um do Histórico (workspace/page-findings.ts). */
@@ -1155,7 +1167,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; containers?: boolean; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo
