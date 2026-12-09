@@ -256,6 +256,21 @@
           "items": { "enum": ["history", "contract", "docs"] },
           "uniqueItems": true,
           "minItems": 1
+        },
+        "icon": {
+          "type": "string",
+          "description": "O ícone da página na barra lateral do VVPost, onde ela aparece como um módulo (padrão: app-window).",
+          "enum": ["app-window", "activity", "bot", "boxes", "gauge", "git-branch", "hammer", "layout-dashboard", "rocket", "workflow"]
+        },
+        "explorer": {
+          "title": "PluginPageExplorer",
+          "type": "object",
+          "description": "A seção da página no Explorador do VVPost, ao lado de Conectores e Fluxos. O VVPost chama pages[id].call(ctx) no processo do plugin com ctx.method = \"explorer\" (e ctx.http preso ao conector da página, no ambiente escolhido) ao abrir o Explorador, ao voltar à janela e a cada refreshSeconds, e mostra o que volta: { items: [{ id, label, detail?, badge?, tone?, route?, items? }] } (dois níveis, até 200 itens). Clicar num item abre a página e entrega route a vvpost.onRoute. Exige main e, com connector, o conector no workspace.",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "description": "O título da seção (padrão: o da página).", "minLength": 1, "maxLength": 40 },
+            "refreshSeconds": { "type": "integer", "description": "De quanto em quanto tempo o VVPost relê a seção com o Explorador aberto (padrão 30).", "minimum": 10, "maximum": 600 }
+          }
         }
       }
     },

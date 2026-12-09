@@ -63,6 +63,9 @@ put(workspace, 'environments/dev.env.json', {
   variables: { BASE_URL: { type: 'string', value: base }, API_KEY: { type: 'string', value: KEY } }
 })
 
+// O VVPost só abre o projeto em Open Backend (.obk): o migrate troca o JSON acima pelo par .obk, no mesmo lugar.
+execFileSync(process.execPath, [join(root, 'out/main/cli.js'), 'migrate', '--obk', '--workspace', workspace], { stdio: 'pipe' })
+
 // O workspace é um repositório Git; a "volta" é um bundle com um commit novo numa branch acme/job-1.
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim()
 git(workspace, 'init', '-q', '-b', 'main')
@@ -85,9 +88,13 @@ put(userData, 'plugins/acme-painel/vvpost-plugin.json', {
   version: '1.0.0',
   main: 'index.js',
   apiVersion: 1,
-  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'] }] }
+  contributes: { pages: [{ id: 'inicio', title: 'Painel Acme', file: 'ui/inicio.html', connector: 'api', repo: { branches: 'acme/' }, findings: ['history', 'contract'], icon: 'rocket', explorer: { title: 'Acme', refreshSeconds: 10 } }] }
 })
 put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inicio: { async call(ctx) {
+  if (ctx.method === 'explorer') {
+    const r = await ctx.http.send({ method: 'GET', url: '/jobs' })
+    return { items: [{ id: 'jobs', label: 'Jobs', badge: r.json().total, tone: 'warning', route: 'jobs', items: [{ id: 'j2', label: 'Job dois', route: 'item/2' }] }] }
+  }
   if (ctx.method !== 'resumo') throw new Error('método desconhecido: ' + ctx.method)
   const r = await ctx.http.send({ method: 'GET', url: '/jobs' })
   return { total: r.json().total, dobro: r.json().total * 2 }
@@ -95,10 +102,11 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
 put(
   userData,
   'plugins/acme-painel/ui/inicio.html',
-  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p><p id="git"></p><p id="achados"></p>
+  `<!doctype html><html><body><h1>Painel Acme</h1><p id="ambiente"></p><p id="direto"></p><p id="processo"></p><p id="absoluta"></p><p id="rede"></p><p id="git"></p><p id="achados"></p><p id="rota"></p><p id="tema"></p>
 <script>
 const out = (id, text) => { document.getElementById(id).textContent = text }
-vvpost.onContext((c) => out('ambiente', 'ambiente ' + c.environmentId + ' conector ' + c.connector))
+vvpost.onContext((c) => { out('ambiente', 'ambiente ' + c.environmentId + ' conector ' + c.connector); out('tema', 'tema ' + (getComputedStyle(document.documentElement).getPropertyValue('--vvpost-accent').trim() ? 'com cores' : 'sem cores') + ' ' + c.colorScheme) })
+vvpost.onRoute((r) => out('rota', 'rota ' + r))
 vvpost.request({ url: '/jobs' }).then((r) => out('direto', 'direto ' + r.status + ' total ' + r.json().total + ' headers ' + JSON.stringify(r.headers)), (e) => out('direto', 'erro ' + e.code))
 vvpost.call('resumo').then((v) => out('processo', 'processo dobro ' + v.dobro), (e) => out('processo', 'erro ' + e.message))
 vvpost.request({ url: ${JSON.stringify(base + '/jobs')} }).then(() => out('absoluta', 'absoluta passou'), (e) => out('absoluta', 'absoluta ' + e.code))
@@ -128,7 +136,10 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
-  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Páginas de plugins' }).click()
+  // A página é um módulo próprio na barra lateral (com páginas, a lista Páginas de plugins sai dela).
+  const modules = win.getByRole('navigation', { name: 'Módulos' })
+  await modules.getByRole('button', { name: 'Painel Acme' }).click()
+  assert.equal(await modules.getByRole('button', { name: 'Páginas de plugins' }).count(), 0)
   const page = win.frameLocator('iframe[title="Página Painel Acme do plugin Painel de exemplo"]')
   await page.getByText('ambiente dev conector api').waitFor({ timeout: 30_000 })
   await page.getByText('direto 200 total 3', { exact: false }).waitFor({ timeout: 30_000 })
@@ -145,6 +156,16 @@ try {
   assert.equal(git(workspace, 'show', 'acme/job-1:novo.txt'), 'do job')
   assert.equal(git(workspace, 'symbolic-ref', '--short', 'HEAD'), 'main', 'a branch atual mudou')
   await page.getByText('achados contract,history true docs passou evidencia recusada contexto history,contract').waitFor({ timeout: 30_000 })
+  await page.getByText('tema com cores dark').waitFor()
+  // A seção do plugin no Explorador, lida pelo processo do plugin pelo conector da página; o item abre a página nele.
+  const explorer = modules.getByRole('button', { name: 'Explorador' })
+  if ((await explorer.getAttribute('aria-pressed')) !== 'true') await explorer.click()
+  const section = win.getByRole('group', { name: 'Acme' })
+  await section.getByText('Jobs').waitFor({ timeout: 30_000 })
+  await section.getByText('Conector api').waitFor()
+  await section.getByRole('button', { name: 'Expandir' }).click()
+  await section.getByText('Job dois').click()
+  await page.getByText('rota item/2').waitFor({ timeout: 30_000 })
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

@@ -97,6 +97,33 @@ export interface PluginPageEntry {
   repo?: { branches: string }
   /** vvpost.findings: os achados do workspace que a página lê (Histórico, contrato, documentação). */
   findings?: ('history' | 'contract' | 'docs')[]
+  /** O ícone da página na barra lateral (o nome do ícone, de uma lista fixa). */
+  icon?: string
+  /** A seção da página no Explorador: o VVPost chama pages[id].call com method "explorer". */
+  explorer?: { title?: string; refreshSeconds?: number }
+}
+
+/** Um item da seção de uma página de plugin no Explorador (o que pages[id].call com method "explorer" devolve). */
+export interface PluginExplorerItem {
+  id: string
+  label: string
+  detail?: string
+  badge?: string
+  tone?: 'success' | 'warning' | 'danger' | 'muted'
+  /** Entregue a vvpost.onRoute quando o item é clicado. */
+  route?: string
+  items?: PluginExplorerItem[]
+}
+
+/** A seção de uma página de plugin no Explorador, com os itens ou o erro de quando foi lida. */
+export interface PluginExplorerSection {
+  pluginId: string
+  pageId: string
+  title: string
+  connector?: string
+  refreshSeconds: number
+  items: PluginExplorerItem[]
+  error?: string
 }
 
 /** vvpost.request de uma página: o pedido como o HTML mandou, conferido no host (plugins/pages.ts). */
@@ -838,7 +865,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[] }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; explorer?: boolean }[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

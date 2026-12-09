@@ -61,6 +61,7 @@ import {
   type PluginPageRepoInput,
   type PluginPageFindingsInput,
   type PluginPageEntry,
+  type PluginExplorerSection,
   type PluginPageResponse,
   type DatabaseExportInput,
   type DatabaseExportResult,
@@ -2720,6 +2721,42 @@ export async function pluginPageCall(input: PluginPageCallInput): Promise<Worksp
   } finally {
     done()
   }
+}
+
+/**
+ * As seções das páginas de plugin no Explorador (contributes.pages[].explorer): pages[id].call com method "explorer" no
+ * processo do plugin, com ctx.http preso ao conector da página no ambiente escolhido. A página cujo conector o workspace
+ * não tem sai com o erro, sem chamar o plugin; o resultado passa por normalizeExplorerItems.
+ */
+export async function pluginExplorer(environmentId?: string): Promise<WorkspaceResult<PluginExplorerSection[]>> {
+  return attempt(async () => {
+    const plugins = await getPlugins()
+    const pages = (await plugins.pages()).filter((p) => p.explorer)
+    if (!pages.length) return []
+    const [{ normalizeExplorerItems }, workspace] = await Promise.all([import('@vvpost/core/plugins/pages'), loadCatalog()])
+    const env = environmentId ? String(environmentId) : undefined
+    return Promise.all(
+      pages.map(async (page): Promise<PluginExplorerSection> => {
+        const base = { pluginId: page.pluginId, pageId: page.id, title: page.explorer?.title ?? page.title, ...(page.connector && { connector: page.connector }), refreshSeconds: page.explorer?.refreshSeconds ?? 30 }
+        if (page.connector && !workspace?.connectors.has(page.connector)) {
+          return { ...base, items: [], error: t('O workspace não tem o conector {connector}.', { connector: page.connector }) }
+        }
+        const session = `explorer:${page.pluginId}:${page.id}`
+        const { controller, done } = pageController(session)
+        const timer = setTimeout(() => controller.abort(), 15_000)
+        try {
+          const { ctx, send } = await pageSend(session, page.pluginId, page.id)
+          const value = await plugins.invokePage(page.pluginId, page.id, { method: 'explorer' }, (request, signal) => send(request, env, ctx, signal), controller.signal)
+          return { ...base, items: normalizeExplorerItems(value) }
+        } catch (err) {
+          return { ...base, items: [], error: (err as Error).message.slice(0, 300) }
+        } finally {
+          clearTimeout(timer)
+          done()
+        }
+      })
+    )
+  })
 }
 
 /**

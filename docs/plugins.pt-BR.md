@@ -653,8 +653,9 @@ arquivos e 100 MB por plugin).
 
 ### Páginas de plugin
 
-Uma página é a tela que o plugin traz ao app, como a do VVBuilder: ela aparece em **Páginas de plugins**
-(na sidebar, em Integrações), com o seletor de ambiente do app.
+Uma página é a tela que o plugin traz ao app, como a do VVBuilder: ela vira um módulo próprio na barra lateral (em
+Integrações, com o `title` e o `icon` do manifesto), com o seletor de ambiente do app. **Páginas de plugins** reúne todas
+numa aba só e continua na paleta de comandos.
 
 ```json
 "contributes": {
@@ -670,13 +671,60 @@ arquivo. A página fala com o VVPost só por `window.vvpost`:
 | --- | --- |
 | `vvpost.request({ method, url, headers, body, timeoutMs })` | Manda a requisição pelo conector da página (`connector`), no ambiente escolhido: o VVPost põe a baseUrl, os headers e a auth do conector, e a página recebe `{ status, statusText, headers, body, truncated, durationMs, json() }`, nunca a credencial. Só URL relativa (`/jobs`); absoluta é recusada com `POLICY_DENIED`. O que a página escreve vai como está: um `{{VAR}}` na URL, num header ou no corpo não vira o valor do ambiente |
 | `vvpost.call(method, params)` | Roda `pages[id].call(ctx)` no processo do plugin, com `ctx.method`, `ctx.params` e `ctx.http` preso ao mesmo conector. O valor devolvido resolve a promessa; um erro a rejeita com `message` e `code` |
-| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+| `vvpost.context()` e `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, environmentId, colorScheme, theme, route }`; `onContext` avisa quando a pessoa troca o ambiente, sem recarregar a página |
+| `vvpost.onRoute(fn)` | O item do Explorador que a pessoa clicou com a página já aberta (`route`, abaixo); o que abriu a página vem em `context().route` |
 
 As requisições de uma página aberta (as diretas e as do `ctx.http`) somam até 120 por minuto, 6 ao mesmo tempo e 120 s
 cada; passar disso rejeita com `POLICY_DENIED`. Elas não vão para o Histórico. Fechar a página cancela o que estava em
 andamento. Sem `connector` no manifesto, a página não faz requisição nenhuma; com um conector que o workspace não tem, a
 tela avisa e as chamadas falham com `CONNECTOR_MISSING`. A aba Extensões e Plugins mostra nas permissões com que
 conector cada página fala.
+
+`icon` é um de `app-window` (o padrão), `activity`, `bot`, `boxes`, `gauge`, `git-branch`, `hammer`,
+`layout-dashboard`, `rocket` e `workflow`.
+
+#### A cara do app
+
+A página deve parecer o resto do VVPost, não um app à parte. A ponte põe os tokens do design system do VVPost no
+documento da página como variáveis CSS, antes do script da página rodar e de novo a cada `onContext`: `--vvpost-surface`,
+`--vvpost-panel`, `--vvpost-elevated`, `--vvpost-fg`, `--vvpost-muted`, `--vvpost-faint`, `--vvpost-border`,
+`--vvpost-border-subtle`, `--vvpost-accent`, `--vvpost-accent-hover`, `--vvpost-success`, `--vvpost-warning`,
+`--vvpost-danger`, `--vvpost-info`, `--vvpost-font-sans`, `--vvpost-font-mono`, `--vvpost-radius-control` e
+`--vvpost-radius-card`. Também põe `color-scheme` e a classe `dark` no `<html>` pelo esquema do app (não o do sistema).
+Os mesmos valores vêm em `context().theme`, sem o prefixo. Use com um valor reserva, para um VVPost antigo:
+
+```css
+:root { --bg: var(--vvpost-surface, #fff); --fg: var(--vvpost-fg, #1d1f24); --accent: var(--vvpost-accent, #2f6fde); }
+body { font: 13px/1.45 var(--vvpost-font-sans, system-ui, sans-serif); background: var(--bg); color: var(--fg); }
+```
+
+#### Uma seção no Explorador (`explorer`)
+
+Uma página com `main` pode declarar `"explorer": { "title": "VVBuilder", "refreshSeconds": 20 }` para pôr uma seção
+própria no Explorador, ao lado de Conectores e Fluxos, como o VVBuilder faz com a esteira. O VVPost chama
+`pages[id].call(ctx)` no processo do plugin com `ctx.method === "explorer"` (e `ctx.http` preso ao conector da página, no
+ambiente escolhido) ao abrir o Explorador, ao voltar à janela, quando um plugin ou o workspace muda e a cada
+`refreshSeconds` (padrão 30, de 10 a 600) com a janela visível. A chamada devolve os itens:
+
+```js
+// index.js
+if (ctx.method === 'explorer') {
+  const esperando = (await ctx.http.send({ method: 'GET', url: '/api/jobs?status=esperando' })).json()
+  return {
+    items: [
+      { id: 'esperam', label: 'Esperam você', badge: String(esperando.length), tone: 'warning', route: 'jobs',
+        items: esperando.map((j) => ({ id: 'job-' + j.id, label: '#' + j.id + ' ' + j.title, route: 'jobs/' + j.id })) }
+    ]
+  }
+}
+```
+
+Cada item tem `id` e `label` e, se quiser, `detail` (a dica), `badge`, `tone` (`success`, `warning`, `danger` ou
+`muted`, a cor do ponto), `route` e `items` (mais um nível). O VVPost guarda dois níveis e no máximo 200 itens, corta
+texto longo e tira item sem `id` ou `label`. Clicar num item abre a página como módulo e entrega `route` a ela
+(`context().route` na primeira abertura, `vvpost.onRoute(fn)` depois). A seção também traz o conector da página, que abre
+no Catálogo. Quando o workspace não tem o conector, ou a chamada falha, a seção mostra o erro. Essas chamadas contam nos
+limites de uma página própria, como qualquer página aberta.
 
 #### O Git do workspace (`repo`)
 

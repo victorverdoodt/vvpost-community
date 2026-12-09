@@ -1317,7 +1317,8 @@ const messages: Catalog = {
   "Resultado": "Result",
   "Ambiente": "Environment",
   "Execução": "Run",
-  "relatório cortado": "report truncated"
+  "relatório cortado": "report truncated",
+  'O workspace não tem o conector {connector}.': "The workspace doesn't have the {connector} connector.",
 }
 
 export default messages

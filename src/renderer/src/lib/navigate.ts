@@ -29,6 +29,8 @@ export type NavigateTarget =
   /** `reimportConnectorId`: abre a revisão da reimportação da spec de onde o conector veio. */
   | { module: 'import-export'; reimportConnectorId?: string }
   | { module: 'git' | 'extensions' | 'mcp' | 'settings' }
+  /** Uma página de plugin como módulo (plugin:<plugin>:<página>); `route` é o item do Explorador, para vvpost.onRoute. */
+  | { module: `plugin:${string}`; route?: string }
 
 export const NAVIGATE = 'vvpost:navigate'
 const pending = new Map<string, NavigateTarget>()

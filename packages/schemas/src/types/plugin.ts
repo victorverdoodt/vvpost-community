@@ -995,6 +995,21 @@ export interface PluginPageContribution {
    * @minItems 1
    */
   findings?: ['history' | 'contract' | 'docs', ...('history' | 'contract' | 'docs')[]]
+  /**
+   * O ícone da página na barra lateral do VVPost, onde ela aparece como um módulo (padrão: app-window).
+   */
+  icon?:
+    | 'app-window'
+    | 'activity'
+    | 'bot'
+    | 'boxes'
+    | 'gauge'
+    | 'git-branch'
+    | 'hammer'
+    | 'layout-dashboard'
+    | 'rocket'
+    | 'workflow'
+  explorer?: PluginPageExplorer
 }
 /**
  * O Git do workspace aberto para a página (vvpost.repo), só com connector: info() lê o estado do repositório; send(url, { ref, since }) manda o histórico commitado de uma branch local ao conector, num bundle do Git em partes (POST url com { ref, head, since, part, parts, data em base64 }); receive(url, { branch }) traz um bundle do conector (GET url?part=n responde { parts, data }) e cria ou atualiza a branch, só com o prefixo de branches e nunca a atual. A página não vê o conteúdo, a árvore de trabalho não muda e o push fica com quem usa o VVPost.
@@ -1004,4 +1019,17 @@ export interface PluginPageRepo {
    * Prefixo das branches que receive pode criar ou atualizar, terminado em /. Ex.: vvbuilder/.
    */
   branches: string
+}
+/**
+ * A seção da página no Explorador do VVPost, ao lado de Conectores e Fluxos. O VVPost chama pages[id].call(ctx) no processo do plugin com ctx.method = "explorer" (e ctx.http preso ao conector da página, no ambiente escolhido) ao abrir o Explorador, ao voltar à janela e a cada refreshSeconds, e mostra o que volta: { items: [{ id, label, detail?, badge?, tone?, route?, items? }] } (dois níveis, até 200 itens). Clicar num item abre a página e entrega route a vvpost.onRoute. Exige main e, com connector, o conector no workspace.
+ */
+export interface PluginPageExplorer {
+  /**
+   * O título da seção (padrão: o da página).
+   */
+  title?: string
+  /**
+   * De quanto em quanto tempo o VVPost relê a seção com o Explorador aberto (padrão 30).
+   */
+  refreshSeconds?: number
 }

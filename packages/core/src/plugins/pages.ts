@@ -110,3 +110,45 @@ export function normalizePageRequest(raw: unknown): PluginHttpRequest | string {
   const timeoutMs = typeof r['timeoutMs'] === 'number' && r['timeoutMs'] > 0 ? Math.floor(r['timeoutMs']) : undefined
   return { method, url: r['url'], headers, ...(body !== undefined && { body }), ...(timeoutMs && { timeoutMs }) }
 }
+
+const EXPLORER_MAX_ITEMS = 200
+const TONES = new Set(['success', 'warning', 'danger', 'muted'])
+const text = (v: unknown, max: number): string | undefined => {
+  if (typeof v === 'number' && Number.isFinite(v)) v = String(v)
+  if (typeof v !== 'string') return undefined
+  const s = v.replace(/\s+/g, ' ').trim()
+  return s ? s.slice(0, max) : undefined
+}
+
+/**
+ * O que pages[id].call com method "explorer" devolve, conferido antes de ir à tela: `{ items }` ou a lista direto, dois
+ * níveis, até 200 itens no total, só texto (rótulo, detalhe, badge e route curtos; tone de uma lista fixa). Item sem id
+ * ou sem rótulo sai; id repetido no mesmo nível também.
+ */
+export function normalizeExplorerItems(raw: unknown): import('../types').PluginExplorerItem[] {
+  let budget = EXPLORER_MAX_ITEMS
+  const list = (value: unknown, depth: number): import('../types').PluginExplorerItem[] => {
+    const arr = Array.isArray(value) ? value : []
+    const seen = new Set<string>()
+    const out: import('../types').PluginExplorerItem[] = []
+    for (const v of arr) {
+      if (budget <= 0) break
+      if (!v || typeof v !== 'object') continue
+      const o = v as Record<string, unknown>
+      const id = text(o['id'], 128)
+      const label = text(o['label'], 120)
+      if (!id || !label || seen.has(id)) continue
+      seen.add(id)
+      budget--
+      const detail = text(o['detail'], 200)
+      const badge = text(o['badge'], 12)
+      const route = text(o['route'], 500)
+      const tone = typeof o['tone'] === 'string' && TONES.has(o['tone']) ? (o['tone'] as 'success' | 'warning' | 'danger' | 'muted') : undefined
+      const items = depth < 1 && Array.isArray(o['items']) ? list(o['items'], depth + 1) : []
+      out.push({ id, label, ...(detail && { detail }), ...(badge && { badge }), ...(tone && { tone }), ...(route && { route }), ...(items.length && { items }) })
+    }
+    return out
+  }
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { items?: unknown }).items : raw
+  return list(root, 0)
+}
