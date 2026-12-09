@@ -16,6 +16,7 @@ import { environmentValues, loadWorkspace, type LoadedWorkspace } from '@vvpost/
 import { fromCatalog, pickConnector } from '@vvpost/core/open-backend/catalog'
 import { emitOpenBackend } from '@vvpost/open-backend/notation'
 import { contractFiles } from '@vvpost/core/docs/facts/docs'
+import { applyCiValues, secretsFromProcessEnv } from '../cli/secrets'
 import { MAX_RESPONSE_CHARS } from './budget'
 import { protectWorkspace } from '@vvpost/core/protect'
 import { isCredentialHeader } from '@vvpost/core/secrets'
@@ -244,6 +245,10 @@ export async function load(ctx: ToolContext): Promise<LoadedWorkspace> {
   } catch (err) {
     throw new ToolError(`não foi possível ler o workspace ${ctx.workspaceDir}: ${(err as Error).message}`)
   }
+  // Os segredos do CI (VVPOST_SECRET_<NOME> no ambiente do processo), como no vvpost run: quem sobe o MCP sem cofre (o
+  // VVBuilder, num job) entrega o valor sem que ele passe pelo agente. Só em memória, e entram no sanitizer logo abaixo.
+  const ci = secretsFromProcessEnv(process.env)
+  if (Object.keys(ci).length) applyCiValues(ws, { env: ci, vars: {} })
   // Todo segredo do workspace entra no sanitizer antes de qualquer saída.
   protectWorkspace(ctx.sanitizer, ws)
   // E todo campo marcado como dado pessoal, com a detecção pedida pelo workspace.
@@ -953,7 +958,9 @@ const executeDryRun: McpTool = {
       // Os ids certos vão no hint: o agente acerta na próxima chamada sem ler o catálogo.
       throw new ToolError((err as Error).message, { code: 'NOT_FOUND', hint: `conectores: ${[...ws.connectors.keys()].join(', ')}` })
     }
-    const environmentIds = Array.isArray(args['environmentIds']) ? (args['environmentIds'] as string[]) : []
+    const givenEnvs = Array.isArray(args['environmentIds']) ? (args['environmentIds'] as string[]) : []
+    const soleEnv = givenEnvs.length ? undefined : soleAllowedEnvironment(ws, ctx)
+    const environmentIds = soleEnv ? [soleEnv] : givenEnvs
     for (const id of environmentIds) {
       if (!ws.environments.has(id)) throw new ToolError(`ambiente "${id}" não existe no workspace`, { code: 'NOT_FOUND', hint: `ambientes: ${[...ws.environments.keys()].join(', ')}` })
     }
@@ -1454,6 +1461,15 @@ const CENTRAL_REVIEW = 'a política da organização manda aprovar no console do
  * Ambiente protegido (produção, docs/security-model.md): a IA só lê e valida, nem com --allow-env.
  * Quem libera é o arquivo do ambiente, com "protected": false.
  */
+/**
+ * O ambiente de uma chamada sem ambiente quando o servidor só deixa disparar em um (--allow-env com um id): sem isso,
+ * a chamada sem environmentIds era bloqueada e o agente não sabia em qual rodar (VVBuilder, 09/12).
+ */
+export function soleAllowedEnvironment(ws: LoadedWorkspace, ctx: Pick<ToolContext, 'allowEnvironments'>): string | undefined {
+  const allowed = [...(ctx.allowEnvironments ?? [])].filter(Boolean)
+  return allowed.length === 1 && ws.environments.has(allowed[0]!) ? allowed[0] : undefined
+}
+
 export function refuseProtected(ws: LoadedWorkspace, environmentIds: readonly string[], ctx: Pick<ToolContext, 'protectedEnvironments'>) {
   // A política central protege por id e não é desfeita pelo "protected": false do arquivo.
   const hit = environmentIds.map((id) => ws.environments.get(id)).filter((e) => isProtectedEnvironment(e) || (!!e && !!ctx.protectedEnvironments?.has(e.id)))
@@ -1743,7 +1759,7 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída, logs). Usa a herança e a auth dos conectores. Com cases, roda cada caso (ou caseId, filter, profile, baseline); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. PII vem como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo sem gravar nada e devolve cada nó (status, erro, HTTP, saída, logs). Usa a herança e a auth dos conectores. Com cases, roda cada caso (ou caseId, filter, profile, baseline); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. PII vem como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
@@ -1753,6 +1769,7 @@ const executeFlow: McpTool = {
       environmentId: { type: 'string', description: 'Ausente: sem ambiente.' },
       plan: { type: 'boolean' },
       caseId: { type: 'string' },
+      startApi: { type: 'boolean' },
       filter: { type: 'object', description: 'O filter do execute_dry_run.' },
       profile: { type: 'string' },
       baseline: baselineSchema,
@@ -1763,6 +1780,7 @@ const executeFlow: McpTool = {
   async call(args, ctx) {
     const aliases: VariableAliasUse[] = []
     const out = await (async () => {
+    if (args['startApi'] === true) return withLocalApi(args, ctx, (a) => executeFlow.call(a, ctx))
     let ws = await load(ctx)
     const flowId = String(args['flowId'])
     const profile = await toolProfile(args, ws)
@@ -1792,7 +1810,7 @@ const executeFlow: McpTool = {
     if (!found) throw new ToolError(`fluxo "${flowId}" não existe (${flows.map((f) => f.flow.id).join(', ') || 'nenhum fluxo no workspace'})`)
     // Um fluxo com extends usa o conector-pai nos nós sem conector, também para a revisão abaixo.
     const flow = inheritConnector(found.flow)
-    const environmentId = typeof args['environmentId'] === 'string' ? args['environmentId'] : ''
+    const environmentId = typeof args['environmentId'] === 'string' ? args['environmentId'] : (soleAllowedEnvironment(ws, ctx) ?? '')
     if (environmentId && !ws.environments.has(environmentId)) throw new ToolError(`ambiente "${environmentId}" não existe no workspace`)
     const cases = flow.cases ?? []
     if (caseArg !== undefined && !cases.some((c) => c.id === caseArg)) {
@@ -1821,6 +1839,8 @@ const executeFlow: McpTool = {
     const requestsOf = new Map(involved.map((f) => [f.id, flowRequests(f, ws)]))
     const requests = requestsOf.get(flowId) ?? []
     const usedConnectors = new Set(involved.flatMap((f) => requestsOf.get(f.id)!.map((r) => r.connector).filter((id): id is string => !!id)))
+    // baseUrl (ou startApi): os conectores do fluxo vão à API local, como o --var BASE_URL do vvpost run nos gates.
+    if (args['baseUrl'] !== undefined) for (const id of usedConnectors) ws = withLocalBaseUrl(ws, id, args['baseUrl'])
     ws = aliased(
       ws,
       args['variableAliases'],

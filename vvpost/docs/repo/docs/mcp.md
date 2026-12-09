@@ -183,6 +183,11 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
 only gets `plan: true`, even with `--allow-env`. To limit the others too, use
 `--allow-env dev,hml`.
 
+Without a vault (in a VVBuilder job or in CI), the server reads secrets from `VVPOST_SECRET_<NAME>` in the process
+environment, like `vvpost run`: the value applies to every environment that declares the variable, stays in memory
+only and goes into the sanitizer, and the AI only sees the name. `execute_flow` takes `baseUrl` (localhost only) and
+`startApi` like `execute_dry_run`: the flow's connectors go to the local API.
+
 Limits that always apply ([dispatch limits](security-model.md#dispatch-limits)): at most 60 requests per minute (added up across
 calls; `--rate` changes it), 4 at a time per environment, a timeout of up to 60 s and 200 requests per call
 (`--max-requests` changes it; in a flow, polling attempts count one by one). Going over the rate doesn't
@@ -353,7 +358,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--read-only` | Nothing is sent to the APIs or written to the project: `execute_dry_run` becomes `plan` and editing is refused. |
 | `--no-write` | The AI doesn't edit the project (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` and `import_collection` with `apply` refuse), but can still fire requests. |
 | `--approve-review` | A user command: confirms the auth, destination and code changes the AI made, then exits (see below). When the [central policy](#central-policy-enterprise-module) requires approval in the console, it refuses with `POLICY_DENIED` (exit code 3). |
-| `--allow-env <ids>` | Environments where the AI can fire requests, comma-separated. The others only accept `plan`. |
+| `--allow-env <ids>` | Environments where the AI can fire requests, comma-separated. The others only accept `plan`. With only one, `execute_dry_run` and `execute_flow` without an environment run in it. |
 | `--allow-methods <m>` | HTTP methods the AI can fire, comma-separated (e.g. `GET,HEAD`). Default: all. |
 | `--rate <n>` | Requests per minute the AI can fire. Default `60`. Anything over it waits for the window to open. |
 | `--max-requests <n>` | Requests per `execute_dry_run` or `execute_flow` call, polling attempts included. Default `200`. |

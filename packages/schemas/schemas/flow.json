@@ -262,6 +262,14 @@
           "type": "boolean",
           "description": "Padrão: false, e uma resposta 4xx/5xx é erro do nó. Com true ela segue para $nodes e uma condição decide o caminho."
         },
+        "expectStatus": {
+          "description": "O status que o passo espera, um ou uma lista (ex.: 409 ao concluir de novo): o nó passa com ele, mesmo 4xx/5xx, e falha com UNEXPECTED_STATUS com qualquer outro, mesmo 2xx. A resposta segue para $nodes.",
+          "tsType": "number | number[]",
+          "anyOf": [
+            { "type": "integer", "minimum": 100, "maximum": 599 },
+            { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 100, "maximum": 599 } }
+          ]
+        },
         "payload": {
           "type": "object",
           "required": ["mode"],

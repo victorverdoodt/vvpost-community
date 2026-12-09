@@ -185,6 +185,11 @@ ser com `plan: true` ou com o servidor em `--read-only`. Num [ambiente protegido
 só aceita `plan: true`, mesmo com `--allow-env`. Para limitar também os outros, use
 `--allow-env dev,hml`.
 
+Sem cofre (num job do VVBuilder ou no CI), o servidor lê os segredos de `VVPOST_SECRET_<NOME>` no ambiente do
+processo, como o `vvpost run`: o valor vale para todo ambiente que declara a variável, fica só em memória e entra no
+sanitizer, e a IA só vê o nome. O `execute_flow` aceita `baseUrl` (só localhost) e `startApi` como o
+`execute_dry_run`: os conectores do fluxo vão à API local.
+
 Limites que valem sempre ([limites de disparo](security-model.pt-BR.md#limites-de-disparo)): no máximo 60 requisições por minuto (somadas entre as
 chamadas; `--rate` muda), 4 ao mesmo tempo por ambiente, timeout de até 60 s e 200 requisições por chamada
 (`--max-requests` muda; num fluxo, as tentativas de polling contam uma a uma). Passar da taxa não
@@ -359,7 +364,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--read-only` | Nada é enviado para as APIs nem gravado no projeto: `execute_dry_run` vira `plan` e a edição é recusada. |
 | `--no-write` | A IA não edita o projeto (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` e `import_collection` com `apply` recusam), mas ainda dispara. |
 | `--approve-review` | Comando do usuário: confirma as alterações de auth, destino e código que a IA fez e sai (veja abaixo). Com a [política central](#política-central-módulo-enterprise) mandando aprovar no console, recusa com `POLICY_DENIED` (código de saída 3). |
-| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. |
+| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. Com um só, o `execute_dry_run` e o `execute_flow` sem ambiente rodam nele. |
 | `--allow-methods <m>` | Métodos HTTP que a IA pode disparar, separados por vírgula (ex.: `GET,HEAD`). Padrão: todos. |
 | `--rate <n>` | Requisições por minuto que a IA pode disparar. Padrão `60`. Quem passa espera a janela abrir. |
 | `--max-requests <n>` | Requisições por chamada de `execute_dry_run` ou `execute_flow`, tentativas de polling incluídas. Padrão `200`. |

@@ -411,6 +411,7 @@ const messages: Catalog = {
   'A execução foi cancelada; rode de novo quando quiser.': 'The run was canceled; run it again whenever you\'re ready.',
   'Resposta': 'Response',
   'O servidor respondeu com erro; veja o corpo da resposta no nó.': 'The server returned an error; check the response body on the node.',
+  'O passo esperava outro status (expectStatus); veja a resposta no nó.': 'The step expected another status (expectStatus); see the response on the node.',
   'Expressão': 'Expression',
   'Uma referência {{ $nodes... }} não foi resolvida; confira o nome do nó e o caminho.': 'A {{ $nodes... }} reference couldn\'t be resolved; check the node name and the path.',
   'Instale o Python 3 ou ajuste o caminho nas configurações.': 'Install Python 3 or set its path in the settings.',

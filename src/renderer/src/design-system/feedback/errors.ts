@@ -65,6 +65,11 @@ const BY_CODE: Record<string, ErrorDescription> = {
     tone: 'danger',
     hint: t('O servidor respondeu com erro; veja o corpo da resposta no nó.')
   },
+  UNEXPECTED_STATUS: {
+    category: t('Resposta'),
+    tone: 'danger',
+    hint: t('O passo esperava outro status (expectStatus); veja a resposta no nó.')
+  },
   EXPRESSION_ERROR: {
     category: t('Expressão'),
     tone: 'danger',
