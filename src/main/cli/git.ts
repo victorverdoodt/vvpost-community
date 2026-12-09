@@ -13,6 +13,10 @@ const HELP_PT = `Uso: vvpost git <operação> [opções]
 O Git de cada projeto do workspace (o campo git do vvpost.project.json) e o conector Git do GitHub. O mesmo que os
 botões do Explorador e a ferramenta project_git do MCP.
 
+  login [--token]              entra com a conta do GitHub no VVPost: mostra um código para autorizar em github.com
+                               (--token: cola um token pessoal, lido sem eco ou do stdin)
+  logout                       sai da conta do GitHub do VVPost (o token sai do cofre)
+  whoami                       a conta do GitHub em uso: a do VVPost ou a da máquina
   status                       o Git do Compartilhado e de cada projeto (da raiz, próprio ou do conector)
   init [--project id]          inicia o Git (o da raiz, sem --project) com o commit inicial do que já está na pasta
        [--pasta p]             num projeto, a pasta do Git próprio (padrão "." a pasta do projeto)
@@ -26,8 +30,9 @@ botões do Explorador e a ferramenta project_git do MCP.
   setup <formato> [--projects a,b] [--base dono/nome]
                                monta o workspace num formato: unico, central, separados ou hibrido
 
-A credencial do GitHub é a da máquina: GH_TOKEN, o gh auth login ou a que o Git já guarda. Ela não vai para o
-workspace. Push fica com a pessoa (painel Git ou git push).
+A credencial do GitHub é a conta entrada no VVPost (vvpost git login, ou Entrar com GitHub no app) e, sem ela, a da
+máquina: GH_TOKEN, o gh auth login ou a que o Git já guarda. O token fica no cofre do sistema e não vai para o
+workspace nem para o VVBuilder. Push fica com a pessoa (painel Git ou git push).
 
   --workspace, --json -        como nos outros comandos
 `
@@ -38,6 +43,10 @@ const HELP_EN = `Usage: vvpost git <operation> [options]
 The Git of each workspace project (the git field of vvpost.project.json) and the GitHub Git connector. The same as the
 Explorer buttons and the project_git MCP tool.
 
+  login [--token]              signs in to GitHub inside VVPost: shows a code to authorize at github.com
+                               (--token: paste a personal token, read without echo or from stdin)
+  logout                       signs out of VVPost's GitHub account (the token leaves the vault)
+  whoami                       the GitHub account in use: VVPost's or the machine's
   status                       the Git of Shared and of each project (root, own or from the connector)
   init [--project id]          starts Git (the root's, without --project) with an initial commit of what is there
        [--pasta p]             in a project, the folder of its own Git (default "." the project folder)
@@ -51,8 +60,9 @@ Explorer buttons and the project_git MCP tool.
   setup <format> [--projects a,b] [--base owner/name]
                                sets the workspace up in a format: unico, central, separados or hibrido
 
-The GitHub credential is the machine's: GH_TOKEN, gh auth login or the one Git already stores. It never goes into the
-workspace. Push stays with the person (Git panel or git push).
+The GitHub credential is the account signed in to VVPost (vvpost git login, or Sign in with GitHub in the app) and,
+without it, the machine's: GH_TOKEN, gh auth login or the one Git already stores. The token stays in the system vault
+and never goes into the workspace or VVBuilder. Push stays with the person (Git panel or git push).
 
   --workspace, --json -        as in the other commands
 `
@@ -86,6 +96,7 @@ const OPTIONS = {
   limit: { type: 'string' },
   owner: { type: 'string' },
   public: { type: 'boolean' },
+  token: { type: 'boolean' },
   description: { type: 'string' },
   projects: { type: 'string' },
   base: { type: 'string' },
@@ -101,9 +112,47 @@ function rootOf(io: Io, workspace: string | undefined): string {
   return projectLayout(enclosingProjectDir(base) ?? base).root
 }
 
+/** vvpost git login | logout | whoami: a conta do GitHub no VVPost. */
+async function accountCommand(op: 'login' | 'logout' | 'whoami', withToken: boolean, asJson: boolean, io: Io): Promise<number> {
+  const m = await import('../workspace/github-account')
+  const show = (status: Awaited<ReturnType<typeof m.gitHubAccountStatus>>) => {
+    if (asJson) return io.stdout(`${JSON.stringify(status, null, 2)}\n`)
+    const a = status.account
+    io.stdout(`${a ? (a.source === 'vvpost' ? t('GitHub: {login} (conta do VVPost)', { login: a.login }) : t('GitHub: {login} (credencial da máquina)', { login: a.login })) : t('GitHub: sem conta. Entre com vvpost git login.')}\n`)
+  }
+  try {
+    if (op === 'whoami') {
+      show(await m.gitHubAccountStatus({ env: io.env }))
+      return 0
+    }
+    if (op === 'logout') {
+      await m.forgetGitHubAccount(io.env)
+      show(await m.gitHubAccountStatus({ env: io.env }))
+      return 0
+    }
+    if (withToken || !m.githubClientId(io.env)) {
+      if (!io.readSecret) throw new Error(t('sem terminal para ler o token: passe pelo stdin'))
+      if (!withToken) io.stderr(`${t('O login de um clique ainda não está disponível nesta versão: cole um token pessoal (repo e read:org).')}\n`)
+      await m.saveGitHubToken(await io.readSecret(t('Token do GitHub: ')), { env: io.env })
+    } else {
+      const code = await m.startDeviceLogin({ env: io.env })
+      io.stderr(`${t('Abra {uri} e digite o código {code}. Esperando a autorização…', { uri: code.verificationUri, code: code.userCode })}\n`)
+      await io.openExternal?.(code.verificationUri).catch(() => undefined)
+      await m.finishDeviceLogin(code, { env: io.env, ...(io.signal && { signal: io.signal }) })
+    }
+    show(await m.gitHubAccountStatus({ env: io.env }))
+    return 0
+  } catch (err) {
+    io.stderr(`vvpost git ${op}: ${(err as Error).message}\n`)
+    return 1
+  }
+}
+
 async function provider(io: Io) {
-  const { githubProvider, machineGitHubToken } = await import('../workspace/git-connector')
-  return githubProvider({ token: () => machineGitHubToken(io.env), ...(io.env['VVPOST_GITHUB_API'] && { api: io.env['VVPOST_GITHUB_API'] }) })
+  const [{ githubProvider }, { gitHubToken, applyGitHubAuth }] = await Promise.all([import('../workspace/git-connector'), import('../workspace/github-account')])
+  // O clone e o fetch do Git deste processo autenticam pela conta do VVPost, quando há.
+  await applyGitHubAuth(io.env)
+  return githubProvider({ token: () => gitHubToken(io.env), ...(io.env['VVPOST_GITHUB_API'] && { api: io.env['VVPOST_GITHUB_API'] }) })
 }
 
 type Parsed = { values: Record<string, string | boolean | undefined>; positionals: string[] }
@@ -126,6 +175,7 @@ export async function gitCommand(argv: string[], io: Io): Promise<number> {
     io.stdout(gitHelp())
     return op || values['help'] ? 0 : 2
   }
+  if (op === 'login' || op === 'logout' || op === 'whoami') return accountCommand(op, values['token'] === true, values['json'] === '-', io)
   const { isProjectGitOp, runProjectGit, setupWorkspace, WORKSPACE_FORMATS } = await import('../workspace/project-git-op')
   const asJson = values['json'] === '-'
   const str = (k: string) => (typeof values[k] === 'string' ? (values[k] as string) : undefined)

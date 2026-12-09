@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-f9787defea.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-0928a712ea.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -51,7 +51,7 @@ C4Component
     Component(a11, "search", "", "2 arquivo(s)")
     Component(a12, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
     Component(a13, "webhooks", "", "7 arquivo(s)")
-    Component(a14, "workspace", "", "20 arquivo(s); usada por 10 áreas")
+    Component(a14, "workspace", "", "21 arquivo(s); usada por 10 áreas")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
   Rel(a0, a7, "Usa")
@@ -214,17 +214,17 @@ Variáveis de ambiente:
 | `VVPOST_ELECTRON` | Electron binary used to print PDFs and draw diagrams from the CLI | `src/main/docs/print-spawn.ts:22` |
 | `VVPOST_ENTERPRISE_DIR` | Enterprise module folder bundled into the build | `electron-builder.config.cjs:24` |
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |
-| `VVPOST_GITHUB_API` |  | `src/main/workspace/git-connector.ts:84` |
+| `VVPOST_GITHUB_API` |  | `src/main/workspace/git-connector.ts:85` |
 | `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:30` |
 | `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:305` |
 | `VVPOST_LEGACY_JSON` |  | `packages/core/src/open-backend/files.ts:38` |
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3782` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3834` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:350` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3908` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:3960` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -233,7 +233,7 @@ Variáveis de ambiente:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:3967` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4019` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

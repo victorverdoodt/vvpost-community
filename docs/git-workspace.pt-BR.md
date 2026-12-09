@@ -176,11 +176,34 @@ o dele) e **Ligar ao GitHub**. Clicar no projeto abre ele.
 ### Conector Git
 
 O conector Git lista, cria e clona repositórios do GitHub, como a lista de repositórios do Claude Code.
-A credencial é a da máquina (`GH_TOKEN`, o `gh auth login` ou a que o Git já guarda para github.com),
-lida a cada uso: nunca vai para o workspace, nem para o VVBuilder. O clone usa o Git da máquina, como o
-painel Git. Criar faz um repositório privado (o "Privado" desmarcado faz público), liga ao projeto como
-`origin` e deixa o push com a pessoa, pelo painel Git. GitLab e Azure DevOps entram depois, pela mesma
+A credencial é a conta do GitHub entrada no VVPost (abaixo) e, sem ela, a da máquina (`GH_TOKEN`, o
+`gh auth login` ou a que o Git já guarda para github.com), lida a cada uso: nunca vai para o workspace, nem
+para o VVBuilder. Criar faz um repositório privado (o "Privado" desmarcado faz público), liga ao projeto
+como `origin` e deixa o push com a pessoa, pelo painel Git. GitLab e Azure DevOps entram depois, pela mesma
 interface; `VVPOST_GITHUB_API` aponta para um GitHub Enterprise Server.
+
+### Conta do GitHub no VVPost
+
+Como no Visual Studio, dá para entrar no GitHub pelo próprio VVPost, sem `gh` nem Git Credential Manager:
+
+- **No app**: o topo da árvore Workspace do Explorador (e a janela do conector Git) mostra a conta em uso.
+  **Entrar com GitHub** mostra um código, abre o `github.com/login/device` e espera a autorização (o device
+  flow do OAuth, com acesso aos repositórios e leitura das organizações). **Usar um token** aceita um token
+  pessoal do GitHub. O botão de sair apaga o token.
+- **Na CLI**: `vvpost git login` mostra o código e o endereço e espera; `vvpost git login --token` lê um
+  token pessoal sem eco (ou do stdin). `vvpost git whoami` diz a conta em uso e `vvpost git logout` sai.
+- **Pelo MCP**: `project_git { op: "account" }` diz a conta em uso. O agente usa a conta para listar, criar
+  (privado por padrão) e clonar, mas nunca entra, nunca sai e nunca vê o token.
+
+O token fica no cofre local da pasta de usuário (cifrado, com a chave no cofre do sistema), vale para
+qualquer workspace e nunca vai para um projeto, um log ou o VVBuilder. Com a conta, o Git do app (clone,
+fetch, pull e push) autentica no github.com por um cabeçalho passado só ao processo do Git: nada é gravado no
+`.git/config` e o token não aparece na linha de comando. Sem conta, vale a credencial da máquina.
+
+O login pelo GitHub dá um token que expira em 8 horas e um token de renovação de uso único. O VVPost renova
+sozinho (no app e na CLI) alguns minutos antes de expirar, sem segredo, e guarda o par novo no cofre. Se o
+GitHub recusar a renovação (token revogado ou seis meses sem uso), a conta sai e você entra de novo. Sem rede,
+a conta fica e a próxima chamada tenta de novo.
 
 ### Formatos do workspace
 
@@ -208,6 +231,7 @@ mudar a documentação dele. Um front ou app que só consulta o catálogo de out
 | Repositório do conector | Escolher do conector / Criar no GitHub | `vvpost git repos`, `vvpost git create`, `vvpost git clone dono/nome --project id` | `project_git { op: "list" \| "create" \| "clone" }` |
 | Ligar um Git que já está na pasta | Ligar ao GitHub | `vvpost git link [dono/nome] --project id --pasta p` | `project_git { op: "link" }` |
 | Projeto novo | Criar projeto novo… | `vvpost projects new <nome> --git raiz\|novo\|dono/nome` | `create_project { name, git }` |
+| Conta do GitHub | Entrar com GitHub (topo da árvore Workspace) | `vvpost git login [--token]`, `vvpost git whoami`, `vvpost git logout` | `project_git { op: "account" }` (só ler) |
 | Montar um formato | assistente de Novo projeto | `vvpost git setup <formato> --projects a,b [--base dono/nome]` | `project_git { op: "setup", format, projects, base }` |
 
 O `setup` monta o workspace inteiro numa chamada. As páginas de plugin com `repo` no manifesto têm o

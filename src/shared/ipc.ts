@@ -258,6 +258,7 @@ export const IpcChannel = {
   ProjectCreate: 'project:create',
   ProjectGit: 'project:git',
   CodeFiles: 'code:files',
+  GitHubAccount: 'github:account',
   ProjectMigrate: 'project:migrate',
   ProjectMigrateObk: 'project:migrate-obk',
   SecretsInventory: 'secrets:inventory',
@@ -576,6 +577,26 @@ export interface CodeListing {
   /** A pasta tem mais entradas do que o limite: só as primeiras vieram. */
   truncated: boolean
 }
+
+/** A conta do GitHub em uso: a entrada no VVPost ou a da máquina. */
+export interface GitHubAccountView {
+  account: { login: string; source: 'vvpost' | 'machine' } | null
+  /** O login de um clique (device flow) está disponível nesta versão. */
+  deviceFlow: boolean
+  /** Device flow em andamento: o código para digitar no GitHub. */
+  pending?: { userCode: string; verificationUri: string; expiresIn: number }
+}
+
+export type GitHubAccountRequest =
+  | { op: 'status' }
+  /** Começa o device flow e abre o navegador; o código volta em pending. */
+  | { op: 'device-start' }
+  /** Espera a autorização do código em andamento (resolve com a conta). */
+  | { op: 'device-wait' }
+  | { op: 'device-cancel' }
+  /** Entra com um token pessoal colado. */
+  | { op: 'token'; token: string }
+  | { op: 'logout' }
 
 /** Mudanças não commitadas, para os contadores dos grupos do Explorador. */
 export interface CodeChanges {
@@ -1932,6 +1953,8 @@ export interface VvpostApi {
   codeFiles(input: { op: 'read'; file: string }): Promise<WorkspaceResult<CodeFile>>
   /** Grava um arquivo do código: com version, só se o disco não mudou; sem, cria (e não sobrescreve). */
   codeFiles(input: { op: 'write'; file: string; text: string; version?: string }): Promise<WorkspaceResult<{ file: string; version: string }>>
+  /** A conta do GitHub no VVPost (docs/git-workspace.md): estado, entrar pelo código (device flow) ou por token, sair. */
+  githubAccount(input: GitHubAccountRequest): Promise<WorkspaceResult<GitHubAccountView>>
   /** Os arquivos com mudança não commitada: os da pasta do projeto (relativos a ela) e os da pasta do código (relativos a ela). */
   codeFiles(input: { op: 'changes' }): Promise<WorkspaceResult<CodeChanges>>
   /** Converte os conectores do formato antigo em fluxos; com dryRun, só mostra o que mudaria. */

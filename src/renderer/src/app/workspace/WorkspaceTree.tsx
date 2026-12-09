@@ -5,6 +5,7 @@ import { cx, usePromptDialog, useToast } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { t } from '../../i18n'
 import { RepoPicker } from './RepoPicker'
+import { GitHubAccount } from './GitHubAccount'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const COLLAPSED_KEY = 'vvpost.explorer.workspace-collapsed'
@@ -32,7 +33,8 @@ export function WorkspaceTree() {
   const notify = useToast()
 
   const load = useCallback(() => {
-    void window.vvpost.projectGit({ op: 'status' }).then((r) => setView(r.ok ? (r.value as WorkspaceGitView) : null))
+    // Uma leitura que falha (o Git ocupado, no Windows) mantém a árvore que já está na tela em vez de sumir com ela.
+    void window.vvpost.projectGit({ op: 'status' }).then((r) => r.ok && setView(r.value as WorkspaceGitView))
     void window.vvpost.getWorkspaceInfo().then((info) => setCurrent(info?.projects?.current ?? null))
   }, [])
   // Clicar num projeto abre ele, como o seletor da barra superior.
@@ -124,6 +126,7 @@ export function WorkspaceTree() {
       </button>
       {!collapsed && (
         <div role="group" aria-label={t('Projetos do workspace')} className="flex flex-col pb-1">
+          <GitHubAccount compact onChange={load} />
           {nodes.map((v) => (
             <div
               key={v.id}

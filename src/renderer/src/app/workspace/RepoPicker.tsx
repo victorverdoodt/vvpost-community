@@ -3,6 +3,7 @@ import { CloudDownload, Plus, Search } from 'lucide-react'
 import type { ProjectGitRequest } from '@shared/ipc'
 import { Button, cx, ErrorNotice } from '../../design-system'
 import { t } from '../../i18n'
+import { GitHubAccount } from './GitHubAccount'
 
 /** O exemplo de pasta do clone: nome de pasta, igual nos dois idiomas. */
 const CODE_DIR = 'codigo' // i18n-ignore
@@ -14,7 +15,7 @@ interface Repo {
 }
 
 /**
- * O conector Git no Explorador: "Escolher do conector" lista os repositórios do GitHub da credencial desta máquina, com
+ * O conector Git no Explorador: "Escolher do conector" lista os repositórios do GitHub da conta (a do VVPost ou a da máquina), com
  * busca, e clona o escolhido no projeto (ou na raiz, para o Compartilhado); "Criar no GitHub" cria um repositório novo,
  * privado por padrão, e liga. Push fica com a pessoa, pelo painel Git.
  */
@@ -33,6 +34,8 @@ export function RepoPicker(props: {
   const [pasta, setPasta] = useState(props.project === '/' ? '.' : '')
   const [name, setName] = useState(props.project === '/' ? '' : props.project)
   const [priv, setPriv] = useState(true)
+  // Entrou no GitHub pelo painel: a lista lê de novo.
+  const [rev, setRev] = useState(0)
   const restore = useRef(document.activeElement as HTMLElement | null)
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export function RepoPicker(props: {
       })
     }, 250)
     return () => clearTimeout(timer)
-  }, [mode, query])
+  }, [mode, query, rev])
 
   const submit = () => {
     if (mode === 'clone' && chosen) {
@@ -89,6 +92,7 @@ export function RepoPicker(props: {
         className="flex max-h-[76vh] w-[min(34rem,92vw)] flex-col gap-3 overflow-auto rounded-[var(--radius-card)] bg-elevated p-4 text-xs shadow-[var(--shadow-overlay)]"
       >
         <h2 className="text-[13px] font-semibold text-fg">{t('Git de {name}', { name: props.projectName })}</h2>
+        <GitHubAccount onChange={() => setRev((r) => r + 1)} />
         <div role="tablist" className="flex gap-1">
           {(['clone', 'create'] as const).map((m) => (
             <button
@@ -150,7 +154,7 @@ export function RepoPicker(props: {
             <input value={pasta} onChange={(e) => setPasta(e.target.value)} placeholder={mode === 'clone' ? CODE_DIR : '.'} className="h-7 rounded-[var(--radius-control)] border border-border bg-transparent px-2 font-mono" />
           </label>
         )}
-        {error && <ErrorNotice compact title={t('O conector Git não respondeu')} code="GIT_CONNECTOR" message={error} hint={t('Entre no GitHub nesta máquina (gh auth login) e abra de novo.')} />}
+        {error && <ErrorNotice compact title={t('O conector Git não respondeu')} code="GIT_CONNECTOR" message={error} hint={t('Entre com a conta do GitHub logo acima e a lista lê de novo.')} />}
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={props.onClose}>
             {t('Cancelar')}

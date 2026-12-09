@@ -183,11 +183,36 @@ and **Link to GitHub**. Clicking a project opens it.
 ### Git connector
 
 The Git connector lists, creates and clones GitHub repositories, like Claude Code's repository list. The
-credential is the machine's (`GH_TOKEN`, `gh auth login` or the one Git already stores for github.com),
-read on each use: it never goes into the workspace nor to VVBuilder. Cloning uses the machine's Git, like
-the Git panel. Create makes a private repository (unchecking "Private" makes it public), links it to the
-project as `origin` and leaves the push to the person, in the Git panel. GitLab and Azure DevOps come
-later through the same interface; `VVPOST_GITHUB_API` points at a GitHub Enterprise Server.
+credential is the GitHub account signed in to VVPost (below) and, without it, the machine's (`GH_TOKEN`,
+`gh auth login` or the one Git already stores for github.com), read on each use: it never goes into the
+workspace nor to VVBuilder. Create makes a private repository (unchecking "Private" makes it public), links
+it to the project as `origin` and leaves the push to the person, in the Git panel. GitLab and Azure DevOps
+come later through the same interface; `VVPOST_GITHUB_API` points at a GitHub Enterprise Server.
+
+### GitHub account in VVPost
+
+As in Visual Studio, you can sign in to GitHub inside VVPost, without `gh` or Git Credential Manager:
+
+- **In the app**: the top of the Explorer's Workspace tree (and the Git connector dialog) shows the account
+  in use. **Entrar com GitHub** (Sign in with GitHub) shows a code, opens `github.com/login/device` and waits
+  for the authorization (the OAuth device flow, with repository access and organization read). **Usar um
+  token** (Use a token) accepts a GitHub personal token. The sign-out button deletes the token.
+- **In the CLI**: `vvpost git login` shows the code and the address and waits; `vvpost git login --token`
+  reads a personal token without echo (or from stdin). `vvpost git whoami` shows the account in use and
+  `vvpost git logout` signs out.
+- **Through MCP**: `project_git { op: "account" }` shows the account in use. The agent uses the account to
+  list, create (private by default) and clone, but never signs in, never signs out and never sees the token.
+
+The token stays in the local vault of the user folder (encrypted, with the key in the system vault), works
+for any workspace and never goes into a project, a log or VVBuilder. With the account, the app's Git (clone,
+fetch, pull and push) authenticates to github.com through a header passed only to the Git process: nothing is
+written to `.git/config` and the token never shows up on the command line. Without an account, the machine's
+credential applies.
+
+The sign-in through GitHub gives a token that expires after 8 hours, plus a single-use refresh token. VVPost
+renews it on its own (the app and the CLI alike) a few minutes before it expires, with no secret, and keeps
+the new pair in the vault. If GitHub refuses the renewal (refresh token revoked or six months unused), the
+account is removed and you sign in again. Without network, the account stays and the next call tries again.
 
 ### Workspace formats
 
@@ -215,6 +240,7 @@ documentation. A front end or app that only reads another repository's catalog u
 | Connector repository | Pick from the connector / Create on GitHub | `vvpost git repos`, `vvpost git create`, `vvpost git clone owner/name --project id` | `project_git { op: "list" \| "create" \| "clone" }` |
 | Link a Git already in the folder | Link to GitHub | `vvpost git link [owner/name] --project id --pasta p` | `project_git { op: "link" }` |
 | New project | Create a new project… | `vvpost projects new <name> --git raiz\|novo\|owner/name` | `create_project { name, git }` |
+| GitHub account | Sign in with GitHub (top of the Workspace tree) | `vvpost git login [--token]`, `vvpost git whoami`, `vvpost git logout` | `project_git { op: "account" }` (read only) |
 | Set up a format | New project wizard | `vvpost git setup <format> --projects a,b [--base owner/name]` | `project_git { op: "setup", format, projects, base }` |
 
 `setup` builds the whole workspace in one call. Plugin pages with `repo` in the manifest get the same

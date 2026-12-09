@@ -1243,7 +1243,6 @@ const messages: Catalog = {
   "o nome do repositório": "the repository name",
   "a pasta do projeto": "the project folder",
   "O conector Git não respondeu": "The Git connector did not answer",
-  "Entre no GitHub nesta máquina (gh auth login) e abra de novo.": "Sign in to GitHub on this machine (gh auth login) and open it again.",
   "Clonar e ligar": "Clone and link",
   "Criar e ligar": "Create and link",
   "Git: {name}": "Git: {name}",
@@ -1293,7 +1292,27 @@ const messages: Catalog = {
   "{n} tradução(ões) desatualizada(s)": "{n} outdated translation(s)",
   "{n} conector(es) com erro": "{n} connector(s) with errors",
   "{n} banco(s) com erro": "{n} database(s) with errors",
-  "{file} · do Compartilhado": "{file} · from Shared"
+  "{file} · do Compartilhado": "{file} · from Shared",
+  "Entrou no GitHub como {login}.": "Signed in to GitHub as {login}.",
+  "Saiu da conta do GitHub no VVPost.": "Signed out of the GitHub account in VVPost.",
+  "Conta do GitHub": "GitHub account",
+  "Conta entrada no VVPost; o token fica no cofre do sistema": "Account signed in to VVPost; the token stays in the system vault",
+  "Credencial que já estava na máquina (gh, Git Credential Manager ou GH_TOKEN)": "Credential already on this machine (gh, Git Credential Manager or GH_TOKEN)",
+  "GitHub: {login}": "GitHub: {login}",
+  "GitHub: {login} (da máquina)": "GitHub: {login} (machine)",
+  "Sair da conta do GitHub": "Sign out of GitHub",
+  "Entrar no VVPost": "Sign in to VVPost",
+  "Digite este código no GitHub para autorizar o VVPost:": "Enter this code on GitHub to authorize VVPost:",
+  "Código de autorização": "Authorization code",
+  "Código copiado.": "Code copied.",
+  "Abrir o GitHub": "Open GitHub",
+  "Esperando a autorização…": "Waiting for authorization…",
+  "Token pessoal do GitHub (acesso a repositórios e leitura das organizações)": "GitHub personal token (repository access and organization read)",
+  "Token do GitHub": "GitHub token",
+  "Criar um token": "Create a token",
+  "Entrar com GitHub": "Sign in with GitHub",
+  "Usar um token": "Use a token",
+  "Entre com a conta do GitHub logo acima e a lista lê de novo.": "Sign in with the GitHub account above and the list reloads."
 }
 
 export default messages
