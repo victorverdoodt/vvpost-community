@@ -3012,7 +3012,7 @@ export async function pluginReviewDiff(id: string, path: string): Promise<Worksp
 }
 
 /**
- * Uma ação da revisão: pages[id].call com method "review.action" e params { action, text?, key?, head, base }, pelo
+ * Uma ação da revisão: pages[id].call com method "review.action" e params { action, text?, notes?, key?, head, base }, pelo
  * conector da página no ambiente em que a revisão abriu. A resposta vale como as outras (message, receive e até outra
  * review); a revisão respondida fecha.
  */
@@ -3024,8 +3024,11 @@ export async function pluginReviewAction(input: PluginReviewActionInput): Promis
     const action = s.actions.find((a) => a.id === String(input.action))
     if (!action) throw new Error(t('Ação desconhecida nesta revisão: {action}', { action: String(input.action) }))
     const text = typeof input.text === 'string' ? input.text.trim().slice(0, 20_000) : ''
-    if (action.text === 'required' && !text) throw new Error(t('{label} precisa do comentário.', { label: action.label }))
-    const params = { action: action.id, ...(text && { text }), ...(s.key && { key: s.key }), head: s.head, base: s.base }
+    // As notas na linha do diff só vão ao plugin que as aceita, e só de arquivos desta revisão.
+    const notes = s.notes ? (await import('@vvpost/core/plugins/pages')).normalizeReviewNotes(input.notes, s.files.map((f) => f.path)) : []
+    // Com notas, o comentário obrigatório pode ficar vazio: as notas dizem o que mudar.
+    if (action.text === 'required' && !text && !notes.length) throw new Error(t('{label} precisa do comentário.', { label: action.label }))
+    const params = { action: action.id, ...(text && { text }), ...(notes.length && { notes }), ...(s.key && { key: s.key }), head: s.head, base: s.base }
     const out = await withNative(s.pluginId, s.pageId, 'review.action', (signal) => invokeNative(s.pluginId, s.pageId, 'review.action', params, s.environmentId, signal), 120_000)
     // A ação respondida fecha a revisão; uma revisão nova na resposta (do mesmo key) já trocou esta.
     await reviews.closeReview(s.id)
