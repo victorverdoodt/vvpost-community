@@ -212,6 +212,35 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     await expect(ws.sync(b, 'reset' as never)).rejects.toThrow(/desconhecida/)
   })
 
+  it('junta a branch recebida na atual só por fast-forward', async () => {
+    const remote = remoteWithWorkspace()
+    const a = await ws.cloneInto(tmp('vvpost-ff-'), remote)
+    sh(a, 'branch', 'vvbuilder/principal')
+    sh(a, 'switch', 'vvbuilder/principal')
+    write(a, 'connectors/entregue.connector.vvpost.json', { id: 'connector.entregue', name: 'Entregue' })
+    sh(a, 'add', '-A')
+    sh(a, 'commit', '-m', 'entrega')
+    sh(a, 'switch', 'main')
+    let state = await ws.fastForward(a, 'vvbuilder/principal')
+    expect(state.branch).toBe('main')
+    expect(existsSync(join(a, 'connectors/entregue.connector.vvpost.json'))).toBe(true)
+
+    // A main andou sozinha: sem fast-forward, nada muda e o erro manda para o painel Git.
+    sh(a, 'switch', 'vvbuilder/principal')
+    write(a, 'connectors/outra.connector.vvpost.json', { id: 'connector.outra', name: 'Outra' })
+    sh(a, 'add', '-A')
+    sh(a, 'commit', '-m', 'outra')
+    sh(a, 'switch', 'main')
+    write(a, 'connectors/minha.connector.vvpost.json', { id: 'connector.minha', name: 'Minha' })
+    sh(a, 'add', '-A')
+    sh(a, 'commit', '-m', 'minha')
+    const head = sh(a, 'rev-parse', 'HEAD')
+    await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/painel Git/)
+    expect(sh(a, 'rev-parse', 'HEAD')).toBe(head)
+    state = await ws.fastForward(a, 'main')
+    expect(state.branch).toBe('main')
+  })
+
   it('pull com branch divergente faz merge; conflitos se resolvem no app', async () => {
     const remote = remoteWithWorkspace()
     const a = await ws.cloneInto(tmp('vvpost-a-'), remote)

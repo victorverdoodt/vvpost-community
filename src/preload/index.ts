@@ -76,6 +76,7 @@ const api: VvpostApi = {
   generateSecret: (input) => ipcRenderer.invoke(IpcChannel.WorkspaceGenerateSecret, input),
   commit: (message, paths) => ipcRenderer.invoke(IpcChannel.GitCommit, message, paths),
   checkoutBranch: (name) => ipcRenderer.invoke(IpcChannel.GitCheckout, name),
+  fastForwardBranch: (name) => ipcRenderer.invoke(IpcChannel.GitFastForward, name),
   createBranch: (name) => ipcRenderer.invoke(IpcChannel.GitCreateBranch, name),
   sync: (action) => ipcRenderer.invoke(IpcChannel.GitSync, action),
   readConflict: (path) => ipcRenderer.invoke(IpcChannel.GitConflictRead, path),

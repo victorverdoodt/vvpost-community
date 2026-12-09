@@ -319,6 +319,11 @@ export async function checkout(dir: string, branch: GitBranch): Promise<void> {
   await git(dir, ['switch', '--track', '-c', local, branch.name])
 }
 
+/** Leva a branch atual até `branch` só por fast-forward: nunca cria commit de merge nem perde mudança local. */
+export async function fastForward(dir: string, branch: string): Promise<void> {
+  await git(dir, ['merge', '--ff-only', '--no-edit', branch])
+}
+
 export async function createBranch(dir: string, name: string): Promise<void> {
   await git(dir, ['check-ref-format', '--branch', name])
   await git(dir, ['switch', '-c', name])
