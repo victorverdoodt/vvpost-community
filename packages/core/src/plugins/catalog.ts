@@ -297,7 +297,30 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
       if (mode === 'prefer-network' && cached) return fromCache(cached, (err as Error).message)
       throw err
     }
-    const indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
+    let indexSignature: ReturnType<typeof checkIndexSignature>
+    try {
+      indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
+    } catch (err) {
+      // Logo depois de uma publicação, a CDN do GitHub Pages (cache de até 10 min) pode servir o index.json novo com o
+      // index.sig.json velho, ou o contrário: lê os dois de novo, passando por cima da CDN, antes de dar o índice por
+      // falso. Se ainda não conferir, a cópia em disco (já conferida) vale, com o motivo.
+      const fresh = async (name: string, maxBytes: number) => {
+        const u = new URL(name, url)
+        u.searchParams.set('vvpost', String(Date.now()))
+        return fetcher(u.toString(), { maxBytes })
+      }
+      try {
+        const [b2, s2] = await Promise.all([fresh('index.json', MAX_INDEX_BYTES), fresh('index.sig.json', 64 * 1024).catch(() => null)])
+        indexSignature = checkIndexSignature(b2, s2, options.pinnedKey)
+        bytes = b2
+        sig = s2
+        delete meta.etag
+        delete meta.lastModified
+      } catch {
+        if (mode === 'prefer-network' && cached) return fromCache(cached, (err as Error).message)
+        throw err
+      }
+    }
     const index = parseIndex(bytes, url)
     // A matriz muda toda noite, à parte do índice: sempre da rede, com a cópia como reserva.
     const compat = (await fetcher(new URL('compat.json', url).toString(), { maxBytes: MAX_COMPAT_BYTES }).catch(() => null)) ?? cached?.compat ?? null
