@@ -71,6 +71,9 @@ import {
   type HistoryOriginSync,
   type EndpointHistory,
   type PluginMenuInput,
+  type PluginNativeOutcome,
+  type PluginReview,
+  type PluginReviewActionInput,
   type PluginPageResponse,
   type DatabaseExportInput,
   type DatabaseExportResult,
@@ -2790,13 +2793,25 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
   let syncError: string | undefined
   let received: Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> | undefined
+  let review: PluginReview | undefined
   if (repo && dir && page.repo && info?.head) {
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
     // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
     if (directive.sync) synced = await repo.repoSend(dir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     if (directive.receive) received = await repo.repoReceive(dir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+    if (directive.review) {
+      const reviews = await import('./workspace/page-review')
+      review = await reviews.openReview(dir, directive.review, { pluginId, pageId, ...(environmentId && { environmentId }) }, via)
+    }
   }
-  return { page, value, synced, syncError, received }
+  return { page, value, synced, syncError, received, review }
+}
+
+/** A mensagem, a branch trazida e a revisão aberta de uma chamada nativa, para a tela. */
+function outcome(out: Awaited<ReturnType<typeof invokeNative>>): PluginNativeOutcome {
+  const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
+  const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
+  return { ...(message && { message }), ...(out.received && { received: out.received }), ...(out.review && { review: out.review }) }
 }
 
 async function withNative<T>(pluginId: string, pageId: string, method: string, run: (signal: AbortSignal) => Promise<T>, timeoutMs = 20_000): Promise<T> {
@@ -2836,14 +2851,12 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') return { threads: pages.normalizeChatThreads(out.value) }
     if (op === 'thread') return pages.normalizeChatView(out.value)
-    const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
-    const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
-    return { ok: true, ...(message && { message }), ...(out.received && { received: out.received }) }
+    return { ok: true, ...outcome(out) }
   })
 }
 
 /** Um botão de item do Explorador (action.method): roda no processo do plugin e volta com a mensagem dele. */
-export async function pluginExplorerAction(input: { pluginId: string; pageId: string; method: string; params?: unknown; environmentId?: string }): Promise<WorkspaceResult<{ message?: string; received?: unknown }>> {
+export async function pluginExplorerAction(input: { pluginId: string; pageId: string; method: string; params?: unknown; environmentId?: string }): Promise<WorkspaceResult<PluginNativeOutcome>> {
   return attempt(async () => {
     const pluginId = String(input.pluginId)
     const pageId = String(input.pageId)
@@ -2851,9 +2864,7 @@ export async function pluginExplorerAction(input: { pluginId: string; pageId: st
     const env = input.environmentId ? String(input.environmentId) : undefined
     const out = await withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, input.params, env, signal), 120_000)
     if (!out.page.explorer) throw new Error(t('A página {pageId} não declara explorer no manifesto.', { pageId }))
-    const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
-    const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
-    return { ...(message && { message }), ...(out.received && { received: out.received }) }
+    return outcome(out)
   })
 }
 
@@ -2971,7 +2982,7 @@ export async function pluginMenus(): Promise<WorkspaceResult<PluginMenuInfo[]>> 
 }
 
 /** Um item de plugin no menu de contexto: method "menu" com params.target; volta a mensagem do plugin. */
-export async function pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<{ message?: string }>> {
+export async function pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<PluginNativeOutcome>> {
   return attempt(async () => {
     const pluginId = String(input.pluginId)
     const pageId = String(input.pageId)
@@ -2981,9 +2992,45 @@ export async function pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceRe
     for (const k of ['kind', 'name', 'connectorId', 'endpointId', 'scenarioId', 'flowId', 'file']) if (typeof raw[k] === 'string') target[k] = (raw[k] as string).slice(0, 500)
     const out = await withNative(pluginId, pageId, 'menu', (signal) => invokeNative(pluginId, pageId, 'menu', { target }, env, signal), 120_000)
     if (!out.page.menu) throw new Error(t('A página {pageId} não declara menu no manifesto.', { pageId }))
-    const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
-    const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
-    return { ...(message && { message }) }
+    return outcome(out)
+  })
+}
+
+/** As revisões abertas por plugins no workspace aberto (o painel Git mostra e avisa). */
+export async function pluginReviews(): Promise<WorkspaceResult<PluginReview[]>> {
+  return attempt(async () => (await import('./workspace/page-review')).listReviews(await currentRootDir()))
+}
+
+export async function pluginReviewDiff(id: string, path: string): Promise<WorkspaceResult<FileDiff>> {
+  return attempt(async () => (await import('./workspace/page-review')).reviewDiff(id, path))
+}
+
+/**
+ * Uma ação da revisão: pages[id].call com method "review.action" e params { action, text?, key?, head, base }, pelo
+ * conector da página no ambiente em que a revisão abriu. A resposta vale como as outras (message, receive e até outra
+ * review); a revisão respondida fecha.
+ */
+export async function pluginReviewAction(input: PluginReviewActionInput): Promise<WorkspaceResult<PluginNativeOutcome>> {
+  return attempt(async () => {
+    const reviews = await import('./workspace/page-review')
+    const s = reviews.reviewOwner(String(input.id))
+    if (!s) throw new Error(t('Esta revisão já foi fechada.'))
+    const action = s.actions.find((a) => a.id === String(input.action))
+    if (!action) throw new Error(t('Ação desconhecida nesta revisão: {action}', { action: String(input.action) }))
+    const text = typeof input.text === 'string' ? input.text.trim().slice(0, 20_000) : ''
+    if (action.text === 'required' && !text) throw new Error(t('{label} precisa do comentário.', { label: action.label }))
+    const params = { action: action.id, ...(text && { text }), ...(s.key && { key: s.key }), head: s.head, base: s.base }
+    const out = await withNative(s.pluginId, s.pageId, 'review.action', (signal) => invokeNative(s.pluginId, s.pageId, 'review.action', params, s.environmentId, signal), 120_000)
+    // A ação respondida fecha a revisão; uma revisão nova na resposta (do mesmo key) já trocou esta.
+    await reviews.closeReview(s.id)
+    return outcome(out)
+  })
+}
+
+export async function pluginReviewClose(id: string): Promise<WorkspaceResult<null>> {
+  return attempt(async () => {
+    await (await import('./workspace/page-review')).closeReview(id)
+    return null
   })
 }
 

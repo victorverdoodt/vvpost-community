@@ -167,10 +167,53 @@ function normalizeAction(raw: unknown): { label: string; method: string; params?
   return { label, method, ...(o['params'] !== undefined && { params: o['params'] }) }
 }
 
-/** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos) e receive (trazer uma branch). */
+/**
+ * A revisão que uma resposta de plugin pode pedir: o VVPost baixa a branch proposta (o mesmo bundle em partes do
+ * receive) para uma ref escondida e abre o painel Git com os commits e o diff contra `base`, com as ações do plugin.
+ */
+export interface PluginReviewDirective {
+  url: string
+  title?: string
+  detail?: string
+  /** A branch local para comparar (padrão: a principal do workspace). */
+  base?: string
+  /** Volta ao plugin em review.action (ex.: o id do job); uma revisão nova com a mesma key troca a anterior. */
+  key?: string
+  actions?: import('../types').PluginChatAction[]
+}
+
+/** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
 export interface PluginRepoDirective {
   sync?: { url: string; ref?: string; since?: string }
   receive?: { url: string; branch: string }
+  review?: PluginReviewDirective
+}
+
+const REVIEW_MAX_ACTIONS = 6
+
+function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const o = raw as Record<string, unknown>
+  const url = text(o['url'], 500)
+  if (!url) return undefined
+  const title = text(o['title'], 160)
+  const detail = text(o['detail'], 300)
+  const base = text(o['base'], 200)
+  const key = text(o['key'], 200)
+  const actions: import('../types').PluginChatAction[] = []
+  const seen = new Set<string>()
+  for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]) : []) {
+    if (actions.length >= REVIEW_MAX_ACTIONS) break
+    if (!v || typeof v !== 'object') continue
+    const a = v as Record<string, unknown>
+    const id = text(a['id'], 64)
+    const label = text(a['label'], 40)
+    if (!id || !label || seen.has(id)) continue
+    seen.add(id)
+    const needs = a['text'] === 'required' || a['text'] === 'optional' ? (a['text'] as 'required' | 'optional') : undefined
+    actions.push({ id, label, ...(a['primary'] === true && { primary: true }), ...(needs && { text: needs }) })
+  }
+  return { url, ...(title && { title }), ...(detail && { detail }), ...(base && { base }), ...(key && { key }), ...(actions.length && { actions }) }
 }
 export function repoDirective(raw: unknown): PluginRepoDirective {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
@@ -187,6 +230,8 @@ export function repoDirective(raw: unknown): PluginRepoDirective {
   const rurl = receive && text(receive['url'], 500)
   const branch = receive && text(receive['branch'], 200)
   if (rurl && branch) out.receive = { url: rurl, branch }
+  const review = normalizeReview(o['review'])
+  if (review) out.review = review
   return out
 }
 

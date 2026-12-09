@@ -17,6 +17,7 @@ import { applyProjectOps } from '../src/main/project'
 import * as workspace from '../src/main/workspace'
 import { encodedForms, findSecretLeaks } from '../src/main/workspace/leak-guard'
 import { SECRETS_FILE } from '../src/main/workspace/vault'
+import { closeReview, openReview, reviewDiff } from '../src/main/workspace/page-review'
 import { readVault } from '@vvpost/core/vault'
 import { hookInfo, loadWebhooksConfig } from '../src/main/webhooks/config'
 import { startWebhookServer } from '../src/main/webhooks/server'
@@ -182,6 +183,29 @@ describe('commits', () => {
     const objects = sh(dir, 'cat-file', '--batch-all-objects', '--batch')
     expectClean(objects, 'objetos do Git')
     expect(sh(dir, 'log', '--name-only', '--format=')).not.toContain(SECRETS_FILE)
+  })
+
+  it('revisão pedida por plugin: o ambiente com segredo na proposta aparece redigido no diff', async () => {
+    const dir = tmp('vvpost-leak-review-')
+    sh(dir, 'init', '-b', 'main')
+    write(dir, 'README.md', 'base\n')
+    sh(dir, 'add', '-A')
+    sh(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+    // A proposta (a branch de um job) trouxe o ambiente com os segredos em texto puro, numa pasta do repositório.
+    const job = join(tmp('vvpost-leak-review-job-'), 'job')
+    sh(dirname(job), 'clone', '-q', dir, 'job')
+    seedWorkspace(join(job, 'vvpost'))
+    sh(job, 'add', '-A')
+    sh(job, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'job')
+    const bundle = join(dirname(job), 'job.bundle')
+    sh(job, 'bundle', 'create', '-q', bundle, 'HEAD', '^origin/main')
+    const data = readFileSync(bundle).toString('base64')
+    const send = async () => ({ ok: true as const, response: { status: 200, statusText: 'OK', headers: {}, body: JSON.stringify({ parts: 1, data }), truncated: false, durationMs: 1 } })
+    const r = await openReview(dir, { url: '/x' }, { pluginId: 'p', pageId: 'c' }, send)
+    const diff = await reviewDiff(r.id, 'vvpost/environments/dev.env.json')
+    expect(diff.after).toContain('__REQUIRED_SECRET__')
+    expectClean(JSON.stringify(diff), 'diff da revisão')
+    await closeReview(r.id)
   })
 
   it('valor do vault colado em qualquer arquivo bloqueia o commit, sem mostrar o valor', async () => {

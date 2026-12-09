@@ -43,6 +43,11 @@ import type {
   PluginMenuTarget,
   PluginStatusItem,
   PluginEndpointHistoryItem,
+  PluginReview,
+  PluginReviewFile,
+  PluginReviewCommit,
+  PluginNativeOutcome,
+  PluginReviewActionInput,
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
@@ -137,6 +142,11 @@ export type {
   PluginMenuTarget,
   PluginStatusItem,
   PluginEndpointHistoryItem,
+  PluginReview,
+  PluginReviewFile,
+  PluginReviewCommit,
+  PluginNativeOutcome,
+  PluginReviewActionInput,
   PluginPageRequestInput,
   PluginPageCallInput,
   PluginPageRepoInput,
@@ -340,6 +350,10 @@ export const IpcChannel = {
   PluginsMenus: 'plugins:menus',
   PluginsMenuRun: 'plugins:menu-run',
   PluginsStatus: 'plugins:status',
+  PluginsReviews: 'plugins:reviews',
+  PluginsReviewDiff: 'plugins:review-diff',
+  PluginsReviewAction: 'plugins:review-action',
+  PluginsReviewClose: 'plugins:review-close',
   PluginsBrowseCatalog: 'plugins:browse-catalog',
   PluginsPreviewCatalog: 'plugins:preview-catalog',
   PluginsCatalogReadme: 'plugins:catalog-readme',
@@ -1986,7 +2000,7 @@ export interface VvpostApi {
   /** As seções das páginas de plugin no Explorador, lidas no ambiente escolhido. */
   pluginExplorer(environmentId?: string): Promise<WorkspaceResult<PluginExplorerSection[]>>
   /** O botão de um item do Explorador: roda action.method no processo do plugin. */
-  pluginExplorerAction(input: PluginExplorerActionInput): Promise<WorkspaceResult<{ message?: string; received?: unknown }>>
+  pluginExplorerAction(input: PluginExplorerActionInput): Promise<WorkspaceResult<PluginNativeOutcome>>
   /** As páginas de plugin com chat (abas do balão do canto). */
   pluginChats(): Promise<WorkspaceResult<PluginChatInfo[]>>
   /** O chat de uma página de plugin: threads, thread, send e action. */
@@ -1998,7 +2012,15 @@ export interface VvpostApi {
   /** Os itens dos plugins na barra de status. */
   pluginStatus(environmentId?: string): Promise<WorkspaceResult<PluginStatusItem[]>>
   /** Roda o item de plugin escolhido no menu de contexto. */
-  pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<{ message?: string }>>
+  pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<PluginNativeOutcome>>
+  /** As revisões que plugins abriram no workspace aberto (review na resposta), para o painel Git. */
+  pluginReviews(): Promise<WorkspaceResult<PluginReview[]>>
+  /** O diff de um arquivo da revisão: a base e a proposta. */
+  pluginReviewDiff(id: string, path: string): Promise<WorkspaceResult<FileDiff>>
+  /** Uma ação da revisão (aprovar, pedir mudança...): review.action no processo do plugin; a revisão fecha depois. */
+  pluginReviewAction(input: PluginReviewActionInput): Promise<WorkspaceResult<PluginNativeOutcome>>
+  /** Fecha a revisão sem decidir: a ref escondida some. */
+  pluginReviewClose(id: string): Promise<WorkspaceResult<null>>
   /** Copia o plugin pré-visualizado para a pasta de plugins do usuário; trustKey passa a confiar na chave que o assinou. */
   installPlugin(previewId: string, options?: { trustKey?: boolean }): Promise<WorkspaceResult<PluginCatalog>>
   /** Apaga um plugin instalado pelo usuário. */

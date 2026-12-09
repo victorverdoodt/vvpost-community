@@ -1004,6 +1004,7 @@ const messages: Catalog = {
   'Execuções do endpoint': 'Endpoint runs',
   'Execuções do {label} neste endpoint': '{label} runs on this endpoint',
   'O {label} não tem execução que mexeu neste endpoint.': '{label} has no run that touched this endpoint.',
+  "A revisão abriu no painel Git.": "The review opened in the Git panel.",
 }
 
 export default messages

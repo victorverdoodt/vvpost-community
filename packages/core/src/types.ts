@@ -152,6 +152,60 @@ export interface PluginStatusItem {
   chat?: boolean
 }
 
+/** Um arquivo da revisão pedida por um plugin (review), contra a base. */
+export interface PluginReviewFile {
+  path: string
+  kind: 'added' | 'modified' | 'deleted' | 'renamed'
+  /** O caminho na base, num rename. */
+  origPath?: string
+}
+
+/** Um commit da proposta, da base até o head. */
+export interface PluginReviewCommit {
+  hash: string
+  subject: string
+  author: string
+  date: string
+}
+
+/**
+ * Uma revisão aberta no painel Git a pedido de um plugin (review na resposta): a branch proposta numa ref escondida,
+ * comparada com a base, e as ações que o plugin oferece (review.action).
+ */
+export interface PluginReview {
+  id: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  title: string
+  detail?: string
+  key?: string
+  /** O commit proposto. */
+  head: string
+  /** A branch local de comparação (ou HEAD). */
+  base: string
+  /** O ponto comum da base com a proposta; sem ele (histórias sem ponto comum), tudo aparece como novo. */
+  mergeBase?: string
+  files: PluginReviewFile[]
+  commits: PluginReviewCommit[]
+  actions: PluginChatAction[]
+}
+
+/** O que a tela recebe de uma chamada ao processo do plugin pelo app (ação, chat, menu, revisão). */
+export interface PluginNativeOutcome {
+  message?: string
+  received?: unknown
+  /** A resposta pediu uma revisão: o painel Git a abre. */
+  review?: PluginReview
+}
+
+/** Uma ação da revisão (review.action no processo do plugin). */
+export interface PluginReviewActionInput {
+  id: string
+  action: string
+  text?: string
+}
+
 export type PluginMenuTargetKind = 'connector' | 'endpoint' | 'scenario' | 'flow' | 'markdown'
 
 /** O item do Explorador em que a pessoa clicou com o botão direito (params.target do method "menu"). */
