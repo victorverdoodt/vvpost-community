@@ -319,6 +319,7 @@ export const IpcChannel = {
   DocsFiles: 'docs:files',
   BackendOverview: 'backend:overview',
   BackendApply: 'backend:apply',
+  BackendImportAsyncApi: 'backend:import-asyncapi',
   BrandRead: 'brand:read',
   BrandFindings: 'brand:findings',
   BrandSave: 'brand:save',
@@ -609,6 +610,8 @@ export interface BackendContractObjectView {
   summary?: string
   ignore?: boolean
   status?: string
+  /** Veio de um import de AsyncAPI (tags=asyncapi). */
+  asyncapi?: boolean
   /** Onde o código o declara, relativo à raiz do repositório. */
   source?: { file: string; line?: number }
 }
@@ -630,6 +633,14 @@ export interface BackendOverview {
   contract: BackendContractView | null
   /** O `vvpost backend sync --check`: null sem contrato (ou com o contrato inválido). */
   sync: { changes: ContractSyncChange[]; warnings: string[]; error?: string } | null
+}
+
+/** O import de AsyncAPI no contrato do backend (vvpost backend import). */
+export interface ContractImportResult {
+  title: string
+  changes: { change: 'added' | 'updated' | 'kept' | 'in-code'; kind: string; name: string; file?: string }[]
+  warnings: string[]
+  written: boolean
 }
 
 export interface BackendApplyResult {
@@ -1958,6 +1969,8 @@ export interface VvpostApi {
   backendOverview(): Promise<WorkspaceResult<BackendOverview>>
   /** Grava o contrato do backend como o `vvpost backend init|sync|migrate`. */
   backendApply(action: 'init' | 'sync' | 'migrate'): Promise<WorkspaceResult<BackendApplyResult>>
+  /** Escolhe uma AsyncAPI e a põe no contrato como objetos declared; null quando a pessoa cancela. */
+  backendImportAsyncApi(): Promise<WorkspaceResult<ContractImportResult | null>>
   /** Grava o vvpost.docs.json e o documento-fonte (recusa valor de segredo e caminho fora do workspace). */
   saveDocsProject(draft: DocsDraft): Promise<WorkspaceResult<{ files: string[] }>>
   /** Monta o documento do projeto a partir do rascunho do editor, sem gravar nada. */

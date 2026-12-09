@@ -369,6 +369,11 @@ const messages: Catalog = {
   "escrito à mão": "written by hand",
   "e mais {n} no contrato": "and {n} more in the contract",
   "Backend": "Backend",
+  "A AsyncAPI não foi importada: {message}": "The AsyncAPI wasn't imported: {message}",
+  "AsyncAPI {title}: {added} novo(s), {updated} atualizado(s), {kept} mantido(s) como estavam, {code} já no código": "AsyncAPI {title}: {added} new, {updated} updated, {kept} kept as they were, {code} already in the code",
+  "da AsyncAPI": "from AsyncAPI",
+  "Os canais, as mensagens e os payloads de uma spec AsyncAPI no contrato, como objetos escritos à mão (vvpost backend import)": "The channels, messages and payloads of an AsyncAPI spec in the contract, as hand-written objects (vvpost backend import)",
+  "Importar AsyncAPI…": "Import AsyncAPI…",
 }
 
 export default messages

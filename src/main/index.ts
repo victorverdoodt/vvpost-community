@@ -397,6 +397,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.DocsProject, () => services.docsProject())
   ipcMain.handle(IpcChannel.BackendOverview, () => services.backendOverview())
   ipcMain.handle(IpcChannel.BackendApply, (_e, action: unknown) => services.backendApply(action))
+  ipcMain.handle(IpcChannel.BackendImportAsyncApi, (e) => services.backendImportAsyncApi(BrowserWindow.fromWebContents(e.sender)))
   ipcMain.handle(IpcChannel.DocsSaveProject, (_e, draft: unknown) => services.saveDocsProject(draft))
   ipcMain.handle(IpcChannel.DocsCompile, (_e, draft: unknown) => services.compileDocs(draft))
   ipcMain.handle(IpcChannel.DocsApplyTemplate, (_e, id: unknown, current: unknown) => services.applyDocsTemplate(String(id), current))

@@ -310,6 +310,14 @@ the kinds the contract has, renames what changed name in the same file and point
 by hand (`origin: declared`, summary, description, links) is never rewritten. `--check` only reports and exits with 1
 when the contract is behind the code: the CI gate.
 
+`vvpost backend import events.yaml` brings an AsyncAPI (2.x or 3.0) into the contract as `origin: declared`, for the
+team that writes the spec before the code: each `send` operation becomes a `publish`, each `receive` a `queue`, each
+message a `message` and, with a payload, a `message-schema` with the fields and types. The objects carry the
+`asyncapi` tag, and importing again updates only those; what already exists written by hand stays, and what the code
+already has is only reported. It goes to `contrato.obk` or, with `--file backend/events.obk`, to another file;
+`--check` shows what would change without writing. Through MCP it is `backend_contract` with `action: import` and
+`spec`. `{{> events}}` and `vvpost docs asyncapi` then see the imported channels and fields like the code's.
+
 Through MCP, `edit_project` changes the contract one object at a time, without rewriting the file: `upsertBackend`
 (creates, or changes the summary, attributes, links and sources of an existing one), `renameBackend` (links to it follow
 the new name) and `deleteBackend`. Each object stays in the file it is in, and what the batch did not touch comes back
@@ -335,7 +343,8 @@ init`. With a contract, the tab lists the objects per kind (from the code, writt
 code changed since the last sync (`vvpost backend sync --check`: new, updated, renamed, gone from the code) and **Sync
 with the code** writes like `vvpost backend sync`, always after a confirmation and without touching what was written
 by hand. The old `vvpost.backend.json` gets **Import into .obk** (`vvpost backend migrate`). The command palette opens
-the tab with "Backend coverage and contract". A kind declared only in the `facts.patterns` of `vvpost.docs.json`
+the tab with "Backend coverage and contract". **Import AsyncAPI…** picks the spec file and runs `vvpost backend import`, with
+the objects marked "from AsyncAPI". A kind declared only in the `facts.patterns` of `vvpost.docs.json`
 counts as read by the sync: its object that leaves the code is reported as gone, like the extractors' ones.
 
 ### External integrations

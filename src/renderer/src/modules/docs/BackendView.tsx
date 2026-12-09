@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Copy, FileCode2, RefreshCw } from 'lucide-react'
-import type { BackendApplyResult, BackendContractView, BackendOverview } from '@shared/ipc'
+import { ChevronDown, ChevronRight, Copy, FileCode2, FileInput, RefreshCw } from 'lucide-react'
+import type { BackendApplyResult, BackendContractView, BackendOverview, ContractImportResult } from '@shared/ipc'
 import { Badge, Button, cx, IconButton, usePromptDialog, useToast, type Tone } from '../../design-system'
 import { copyText } from '../../lib/clipboard'
 import { t } from '../../i18n'
@@ -78,6 +78,21 @@ export default function BackendView(props: { version?: number }) {
     }
   }
 
+  // A AsyncAPI no contrato: a pessoa escolhe a spec, e o resumo diz o que entrou, o que ficou e o que o código já mostra.
+  const importAsyncApi = async () => {
+    setBusy(true)
+    try {
+      const r = await window.vvpost.backendImportAsyncApi()
+      if (!r.ok) return notify(t('A AsyncAPI não foi importada: {message}', { message: r.message }), 'danger')
+      if (!r.value) return
+      notify(imported(r.value), r.value.changes.some((c) => c.change === 'added' || c.change === 'updated') ? 'success' : 'info')
+      for (const w of r.value.warnings) notify(w, 'warning')
+      setRuns((n) => n + 1)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="h-full overflow-auto" data-testid="backend-view">
       {dialog.element}
@@ -94,7 +109,7 @@ export default function BackendView(props: { version?: number }) {
         {overview && (
           <>
             <CoverageSection coverage={overview.coverage} onCopy={copy} />
-            <ContractSection contract={overview.contract} sync={overview.sync} busy={busy} onApply={(a) => void apply(a)} />
+            <ContractSection contract={overview.contract} sync={overview.sync} busy={busy} onApply={(a) => void apply(a)} onImport={() => void importAsyncApi()} />
           </>
         )}
       </div>
@@ -107,6 +122,17 @@ function applied(r: BackendApplyResult): string {
   if (r.action === 'migrate') return t('Contrato importado: {files}', { files: r.migrated?.join(', ') || '—' })
   const written = r.changes.filter((c) => c.change !== 'stale').length
   return written ? t('Contrato em dia: {n} mudança(s) gravada(s)', { n: written }) : t('O contrato já estava em dia com o código')
+}
+
+function imported(r: ContractImportResult): string {
+  const count = (c: ContractImportResult['changes'][number]['change']) => r.changes.filter((x) => x.change === c).length
+  return t('AsyncAPI {title}: {added} novo(s), {updated} atualizado(s), {kept} mantido(s) como estavam, {code} já no código', {
+    title: r.title,
+    added: count('added'),
+    updated: count('updated'),
+    kept: count('kept'),
+    code: count('in-code')
+  })
 }
 
 function Section(props: { title: string; description: string; actions?: ReactNode; children: ReactNode; label: string }) {
@@ -249,6 +275,7 @@ function ContractSection(props: {
   sync: BackendOverview['sync']
   busy: boolean
   onApply: (action: 'init' | 'sync' | 'migrate') => void
+  onImport: () => void
 }) {
   const { contract, sync } = props
   const [open, setOpen] = useState<string | null>(null)
@@ -265,6 +292,7 @@ function ContractSection(props: {
           <Button size="sm" icon={<FileCode2 size={14} aria-hidden />} disabled={props.busy} onClick={() => props.onApply('init')}>
             {t('Criar o contrato com o código')}
           </Button>
+          <ImportButton busy={props.busy} onImport={props.onImport} />
         </div>
       </Section>
     )
@@ -275,11 +303,14 @@ function ContractSection(props: {
       title={t('Contrato do backend')}
       description={description}
       actions={
-        contract.files.length > 0 && (
-          <Button size="sm" icon={<RefreshCw size={14} aria-hidden />} disabled={props.busy || !pending.length} onClick={() => props.onApply('sync')}>
-            {t('Sincronizar com o código')}
-          </Button>
-        )
+        <div className="flex shrink-0 gap-2">
+          <ImportButton busy={props.busy} onImport={props.onImport} />
+          {contract.files.length > 0 && (
+            <Button size="sm" icon={<RefreshCw size={14} aria-hidden />} disabled={props.busy || !pending.length} onClick={() => props.onApply('sync')}>
+              {t('Sincronizar com o código')}
+            </Button>
+          )}
+        </div>
       }
     >
       {contract.legacy.length > 0 && (
@@ -370,7 +401,7 @@ function ContractSection(props: {
                           {k.objects.map((o) => (
                             <li key={`${o.file}:${o.name}`} className="flex items-center gap-2">
                               <Badge tone={o.ignore ? 'neutral' : o.origin === 'extracted' ? 'info' : 'accent'}>
-                                {o.ignore ? t('ignorado') : o.origin === 'extracted' ? t('do código') : t('escrito à mão')}
+                                {o.ignore ? t('ignorado') : o.origin === 'extracted' ? t('do código') : o.asyncapi ? t('da AsyncAPI') : t('escrito à mão')}
                               </Badge>
                               <span className="font-mono">{o.name}</span>
                               {o.summary && <span className="truncate text-muted">{o.summary}</span>}
@@ -390,5 +421,19 @@ function ContractSection(props: {
         </table>
       )}
     </Section>
+  )
+}
+
+function ImportButton(props: { busy: boolean; onImport: () => void }) {
+  return (
+    <Button
+      size="sm"
+      icon={<FileInput size={14} aria-hidden />}
+      disabled={props.busy}
+      title={t('Os canais, as mensagens e os payloads de uma spec AsyncAPI no contrato, como objetos escritos à mão (vvpost backend import)')}
+      onClick={props.onImport}
+    >
+      {t('Importar AsyncAPI…')}
+    </Button>
   )
 }

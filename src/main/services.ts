@@ -28,6 +28,7 @@ import {
   type DocsProjectState,
   type BackendApplyResult,
   type BackendOverview,
+  type ContractImportResult,
   type DocsSaveResult,
   type RunReportExportFormat,
   type RunReportSource,
@@ -2019,6 +2020,24 @@ export function backendApply(action: unknown): Promise<WorkspaceResult<BackendAp
     if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     if (action !== 'init' && action !== 'sync' && action !== 'migrate') throw new Error(t('ação do contrato inválida: {action}', { action: String(action) }))
     return (await import('./backend-view')).backendApply(dir, action)
+  })
+}
+
+/** Importar AsyncAPI da aba Backend: a spec escolhida entra no contrato como objetos declared (backend-import.ts). */
+export function backendImportAsyncApi(win: BrowserWindow | null): Promise<WorkspaceResult<ContractImportResult | null>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const picked = await showOpen(win, {
+      title: t('Importar AsyncAPI no contrato do backend'),
+      buttonLabel: t('Importar'),
+      properties: ['openFile'],
+      filters: [{ name: 'AsyncAPI', extensions: ['yaml', 'yml', 'json'] }]
+    })
+    const path = picked.canceled ? undefined : picked.filePaths[0]
+    if (!path) return null
+    const [{ readImportFile }, { importAsyncApiToContract }] = await Promise.all([import('./importers/source'), import('./backend-import')])
+    return importAsyncApiToContract(dir, { file: basename(path), data: await readImportFile(path) })
   })
 }
 

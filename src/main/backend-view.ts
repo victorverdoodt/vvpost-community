@@ -83,6 +83,7 @@ export async function readContractView(dir: string): Promise<BackendContractView
           ...(o.summary && { summary: o.summary }),
           ...(o.ignore && { ignore: true }),
           ...(o.status && { status: o.status }),
+          ...(o.tags?.includes('asyncapi') && { asyncapi: true }),
           ...(at && { source: { file: at.file, ...(at.line !== undefined && { line: at.line }) } })
         })
       }
