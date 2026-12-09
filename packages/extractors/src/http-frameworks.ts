@@ -236,6 +236,66 @@ export function mapGroupRoutes(text: string): FrameworkRoute[] {
   return out
 }
 
+const ABP_VERBS: [RegExp, string][] = [
+  [/^(GetList|GetAll|Get)/, 'GET'],
+  [/^(Put|Update)/, 'PUT'],
+  [/^(Delete|Remove)/, 'DELETE'],
+  [/^(Create|Add|Insert|Post)/, 'POST'],
+  [/^Patch/, 'PATCH']
+]
+const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2').toLowerCase()
+
+/**
+ * ABP: o application service vira controller por convenção, sem `[Route]` (`BookAppService : ApplicationService` ou
+ * `CrudAppService<...>`). A rota é `/api/app/<serviço>` com o nome da classe sem `AppService` em kebab-case, o verbo
+ * pelo começo do método (Get, GetList → GET; Update, Put → PUT; Delete, Remove → DELETE; Create, Add, Insert, Post →
+ * POST; Patch → PATCH; o resto POST), o parâmetro `id` como `{id}` e o que sobra do nome (sem o verbo e o `Async`) como
+ * o último segmento. O `CrudAppService` traz os cinco métodos herdados na linha da classe. A classe com `[Route]` ou
+ * `[RemoteService(false)]` fica de fora (a primeira já sai pelos atributos do MVC).
+ */
+export function abpRoutes(text: string): FrameworkRoute[] {
+  if (!/\bclass\s+\w+AppService\b/.test(text)) return []
+  const out: FrameworkRoute[] = []
+  for (const c of text.matchAll(/\bclass\s+(\w+?)(?:AppService|ApplicationService)\b(?:<[^>{]*>)?\s*:\s*([^{]*)\{/g)) {
+    const bases = c[2]!
+    if (!/\b(?:ApplicationService|\w*AppService|IApplicationService|I\w+AppService)\b/.test(bases)) continue
+    const at = c.index ?? 0
+    const attrs = text.slice(Math.max(0, at - 400), at).split(/[;}]/).pop() ?? ''
+    if (/\[\s*(?:Route|RemoteService\s*\(\s*(?:false|IsEnabled\s*=\s*false))/.test(attrs)) continue
+    const base = `/api/app/${kebab(c[1]!)}`
+    const classLine = lineAt(text, at)
+    if (/\b(?:Abstract)?KeyedCrudAppService\b|\bCrudAppService\b/.test(bases)) {
+      out.push(
+        { method: 'GET', path: `${base}/{id}`, line: classLine },
+        { method: 'GET', path: base, line: classLine },
+        { method: 'POST', path: base, line: classLine },
+        { method: 'PUT', path: `${base}/{id}`, line: classLine },
+        { method: 'DELETE', path: `${base}/{id}`, line: classLine }
+      )
+    }
+    const open = at + c[0].length - 1
+    const body = text.slice(open, blockEnd(text, open))
+    // Os métodos públicos de instância no nível da classe (profundidade 1 do corpo).
+    let depth = 0
+    for (let i = 0; i < body.length; i++) {
+      const ch = body[i]
+      if (ch === '{') depth++
+      else if (ch === '}') depth--
+      else if (depth === 1 && ch === 'p' && /^public\b/.test(body.slice(i, i + 7)) && /\W/.test(body[i - 1] ?? ' ')) {
+        const sig = /^public\s+(?!static\b|class\b|const\b|enum\b|interface\b|record\b|struct\b)(?:(?:virtual|override|async|new|sealed)\s+)*[\w<>\[\],.?\s]+?\s+(\w+)\s*\(([^)]*)\)/.exec(body.slice(i, i + 600))
+        if (!sig || sig[1] === c[1]! + 'AppService' || sig[1] === c[1]! + 'ApplicationService') continue
+        const name = sig[1]!.replace(/Async$/, '')
+        const verb = ABP_VERBS.find(([re]) => re.test(name))
+        const rest = verb ? name.replace(verb[0], '') : name
+        const id = /(?:^|,)\s*(?:\[[^\]]*\]\s*)?[\w.<>?]+\s+id\s*(?:[,=]|$)/.test(sig[2]!.trim())
+        const path = [base, id ? '{id}' : '', rest ? kebab(rest) : ''].filter(Boolean).join('/')
+        out.push({ method: verb?.[1] ?? 'POST', path, line: lineAt(text, open + i) })
+      }
+    }
+  }
+  return out
+}
+
 /** O corpo de um bloco `{ ... }` a partir do `{` em `open`: o índice depois do `}` que o fecha. */
 function blockEnd(text: string, open: number): number {
   let depth = 0
@@ -392,7 +452,7 @@ export function frameworkRoutes(file: string, text: string): FrameworkRoute[] {
   if (/(^|\/)config\/routes(\/[\w-]+)?\.rb$/.test(file)) return railsRoutes(text)
   if (/\.(java|kt)$/i.test(file)) return springRoutes(text)
   if (/\.go$/i.test(file)) return goRoutes(text)
-  if (/\.cs$/i.test(file)) return mapGroupRoutes(text)
+  if (/\.cs$/i.test(file)) return [...mapGroupRoutes(text), ...abpRoutes(text)]
   if (/\.(ts|js|mjs)$/i.test(file)) return [...nestRoutes(text), ...fileRoutes(file, text)]
   return []
 }

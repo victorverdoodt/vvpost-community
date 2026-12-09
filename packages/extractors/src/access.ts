@@ -275,6 +275,12 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
         if (!r.prefixed) full = joinPath(group.prefix, defaultVersion(r.path))
         inherited = !!group.inherited
       }
+    } else if (DOTNET.test(file) && /^\s*(?:public\b|(?:public\s+|internal\s+)?(?:(?:abstract|sealed|partial)\s+)*class\s)/.test(lineText)) {
+      // ABP: a rota por convenção está na assinatura do método (ou na classe, para os herdados do CrudAppService);
+      // os atributos de cima e os da classe valem.
+      const own = annotationBlock(lines, r.line - 1, false)
+      found = requirementsIn(own, markers)
+      if (!found.anonymous && !/\bclass\s/.test(lineText)) found = merge(requirementsIn(classAt(offset), markers), found)
     } else if (/^\s*(\[|@)/.test(lineText)) {
       // Atributo (ASP.NET MVC) ou anotação (Spring, FastAPI, Flask): o bloco da rota, o da classe e a assinatura.
       const own = annotationBlock(lines, r.line - 1)

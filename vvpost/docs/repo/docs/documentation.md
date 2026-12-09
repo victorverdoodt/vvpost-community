@@ -241,6 +241,13 @@ comes from a `MapGroup` in the same file (the prefix and the parent group's requ
 (policy, role, permission, login, anonymous) and, when the project has roles, one column per role: ✓ allowed, — not
 allowed, ? the role doesn't say.
 
+In ABP, an application service without `[Route]` (`BookAppService : ApplicationService`, `CrudAppService<...>`) is read
+by the framework's convention: `/api/app/<service>` with the class name without `AppService` in kebab-case, the verb
+from the start of the method (`Get`/`GetList` → GET, `Update` → PUT, `Delete` → DELETE, `Create` → POST, the rest POST),
+the `id` parameter as `{id}` and the rest of the name as the last segment (`GetAuthorAsync(Guid id)` →
+`GET /api/app/book/{id}/author`). `CrudAppService` brings the five inherited routes, and the method's and the class's
+`[Authorize]` apply to each.
+
 Homegrown checks go in `facts.access` and `facts.roles` in `vvpost.docs.json`. Each marker is an expression searched in
 the route's chain, attributes and group, with the requirement it stands for (`$1` and `$<name>` for the groups; a
 permission by its constant, `Permissoes.TimesGerir`, becomes its code, `times.gerir`). Roles say what each one
