@@ -101,6 +101,8 @@ export interface PluginPageEntry {
   findings?: ('history' | 'contract' | 'docs')[]
   /** vvpost.containers: o Compose que a página sobe no Docker desta máquina (src/main/containers). */
   containers?: PluginPageContainers
+  /** vvpost.secrets: a página entrega segredos do cofre local cifrados para chaves públicas, com a confirmação da pessoa. */
+  secrets?: { seal: true }
   /** O ícone da página na barra lateral (o nome do ícone, de uma lista fixa). */
   icon?: string
   /** A seção da página no Explorador: o VVPost chama pages[id].call com method "explorer". */
@@ -460,6 +462,24 @@ export interface PluginPageContainersInput {
   url?: string
   /** login: os ids das CLIs escolhidas (do login do manifesto); vazio desliga. */
   agents?: string[]
+}
+
+/**
+ * vvpost.secrets de uma página que declara secrets no manifesto: list (os nomes dos segredos do ambiente, sem valor) ou
+ * seal (o valor de `name` cifrado para cada destinatário, depois da confirmação da pessoa no VVPost).
+ */
+export interface PluginPageSecretsInput {
+  session: string
+  pluginId: string
+  pageId: string
+  environmentId?: string
+  op: 'list' | 'seal'
+  /** seal: o segredo do ambiente (o nome da variável). */
+  name?: string
+  /** seal: o nome com que o valor vai dentro do envelope ({ [as]: valor }); padrão: name. */
+  as?: string
+  /** seal: os destinatários (até 50), com as chaves públicas cruas em base64. */
+  recipients?: { id: string; publicKey: string; publicKeyPq?: string }[]
 }
 
 /** vvpost.findings de uma página: a lista dos achados ou a evidência de um do Histórico (workspace/page-findings.ts). */
@@ -1181,7 +1201,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; containers?: boolean; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; containers?: boolean; secrets?: boolean; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
   /** contributes.commands: vvpost <namespace> <comando> na CLI e <namespace>_<comando> no MCP. */
   commands?: { namespace: string; connector?: string; items: { name: string; description: string; access: 'read' | 'write' | 'destructive' | 'person' }[] }
   permissions: PluginPermissionsInfo

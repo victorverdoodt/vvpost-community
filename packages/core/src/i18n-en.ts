@@ -1193,7 +1193,11 @@ const messages: Catalog = {
   "as somas trazem a assinatura pós-quântica de outra chave ({fingerprint})": "the sums carry the post-quantum signature of another key ({fingerprint})",
   "a assinatura pós-quântica (ML-DSA-65) das somas não confere": "the post-quantum (ML-DSA-65) signature of the sums doesn't match",
   "linha que não é do sha256sum em {file}: {line}": "line that isn't sha256sum output in {file}: {line}",
-  "não há {file} em {dir}": "there's no {file} in {dir}"
+  "não há {file} em {dir}": "there's no {file} in {dir}",
+  "a página {title} pede segredos do cofre local cifrados para as chaves públicas que ela indica (só com a sua confirmação a cada envio; ela nunca vê o valor)": "the {title} page asks for local vault secrets encrypted to the public keys it names (only with your confirmation on each send; it never sees the value)",
+  "{what} inválida: precisa de {bytes} bytes em base64.": "Invalid {what}: it needs {bytes} bytes in base64.",
+  "Chave pública X25519 de {id}": "X25519 public key of {id}",
+  "Chave pública ML-KEM-768 de {id}": "ML-KEM-768 public key of {id}"
 }
 
 export default messages

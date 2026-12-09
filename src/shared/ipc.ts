@@ -58,6 +58,7 @@ import type {
   PluginPageRepoInput,
   PluginPageFindingsInput,
   PluginPageContainersInput,
+  PluginPageSecretsInput,
   PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
@@ -165,6 +166,7 @@ export type {
   PluginPageRepoInput,
   PluginPageFindingsInput,
   PluginPageContainersInput,
+  PluginPageSecretsInput,
   PluginPageResponse,
   DatabaseExportInput,
   DatabaseExportResult,
@@ -362,6 +364,7 @@ export const IpcChannel = {
   PluginsPageRepo: 'plugins:page-repo',
   PluginsPageFindings: 'plugins:page-findings',
   PluginsPageContainers: 'plugins:page-containers',
+  PluginsPageSecrets: 'plugins:page-secrets',
   PluginsPageClose: 'plugins:page-close',
   PluginsExplorer: 'plugins:explorer',
   PluginsExplorerAction: 'plugins:explorer-action',
@@ -2210,6 +2213,8 @@ export interface VvpostApi {
   pluginPageFindings(input: PluginPageFindingsInput): Promise<WorkspaceResult<unknown>>
   /** vvpost.containers de uma página: o Compose dela no Docker desta máquina (manifesto com containers). */
   pluginPageContainers(input: PluginPageContainersInput): Promise<WorkspaceResult<unknown>>
+  /** vvpost.secrets de uma página: os nomes dos segredos do ambiente, ou o valor de um cifrado para chaves públicas (manifesto com secrets). */
+  pluginPageSecrets(input: PluginPageSecretsInput): Promise<WorkspaceResult<unknown>>
   /** A página fechou: cancela o que ela tinha em andamento. */
   closePluginPage(session: string): Promise<void>
   /** As seções das páginas de plugin no Explorador, lidas no ambiente escolhido. */

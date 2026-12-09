@@ -1073,7 +1073,15 @@ const messages: Catalog = {
   "Como organizar o workspace": "How to organize the workspace",
   "Formato do workspace": "Workspace format",
   "Projetos para criar já nesse formato (separados por vírgula, opcional)": "Projects to create in this format right away (comma separated, optional)",
-  "Loja, Estoque": "Store, Inventory"
+  "Loja, Estoque": "Store, Inventory",
+  'O ambiente {environment} não tem o segredo {name}.': 'The {environment} environment has no {name} secret.',
+  'O segredo {name} não tem valor no cofre local do ambiente {environment}.': 'The {name} secret has no value in the local vault of the {environment} environment.',
+  'Diga de 1 a 50 destinatários, cada um com a chave pública.': 'Give 1 to 50 recipients, each with its public key.',
+  'Já há um pedido de segredo esperando a sua confirmação.': 'A secret request is already waiting for your confirmation.',
+  'Entregar um segredo cifrado à página {title}?': 'Give an encrypted secret to the {title} page?',
+  'O plugin {plugin} pede o segredo {name} do ambiente {environment}, cifrado como {as} para:\n{recipients}\n\nSó quem tem a chave privada de cada destinatário abre o envelope; a página não vê o valor. Confirme só se reconhece os destinatários.': 'The {plugin} plugin asks for the {name} secret of the {environment} environment, encrypted as {as} for:\n{recipients}\n\nOnly whoever holds each recipient\'s private key opens the envelope; the page doesn\'t see the value. Confirm only if you recognize the recipients.',
+  'Cifrar e entregar': 'Encrypt and give',
+  'A pessoa não confirmou o envio do segredo.': 'The person didn\'t confirm sending the secret.'
 }
 
 export default messages

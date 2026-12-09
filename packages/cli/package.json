@@ -1,6 +1,6 @@
 {
   "name": "vvpost",
-  "version": "0.5.14-beta",
+  "version": "0.5.15-beta",
   "description": "CLI do VVPost para CI/CD: roda cenários e fluxos de um workspace VVPost, com JUnit, JSON e segredos do CI em memória. Inclui o servidor MCP (vvpost-mcp).",
   "license": "Apache-2.0",
   "author": "Victor Verdoodt",

@@ -634,6 +634,17 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/achados do workspace: testes vermelhos.*lint da documentação$/)]))
   })
 
+  it('secrets na página: entra na permissão, chega à página e um valor que não é true recusa o manifesto', async () => {
+    plugin('cofre', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', connector: 'api', secrets: { seal: true } }])
+    plugin('cofre-ruim', [{ id: 'inicio', title: 'Início', file: 'ui/inicio.html', secrets: { seal: false } }])
+    expect((await manager.pages()).map((p) => [p.pluginId, p.secrets])).toEqual([['cofre', { seal: true }]])
+    const plugins = (await manager.catalog()).plugins
+    const info = plugins.find((p) => p.id === 'cofre')!
+    expect(info.pages?.[0]?.secrets).toBe(true)
+    expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/segredos do cofre local cifrados.*confirmação a cada envio/)]))
+    expect(plugins.some((p) => p.id === 'cofre-ruim')).toBe(false)
+  })
+
   it('containers na página: o projeto e as imagens na permissão, o Compose lido de dentro da pasta e manifesto sem imagem recusado', async () => {
     const containers = { project: 'demo', compose: 'setup/compose.yml', images: ['ghcr.io/x/api:v1'], secrets: ['TOKEN'], port: { variable: 'PORTA', default: 8090 } }
     const root = plugin('docker', [

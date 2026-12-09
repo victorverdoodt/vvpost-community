@@ -1585,7 +1585,16 @@ const messages: Catalog = {
   'esta versão do VVPost ainda não tem a chave de release fixada': 'this VVPost version doesn\'t have the release key pinned yet',
   'Assinatura das somas: confere (Ed25519 e ML-DSA-65)': 'Sums signature: valid (Ed25519 and ML-DSA-65)',
   'o SHA-256 não bate com as somas': 'the SHA-256 doesn\'t match the sums',
-  'Nenhum arquivo da pasta aparece nas somas: baixe o instalador para a mesma pasta': 'No file in the folder is in the sums: download the installer to the same folder'
+  'Nenhum arquivo da pasta aparece nas somas: baixe o instalador para a mesma pasta': 'No file in the folder is in the sums: download the installer to the same folder',
+  'O ambiente {environment} não tem o segredo {name}.': 'The {environment} environment has no {name} secret.',
+  'O segredo {name} não tem valor no cofre local do ambiente {environment}.': 'The {name} secret has no value in the local vault of the {environment} environment.',
+  'Diga de 1 a 50 destinatários, cada um com a chave pública.': 'Give 1 to 50 recipients, each with its public key.',
+  'A página {pageId} não declara secrets no manifesto: vvpost.secrets fica fechado.': 'The {pageId} page doesn\'t declare secrets in its manifest: vvpost.secrets stays closed.',
+  'Escolha um ambiente no VVPost: os segredos vêm do cofre local do ambiente.': 'Pick an environment in VVPost: secrets come from the environment\'s local vault.',
+  'O ambiente {environmentId} não existe neste workspace.': 'The {environmentId} environment doesn\'t exist in this workspace.',
+  'vvpost.secrets: operação desconhecida': 'vvpost.secrets: unknown operation',
+  'Nome inválido para o valor no envelope: {as}.': 'Invalid name for the value in the envelope: {as}.',
+  'Destinatário inválido ou repetido: {id}.': 'Invalid or repeated recipient: {id}.'
 }
 
 export default messages

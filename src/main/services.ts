@@ -64,6 +64,7 @@ import {
   type PluginPageRepoInput,
   type PluginPageFindingsInput,
   type PluginPageContainersInput,
+  type PluginPageSecretsInput,
   type PluginPageEntry,
   type PluginExplorerSection,
   type PluginChatInfo,
@@ -3399,6 +3400,63 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
       default:
         throw new Error(t('vvpost.containers: operação desconhecida'))
     }
+  })
+}
+
+/** O nome com que o valor vai dentro do envelope: a variável, com escopo depois do "@" (ANTHROPIC_API_KEY@cliente:acme). */
+const SEAL_AS = /^[A-Za-z_][A-Za-z0-9_]{0,63}(@[A-Za-z0-9][A-Za-z0-9._:-]{0,63})?$/
+const SEAL_RECIPIENT_ID = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,199}$/
+
+/**
+ * vvpost.secrets de uma página que declara secrets no manifesto. list: os segredos do ambiente escolhido (o nome e se o
+ * cofre local tem valor), nunca o valor. seal: o valor de um deles cifrado para a chave pública de cada destinatário
+ * (@vvpost/core/sealed-envelope, o envelope do VVBuilder), como { [as]: valor }; a página recebe só os envelopes. A
+ * confirmação da pessoa vem antes, no PluginPageFrame, com o segredo, o ambiente e a impressão de cada chave.
+ */
+export async function pluginPageSecrets(input: PluginPageSecretsInput): Promise<WorkspaceResult<unknown>> {
+  return attempt(async () => {
+    const page = (await (await getPlugins()).pages()).find((p) => p.pluginId === String(input.pluginId) && p.id === String(input.pageId))
+    if (!page) throw new Error(t('A página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins).', { pageId: String(input.pageId), pluginId: String(input.pluginId) }))
+    if (!page.secrets?.seal) throw new Error(t('A página {pageId} não declara secrets no manifesto: vvpost.secrets fica fechado.', { pageId: page.id }))
+    if (!(await currentWorkspaceDir())) throw new Error(t('Nenhum workspace aberto.'))
+    const environmentId = input.environmentId ? String(input.environmentId) : ''
+    if (!environmentId) throw new Error(t('Escolha um ambiente no VVPost: os segredos vêm do cofre local do ambiente.'))
+    const ws = await loadCatalog()
+    const env = ws.environments.get(environmentId)
+    if (!env) throw new Error(t('O ambiente {environmentId} não existe neste workspace.', { environmentId }))
+    const [{ REQUIRED_SECRET }, { readSecretsStore }] = await Promise.all([import('@vvpost/schemas'), import('./workspace/vault')])
+    const stored = (await readSecretsStore(ws.dir))[environmentId] ?? {}
+    const names = Object.entries(env.variables ?? {})
+      .filter(([, v]) => v.isSecret || v.value === REQUIRED_SECRET)
+      .map(([name]) => name)
+      .sort()
+    const value = (name: string): string | null => {
+      const v = Object.hasOwn(stored, name) ? stored[name] : undefined
+      return typeof v === 'string' && v !== '' && v !== REQUIRED_SECRET ? v : null
+    }
+    if (input.op === 'list') return { environmentId, environment: env.name, secrets: names.map((name) => ({ name, configured: value(name) !== null })) }
+    if (input.op !== 'seal') throw new Error(t('vvpost.secrets: operação desconhecida'))
+    const name = String(input.name ?? '')
+    if (!names.includes(name)) throw new Error(t('O ambiente {environment} não tem o segredo {name}.', { environment: env.name, name }))
+    const plain = value(name)
+    if (plain === null) throw new Error(t('O segredo {name} não tem valor no cofre local do ambiente {environment}.', { name, environment: env.name }))
+    const as = input.as === undefined ? name : String(input.as)
+    if (!SEAL_AS.test(as)) throw new Error(t('Nome inválido para o valor no envelope: {as}.', { as }))
+    const recipients = Array.isArray(input.recipients) ? input.recipients : []
+    if (!recipients.length || recipients.length > 50) throw new Error(t('Diga de 1 a 50 destinatários, cada um com a chave pública.'))
+    const { checkRecipient, seal } = await import('@vvpost/core/sealed-envelope')
+    const ids = new Set<string>()
+    const clean = recipients.map((r) => {
+      const id = String(r?.id ?? '')
+      if (!SEAL_RECIPIENT_ID.test(id) || ids.has(id)) throw new Error(t('Destinatário inválido ou repetido: {id}.', { id }))
+      ids.add(id)
+      const out = { id, publicKey: String(r.publicKey ?? ''), ...(r.publicKeyPq !== undefined && r.publicKeyPq !== null && { publicKeyPq: String(r.publicKeyPq) }) }
+      checkRecipient(out)
+      return out
+    })
+    const sealed: Record<string, unknown> = {}
+    for (const r of clean) sealed[r.id] = seal(r, { [as]: plain })
+    return { environmentId, environment: env.name, name, as, sealed }
   })
 }
 
