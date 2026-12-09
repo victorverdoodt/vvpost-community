@@ -25,19 +25,19 @@ export function isProtoText(file: string, data: unknown): data is ImportTextLike
   return /\.proto$/i.test(file) || /^\s*(\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*syntax\s*=\s*["']proto[23]["']\s*;/.test(text)
 }
 
-interface Field {
+export interface Field {
   name: string
   type: string
   repeated: boolean
   map: boolean
 }
 
-interface Message {
+export interface Message {
   fields: Field[]
   scope: string
 }
 
-interface Rpc {
+export interface Rpc {
   name: string
   input: string
   output: string
@@ -46,14 +46,14 @@ interface Rpc {
   comment?: string
 }
 
-interface Service {
+export interface Service {
   name: string
   full: string
   rpcs: Rpc[]
   comment?: string
 }
 
-interface Parsed {
+export interface Parsed {
   pkg: string
   imports: string[]
   messages: Map<string, Message>
@@ -285,23 +285,35 @@ function sample(p: Parsed, scope: string, type: string, depth: number, seen: Set
 }
 
 export function convertProto(file: string, text: string): ImportSourceResult {
-  const out: ImportSourceResult = { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
   let parsed: Parsed
   try {
     parsed = parseProto(text)
   } catch (err) {
+    const out: ImportSourceResult = { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
     out.errors.push({ file, message: t('.proto ilegível ({message})', { message: (err as Error).message }) })
     return out
   }
+  return buildProto(file, parsed, { text })
+}
+
+/**
+ * Os endpoints do adapter gRPC a partir dos serviços já lidos: do texto do `.proto` (com `text`, que vai no endpoint
+ * quando não importa outro arquivo) ou do server reflection (com `url`: o conector sai com o endereço do servidor e o
+ * adapter acha os tipos pelo mesmo reflection).
+ */
+export function buildProto(file: string, parsed: Parsed, from: { text: string } | { url: string; title: string }): ImportSourceResult {
+  const out: ImportSourceResult = { sources: [], connectors: [], environments: [], flows: [], docs: {}, secrets: [], warnings: [], errors: [] }
+  const text = 'text' in from ? from.text : undefined
+  const url = 'url' in from ? from.url : undefined
   const base = file.replace(/\.proto$/i, '')
-  const title = parsed.pkg || base
+  const title = 'title' in from ? from.title : parsed.pkg || base
   out.sources.push({ file, kind: 'proto', name: t('{title} (gRPC)', { title }) })
   const rpcs = parsed.services.flatMap((s) => s.rpcs.map((r) => ({ s, r })))
   if (!rpcs.length) {
-    out.warnings.push({ source: title, message: t('o .proto não tem serviços com rpc.') })
+    out.warnings.push({ source: title, message: url ? t('o servidor não tem serviços com rpc no reflection.') : t('o .proto não tem serviços com rpc.') })
     return out
   }
-  const foreign = parsed.imports.filter((f) => !f.startsWith('google/protobuf/'))
+  const foreign = text === undefined ? [] : parsed.imports.filter((f) => !f.startsWith('google/protobuf/'))
   if (foreign.length) {
     out.warnings.push({
       source: title,
@@ -322,7 +334,7 @@ export function convertProto(file: string, text: string): ImportSourceResult {
       path: `/${s.full}/${r.name}`,
       plugin: {
         adapter: 'grpc',
-        config: { service: s.full, method: r.name, message: r.clientStream ? [message] : message, ...(!foreign.length && { proto: text }) }
+        config: { service: s.full, method: r.name, message: r.clientStream ? [message] : message, ...(text !== undefined && !foreign.length && { proto: text }) }
       }
     } as Endpoint
   })
@@ -333,9 +345,9 @@ export function convertProto(file: string, text: string): ImportSourceResult {
     name: title,
     version: '1.0.0',
     ...(description && { description }),
-    config: { baseUrl: '{{GRPC_URL}}' },
+    config: { baseUrl: url ?? '{{GRPC_URL}}' },
     endpoints
   } as Connector)
-  out.warnings.push({ source: title, message: t('o .proto não diz o endereço do servidor: a URL base ficou {{GRPC_URL}}; defina GRPC_URL (grpc://host:porta ou grpcs://) no ambiente.') })
+  if (!url) out.warnings.push({ source: title, message: t('o .proto não diz o endereço do servidor: a URL base ficou {{GRPC_URL}}; defina GRPC_URL (grpc://host:porta ou grpcs://) no ambiente.') })
   return out
 }

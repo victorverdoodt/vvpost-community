@@ -170,8 +170,8 @@ describe('import de .proto e schema GraphQL para o catálogo', () => {
       catalogText: connectors.map((c) => JSON.stringify(c)).join('\n')
     })
     const byKind = Object.fromEntries(coverage.kinds.map((k) => [k.kind, [k.cited, k.total]]))
-    // O extrator lê os tipos raiz pelo nome (Query, Mutation, Subscription): as duas mutations têm endpoint, a
-    // subscription não.
-    expect(byKind).toEqual({ operation: [2, 3], route: [3, 3] })
+    // O extrator segue o schema { query: Consulta mutation: Mutation }: as duas queries e as duas mutations têm
+    // endpoint (o type Subscription não é raiz, porque o schema não o nomeia).
+    expect(byKind).toEqual({ operation: [4, 4], route: [3, 3] })
   })
 })
