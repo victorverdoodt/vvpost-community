@@ -418,6 +418,7 @@ const OPTIONS = {
   detect: { type: 'boolean' },
   'from-lock': { type: 'boolean' },
   base: { type: 'string' },
+  channel: { type: 'string' },
   from: { type: 'string' },
   client: { type: 'string', multiple: true },
   http: { type: 'string' },

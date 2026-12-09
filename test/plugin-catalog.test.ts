@@ -236,6 +236,21 @@ describe('instalar pelo catálogo', () => {
     expect(listing!.plugins).toEqual([])
   })
 
+  it('o compat.json ao lado do índice publicado vira o selo "testado com"; compat.json estragado é ignorado', async () => {
+    const e = entry({ url: 'https://github.com/acme/greeter', commit: 'a'.repeat(40), sha256: 'b'.repeat(64) })
+    serveCommunity([e])
+    served.set(
+      new URL('compat.json', COMMUNITY_INDEX_URL).toString(),
+      Buffer.from(JSON.stringify({ compatibility: [{ vvpost: '1.4.0', channel: 'release', checkedAt: '2026-12-08T04:00:00Z', results: { 'acme-greeter@1.2.0': 'ok' } }, { vvpost: '1.5.0-main', channel: 'next', checkedAt: '2026-12-08T04:00:00Z', results: { 'acme-greeter@1.2.0': 'o plugin não carregou' } }] }))
+    )
+    const item = (await manager.browseCatalog()).find((l) => l.source.builtin)!.plugins[0]!
+    expect(item.tested).toBe('1.4.0')
+    expect(item.breaksNext).toEqual({ vvpost: '1.5.0-main', reason: 'o plugin não carregou' })
+    served.set(new URL('compat.json', COMMUNITY_INDEX_URL).toString(), Buffer.from('{"compatibility": [{"channel": "outro"}]}'))
+    const plain = (await manager.browseCatalog()).find((l) => l.source.builtin)!.plugins[0]!
+    expect(plain.tested).toBeUndefined()
+  })
+
   it('a Comunidade na URL padrão exige a chave da curadoria fixada no app', async () => {
     delete process.env['VVPOST_PLUGIN_INDEX_URL']
     serveCommunity([], generateSigningKey(), DEFAULT_COMMUNITY_URL)

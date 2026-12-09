@@ -1355,7 +1355,13 @@ const messages: Catalog = {
   "chat de plugin: operação desconhecida": "plugin chat: unknown operation",
   "A página {pageId} não declara chat no manifesto.": "The {pageId} page declares no chat in its manifest.",
   "A página {pageId} não declara explorer no manifesto.": "The {pageId} page declares no explorer in its manifest.",
-  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest."
+  "A página {pageId} não declara menu no manifesto.": "The {pageId} page declares no menu in its manifest.",
+  "Testado com o VVPost {version} (rodada noturna do índice)": "Tested with VVPost {version} (the index's nightly run)",
+  "Quebra no VVPost {version}: {reason}": "Breaks in VVPost {version}: {reason}",
+  "--channel vale release ou next": "--channel takes release or next",
+  "VVPost {version} ({channel})": "VVPost {version} ({channel})",
+  "carrega": "loads",
+  "fora: {reason}": "skipped: {reason}"
 }
 
 export default messages

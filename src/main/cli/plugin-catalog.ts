@@ -155,7 +155,7 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
               `${t('Repositório')}: ${i.repository}\n` +
               `${t('Versões')}: ${i.versions.join(', ')}${i.latest ? `  (${t('instala a {version}', { version: i.latest })})` : `  (${i.incompatible})`}\n` +
               `${t('Permissões')}: ${networkText(i)}${i.connectorCredentials ? `, ${t('recebe as credenciais do conector')}` : ''}\n` +
-              `${t('Assinatura do autor')}: ${i.signed ? t('fixada no índice') : t('não fixada')}${i.unmaintained ? `\n${t('Sem manutenção.')}` : ''}${i.installed ? `\n${t('Instalado: {version}', { version: i.installed })}${i.installedFromHere ? '' : ` (${t('de outra origem')})`}` : ''}${i.revoked ? `\n${t('Revogado: {reason}', { reason: i.revoked })}` : ''}\n`
+              `${t('Assinatura do autor')}: ${i.signed ? t('fixada no índice') : t('não fixada')}${i.unmaintained ? `\n${t('Sem manutenção.')}` : ''}${i.installed ? `\n${t('Instalado: {version}', { version: i.installed })}${i.installedFromHere ? '' : ` (${t('de outra origem')})`}` : ''}${i.revoked ? `\n${t('Revogado: {reason}', { reason: i.revoked })}` : ''}${i.tested ? `\n${t('Testado com o VVPost {version} (rodada noturna do índice)', { version: i.tested })}` : ''}${i.breaksNext ? `\n${t('Quebra no VVPost {version}: {reason}', { version: i.breaksNext.vvpost, reason: i.breaksNext.reason })}` : ''}\n`
           )
         }
       return 0
