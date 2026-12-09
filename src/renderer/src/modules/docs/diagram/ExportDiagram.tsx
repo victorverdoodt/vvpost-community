@@ -87,7 +87,7 @@ export function ExportDiagram(props: { code: string; svg: string | null; label: 
         purpose: 'diagram'
       })
       if (r.ok) {
-        notify(t('Diagrama exportado em {path}', { path: r.path }), 'success')
+        notify(t('Diagrama exportado em {path}', { path: r.path }), 'success', { copy: r.path })
         setOpen(false)
       } else if (r.reason === 'error') notify(r.message, 'danger')
     } catch (err) {

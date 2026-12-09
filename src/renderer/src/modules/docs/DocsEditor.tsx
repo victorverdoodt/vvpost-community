@@ -223,7 +223,7 @@ export default function DocsEditor(props: {
   }, [notify])
 
   const done = (r: DocsSaveResult, what: string) => {
-    if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success')
+    if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success', { copy: r.path })
     else if (r.reason === 'error') notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
   }
   // Exportar grava antes: o PDF e o .md saem do que está no projeto, como no CLI e no MCP.

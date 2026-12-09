@@ -1145,7 +1145,10 @@ const messages: Catalog = {
   "a página {title} grava execuções no Histórico com a origem {label} e mostra a história de cada endpoint": "the {title} page records runs in History with the {label} origin and shows each endpoint's history",
   "o plugin não carregou em {seconds} s": "the plugin did not load within {seconds} s",
   "o manifesto declara {what} {name}, mas o plugin não o exporta": "the manifest declares {what} {name}, but the plugin does not export it",
-  "o plugin não carregou: {message}": "the plugin did not load: {message}"
+  "o plugin não carregou: {message}": "the plugin did not load: {message}",
+  "Conector {connector} no workspace": "Connector {connector} in the workspace",
+  "Importe o contrato do serviço com o id {connector}, ou abra um workspace que já o tenha.": "Import the service contract with the id {connector}, or open a workspace that already has it.",
+  "Importar o contrato": "Import the contract"
 }
 
 export default messages

@@ -361,3 +361,24 @@ html[data-resizing='ns-resize'] * {
 .vv-pen * {
   cursor: crosshair;
 }
+
+/*
+ * Chegada de uma resposta: um anel de meio segundo no selo de status, na cor do selo. Marca o fim do ciclo curto sem
+ * enfeitar; some com "reduzir movimento".
+ */
+@keyframes vv-arrive {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.vv-arrive {
+  animation: vv-arrive 500ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vv-arrive {
+    animation: none;
+  }
+}

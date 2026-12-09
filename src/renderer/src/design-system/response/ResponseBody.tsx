@@ -213,7 +213,7 @@ export default function ResponseBody(props: {
         encoding: response.bodyBase64 !== undefined ? 'base64' : 'utf8'
       })
       .then((r) => {
-        if (r.ok) notify(t('Resposta salva em {path}', { path: r.path }), 'success')
+        if (r.ok) notify(t('Resposta salva em {path}', { path: r.path }), 'success', { copy: r.path })
         else if (r.reason === 'error') notify(t('Não deu para salvar: {message}', { message: r.message }), 'danger')
       })
   }
