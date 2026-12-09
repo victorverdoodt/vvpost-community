@@ -124,6 +124,8 @@ export function loadPlaywright(dirs: string[]): { chromium: PwChromium } | null 
 /** Um Chromium sem janela, aberto uma vez e reaproveitado pelas rodadas do dev. */
 export class DevBrowser {
   private browser: Promise<PwBrowser> | null = null
+  /** O próximo navegador a tentar: um que abre mas cai ao desenhar (o Chrome da máquina sem sandbox) dá a vez ao seguinte. */
+  private next = 0
 
   constructor(
     private readonly searchDirs: string[],
@@ -133,11 +135,13 @@ export class DevBrowser {
   private async launch(): Promise<PwBrowser> {
     const pw = loadPlaywright(this.searchDirs)
     if (!pw) throw new Error(t('sem o playwright-core para abrir as páginas (npm i -D playwright-core na pasta do plugin)'))
-    const attempts: { executablePath?: string; channel?: string }[] = this.executablePath ? [{ executablePath: this.executablePath }] : [{}, { channel: 'chrome' }, { channel: 'msedge' }, { channel: 'chromium' }]
+    const attempts = this.attempts()
     const errors: string[] = []
-    for (const attempt of attempts) {
+    for (; this.next < attempts.length; this.next++) {
       try {
-        return await pw.chromium.launch({ headless: true, ...attempt })
+        const browser = await pw.chromium.launch({ headless: true, ...attempts[this.next] })
+        this.next++
+        return browser
       } catch (err) {
         errors.push((err as Error).message.split('\n')[0] ?? '')
       }
@@ -145,7 +149,24 @@ export class DevBrowser {
     throw new Error(t('nenhum navegador abriu (use --browser <executável do Chrome ou Chromium>): {reason}', { reason: errors[0] ?? '' }))
   }
 
+  private attempts(): { executablePath?: string; channel?: string }[] {
+    return this.executablePath ? [{ executablePath: this.executablePath }] : [{}, { channel: 'chrome' }, { channel: 'msedge' }, { channel: 'chromium' }]
+  }
+
   async render(o: RenderOptions): Promise<PageRender> {
+    for (;;) {
+      try {
+        return await this.renderOnce(o)
+      } catch (err) {
+        // O navegador abriu mas caiu antes de desenhar: tenta o próximo da lista, se houver.
+        const closed = /has been closed|crashed/i.test((err as Error).message)
+        if (!closed || this.next >= this.attempts().length) throw err
+        await this.close()
+      }
+    }
+  }
+
+  private async renderOnce(o: RenderOptions): Promise<PageRender> {
     const started = performance.now()
     this.browser ??= this.launch()
     let browser: PwBrowser
