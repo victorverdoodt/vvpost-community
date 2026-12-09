@@ -369,4 +369,15 @@ Installing from the catalog (sources in userData/plugins.json, the same as the E
   sources [list|add <url> [--name <name>]|remove <name>|enable <name>|disable <name>]
                                       Index sources: the Community one ships with VVPost (disable only); add a
                                       published index.json (https) or the Git repository of a private index
+
+Private index (a Git repository with the vvpost-plugins layout, read as a source with your git credentials):
+  index init [folder] [--name <name>] [--json -]
+                                      Creates the layout (plugins/, signatures/, readmes/, revoked.json), the README and
+                                      the CI that runs index check on every PR
+  index check [folder] [--base <ref>] [--all] [--json -]
+                                      Checks the entries and revoked.json, refuses a published version whose commit or
+                                      hash changed and builds from the commit every version new since --base (all, with --all)
+  index mirror <id>[@version]... [--index-dir <folder>] [--from <source>] [--json -]
+                                      Community mirror: copies the chosen versions from the source (the Community,
+                                      checked against the curator key) with the authors' signatures and the READMEs
 `

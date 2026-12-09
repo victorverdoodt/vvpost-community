@@ -514,7 +514,8 @@ O `vvpost.plugins.json` da raiz do workspace declara quais plugins e versões o 
 outra ou quando um nó usa um plugin fora da lista
 ([Plugins declarados no workspace](plugins.pt-BR.md#plugins-declarados-no-workspace)). Com um `vvpost.plugins.lock.json`
 (`vvpost plugin lock`), `vvpost plugin install --from-lock --yes` instala no CI os mesmos commits e hashes que a equipe
-testou.
+testou. `vvpost plugin index init|check|mirror` mantém o índice privado de uma organização e o espelho da Comunidade
+([O índice privado de uma organização](plugins.pt-BR.md#o-índice-privado-de-uma-organização)).
 
 ## Exemplos
 

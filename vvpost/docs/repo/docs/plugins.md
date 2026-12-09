@@ -190,6 +190,24 @@ requires through the key pinned in its code) ships with the app and can only be 
 Sources live in `<userData>/plugins.json`, shared with the CLI. `VVPOST_PLUGIN_INDEX_URL` replaces the
 Community URL (a mirror, for example).
 
+#### An organization's private index
+
+`vvpost plugin index init <folder> --name "Acme plugins"` creates the layout of a private index (`plugins/`,
+`signatures/`, `readmes/`, `revoked.json`), a README and a CI (`.github/workflows/validar.yml`) that calls the reusable
+`indice-privado.yml` workflow of `vvpost-plugins`. Push it to a private Git repository and add it as a source.
+
+- **The organization's own plugins:** in the plugin's repository, `vvpost plugin submit --index-dir <index checkout>
+  --key <file.key>` writes the entry, owners and signature; open the pull request in the index. Plugins in private
+  repositories are fetched with the CI's `PLUGINS_TOKEN` secret (read access to those repositories).
+- **Every pull request:** `vvpost plugin index check . --base origin/main` checks entries and `revoked.json`, refuses a
+  published version whose commit or hash changed and builds from the commit every new version, with the hash and the
+  author's signature from the entry. `--all` builds every version that isn't yanked.
+- **Community mirror:** `vvpost plugin index mirror <id>[@version]... --index-dir .` copies the chosen version from the
+  Community (checked against the curator key; `--from <source>` reads another source) into the private index, with the
+  author's signature and the README. A revoked version doesn't come in, and a version already mirrored with another
+  commit or hash is refused. The organization approves in its index's pull request and, with Enterprise, turns off the
+  Community in the policy: people install only what the mirror lists.
+
 With VVPost Enterprise, the organization's policy (`plugins` in the Control Plane) can impose index sources
 (they show with a lock and can't be removed or turned off), turn off the Community, keep only the
 organization's sources, forbid installing from a folder, `.zip` or registry, and allow or forbid plugins by id,

@@ -1329,7 +1329,27 @@ const messages: Catalog = {
   "já instalado": "already installed",
   "a instalar": "to install",
   "falhou": "failed",
-  "Nada foi instalado. Rode de novo com --yes.": "Nothing was installed. Run again with --yes."
+  "Nada foi instalado. Rode de novo com --yes.": "Nothing was installed. Run again with --yes.",
+  "a pasta {dir} não está vazia: o índice nasce numa pasta nova (ou só com o .git)": "the folder {dir} is not empty: the index starts in a new folder (or one with only .git)",
+  "Plugins da organização": "Organization plugins",
+  "Índice criado em {dir}:": "Index created at {dir}:",
+  "Suba para um repositório Git (privado) e acrescente como fonte: vvpost plugin sources add <url> --name \"{name}\"": "Push it to a (private) Git repository and add it as a source: vvpost plugin sources add <url> --name \"{name}\"",
+  "{file}: o id {id} não bate com o nome do arquivo": "{file}: the id {id} does not match the file name",
+  "revoked.json: precisa ser {\"revoked\": [{ \"id\", \"version\", \"reason\" }]}": "revoked.json: must be {\"revoked\": [{ \"id\", \"version\", \"reason\" }]}",
+  "revoked.json: {message}": "revoked.json: {message}",
+  "{id}@{version}: a versão já publicada não muda de commit nem de hash; publique outra versão": "{id}@{version}: a published version cannot change its commit or hash; publish a new version",
+  "não confere": "does not match",
+  "Índice ok: {n} plugin(s), {built} versão(ões) montada(s).": "Index ok: {n} plugin(s), {built} version(s) built.",
+  "O índice tem problemas.": "The index has problems.",
+  "informe os plugins (id ou id@versão)": "name the plugins (id or id@version)",
+  "a fonte {name} não tem o plugin {pluginId}": "the source {name} does not have the plugin {pluginId}",
+  "a fonte {name} revogou esta versão: {reason}": "the source {name} revoked this version: {reason}",
+  "plugins/{id}.json do espelho é inválido": "the mirror's plugins/{id}.json is invalid",
+  "o espelho já tem {id} de outro repositório ({repository})": "the mirror already has {id} from another repository ({repository})",
+  "o espelho já tem {id}@{version} com outro commit ou hash": "the mirror already has {id}@{version} with another commit or hash",
+  "acrescentado": "added",
+  "já está no espelho": "already in the mirror",
+  "Confira com vvpost plugin index check --base <branch principal> e abra o PR no índice do espelho.": "Check with vvpost plugin index check --base <main branch> and open the PR in the mirror index."
 }
 
 export default messages

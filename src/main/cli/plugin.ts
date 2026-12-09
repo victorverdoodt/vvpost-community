@@ -60,6 +60,17 @@ Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Exten
   sources [list|add <url> [--name <nome>]|remove <nome>|enable <nome>|disable <nome>]
                                       Fontes de índice: a Comunidade vem com o VVPost (só desliga); acrescente um
                                       index.json publicado (https) ou o repositório Git de um índice privado
+
+Índice privado (repositório Git no layout do vvpost-plugins, lido como fonte com as credenciais do git):
+  index init [pasta] [--name <nome>] [--json -]
+                                      Cria o layout (plugins/, signatures/, readmes/, revoked.json), o README e o CI
+                                      que roda o index check em cada PR
+  index check [pasta] [--base <ref>] [--all] [--json -]
+                                      Confere as entradas e o revoked.json, recusa versão publicada que mudou de commit
+                                      ou hash e monta do commit cada versão nova desde --base (todas, com --all)
+  index mirror <id>[@versão]... [--index-dir <pasta>] [--from <fonte>] [--json -]
+                                      Espelho da Comunidade: copia as versões escolhidas da fonte (a Comunidade,
+                                      conferida pela chave da curadoria) com as assinaturas dos autores e os READMEs
 `
 
 const pluginHelp = (): string => inLocale(PLUGIN_HELP_PT, PLUGIN_HELP_EN)
@@ -92,6 +103,9 @@ export async function pluginCommand(
     summary?: string
     workspace?: string
     'from-lock'?: boolean
+    base?: string
+    from?: string
+    all?: boolean
   }
 ): Promise<number> {
   const [sub, target, ...rest] = args
@@ -134,6 +148,7 @@ export async function pluginCommand(
       return 0
     }
     if (sub === 'build') return await pluginBuild(io, target, values)
+    if (sub === 'index') return await (await import('./plugin-index')).pluginIndexCommand(io, [target, ...rest].filter((a): a is string => !!a), values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
     if (sub === 'submit') return await (await import('./plugin-submit')).pluginSubmit(io, target, values)
     if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources' || sub === 'lock') return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)

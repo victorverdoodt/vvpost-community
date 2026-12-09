@@ -417,6 +417,8 @@ const OPTIONS = {
   install: { type: 'boolean' },
   detect: { type: 'boolean' },
   'from-lock': { type: 'boolean' },
+  base: { type: 'string' },
+  from: { type: 'string' },
   client: { type: 'string', multiple: true },
   http: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
