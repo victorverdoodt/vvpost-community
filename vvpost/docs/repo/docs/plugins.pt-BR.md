@@ -191,6 +191,24 @@ exige pela chave fixada no código) vem com o app e só desliga. Você acrescent
 As fontes ficam em `<userData>/plugins.json`, as mesmas do CLI. `VVPOST_PLUGIN_INDEX_URL` troca a URL
 da Comunidade (um espelho, por exemplo).
 
+#### O índice privado de uma organização
+
+`vvpost plugin index init <pasta> --name "Plugins da Acme"` cria o layout de um índice privado (`plugins/`,
+`signatures/`, `readmes/`, `revoked.json`), um README e o CI (`.github/workflows/validar.yml`) que chama o workflow
+reutilizável `indice-privado.yml` do `vvpost-plugins`. Suba para um repositório Git privado e acrescente como fonte.
+
+- **Plugins da própria organização:** no repositório do plugin, `vvpost plugin submit --index-dir <checkout do índice>
+  --key <arquivo.key>` escreve a entrada, os donos e a assinatura; abra o pull request no índice. Plugins em
+  repositórios privados são buscados com o segredo `PLUGINS_TOKEN` do CI (leitura nesses repositórios).
+- **Cada pull request:** `vvpost plugin index check . --base origin/main` confere as entradas e o `revoked.json`, recusa
+  versão publicada que mudou de commit ou hash e monta do commit cada versão nova, com o hash e a assinatura do autor
+  da entrada. `--all` monta todas as versões que não foram retiradas.
+- **Espelho da Comunidade:** `vvpost plugin index mirror <id>[@versão]... --index-dir .` copia a versão escolhida da
+  Comunidade (conferida pela chave da curadoria; `--from <fonte>` lê outra fonte) para o índice privado, com a
+  assinatura do autor e o README. Versão revogada não entra, e versão já espelhada com outro commit ou hash é recusada.
+  A organização aprova no pull request do próprio índice e, com o Enterprise, desliga a Comunidade na política: as
+  pessoas só instalam o que o espelho lista.
+
 Com o VVPost Enterprise, a política da organização (`plugins` no Control Plane) pode impor fontes de índice
 (aparecem com cadeado e não saem nem desligam), desligar a Comunidade, deixar só as fontes da organização,
 proibir a instalação de pasta, `.zip` ou registro e permitir ou proibir plugins por id, chave do autor
