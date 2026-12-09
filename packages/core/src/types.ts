@@ -1198,6 +1198,8 @@ export interface PluginSignatureInfo {
   publicKey?: string
   /** SHA-256 da chave, 16 bytes em grupos de 4 hex. */
   fingerprint?: string
+  /** Impressão digital da chave ML-DSA-65, quando o plugin traz a assinatura pós-quântica. */
+  fingerprintPq?: string
   /** Nome da chave confiável, ou "registro <nome>" quando o registro fixa a chave. */
   signer?: string
   /** Por que não confere (status invalid). */
@@ -1288,6 +1290,8 @@ export interface PluginCatalogListing {
 export interface TrustedPluginKey {
   publicKey: string
   fingerprint: string
+  /** Pública ML-DSA-65 que acompanha a chave: com ela, só vale a assinatura que traz também a pós-quântica. */
+  publicKeyPq?: string
   name: string
   addedAt: string
 }

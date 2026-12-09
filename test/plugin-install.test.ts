@@ -130,7 +130,7 @@ describe('assinatura de plugins', () => {
     const manifest = { id: 'acme-hello', version: '1.0.0' }
     expect(await verifyPluginDir(dir, manifest)).toEqual({ status: 'unsigned' })
     write(dir, SIGNATURE_FILE, await signPluginDir(dir, key.privateKeyPem, manifest))
-    expect(await verifyPluginDir(dir, manifest)).toEqual({ status: 'valid', publicKey: key.publicKey, fingerprint: key.fingerprint })
+    expect(await verifyPluginDir(dir, manifest)).toEqual({ status: 'valid', publicKey: key.publicKey, fingerprint: key.fingerprint, publicKeyPq: key.publicKeyPq, fingerprintPq: key.fingerprintPq })
     expect(key.fingerprint).toMatch(/^([0-9a-f]{4}:){7}[0-9a-f]{4}$/)
     expect(await verifyPluginDir(dir, { id: 'acme-hello', version: '1.0.1' })).toMatchObject({ status: 'invalid', reason: 'a assinatura é de acme-hello@1.0.0, não de acme-hello@1.0.1' })
 

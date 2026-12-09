@@ -2,6 +2,7 @@ import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sig
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { t } from '../i18n'
+import { generatePqKey, PQ_ALGORITHM, pqFingerprintOf, pqKeyToPem, pqSign, pqVerify, readKeyFile } from './pq'
 
 /**
  * Assinatura de plugins: `vvpost-plugin.sig.json` na raiz do plugin lista o SHA-256 de cada
@@ -9,12 +10,26 @@ import { t } from '../i18n'
  * recalcular os hashes (nenhum arquivo a mais, a menos ou diferente) e checar a assinatura
  * com a chave pública que vem no arquivo; confiar na chave é com o usuário (ou com o
  * registro, que pode fixar a chave de cada plugin).
+ *
+ * Assinatura pós-quântica: com uma chave ML-DSA-65 no arquivo de chave, o mesmo arquivo ganha o campo
+ * `pq`, uma ML-DSA-65 sobre os mesmos hashes, o id, a versão e as duas públicas. As duas precisam
+ * conferir. O VVPost antigo ignora o campo e confere só a Ed25519; quem fixa a pública ML-DSA (a
+ * curadoria, ou uma chave confiável que a tem) exige o campo, para ninguém tirá-lo.
  */
 
 export const SIGNATURE_FILE = 'vvpost-plugin.sig.json'
 /** O que o app grava na pasta instalada (origem e assinatura conferida); fora da assinatura. */
 export const INSTALL_RECORD = '.vvpost-install.json'
 const CONTEXT = 'vvpost-plugin-signature:v1\n'
+const CONTEXT_PQ = 'vvpost-plugin-signature:ml-dsa-65:v1\n'
+
+export interface PqSignature {
+  algorithm: 'ml-dsa-65'
+  /** Pública ML-DSA-65 crua (1952 bytes) em base64. */
+  publicKey: string
+  /** ML-DSA-65 sobre CONTEXT_PQ + JSON canônico (plugin, arquivos e as duas públicas), em base64. */
+  signature: string
+}
 
 export interface SignatureFile {
   version: 1
@@ -26,12 +41,14 @@ export interface SignatureFile {
   files: Record<string, string>
   /** Ed25519 sobre CONTEXT + JSON canônico dos campos acima, em base64. */
   signature: string
+  /** A assinatura ML-DSA-65 que acompanha a Ed25519, quando o autor tem a chave pós-quântica. */
+  pq?: PqSignature
 }
 
 export type SignatureCheck =
   | { status: 'unsigned' }
   | { status: 'invalid'; reason: string }
-  | { status: 'valid'; publicKey: string; fingerprint: string }
+  | { status: 'valid'; publicKey: string; fingerprint: string; publicKeyPq?: string; fingerprintPq?: string }
 
 /** Impressão digital de uma chave pública: SHA-256 da chave crua, 16 bytes em grupos de 4 hex. */
 export function fingerprintOf(publicKey: string): string {
@@ -39,10 +56,18 @@ export function fingerprintOf(publicKey: string): string {
   return hex.match(/.{4}/g)!.join(':')
 }
 
-function canonical(file: Omit<SignatureFile, 'signature'>): Buffer {
+function canonical(file: Omit<SignatureFile, 'signature' | 'pq'>): Buffer {
   const files = Object.fromEntries(Object.keys(file.files).sort().map((k) => [k, file.files[k]]))
   return Buffer.from(
     CONTEXT + JSON.stringify({ version: file.version, algorithm: file.algorithm, publicKey: file.publicKey, plugin: { id: file.plugin.id, version: file.plugin.version }, files }),
+    'utf8'
+  )
+}
+
+function canonicalPq(file: Omit<SignatureFile, 'signature' | 'pq'>, publicKeyPq: string): Buffer {
+  const files = Object.fromEntries(Object.keys(file.files).sort().map((k) => [k, file.files[k]]))
+  return Buffer.from(
+    CONTEXT_PQ + JSON.stringify({ plugin: { id: file.plugin.id, version: file.plugin.version }, files, publicKey: file.publicKey, publicKeyPq }),
     'utf8'
   )
 }
@@ -59,11 +84,34 @@ function rawPublicKey(key: KeyObject): string {
   return (key.export({ format: 'der', type: 'spki' }) as Buffer).subarray(SPKI_PREFIX.length).toString('base64')
 }
 
-/** Par de chaves novo: a privada em PEM (PKCS#8), a pública crua em base64. */
-export function generateSigningKey(): { privateKeyPem: string; publicKey: string; fingerprint: string } {
-  const { privateKey, publicKey } = generateKeyPairSync('ed25519')
-  const raw = rawPublicKey(publicKey)
-  return { privateKeyPem: privateKey.export({ format: 'pem', type: 'pkcs8' }) as string, publicKey: raw, fingerprint: fingerprintOf(raw) }
+export interface GeneratedKey {
+  /** O arquivo de chave: um bloco PEM (PKCS#8) por algoritmo. */
+  privateKeyPem: string
+  publicKey?: string
+  fingerprint?: string
+  publicKeyPq?: string
+  fingerprintPq?: string
+}
+
+/**
+ * Par de chaves novo: Ed25519 e ML-DSA-65 no mesmo arquivo (as públicas cruas em base64). `only`
+ * gera uma só: a ML-DSA-65 sozinha serve para acrescentar a pós-quântica a uma chave Ed25519 que já existe.
+ */
+export function generateSigningKey(): GeneratedKey & { publicKey: string; fingerprint: string; publicKeyPq: string; fingerprintPq: string }
+export function generateSigningKey(only: 'ed25519'): GeneratedKey & { publicKey: string; fingerprint: string }
+export function generateSigningKey(only?: 'ed25519' | 'ml-dsa-65'): GeneratedKey
+export function generateSigningKey(only?: 'ed25519' | 'ml-dsa-65'): GeneratedKey {
+  const out: GeneratedKey = { privateKeyPem: '' }
+  if (only !== PQ_ALGORITHM) {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+    const raw = rawPublicKey(publicKey)
+    Object.assign(out, { privateKeyPem: privateKey.export({ format: 'pem', type: 'pkcs8' }) as string, publicKey: raw, fingerprint: fingerprintOf(raw) })
+  }
+  if (only !== 'ed25519') {
+    const pq = generatePqKey()
+    Object.assign(out, { privateKeyPem: out.privateKeyPem + pqKeyToPem(pq), publicKeyPq: pq.publicKey, fingerprintPq: pqFingerprintOf(pq.publicKey) })
+  }
+  return out
 }
 
 /** Os arquivos do plugin (sem .git e sem o próprio arquivo de assinatura), com "/". */
@@ -88,18 +136,25 @@ async function digests(dir: string): Promise<Record<string, string>> {
   return files
 }
 
-/** Assina a pasta com a chave privada (PEM) e devolve o conteúdo de vvpost-plugin.sig.json. */
+/**
+ * Assina a pasta com o arquivo de chave (PEM: a Ed25519 e, se houver, a ML-DSA-65) e devolve o
+ * conteúdo de vvpost-plugin.sig.json.
+ */
 export async function signPluginDir(dir: string, privateKeyPem: string, plugin: { id: string; version: string }): Promise<SignatureFile> {
-  const key = createPrivateKey(privateKeyPem)
+  const keys = readKeyFile(privateKeyPem)
+  if (!keys.ed25519Pem) throw new Error(t('a chave de assinatura precisa ser Ed25519 (vvpost plugin keygen)'))
+  const key = createPrivateKey(keys.ed25519Pem)
   if (key.asymmetricKeyType !== 'ed25519') throw new Error(t('a chave de assinatura precisa ser Ed25519 (vvpost plugin keygen)'))
-  const body: Omit<SignatureFile, 'signature'> = {
+  const body: Omit<SignatureFile, 'signature' | 'pq'> = {
     version: 1,
     algorithm: 'ed25519',
     publicKey: rawPublicKey(createPublicKey(key)),
     plugin: { id: plugin.id, version: plugin.version },
     files: await digests(dir)
   }
-  return { ...body, signature: sign(null, canonical(body), key).toString('base64') }
+  const signed: SignatureFile = { ...body, signature: sign(null, canonical(body), key).toString('base64') }
+  if (keys.pq) signed.pq = { algorithm: PQ_ALGORITHM, publicKey: keys.pq.publicKey, signature: pqSign(keys.pq, canonicalPq(body, keys.pq.publicKey)) }
+  return signed
 }
 
 /** Confere a assinatura de uma pasta contra o id e a versão do manifesto. */
@@ -129,6 +184,13 @@ export async function verifyPluginDir(dir: string, plugin: { id: string; version
     return { status: 'invalid', reason: t('assinatura ilegível ({message})', { message: (err as Error).message }) }
   }
   if (!ok) return { status: 'invalid', reason: t('a assinatura não confere com a chave') }
+  const pq = file.pq
+  if (pq !== undefined) {
+    if (!pq || pq.algorithm !== PQ_ALGORITHM || typeof pq.publicKey !== 'string' || typeof pq.signature !== 'string') {
+      return { status: 'invalid', reason: t('a assinatura pós-quântica está num formato desconhecido') }
+    }
+    if (!pqVerify(pq.publicKey, canonicalPq(file, pq.publicKey), pq.signature)) return { status: 'invalid', reason: t('a assinatura pós-quântica (ML-DSA-65) não confere') }
+  }
   const actual = await digests(dir)
   const signed = new Set(Object.keys(file.files))
   for (const [rel, hash] of Object.entries(actual)) {
@@ -138,5 +200,10 @@ export async function verifyPluginDir(dir: string, plugin: { id: string; version
   }
   const [missing] = signed
   if (missing !== undefined) return { status: 'invalid', reason: t('{missing} está na assinatura mas falta no plugin', { missing }) }
-  return { status: 'valid', publicKey: file.publicKey, fingerprint: fingerprintOf(file.publicKey) }
+  return {
+    status: 'valid',
+    publicKey: file.publicKey,
+    fingerprint: fingerprintOf(file.publicKey),
+    ...(pq && { publicKeyPq: pq.publicKey, fingerprintPq: pqFingerprintOf(pq.publicKey) })
+  }
 }

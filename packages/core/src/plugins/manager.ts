@@ -27,7 +27,8 @@ import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
 import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type ConditionalFetcher, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
-import { absoluteReadmeLinks, catalogSources, compatibilityOf, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, IndexNotCachedError, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type IndexMode, type LoadedIndex } from './catalog'
+import { PQ_PUBLIC_KEY_BYTES, pqFingerprintOf } from './pq'
+import { absoluteReadmeLinks, catalogSources, compatibilityOf, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_KEY_PQ, COMMUNITY_INDEX_URL, isTeamPlugin, IndexNotCachedError, loadIndex, MAX_README_BYTES, pickVersion, pinnedPqFor, rawReadmeUrls, revocation, type IndexMode, type LoadedIndex } from './catalog'
 import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
@@ -91,7 +92,7 @@ interface PluginState {
 /** O que a instalação grava em <plugin>/.vvpost-install.json. */
 interface InstallRecord {
   origin: PluginOrigin
-  signature: { status: 'unsigned' } | { status: 'valid'; publicKey: string; fingerprint: string }
+  signature: { status: 'unsigned' } | { status: 'valid'; publicKey: string; fingerprint: string; publicKeyPq?: string; fingerprintPq?: string }
   installedAt: string
 }
 
@@ -320,17 +321,27 @@ async function measure(dir: string): Promise<{ files: number; bytes: number; too
   return { files, bytes, tooLarge: !complete }
 }
 
-/** A assinatura conferida, contra as chaves confiáveis e a chave fixada pelo registro. */
+/** A chave que o índice fixa, com a pública ML-DSA-65 que precisa acompanhá-la (a da curadoria, ou a declarada). */
+function pinWithPq(publicKey: string, signer: string, declaredPq?: string): { publicKey: string; signer: string; publicKeyPq?: string } {
+  const publicKeyPq = pinnedPqFor(publicKey, declaredPq)
+  return { publicKey, signer, ...(publicKeyPq && { publicKeyPq }) }
+}
+
+/**
+ * A assinatura conferida, contra as chaves confiáveis e a chave fixada pelo registro. Uma chave que
+ * tem a pública ML-DSA-65 conhecida (fixada ou guardada ao confiar) só vale com a assinatura pós-quântica dela.
+ */
 function describeSignature(
   check: Awaited<ReturnType<typeof verifyPluginDir>>,
   trusted: TrustedPluginKey[],
-  pinned?: { publicKey: string; signer: string }
+  pinned?: { publicKey: string; signer: string; publicKeyPq?: string }
 ): PluginSignatureInfo {
   if (check.status === 'unsigned') return { status: 'unsigned' }
   if (check.status === 'invalid') return { status: 'invalid', reason: check.reason }
-  const base = { publicKey: check.publicKey, fingerprint: check.fingerprint }
-  if (pinned?.publicKey === check.publicKey) return { status: 'trusted', ...base, signer: pinned.signer }
-  const key = trusted.find((k) => k.publicKey === check.publicKey)
+  const base = { publicKey: check.publicKey, fingerprint: check.fingerprint, ...(check.fingerprintPq && { fingerprintPq: check.fingerprintPq }) }
+  const pqMatches = (expected?: string): boolean => !expected || check.publicKeyPq === expected
+  if (pinned?.publicKey === check.publicKey && pqMatches(pinned.publicKeyPq)) return { status: 'trusted', ...base, signer: pinned.signer }
+  const key = trusted.find((k) => k.publicKey === check.publicKey && pqMatches(k.publicKeyPq))
   return key ? { status: 'trusted', ...base, signer: key.name } : { status: 'untrusted', ...base }
 }
 
@@ -565,7 +576,7 @@ export class PluginManager {
       const build: PluginBuildInfo = { recipe: built.recipe, commit: chosen.commit, artifactSha256: pkg.sha256, installScripts: built.installScripts, ...(revoked && { revoked }) }
       const preview = await this.preview(built.dir, origin, {
         expect: { id: entry.id, version: chosen.version },
-        ...(entry.publicKey && { pinnedKey: { publicKey: entry.publicKey, signer: t('fonte {name}', { name: source.name }) } }),
+        ...(entry.publicKey && { pinnedKey: pinWithPq(entry.publicKey, t('fonte {name}', { name: source.name }), entry.publicKeyPq) }),
         ...(revoked && { problems: [t('a fonte {name} revogou esta versão: {reason}', { name: source.name, reason: revoked })] })
       })
       if (this.pendingInstall?.id === preview.id) this.pendingInstall.artifactSha256 = pkg.sha256
@@ -618,6 +629,7 @@ export class PluginManager {
   /** Lê o índice de uma fonte; a Comunidade padrão exige a chave da curadoria, quando fixada. */
   private openIndex(source: { name: string; url: string; builtin: boolean }, mode: IndexMode): Promise<LoadedIndex> {
     const pinnedKey = source.builtin && source.url === COMMUNITY_INDEX_URL ? COMMUNITY_INDEX_KEY : undefined
+    const pinnedKeyPq = pinnedKey ? COMMUNITY_INDEX_KEY_PQ : undefined
     return loadIndex(source.url, {
       ...(this.options.fetcher && { fetcher: this.options.fetcher }),
       ...(this.options.conditionalFetcher && { conditionalFetcher: this.options.conditionalFetcher }),
@@ -625,7 +637,8 @@ export class PluginManager {
       mode,
       name: source.name,
       allowLocal: this.allowLocal,
-      ...(pinnedKey && { pinnedKey })
+      ...(pinnedKey && { pinnedKey }),
+      ...(pinnedKeyPq && { pinnedKeyPq })
     })
   }
 
@@ -685,7 +698,7 @@ export class PluginManager {
       const root = await this.extract(file, false)
       return await this.preview(root, origin, {
         expect: { id: entry.id, version: chosen.version },
-        ...(chosen.publicKey && { pinnedKey: { publicKey: chosen.publicKey, signer: `registro ${index.name}` } })
+        ...(chosen.publicKey && { pinnedKey: pinWithPq(chosen.publicKey, `registro ${index.name}`) })
       })
     } catch (err) {
       return this.failedPreview(origin.location, origin, (err as Error).message)
@@ -724,7 +737,8 @@ export class PluginManager {
     const disabled = state.disabled.filter((d) => d !== pending.pluginId)
     let trustedKeys = state.trustedKeys
     if (options.trustKey && pending.record.status === 'valid' && !trustedKeys.some((k) => k.publicKey === (pending.record as { publicKey: string }).publicKey)) {
-      trustedKeys = [...trustedKeys, { publicKey: pending.record.publicKey, fingerprint: pending.record.fingerprint, name: read.manifest.author ?? read.manifest.name, addedAt: record.installedAt }]
+      const pq = pending.record.publicKeyPq ? { publicKeyPq: pending.record.publicKeyPq } : {}
+      trustedKeys = [...trustedKeys, { publicKey: pending.record.publicKey, fingerprint: pending.record.fingerprint, ...pq, name: read.manifest.author ?? read.manifest.name, addedAt: record.installedAt }]
     }
     await this.writeState({ ...state, disabled, trustedKeys })
     await this.clearStaging()
@@ -841,7 +855,7 @@ export class PluginManager {
   private async preview(
     dir: string,
     origin: PluginOrigin,
-    registry: { expect?: { id: string; version: string }; pinnedKey?: { publicKey: string; signer: string }; problems?: string[] } = {}
+    registry: { expect?: { id: string; version: string }; pinnedKey?: { publicKey: string; signer: string; publicKeyPq?: string }; problems?: string[] } = {}
   ): Promise<PluginInstallPreview> {
     const problems: string[] = [...(registry.problems ?? [])]
     const read = await readManifest(dir)
@@ -880,10 +894,13 @@ export class PluginManager {
     if (policyDenial) problems.push(policyDenial)
     if (check.status === 'invalid') problems.push(t('assinatura inválida: {reason}', { reason: check.reason }))
     if (registry.pinnedKey && signature.status !== 'trusted' && check.status !== 'invalid') {
+      const pin = registry.pinnedKey
       problems.push(
         check.status === 'unsigned'
-          ? t('o {signer} exige a assinatura do plugin, e o pacote não está assinado', { signer: registry.pinnedKey.signer })
-          : t('o pacote foi assinado por {fingerprint}, não pela chave que o {signer} fixa ({x3})', { fingerprint: signature.fingerprint, signer: registry.pinnedKey.signer, x3: fingerprintOf(registry.pinnedKey.publicKey) })
+          ? t('o {signer} exige a assinatura do plugin, e o pacote não está assinado', { signer: pin.signer })
+          : check.publicKey !== pin.publicKey
+            ? t('o pacote foi assinado por {fingerprint}, não pela chave que o {signer} fixa ({x3})', { fingerprint: signature.fingerprint, signer: pin.signer, x3: fingerprintOf(pin.publicKey) })
+            : t('o {signer} exige a assinatura pós-quântica (ML-DSA-65) da chave {x2}, e o pacote não a traz', { signer: pin.signer, x2: pqFingerprintOf(pin.publicKeyPq!) })
       )
     }
     // Atualização: quem assinou a versão instalada precisa assinar a nova.
@@ -893,6 +910,10 @@ export class PluginManager {
     const previousSource = previous?.origin.kind === 'catalog' || previous?.origin.kind === 'registry' ? previous.origin.registry : undefined
     if (previousSource && origin.registry && previousSource !== origin.registry) {
       problems.push(t('a versão instalada ({version}) veio de {previous}, não desta fonte. Remova o plugin antes, se a troca for esperada', { version: installed!.version, previous: previous?.origin.source ?? previousSource }))
+    }
+    if (previous?.signature.status === 'valid' && check.status === 'valid' && check.publicKey === previous.signature.publicKey && previous.signature.publicKeyPq && check.publicKeyPq !== previous.signature.publicKeyPq) {
+      // A versão instalada trazia a assinatura pós-quântica: a nova não pode vir sem ela (nem com outra chave).
+      problems.push(t('a versão instalada ({version}) trazia a assinatura pós-quântica {previous}; esta não a traz. Remova o plugin antes, se a troca for esperada', { version: installed!.version, previous: previous.signature.fingerprintPq ?? pqFingerprintOf(previous.signature.publicKeyPq) }))
     }
     if (previous?.signature.status === 'valid' && (check.status !== 'valid' || check.publicKey !== previous.signature.publicKey)) {
       problems.push(
@@ -920,7 +941,10 @@ export class PluginManager {
           pluginId: manifest.id,
           version: manifest.version,
           origin,
-          record: check.status === 'valid' ? { status: 'valid', publicKey: check.publicKey, fingerprint: check.fingerprint } : { status: 'unsigned' },
+          record:
+            check.status === 'valid'
+              ? { status: 'valid', publicKey: check.publicKey, fingerprint: check.fingerprint, ...(check.publicKeyPq && { publicKeyPq: check.publicKeyPq, fingerprintPq: check.fingerprintPq! }) }
+              : { status: 'unsigned' },
           subject,
           ...(installed && { replaces: installed.version })
         }
@@ -1195,7 +1219,13 @@ export class PluginManager {
       : []
     return {
       disabled: strings(raw['disabled']),
-      trustedKeys: keys.map((k) => ({ publicKey: k.publicKey, fingerprint: fingerprintOf(k.publicKey), name: typeof k.name === 'string' ? k.name : '', addedAt: typeof k.addedAt === 'string' ? k.addedAt : '' })),
+      trustedKeys: keys.map((k) => ({
+        publicKey: k.publicKey,
+        fingerprint: fingerprintOf(k.publicKey),
+        ...(typeof k.publicKeyPq === 'string' && Buffer.from(k.publicKeyPq, 'base64').length === PQ_PUBLIC_KEY_BYTES && { publicKeyPq: k.publicKeyPq }),
+        name: typeof k.name === 'string' ? k.name : '',
+        addedAt: typeof k.addedAt === 'string' ? k.addedAt : ''
+      })),
       registries: strings(raw['registries']),
       sources: Array.isArray(raw['sources'])
         ? (raw['sources'] as Partial<{ name: string; url: string }>[]).filter((x): x is { name: string; url: string } => !!x && typeof x.name === 'string' && typeof x.url === 'string').map((x) => ({ name: x.name, url: x.url }))

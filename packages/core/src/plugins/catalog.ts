@@ -10,6 +10,7 @@ import type { PluginCatalogSource } from '../types'
 import { asConditional, checkRegistryUrl, compareVersions, defaultConditionalFetcher, defaultFetcher, RegistryError, type ConditionalFetcher, type Fetcher } from './registry'
 import { satisfiesVersion } from './requirements'
 import { publicKeyObject } from './signature'
+import { PQ_ALGORITHM, pqVerify } from './pq'
 import { pluginPolicy, sourcePolicyDenial } from '../policy/plugins'
 
 /**
@@ -27,6 +28,18 @@ export const COMMUNITY_INDEX_URL = 'https://victorverdoodt.github.io/vvpost-plug
  * (VVPOST_PLUGIN_INDEX_URL) tem a assinatura conferida, mas não esta chave exigida.
  */
 export const COMMUNITY_INDEX_KEY: string | undefined = 'NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU='
+/**
+ * Chave ML-DSA-65 da curadoria, que acompanha a COMMUNITY_INDEX_KEY (o bloco ML-DSA do segredo
+ * INDEX_SIGNING_KEY). Fixada, o índice da Comunidade e os plugins oficiais precisam trazer também a
+ * assinatura pós-quântica dela; enquanto não é fixada, a assinatura pós-quântica é conferida quando vem.
+ */
+export const COMMUNITY_INDEX_KEY_PQ: string | undefined = undefined
+
+/** A pública ML-DSA-65 que precisa acompanhar uma Ed25519 fixada: a da curadoria, ou a que o índice traz. */
+export function pinnedPqFor(publicKey: string | undefined, declared?: string): string | undefined {
+  if (publicKey && publicKey === COMMUNITY_INDEX_KEY && COMMUNITY_INDEX_KEY_PQ) return COMMUNITY_INDEX_KEY_PQ
+  return declared
+}
 
 /** O repositório do índice da Comunidade: os plugins oficiais moram em official/<id> dele. */
 export const COMMUNITY_REPOSITORY = 'https://github.com/victorverdoodt/vvpost-plugins'
@@ -47,6 +60,7 @@ export function isTeamPlugin(entry: PluginIndexEntry, indexSignature: LoadedInde
 }
 
 const INDEX_CONTEXT = 'vvpost-plugin-index:v1\n'
+const INDEX_CONTEXT_PQ = 'vvpost-plugin-index:ml-dsa-65:v1\n'
 const MAX_INDEX_BYTES = 5 * 1024 * 1024
 const MAX_SIGNATURE_BYTES = 4 * 1024 * 1024
 /** Um README maior que isto não é mostrado (a aba mostra o link do repositório). */
@@ -156,16 +170,22 @@ export interface LoadOptions {
   mode?: IndexMode
   /** Chave da curadoria que precisa ter assinado o index.json. */
   pinnedKey?: string
+  /** Pública ML-DSA-65 da curadoria que precisa ter assinado o index.json junto com a Ed25519. */
+  pinnedKeyPq?: string
   name?: string
   allowLocal?: boolean
 }
 
-function checkIndexSignature(bytes: Buffer, sigText: Buffer | null, pinnedKey: string | undefined): 'pinned' | 'valid' | 'unsigned' {
+/**
+ * Confere o index.sig.json: a Ed25519 (`signature`) e, quando vem, a ML-DSA-65 (`pq`, sobre a mesma
+ * pública Ed25519 e os mesmos bytes). O VVPost antigo ignora o `pq`; com a pública ML-DSA fixada, ele é exigido.
+ */
+function checkIndexSignature(bytes: Buffer, sigText: Buffer | null, pinnedKey: string | undefined, pinnedKeyPq?: string): 'pinned' | 'valid' | 'unsigned' {
   if (!sigText) {
     if (pinnedKey) throw new RegistryError(t('o índice não está assinado, e a fonte exige a assinatura da curadoria'))
     return 'unsigned'
   }
-  let sig: { version?: number; algorithm?: string; publicKey?: string; signature?: string }
+  let sig: { version?: number; algorithm?: string; publicKey?: string; signature?: string; pq?: { algorithm?: string; publicKey?: string; signature?: string } }
   try {
     sig = JSON.parse(sigText.toString('utf8')) as typeof sig
   } catch {
@@ -180,6 +200,15 @@ function checkIndexSignature(bytes: Buffer, sigText: Buffer | null, pinnedKey: s
   }
   if (!ok) throw new RegistryError(t('a assinatura do índice não confere'))
   if (pinnedKey && sig.publicKey !== pinnedKey) throw new RegistryError(t('o índice foi assinado por outra chave, não pela da curadoria'))
+  if (sig.pq !== undefined) {
+    const pq = sig.pq
+    if (!pq || pq.algorithm !== PQ_ALGORITHM || typeof pq.publicKey !== 'string' || typeof pq.signature !== 'string') throw new RegistryError(t('a assinatura pós-quântica do índice está num formato desconhecido'))
+    const message = Buffer.concat([Buffer.from(`${INDEX_CONTEXT_PQ}${sig.publicKey}\n`), bytes])
+    if (!pqVerify(pq.publicKey, message, pq.signature)) throw new RegistryError(t('a assinatura pós-quântica (ML-DSA-65) do índice não confere'))
+    if (pinnedKeyPq && pq.publicKey !== pinnedKeyPq) throw new RegistryError(t('o índice traz a assinatura pós-quântica de outra chave, não a da curadoria'))
+  } else if (pinnedKeyPq) {
+    throw new RegistryError(t('o índice não traz a assinatura pós-quântica (ML-DSA-65) que a curadoria exige'))
+  }
   return pinnedKey ? 'pinned' : 'valid'
 }
 
@@ -272,7 +301,7 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
     const fromCache = (c: CachedIndex, offline?: string): LoadedIndex => ({
       index: parseIndex(c.bytes, url),
       compatibility: parseCompatibility(c.compat ?? null),
-      indexSignature: checkIndexSignature(c.bytes, c.sig, options.pinnedKey),
+      indexSignature: checkIndexSignature(c.bytes, c.sig, options.pinnedKey, options.pinnedKeyPq),
       ...remote,
       cachedAt: c.meta.fetchedAt,
       ...(offline && { offline })
@@ -299,7 +328,7 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
     }
     let indexSignature: ReturnType<typeof checkIndexSignature>
     try {
-      indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
+      indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey, options.pinnedKeyPq)
     } catch (err) {
       // Logo depois de uma publicação, a CDN do GitHub Pages (cache de até 10 min) pode servir o index.json novo com o
       // index.sig.json velho, ou o contrário: lê os dois de novo, passando por cima da CDN, antes de dar o índice por
@@ -311,7 +340,7 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
       }
       try {
         const [b2, s2] = await Promise.all([fresh('index.json', MAX_INDEX_BYTES), fresh('index.sig.json', 64 * 1024).catch(() => null)])
-        indexSignature = checkIndexSignature(b2, s2, options.pinnedKey)
+        indexSignature = checkIndexSignature(b2, s2, options.pinnedKey, options.pinnedKeyPq)
         bytes = b2
         sig = s2
         delete meta.etag

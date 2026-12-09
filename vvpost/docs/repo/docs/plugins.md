@@ -258,6 +258,14 @@ A signed plugin has `vvpost-plugin.sig.json` at its root: the SHA-256 of every f
 the id and the version, and an Ed25519 signature over all of it, with the public key alongside. In the
 preview, the app recomputes the hashes and checks the signature:
 
+The key from `vvpost plugin keygen` also has an ML-DSA-65 key (FIPS 204, post-quantum), and then the file
+carries a second signature, `pq`, over the same hashes and both public keys. Both must match. An older
+VVPost ignores `pq` and checks only the Ed25519 one, so a plugin signed with both still installs there. A
+trusted key saved with its ML-DSA-65 key, a key pinned with `publicKeyPq` by the index, and an installed
+version that carried `pq` all require it: removing `pq` from the file doesn't make the plugin pass for the
+same author. An older key file (Ed25519 only) keeps working; `vvpost plugin keygen ml-dsa-65 --out <file>`
+creates the ML-DSA-65 key to append to it.
+
 | Signature | In the preview | Installs? |
 | --- | --- | --- |
 | Valid, trusted key or pinned by the registry | "signed by Acme (fingerprint)" | Yes |
