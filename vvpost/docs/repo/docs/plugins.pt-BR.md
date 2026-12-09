@@ -264,7 +264,8 @@ conferir. O VVPost antigo ignora o `pq` e confere só a Ed25519, então o plugin
 instalando nele. Uma chave confiável guardada com a ML-DSA-65, uma chave fixada pelo índice com `publicKeyPq`
 e uma versão instalada que trazia o `pq` exigem a assinatura: tirar o `pq` do arquivo não faz o plugin passar
 pelo mesmo autor. O arquivo de chave antigo (só Ed25519) continua valendo; `vvpost plugin keygen ml-dsa-65
---out <arquivo>` cria a ML-DSA-65 para juntar a ele.
+--out <arquivo>` cria a ML-DSA-65 para juntar a ele. O índice da Comunidade já traz a assinatura ML-DSA-65 da
+curadoria, e o app a exige.
 
 | Assinatura | Na prévia | Instala? |
 | --- | --- | --- |

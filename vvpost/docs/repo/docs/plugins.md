@@ -264,7 +264,8 @@ VVPost ignores `pq` and checks only the Ed25519 one, so a plugin signed with bot
 trusted key saved with its ML-DSA-65 key, a key pinned with `publicKeyPq` by the index, and an installed
 version that carried `pq` all require it: removing `pq` from the file doesn't make the plugin pass for the
 same author. An older key file (Ed25519 only) keeps working; `vvpost plugin keygen ml-dsa-65 --out <file>`
-creates the ML-DSA-65 key to append to it.
+creates the ML-DSA-65 key to append to it. The Community index already carries the curators' ML-DSA-65 signature, and
+the app requires it.
 
 | Signature | In the preview | Installs? |
 | --- | --- | --- |
