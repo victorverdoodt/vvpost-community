@@ -61,7 +61,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertFlow {flow, file?}: um teste de ponta a ponta, cada passo usando a resposta do anterior, por exemplo
   {id: "loja.ciclo", name: "Ciclo", extends: "<conector>" (herda baseUrl e auth), nodes: [{id: "criar", name: "Criar", type: "request", request: {method: "POST", url: "/pedidos", body: {...}}}, {id: "obter", name: "Obter", type: "request", request: {method: "GET", url: "/pedidos/{{ $nodes.Criar.data.id }}"}}], edges: [{from: "criar", to: "obter"}],
   cases: [{id: "ok", name: "Ciclo", assertions: [{target: "$nodes.Obter.data.total", operator: "equals", expected: "{{ $nodes.Criar.data.total }}"}, {target: "$nodes.Listar.data.itens", operator: "contains", expected: {id: "{{ $nodes.Criar.data.id }}"}}]}]}
-  $nodes.<name>.data é o corpo da resposta (também .status e .headers). Status 4xx/5xx falha o nó. Roda com execute_flow; cada caso é um teste do vvpost run. Nó python pede revisão da pessoa antes de rodar: prefira assertions.
+  $nodes.<name>.data é o corpo da resposta (também .status e .headers). Status 4xx/5xx falha o nó; o passo que espera o erro leva request.expectStatus: 409. Roda com execute_flow; cada caso é um teste do vvpost run. Nó python pede revisão da pessoa antes de rodar: prefira assertions.
 - deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
 - upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
