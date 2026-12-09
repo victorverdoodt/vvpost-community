@@ -509,7 +509,8 @@ export async function openHistoryStore(path: string) {
             bytes,
             remote: run.remote ? JSON.stringify(run.remote) : null,
             agent: run.agent ? JSON.stringify(run.agent) : null,
-            origin: run.origin ? JSON.stringify(run.origin) : null,
+            // A origem vem do plugin: os textos dela passam pelo sanitizer como o título (os ids ficam).
+            origin: run.origin ? JSON.stringify({ ...run.origin, label: scrub(run.origin.label, sanitizer), ref: deepScrub(run.origin.ref, sanitizer) }) : null,
             origin_source: run.origin ? `${run.origin.pluginId}/${run.origin.pageId}` : null,
             origin_key: run.origin ? `${run.origin.pluginId}/${run.origin.pageId}/${run.origin.id}` : null,
             profile_id: run.profileId ?? null,

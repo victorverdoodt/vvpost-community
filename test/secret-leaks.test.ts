@@ -9,6 +9,7 @@ import { main as vvpostCli } from '../src/main/cli'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { openHistoryStore } from '../src/main/history/store'
+import { pluginRun } from '../src/main/history/record'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import { preparePostmanImport, previewImport, writeImport } from '../src/main/importers'
 import { createMcpServer } from '../src/main/mcp/server'
@@ -1112,6 +1113,41 @@ describe('logs', () => {
     expectClean(filesOf(historyDir, []), 'banco do histórico')
     await store.close()
     expectClean(filesOf(historyDir, []), 'banco do histórico')
+  })
+
+  it('histórico: a execução que um plugin traz (history.runs) não grava segredo do relatório nem da referência', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-leak-origin-'))
+    const store = await openHistoryStore(join(dir, 'h.sqlite'))
+    const sanitizer = createSecretSanitizer()
+    for (const value of [CLIENT_SECRET, PASSWORD, API_TOKEN, ACCESS_TOKEN]) sanitizer.add(value)
+    const result = {
+      endpointId: 'login',
+      scenarioId: 'ok',
+      environmentId: 'local',
+      outcome: 'failed',
+      request: { method: 'POST', url: `https://api.exemplo.com/login?api_key=${API_TOKEN}` },
+      status: 500,
+      durationMs: 3,
+      assertions: [{ target: 'body.token', operator: 'equals', expected: ACCESS_TOKEN, actual: PASSWORD, passed: false, message: `esperava ${ACCESS_TOKEN}` }],
+      error: { code: 'HTTP_STATUS', message: `falhou com ${CLIENT_SECRET}` }
+    }
+    const report = {
+      version: 1,
+      startedAt: Date.now(),
+      durationMs: 3,
+      environments: ['local'],
+      canceled: false,
+      flows: [],
+      scenarios: [{ runId: 'r', connectorId: 'api', startedAt: Date.now(), durationMs: 3, results: [result], totals: { passed: 0, failed: 1, error: 0 }, canceled: false }]
+    }
+    const origin = { pluginId: 'p', pageId: 'x', label: 'VVBuilder', id: '1', ref: { label: 'job #1', detail: `rodou com ${PASSWORD}`, chat: 'job:1' } }
+    const id = await store.addRun(pluginRun({ report, title: `Gate com ${API_TOKEN}` }, origin), { sanitizer })
+    const saved = await store.get(id!)
+    expect(saved!.origin!.ref).toMatchObject({ label: 'job #1', chat: 'job:1' })
+    expectClean(filesOf(dir, []), 'banco do histórico (origem de plugin)')
+    await store.close()
+    expectClean(filesOf(dir, []), 'banco do histórico (origem de plugin)')
+    rmSync(dir, { recursive: true, force: true })
   })
 
   it('workspace carregado com segredos não escreve nada no console', async () => {
