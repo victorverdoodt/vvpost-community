@@ -1237,6 +1237,39 @@ um índice privado com o mesmo layout.
 ### Testar o plugin
 
 Instale a pasta pela aba Extensões e Plugins, crie um fluxo com o nó e rode. Para mudar o código,
-instale de novo (substitui a versão). Os testes do VVPost mostram como exercitar um plugin sem
+instale de novo (substitui a versão).
+
+#### O ciclo de desenvolvimento: `vvpost plugin dev`
+
+Enquanto escreve o plugin (você ou um agente), deixe `vvpost plugin dev <pasta>` rodando. A cada gravação na pasta (fora
+`node_modules`, `.git` e a assinatura), ele faz uma rodada:
+
+1. relê e valida o manifesto; na receita `bundle`, monta o `main` antes;
+2. sobe o `main` num processo novo, como o app sobe (isolado, só a pasta do plugin, só a rede declarada), e confere que
+   ele exporta cada nó, adapter, exportador, publicador e extrator do manifesto, com o `console.*` do carregamento;
+3. chama `pages[id].call` com os métodos que o app chama sozinho para desenhar (`explorer`, `status`, `chat.threads` e
+   `docs`, os que a página declara) e guarda o que voltou;
+4. abre cada página num Chromium sem janela, num iframe `sandbox="allow-scripts"` com a mesma ponte do app
+   (`window.vvpost`) e o tema escuro, espera ela parar de mudar e guarda o texto visível, o número de elementos, o
+   console, as exceções sem tratamento, cada chamada a `window.vvpost` e a captura da tela (PNG).
+
+```bash
+vvpost plugin dev acme-painel                               # olha a pasta e mostra um resumo por rodada
+vvpost plugin dev acme-painel --json - --capture capturas   # uma linha de JSON por rodada, para o agente
+vvpost plugin dev acme-painel --once --json -               # uma rodada só: sai com 0 (tudo certo) ou 1
+```
+
+`vvpost.call` roda no processo do plugin. `vvpost.request` e o `ctx.http` do `call` não vão a servidor nenhum: as
+respostas vêm de `--responses <arquivo.json>`, por método e caminho (`{ "GET /jobs": { "status": 200, "body": [...] } }`),
+e o que não está lá falha com `DEV_NO_RESPONSE`. `vvpost.repo`, `vvpost.findings` e `vvpost.containers` precisam do
+workspace aberto e falham com `DEV_UNAVAILABLE`: confira essas partes no app. A rodada falha (`ok: false`) com o manifesto
+inválido, o `main` que não carrega ou não exporta o que declara, um método de desenho que lança, e a página com exceção
+sem tratamento, erro no console ou chamada sem resposta depois de 10 s.
+
+As páginas abrem pelo `playwright-core`, procurado na pasta do plugin e na instalação do VVPost
+(`npm i -D playwright-core` na pasta do plugin, se faltar), com o Chromium do Playwright ou o Chrome ou o Edge da
+máquina; `--browser <executável>` (ou `VVPOST_PLUGIN_DEV_BROWSER`) escolhe outro. Sem navegador, a rodada segue sem
+as páginas e diz o motivo em `renderSkipped`. As capturas vão para `--capture` (padrão: uma pasta temporária), uma por
+página e rodada (`painel-3.png`). Os testes do VVPost mostram como exercitar um plugin sem
 a interface: [`test/plugins.test.ts`](../test/plugins.test.ts) usa o `PluginManager` com uma
 pasta temporária de plugins.
