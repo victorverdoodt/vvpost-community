@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, Circle, Network } from 'lucide-react'
-import type { PluginExplorerItem, PluginExplorerSection } from '@shared/ipc'
-import { cx } from '../../design-system'
+import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, Circle, ExternalLink, FolderLock, GitBranch, Network, Play, Sparkles } from 'lucide-react'
+import type { PluginDocsSection, PluginExplorerItem, PluginExplorerSection, PluginMenuInfo, PluginMenuTarget } from '@shared/ipc'
+import { separator, type ContextMenuEntries } from '../../design-system/navigation/menu-entries'
+import { cx, useContextMenu, useToast } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { PLUGINS_CHANGED, pluginPanelId } from '../../panels/plugin-panels'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { t } from '../../i18n'
 import { Row } from './explorer-row'
+import { docKey, openDoc } from './docs'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const COLLAPSED_KEY = 'vvpost.explorer.plugins.collapsed'
@@ -27,7 +29,7 @@ function remembered(): Set<string> {
 }
 
 /** As seções dos plugins, relidas ao montar, ao voltar à janela, ao trocar de ambiente e a cada refreshSeconds. */
-function usePluginExplorer(environmentId: string): PluginExplorerSection[] {
+function usePluginExplorer(environmentId: string): { sections: PluginExplorerSection[]; reload(): void } {
   const [sections, setSections] = useState<PluginExplorerSection[]>([])
   const load = useCallback(() => {
     void window.vvpost.pluginExplorer(environmentId || undefined).then((r) => {
@@ -50,7 +52,7 @@ function usePluginExplorer(environmentId: string): PluginExplorerSection[] {
     }, every * 1000)
     return () => clearInterval(id)
   }, [every, sections.length, load])
-  return sections
+  return { sections, reload: load }
 }
 
 const matches = (item: PluginExplorerItem, q: string): boolean =>
@@ -62,7 +64,19 @@ const matches = (item: PluginExplorerItem, q: string): boolean =>
  * o conector da página fica na seção, para abrir no Catálogo.
  */
 export function PluginSections(props: { environmentId: string; filter: string }) {
-  const sections = usePluginExplorer(props.environmentId)
+  const { sections, reload } = usePluginExplorer(props.environmentId)
+  const ctx = useContextMenu()
+  const notify = useToast()
+  // O botão do item (action): roda no processo do plugin; a resposta pode pedir que o app traga uma branch.
+  const runAction = (s: PluginExplorerSection, action: NonNullable<PluginExplorerItem['action']>) =>
+    void window.vvpost
+      .pluginExplorerAction({ pluginId: s.pluginId, pageId: s.pageId, method: action.method, ...(action.params !== undefined && { params: action.params }), ...(props.environmentId && { environmentId: props.environmentId }) })
+      .then((r) => {
+        if (!r.ok) return notify(r.message, 'danger')
+        const branch = (r.value.received as { branch?: string } | undefined)?.branch
+        notify(r.value.message ?? (branch ? t('A branch {branch} está no repositório. Troque para ela ou faça o push pelo painel Git.', { branch }) : t('{label}: feito.', { label: action.label })), 'success')
+        reload()
+      })
   const [collapsed, setCollapsed] = useState(remembered)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const q = props.filter.trim().toLowerCase()
@@ -106,7 +120,11 @@ export function PluginSections(props: { environmentId: string; filter: string })
             title={item.detail ? `${item.label} · ${item.detail}` : item.label}
             expanded={children.length ? expanded : undefined}
             onToggle={children.length ? () => toggleItem(key) : undefined}
-            onOpen={() => navigate({ module: pluginPanelId(s.pluginId, s.pageId), ...(item.route && { route: item.route }) })}
+            onOpen={() => (item.action && !item.route ? runAction(s, item.action) : navigate({ module: pluginPanelId(s.pluginId, s.pageId), ...(item.route && { route: item.route }) }))}
+            menu={ctx.bind(item.label, () => [
+              item.action && { id: 'action', label: item.action.label, icon: <Play size={13} aria-hidden />, run: () => runAction(s, item.action!) },
+              { id: 'open', label: t('Abrir em {name}', { name: s.title }), icon: <ExternalLink size={13} aria-hidden />, run: () => navigate({ module: pluginPanelId(s.pluginId, s.pageId), ...(item.route && { route: item.route }) }) }
+            ])}
           />
           {children.length > 0 && expanded && rows(s, children, depth + 1, key)}
         </div>
@@ -153,12 +171,145 @@ export function PluginSections(props: { environmentId: string; filter: string })
                     onOpen={() => navigate({ module: pluginPanelId(s.pluginId, s.pageId) })}
                   />
                 )}
+                {s.synced && !q && (
+                  <Row
+                    depth={0}
+                    icon={<GitBranch {...icon} className="text-success" />}
+                    label={<span className="text-muted">{t('Commits enviados até {head}', { head: s.synced.head.slice(0, 10) })}</span>}
+                    title={t('O VVPost mandou sozinho os commits novos do repositório ao {name}.', { name: s.title })}
+                    onOpen={() => navigate({ module: 'git' })}
+                  />
+                )}
+                {s.syncError && !q && (
+                  <Row
+                    depth={0}
+                    icon={<AlertTriangle {...icon} className="text-warning" />}
+                    label={<span className="text-warning">{t('Os commits não foram enviados')}</span>}
+                    title={s.syncError}
+                    onOpen={() => navigate({ module: 'git' })}
+                  />
+                )}
                 {rows(s, s.items, 0, key)}
               </div>
             )}
           </div>
         )
       })}
+      {ctx.menu}
     </>
   )
+}
+
+/** As páginas só leitura dos plugins em Documentos (contributes.pages[].docs), relidas ao voltar à janela. */
+export function usePluginDocs(environmentId: string): PluginDocsSection[] {
+  const [sections, setSections] = useState<PluginDocsSection[]>([])
+  useEffect(() => {
+    const load = () =>
+      void window.vvpost.pluginDocs(environmentId || undefined).then((r) => {
+        if (r.ok) setSections(r.value)
+      })
+    load()
+    const events = ['focus', WORKSPACE_CHANGED, PLUGINS_CHANGED]
+    for (const name of events) window.addEventListener(name, load)
+    return () => {
+      for (const name of events) window.removeEventListener(name, load)
+    }
+  }, [environmentId])
+  return sections
+}
+
+export const pluginDocCount = (sections: PluginDocsSection[]) => sections.reduce((n, s) => n + s.pages.length, 0)
+
+/** As linhas das páginas de plugin dentro de Documentos: um grupo por plugin (e por group da página), só leitura. */
+export function PluginDocRows(props: { sections: PluginDocsSection[]; filter: string; activeKey: string | null }) {
+  const q = props.filter.trim().toLowerCase()
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (key: string) =>
+    setClosed((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  return (
+    <>
+      {props.sections.map((s) => {
+        const pages = s.pages.filter((p) => !q || p.title.toLowerCase().includes(q) || (p.group ?? '').toLowerCase().includes(q))
+        if (!pages.length && !s.error) return null
+        const key = `${s.pluginId}/${s.pageId}`
+        const groups = [...new Set(pages.map((p) => p.group ?? ''))]
+        const open = !!q || !closed.has(key)
+        return (
+          <div key={key}>
+            <Row
+              depth={0}
+              icon={<FolderLock {...icon} />}
+              label={<span>{s.title}</span>}
+              title={s.error ?? t('Páginas só leitura de {name}', { name: s.title })}
+              expanded={open}
+              onToggle={() => toggle(key)}
+              onOpen={() => toggle(key)}
+            />
+            {open && s.error && <Row depth={1} icon={<AlertTriangle {...icon} className="text-danger" />} label={<span className="text-danger">{s.error}</span>} title={s.error} onOpen={() => undefined} />}
+            {open &&
+              groups.map((g) => (
+                <div key={g}>
+                  {g && <Row depth={1} icon={<FolderLock {...icon} />} label={<span className="text-muted">{g}</span>} title={g} onOpen={() => undefined} />}
+                  {pages
+                    .filter((p) => (p.group ?? '') === g)
+                    .map((p) => {
+                      const ref = { kind: 'plugin-doc' as const, pluginId: s.pluginId, pageId: s.pageId, docId: p.id, title: p.title }
+                      return (
+                        <Row
+                          key={p.id}
+                          depth={g ? 2 : 1}
+                          icon={<BookOpen {...icon} />}
+                          label={p.title}
+                          title={t('{title} · só leitura, de {name}', { title: p.title, name: s.title })}
+                          active={props.activeKey === docKey(ref)}
+                          onOpen={() => openDoc(ref)}
+                        />
+                      )
+                    })}
+                </div>
+              ))}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * Os itens dos plugins no menu de contexto do Explorador (contributes.pages[].menu, como o "Pedir ao VVBuilder"): a
+ * função devolve as entradas para um alvo, já com o separador; vazia quando nenhum plugin quer aquele tipo.
+ */
+export function usePluginMenus(environmentId: string): (target: PluginMenuTarget) => ContextMenuEntries {
+  const [menus, setMenus] = useState<PluginMenuInfo[]>([])
+  const notify = useToast()
+  useEffect(() => {
+    const load = () => void window.vvpost.pluginMenus().then((r) => r.ok && setMenus(r.value))
+    load()
+    window.addEventListener(PLUGINS_CHANGED, load)
+    return () => window.removeEventListener(PLUGINS_CHANGED, load)
+  }, [])
+  return (target) => {
+    const mine = menus.filter((m) => m.targets.includes(target.kind))
+    if (!mine.length) return []
+    return [
+      separator,
+      ...mine.map((m) => ({
+        id: `plugin:${m.pluginId}:${m.pageId}`,
+        label: m.label,
+        icon: <Sparkles size={13} aria-hidden />,
+        run: () => {
+          notify(t('{label}: enviando…', { label: m.label }), 'info')
+          void window.vvpost.pluginMenuRun({ pluginId: m.pluginId, pageId: m.pageId, target, ...(environmentId && { environmentId }) }).then((r) => {
+            if (!r.ok) notify(r.message, 'danger')
+            else notify(r.value.message ?? t('{label}: feito.', { label: m.label }), 'success')
+          })
+        }
+      }))
+    ]
+  }
 }

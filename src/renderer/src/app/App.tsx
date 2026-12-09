@@ -3,6 +3,7 @@ import { listenDiskChanges } from '../lib/disk-changes'
 import { WriteProblems } from './shell/WriteProblems'
 import { ExternalEdits } from './shell/ExternalEdits'
 import { AgentActivity } from './shell/AgentActivity'
+import { PluginStatusItems } from './shell/PluginChatPanel'
 import {
   ArrowLeftRight,
   BookOpen,
@@ -881,7 +882,7 @@ export function App() {
           <WriteProblems />
           <ExternalEdits />
           {/* No Catálogo e no MCP & IA, o painel de revisão da tela já mostra os avisos, com os mesmos botões. */}
-          <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} />
+          <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} environmentId={ws.selection.environmentId} />
           <div className="flex h-full flex-col">
             <TopBar
               workspace={services.workspace}
@@ -944,7 +945,7 @@ export function App() {
               </div>
               {explorer && explorerSide === 'right' && explorerPane}
             </div>
-            <StatusBar services={services}>
+            <StatusBar services={services} plugins={<PluginStatusItems environmentId={ws.selection.environmentId} />}>
               <Onboarding
                 workspace={services.workspace}
                 activeId={visiblePanel ?? ''}

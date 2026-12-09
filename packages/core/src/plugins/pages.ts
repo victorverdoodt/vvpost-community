@@ -145,10 +145,168 @@ export function normalizeExplorerItems(raw: unknown): import('../types').PluginE
       const route = text(o['route'], 500)
       const tone = typeof o['tone'] === 'string' && TONES.has(o['tone']) ? (o['tone'] as 'success' | 'warning' | 'danger' | 'muted') : undefined
       const items = depth < 1 && Array.isArray(o['items']) ? list(o['items'], depth + 1) : []
-      out.push({ id, label, ...(detail && { detail }), ...(badge && { badge }), ...(tone && { tone }), ...(route && { route }), ...(items.length && { items }) })
+      const action = normalizeAction(o['action'])
+      out.push({ id, label, ...(detail && { detail }), ...(badge && { badge }), ...(tone && { tone }), ...(route && { route }), ...(action && { action }), ...(items.length && { items }) })
     }
     return out
   }
   const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { items?: unknown }).items : raw
   return list(root, 0)
+}
+
+const tone = (v: unknown) => (typeof v === 'string' && TONES.has(v) ? (v as 'success' | 'warning' | 'danger' | 'muted') : undefined)
+/** Nome de method que o host aceita repassar ao processo do plugin (ação de item, chat). */
+export const PLUGIN_METHOD = /^[a-z][A-Za-z0-9_.-]{0,63}$/
+
+function normalizeAction(raw: unknown): { label: string; method: string; params?: unknown } | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const o = raw as Record<string, unknown>
+  const label = text(o['label'], 40)
+  const method = typeof o['method'] === 'string' && PLUGIN_METHOD.test(o['method']) ? o['method'] : undefined
+  if (!label || !method) return undefined
+  return { label, method, ...(o['params'] !== undefined && { params: o['params'] }) }
+}
+
+/** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos) e receive (trazer uma branch). */
+export interface PluginRepoDirective {
+  sync?: { url: string; ref?: string; since?: string }
+  receive?: { url: string; branch: string }
+}
+export function repoDirective(raw: unknown): PluginRepoDirective {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const o = raw as Record<string, unknown>
+  const out: PluginRepoDirective = {}
+  const sync = o['sync'] as Record<string, unknown> | undefined
+  const url = sync && text(sync['url'], 500)
+  if (url) {
+    const ref = text(sync!['ref'], 200)
+    const since = text(sync!['since'], 64)
+    out.sync = { url, ...(ref && { ref }), ...(since && { since }) }
+  }
+  const receive = o['receive'] as Record<string, unknown> | undefined
+  const rurl = receive && text(receive['url'], 500)
+  const branch = receive && text(receive['branch'], 200)
+  if (rurl && branch) out.receive = { url: rurl, branch }
+  return out
+}
+
+const CHAT_MAX_THREADS = 100
+const CHAT_MAX_MESSAGES = 500
+
+/** O que method "chat.threads" devolve: `{ threads }` ou a lista, só texto, até 100. */
+export function normalizeChatThreads(raw: unknown): import('../types').PluginChatThread[] {
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { threads?: unknown }).threads : raw
+  const seen = new Set<string>()
+  const out: import('../types').PluginChatThread[] = []
+  for (const v of Array.isArray(root) ? root : []) {
+    if (out.length >= CHAT_MAX_THREADS) break
+    if (!v || typeof v !== 'object') continue
+    const o = v as Record<string, unknown>
+    const id = text(o['id'], 128)
+    const title = text(o['title'], 160)
+    if (!id || !title || seen.has(id)) continue
+    seen.add(id)
+    const detail = text(o['detail'], 200)
+    const badge = text(o['badge'], 16)
+    const tn = tone(o['tone'])
+    out.push({ id, title, ...(detail && { detail }), ...(badge && { badge }), ...(tn && { tone: tn }), ...(o['waiting'] === true && { waiting: true }) })
+  }
+  return out
+}
+
+/** O que method "chat.thread" devolve, conferido: mensagens (até 500, texto até 20 KB), ações e a caixa de escrever. */
+export function normalizeChatView(raw: unknown): import('../types').PluginChatView {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const messages: import('../types').PluginChatMessage[] = []
+  const all = Array.isArray(o['messages']) ? (o['messages'] as unknown[]) : []
+  for (const v of all.slice(-CHAT_MAX_MESSAGES)) {
+    if (!v || typeof v !== 'object') continue
+    const m = v as Record<string, unknown>
+    const id = typeof m['id'] === 'number' ? String(m['id']) : text(m['id'], 128)
+    const from = text(m['from'], 60)
+    const body = typeof m['text'] === 'string' ? m['text'].slice(0, 20_000) : undefined
+    if (!id || !from || body === undefined) continue
+    const to = text(m['to'], 60)
+    const kind = text(m['kind'], 24)
+    const at = text(m['at'], 40)
+    const replyTo = typeof m['replyTo'] === 'number' ? String(m['replyTo']) : text(m['replyTo'], 128)
+    const quote = text(m['quote'], 200)
+    const attachments = (Array.isArray(m['attachments']) ? (m['attachments'] as unknown[]) : [])
+      .slice(0, 20)
+      .map((a) => (a && typeof a === 'object' ? (a as Record<string, unknown>) : {}))
+      .map((a) => ({ name: text(a['name'], 120), size: typeof a['size'] === 'number' && a['size'] >= 0 ? a['size'] : undefined }))
+      .filter((a): a is { name: string; size: number | undefined } => !!a.name)
+      .map((a) => ({ name: a.name, ...(a.size !== undefined && { size: a.size }) }))
+    messages.push({
+      id,
+      from,
+      text: body,
+      ...(m['me'] === true && { me: true }),
+      ...(to && { to }),
+      ...(kind && { kind }),
+      ...(at && { at }),
+      ...(attachments.length && { attachments }),
+      ...(m['open'] === true && { open: true }),
+      ...(replyTo && { replyTo }),
+      ...(quote && { quote })
+    })
+  }
+  const actions: import('../types').PluginChatAction[] = []
+  for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]).slice(0, 8) : []) {
+    if (!v || typeof v !== 'object') continue
+    const a = v as Record<string, unknown>
+    const id = text(a['id'], 64)
+    const label = text(a['label'], 40)
+    if (!id || !label) continue
+    const needs = a['text'] === 'required' || a['text'] === 'optional' ? (a['text'] as 'required' | 'optional') : undefined
+    actions.push({ id, label, ...(a['primary'] === true && { primary: true }), ...(needs && { text: needs }) })
+  }
+  const c = o['compose']
+  let compose: import('../types').PluginChatView['compose']
+  if (c && typeof c === 'object') {
+    const cc = c as Record<string, unknown>
+    const placeholder = text(cc['placeholder'], 160)
+    const to = (Array.isArray(cc['to']) ? (cc['to'] as unknown[]).slice(0, 12) : [])
+      .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
+      .map((x) => ({ value: text(x['value'], 60), label: text(x['label'], 60) }))
+      .filter((x): x is { value: string; label: string } => !!x.value && !!x.label)
+    compose = { ...(placeholder && { placeholder }), ...(to.length && { to }) }
+  }
+  const title = text(o['title'], 160) ?? ''
+  const detail = text(o['detail'], 200)
+  const route = text(o['route'], 500)
+  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }) }
+}
+
+const DOCS_MAX_PAGES = 100
+const DOCS_MAX_BYTES = 200 * 1024
+
+/** O que method "docs" devolve: `{ pages }`, até 100 páginas de Markdown com 200 KB cada. */
+export function normalizeDocPages(raw: unknown): import('../types').PluginDocPage[] {
+  const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { pages?: unknown }).pages : raw
+  const seen = new Set<string>()
+  const out: import('../types').PluginDocPage[] = []
+  for (const v of Array.isArray(root) ? root : []) {
+    if (out.length >= DOCS_MAX_PAGES) break
+    if (!v || typeof v !== 'object') continue
+    const o = v as Record<string, unknown>
+    const id = text(o['id'], 128)
+    const title = text(o['title'], 160)
+    if (!id || !title || seen.has(id) || typeof o['markdown'] !== 'string') continue
+    seen.add(id)
+    const group = text(o['group'], 80)
+    out.push({ id, title, ...(group && { group }), markdown: o['markdown'].slice(0, DOCS_MAX_BYTES) })
+  }
+  return out
+}
+
+/** O que method "status" devolve: um texto curto para a barra de status, com tom e dica. */
+export function normalizeStatus(raw: unknown): { text: string; tone?: 'success' | 'warning' | 'danger' | 'muted'; title?: string } | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const o = raw as Record<string, unknown>
+  const s = text(o['text'], 48)
+  if (!s) return null
+  const tn = tone(o['tone'])
+  const title = text(o['title'], 300)
+  return { text: s, ...(tn && { tone: tn }), ...(title && { title }) }
 }

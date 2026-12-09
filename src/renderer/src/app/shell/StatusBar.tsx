@@ -12,7 +12,7 @@ const MEMORY_WARN_MB = 180
  * Barra de status do AppShell (spec, seções 7.1 e 7.3): métricas reais do app, o workspace e os
  * toggles do mock de Secret Managers e dos servidores MCP e de webhooks. Estados degradados ganham cor e dica.
  */
-export function StatusBar({ services, children }: { services: AppServices; children?: ReactNode }) {
+export function StatusBar({ services, children, plugins }: { services: AppServices; children?: ReactNode; plugins?: ReactNode }) {
   const { usage, engine, mcp, webhooks, workspace, busy } = services
   const [copied, setCopied] = useState(false)
   // Teste com usuários: o participante sempre vê que a sessão está sendo gravada.
@@ -76,6 +76,7 @@ export function StatusBar({ services, children }: { services: AppServices; child
             {copied ? t('Copiado') : t('Copiar URL')}
           </button>
         )}
+        {plugins}
         <Toggle
           label={t('Mock: {x1}', { x1: mockLabel(services.mock) })}
           title={mockTitle(services.mock)}

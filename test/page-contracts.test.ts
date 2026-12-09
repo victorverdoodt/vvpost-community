@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeStatus, PLUGIN_METHOD, repoDirective } from '@vvpost/core/plugins/pages'
+
+describe('contratos de página de plugin: chat, docs, menu, status, ação e repo', () => {
+  it('ação de item do Explorador só com rótulo e method válido', () => {
+    const items = normalizeExplorerItems([
+      { id: 'a', label: 'A', action: { label: 'Trazer a branch', method: 'trazer', params: { job: 7 }, extra: 1 } },
+      { id: 'b', label: 'B', action: { label: 'X', method: 'Errado!' } },
+      { id: 'c', label: 'C', action: { method: 'trazer' } }
+    ])
+    expect(items).toEqual([
+      { id: 'a', label: 'A', action: { label: 'Trazer a branch', method: 'trazer', params: { job: 7 } } },
+      { id: 'b', label: 'B' },
+      { id: 'c', label: 'C' }
+    ])
+    expect(PLUGIN_METHOD.test('chat.threads')).toBe(true)
+    expect(PLUGIN_METHOD.test('../fora')).toBe(false)
+    expect(PLUGIN_METHOD.test('a'.repeat(65))).toBe(false)
+  })
+
+  it('repo: sync e receive só com url (e branch), sem outros campos', () => {
+    expect(repoDirective({ sync: { url: 'http://o/api/repos/x', ref: 'main', since: 'abc', token: 's' }, receive: { url: 'http://o/r' } })).toEqual({
+      sync: { url: 'http://o/api/repos/x', ref: 'main', since: 'abc' }
+    })
+    expect(repoDirective({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })).toEqual({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })
+    expect(repoDirective([])).toEqual({})
+    expect(repoDirective(null)).toEqual({})
+  })
+
+  it('chat.threads: { threads } ou a lista, sem repetidos, com waiting só quando true', () => {
+    const threads = normalizeChatThreads({
+      threads: [
+        { id: 'job:7', title: '#7 Paginação', detail: 'Espera aprovação', badge: 'aprovar', tone: 'warning', waiting: true, x: 1 },
+        { id: 'job:7', title: 'de novo' },
+        { id: 'conversa:2', title: 'Conversa', waiting: 'sim', tone: 'roxo' },
+        { title: 'sem id' }
+      ]
+    })
+    expect(threads).toEqual([
+      { id: 'job:7', title: '#7 Paginação', detail: 'Espera aprovação', badge: 'aprovar', tone: 'warning', waiting: true },
+      { id: 'conversa:2', title: 'Conversa' }
+    ])
+    expect(normalizeChatThreads(Array.from({ length: 150 }, (_, i) => ({ id: `t${i}`, title: `T${i}` })))).toHaveLength(100)
+    expect(normalizeChatThreads('oi')).toEqual([])
+  })
+
+  it('chat.thread: mensagens, ações (até 8) e a caixa de escrever, só os campos conhecidos', () => {
+    const view = normalizeChatView({
+      title: '#7 Paginação',
+      route: 'execucoes/7',
+      messages: [
+        { id: 1, from: 'Planner', to: 'Coder', kind: 'pergunta', text: 'Qual página?', open: true, at: '2026-12-08T10:00:00Z', attachments: [{ name: 'log.txt', size: 10 }, { size: 3 }], html: '<b>' },
+        { id: 'm2', from: 'Você', me: true, text: 'A 2', replyTo: 1, quote: 'Qual página?' },
+        { id: 'm3', text: 'sem autor' },
+        { id: 'm4', from: 'Coder', text: 'x'.repeat(30_000) }
+      ],
+      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'pedir', label: 'Pedir mudança', text: 'required' }, { id: 'ruim' }, ...Array.from({ length: 10 }, (_, i) => ({ id: `a${i}`, label: `A${i}` }))],
+      compose: { placeholder: 'Mensagem', to: [{ value: 'todos', label: 'Todos' }, { value: 'x' }] }
+    })
+    expect(view.title).toBe('#7 Paginação')
+    expect(view.route).toBe('execucoes/7')
+    expect(view.messages.map((m) => m.id)).toEqual(['1', 'm2', 'm4'])
+    expect(view.messages[0]).toEqual({ id: '1', from: 'Planner', to: 'Coder', kind: 'pergunta', text: 'Qual página?', open: true, at: '2026-12-08T10:00:00Z', attachments: [{ name: 'log.txt', size: 10 }] })
+    expect(view.messages[1]).toEqual({ id: 'm2', from: 'Você', me: true, text: 'A 2', replyTo: '1', quote: 'Qual página?' })
+    expect(view.messages[2]!.text).toHaveLength(20_000)
+    expect(view.actions.map((a) => a.id)).toEqual(['aprovar', 'pedir', 'a0', 'a1', 'a2', 'a3', 'a4'])
+    expect(view.actions[1]).toEqual({ id: 'pedir', label: 'Pedir mudança', text: 'required' })
+    expect(view.compose).toEqual({ placeholder: 'Mensagem', to: [{ value: 'todos', label: 'Todos' }] })
+    expect(normalizeChatView('oi')).toEqual({ title: '', messages: [], actions: [] })
+  })
+
+  it('chat.thread guarda só as 500 últimas mensagens', () => {
+    const view = normalizeChatView({ title: 'T', messages: Array.from({ length: 600 }, (_, i) => ({ id: i, from: 'A', text: `m${i}` })) })
+    expect(view.messages).toHaveLength(500)
+    expect(view.messages[0]!.id).toBe('100')
+  })
+
+  it('docs: páginas com id, título e Markdown, sem repetidas, cortadas em 200 KB', () => {
+    const pages = normalizeDocPages({
+      pages: [
+        { id: 'regras', title: 'Regras e aprendizados', group: 'vvpost', markdown: '# Regras' },
+        { id: 'regras', title: 'de novo', markdown: '' },
+        { id: 'sem-md', title: 'Sem Markdown' },
+        { id: 'grande', title: 'Grande', markdown: 'x'.repeat(300 * 1024) }
+      ]
+    })
+    expect(pages.map((p) => p.id)).toEqual(['regras', 'grande'])
+    expect(pages[0]).toEqual({ id: 'regras', title: 'Regras e aprendizados', group: 'vvpost', markdown: '# Regras' })
+    expect(pages[1]!.markdown).toHaveLength(200 * 1024)
+    expect(normalizeDocPages(undefined)).toEqual([])
+  })
+
+  it('status: texto curto com tom e dica, ou nada', () => {
+    expect(normalizeStatus({ text: 'VVBuilder: 2 esperam você', tone: 'warning', title: 'Abrir o chat', cor: 'red' })).toEqual({ text: 'VVBuilder: 2 esperam você', tone: 'warning', title: 'Abrir o chat' })
+    expect(normalizeStatus({ text: 'x'.repeat(100) })!.text).toHaveLength(48)
+    expect(normalizeStatus({ tone: 'warning' })).toBeNull()
+    expect(normalizeStatus('livre')).toBeNull()
+  })
+})

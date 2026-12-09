@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 5492189be011 -->
+<!-- vvpost:translation-of c896a32991eb -->
 [English](plugins.md) · **Português**
 
 # Plugin SDK e a aba Extensões e Plugins
@@ -754,6 +754,39 @@ texto longo e tira item sem `id` ou `label`. Clicar num item abre a página como
 (`context().route` na primeira abertura, `vvpost.onRoute(fn)` depois). A seção também traz o conector da página, que abre
 no Catálogo. Quando o workspace não tem o conector, ou a chamada falha, a seção mostra o erro. Essas chamadas contam nos
 limites de uma página própria, como qualquer página aberta.
+
+Um item também pode trazer `action: { label, method, params? }`: clicar num item sem `route` (ou no menu de contexto
+dele) roda `pages[id].call(ctx)` com `ctx.method === method` e `ctx.params === params`, e o `message` da resposta
+aparece num aviso. `method` segue `^[a-z][A-Za-z0-9_.-]{0,63}$`.
+
+Com `repo` no manifesto, a resposta ao `explorer`, a uma ação, ao `menu` ou ao chat pode pedir que o VVPost faça o
+trabalho do Git sozinho, sem a pessoa apertar "enviar": `sync: { url, ref?, since? }` roda `vvpost.repo.send(url, …)`
+(a seção mostra então "Commits enviados até …", ou um aviso quando o envio falha, sem esconder os itens) e `receive: { url, branch }` roda `vvpost.repo.receive(url, …)`, com as
+mesmas regras das chamadas da página. `ctx.params.repo` traz o `vvpost.repo.info()` nessas chamadas.
+
+#### Nas partes do próprio app (`chat`, `docs`, `menu`, `status`)
+
+Uma página com `main` pode pôr o que faz nas partes que o VVPost já tem, em vez de desenhá-las dentro da própria tela.
+O VVPost desenha tudo com os componentes dele, a partir do que o processo do plugin devolve, e confere cada resposta
+(tamanhos, quantidades, só os campos conhecidos) antes de ela chegar à tela.
+
+| Manifesto | Onde aparece | O que o VVPost chama |
+| --- | --- | --- |
+| `"chat": { "title"?, "refreshSeconds"? }` | Uma aba no balão do canto, ao lado do log do agente pelo MCP; o balão fechado conta as conversas que esperam a pessoa e o sistema avisa as novas | `chat.threads` → `{ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }` (até 100); `chat.thread` (`params.id`) → `{ title, detail?, route?, messages: [{ id, from, me?, to?, kind?, text, at?, attachments?, open?, replyTo?, quote? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to?: [{ value, label }] } }` (as 500 últimas mensagens, 20 KB cada, até 8 ações); `chat.send` (`params { id, text, to?, replyTo? }`); `chat.action` (`params { id, action, text? }`). Mensagem `open` ganha o botão Responder; ação com `text: "required"` pede a caixa de comentário preenchida |
+| `"docs": { "title"? }` | Páginas só leitura em Documentos, agrupadas por `group`, abertas numa aba | `docs` → `{ pages: [{ id, title, group?, markdown }] }` (até 100 páginas de 200 KB, desenhadas como o Markdown do workspace, sem HTML) |
+| `"menu": { "label", "targets"? }` | Um item no menu de contexto do Explorador em conectores, endpoints, cenários, fluxos e páginas Markdown (`targets` limita os tipos) | `menu` com `params.target` `{ kind, name, connectorId?, endpointId?, scenarioId?, flowId?, file? }` → `{ message? }` |
+| `"status": { "refreshSeconds"? }` | Um item na barra de status; clicar abre o chat (com `chat`) ou a página | `status` → `{ text, tone?, title? }` (texto até 48 caracteres) |
+
+```js
+// index.js
+if (ctx.method === 'status') return { text: 'VVBuilder: 2 esperam você', tone: 'warning' }
+if (ctx.method === 'chat.send') {
+  await ctx.http.send({ method: 'POST', url: `/api/jobs/${ctx.params.id}/canal`, body: { texto: ctx.params.text } })
+  return {}
+}
+```
+
+Nas permissões, a aba Extensões e Plugins lista cada um deles, e o plugin oficial do VVBuilder usa os quatro.
 
 #### O Git do workspace (`repo`)
 

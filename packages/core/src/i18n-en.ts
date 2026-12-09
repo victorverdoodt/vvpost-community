@@ -1137,7 +1137,11 @@ const messages: Catalog = {
   "{file} fixa o plugin {id} da fonte {source}; o instalado veio de outra origem ({fix})": "{file} pins plugin {id} from source {source}; the installed one came from elsewhere ({fix})",
   "{file} fixa o plugin {id} no commit {commit}; o instalado foi montado de {installed} ({fix})": "{file} pins plugin {id} at commit {commit}; the installed one was built from {installed} ({fix})",
   "{file} fixa o pacote de {id} com o SHA-256 {sha}; o instalado tem outro ({fix})": "{file} pins the {id} package with SHA-256 {sha}; the installed one differs ({fix})",
-  "o plugin {id} {version} foi revogado pela fonte {source}: {reason}": "plugin {id} {version} was revoked by source {source}: {reason}"
+  "o plugin {id} {version} foi revogado pela fonte {source}: {reason}": "plugin {id} {version} was revoked by source {source}: {reason}",
+  "a página {title} mostra um chat no balão do canto, lido e escrito pelo processo do plugin": "the {title} page shows a chat in the corner bubble, read and written by the plugin process",
+  "a página {title} mostra páginas só leitura em Documentos": "the {title} page shows read-only pages in Documents",
+  "a página {title} mostra um item na barra de status": "the {title} page shows an item in the status bar",
+  "a página {title} põe \"{label}\" no menu de contexto do Explorador": "the {title} page adds \"{label}\" to the Explorer context menu",
 }
 
 export default messages

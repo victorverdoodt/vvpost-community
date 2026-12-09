@@ -62,6 +62,12 @@ import {
   type PluginPageFindingsInput,
   type PluginPageEntry,
   type PluginExplorerSection,
+  type PluginChatInfo,
+  type PluginChatInput,
+  type PluginDocsSection,
+  type PluginMenuInfo,
+  type PluginStatusItem,
+  type PluginMenuInput,
   type PluginPageResponse,
   type DatabaseExportInput,
   type DatabaseExportResult,
@@ -2743,16 +2749,173 @@ export async function pluginExplorer(environmentId?: string): Promise<WorkspaceR
         }
         const session = `explorer:${page.pluginId}:${page.id}`
         const { controller, done } = pageController(session)
-        const timer = setTimeout(() => controller.abort(), 15_000)
+        const timer = setTimeout(() => controller.abort(), page.repo ? 120_000 : 15_000)
         try {
-          const { ctx, send } = await pageSend(session, page.pluginId, page.id)
-          const value = await plugins.invokePage(page.pluginId, page.id, { method: 'explorer' }, (request, signal) => send(request, env, ctx, signal), controller.signal)
-          return { ...base, items: normalizeExplorerItems(value) }
+          const { value, synced, syncError } = await invokeNative(page.pluginId, page.id, 'explorer', undefined, env, controller.signal)
+          return { ...base, items: normalizeExplorerItems(value), ...(synced && synced.parts > 0 && { synced: { head: synced.head } }), ...(syncError && { syncError }) }
         } catch (err) {
           return { ...base, items: [], error: (err as Error).message.slice(0, 300) }
         } finally {
           clearTimeout(timer)
           done()
+        }
+      })
+    )
+  })
+}
+
+/**
+ * Chama pages[id].call no processo do plugin pelo app (Explorador, chat do balão, Documentos), sem a página aberta: o
+ * ctx.http vai pelo conector da página no ambiente escolhido. Com repo no manifesto, ctx.params.repo leva o Git do
+ * workspace (o mesmo de vvpost.repo.info) e a resposta pode pedir sync (mandar os commits novos) ou receive (trazer uma
+ * branch com o prefixo do manifesto): quem faz é o app, pelo mesmo conector (page-repo.ts).
+ */
+async function invokeNative(pluginId: string, pageId: string, method: string, params: unknown, environmentId: string | undefined, signal: AbortSignal) {
+  const [plugins, pages] = await Promise.all([getPlugins(), import('@vvpost/core/plugins/pages')])
+  if (!pages.PLUGIN_METHOD.test(method)) throw new Error(t('Método de plugin inválido: {method}', { method }))
+  const session = `native:${pluginId}:${pageId}`
+  const { page, ctx, send } = await pageSend(session, pluginId, pageId)
+  if (page.connector && !ctx.workspace?.connectors.has(page.connector)) {
+    throw new Error(t('O workspace não tem o conector {connector}.', { connector: page.connector }))
+  }
+  const dir = page.repo ? await currentRootDir() : null
+  const repo = dir ? await import('./workspace/page-repo') : null
+  const info = repo && dir ? await repo.repoInfo(dir).catch(() => null) : null
+  const base = params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : params === undefined ? {} : { value: params }
+  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
+  const directive = pages.repoDirective(value)
+  let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
+  let syncError: string | undefined
+  let received: Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> | undefined
+  if (repo && dir && page.repo && info?.head) {
+    const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
+    // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
+    if (directive.sync) synced = await repo.repoSend(dir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
+    if (directive.receive) received = await repo.repoReceive(dir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+  }
+  return { page, value, synced, syncError, received }
+}
+
+async function withNative<T>(pluginId: string, pageId: string, method: string, run: (signal: AbortSignal) => Promise<T>, timeoutMs = 20_000): Promise<T> {
+  const { controller, done } = pageController(`native:${pluginId}:${pageId}:${method}`)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await run(controller.signal)
+  } finally {
+    clearTimeout(timer)
+    done()
+  }
+}
+
+/** As páginas de plugin com chat (o balão do canto mostra uma aba para cada). */
+export async function pluginChats(): Promise<WorkspaceResult<PluginChatInfo[]>> {
+  return attempt(async () => {
+    const pages = (await (await getPlugins()).pages()).filter((p) => p.chat)
+    return pages.map((p) => ({ pluginId: p.pluginId, pageId: p.id, title: p.chat?.title ?? p.title, refreshSeconds: p.chat?.refreshSeconds ?? 10 }))
+  })
+}
+
+/**
+ * O chat de uma página de plugin: threads (a lista), thread (uma conversa), send (mandar mensagem) e action (aprovar,
+ * responder...). O que volta é conferido em plugins/pages.ts antes de ir à tela.
+ */
+export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResult<unknown>> {
+  return attempt(async () => {
+    const pluginId = String(input.pluginId)
+    const pageId = String(input.pageId)
+    const env = input.environmentId ? String(input.environmentId) : undefined
+    const pages = await import('@vvpost/core/plugins/pages')
+    const op = input.op
+    const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : null
+    if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
+    const params = input.params && typeof input.params === 'object' ? input.params : {}
+    const out = await withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'action' || op === 'send' ? 120_000 : 20_000)
+    if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
+    if (op === 'threads') return { threads: pages.normalizeChatThreads(out.value) }
+    if (op === 'thread') return pages.normalizeChatView(out.value)
+    const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
+    const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
+    return { ok: true, ...(message && { message }), ...(out.received && { received: out.received }) }
+  })
+}
+
+/** Um botão de item do Explorador (action.method): roda no processo do plugin e volta com a mensagem dele. */
+export async function pluginExplorerAction(input: { pluginId: string; pageId: string; method: string; params?: unknown; environmentId?: string }): Promise<WorkspaceResult<{ message?: string; received?: unknown }>> {
+  return attempt(async () => {
+    const pluginId = String(input.pluginId)
+    const pageId = String(input.pageId)
+    const method = String(input.method)
+    const env = input.environmentId ? String(input.environmentId) : undefined
+    const out = await withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, input.params, env, signal), 120_000)
+    if (!out.page.explorer) throw new Error(t('A página {pageId} não declara explorer no manifesto.', { pageId }))
+    const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
+    const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
+    return { ...(message && { message }), ...(out.received && { received: out.received }) }
+  })
+}
+
+/** Os itens das páginas de plugin na barra de status (method "status"); página que falhou fica de fora. */
+export async function pluginStatus(environmentId?: string): Promise<WorkspaceResult<PluginStatusItem[]>> {
+  return attempt(async () => {
+    const pagesMod = await import('@vvpost/core/plugins/pages')
+    const pages = (await (await getPlugins()).pages()).filter((p) => p.status)
+    const env = environmentId ? String(environmentId) : undefined
+    const items = await Promise.all(
+      pages.map(async (page): Promise<PluginStatusItem | null> => {
+        try {
+          const out = await withNative(page.pluginId, page.id, 'status', (signal) => invokeNative(page.pluginId, page.id, 'status', undefined, env, signal), 15_000)
+          const st = pagesMod.normalizeStatus(out.value)
+          return st && { pluginId: page.pluginId, pageId: page.id, ...st, refreshSeconds: page.status?.refreshSeconds ?? 30, ...(page.chat && { chat: true }) }
+        } catch (err) {
+          return { pluginId: page.pluginId, pageId: page.id, text: page.chat?.title ?? page.title, tone: 'danger', title: (err as Error).message.slice(0, 300), refreshSeconds: page.status?.refreshSeconds ?? 30, ...(page.chat && { chat: true }) }
+        }
+      })
+    )
+    return items.filter((i): i is PluginStatusItem => !!i)
+  })
+}
+
+/** Os itens de plugin no menu de contexto do Explorador (contributes.pages[].menu). */
+export async function pluginMenus(): Promise<WorkspaceResult<PluginMenuInfo[]>> {
+  return attempt(async () => {
+    const all: PluginMenuInfo['targets'] = ['connector', 'endpoint', 'scenario', 'flow', 'markdown']
+    return (await (await getPlugins()).pages())
+      .filter((p) => p.menu)
+      .map((p) => ({ pluginId: p.pluginId, pageId: p.id, label: p.menu!.label, targets: p.menu!.targets ?? all }))
+  })
+}
+
+/** Um item de plugin no menu de contexto: method "menu" com params.target; volta a mensagem do plugin. */
+export async function pluginMenuRun(input: PluginMenuInput): Promise<WorkspaceResult<{ message?: string }>> {
+  return attempt(async () => {
+    const pluginId = String(input.pluginId)
+    const pageId = String(input.pageId)
+    const env = input.environmentId ? String(input.environmentId) : undefined
+    const raw = input.target && typeof input.target === 'object' ? (input.target as unknown as Record<string, unknown>) : {}
+    const target: Record<string, string> = {}
+    for (const k of ['kind', 'name', 'connectorId', 'endpointId', 'scenarioId', 'flowId', 'file']) if (typeof raw[k] === 'string') target[k] = (raw[k] as string).slice(0, 500)
+    const out = await withNative(pluginId, pageId, 'menu', (signal) => invokeNative(pluginId, pageId, 'menu', { target }, env, signal), 120_000)
+    if (!out.page.menu) throw new Error(t('A página {pageId} não declara menu no manifesto.', { pageId }))
+    const v = out.value && typeof out.value === 'object' ? (out.value as Record<string, unknown>) : {}
+    const message = typeof v['message'] === 'string' ? v['message'].slice(0, 300) : undefined
+    return { ...(message && { message }) }
+  })
+}
+
+/** As páginas só leitura dos plugins em Documentos (method "docs"). */
+export async function pluginDocs(environmentId?: string): Promise<WorkspaceResult<PluginDocsSection[]>> {
+  return attempt(async () => {
+    const pagesMod = await import('@vvpost/core/plugins/pages')
+    const pages = (await (await getPlugins()).pages()).filter((p) => p.docs)
+    const env = environmentId ? String(environmentId) : undefined
+    return Promise.all(
+      pages.map(async (page): Promise<PluginDocsSection> => {
+        const base = { pluginId: page.pluginId, pageId: page.id, title: page.docs?.title ?? page.title }
+        try {
+          const out = await withNative(page.pluginId, page.id, 'docs', (signal) => invokeNative(page.pluginId, page.id, 'docs', undefined, env, signal))
+          return { ...base, pages: pagesMod.normalizeDocPages(out.value) }
+        } catch (err) {
+          return { ...base, pages: [], error: (err as Error).message.slice(0, 300) }
         }
       })
     )

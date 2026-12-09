@@ -14,6 +14,7 @@ export function docIcon(kind: DocRef['kind']): ReactNode {
     case 'scenario':
       return <FlaskConical {...icon} />
     case 'markdown':
+    case 'plugin-doc':
       return <BookOpen {...icon} />
     case 'diagram':
       return <Shapes {...icon} />
