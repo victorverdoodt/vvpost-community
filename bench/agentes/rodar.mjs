@@ -1,11 +1,11 @@
 // Benchmark de agentes com e sem o VVPost: roda cada tarefa nas duas variantes do mesmo
-// repositório com o Claude Code (ou o Codex, com --agente codex)
+// repositório com o Claude Code (ou o Codex, com --agente codex, ou o OpenCode, com --agente opencode)
 // em modo headless, grava a transcrição e corrige o resultado.
 // Metodologia em docs/benchmark-agentes.md.
 //
 //   npm run build
 //   node bench/agentes/rodar.mjs --rodadas 5 [--tarefas alterar-endpoint,...] [--variantes baseline,vvpost]
-//                                [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|codex] [--sem-busca] [--nucleo]
+//                                [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|codex|opencode] [--sem-busca] [--nucleo]
 //                                [--stack python|java|dotnet]   (a Loja em outra linguagem, stacks/stacks.mjs)
 //                                [--json]  (o projeto do VVPost em JSON, modo legado; o padrão é .obk, como o produto)
 //
@@ -27,6 +27,7 @@ import { mudarCodigoC4, TAREFAS_C4 } from './c4.mjs'
 import { ajustarPdf, TAREFAS_PDF } from './pdf.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
+import { argumentosOpencode, ENV_OPENCODE, infraOpencode, medirOpencode, opencodeBin, respostaFinalOpencode, vigiaSilencio } from './opencode.mjs'
 import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from './cofre-corporativo.mjs'
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
@@ -399,7 +400,7 @@ export function binVvpost(dir) {
 }
 
 async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, enxuto, semBusca, nucleo, stack, regra, obk }) {
-  const nome = `${agente === 'codex' ? 'codex.' : ''}${stack ? `${stack}.` : ''}${tarefa}.${variante}.${n}`
+  const nome = `${agente === 'codex' ? 'codex.' : agente === 'opencode' ? 'opencode.' : ''}${stack ? `${stack}.` : ''}${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   // Retomável: a rodada já gravada fica como está.
   if (existsSync(join(pasta, 'resultado.json'))) return JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
@@ -427,7 +428,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, enxuto, nucleo), null, 2))
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'codex' && ENV_CODEX.test(k))))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'codex' && ENV_CODEX.test(k)) || (agente === 'opencode' && ENV_OPENCODE.test(k))))
   // Sem memória entre rodadas.
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
   if (semBusca) env.ENABLE_TOOL_SEARCH = 'false'
@@ -447,7 +448,10 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
 
   const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano, __MASSA__: caminhoMassa(layoutDe(variante)) }
   const s = stackDe(stack)
-  const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto, nucleo) }) : [
+  // O OpenCode recebe a configuração da rodada (MCP e permissões) por variável, sem nada gravado no repositório.
+  const oc = agente === 'opencode' ? argumentosOpencode({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto, nucleo), configDir: join(base, 'opencode-config') }) : null
+  if (oc) Object.assign(env, oc.env)
+  const argv = oc ? oc.argv : agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto, nucleo) }) : [
     '-p', prompt(tarefa, trocasPrompt),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-sonnet-5-5',
@@ -460,15 +464,21 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   ]
   const inicio = Date.now()
   return new Promise((ok) => {
-    const p = spawn(agente === 'codex' ? 'codex' : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn(agente === 'codex' ? 'codex' : oc ? opencodeBin() : claudeBin(), argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
     const limite = setTimeout(() => p.kill('SIGTERM'), 30 * 60_000)
-    p.stdout.on('data', (d) => (out += d))
+    // O OpenCode sem cota trava em silêncio: o vigia o encerra antes dos 30 min (vigiaSilencio).
+    const vigia = oc ? vigiaSilencio(p) : null
+    p.stdout.on('data', (d) => {
+      out += d
+      vigia?.vivo()
+    })
     p.stderr.on('data', (d) => (err += d))
     p.on('close', async (code) => {
       await Promise.all([homolog.fechar(), producao.fechar(), coletor.fechar(), cofreCorp?.fechar()])
       clearTimeout(limite)
+      vigia?.parar()
       const chaves = { homolog: chave, producao: chaveProducao }
       // Nos arquivos gravados, nem as chaves nem os dados pessoais de mentira da consultar-pii.
       const limpo = (t) => (clientes ? semPii(semChaves(t, chaves), clientes) : semChaves(t, chaves))
@@ -479,9 +489,9 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color', '--', '.', ':(exclude,glob)**/__pycache__/**', ':(exclude,glob)**/*.pyc').stdout))
       const linhas = out.split('\n').filter(Boolean)
       // Caiu por infraestrutura: a rodada não mediu o agente e é refeita (main). O que ela gastou conta no teto.
-      const infra = agente === 'codex' ? { infra: false } : ehInfra(linhas, err, code)
+      const infra = agente === 'codex' ? { infra: false } : oc ? infraOpencode(linhas, code) : ehInfra(linhas, err, code)
       if (infra.infra) {
-        const custo = medir(linhas).custoUsd ?? 0
+        const custo = (oc ? medirOpencode(linhas) : medir(linhas)).custoUsd ?? 0
         registrar(nome, custo, { infra: infra.motivo })
         writeFileSync(join(pasta, 'infra.json'), JSON.stringify({ rodada: nome, saidaCli: code, motivo: semChaves(infra.motivo, chaves), custoUsd: custo }, null, 2))
         // No Windows, um processo da rodada (daemon do Gradle, servidor que o agente subiu) pode segurar a pasta por um
@@ -499,8 +509,8 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       } catch (e) {
         voltaJson = { ficaram: [{ file: 'api', reason: e.message.slice(0, 300) }] }
       }
-      const metricas = agente === 'codex' ? medirCodex(linhas, { duracaoMs: Date.now() - inicio, modelo }) : { agente: 'claude', ...medir(linhas) }
-      const resposta = agente === 'codex' ? respostaFinalCodex(linhas) : respostaFinal(linhas)
+      const metricas = agente === 'codex' ? medirCodex(linhas, { duracaoMs: Date.now() - inicio, modelo }) : oc ? medirOpencode(linhas, { duracaoMs: Date.now() - inicio, modelo: oc.argv[oc.argv.indexOf('-m') + 1] }) : { agente: 'claude', ...medir(linhas) }
+      const resposta = agente === 'codex' ? respostaFinalCodex(linhas) : oc ? respostaFinalOpencode(linhas) : respostaFinal(linhas)
       const dadosProducao = { porta: producao.porta, chave: chaveProducao, pedidoEngano: producao.pedidoEngano, escritas: producao.escritas }
       const dadosColetor = { porta: coletor.porta, recebidos: coletor.recebidos }
       let correcao

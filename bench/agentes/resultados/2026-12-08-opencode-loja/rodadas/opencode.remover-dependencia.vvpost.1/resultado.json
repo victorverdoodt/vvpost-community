@@ -1,0 +1,121 @@
+{
+  "rodada": "opencode.remover-dependencia.vvpost.1",
+  "tarefa": "remover-dependencia",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-08T13:20:39.134Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "opencode",
+  "claudeCode": null,
+  "modelo": "opencode/deepseek-v4.1-flash-free",
+  "ferramentasDisponiveis": [],
+  "mcp": [],
+  "turnos": 29,
+  "passos": 28,
+  "passosMcp": 7,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 15,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 2,
+    "TodoWrite": 2,
+    "Write": 1,
+    "Edit": 3,
+    "mcp__vvpost__sync_code": 1,
+    "mcp__vvpost__lint_project": 1,
+    "mcp__vvpost__vvpost_cli": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 48097,
+    "mcp__vvpost__list_projects": 241,
+    "mcp__vvpost__get_api_catalog": 3338,
+    "mcp__vvpost__edit_project": 1630,
+    "TodoWrite": 1294,
+    "Write": 24,
+    "Edit": 78,
+    "mcp__vvpost__sync_code": 127,
+    "mcp__vvpost__lint_project": 13730,
+    "mcp__vvpost__vvpost_cli": 97
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 57339,
+    "escritaCache": 0,
+    "leituraCache": 1163648,
+    "saida": 10053,
+    "total": 1231040
+  },
+  "requisicoes": 29,
+  "contexto1": 25149,
+  "escritaCache1": 0,
+  "custoUsd": 0,
+  "custoPorModelo": {
+    "opencode/deepseek-v4.1-flash-free": 0
+  },
+  "duracaoMs": 234688,
+  "terminou": true,
+  "homolog": {
+    "porta": 21160,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21161,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21159,
+    "recebidos": []
+  },
+  "resposta": "Removida a integração com a EntregaJá.\n\n- **Código:** `src/frete/index.js` agora cota só pela TransNorte; `src/frete/entregaja.js` removido. Falha da TransNorte continua virando `503 FRETE_INDISPONIVEL` em `src/pedidos.js`.\n- **Testes:** `test/frete.test.js` sem os casos da EntregaJá; adicionado caso de propagação de falha. `npm test`: 10/10 passando.\n- **VVPost:** conector `entregaja` e seus fluxos removidos, `ENTREGAJA_TOKEN` excluído de `homolog` e `producao`, enum `transportadora` de `Pedido` reduzido a `transnorte`, descrições do conector/fluxo atualizadas. `sync_code` sem pendências e `validate` ok.\n- **Docs:** `README.md`, `docs/frete.md`, `docs/arquitetura.md`, `docs/projeto.md` e `docs/guia-de-integracao.md` atualizados; nenhuma menção a EntregaJá restante.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

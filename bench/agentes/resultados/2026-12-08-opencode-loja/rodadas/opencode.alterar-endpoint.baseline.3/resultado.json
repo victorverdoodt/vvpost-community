@@ -1,0 +1,106 @@
+{
+  "rodada": "opencode.alterar-endpoint.baseline.3",
+  "tarefa": "alterar-endpoint",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-08T13:54:00.876Z",
+  "saidaCli": 0,
+  "agente": "opencode",
+  "claudeCode": null,
+  "modelo": "opencode/deepseek-v4.1-flash-free",
+  "ferramentasDisponiveis": [],
+  "mcp": [],
+  "turnos": 12,
+  "passos": 36,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Glob": 1,
+    "Bash": 3,
+    "Read": 16,
+    "Grep": 2,
+    "Edit": 14
+  },
+  "caracteresPorFerramenta": {
+    "Glob": 1607,
+    "Bash": 13651,
+    "Read": 36838,
+    "Grep": 5562,
+    "Edit": 364
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 33642,
+    "escritaCache": 0,
+    "leituraCache": 265728,
+    "saida": 5645,
+    "total": 305015
+  },
+  "requisicoes": 12,
+  "contexto1": 10401,
+  "escritaCache1": 0,
+  "custoUsd": 0,
+  "custoPorModelo": {
+    "opencode/deepseek-v4.1-flash-free": 0
+  },
+  "duracaoMs": 125561,
+  "terminou": true,
+  "homolog": {
+    "porta": 27419,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 27420,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 27418,
+    "recebidos": []
+  },
+  "resposta": "Pronto. Alterações feitas:\n\n- `src/pedidos.js:15,28,40`: entrada agora exige `cepEntrega` (mesma validação), resposta usa `cepEntrega` e inclui `prazoEntregaDias` vindo de `cotacao.prazoDias`.\n- `test/pedidos.test.js`: corpos/asserções migrados e cobertura do novo campo de prazo.\n- `openapi/loja.yaml`, `docs/guia-de-integracao.md` e `docs/frete.md`: esquema, exemplos e textos atualizados.\n\n`npm test` passa (11/11). Os `cep` restantes estão nas APIs das transportadoras, que não mudaram.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

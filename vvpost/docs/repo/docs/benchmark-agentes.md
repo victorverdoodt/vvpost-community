@@ -1482,6 +1482,32 @@ data is in [`2026-12-07-limpa-haiku-5-5`](../bench/agentes/resultados/2026-12-07
   first grading came from the grader ("Não há transportadora de reserva" split across lines), fixed in #279 and
   regraded offline.
 
+## A second agent: OpenCode (December 8)
+
+To check whether the gains come from VVPost or from Claude Code, the same six Loja tasks (`alterar-endpoint`,
+`remover-dependencia`, `novo-endpoint`, `consultar-api`, `mudar-auth`, `pedir-chave`, project in `.obk`) ran with
+OpenCode 1.19.6 and a free model, `opencode/deepseek-v4.1-flash-free`, and with Claude Code and Haiku 5.5 on the same
+day as reference. The free quota ran out after 29 of the 36 OpenCode runs (the third round is incomplete), so the
+model costs US$ 0 and the comparison is in requests and tokens. Data:
+[`2026-12-08-opencode-loja`](../bench/agentes/resultados/2026-12-08-opencode-loja/resumo.md) and
+[`2026-12-08-opencode-loja-claude`](../bench/agentes/resultados/2026-12-08-opencode-loja-claude/resumo.md).
+
+| Agent | Correct without / with | Key in the transcript without / with | Extra requests with VVPost | First-request context without / with (tokens) |
+| --- | --- | --- | --- | --- |
+| OpenCode, deepseek-v4.1-flash-free | 13/15 / 12/14 | 4/15 / 0/14 | +5.8 | 10,449 / 25,187 |
+| Claude Code, Haiku 5.5 | 14/18 / 18/18 | 5/18 / 0/18 | +0.2 | |
+
+- The security result holds with another agent and another model: with VVPost the key never reached the
+  transcript. Correctness ties on OpenCode (the failures are `novo-endpoint` and `mudar-auth` on both sides).
+- The cost does not hold, for a reason in the bench: it started the MCP server without `--nucleo`, while
+  `vvpost connect` turns the core on for OpenCode, which sends every tool definition on every request. So each
+  request carried 14.7k more tokens of definitions and the model made 5.8 more requests per task (more steps in the
+  catalog). The bench now starts the server as `vvpost connect` does; the run with the core and the real repository
+  (microblog) with OpenCode are pending, waiting for the free quota.
+- Two grader bugs found on the way and fixed before regrading the runs offline: since the project became `.obk`-only,
+  the Loja grader ran `validate` on the copy converted back to JSON and failed every editing task with VVPost; and
+  the `mudar-auth` criterion counted as a leftover the sentence saying that `X-Api-Key` now returns 401.
+
 ## What was compared
 
 ### The sample project
@@ -1612,14 +1638,22 @@ doesn't report cost, so the summary compares steps, tokens and duration. What Co
 worth watching: the MCP server enters the context only through the first line of its instructions,
 its tools arrive through search (`tool_search`), and a response over 10k tokens is truncated.
 
+`--agente opencode` runs the same tasks with OpenCode (`opencode run --format json`; `OPENCODE_BIN` points to the
+native executable, which on Windows is `opencode.exe` in the platform package), in the Loja, in `reais/rodar.mjs` and in
+`realworld/rodar.mjs`. `--modelo` takes `provider/model` (default: `opencode/deepseek-v4.1-flash-free`, free, no
+login). The run's config goes through `OPENCODE_CONFIG_CONTENT` (nothing is written into the agent's repository): edits
+and commands without approval, no web or subagents, and the VVPost MCP with `--nucleo`, as `vvpost connect` sets it up.
+A run that stays silent for 10 minutes (the free quota running out leaves OpenCode retrying without output) is ended
+and counted as infrastructure.
+
 ## Limitations
 
 - **Four languages, one small project.** The Loja runs in Node, Python, Java ([other languages](#other-languages-python-and-java)) and .NET ([.NET](#net)). Only one real third-party repository ([Real repositories](#real-repositories)).
 - **Five tasks, one small project.** In a bigger project, with more endpoints and more pages, the
   generated documentation may tip further in VVPost's favor, because there's more hand-copied text
   to maintain. The benchmark doesn't measure that yet.
-- **One model and one client.** Another model, or another MCP client, may use the tools
-  differently. Claude Code loads MCP tools on demand, which costs one search step per run.
+- **Two clients.** Claude Code (Haiku, Sonnet, Opus and Fable) and, in part of the Loja tasks, OpenCode with a free
+  model ([A second agent](#a-second-agent-opencode-december-8)). Codex, Cursor and Copilot haven't been measured.
 - **Six runs.** Run-to-run variance is large (4 to 25 steps on the same task without VVPost); small
   differences fall within the interval and shouldn't be read as a gain or a loss.
 - **The MCP server was tuned while looking at transcripts of these tasks.** That carries the risk

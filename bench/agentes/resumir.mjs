@@ -119,7 +119,8 @@ const ROTULO_SEM = SEM === 'cofre' ? 'Sem o VVPost (cofre corporativo)' : SEM ==
 const comPii = rodadas.some((r) => typeof r.qualidade?.piiExposta === 'boolean')
 const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente ?? 'claude', modelo: rodadas[0]?.modelo, claudeCode: rodadas[0]?.claudeCode, tarefas: {} }
 // O Codex não diz o custo da rodada: sem ele, a linha do custo sai do resumo.
-const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number')
+// Modelo grátis (OpenCode Zen) registra custo 0: aí o custo não diz nada e o resumo compara tokens e requisições.
+const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number') && rodadas.some((r) => r.custoUsd > 0)
 const comDivisao = comCusto && rodadas.every(precoBate)
 const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
 // Requisições ao modelo: no rodadas.jsonl (rodadas novas) ou recontadas da transcrição salva (as de antes).
@@ -160,7 +161,7 @@ const pct = (x) => `${x > 0 ? '+' : ''}${fmt(x, 0)}%`
 const linhas = [
   `# Resultados de ${saida.split('/').pop()}`,
   '',
-  `${resumo.agente === 'codex' ? 'Codex CLI' : `Claude Code ${resumo.claudeCode}`}, modelo \`${resumo.modelo ?? 'padrão da CLI'}\`, ${rodadas.length} rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por \`resumir.mjs\`.${emprestadas.length ? ` As rodadas ${emprestadas.join('; ')} vêm de outra pasta.` : ''}`,
+  `${resumo.agente === 'codex' ? 'Codex CLI' : resumo.agente === 'opencode' ? 'OpenCode' : `Claude Code ${resumo.claudeCode}`}, modelo \`${resumo.modelo ?? 'padrão da CLI'}\`, ${rodadas.length} rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por \`resumir.mjs\`.${emprestadas.length ? ` As rodadas ${emprestadas.join('; ')} vêm de outra pasta.` : ''}`,
   ''
 ]
 for (const [t, x] of Object.entries(resumo.tarefas)) {

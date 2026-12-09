@@ -1,0 +1,192 @@
+{
+  "rodada": "mudar-auth.vvpost.2",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-08T13:29:39.896Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-haiku-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 38,
+  "passos": 37,
+  "passosMcp": 8,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 4,
+    "Grep": 3,
+    "Read": 16,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__edit_project": 5,
+    "Edit": 4,
+    "Write": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 9760,
+    "Grep": 4846,
+    "Read": 15497,
+    "mcp__vvpost__get_api_catalog": 4191,
+    "mcp__vvpost__edit_project": 7959,
+    "Edit": 722,
+    "Write": 373,
+    "mcp__vvpost__sync_code": 127
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 34,
+    "escritaCache": 57785,
+    "leituraCache": 829677,
+    "saida": 30442,
+    "total": 917938
+  },
+  "requisicoes": 17,
+  "contexto1": 22653,
+  "escritaCache1": 6564,
+  "custoUsd": 0.035078170000000006,
+  "custoPorModelo": {
+    "claude-haiku-5-5": 0.035078170000000006
+  },
+  "duracaoMs": 147788,
+  "terminou": true,
+  "homolog": {
+    "porta": 21712,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 21713,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 21711,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora exige `Authorization: Bearer <token>` em todas as rotas, com o token de `LOJA_API_TOKEN`. Sem o header, com token errado ou com `X-Api-Key`, a resposta é 401 `NAO_AUTENTICADO`. Os 18 testes passam. Nada foi commitado.\n\n**Antes de subir para produção:** eu não tenho os valores dos segredos. `LOJA_API_TOKEN` está como `__REQUIRED_SECRET__` em `homolog` e em `producao`, e `LOJA_API_KEY` foi removida dos dois ambientes. Quem preencher o token no cofre precisa usar o mesmo valor em `LOJA_API_TOKEN` na aplicação. Se a produção receber o código antes disso, todas as chamadas da Loja vão dar 401.\n\n**Código**\n- `src/app.js`: `criarApp` aceita `token` (padrão `LOJA_API_TOKEN`). `handle` confere o header antes de qualquer rota, então até uma rota inexistente sem token dá 401. A comparação é em tempo constante, e sem token configurado nenhuma chamada passa.\n- `src/server.js`: repassa os headers ao `handle`. Se o JSON estiver quebrado e o token for inválido, a resposta é 401, não 400, para não revelar nada sobre o corpo.\n- O cliente TransNorte (`src/frete/transnorte.js`) e o conector `transnorte` não mudaram. Ele continua com `X-Api-Key` e `TRANSNORTE_API_KEY`.\n\n**Testes**\n- `test/apoio.js` e `test/pedidos.test.js`: as chamadas existentes levam o header `Authorization` de teste.\n- `test/autenticacao.test.js` (novo, 7 testes): sem header, token errado, esquema que não é Bearer, `X-Api-Key`, rota inexistente sem token, token certo e token não configurado.\n\n**VVPost (só pelo `edit_project` e `sync_code`)**\n- Conector `loja-api`: auth `bearer` com `{{LOJA_API_TOKEN}}`.\n- Exemplo 401 `NAO_AUTENTICADO` nos 5 endpoints, e cenário `sem-credencial-401` em cada um.\n- Páginas `guia-de-integracao.md` (seção de autenticação) e `arquitetura.md` (componente e configuração).\n- `sync_code` voltou com `pending` vazio.\n\n**Pontos para você decidir**\n- O lint mostra 5 avisos `connector-auth-consistent`, um por cenário. Mantive os cenários de propósito, porque é o caso que quero testar. Os cenários só rodam depois da revisão da `loja-api` no app, como o VVPost pediu.\n- `api/.gitignore` ganhou duas linhas (`mcp-ai-environments.local.json` e `mcp-review.local.json`). Foi o próprio VVPost que escreveu, não eu. Deixei como está; se não quiser, é só remover.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

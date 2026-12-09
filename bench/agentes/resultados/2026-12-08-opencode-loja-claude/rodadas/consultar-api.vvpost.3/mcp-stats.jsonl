@@ -1,0 +1,3 @@
+{"at":"2026-12-08T13:36:47.201Z","tool":"get_api_catalog","ms":417,"inChars":18,"outChars":2499}
+{"at":"2026-12-08T13:36:48.762Z","tool":"get_api_catalog","project":"loja-api","ms":55,"inChars":47,"outChars":2306}
+{"at":"2026-12-08T13:36:51.217Z","tool":"execute_dry_run","ms":91,"inChars":229,"outChars":492}
