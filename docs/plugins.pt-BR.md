@@ -17,6 +17,8 @@ Plugins acrescentam ao Flow Studio dois tipos de contribuição, à documentaç�
   portal), com a conta da pessoa ([abaixo](#publicadores-da-documentação)).
 - **Páginas**: uma tela do plugin em **Páginas de plugins**, isolada num iframe sem rede, que fala
   com a API de um conector do workspace pelo VVPost ([abaixo](#páginas-de-plugin)).
+- **Comandos**: `vvpost <namespace> <comando>` na CLI e as mesmas ações como ferramentas do MCP
+  ([abaixo](#comandos-na-cli-e-ferramentas-no-mcp)).
 
 Cada plugin roda num **processo** só dele, com as permissões que declara. O VVPost traz cinco
 plugins oficiais, e outros são instalados pela aba **Extensões e Plugins**: de um registro, de um pacote
@@ -983,6 +985,63 @@ module.exports = {
   }
 }
 ```
+
+### Comandos na CLI e ferramentas no MCP
+
+Um plugin acrescenta comandos à CLI (`vvpost <namespace> <comando>`) e as mesmas ações como ferramentas do MCP do VVPost
+(`<namespace>_<comando>`), para a pessoa no terminal e o agente conectado usarem sem abrir o app:
+
+```json
+"contributes": {
+  "commands": {
+    "namespace": "vvbuilder",
+    "connector": "vvbuilder",
+    "items": [
+      { "name": "jobs", "description": "Lista as execuções.", "access": "read",
+        "args": [{ "name": "status", "type": "string", "enum": ["rodando", "entregue"] }] },
+      { "name": "aprovar", "description": "Aprova a execução.", "access": "destructive",
+        "args": [{ "name": "id", "type": "integer", "required": true, "positional": true }] }
+    ]
+  }
+}
+```
+
+- `namespace`: o primeiro nome depois de `vvpost` e o prefixo das ferramentas (o `-` vira `_`). Não pode ser um comando
+  do VVPost (`run`, `docs`, `plugin`...), e dois plugins ligados com o mesmo namespace ficam com erro de conflito.
+- `connector`: o conector do workspace por onde `ctx.http.send` vai, com as regras das [páginas](#páginas-de-plugin): só
+  URL relativa, a baseUrl e a auth do conector no ambiente escolhido, a credencial no host e os mesmos limites. Sem ele,
+  o comando não tem rede pelo VVPost.
+- `access`, por comando: `read` (CLI e MCP, só leitura), `write` (CLI e MCP; some do MCP com `--read-only` ou
+  `--no-write`), `destructive` (como `write`, com `destructiveHint`: o cliente do agente pede confirmação antes; na CLI,
+  o VVPost pergunta, e `--yes` pula) e `person` (só na CLI, nunca vira ferramenta do MCP).
+- `args`: `string`, `integer`, `number` ou `boolean`, com `required`, `enum` e `positional` (na CLI, sem `--nome`, na
+  ordem). `--env`, `--workspace`, `--project`, `--json` e `--yes` são do VVPost em todo comando de plugin.
+
+O plugin exporta `commands[nome].run(ctx)`, com `ctx.args` já conferidos pelo VVPost, `ctx.http`, `ctx.signal` e
+`ctx.log`, e devolve JSON. A CLI imprime o `text` da resposta (ou o JSON indentado; com `--json`, o JSON inteiro) e sai
+com 0, 1 (o plugin lançou erro), 2 (uso ou configuração) ou 3 (recusado pela política). No MCP, a resposta passa pelo
+Secret Sanitizer e pela máscara de dados pessoais, como as outras ferramentas.
+
+```js
+module.exports = {
+  commands: {
+    jobs: {
+      async run(ctx) {
+        const r = await ctx.http.send({ method: 'GET', url: '/api/jobs' + (ctx.args.status ? '?status=' + ctx.args.status : '') })
+        const jobs = r.json().items
+        return { text: jobs.map((j) => `#${j.id} ${j.status}`).join('\n'), jobs }
+      }
+    }
+  }
+}
+```
+
+`vvpost vvbuilder` lista os comandos do plugin e `vvpost vvbuilder jobs --help` mostra os argumentos. Pela CLI, a pessoa
+roda em qualquer ambiente (`--env`, inclusive o protegido). Pelo MCP, valem as travas do agente: o `--allow-env` do
+servidor e nenhum ambiente protegido. A prévia da instalação e `vvpost plugin info` mostram o namespace, os comandos,
+o prefixo das ferramentas, quais pedem confirmação e quais são só da pessoa. O `tools/list` lê os manifestos dos
+plugins ligados a cada listagem, sem subir processo; ligar ou desligar o plugin no app muda as ferramentas na próxima.
+No `--tools`, o perfil `plugins` traz todas as de plugin.
 
 ### Extratores de fatos do backend
 
