@@ -38,7 +38,7 @@ database mongodb detail=MongoDB origin=extracted @drivers/fontes/vvpost-driver-m
 database mysql detail=MySQL origin=extracted @drivers/vvpost-driver-mysql/index.js:5
 database oracle detail=Oracle origin=extracted @packages/core/src/database/jdbc.ts:155
 database postgres detail=PostgreSQL origin=extracted @drivers/vvpost-driver-postgres/index.js:197
-database sqlite "The local history database" detail=SQLite origin=extracted @src/main/history/store.ts:1136
+database sqlite "The local history database" detail=SQLite origin=extracted @src/main/history/store.ts:1137
 database sqlserver detail="SQL Server" origin=extracted @packages/core/src/database/jdbc.ts:152
 error AUTH_FAILED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:38
 error CONFIG_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:55
