@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BookOpen, FlaskConical, Network, Palette, Route, ScrollText, Shapes } from 'lucide-react'
+import { BookOpen, FileCode, FlaskConical, Network, Palette, Route, ScrollText, Shapes } from 'lucide-react'
 import type { DocRef } from './docs'
 
 const icon = { size: 13, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -22,5 +22,7 @@ export function docIcon(kind: DocRef['kind']): ReactNode {
       return <Palette {...icon} />
     case 'query':
       return <ScrollText {...icon} />
+    case 'file':
+      return <FileCode {...icon} />
   }
 }

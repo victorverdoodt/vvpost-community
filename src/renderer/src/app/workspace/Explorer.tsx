@@ -33,6 +33,7 @@ import {
 import { locale, t } from '../../i18n'
 import { Row } from './explorer-row'
 import { WorkspaceTree } from './WorkspaceTree'
+import { useCodeTree } from './explorer-code'
 import { PluginDocRows, PluginSectionBody, PluginSections, pluginDocCount, usePluginDocs, usePluginExplorer, usePluginMenus } from './explorer-plugins'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -154,6 +155,7 @@ export default function Explorer(props: {
   const pluginDocsAll = usePluginDocs(ws.selection.environmentId)
   const pluginExplorer = usePluginExplorer(ws.selection.environmentId)
   const pluginMenu = usePluginMenus(ws.selection.environmentId)
+  const code = useCodeTree({ dialog, notify })
 
   const loadFiles = useCallback(() => {
     void window.vvpost.listFlows().then((r) => setFlows(r.ok && r.value ? r.value.flows : []))
@@ -694,6 +696,52 @@ export default function Explorer(props: {
       )}
       <div role="tree" aria-label={t('Arquivos do projeto')} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
         {!q && <WorkspaceTree />}
+        {section(
+          'docs',
+          t('Proposta e requisitos'),
+          md.length + pluginDocCount(pluginDocs),
+          <>
+            {translatedRows(md, 'markdown')}
+            <PluginDocRows sections={pluginDocs} filter={filter} activeKey={props.activeKey} />
+          </>
+        )}
+        {section('diagrams', t('Arquitetura'), mmd.length, translatedRows(mmd, 'diagram'))}
+        {section(
+          'connectors',
+          t('Contrato'),
+          visible.length,
+          <>
+            {tree.roots.map((c) => connectorRow(c, 0))}
+            {!q && unused.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowUnused((v) => !v)}
+                aria-expanded={showUnused}
+                title={t('Bases do Compartilhado que nenhum conector deste projeto herda')}
+                className="flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-left text-[11px] text-faint hover:bg-elevated hover:text-fg"
+              >
+                <Boxes {...icon} />
+                {showUnused ? t('Esconder {n} do Compartilhado sem uso aqui', { n: unused.size }) : t('Mostrar {n} do Compartilhado sem uso aqui', { n: unused.size })}
+              </button>
+            )}
+          </>,
+          {
+            expandAll: () => {
+              setClosed(new Set())
+              setExpanded(new Set(visible.flatMap((c) => [c.id, ...c.endpoints.filter((e) => e.scenarios.length).map((e) => `${c.id}/${e.id}`)])))
+            },
+            collapseAll: () => {
+              setExpanded(new Set())
+              setClosed(new Set(visible.map((c) => c.id)))
+            },
+            legacy: ws.workspace.legacy ?? 0,
+            convert: () => void convert(),
+            unused: q ? 0 : unused.size,
+            showUnused,
+            toggleUnused: () => setShowUnused((v) => !v)
+          }
+        )}
+        <PluginSections sections={plugins.explorer} reload={pluginExplorer.reload} environmentId={ws.selection.environmentId} filter={filter} />
         {(!q || databases.length > 0) &&
           section(
             'databases',
@@ -730,44 +778,8 @@ export default function Explorer(props: {
             }
           )}
         {section(
-          'connectors',
-          t('Conectores'),
-          visible.length,
-          <>
-            {tree.roots.map((c) => connectorRow(c, 0))}
-            {!q && unused.size > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowUnused((v) => !v)}
-                aria-expanded={showUnused}
-                title={t('Bases do Compartilhado que nenhum conector deste projeto herda')}
-                className="flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-left text-[11px] text-faint hover:bg-elevated hover:text-fg"
-              >
-                <Boxes {...icon} />
-                {showUnused ? t('Esconder {n} do Compartilhado sem uso aqui', { n: unused.size }) : t('Mostrar {n} do Compartilhado sem uso aqui', { n: unused.size })}
-              </button>
-            )}
-          </>,
-          {
-            expandAll: () => {
-              setClosed(new Set())
-              setExpanded(new Set(visible.flatMap((c) => [c.id, ...c.endpoints.filter((e) => e.scenarios.length).map((e) => `${c.id}/${e.id}`)])))
-            },
-            collapseAll: () => {
-              setExpanded(new Set())
-              setClosed(new Set(visible.map((c) => c.id)))
-            },
-            legacy: ws.workspace.legacy ?? 0,
-            convert: () => void convert(),
-            unused: q ? 0 : unused.size,
-            showUnused,
-            toggleUnused: () => setShowUnused((v) => !v)
-          }
-        )}
-        <PluginSections sections={plugins.explorer} reload={pluginExplorer.reload} environmentId={ws.selection.environmentId} filter={filter} />
-        {section(
           'flows',
-          t('Fluxos'),
+          t('Fluxos e testes'),
           flowList.length,
           flowList.map(({ file, flow }) => (
             <Row
@@ -784,7 +796,7 @@ export default function Explorer(props: {
         )}
         {section(
           'environments',
-          t('Ambientes'),
+          t('Ambientes e segredos'),
           envs.length,
           envs.map((e) => (
             <Row
@@ -799,16 +811,6 @@ export default function Explorer(props: {
             />
           ))
         )}
-        {section(
-          'docs',
-          t('Documentos'),
-          md.length + pluginDocCount(pluginDocs),
-          <>
-            {translatedRows(md, 'markdown')}
-            <PluginDocRows sections={pluginDocs} filter={filter} activeKey={props.activeKey} />
-          </>
-        )}
-        {section('diagrams', t('Diagramas'), mmd.length, translatedRows(mmd, 'diagram'))}
         {tokens.length > 0 &&
           section(
             'brand',
@@ -826,6 +828,7 @@ export default function Explorer(props: {
               />
             ))
           )}
+        {section('code', t('Código'), code.count, code.rows({ q, doc: doc ?? null, ctx, menu: deps }), { newFile: () => void code.newFile() })}
         {q && !databases.length && !connectors.length && !flowList.length && !envs.length && !md.length && !mmd.length && !tokens.length && (
           <p className="px-2 py-3 text-xs text-muted">{t('Nada com “{filter}”.', { filter })}</p>
         )}

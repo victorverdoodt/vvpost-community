@@ -1395,6 +1395,21 @@ export function createWorkspaceProject(input: unknown): Promise<WorkspaceResult<
  * O Git dos projetos e o conector Git pelo Explorador (docs/git-workspace.md): as mesmas operações do vvpost git e do
  * project_git do MCP. "new" cria um projeto já com o Git escolhido e abre nele.
  */
+/** O grupo Código do Explorador (docs/interface.md): listar uma pasta, ler e gravar um arquivo da pasta do código. */
+export function codeFiles(input: unknown): Promise<WorkspaceResult<unknown>> {
+  return attempt(async () => {
+    const dir = await currentRootDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const req = (input ?? {}) as Record<string, unknown>
+    const files = await import('./workspace/project-files')
+    const root = files.codeRoot(contentDir ?? dir)
+    if (req['op'] === 'list') return files.listCodeDir(root, req['dir'])
+    if (req['op'] === 'read') return files.readCodeFile(root, req['file'])
+    if (req['op'] === 'write') return files.writeCodeFile(root, { file: req['file'], text: req['text'], version: req['version'] })
+    throw new Error(t('Operação de arquivo desconhecida.'))
+  })
+}
+
 export function projectGit(input: unknown): Promise<WorkspaceResult<unknown>> {
   return attempt(async () => {
     const dir = await currentRootDir()
