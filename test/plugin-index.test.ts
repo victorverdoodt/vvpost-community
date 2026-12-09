@@ -180,4 +180,45 @@ describe('vvpost plugin index', () => {
     expect(revoked.code).toBe(1)
     expect(revoked.out).toMatch(/revogou esta versão: vazamento/)
   })
+
+  it('compat monta e carrega a versão mais nova de cada plugin e acusa o que o manifesto declara e o plugin não exporta', async () => {
+    const a = await authorPlugin()
+    const good = repo('bom', { 'vvpost-plugin.json': { ...manifest, id: 'acme-ok' }, 'index.js': 'module.exports = { adapters: { acme: { send: async () => ({ status: 200 }) } } }' })
+    const src = await fetchPluginSource({ repository: good.url, commit: good.commit }, join(tmp, 'bom-src'), { allowLocal: true })
+    const pkg = await canonicalPackage((await buildPlugin(src, join(tmp, 'bom-out'))).dir)
+    const dir = join(tmp, 'indice')
+    expect((await run('index', 'init', dir)).code).toBe(0)
+    write(dir, 'plugins/acme-greeter.json', entry(a))
+    write(dir, 'signatures/acme-greeter/1.2.0.sig.json', a.signature)
+    write(dir, 'plugins/acme-ok.json', entry({ url: good.url, commit: good.commit, sha256: pkg.sha256 }, { id: 'acme-ok' }))
+    write(dir, 'plugins/acme-futuro.json', entry({ url: good.url, commit: good.commit, sha256: pkg.sha256 }, { id: 'acme-futuro', versions: [{ ...entry(a).versions[0], vvpost: '>=99.0.0' }] }))
+    const r = await run('index', 'compat', dir, '--channel', 'next', '--json', '-')
+    expect(r.code).toBe(1)
+    const report = JSON.parse(r.out) as { vvpost: string; channel: string; results: Record<string, string>; skipped?: Record<string, string> }
+    expect(report.channel).toBe('next')
+    expect(report.results['acme-ok@1.2.0']).toBe('ok')
+    expect(report.results['acme-greeter@1.2.0']).toMatch(/declara o adapter acme, mas o plugin não o exporta/)
+    expect(report.skipped?.['acme-futuro@1.2.0']).toMatch(/pede o VVPost >=99\.0\.0/)
+    expect((await run('index', 'compat', dir, '--channel', 'beta')).err).toMatch(/--channel vale release ou next/)
+  })
+
+  it('o compat.json do índice vira o selo "testado com" e o aviso de quebra na próxima versão', async () => {
+    const a = await authorPlugin()
+    const source = repo('origem', {
+      'revoked.json': { revoked: [] },
+      'plugins/acme-greeter.json': entry(a),
+      'signatures/acme-greeter/1.2.0.sig.json': a.signature,
+      'compat.json': {
+        compatibility: [
+          { vvpost: '0.5.3', channel: 'release', checkedAt: '2026-12-01T03:00:00Z', results: { 'acme-greeter@1.2.0': 'falhou antes' } },
+          { vvpost: '0.5.4', channel: 'release', checkedAt: '2026-12-08T03:00:00Z', results: { 'acme-greeter@1.2.0': 'ok' } },
+          { vvpost: '0.6.0-main', channel: 'next', checkedAt: '2026-12-08T03:00:00Z', results: { 'acme-greeter@1.2.0': 'o plugin não carregou: SyntaxError' } }
+        ]
+      }
+    })
+    expect((await run('sources', 'add', source.url, '--name', 'Origem')).code).toBe(0)
+    const info = await run('info', 'acme-greeter', '--source', 'Origem')
+    expect(info.out).toMatch(/Testado com o VVPost 0\.5\.4/)
+    expect(info.out).toMatch(/Quebra no VVPost 0\.6\.0-main: o plugin não carregou: SyntaxError/)
+  })
 })

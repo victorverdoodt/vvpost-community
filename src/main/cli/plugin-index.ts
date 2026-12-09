@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { PluginIndexEntry } from '@vvpost/schemas'
 import { validatePluginIndexEntry } from '@vvpost/schemas'
-import { catalogSources, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, loadIndex, pickVersion, revocation } from '@vvpost/core/plugins/catalog'
+import { catalogSources, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, compareVersions, incompatibility, loadIndex, pickVersion, revocation } from '@vvpost/core/plugins/catalog'
 import { defaultUserDataDir, pluginLocations } from '@vvpost/core/paths'
 import type { Io } from './index'
 import { checkIndexVersion, type VersionCheck } from './plugin-source'
@@ -28,6 +28,7 @@ export interface IndexValues {
   all?: boolean
   from?: string
   'index-dir'?: string
+  channel?: string
 }
 
 const REUSABLE = 'victorverdoodt/vvpost-plugins/.github/workflows/indice-privado.yml@main'
@@ -279,10 +280,49 @@ async function indexMirror(io: Io, dir: string, specs: string[], values: IndexVa
   return report.some((r) => r.status === 'failed') ? 1 : 0
 }
 
+/**
+ * `index compat [pasta] [--channel release|next]`: a sonda da matriz noturna. Para cada plugin do índice, monta do
+ * commit a versão estável mais nova (fora as retiradas), confere o hash e carrega num processo isolado, como o app
+ * carrega, conferindo que exporta o que o manifesto declara. Versão que pede outro VVPost (engines.vvpost ou
+ * apiVersion) fica de fora, com o motivo. O JSON é um item de `compatibility` do index.json.
+ */
+async function indexCompat(io: Io, dir: string, values: IndexValues): Promise<number> {
+  const channel = values.channel ?? 'release'
+  if (channel !== 'release' && channel !== 'next') throw new Error(t('--channel vale release ou next'))
+  const { VVPOST_VERSION } = await import('../version')
+  const entries = await readEntries(dir)
+  const allowLocal = process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] === '1'
+  const results: Record<string, string> = {}
+  const skipped: Record<string, string> = {}
+  for (const { entry } of entries) {
+    if (!entry) continue
+    const stable = entry.versions.filter((v) => !v.yanked && !v.version.includes('-'))
+    const newest = (stable.length ? stable : entry.versions.filter((v) => !v.yanked)).sort((a, b) => compareVersions(b.version, a.version))[0]
+    if (!newest) continue
+    const key = `${entry.id}@${newest.version}`
+    const why = incompatibility(newest, VVPOST_VERSION)
+    if (why) {
+      skipped[key] = why
+      continue
+    }
+    const r = await checkIndexVersion(entry, newest, join(dir, 'signatures'), { allowLocal, probe: true })
+    results[key] = r.ok ? 'ok' : r.problems.join('; ')
+  }
+  const report = { vvpost: VVPOST_VERSION, channel, checkedAt: new Date().toISOString(), results, ...(Object.keys(skipped).length && { skipped }) }
+  if (values.json === '-') io.stdout(json(report))
+  else {
+    io.stdout(`${t('VVPost {version} ({channel})', { version: VVPOST_VERSION, channel })}\n`)
+    for (const [key, result] of Object.entries(results)) io.stdout(`${key.padEnd(36)} ${result === 'ok' ? t('carrega') : `${t('falhou')}: ${result}`}\n`)
+    for (const [key, why] of Object.entries(skipped)) io.stdout(`${key.padEnd(36)} ${t('fora: {reason}', { reason: why })}\n`)
+  }
+  return Object.values(results).every((r) => r === 'ok') ? 0 : 1
+}
+
 export async function pluginIndexCommand(io: Io, args: string[], values: IndexValues): Promise<number> {
   const [action, ...rest] = args
   if (action === 'init') return indexInit(io, resolve(io.cwd, rest[0] ?? '.'), values)
   if (action === 'check') return indexCheck(io, resolve(io.cwd, rest[0] ?? '.'), values)
+  if (action === 'compat') return indexCompat(io, resolve(io.cwd, rest[0] ?? '.'), values)
   if (action === 'mirror') return indexMirror(io, resolve(io.cwd, values['index-dir'] ?? '.'), rest, values)
   throw new Error(t('subcomando desconhecido "{sub}"', { sub: `index ${action ?? ''}`.trim() }))
 }

@@ -27,7 +27,7 @@ import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
 import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type ConditionalFetcher, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
-import { absoluteReadmeLinks, catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, IndexNotCachedError, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type IndexMode, type LoadedIndex } from './catalog'
+import { absoluteReadmeLinks, catalogSources, compatibilityOf, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, IndexNotCachedError, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type IndexMode, type LoadedIndex } from './catalog'
 import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
@@ -471,7 +471,8 @@ export class PluginManager {
             ...(installed && { installed: installed.version, installedFromHere: fromHere }),
             ...(installed?.source === 'official' && { official: true }),
             ...(revoked && { revoked }),
-            ...(blocked && { blocked })
+            ...(blocked && { blocked }),
+            ...compatibilityOf(loaded.compatibility, entry.id, shown.version)
           }
         })
         return { source, indexSignature: loaded.indexSignature, ...(loaded.cachedAt && { cachedAt: loaded.cachedAt }), ...(loaded.offline && { offline: loaded.offline }), plugins: items }

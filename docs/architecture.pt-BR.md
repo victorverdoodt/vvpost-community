@@ -96,7 +96,7 @@ C4Component
 
 **Motor** (`packages/core/src`):
 
-![Componentes de VVPost (packages/core/src)](assets/diagrams/docs-architecture-e9e77547c4.svg)
+![Componentes de VVPost (packages/core/src)](assets/diagrams/docs-architecture-089e932c04.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -114,7 +114,7 @@ C4Component
     Component(a6, "lint", "", "7 arquivo(s)")
     Component(a7, "mock", "", "1 arquivo(s)")
     Component(a8, "open-backend", "", "3 arquivo(s)")
-    Component(a9, "plugins", "", "14 arquivo(s)")
+    Component(a9, "plugins", "", "15 arquivo(s)")
     Component(a10, "policy", "", "4 arquivo(s)")
     Component(a11, "realtime", "", "3 arquivo(s)")
     Component(a12, "report", "", "5 arquivo(s)")

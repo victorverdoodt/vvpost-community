@@ -208,6 +208,13 @@ reutilizável `indice-privado.yml` do `vvpost-plugins`. Suba para um repositóri
   assinatura do autor e o README. Versão revogada não entra, e versão já espelhada com outro commit ou hash é recusada.
   A organização aprova no pull request do próprio índice e, com o Enterprise, desliga a Comunidade na política: as
   pessoas só instalam o que o espelho lista.
+- **Matriz noturna de compatibilidade:** `vvpost plugin index compat . --channel release|next --json -` monta do commit a
+  versão estável mais nova de cada plugin, confere o hash e carrega num processo isolado, como o app, conferindo que
+  ele exporta cada nó, adapter, exportador, publicador e extrator do manifesto. A Comunidade roda isso toda noite
+  contra a release atual do VVPost e contra a próxima (a `main`) e publica o resultado no `compat.json`, ao lado do
+  `index.json` (um índice Git guarda na raiz). A aba Extensões e Plugins e o `vvpost plugin info` mostram **testado
+  com o VVPost X** e avisam quando a próxima versão quebra o plugin; o que a `main` quebra e a release carrega vira
+  uma issue no `vvpost-plugins` citando o autor, antes da release.
 
 Com o VVPost Enterprise, a política da organização (`plugins` no Control Plane) pode impor fontes de índice
 (aparecem com cadeado e não saem nem desligam), desligar a Comunidade, deixar só as fontes da organização,
