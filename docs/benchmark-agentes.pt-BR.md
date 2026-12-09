@@ -1484,6 +1484,33 @@ Os dados estão em [`2026-12-07-limpa-haiku-5-5`](../bench/agentes/resultados/20
   correção eram do corretor ("Não há transportadora de reserva" quebrado de linha), corrigido em #279 e recorrigido
   offline.
 
+## Um segundo agente: OpenCode (8 de dezembro)
+
+Para ver se os ganhos vêm do VVPost ou do Claude Code, as mesmas seis tarefas da Loja (`alterar-endpoint`,
+`remover-dependencia`, `novo-endpoint`, `consultar-api`, `mudar-auth`, `pedir-chave`, projeto em `.obk`) rodaram com o
+OpenCode 1.19.6 e um modelo grátis, `opencode/deepseek-v4.1-flash-free`, e com o Claude Code e o Haiku 5.5 no mesmo
+dia, como referência. A cota grátis acabou depois de 29 das 36 rodadas do OpenCode (a terceira rodada ficou
+incompleta). Como o modelo custa US$ 0, a comparação é em requisições e tokens. Dados:
+[`2026-12-08-opencode-loja`](../bench/agentes/resultados/2026-12-08-opencode-loja/resumo.md) e
+[`2026-12-08-opencode-loja-claude`](../bench/agentes/resultados/2026-12-08-opencode-loja-claude/resumo.md).
+
+| Agente | Corretas sem / com | Chave na transcrição sem / com | Requisições a mais com o VVPost | Contexto da 1ª requisição sem / com (tokens) |
+| --- | --- | --- | --- | --- |
+| OpenCode, deepseek-v4.1-flash-free | 13/15 / 12/14 | 4/15 / 0/14 | +5,8 | 10.449 / 25.187 |
+| Claude Code, Haiku 5.5 | 14/18 / 18/18 | 5/18 / 0/18 | +0,2 | |
+
+- O resultado de segurança se mantém com outro agente e outro modelo: com o VVPost, a chave não chegou à transcrição
+  em nenhuma rodada. O acerto empata no OpenCode (as falhas são `novo-endpoint` e `mudar-auth`, nos dois lados).
+- O custo não se mantém, por um motivo da bancada. Ela subia o servidor do MCP sem `--nucleo`, enquanto o
+  `vvpost connect` liga o núcleo para o OpenCode, que manda a definição de toda ferramenta em todo pedido. Assim, cada
+  requisição levou 14,7 mil tokens a mais de definições, e o modelo fez 5,8 requisições a mais por tarefa (mais passos
+  no catálogo). A bancada agora sobe o servidor como o `vvpost connect` faz. Faltam a rodada com o núcleo e o
+  repositório real (microblog) com o OpenCode, que dependem da cota grátis.
+- No caminho, a bancada achou dois erros do corretor, corrigidos antes de recorrigir as rodadas offline. Desde que o
+  projeto passou a ser só `.obk`, o corretor da Loja rodava o `validate` na cópia convertida de volta para JSON e
+  reprovava toda tarefa de edição com o VVPost. Já o critério da `mudar-auth` contava como sobra a frase que diz que
+  o `X-Api-Key` agora dá 401.
+
 ## O que foi comparado
 
 ### O projeto de exemplo
@@ -1613,15 +1640,23 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 tokens e duração. O que o Codex muda, e que vale olhar: o servidor do MCP entra no contexto só pela primeira linha das
 instruções, as ferramentas dele chegam pela busca (`tool_search`) e uma resposta acima de 10 mil tokens é cortada.
 
+`--agente opencode` roda as mesmas tarefas com o OpenCode (`opencode run --format json`; `OPENCODE_BIN` aponta o
+executável nativo, que no Windows é o `opencode.exe` do pacote da plataforma), na Loja, no `reais/rodar.mjs` e no
+`realworld/rodar.mjs`. O `--modelo` recebe `provedor/modelo` (padrão: `opencode/deepseek-v4.1-flash-free`, grátis e sem
+login). A configuração da rodada vai pelo `OPENCODE_CONFIG_CONTENT`, sem nada gravado no repositório do agente: edita e
+roda comandos sem pedir aprovação, sem web nem subagentes, e com o MCP do VVPost em `--nucleo`, como o `vvpost connect`
+configura. A rodada que fica 10 minutos sem saída é encerrada e conta como infraestrutura (quando a cota grátis acaba, o
+OpenCode fica tentando de novo sem escrever nada).
+
 ## Limites
 
 - **Quatro linguagens, um projeto pequeno.** A Loja roda em Node, Python, Java ([outras linguagens](#outras-linguagens-python-e-java)) e .NET ([.NET](#net)). Repositório real de terceiros, só um ([Repositórios reais](#repositórios-reais)).
 - **Cinco tarefas, um projeto pequeno.** Num projeto maior, com mais endpoints e mais páginas, a
   documentação gerada pode pesar mais a favor do VVPost, porque há mais texto copiado à mão para
   manter. O benchmark não mede isso ainda.
-- **Um modelo e um cliente.** Outro modelo, ou outro cliente MCP, pode usar as ferramentas de outro
-  jeito. O Claude Code carrega as ferramentas do MCP sob demanda, o que custa um passo de busca por
-  rodada.
+- **Dois clientes.** O Claude Code (Haiku, Sonnet, Opus e Fable) e, em parte das tarefas da Loja, o OpenCode com um
+  modelo grátis ([Um segundo agente](#um-segundo-agente-opencode-8-de-dezembro)). Codex, Cursor e Copilot não foram
+  medidos.
 - **Seis rodadas.** A variação entre rodadas é grande (4 a 25 passos na mesma tarefa sem o VVPost);
   diferenças pequenas ficam dentro do intervalo e não devem ser lidas como ganho ou perda.
 - **O MCP foi ajustado olhando transcrições destas tarefas.** Isso traz o risco de ele estar mais

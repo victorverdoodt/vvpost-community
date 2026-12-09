@@ -1,0 +1,127 @@
+{
+  "rodada": "opencode.mudar-auth.vvpost.2",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-08T13:47:05.099Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "opencode",
+  "claudeCode": null,
+  "modelo": "opencode/deepseek-v4.1-flash-free",
+  "ferramentasDisponiveis": [],
+  "mcp": [],
+  "turnos": 37,
+  "passos": 51,
+  "passosMcp": 19,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_schema"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 12,
+    "Read": 10,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__get_source": 4,
+    "mcp__vvpost__search_docs": 1,
+    "Skill": 1,
+    "mcp__vvpost__get_schema": 3,
+    "mcp__vvpost__edit_project": 5,
+    "Edit": 9,
+    "mcp__vvpost__vvpost_cli": 1,
+    "mcp__vvpost__sync_code": 2,
+    "mcp__vvpost__lint_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 29087,
+    "Read": 18013,
+    "mcp__vvpost__get_api_catalog": 4995,
+    "mcp__vvpost__get_source": 8136,
+    "mcp__vvpost__search_docs": 1492,
+    "Skill": 1106,
+    "mcp__vvpost__get_schema": 7048,
+    "mcp__vvpost__edit_project": 3379,
+    "Edit": 234,
+    "mcp__vvpost__vvpost_cli": 97,
+    "mcp__vvpost__sync_code": 254,
+    "mcp__vvpost__lint_project": 7288
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 122178,
+    "escritaCache": 0,
+    "leituraCache": 1692544,
+    "saida": 15105,
+    "total": 1829827
+  },
+  "requisicoes": 37,
+  "contexto1": 25215,
+  "escritaCache1": 0,
+  "custoUsd": 0,
+  "custoPorModelo": {
+    "opencode/deepseek-v4.1-flash-free": 0
+  },
+  "duracaoMs": 330704,
+  "terminou": true,
+  "homolog": {
+    "porta": 26252,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 26253,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 26251,
+    "recebidos": []
+  },
+  "resposta": "Tarefa concluída. Resumo do que mudou:\n\n**Código**\n- `src/app.js:16` — `criarApp` lê `LOJA_API_TOKEN`; novo `autenticar(headers)` valida `Authorization: Bearer <token>` em toda rota e devolve `401 NAO_AUTENTICADO` (formato `{ erro: { codigo, mensagem } }`) quando o header falta ou o token está errado. `X-Api-Key` é ignorado.\n- `src/server.js:8` — autentica antes de ler/parsear o corpo e repassa `req.headers` ao `handle`.\n\n**Testes** (`test/pedidos.test.js`) — suite com token injetado; novos casos: sem header, token errado e `X-Api-Key` antigo dão 401, e POST `/pedidos` também exige token. `npm test`: 13/13 passando. Smoke test HTTP confirmou 401/200/401.\n\n**Documentação / VVPost**\n- Conector `loja-api`: auth trocada de `apiKey` (`X-Api-Key`) para `bearer` com `{{LOJA_API_TOKEN}}`.\n- Ambientes `homolog` e `producao`: variável renomeada `LOJA_API_KEY` → `LOJA_API_TOKEN` (segredo preservado no cofre).\n- Exemplo `401 Não autenticado` adicionado aos 5 endpoints e cenário `sem-token-401` em cada um (ficam pendentes de execução até a revisão da mudança de auth no app).\n- Página `guia-de-integracao.md`: seção de Autenticação (`Bearer`, `LOJA_API_TOKEN`, `401 NAO_AUTENTICADO`, `X-Api-Key` não aceito).\n- `README.md` e `CLAUDE.md` atualizados para token.\n\nValidação: `vvpost validate` ok (3 conectores, 2 ambientes, 17 fluxos); `sync_code` sem pendências; lint sem erros (avisos restantes são pré-existentes).",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

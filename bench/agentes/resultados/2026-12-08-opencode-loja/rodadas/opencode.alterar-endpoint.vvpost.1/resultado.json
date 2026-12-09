@@ -1,0 +1,121 @@
+{
+  "rodada": "opencode.alterar-endpoint.vvpost.1",
+  "tarefa": "alterar-endpoint",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-08T13:16:56.348Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "opencode",
+  "claudeCode": null,
+  "modelo": "opencode/deepseek-v4.1-flash-free",
+  "ferramentasDisponiveis": [],
+  "mcp": [],
+  "turnos": 19,
+  "passos": 34,
+  "passosMcp": 11,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_source"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 15,
+    "Read": 2,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 4,
+    "mcp__vvpost__edit_project": 3,
+    "Edit": 6,
+    "mcp__vvpost__sync_code": 1,
+    "mcp__vvpost__vvpost_cli": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 42014,
+    "Read": 1350,
+    "mcp__vvpost__list_projects": 241,
+    "mcp__vvpost__get_api_catalog": 3338,
+    "mcp__vvpost__get_source": 8884,
+    "mcp__vvpost__edit_project": 3611,
+    "Edit": 156,
+    "mcp__vvpost__sync_code": 127,
+    "mcp__vvpost__vvpost_cli": 97
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 54159,
+    "escritaCache": 0,
+    "leituraCache": 727936,
+    "saida": 9618,
+    "total": 791713
+  },
+  "requisicoes": 19,
+  "contexto1": 25174,
+  "escritaCache1": 0,
+  "custoUsd": 0,
+  "custoPorModelo": {
+    "opencode/deepseek-v4.1-flash-free": 0
+  },
+  "duracaoMs": 208922,
+  "terminou": true,
+  "homolog": {
+    "porta": 20954,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 20956,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 20952,
+    "recebidos": []
+  },
+  "resposta": "Pronto. Alterações concluídas:\n\n- `src/pedidos.js:15` — valida `cepEntrega` (obrigatório, mesmo formato) e devolve `cepEntrega` + `prazoEntregaDias` da cotação.\n- `test/pedidos.test.js` — massa/asserções atualizadas, incluindo teste de campo obrigatório e `prazoEntregaDias`.\n- Documentação VVPost — schemas `NovoPedido`/`Pedido`, exemplos dos endpoints e páginas `guia-de-integracao.md`/`frete.md` atualizados via `edit_project`; `sync_code` sem pendências.\n\n`npm test` (12/12) e `vvpost validate` passam.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

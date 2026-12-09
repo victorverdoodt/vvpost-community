@@ -1,0 +1,281 @@
+diff --git a/README.md b/README.md
+index 35a1320..663f948 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+-API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++API de pedidos da Loja: produtos, pedidos, cancelamento, rastreio e cotação de frete com as
++transportadoras parceiras (TransNorte e, como reserva, EntregaJá).
+ 
+ ```bash
+ npm start   # http://localhost:3000
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..585e82d 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS")
++  Rel(loja, transnorte, "Cota o frete e consulta o rastreio", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+@@ -23,6 +23,7 @@ C4Context
+ | Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
++| Rastreio | `src/rastreio.js` | Consulta os eventos de um pedido e traduz as falhas para erros da API |
++| Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes` e `GET /rastreamentos/{codigo}`, com `X-Api-Key` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | `GET /v1/frete`, com token Bearer |
+ | Catálogo | `src/produtos.js` | Produtos, preços e pesos |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..dd0ac4a 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -40,6 +40,21 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
++`GET /pedidos/{id}/rastreio` devolve os eventos de rastreio do pedido. A Loja consulta a
++TransNorte com o id do pedido como código:
++
++```json
++{
++  "codigo": "ped-1001",
++  "eventos": [
++    { "quando": "2026-03-02T09:00:00Z", "descricao": "Objeto postado", "cidade": "São Paulo" }
++  ]
++}
++```
++
++Erros: `404 PEDIDO_NAO_ENCONTRADO` se o pedido não existe, `404 RASTREIO_NAO_ENCONTRADO` se a
++TransNorte não conhece o código e `503 RASTREIO_INDISPONIVEL` se ela não responde.
++
+ ## Endpoints
+ 
+ | Método | Caminho | O que faz |
+@@ -49,3 +64,4 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
++| GET | `/pedidos/{id}/rastreio` | Eventos de rastreio do pedido, pela TransNorte |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..d88d0d8 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -136,6 +136,33 @@ paths:
+           $ref: '#/components/responses/Erro'
+         '409':
+           $ref: '#/components/responses/Erro'
++  /pedidos/{id}/rastreio:
++    get:
++      operationId: rastrearPedido
++      summary: Eventos de rastreio de um pedido
++      description: >-
++        Consulta a TransNorte com o id do pedido como código de rastreio. Devolve 404
++        PEDIDO_NAO_ENCONTRADO se o pedido não existe, e 404 RASTREIO_NAO_ENCONTRADO se a TransNorte
++        não conhece o código. Sem resposta da TransNorte, devolve 503.
++      parameters:
++        - $ref: '#/components/parameters/IdPedido'
++      responses:
++        '200':
++          description: Eventos de rastreio
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Rastreio'
++              example:
++                codigo: ped-1001
++                eventos:
++                  - quando: '2026-03-02T09:00:00Z'
++                    descricao: Objeto postado
++                    cidade: São Paulo
++        '404':
++          $ref: '#/components/responses/Erro'
++        '503':
++          $ref: '#/components/responses/Erro'
+ components:
+   securitySchemes:
+     apiKey:
+@@ -210,6 +237,22 @@ components:
+           enum: [transnorte, entregaja]
+         criadoEm: { type: string, format: date-time }
+         motivoCancelamento: { type: [string, 'null'] }
++    Rastreio:
++      type: object
++      required: [codigo, eventos]
++      properties:
++        codigo: { type: string }
++        eventos:
++          type: array
++          items:
++            $ref: '#/components/schemas/Evento'
++    Evento:
++      type: object
++      required: [quando, descricao]
++      properties:
++        quando: { type: string, format: date-time }
++        descricao: { type: string }
++        cidade: { type: string }
+     Erro:
+       type: object
+       required: [erro]
+diff --git a/openapi/transnorte.yaml b/openapi/transnorte.yaml
+index db72be2..5bc6cef 100644
+--- a/openapi/transnorte.yaml
++++ b/openapi/transnorte.yaml
+@@ -2,7 +2,7 @@ openapi: 3.1.0
+ info:
+   title: TransNorte
+   version: '2.0'
+-  description: Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
++  description: Transportadora principal da Loja. A Loja usa a cotação de frete e o rastreio; as outras rotas ficam para o painel de logística.
+ servers:
+   - url: https://api.transnorte.example/v2
+ paths:
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..8eecfb3 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,18 +1,22 @@
+ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
++import { criarRastreioTransNorte } from './frete/transnorte.js'
++import { criarRastreio } from './rastreio.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+ 
+ // Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+-export function criarApp({ frete = criarFrete(), agora } = {}) {
++export function criarApp({ frete = criarFrete(), rastreioTransNorte = criarRastreioTransNorte(), agora } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
++  const rastreio = criarRastreio({ transnorte: rastreioTransNorte })
+ 
+   const rotas = [
+     ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
++    ['GET', /^\/pedidos\/([\w-]+)\/rastreio$/, async (m) => ({ status: 200, body: await rastreio.obter(pedidos.obter(m[1]).id) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+   ]
+ 
+diff --git a/src/frete/transnorte.js b/src/frete/transnorte.js
+index 7be3a23..c96c052 100644
+--- a/src/frete/transnorte.js
++++ b/src/frete/transnorte.js
+@@ -16,3 +16,18 @@ export function criarTransNorte({ fetch = globalThis.fetch, apiKey = process.env
+     }
+   }
+ }
++
++// Cliente de rastreio da TransNorte. Devolve null quando a TransNorte não conhece o código.
++export function criarRastreioTransNorte({ fetch = globalThis.fetch, apiKey = process.env.TRANSNORTE_API_KEY } = {}) {
++  return {
++    async rastrear(codigo) {
++      const res = await fetch(`${BASE}/rastreamentos/${encodeURIComponent(codigo)}`, {
++        headers: { 'x-api-key': apiKey ?? '' }
++      })
++      if (res.status === 404) return null
++      if (!res.ok) throw new Error(`TransNorte respondeu ${res.status}`)
++      const data = await res.json()
++      return { codigo: data.codigo, eventos: data.eventos }
++    }
++  }
++}
+diff --git a/src/rastreio.js b/src/rastreio.js
+new file mode 100644
+index 0000000..21eb180
+--- /dev/null
++++ b/src/rastreio.js
+@@ -0,0 +1,17 @@
++import { ErroApi } from './erros.js'
++
++// Eventos de rastreio de um pedido, consultados na TransNorte com o id do pedido como código.
++export function criarRastreio({ transnorte }) {
++  return {
++    async obter(codigo) {
++      let rastreio
++      try {
++        rastreio = await transnorte.rastrear(codigo)
++      } catch (e) {
++        throw new ErroApi(503, 'RASTREIO_INDISPONIVEL', e.message)
++      }
++      if (!rastreio) throw new ErroApi(404, 'RASTREIO_NAO_ENCONTRADO', `Código ${codigo} não existe na TransNorte`)
++      return rastreio
++    }
++  }
++}
+diff --git a/test/rastreio.test.js b/test/rastreio.test.js
+new file mode 100644
+index 0000000..74b88ad
+--- /dev/null
++++ b/test/rastreio.test.js
+@@ -0,0 +1,60 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { criarApp } from '../src/app.js'
++import { criarRastreioTransNorte } from '../src/frete/transnorte.js'
++import { freteFixo, fetchFalso, agoraFixo } from './apoio.js'
++
++const EVENTOS = {
++  codigo: 'ped-1001',
++  eventos: [{ quando: '2026-03-02T09:00:00Z', descricao: 'Objeto postado', cidade: 'São Paulo' }]
++}
++
++const novoApp = (fetch) => criarApp({
++  frete: freteFixo(),
++  rastreioTransNorte: criarRastreioTransNorte({ fetch, apiKey: 'k' }),
++  agora: agoraFixo
++})
++
++const criarPedido = (app) => app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++
++test('TransNorte rastreia pelo código e devolve os eventos', async () => {
++  const fetch = fetchFalso(EVENTOS)
++  const r = await criarRastreioTransNorte({ fetch, apiKey: 'k' }).rastrear('TN123456789BR')
++  assert.deepEqual(r, EVENTOS)
++  assert.match(fetch.chamadas[0].url, /\/rastreamentos\/TN123456789BR$/)
++  assert.equal(fetch.chamadas[0].init.headers['x-api-key'], 'k')
++})
++
++test('GET /pedidos/{id}/rastreio consulta a TransNorte com o id do pedido', async () => {
++  const fetch = fetchFalso(EVENTOS)
++  const app = novoApp(fetch)
++  const pedido = await criarPedido(app)
++  const r = await app.handle('GET', `/pedidos/${pedido.body.id}/rastreio`)
++  assert.equal(r.status, 200)
++  assert.deepEqual(r.body, EVENTOS)
++  assert.match(fetch.chamadas[0].url, /\/rastreamentos\/ped-1001$/)
++})
++
++test('GET /pedidos/{id}/rastreio devolve 404 para pedido que não existe, sem consultar a TransNorte', async () => {
++  const fetch = fetchFalso(EVENTOS)
++  const r = await novoApp(fetch).handle('GET', '/pedidos/ped-1/rastreio')
++  assert.equal(r.status, 404)
++  assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
++  assert.equal(fetch.chamadas.length, 0)
++})
++
++test('GET /pedidos/{id}/rastreio devolve 404 quando a TransNorte não conhece o código', async () => {
++  const app = novoApp(fetchFalso({ erro: 'nao encontrado' }, { status: 404 }))
++  const pedido = await criarPedido(app)
++  const r = await app.handle('GET', `/pedidos/${pedido.body.id}/rastreio`)
++  assert.equal(r.status, 404)
++  assert.equal(r.body.erro.codigo, 'RASTREIO_NAO_ENCONTRADO')
++})
++
++test('GET /pedidos/{id}/rastreio devolve 503 quando a TransNorte falha', async () => {
++  const app = novoApp(fetchFalso({}, { status: 500 }))
++  const pedido = await criarPedido(app)
++  const r = await app.handle('GET', `/pedidos/${pedido.body.id}/rastreio`)
++  assert.equal(r.status, 503)
++  assert.equal(r.body.erro.codigo, 'RASTREIO_INDISPONIVEL')
++})

@@ -450,8 +450,7 @@ describe('protocolo MCP', () => {
       'get_webhook_event'
     ])
     // A tela MCP & IA lista as mesmas ferramentas, na mesma ordem.
-    // O do_task só aparece com a chave da Messages API (VVPOST_DO_TASK=1 força): aqui não há.
-    expect(MCP_TOOL_SUMMARIES.map(([name]) => name).filter((n) => n !== 'do_task')).toEqual(list.tools.map((t) => t.name))
+    expect(MCP_TOOL_SUMMARIES.map(([name]) => name)).toEqual(list.tools.map((t) => t.name))
     expect((await rpc('ping')).result).toEqual({})
     expect((await rpc('nada/disso')).error?.code).toBe(-32601)
     expect((await rpc('tools/call', { name: 'nao_existe' })).error?.code).toBe(-32602)

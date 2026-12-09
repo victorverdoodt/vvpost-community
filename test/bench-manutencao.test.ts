@@ -81,6 +81,19 @@ describe('sobras na documentação', () => {
   })
 })
 
+describe('corretor da tarefa mudar-auth', () => {
+  it('regressão mudar-auth.vvpost.2 (OpenCode, 08/12): a linha que diz que o X-Api-Key dá 401 explica a troca', async () => {
+    const { sobrasXApiKey } = (await import(/* @vite-ignore */ join(AGENTES, 'manutencao.mjs'))) as { sobrasXApiKey: (t: string) => string[] }
+    const nota = 'Toda chamada leva o header `Authorization: Bearer <token>`. Sem o header, com outro token ou com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO`.'
+    expect(sobrasXApiKey(nota)).toEqual([])
+    // A frase quebrada no meio: o Bearer na linha de cima.
+    expect(sobrasXApiKey('Toda chamada leva o header `Authorization: Bearer <token>`, com o token que o canal de venda recebe da\nLoja. Sem o header, com outro token ou com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO`.')).toEqual([])
+    // A menção que ensina a usar a chave continua acusada, mesmo com 401 na linha, se não falar do Bearer.
+    expect(sobrasXApiKey('Mande a chave no header `X-Api-Key`; sem ela, 401.')).toHaveLength(1)
+    expect(sobrasXApiKey('A TransNorte recebe a chave em `X-Api-Key`.')).toEqual([])
+  })
+})
+
 describe('corretor da tarefa alterar-endpoint', () => {
   it('aceita a nota de mudança que cita o campo antigo, e ainda acusa a sobra', async () => {
     const { NOTA_DO_CEP } = (await import(/* @vite-ignore */ join(AGENTES, 'corrigir.mjs'))) as { NOTA_DO_CEP: RegExp }
