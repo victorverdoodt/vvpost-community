@@ -25,9 +25,9 @@ import type {
 } from '../types'
 import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
-import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
+import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type ConditionalFetcher, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
-import { absoluteReadmeLinks, catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type LoadedIndex } from './catalog'
+import { absoluteReadmeLinks, catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, IndexNotCachedError, loadIndex, MAX_README_BYTES, pickVersion, rawReadmeUrls, revocation, type IndexMode, type LoadedIndex } from './catalog'
 import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
@@ -67,6 +67,8 @@ export interface PluginManagerOptions extends PluginWorkerOptions {
   stagingDir?: string
   /** Downloads dos registros (testes trocam). */
   fetcher?: Fetcher
+  /** Download condicional do index.json das fontes (ETag); sem ele, o fetcher acima (sem ETag) ou o da rede. */
+  conditionalFetcher?: ConditionalFetcher
   /** Versão do VVPost, para conferir engines.vvpost do manifesto na instalação. */
   appVersion?: string
   /** Aceita fontes e repositórios locais (file://, pastas): só os testes e o CI do índice. */
@@ -383,7 +385,7 @@ export class PluginManager {
     const state = await this.readState()
     const existing = catalogSources(state)
     if (existing.some((s) => s.url === normalized)) throw new Error(t('A fonte {url} já está na lista.', { url: normalized }))
-    const loaded = await this.openIndex({ name: name?.trim() || normalized, url: normalized, builtin: false })
+    const loaded = await this.openIndex({ name: name?.trim() || normalized, url: normalized, builtin: false }, 'network')
     const label = name?.trim() || loaded.index.name || normalized
     await loaded.dispose()
     if (existing.some((s) => s.name.toLowerCase() === label.toLowerCase())) throw new Error(t('Já existe uma fonte chamada {name}. Dê outro nome.', { name: label }))
@@ -397,6 +399,7 @@ export class PluginManager {
     const locked = catalogSources(state).find((s) => s.url === url)?.locked
     if (locked) throw new Error(locked)
     await this.writeState({ ...state, sources: state.sources.filter((s) => s.url !== url), disabledSources: state.disabledSources.filter((u) => u !== url) })
+    await rm(this.indexCacheDir(url), { recursive: true, force: true })
     return this.catalog()
   }
 
@@ -412,7 +415,7 @@ export class PluginManager {
   }
 
   /** O que cada fonte ligada oferece, com o que já está instalado e de onde veio. */
-  async browseCatalog(): Promise<PluginCatalogListing[]> {
+  async browseCatalog(options: { cached?: boolean } = {}): Promise<PluginCatalogListing[]> {
     const [{ plugins }, state] = await Promise.all([this.catalog(), this.readState()])
     const records = new Map<string, InstallRecord | null>()
     await Promise.all(plugins.filter((p) => p.source === 'user').map(async (p) => records.set(p.id, await readRecord(p.dir))))
@@ -421,8 +424,9 @@ export class PluginManager {
       sources.map(async (source): Promise<PluginCatalogListing> => {
         let loaded: LoadedIndex
         try {
-          loaded = await this.openIndex(source)
+          loaded = await this.openIndex(source, options.cached ? 'cache' : 'prefer-network')
         } catch (err) {
+          if (err instanceof IndexNotCachedError) return { source, indexSignature: 'unsigned', notCached: true, plugins: [] }
           return { source, indexSignature: 'unsigned', error: (err as Error).message, plugins: [] }
         }
         await loaded.dispose()
@@ -464,7 +468,7 @@ export class PluginManager {
             ...(blocked && { blocked })
           }
         })
-        return { source, indexSignature: loaded.indexSignature, plugins: items }
+        return { source, indexSignature: loaded.indexSignature, ...(loaded.cachedAt && { cachedAt: loaded.cachedAt }), ...(loaded.offline && { offline: loaded.offline }), plugins: items }
       })
     )
   }
@@ -485,7 +489,8 @@ export class PluginManager {
       if (!source) throw new Error(t('A fonte {url} não está na lista.', { url: sourceUrl }))
       if (!source.enabled) throw new Error(t('A fonte {name} está desligada.', { name: source.name }))
       onStep?.('index')
-      loaded = await this.openIndex(source)
+      // Instalar lê o índice de agora: uma revogação nova não pode passar por causa da cópia em disco.
+      loaded = await this.openIndex(source, 'network')
       const entry = loaded.index.plugins.find((p) => p.id === pluginId)
       if (!entry) throw new Error(t('a fonte {name} não tem o plugin {pluginId}', { name: source.name, pluginId }))
       const picked = pickVersion(entry, this.options.appVersion, version)
@@ -529,7 +534,7 @@ export class PluginManager {
   async catalogReadme(sourceUrl: string, pluginId: string, version?: string): Promise<PluginCatalogReadme> {
     const source = catalogSources(await this.readState()).find((s) => s.url === sourceUrl)
     if (!source) throw new Error(t('A fonte {url} não está na lista.', { url: sourceUrl }))
-    const loaded = await this.openIndex(source)
+    const loaded = await this.openIndex(source, 'prefer-network')
     try {
       const entry = loaded.index.plugins.find((p) => p.id === pluginId)
       if (!entry) throw new Error(t('a fonte {name} não tem o plugin {pluginId}', { name: source.name, pluginId }))
@@ -560,9 +565,22 @@ export class PluginManager {
   }
 
   /** Lê o índice de uma fonte; a Comunidade padrão exige a chave da curadoria, quando fixada. */
-  private openIndex(source: { name: string; url: string; builtin: boolean }): Promise<LoadedIndex> {
+  private openIndex(source: { name: string; url: string; builtin: boolean }, mode: IndexMode): Promise<LoadedIndex> {
     const pinnedKey = source.builtin && source.url === COMMUNITY_INDEX_URL ? COMMUNITY_INDEX_KEY : undefined
-    return loadIndex(source.url, { fetcher: this.options.fetcher ?? defaultFetcher, name: source.name, allowLocal: this.allowLocal, ...(pinnedKey && { pinnedKey }) })
+    return loadIndex(source.url, {
+      ...(this.options.fetcher && { fetcher: this.options.fetcher }),
+      ...(this.options.conditionalFetcher && { conditionalFetcher: this.options.conditionalFetcher }),
+      cacheDir: this.indexCacheDir(source.url),
+      mode,
+      name: source.name,
+      allowLocal: this.allowLocal,
+      ...(pinnedKey && { pinnedKey })
+    })
+  }
+
+  /** A cópia em disco do índice de uma fonte (userData/plugins.indexes/<hash da URL>). */
+  private indexCacheDir(url: string): string {
+    return join(dirname(this.options.stateFile), 'plugins.indexes', createHash('sha256').update(url).digest('hex').slice(0, 16))
   }
 
   private get allowLocal(): boolean {

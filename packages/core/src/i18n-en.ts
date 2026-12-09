@@ -1124,7 +1124,9 @@ const messages: Catalog = {
   "a página {title} lê os achados do workspace: {kinds}": "the {title} page reads the workspace findings: {kinds}",
   "testes vermelhos e instáveis do Histórico, com o relatório": "failing and flaky tests from the History, with the report",
   "o lint do contrato": "the contract lint",
-  "o lint da documentação": "the documentation lint"
+  "o lint da documentação": "the documentation lint",
+  "a fonte ainda não tem cópia em disco": "the source has no saved copy yet",
+  "{url} respondeu 304 sem cópia em disco": "{url} answered 304 with no saved copy"
 }
 
 export default messages

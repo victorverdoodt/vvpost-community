@@ -24,6 +24,7 @@ import {
 } from '../../design-system'
 import { t, tr } from '../../i18n'
 import { CatalogSteps, ExploreView, SourcesView, SourceTag } from './CatalogView'
+import { OPEN_PLUGINS, takePluginsIntent, type PluginsIntent } from './open'
 
 const buttonClass = buttonClassFor('secondary', 'sm')
 const primaryClass = buttonClassFor('primary', 'sm')
@@ -64,6 +65,14 @@ export default function ExtensionsModule() {
   const [view, setView] = useState<View>('explore')
   const [listings, setListings] = useState<PluginCatalogListing[] | null>(null)
   const [preparing, setPreparing] = useState<{ name: string; step: PluginCatalogStep | null } | null>(null)
+  const [search, setSearch] = useState<{ n: number; text: string } | undefined>(undefined)
+  const [intent, setIntent] = useState<PluginsIntent | null>(() => takePluginsIntent())
+  // Pedido da Command Palette com a aba já aberta.
+  useEffect(() => {
+    const onOpen = () => setIntent(takePluginsIntent())
+    window.addEventListener(OPEN_PLUGINS, onOpen)
+    return () => window.removeEventListener(OPEN_PLUGINS, onOpen)
+  }, [])
 
   const apply = useCallback((result: WorkspaceResult<PluginCatalog>, info?: string) => {
     if (!result.ok) return setMessage({ kind: 'error', text: result.message })
@@ -111,9 +120,18 @@ export default function ExtensionsModule() {
       void window.vvpost.browsePluginCatalog().then((r) => (r.ok ? setListings(r.value) : setMessage({ kind: 'error', text: r.message }))),
     []
   )
+  // Ao abrir: a cópia dos índices em disco aparece na hora, sem rede, e a leitura pela rede (revalidada pelo ETag) a substitui.
   useEffect(() => {
-    browseCatalog()
-  }, [browseCatalog])
+    let fresh = false
+    void window.vvpost.browsePluginCatalog({ cached: true }).then((r) => {
+      if (!fresh && r.ok && r.value.some((l) => !l.notCached)) setListings(r.value)
+    })
+    void window.vvpost.browsePluginCatalog().then((r) => {
+      fresh = true
+      if (r.ok) setListings(r.value)
+      else setMessage({ kind: 'error', text: r.message })
+    })
+  }, [])
   useEffect(() => window.vvpost.onPluginCatalogStep((step) => setPreparing((p) => p && { ...p, step })), [])
   const pickFromCatalog = (item: PluginCatalogItem, version?: string) =>
     run(async () => {
@@ -193,6 +211,36 @@ export default function ExtensionsModule() {
   // Menu de contexto de cada plugin (o mesmo do cartão, mais copiar e revelar).
   const ctx = useContextMenu()
   const dialog = usePromptDialog()
+
+  // Buscar plugins…: Explorar com o foco na busca. Instalar plugin…: pede o id (id ou id@versão) e abre a prévia; o
+  // mesmo id em mais de uma fonte não é escolhido sozinho (confusão de dependência): a busca mostra as duas.
+  useEffect(() => {
+    if (!intent) return
+    setIntent(null)
+    setView('explore')
+    if (intent.kind === 'search') return setSearch((s) => ({ n: (s?.n ?? 0) + 1, text: '' }))
+    void (async () => {
+      const spec = await dialog.prompt({
+        title: t('Instalar plugin pelo id'),
+        label: t('Id do plugin (id ou id@versão)'),
+        confirmLabel: t('Ver a prévia'),
+        validate: (v) => (/^[a-z0-9][a-z0-9-]*(@[0-9][0-9A-Za-z.+-]*)?$/.test(v.trim()) ? undefined : t('Use o id do plugin, como acme-greeter ou acme-greeter@1.2.0.'))
+      })
+      if (!spec) return
+      const at = spec.trim().lastIndexOf('@')
+      const [id, version] = at > 0 ? [spec.trim().slice(0, at), spec.trim().slice(at + 1)] : [spec.trim(), undefined]
+      const result = await window.vvpost.browsePluginCatalog()
+      if (!result.ok) return setMessage({ kind: 'error', text: result.message })
+      setListings(result.value)
+      const found = result.value.flatMap((l) => l.plugins).filter((p) => p.id === id)
+      if (found.length === 1) return pickFromCatalog(found[0]!, version)
+      setSearch((s) => ({ n: (s?.n ?? 0) + 1, text: id }))
+      setMessage({
+        kind: found.length ? 'info' : 'error',
+        text: found.length ? t('{id} está em mais de uma fonte: escolha a fonte no cartão.', { id }) : t('Nenhuma fonte ligada tem o plugin {id}.', { id })
+      })
+    })()
+  }, [intent]) // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (p: PluginInfo, enabled: boolean) => void run(async () => apply(await window.vvpost.setPluginEnabled(p.id, enabled)))
   const remove = async (p: PluginInfo) => {
     const ok = await dialog.confirm({ title: t('Remover {name}?', { name: p.name }), message: t('A pasta do plugin é apagada; fluxos com nós dele deixam de rodar.'), confirmLabel: t('Remover'), danger: true })
@@ -287,7 +335,7 @@ export default function ExtensionsModule() {
         ]}
       />
 
-      {view === 'explore' && <ExploreView listings={listings} busy={busy} onInstall={(item, version) => void pickFromCatalog(item, version)} onReload={browseCatalog} />}
+      {view === 'explore' && <ExploreView listings={listings} busy={busy} onInstall={(item, version) => void pickFromCatalog(item, version)} onReload={browseCatalog} search={search} />}
 
       {view === 'sources' && (
         <SourcesView

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { verify } from 'node:crypto'
@@ -7,7 +7,7 @@ import type { PluginIndex, PluginIndexEntry, PluginIndexVersion } from '@vvpost/
 import { validatePluginIndex, validatePluginIndexEntry } from '@vvpost/schemas'
 import { t } from '../i18n'
 import type { PluginCatalogSource } from '../types'
-import { checkRegistryUrl, compareVersions, defaultFetcher, RegistryError, type Fetcher } from './registry'
+import { asConditional, checkRegistryUrl, compareVersions, defaultConditionalFetcher, defaultFetcher, RegistryError, type ConditionalFetcher, type Fetcher } from './registry'
 import { satisfiesVersion } from './requirements'
 import { publicKeyObject } from './signature'
 import { pluginPolicy, sourcePolicyDenial } from '../policy/plugins'
@@ -95,11 +95,30 @@ export interface LoadedIndex {
   signatureOf(id: string, version: string): Promise<Buffer | null>
   /** O README da versão que o índice publica (readmes/<id>/<versão>.md), ou null. */
   readmeOf(id: string, version: string): Promise<Buffer | null>
+  /** Veio da cópia em disco (sem rede ou no modo `cache`): quando ela foi baixada. */
+  cachedAt?: string
+  /** Por que a rede não serviu e a cópia em disco entrou no lugar. */
+  offline?: string
   dispose(): Promise<void>
 }
 
+/**
+ * De onde ler o índice. `network`: só da rede (instalar pede a lista de revogações de agora). `prefer-network`: da rede,
+ * revalidando a cópia em disco pelo ETag, e a cópia quando a rede falha. `cache`: só a cópia em disco, sem rede
+ * (a aba abre com ela e revalida depois).
+ */
+export type IndexMode = 'network' | 'prefer-network' | 'cache'
+
+/** A fonte ainda não tem cópia em disco (modo `cache`). */
+export class IndexNotCachedError extends RegistryError {}
+
 export interface LoadOptions {
   fetcher?: Fetcher
+  /** Download condicional do index.json (padrão: o fetcher, sem ETag; sem fetcher, o da rede com ETag). */
+  conditionalFetcher?: ConditionalFetcher
+  /** Pasta da cópia em disco desta fonte (index.json, index.sig.json, meta.json). Sem ela, nada fica guardado. */
+  cacheDir?: string
+  mode?: IndexMode
   /** Chave da curadoria que precisa ter assinado o index.json. */
   pinnedKey?: string
   name?: string
@@ -149,29 +168,123 @@ function git(args: string[], cwd?: string): Promise<string> {
   })
 }
 
+interface CacheMeta {
+  url: string
+  fetchedAt: string
+  etag?: string
+  lastModified?: string
+  /** Índice Git: o commit lido. */
+  commit?: string
+}
+
+interface CachedIndex {
+  meta: CacheMeta
+  bytes: Buffer
+  sig: Buffer | null
+}
+
+async function readCache(dir: string | undefined, url: string): Promise<CachedIndex | null> {
+  if (!dir) return null
+  try {
+    const meta = JSON.parse(await readFile(join(dir, 'meta.json'), 'utf8')) as CacheMeta
+    if (meta?.url !== url || typeof meta.fetchedAt !== 'string') return null
+    const bytes = await readFile(join(dir, 'index.json'))
+    const sig = await readFile(join(dir, 'index.sig.json')).catch(() => null)
+    return { meta, bytes, sig }
+  } catch {
+    return null
+  }
+}
+
+/** Grava a cópia só depois de conferida; meta.json por último, para uma cópia pela metade não valer. */
+async function writeCache(dir: string | undefined, entry: CachedIndex): Promise<void> {
+  if (!dir) return
+  try {
+    await mkdir(dir, { recursive: true })
+    await rm(join(dir, 'meta.json'), { force: true })
+    await writeFile(join(dir, 'index.json'), entry.bytes)
+    if (entry.sig) await writeFile(join(dir, 'index.sig.json'), entry.sig)
+    else await rm(join(dir, 'index.sig.json'), { force: true })
+    const tmp = join(dir, `meta.${process.pid}.json`)
+    await writeFile(tmp, JSON.stringify(entry.meta))
+    await rename(tmp, join(dir, 'meta.json'))
+  } catch {
+    // Sem a cópia, a próxima abertura vai à rede: não é motivo para falhar a leitura.
+  }
+}
+
+const noFile = async (): Promise<Buffer | null> => null
+
 /** Lê o índice de uma fonte. O chamador chama dispose() quando terminar (apaga o clone do índice Git). */
 export async function loadIndex(url: string, options: LoadOptions = {}): Promise<LoadedIndex> {
   const allowLocal = options.allowLocal ?? process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] === '1'
+  const mode = options.mode ?? 'network'
   checkSourceUrl(url, allowLocal)
+  const cached = mode === 'network' ? null : await readCache(options.cacheDir, url)
+  if (mode === 'cache' && !cached) throw new IndexNotCachedError(t('a fonte ainda não tem cópia em disco'))
   if (sourceKind(url) === 'http') {
     const fetcher = options.fetcher ?? defaultFetcher
-    const bytes = await fetcher(url, { maxBytes: MAX_INDEX_BYTES })
-    const sig = await fetcher(new URL('index.sig.json', url).toString(), { maxBytes: 64 * 1024 }).catch(() => null)
-    const indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
-    const index = parseIndex(bytes, url)
-    return {
-      index,
-      indexSignature,
-      signatureOf: (id, version) => fetcher(new URL(`signatures/${id}/${version}.sig.json`, url).toString(), { maxBytes: MAX_SIGNATURE_BYTES }).catch(() => null),
-      readmeOf: (id, version) => fetcher(new URL(`readmes/${id}/${version}.md`, url).toString(), { maxBytes: MAX_README_BYTES }).catch(() => null),
+    const remote = {
+      signatureOf: (id: string, version: string) => fetcher(new URL(`signatures/${id}/${version}.sig.json`, url).toString(), { maxBytes: MAX_SIGNATURE_BYTES }).catch(() => null),
+      readmeOf: (id: string, version: string) => fetcher(new URL(`readmes/${id}/${version}.md`, url).toString(), { maxBytes: MAX_README_BYTES }).catch(() => null),
       dispose: async () => {}
     }
+    // A cópia em disco passa pela mesma conferência da assinatura: mexer nela não tira a exigência da chave da curadoria.
+    const fromCache = (c: CachedIndex, offline?: string): LoadedIndex => ({
+      index: parseIndex(c.bytes, url),
+      indexSignature: checkIndexSignature(c.bytes, c.sig, options.pinnedKey),
+      ...remote,
+      cachedAt: c.meta.fetchedAt,
+      ...(offline && { offline })
+    })
+    if (mode === 'cache') return fromCache(cached!)
+    const conditional = options.conditionalFetcher ?? (options.fetcher ? asConditional(options.fetcher) : defaultConditionalFetcher)
+    let bytes: Buffer
+    let sig: Buffer | null
+    let meta: CacheMeta
+    try {
+      const res = await conditional(url, { maxBytes: MAX_INDEX_BYTES, ...(cached?.meta.etag && { etag: cached.meta.etag }), ...(cached?.meta.lastModified && { lastModified: cached.meta.lastModified }) })
+      if (res.notModified && cached) {
+        bytes = cached.bytes
+        sig = cached.sig
+        meta = { ...cached.meta, fetchedAt: new Date().toISOString() }
+      } else if (!res.notModified) {
+        bytes = res.bytes
+        sig = await fetcher(new URL('index.sig.json', url).toString(), { maxBytes: 64 * 1024 }).catch(() => null)
+        meta = { url, fetchedAt: new Date().toISOString(), ...(res.etag && { etag: res.etag }), ...(res.lastModified && { lastModified: res.lastModified }) }
+      } else throw new RegistryError(t('{url} respondeu 304 sem cópia em disco', { url }))
+    } catch (err) {
+      if (mode === 'prefer-network' && cached) return fromCache(cached, (err as Error).message)
+      throw err
+    }
+    const indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
+    const index = parseIndex(bytes, url)
+    await writeCache(options.cacheDir, { meta, bytes, sig })
+    return { index, indexSignature, ...remote }
   }
-  // Repositório Git do índice: só leitura de JSON, sem hooks nem submódulos, com as credenciais do git da pessoa.
+  // Repositório Git do índice: a cópia em disco guarda o índice montado; as assinaturas e os READMEs ficam no clone.
+  const fromGitCache = (c: CachedIndex, offline?: string): LoadedIndex => ({
+    index: parseIndex(c.bytes, url),
+    indexSignature: 'unsigned',
+    signatureOf: noFile,
+    readmeOf: noFile,
+    cachedAt: c.meta.fetchedAt,
+    ...(offline && { offline }),
+    dispose: async () => {}
+  })
+  if (mode === 'cache') return fromGitCache(cached!)
+  // Só leitura de JSON, sem hooks nem submódulos, com as credenciais do git da pessoa.
   const dir = await mkdtemp(join(tmpdir(), 'vvpost-index-'))
+  let head: string
   try {
     await git(['-c', 'core.hooksPath=/dev/null', '-c', `protocol.file.allow=${allowLocal ? 'always' : 'never'}`, '-c', 'protocol.ext.allow=never', 'clone', '-q', '--depth', '1', '--no-recurse-submodules', '--', url, dir])
-    const head = (await git(['rev-parse', 'HEAD'], dir)).trim()
+    head = (await git(['rev-parse', 'HEAD'], dir)).trim()
+  } catch (err) {
+    await rm(dir, { recursive: true, force: true })
+    if (mode === 'prefer-network' && cached) return fromGitCache(cached, (err as Error).message)
+    throw err
+  }
+  try {
     const plugins: PluginIndexEntry[] = []
     const files = (await readdir(join(dir, 'plugins')).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort()
     for (const file of files) {
@@ -187,10 +300,9 @@ export async function loadIndex(url: string, options: LoadOptions = {}): Promise
       plugins.push(value as PluginIndexEntry)
     }
     const revokedDoc = JSON.parse(await readFile(join(dir, 'revoked.json'), 'utf8').catch(() => '{}')) as { revoked?: PluginIndex['revoked'] }
-    const index = parseIndex(
-      Buffer.from(JSON.stringify({ version: 2, name: options.name ?? url, generatedAt: new Date().toISOString(), commit: head, plugins, ...(revokedDoc.revoked?.length && { revoked: revokedDoc.revoked }) })),
-      url
-    )
+    const bytes = Buffer.from(JSON.stringify({ version: 2, name: options.name ?? url, generatedAt: new Date().toISOString(), commit: head, plugins, ...(revokedDoc.revoked?.length && { revoked: revokedDoc.revoked }) }))
+    const index = parseIndex(bytes, url)
+    await writeCache(options.cacheDir, { meta: { url, fetchedAt: new Date().toISOString(), commit: head }, bytes, sig: null })
     return {
       index,
       indexSignature: 'unsigned',

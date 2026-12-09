@@ -440,7 +440,7 @@ function registerIpc(): void {
     services.previewPluginFromRegistry(String(registryUrl), String(pluginId), typeof version === 'string' ? version : undefined)
   )
   ipcMain.handle(IpcChannel.PluginsBrowseRegistries, () => services.browsePluginRegistries())
-  ipcMain.handle(IpcChannel.PluginsBrowseCatalog, () => services.browsePluginCatalog())
+  ipcMain.handle(IpcChannel.PluginsBrowseCatalog, (_e, options?: { cached?: boolean }) => services.browsePluginCatalog({ cached: options?.cached === true }))
   ipcMain.handle(IpcChannel.PluginsCatalogReadme, (_e, sourceUrl: string, pluginId: string, version?: string) =>
     services.pluginCatalogReadme(String(sourceUrl), String(pluginId), typeof version === 'string' ? version : undefined)
   )

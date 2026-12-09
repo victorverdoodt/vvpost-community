@@ -148,6 +148,14 @@ Then comes the usual preview (permissions, network, signature), and nothing is c
 confirm. With the author key pinned in the entry (`publicKey`), the package has to be signed by it.
 Building needs `git` and, for plugins with dependencies, `npm`.
 
+The tab opens with the copy of each index saved on disk (`plugins.indexes` in the user data folder), with no
+network, and then reads the sources again: a published `index.json` is revalidated by its `ETag`, so an unchanged
+index isn't downloaded again. Without network, Explore keeps the saved list and says from when it is. The saved copy
+goes through the same signature check (the Community still needs the curator key), and **Install** always reads the
+index of now, so a new revocation is never missed. In the Command Palette, **Search plugins…** opens Explore with the
+focus on the search and **Install plugin…** asks for the id (`id` or `id@version`) and opens the preview; an id that
+is in two sources isn't picked for you.
+
 Catalog rules:
 
 - **Updates only from the same source.** A plugin installed from one source (or registry) is not
