@@ -4,7 +4,10 @@
   "title": "Project",
   "description": "vvpost.project.json: marca uma subpasta do workspace como um projeto. Os conectores, fluxos e ambientes da pasta são do projeto; o que fica fora de qualquer projeto é o Compartilhado do workspace, visível em todos.",
   "type": "object",
-  "required": ["id", "name"],
+  "required": [
+    "id",
+    "name"
+  ],
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -38,6 +41,39 @@
           "minLength": 1,
           "description": "Arquivo da spec OpenAPI (JSON ou YAML), ex.: a cópia da spec da API que o repositório já mantém."
         }
+      }
+    },
+    "git": {
+      "type": "object",
+      "description": "Onde está o Git do código deste projeto. Ausente: o Git da raiz do workspace (o mesmo do Compartilhado). Com \"pasta\": um Git próprio, nessa pasta relativa à do projeto (\".\" é a própria pasta), que o Git da raiz ignora. Com \"conector\" e \"repo\": o repositório veio do conector Git (clonado ou criado pelo VVPost) e fica em \"pasta\". O VVBuilder trabalha nesse Git.",
+      "additionalProperties": false,
+      "properties": {
+        "pasta": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(\\.|[^/\\\\.][^\\\\]*)$",
+          "description": "Pasta do Git do código, relativa à pasta do projeto: \".\" é a própria pasta, \"codigo\" uma subpasta. Não sai da pasta do projeto."
+        },
+        "conector": {
+          "enum": [
+            "github"
+          ],
+          "description": "Provedor do conector Git de onde o repositório veio. Hoje: github."
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "description": "O repositório no provedor, como dono/nome."
+        }
+      },
+      "dependentRequired": {
+        "conector": [
+          "repo",
+          "pasta"
+        ],
+        "repo": [
+          "conector"
+        ]
       }
     }
   }

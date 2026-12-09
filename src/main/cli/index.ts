@@ -1,3 +1,4 @@
+import { gitCommand, projectsNewCommand } from './git'
 import { spawn } from 'node:child_process'
 import { usePluginExtractors } from './plugin-extractors'
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
@@ -77,6 +78,9 @@ Comandos:
   list       Lista conectores com cenários, ambientes e fluxos do workspace; --profiles lista os perfis de
              execução (.vvpost/profiles.json) com quantos testes cada um escolhe
   projects   Lista os projetos do workspace (subpastas com vvpost.project.json) e o Compartilhado
+             e o Git de cada um; vvpost projects new <nome> --git raiz|novo|dono/nome cria um
+  git        O Git de cada projeto e o conector Git do GitHub: status, init, repos, create, clone, link,
+             setup <formato> (vvpost git --help)
   migrate    Converte os conectores do formato antigo em fluxos (fluxo-base e um fluxo por endpoint), num
              lote só; --dry-run mostra os arquivos sem gravar, --connector limita, --json - em JSON.
              --obk troca os arquivos do projeto em JSON (conectores, fluxos, ambientes, schemas) pelo par
@@ -479,6 +483,8 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'docs' && argv[1] === 'files') return docsFilesCommand(argv.slice(2), io)
   if (argv[0] === 'docs' && argv[1] === 'translated') return docsTranslatedCommand(argv.slice(2), io)
   if (argv[0] === 'secrets' && argv[1] === 'gen') return secretsGenCommand(argv.slice(2), io)
+  if (argv[0] === 'git') return gitCommand(argv.slice(1), io)
+  if (argv[0] === 'projects' && argv[1] === 'new') return projectsNewCommand(argv.slice(2), io)
   if (argv[0] === 'secrets' && argv[1] === 'engine-token') return secretsEngineTokenCommand(argv.slice(2), io)
   // vvpost <namespace> ...: os comandos de um plugin ligado (contributes.commands); nome do VVPost nunca chega lá.
   const fromPlugin = await pluginNamespaceCommand(argv, io)
@@ -1127,7 +1133,8 @@ function projectsCommand(dir: string, io: Io, asJson: boolean): number {
     out.push(t('Projetos:'))
     for (const p of layout.projects) {
       const ref = p.reference ? `, ${t('referência só para leitura: {source}', { source: [p.reference.workspace, p.reference.openapi].filter(Boolean).join(t(' ou ')) })}` : ''
-      out.push(`  ${p.id === current ? '*' : ' '} ${p.id}  ${p.name}  (${p.folder}/${ref})`)
+      const git = p.git?.repo ? t('Git: {repo}', { repo: p.git.repo }) : p.git?.pasta ? t('Git: próprio, em {pasta}', { pasta: p.git.pasta }) : t('Git: o da raiz')
+      out.push(`  ${p.id === current ? '*' : ' '} ${p.id}  ${p.name}  (${p.folder}/${ref})  ${git}`)
     }
     out.push(`  ${current ? ' ' : '*'} ${t('Compartilhado  (o resto da pasta, visível em todos os projetos)')}`)
   }

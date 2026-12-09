@@ -437,10 +437,11 @@ export interface PluginPageRepoInput {
   pluginId: string
   pageId: string
   environmentId?: string
-  op: 'info' | 'send' | 'receive'
+  /** projects: o Git do Compartilhado e de cada projeto; init: inicia o Git (options.project, options.pasta). */
+  op: 'info' | 'send' | 'receive' | 'init' | 'projects'
   /** send e receive: a URL relativa ao conector da página. */
   url?: string
-  /** send: { ref, since }; receive: { branch }. */
+  /** send: { ref, since }; receive: { branch }; todas: project (o Git do projeto, em vez do da raiz). */
   options?: Record<string, unknown>
 }
 
