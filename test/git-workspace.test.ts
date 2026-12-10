@@ -212,31 +212,38 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     await expect(ws.sync(b, 'reset' as never)).rejects.toThrow(/desconhecida/)
   })
 
-  it('junta a branch recebida na atual só por fast-forward', async () => {
+  it('junta a branch recebida na atual: fast-forward, merge quando a atual andou, e nada muda com conflito', async () => {
     const remote = remoteWithWorkspace()
     const a = await ws.cloneInto(tmp('vvpost-ff-'), remote)
+    const commit = (branch: string, path: string, name: string) => {
+      sh(a, 'switch', branch)
+      write(a, path, { id: 'connector.x', name })
+      sh(a, 'add', '-A')
+      sh(a, 'commit', '-m', name)
+    }
     sh(a, 'branch', 'vvbuilder/principal')
-    sh(a, 'switch', 'vvbuilder/principal')
-    write(a, 'connectors/entregue.connector.vvpost.json', { id: 'connector.entregue', name: 'Entregue' })
-    sh(a, 'add', '-A')
-    sh(a, 'commit', '-m', 'entrega')
+    commit('vvbuilder/principal', 'connectors/entregue.connector.vvpost.json', 'Entregue')
     sh(a, 'switch', 'main')
     let state = await ws.fastForward(a, 'vvbuilder/principal')
     expect(state.branch).toBe('main')
-    expect(existsSync(join(a, 'connectors/entregue.connector.vvpost.json'))).toBe(true)
+    expect(sh(a, 'rev-parse', 'HEAD')).toBe(sh(a, 'rev-parse', 'vvbuilder/principal'))
 
-    // A main andou sozinha: sem fast-forward, nada muda e o erro manda para o painel Git.
-    sh(a, 'switch', 'vvbuilder/principal')
-    write(a, 'connectors/outra.connector.vvpost.json', { id: 'connector.outra', name: 'Outra' })
-    sh(a, 'add', '-A')
-    sh(a, 'commit', '-m', 'outra')
-    sh(a, 'switch', 'main')
-    write(a, 'connectors/minha.connector.vvpost.json', { id: 'connector.minha', name: 'Minha' })
-    sh(a, 'add', '-A')
-    sh(a, 'commit', '-m', 'minha')
+    // A main andou (a entrega anterior que a principal não tem): entra com commit de merge.
+    commit('vvbuilder/principal', 'connectors/outra.connector.vvpost.json', 'Outra')
+    commit('main', 'connectors/minha.connector.vvpost.json', 'Minha')
+    state = await ws.fastForward(a, 'vvbuilder/principal')
+    expect(state.branch).toBe('main')
+    expect(existsSync(join(a, 'connectors/outra.connector.vvpost.json'))).toBe(true)
+    expect(existsSync(join(a, 'connectors/minha.connector.vvpost.json'))).toBe(true)
+    expect(sh(a, 'rev-list', '--parents', '-n', '1', 'HEAD').trim().split(' ')).toHaveLength(3)
+
+    // Conflito: o merge é desfeito e a main fica como estava.
+    commit('vvbuilder/principal', 'connectors/minha.connector.vvpost.json', 'Deles')
+    commit('main', 'connectors/minha.connector.vvpost.json', 'Nossa')
     const head = sh(a, 'rev-parse', 'HEAD')
     await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/painel Git/)
     expect(sh(a, 'rev-parse', 'HEAD')).toBe(head)
+    expect(sh(a, 'status', '--porcelain')).toBe('')
     state = await ws.fastForward(a, 'main')
     expect(state.branch).toBe('main')
   })
