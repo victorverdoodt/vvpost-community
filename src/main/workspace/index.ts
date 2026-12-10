@@ -294,8 +294,8 @@ export async function checkout(dir: string, name: string): Promise<WorkspaceStat
 }
 
 /**
- * Junta `name` na branch atual por fast-forward (a entrega aprovada que chegou como branch vai para a principal sem
- * trocar de branch). Branch atual que tem commits que `name` não tem: erro, para juntar no painel Git.
+ * Junta `name` na branch atual (a entrega aprovada que chegou como branch vai para a principal sem trocar de branch):
+ * fast-forward quando dá, merge quando a atual andou. Com conflito, nada muda e o erro manda para o painel Git.
  */
 export async function fastForward(dir: string, name: string): Promise<WorkspaceState> {
   const branches = await gitOps.branches(dir)
@@ -307,7 +307,7 @@ export async function fastForward(dir: string, name: string): Promise<WorkspaceS
   } catch (err) {
     const current = branches.find((b) => b.current)?.name ?? 'HEAD'
     throw new gitOps.GitError(
-      t('{current} tem commits ou mudanças que {name} não tem: junte pelo painel Git. ({error})', { current, name, error: err instanceof Error ? err.message : String(err) }),
+      t('{name} não entrou em {current} sem conflito: junte pelo painel Git. ({error})', { current, name, error: err instanceof Error ? err.message : String(err) }),
       'FAILED'
     )
   }

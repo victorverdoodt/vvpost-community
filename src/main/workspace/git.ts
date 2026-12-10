@@ -319,9 +319,23 @@ export async function checkout(dir: string, branch: GitBranch): Promise<void> {
   await git(dir, ['switch', '--track', '-c', local, branch.name])
 }
 
-/** Leva a branch atual até `branch` só por fast-forward: nunca cria commit de merge nem perde mudança local. */
+/**
+ * Junta `branch` na atual: fast-forward quando dá; senão, commit de merge. Com conflito, desfaz o merge e lança, para a
+ * branch atual ficar como estava (quem quiser resolver usa o painel Git). Nunca mexe em mudança local que o merge tocaria.
+ */
 export async function fastForward(dir: string, branch: string): Promise<void> {
-  await git(dir, ['merge', '--ff-only', '--no-edit', branch])
+  try {
+    await git(dir, ['merge', '--ff-only', '--no-edit', branch])
+    return
+  } catch {
+    // a branch atual tem commits que a outra não tem: merge de verdade
+  }
+  try {
+    await git(dir, ['merge', '--no-ff', '--no-edit', branch])
+  } catch (err) {
+    if ((await operation(dir)) === 'merge') await git(dir, ['merge', '--abort'])
+    throw err
+  }
 }
 
 export async function createBranch(dir: string, name: string): Promise<void> {

@@ -726,7 +726,7 @@ const messages: Catalog = {
   '{variable} não é um segredo de {name}.': '{variable} isn\'t a secret of {name}.',
   'Nome de variável inválido: use letras, dígitos e _, sem começar por dígito.': 'Invalid variable name: use letters, digits and _, not starting with a digit.',
   'Ambiente "{environmentId}" não encontrado no workspace.': 'Environment "{environmentId}" not found in the workspace.',
-  '{current} tem commits ou mudanças que {name} não tem: junte pelo painel Git. ({error})': '{current} has commits or changes that {name} lacks: merge it from the Git panel. ({error})',
+  '{name} não entrou em {current} sem conflito: junte pelo painel Git. ({error})': '{name} did not merge into {current} cleanly: merge it from the Git panel. ({error})',
   'Branch {name} não encontrada.': 'Branch {name} not found.',
   'Ação desconhecida: {x1}': 'Unknown action: {x1}',
   '{path} não está em conflito.': '{path} isn\'t conflicted.',
