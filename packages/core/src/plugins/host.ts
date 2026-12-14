@@ -3,6 +3,7 @@ import { realpath } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { netnsAvailable, withoutNetwork } from '../sandbox/os'
 import type { ContributionKind, HostToWorker, InvocationContext, PluginHttpRequest, PluginHttpResult, WorkerToHost } from './protocol'
+import type { PluginToolRequest, PluginToolResult } from './tools'
 import { PROCESS_SOURCE } from './process-source'
 import { t } from '../i18n'
 
@@ -26,6 +27,8 @@ export interface Invocation {
   signal?: AbortSignal
   /** Atende ctx.http.send; `signal` aborta quando a chamada termina, estoura o tempo ou é cancelada. */
   onHttp(request: PluginHttpRequest, signal: AbortSignal): Promise<PluginHttpResult>
+  /** Atende ctx.tools.run (contributes.tools); sem ele, a chamada é recusada com POLICY_DENIED. */
+  onTool?(request: PluginToolRequest, signal: AbortSignal): Promise<PluginToolResult>
   /**
    * Com context.stream: cada ctx.emit(data) do plugin. O plugin espera esta promessa (a pressão
    * volta até ele), e o tempo da chamada vira tempo sem notícia: cada pedaço reinicia o relógio.
@@ -93,6 +96,8 @@ export class PluginWorker {
   private readonly zombies = new Map<number, NodeJS.Timeout>()
   /** Reinicia o relógio de uma chamada com stream (cada pedaço é notícia). */
   private readonly chunkTimers = new Map<number, () => void>()
+  /** Ferramentas rodando por chamada: o tempo do plugin para enquanto uma roda (a ferramenta tem o teto dela). */
+  private readonly toolsRunning = new Map<number, { count: number; pause(): void }>()
   private nextId = 1
   private idleTimer: NodeJS.Timeout | null = null
   private stopping = false
@@ -143,6 +148,7 @@ export class PluginWorker {
         if (!this.calls.has(id)) return
         this.calls.delete(id)
         this.chunkTimers.delete(id)
+        this.toolsRunning.delete(id)
         clearTimeout(timer)
         invocation.signal?.removeEventListener('abort', onAbort)
         controller.abort()
@@ -186,6 +192,7 @@ export class PluginWorker {
       }
       arm()
       this.chunkTimers.set(id, arm)
+      this.toolsRunning.set(id, { count: 0, pause: () => clearTimeout(timer) })
       this.post(child, { type: 'invoke', id, kind: invocation.kind, name: invocation.name, context: invocation.context })
     })
   }
@@ -335,6 +342,24 @@ export class PluginWorker {
             if (this.child === child) this.post(child, { type: 'cancel', id: message.id })
           }
         )
+        return
+      }
+      case 'tool': {
+        const pending = this.calls.get(message.id)
+        const reply = (result: PluginToolResult) => {
+          if (this.child === child) this.post(child, { type: 'tool-result', callId: message.callId, result })
+        }
+        if (!pending || pending.controller.signal.aborted) return reply({ ok: false, error: { code: 'ABORTED', message: 'chamada cancelada' } })
+        if (!pending.invocation.onTool) return reply({ ok: false, error: { code: 'POLICY_DENIED', message: t('aqui o plugin não roda ferramentas (ctx.tools)') } })
+        const running = this.toolsRunning.get(message.id)
+        if (running && running.count++ === 0) running.pause()
+        const done = () => {
+          if (running && --running.count === 0 && this.calls.has(message.id)) this.chunkTimers.get(message.id)?.()
+        }
+        pending.invocation
+          .onTool(message.request, pending.controller.signal)
+          .then(reply, (err: Error) => reply({ ok: false, error: { code: 'TOOL_FAILED', message: err.message } }))
+          .finally(done)
         return
       }
       case 'http': {

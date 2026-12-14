@@ -42,6 +42,8 @@ const pendingHttp = new Map()
 const pendingChunks = new Map()
 let nextChunk = 1
 let nextHttp = 0
+const pendingTools = new Map()
+let nextTool = 0
 let plugin = null
 let staticRules = []
 let unrestricted = false
@@ -372,6 +374,35 @@ function makeHttp(call) {
   })
 }
 
+function makeTools(call) {
+  return Object.freeze({
+    run(tool, args, options) {
+      if (call.controller.signal.aborted) return Promise.reject(codeError('chamada cancelada', 'ABORTED'))
+      if (typeof tool !== 'string' || !tool) return Promise.reject(new TypeError('ctx.tools.run espera o id da ferramenta'))
+      const list = args === undefined ? [] : args
+      if (!Array.isArray(list) || list.some((a) => typeof a !== 'string')) return Promise.reject(new TypeError('ctx.tools.run: args é uma lista de textos'))
+      const request = { tool, args: list.slice() }
+      if (options && typeof options.timeoutMs === 'number' && options.timeoutMs > 0) request.timeoutMs = Math.floor(options.timeoutMs)
+      const callId = nextTool++
+      return new Promise((resolve) => {
+        pendingTools.set(callId, { resolve })
+        post({ type: 'tool', id: call.id, callId, request })
+      }).then((result) => {
+        if (!result.ok) throw codeError(result.error.message, result.error.code)
+        const r = result.result
+        return Object.freeze({
+          code: r.code,
+          stdout: r.stdout,
+          stderr: r.stderr,
+          truncated: r.truncated,
+          durationMs: r.durationMs,
+          files: r.files.map((f) => Object.freeze({ path: f.path, bytes: f.bytes, data: f.data, text() { return Buffer.from(f.data, 'base64').toString('utf8') }, buffer() { return Buffer.from(f.data, 'base64') } }))
+        })
+      })
+    }
+  })
+}
+
 async function load(entry) {
   let mod = /\.mjs$/i.test(entry) ? await import(pathToFileURL(entry).href) : require(entry)
   if (mod && mod.default && !mod.nodes && !mod.adapters && !mod.exporters && !mod.publishers && !mod.extractors && !mod.pages && !mod.commands) mod = mod.default
@@ -414,6 +445,7 @@ async function invoke(message) {
       const ctx = Object.freeze(Object.assign({}, context, {
         signal: call.controller.signal,
         http: makeHttp(call),
+        tools: makeTools(call),
         log: (...args) => appendLog(call, 'log', args)
       }, context.stream ? { emit: makeEmit(call) } : {}))
       const value = await fn.call(impl, ctx)
@@ -462,6 +494,12 @@ process.on('message', (message) => {
         if (message.error) pending.reject(codeError(message.error, 'ABORTED'))
         else pending.resolve()
       }
+      break
+    }
+    case 'tool-result': {
+      const pending = pendingTools.get(message.callId)
+      pendingTools.delete(message.callId)
+      if (pending) pending.resolve(message.result)
       break
     }
     case 'http-result': {

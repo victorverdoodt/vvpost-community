@@ -1136,6 +1136,40 @@ Por isso `containers` não pode ser nome de comando de plugin. No MCP, só o `st
 `<namespace>_containers_status` (o runtime, os serviços com estado, saúde e imagem antiga, o endereço e a última
 operação, sem a saída do docker): o agente confere a instalação, mas não sobe, para nem remove contêineres.
 
+### Ferramentas externas no Docker (`contributes.tools`)
+
+Um plugin que precisa de um programa de fora, como o OpenSCAD que gera a malha de um `.scad` ou o Blender que renderiza
+uma figura, declara a ferramenta e a roda de dentro do próprio código por `ctx.tools.run`. O processo do plugin continua
+sem subprocessos. Quem roda é o VVPost, no Docker desta máquina:
+
+```json
+"contributes": {
+  "tools": [{ "id": "openscad", "dockerfile": "tools/openscad/Dockerfile", "timeoutMs": 300000 }]
+}
+```
+
+```js
+// numa página ou num comando
+const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/peca.stl', 'models/peca.scad'])
+// { code, stdout, stderr, truncated, durationMs, files: [{ path, bytes, data (base64), text(), buffer() }] }
+```
+
+- **Imagem.** Ela é montada nesta máquina a partir do `dockerfile`, que precisa estar dentro da pasta do plugin. A pasta
+  do Dockerfile é o contexto do build. A tag leva o hash desse contexto (`vvpost-tool-<plugin>-<id>:<hash>`), então
+  mudar o Dockerfile ou um arquivo ao lado dele monta de novo. O build da primeira vez não conta no tempo da chamada.
+- **Execução.**
+  - Roda sem rede, com a raiz da imagem só leitura, sem capacidades, com 4 GB e 2 CPUs.
+  - A pasta do workspace aberto fica só leitura em `/work`, que é a pasta atual.
+  - Uma pasta vazia é montada em `/out`, e o que o comando grava nela volta em `files`, com até 64 arquivos e 32 MB.
+  - Os argumentos são uma lista de textos (até 64, com 4 KB cada) e vão direto ao `docker run`, sem shell.
+- **Tempo.** Vale o `timeoutMs` da ferramenta, com padrão de 2 minutos e teto de 10. Enquanto a ferramenta roda, o
+  tempo da chamada do plugin fica parado.
+- **Onde vale.** Em páginas (`vvpost.call`) e em comandos (CLI e MCP), com o workspace aberto. Sem workspace, a chamada
+  falha com `NO_WORKSPACE`; uma ferramenta não declarada falha com `TOOL_UNAVAILABLE`; num plugin sem `tools`, com
+  `POLICY_DENIED`. Também pode falhar com `TIMEOUT`, `TOOL_BUILD_FAILED` ou `TOOL_FAILED`.
+- **Permissão.** A instalação mostra que o plugin "roda a ferramenta X no Docker desta máquina", e
+  `VVPOST_DOCKER` troca o programa (podman, por exemplo).
+
 ### Extratores de fatos do backend
 
 Um plugin ensina o VVPost a ler uma linguagem, um framework ou um padrão da casa com `contributes.extractors`. O que ele

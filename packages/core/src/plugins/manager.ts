@@ -36,6 +36,7 @@ import { assertFeature, featureDenial, pluginContributionDenial } from '../polic
 import { notifyPlugin, pluginPolicy, pluginPolicyDenial, sourcePolicyDenial, type PluginPolicySubject } from '../policy/plugins'
 import { PluginWorker, type Invocation, type InvokeOutcome, type PluginWorkerOptions } from './host'
 import type { ContributionKind, PluginHttpRequest, PluginHttpResult } from './protocol'
+import { PluginToolRunner, type PluginToolDecl, type PluginToolRequest, type PluginToolResult } from './tools'
 import { COMMAND_TIMEOUT_MS, commandToolName, RESERVED_NAMESPACES, type PluginCommandEntry } from './commands'
 import { t } from '../i18n'
 
@@ -76,6 +77,8 @@ export interface PluginManagerOptions extends PluginWorkerOptions {
   appVersion?: string
   /** Aceita fontes e repositórios locais (file://, pastas): só os testes e o CI do índice. */
   allowLocalSources?: boolean
+  /** Quem roda as ferramentas dos plugins (contributes.tools) no Docker; testes trocam. */
+  toolRunner?: PluginToolRunner
 }
 
 /** userData/plugins.json. */
@@ -245,6 +248,7 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
     const person = commands.items.filter((c) => c.access === 'person').map((c) => c.name)
     if (person.length) summary.push(t('só pela pessoa, na CLI: {names}', { names: person.join(', ') }))
   }
+  for (const x of manifest.contributes.tools ?? []) summary.push(t('roda a ferramenta {tool} no Docker desta máquina (imagem montada aqui do {file}), sem rede, lendo o workspace aberto só para leitura', { tool: x.id, file: x.dockerfile }))
   for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
 }
@@ -394,6 +398,9 @@ export class PluginManager {
   /** Os kits que os plugins ligados trazem para a imagem de outro plugin (contributes.kits). */
   private kitSources: { pluginId: string; pluginName: string; target: string; dir: string; folder: string }[] = []
   private commandSources: PluginCommandEntry[] = []
+  /** As ferramentas de cada plugin ligado (contributes.tools), com a pasta dele. */
+  private toolSources = new Map<string, { dir: string; tools: PluginToolDecl[] }>()
+  private toolRunnerInstance: PluginToolRunner | undefined
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
   private readonly denied = new Map<string, string>()
@@ -1150,7 +1157,8 @@ export class PluginManager {
     pageId: string,
     input: { method: string; params?: unknown },
     onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    workspaceDir?: string
   ): Promise<unknown> {
     await this.scan()
     const page = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
@@ -1169,7 +1177,8 @@ export class PluginManager {
         ...(page.connector && { connector: page.connector })
       },
       ...(signal && { signal }),
-      onHttp
+      onHttp,
+      ...this.toolHandler(pluginId, workspaceDir)
     })
     if (!outcome.ok) throw Object.assign(new Error(outcome.message), { code: outcome.code })
     return outcome.value
@@ -1191,7 +1200,8 @@ export class PluginManager {
     args: Record<string, unknown>,
     onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
     signal?: AbortSignal,
-    origin?: 'central'
+    origin?: 'central',
+    workspaceDir?: string
   ): Promise<unknown> {
     await this.scan()
     const entry = this.commandSources.find((c) => c.pluginId === pluginId && c.command.name === name)
@@ -1210,10 +1220,28 @@ export class PluginManager {
         ...(origin && { origin })
       },
       ...(signal && { signal }),
-      onHttp
+      onHttp,
+      ...this.toolHandler(pluginId, workspaceDir)
     })
     if (!outcome.ok) throw Object.assign(new Error(outcome.message), { code: outcome.code })
     return outcome.value
+  }
+
+  /**
+   * O onTool de uma chamada: roda a ferramenta declarada pelo plugin, com a pasta do workspace só leitura. Plugin sem
+   * contributes.tools não ganha onTool (o host recusa com POLICY_DENIED).
+   */
+  private toolHandler(pluginId: string, workspaceDir?: string): { onTool?: (request: PluginToolRequest, signal: AbortSignal) => Promise<PluginToolResult> } {
+    const source = this.toolSources.get(pluginId)
+    if (!source) return {}
+    return {
+      onTool: async (request, signal) => {
+        const tool = source.tools.find((x) => x.id === request.tool)
+        if (!tool) return { ok: false, error: { code: 'TOOL_UNAVAILABLE', message: t('o plugin não declara a ferramenta {tool} (contributes.tools)', { tool: request.tool }) } }
+        this.toolRunnerInstance ??= this.options.toolRunner ?? new PluginToolRunner()
+        return this.toolRunnerInstance.run({ pluginId, pluginDir: source.dir, tool, request, ...(workspaceDir && { workspaceDir }), signal })
+      }
+    }
   }
 
   async shutdown(): Promise<void> {
@@ -1300,6 +1328,7 @@ export class PluginManager {
     const kitSources: typeof this.kitSources = []
     const extractorSources: typeof this.extractorSources = []
     const commandSources: PluginCommandEntry[] = []
+    const toolSources = new Map<string, { dir: string; tools: PluginToolDecl[] }>()
     const namespaces = new Map<string, string>()
     for (const s of [...official, ...user]) {
       if (!s.manifest) {
@@ -1382,6 +1411,7 @@ export class PluginManager {
         for (const p of manifest.contributes.pages ?? []) {
           pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, pluginVersion: manifest.version, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: structuredClone(p.containers) }), ...(p.secrets?.seal && { secrets: { seal: true as const } }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
         }
+        if (manifest.contributes.tools?.length) toolSources.set(manifest.id, { dir: s.dir, tools: structuredClone(manifest.contributes.tools) })
         const commands = manifest.contributes.commands
         if (commands) {
           namespaces.set(commands.namespace, manifest.name)
@@ -1436,6 +1466,7 @@ export class PluginManager {
             items: manifest.contributes.commands.items.map((c) => ({ name: c.name, description: c.description, access: c.access }))
           }
         }),
+        ...(manifest.contributes.tools?.length && { tools: manifest.contributes.tools.map((x) => ({ id: x.id, ...(x.description && { description: x.description }) })) }),
         permissions: toPermissions(manifest),
         ...(s.source === 'user' && {
           signature: describeSignature(record?.signature ?? { status: 'unsigned' }, state.trustedKeys),
@@ -1449,6 +1480,7 @@ export class PluginManager {
     this.pageSources = pageSources
     this.kitSources = kitSources
     this.commandSources = commandSources
+    this.toolSources = toolSources
     this.extractorSources = extractorSources
     return { catalog, available }
   }

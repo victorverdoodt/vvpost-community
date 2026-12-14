@@ -3033,7 +3033,8 @@ export async function pluginPageCall(input: PluginPageCallInput): Promise<Worksp
         String(input.pageId),
         { method: String(input.method), ...(input.params !== undefined && { params: input.params }) },
         (request, signal) => send(request, environmentId, ctx, signal),
-        controller.signal
+        controller.signal,
+        (await currentRootDir().catch(() => null)) ?? undefined
       )
     })
   } finally {
@@ -3098,7 +3099,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const wsRoot = dir ? (await import('@vvpost/core/projects')).projectLayout(contentDir ?? dir).root : null
   const projects = projectGit && dir ? await projectGit.workspaceGit(contentDir ?? dir).catch(() => null) : null
   const base = params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : params === undefined ? {} : { value: params }
-  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }), ...(projects && { projects }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
+  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }), ...(projects && { projects }) } }, (request, s) => send(request, environmentId, ctx, s), signal, dir ?? (await currentRootDir().catch(() => null)) ?? undefined)
   const directive = pages.repoDirective(value)
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
   let syncError: string | undefined

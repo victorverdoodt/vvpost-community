@@ -77,6 +77,10 @@ export interface PluginContributions {
   pages?: PluginPageContribution[]
   kits?: PluginContributesKits
   commands?: PluginCommandsContribution
+  /**
+   * @maxItems 32
+   */
+  tools?: PluginToolContribution[]
 }
 /**
  * Tipo de nó do Flow Studio. O plugin exporta nodes[type].run(ctx), e o valor devolvido vira $nodes.<nome>.data.
@@ -1261,4 +1265,22 @@ export interface PluginCommandArg {
    * @maxItems 50
    */
   enum?: [string | number | number, ...(string | number | number)[]]
+}
+/**
+ * Um programa externo que o código do plugin roda por ctx.tools.run(id, args): uma imagem montada na máquina do Dockerfile do plugin, rodada no Docker sem rede, com a pasta do workspace só leitura em /work (a pasta atual), uma pasta vazia em /out para a saída e um teto de tempo. O que o comando grava em /out volta ao plugin (até 64 arquivos e 32 MB). Ex.: o OpenSCAD fixado que gera a malha de um .scad.
+ */
+export interface PluginToolContribution {
+  /**
+   * O nome que o plugin passa a ctx.tools.run.
+   */
+  id: string
+  /**
+   * O Dockerfile, relativo à pasta do plugin. A pasta dele é o contexto do build.
+   */
+  dockerfile: string
+  description?: string
+  /**
+   * Teto de cada execução (padrão 120000). O build da imagem, na primeira vez, não conta.
+   */
+  timeoutMs?: number
 }

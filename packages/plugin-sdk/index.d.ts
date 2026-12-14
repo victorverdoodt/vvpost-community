@@ -65,6 +65,31 @@ export interface HttpError extends Error {
   code: string
 }
 
+/** Um arquivo que a ferramenta gravou em /out. */
+export interface PluginToolFile {
+  readonly path: string
+  readonly bytes: number
+  /** Conteúdo em base64. */
+  readonly data: string
+  text(): string
+  buffer(): Buffer
+}
+
+export interface PluginToolRun {
+  readonly code: number
+  readonly stdout: string
+  readonly stderr: string
+  readonly files: readonly PluginToolFile[]
+  /** Passou de 64 arquivos ou 32 MB em /out: o resto ficou de fora. */
+  readonly truncated: boolean
+  readonly durationMs: number
+}
+
+/** contributes.tools: roda a ferramenta no Docker da máquina, sem rede, com o workspace só leitura em /work e a saída em /out. */
+export interface PluginTools {
+  run(tool: string, args?: string[], options?: { timeoutMs?: number }): Promise<PluginToolRun>
+}
+
 export interface PluginHttp {
   send(request: HttpRequest): Promise<HttpResponse>
 }
@@ -302,6 +327,8 @@ export interface PageContext<Params = unknown> {
   readonly connector?: string
   /** Só URL relativa: sai pelo VVPost, com a baseUrl e a auth do conector da página no ambiente escolhido. */
   readonly http: PluginHttp
+  /** As ferramentas do plugin (contributes.tools), com a pasta do workspace aberto. */
+  readonly tools: PluginTools
   readonly timeoutMs: number
   readonly signal: AbortSignal
   log(...args: unknown[]): void

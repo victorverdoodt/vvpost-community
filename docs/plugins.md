@@ -1138,6 +1138,44 @@ That is why `containers` can't be a plugin command name. In MCP only `status` co
 `<namespace>_containers_status` (the runtime, the services with state, health and outdated image, the address and the
 last operation, without the docker output): the agent checks the installation, but doesn't start, stop or remove containers.
 
+### External tools in Docker (`contributes.tools`)
+
+A plugin that needs an outside program, such as OpenSCAD to build a mesh from a `.scad` file or Blender to render a
+figure, declares the tool and runs it from its own code with `ctx.tools.run`. The plugin process still cannot start
+subprocesses. VVPost runs the tool in Docker on this machine:
+
+```json
+"contributes": {
+  "tools": [{ "id": "openscad", "dockerfile": "tools/openscad/Dockerfile", "timeoutMs": 300000 }]
+}
+```
+
+```js
+// in a page or a command
+const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/part.stl', 'models/part.scad'])
+// { code, stdout, stderr, truncated, durationMs, files: [{ path, bytes, data (base64), text(), buffer() }] }
+```
+
+- **Image.** VVPost builds it on this machine from the `dockerfile`, which must be inside the plugin folder. The
+  Dockerfile's folder is the build context. The tag carries a hash of that context (`vvpost-tool-<plugin>-<id>:<hash>`),
+  so changing the Dockerfile or a file next to it builds a new image. The first build does not count toward the call's
+  time.
+- **Run.**
+  - The tool runs with no network, a read-only image root, no capabilities, 4 GB of memory and 2 CPUs.
+  - The open workspace folder is mounted read-only at `/work`, which is the working directory.
+  - An empty folder is mounted at `/out`. What the command writes there comes back in `files`, up to 64 files and
+    32 MB.
+  - Arguments are a list of strings (up to 64, 4 KB each) passed straight to `docker run`, with no shell.
+- **Time.** The tool's `timeoutMs` applies: 2 minutes by default, 10 at most. The plugin call's own timer is paused while
+  a tool runs.
+- **Where it works.** In pages (`vvpost.call`) and commands (CLI and MCP), with a workspace open. The call fails with:
+  - `NO_WORKSPACE` when no workspace is open;
+  - `TOOL_UNAVAILABLE` for a tool the plugin does not declare;
+  - `POLICY_DENIED` when the plugin declares no `tools`;
+  - `TIMEOUT`, `TOOL_BUILD_FAILED` or `TOOL_FAILED` when the build or the run fails.
+- **Permission.** The install preview says the plugin "runs the tool X in Docker on this machine". `VVPOST_DOCKER`
+  swaps the program (podman, for example).
+
 ### Backend fact extractors
 
 A plugin teaches VVPost to read a language, a framework or an in-house pattern with `contributes.extractors`. What it
