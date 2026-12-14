@@ -48,8 +48,8 @@ database sqlite "The local history database" detail=SQLite origin=extracted @src
 database sqlserver detail="SQL Server" origin=extracted @packages/core/src/database/jdbc.ts:152
 error AUTH_FAILED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:38
 error CENTRAL_LIMIT origin=extracted @src/main/central/guard.ts:44
-error CENTRAL_PAUSED origin=extracted @src/main/central/guard.ts:246
-error CENTRAL_RESERVED origin=extracted @src/main/central/guard.ts:238
+error CENTRAL_PAUSED origin=extracted @src/main/central/guard.ts:303
+error CENTRAL_RESERVED origin=extracted @src/main/central/guard.ts:295
 error CONFIG_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:55
 error CONFIRM_WRITE origin=extracted @src/main/mcp/database-tools.ts:111
 error CONNECT_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:87
