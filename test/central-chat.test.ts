@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it } from 'vitest'
-import { normalizeChatCreate, normalizeChatSetup, normalizeChatView } from '@vvpost/core/plugins/pages'
+import { chatReaction, normalizeChatCreate, normalizeChatSetup, normalizeChatView } from '@vvpost/core/plugins/pages'
 import { cliArgs, parseClaudeLine, parseCodexLine, toolName } from '../src/main/central/adapters'
 import { centralChat, centralOptions, choiceOf, disposeCentral, type CentralHost } from '../src/main/central/chat'
 import { CENTRAL_CLIS, detectCentralClis, pickCli } from '../src/main/central/clis'
@@ -192,6 +192,37 @@ describe('central: o chat do balão', () => {
     await tick()
     expect(children).toHaveLength(2)
     expect(children[1]!.args).toEqual(expect.arrayContaining(['--resume', 's-1', '--effort', 'max']))
+  })
+
+  it('resposta que é só emoji vira reação na mensagem da pessoa, sem mensagem nova; o prompt ensina quando reagir', async () => {
+    const { h, children } = host()
+    const created = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
+    await tick()
+    const child = children[0]!
+    expect(readFileSync(arg(child.args, '--append-system-prompt-file'), 'utf8')).toContain('só com um\n  emoji')
+    await centralChat(h, 'send', { id: created.chat, text: 'pode seguir' })
+    child.say({ type: 'assistant', message: { content: [{ type: 'text', text: ' 👍 ' }] } })
+    child.say({ type: 'assistant', message: { content: [{ type: 'text', text: '👍' }] } })
+    child.say({ type: 'assistant', message: { content: [{ type: 'text', text: '✅ Feito.' }] } })
+    child.say({ type: 'result', subtype: 'success' })
+    await tick()
+    const view = normalizeChatView(await centralChat(h, 'thread', { id: created.chat }))
+    expect(view.messages.map((m) => [m.text, m.reactions ?? []])).toEqual([
+      ['crie a API de salas', []],
+      ['pode seguir', [{ emoji: '👍', from: 'Claude Code' }]],
+      ['✅ Feito.', []]
+    ])
+  })
+
+  it('reação é de um a três emojis e nada mais; o contrato descarta o resto', () => {
+    expect(['👍', '✅', '👀', '👍🏽', '❤️', '👨‍💻', '🎉🎉'].map(chatReaction)).toEqual(['👍', '✅', '👀', '👍🏽', '❤️', '👨‍💻', '🎉🎉'])
+    expect(['ok', '1', '#', '👍 ok', '', '👍👍👍👍', 3].map(chatReaction)).toEqual([null, null, null, null, null, null, null])
+    const view = normalizeChatView({
+      title: 'x',
+      actions: [],
+      messages: [{ id: 1, from: 'Você', text: 'oi', reactions: [{ emoji: '👍', from: 'Coder' }, { emoji: 'ok', from: 'x' }, { emoji: '✅' }, 'lixo'] }]
+    })
+    expect(view.messages[0]!.reactions).toEqual([{ emoji: '👍', from: 'Coder' }])
   })
 
   it('Parar mata o turno sem virar erro, e a CLI que cai no meio do turno vira mensagem de erro', async () => {

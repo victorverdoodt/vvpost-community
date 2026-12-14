@@ -192,6 +192,15 @@ function Bubble({ m, onReply }: { m: PluginChatMessage; onReply?: () => void }) 
           ))}
         </div>
       )}
+      {!!m.reactions?.length && (
+        <div className={cx('mt-1 flex flex-wrap gap-1', m.me && 'self-end')}>
+          {m.reactions.map((r, i) => (
+            <span key={i} title={r.from} aria-label={`${r.from}: ${r.emoji}`} className="inline-flex items-center rounded-full border border-border bg-surface px-1.5 text-[12px] leading-5">
+              {r.emoji}
+            </span>
+          ))}
+        </div>
+      )}
       {onReply && (
         <button type="button" onClick={onReply} className="mt-1 self-start text-[11px] text-accent hover:underline">
           {t('Responder')}
