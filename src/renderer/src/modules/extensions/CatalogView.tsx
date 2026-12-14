@@ -7,13 +7,17 @@ import { t } from '../../i18n'
 
 const buttonClass = buttonClassFor('secondary', 'sm')
 
-/** Categorias do índice (plugin-index-entry.json), com o rótulo da aba. */
+/** Categorias conhecidas do índice (plugin-index-entry.json), com o rótulo da aba; outra aparece como veio. */
 export const CATEGORY_LABEL: Record<string, string> = {
   protocolo: t('Protocolo'),
   no: t('Nó do Flow Studio'),
   documentacao: t('Documentação'),
   diagramas: t('Diagramas'),
   'banco-de-dados': t('Banco de dados'),
+  ferramenta: t('Ferramenta'),
+  kit: t('Kit'),
+  midia: t('Mídia'),
+  agente: t('CLI de agente'),
   outro: t('Outro')
 }
 

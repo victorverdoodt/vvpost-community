@@ -285,5 +285,8 @@ describe('vvpost plugin submit', () => {
     expect(httpsRepository('https://token@github.com/acme/x.git')).toBe('https://github.com/acme/x')
     expect(httpsRepository('/caminho/local')).toBeNull()
     expect(categoriesOf({ ...manifest, contributes: { nodes: [{ type: 'a', title: 'A' }], exporters: [{ id: 'pdf', title: 'PDF' }] } } as never)).toEqual(['no', 'documentacao'])
+    // A ferramenta abre pontos; o kit estende uma ferramenta ou traz kits para a imagem de outro plugin.
+    expect(categoriesOf({ ...manifest, contributes: { extensionPoints: [{ id: 'emuladores', description: 'E' }] } } as never)).toEqual(['ferramenta'])
+    expect(categoriesOf({ ...manifest, requires: { re: '*' }, contributes: { extends: { re: { emuladores: {} } }, kits: { plugin: 'vvpost-vvbuilder' } } } as never)).toEqual(['kit'])
   })
 })

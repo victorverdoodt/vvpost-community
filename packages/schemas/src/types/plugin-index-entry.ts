@@ -28,33 +28,17 @@ export interface PluginIndexEntry {
    */
   license: string
   /**
+   * Categorias da loja. As conhecidas têm aba e rótulo: protocolo, no, documentacao, diagramas, banco-de-dados, ferramenta (um programa que o agente opera, como Ghidra, Blender, OpenSCAD, Remotion, OpenFOAM), kit (kit de domínio que compõe ferramentas para um fluxo de trabalho), midia (áudio, vídeo e imagem), agente (CLI de agente para o VVBuilder) e outro. Outro nome em minúsculas com hífens é aceito e aparece como veio, para um VVPost mais antigo não recusar o índice quando uma categoria nova surgir.
+   *
    * @maxItems 5
    */
   categories?:
     | []
-    | ['protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro']
-    | [
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro'
-      ]
-    | [
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro'
-      ]
-    | [
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro'
-      ]
-    | [
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro',
-        'protocolo' | 'no' | 'documentacao' | 'diagramas' | 'banco-de-dados' | 'outro'
-      ]
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
   /**
    * Chave pública Ed25519 do autor (base64, de vvpost plugin keygen). Com ela, toda versão precisa estar assinada por essa chave.
    */
