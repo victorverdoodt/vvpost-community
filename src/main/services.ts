@@ -85,6 +85,9 @@ import {
   type HttpResult,
   type McpServerState,
   type SearchIndexState,
+  type AppSearchResult,
+  type CodeSyncResult,
+  type ReadinessReport,
   type ConnectRepoResult,
   type MockServerState,
   type RealtimeEvent,
@@ -2170,6 +2173,70 @@ export function backendImportAsyncApi(win: BrowserWindow | null): Promise<Worksp
     if (!path) return null
     const [{ readImportFile }, { importAsyncApiToContract }] = await Promise.all([import('./importers/source'), import('./backend-import')])
     return importAsyncApiToContract(dir, { file: basename(path), data: await readImportFile(path) })
+  })
+}
+
+/** Exportar AsyncAPI da aba Backend: o `vvpost docs asyncapi --out` no arquivo que a pessoa escolher. */
+export function backendExportAsyncApi(win: BrowserWindow | null): Promise<WorkspaceResult<{ file: string; channels: number } | null>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const options: SaveDialogOptions = {
+      title: t('Exportar o AsyncAPI da mensageria do código'),
+      buttonLabel: t('Exportar'),
+      defaultPath: join(dir, 'asyncapi.yaml'),
+      filters: [
+        { name: 'YAML', extensions: ['yaml', 'yml'] },
+        { name: 'JSON', extensions: ['json'] }
+      ]
+    }
+    const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+    if (picked.canceled || !picked.filePath) return null
+    const { asyncApiText } = await import('./cli/docs-asyncapi')
+    const built = await asyncApiText(dir, { json: /\.json$/i.test(picked.filePath) })
+    if (!built) throw new Error(t('Nenhuma fila ou tópico no código do repositório.'))
+    await writeFile(picked.filePath, built.text, 'utf8')
+    return { file: picked.filePath, channels: built.channels }
+  })
+}
+
+/** O `vvpost sync --code` da aba Backend: sem apply só lista; com apply troca nas páginas o nome que mudou no código. */
+export function syncCode(apply: boolean): Promise<WorkspaceResult<CodeSyncResult>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const result = await (await import('./terminal-parity')).syncCode(dir, apply, await loadCatalog())
+    if (apply && result.applied.length) invalidateCatalog()
+    return result
+  })
+}
+
+/** O `vvpost sync --done` da aba Backend. */
+export function markCodeSynced(): Promise<WorkspaceResult<{ commit: string; file: string }>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    return (await import('./terminal-parity')).markCodeSynced(dir)
+  })
+}
+
+/** A busca da Documentação: a mesma do `vvpost search` e do `search_docs`. */
+export function searchDocs(query: unknown): Promise<WorkspaceResult<AppSearchResult>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const text = typeof query === 'string' ? query.trim().slice(0, 500) : ''
+    if (!text) return { hits: [], matched: 0, units: 0 }
+    const [ws, flows] = await Promise.all([loadCatalog(), getFlows().then((f) => f.loadFlows(dir))])
+    return (await import('./terminal-parity')).searchDocs(dir, ws, flows.flows, text)
+  })
+}
+
+/** A prontidão do módulo Secrets: o `vvpost doctor`, com o proxy das configurações do app. */
+export function checkReadiness(probe: boolean): Promise<WorkspaceResult<ReadinessReport>> {
+  return attempt(async () => {
+    const [ws, config] = await Promise.all([loadCatalog({ fresh: true }), getHttpSettingsModule().then((m) => m.httpClientConfig())])
+    return (await import('./terminal-parity')).readiness(ws, { probe, ...(config.proxy && { proxy: config.proxy }) })
   })
 }
 

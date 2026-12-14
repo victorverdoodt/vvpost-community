@@ -1,9 +1,11 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, Copy, FileCode2, FileInput, RefreshCw } from 'lucide-react'
 import type { BackendApplyResult, BackendContractView, BackendOverview, ContractImportResult } from '@shared/ipc'
 import { Badge, Button, cx, IconButton, usePromptDialog, useToast, type Tone } from '../../design-system'
 import { copyText } from '../../lib/clipboard'
 import { t } from '../../i18n'
+import { Section } from './backend-section'
+import { AsyncApiSection, CodeSyncSection } from './CodeSync'
 
 type Change = NonNullable<BackendOverview['sync']>['changes'][number]
 
@@ -109,7 +111,9 @@ export default function BackendView(props: { version?: number }) {
         {overview && (
           <>
             <CoverageSection coverage={overview.coverage} onCopy={copy} />
+            <CodeSyncSection version={runs + (props.version ?? 0)} onApplied={() => setRuns((n) => n + 1)} />
             <ContractSection contract={overview.contract} sync={overview.sync} busy={busy} onApply={(a) => void apply(a)} onImport={() => void importAsyncApi()} />
+            <AsyncApiSection />
           </>
         )}
       </div>
@@ -135,20 +139,6 @@ function imported(r: ContractImportResult): string {
   })
 }
 
-function Section(props: { title: string; description: string; actions?: ReactNode; children: ReactNode; label: string }) {
-  return (
-    <section aria-label={props.label} className="flex flex-col gap-3">
-      <div className="flex items-start gap-3 border-b border-border pb-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="font-medium">{props.title}</h3>
-          <p className="text-xs text-muted">{props.description}</p>
-        </div>
-        {props.actions}
-      </div>
-      {props.children}
-    </section>
-  )
-}
 
 function CoverageSection(props: { coverage: BackendOverview['coverage']; onCopy: (text: string) => void }) {
   const { coverage } = props

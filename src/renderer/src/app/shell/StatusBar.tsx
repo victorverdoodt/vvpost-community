@@ -94,7 +94,7 @@ export function StatusBar({ services, children, plugins }: { services: AppServic
         {engine?.proxyAvailable && (
           <SegmentedControl
             label={t('Modo do Secret Engine')}
-            size="xs"
+            size="bar"
             value={engine.mode ?? 'localMock'}
             onChange={services.setEngineMode}
             disabled={busy !== null || engine.status === 'starting'}

@@ -214,6 +214,10 @@ try {
   assert.equal(await modules.getByRole('button', { name: 'Páginas de plugins' }).count(), 0)
   const page = win.frameLocator('iframe[title="Página Painel Acme do plugin Painel de exemplo"]')
   await page.getByText('ambiente dev conector api').waitFor({ timeout: 30_000 })
+  // Na página do próprio plugin o balão do chat fica recolhido (as conversas já estão na página e ele cobriria o
+  // formulário dela): só o botão do canto aparece, até a pessoa abrir.
+  await win.getByRole('button', { name: 'Abrir o chat de Acme' }).waitFor()
+  assert.equal(await win.getByRole('list', { name: 'Conversas de Acme' }).count(), 0)
   await page.getByText('direto 200 total 3', { exact: false }).waitFor({ timeout: 30_000 })
   await page.getByText('processo dobro 6').waitFor({ timeout: 30_000 })
   await page.getByText('absoluta POLICY_DENIED').waitFor()

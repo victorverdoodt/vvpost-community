@@ -143,11 +143,14 @@ instalador. O `.mcp.json` do repositório o registra como `vvpost-ui` para o Cla
 | `ui_wait`, `ui_read`, `ui_eval` | Espera um texto ou um estado, lê um dado de um elemento e roda JavaScript na página ou no processo principal |
 | `ui_dialog` | Responde de antemão os diálogos nativos do sistema (abrir pasta, salvar como, caixa de mensagem) |
 | `ui_audit` | Confere a tela aberta contra o design system e devolve só os desvios: cor, raio e fonte fora dos tokens, os estilos de botão e de aba em uso, texto cortado, controle fora da janela, controle sem nome acessível, alvo menor que 24 px, contraste abaixo de 4,5:1, rótulo no idioma errado e, com `focus`, as paradas sem anel de foco |
-| `ui_sweep` | Clica os controles de uma região, um a um, e diz o que cada clique mudou; controle que não muda nada é candidato a botão morto, e os destrutivos são pulados |
+| `ui_sweep` | Clica os controles de uma região, um a um, e diz o que cada clique mudou; controle que não muda nada é candidato a botão morto, e os destrutivos são pulados. Com `audit`, passa a auditoria de padrão depois de cada clique que muda a tela e devolve só o desvio que aquele clique trouxe (menu, diálogo, aba, estado de erro) |
 | `ui_logs` | Erros e avisos do console, exceções da página, quedas e os links externos que o app pediu para abrir (nenhum navegador abre) |
 
-Os refs valem até o próximo `ui_snapshot`. O `node scripts/e2e-ui-mcp.mjs` é o teste: três sessões ao mesmo tempo, uma
-delas com uma página de plugin.
+Os refs valem até o próximo `ui_snapshot`. Diálogo nativo sem resposta combinada pelo `ui_dialog` volta cancelado e fica
+anotado no `ui_logs`, então nenhuma janela do sistema fica aberta. O `node scripts/e2e-ui-mcp.mjs` é o teste: três
+sessões ao mesmo tempo, uma delas com uma página de plugin. O `node scripts/e2e-ui-audit.mjs` roda o `ui_audit` em todos
+os módulos, na janela padrão e na mínima, e falha com qualquer desvio do padrão: tela nova entra na conferência
+sozinha.
 
 ## Idioma da interface
 

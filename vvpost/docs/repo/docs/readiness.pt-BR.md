@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of f15be9bd2515 -->
+<!-- vvpost:translation-of 0f71f314ca1d -->
 [English](readiness.md) · **Português**
 
 # Prontidão: o que impede de rodar
@@ -18,6 +18,7 @@ com o próximo passo. A ideia veio do `check_readiness` do Auto-Ontology da NVID
 | Onde | Como |
 | --- | --- |
 | Terminal e CI | `vvpost doctor` (`--env dev`, `--no-probe`, `--json -`). Sai com 0 quando está pronto e 2 com bloqueio. Os segredos do CI (`VVPOST_SECRET_*`, `--secrets`, `--var`) entram antes da conferência, como no `vvpost run`. |
+| App | Módulo **Secrets**, seção **Prontidão**: **Conferir** (com a sondagem) ou **Sem sondar**, todos os ambientes de uma vez com o da tela em destaque, cada achado com o próximo passo e, quando é uma variável, o atalho para ela. Usa o proxy das configurações do app. |
 | Agente (MCP) | `check_readiness` (`environmentIds`, `probe` e, para um teste só, `flowId` ou `connectorId`/`endpointId`). As instruções do servidor pedem para chamar antes do primeiro `execute_dry_run` e quando um disparo falhar sem motivo claro. Fica no perfil `contrato` e no `tudo`. |
 
 ## Um teste só

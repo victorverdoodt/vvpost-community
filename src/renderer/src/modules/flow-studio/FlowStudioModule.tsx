@@ -104,6 +104,7 @@ import { FlowDatabaseSettings } from './QueryNode'
 import { databaseConnectors, databaseEngine, isQueryEndpoint } from '../../app/workspace/databases'
 import { confirmProtected } from '../../lib/protected'
 import { t, tr } from '../../i18n'
+import { canvasAriaLabels } from '../../design-system/layout/canvasLabels'
 
 const icon = { size: 14, 'aria-hidden': true } as const
 
@@ -1136,6 +1137,7 @@ export default function FlowStudioModule() {
                     if (node) ctx.bind(t('Nó {name}', { name: node.name }), () => nodeEntries(node)).onKeyDown(e)
                   }}
                   colorMode="dark"
+                  ariaLabelConfig={canvasAriaLabels()}
                   fitView
                   fitViewOptions={{ maxZoom: 1 }}
                   minZoom={0.2}

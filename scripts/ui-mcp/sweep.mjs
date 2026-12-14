@@ -43,8 +43,19 @@ function diff(before, after) {
   return { added, removed }
 }
 
+/** Os desvios de um relatório do ui_audit, um por elemento, com uma identidade que ignora a posição na tela. */
+function deviationsOf(report) {
+  if (!report) return []
+  const out = []
+  for (const [kind, value] of Object.entries(report)) {
+    if (!value || !Array.isArray(value.examples) || kind === 'buttonStyles' || kind === 'tabStyles') continue
+    for (const e of value.examples) out.push({ id: `${kind}|${e.el}|${e.name}|${e.value ?? ''}`, kind, el: e.el, name: e.name, ...(e.value !== undefined && { value: e.value }), ...(e.ratio !== undefined && { ratio: e.ratio }), box: e.box })
+  }
+  return out
+}
+
 /**
- * options: scope (locator da região), limit, skip (RegExp a mais), ignore (RegExp de linhas a ignorar no diff),
+ * options: audit (função que devolve o relatório do ui_audit da janela), scope (locator da região), limit, skip (RegExp a mais), ignore (RegExp de linhas a ignorar no diff),
  * reset (função que volta a tela ao ponto de partida), exclude (chaves a pular), outsideCount (função: quantos links
  * externos e diálogos nativos o app pediu).
  */
@@ -54,6 +65,9 @@ export async function sweep(page, session, options) {
   const first = controlsOf(await scopeSnapshot())
   const plan = first.filter((c) => !options.exclude.has(c.key)).slice(0, options.limit)
   const results = []
+  // Com audit, cada clique que muda a tela passa pela auditoria de padrão, e só o desvio que o clique trouxe é contado
+  // (o que a tela já tinha antes da varredura fica de fora, e cada desvio aparece uma vez só).
+  const known = new Set(options.audit ? deviationsOf(await options.audit().catch(() => null)).map((d) => d.id) : [])
   for (const target of plan) {
     const label = { key: target.key, role: target.role, name: target.name }
     if (options.exclude.has(target.key)) continue
@@ -114,9 +128,15 @@ export async function sweep(page, session, options) {
     const [externalNow, dialogsNow] = await options.outsideCount()
     const opened = [session.app.windows().length > windows && 'janela nova', externalNow > external && 'link externo', dialogsNow > dialogs && 'diálogo nativo'].filter(Boolean)
     const effect = failure ? 'failed' : errors.some((l) => l.kind !== 'error') ? 'error' : added.length || removed.length || opened.length ? 'changed' : 'none'
+    let deviations = []
+    if (options.audit && effect === 'changed') {
+      deviations = deviationsOf(await options.audit().catch(() => null)).filter((d) => !known.has(d.id))
+      for (const d of deviations) known.add(d.id)
+    }
     results.push({
       ...label,
       effect,
+      ...(deviations.length && { deviations: deviations.slice(0, 6).map(({ id, ...d }) => d), ...(deviations.length > 6 && { deviationsMore: deviations.length - 6 }) }),
       ...(failure && { why: failure }),
       ...(opened.length && { opened }),
       ...(added.length && { added: added.slice(0, 4), ...(added.length > 4 && { addedMore: added.length - 4 }) }),
@@ -131,6 +151,7 @@ export async function sweep(page, session, options) {
     ...(first.length > plan.length && { note: `há ${first.length - plan.length} controle(s) além do limit` }),
     summary: { changed: count('changed'), none: count('none'), error: count('error'), failed: count('failed'), selected: count('selected'), disabled: count('disabled'), skipped: count('skipped'), gone: count('gone') },
     dead: results.filter((r) => r.effect === 'none').map((r) => `${r.role} "${r.name}"`),
+    ...(options.audit && { deviations: results.reduce((n, r) => n + (r.deviations?.length ?? 0) + (r.deviationsMore ?? 0), 0) }),
     results
   }
 }

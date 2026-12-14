@@ -74,7 +74,8 @@ its status badge gets a half-second ring in its own color (none with reduced mot
 
 The corner bubble has one tab per plugin with a chat and one for the agent's MCP log. While an integration is not
 ready, its tab shows what is missing, one step per line with a button to fix it; an open run shows its steps at the
-top of the conversation and how long the current one has been running.
+top of the conversation and how long the current one has been running. While the plugin's own page is open, the bubble
+stays collapsed into the corner button so it does not cover the page; opening it from there lasts while the page is in view.
 
 ### Panel size and position
 
@@ -185,6 +186,10 @@ context menus). It understands synonyms ("rodar teste", "executar cenário", "te
 shows each command's shortcut; nothing runs just by getting focus.
 
 `Ctrl+Shift+F` searches the project: connectors, endpoints, scenarios and flows.
+
+In **Documentation**, the **Search the documentation** box is `vvpost search` (and the MCP's `search_docs`): page
+sections, the catalog and code facts by relevance, all local. A result opens where it is edited (the page at the
+section, the endpoint and the connector in the Catalog, the flow in the Flow Studio); a code fact copies the citation.
 
 ## Context menus
 

@@ -19,6 +19,8 @@ const DiagramStudio = lazy(() => import('./diagram/DiagramStudio'))
 const BackendView = lazy(() => import('./BackendView'))
 // O "Enviar para…" só aparece com um publicador instalado (VVPost Enterprise) ou destinos no repo.
 const PublishDialog = lazy(() => import('./PublishDialog'))
+// A busca (o mesmo núcleo do vvpost search) só carrega com o módulo.
+const DocsSearch = lazy(() => import('./DocsSearch'))
 
 type Mode = 'view' | 'edit' | 'diagram' | 'backend'
 
@@ -179,6 +181,9 @@ export default function DocsModule() {
           </>
         )}
         <span className="flex-1" />
+        <Suspense fallback={null}>
+          <DocsSearch />
+        </Suspense>
         <Button
           size="sm"
           icon={<Palette size={14} aria-hidden />}
