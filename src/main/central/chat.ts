@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { t } from '../i18n'
 import { CENTRAL_CLIS, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
-import { centralGuardFor, limitText } from './guard'
+import { capsSaid, centralGuardFor, limitText } from './guard'
 import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralThread } from './session'
 
 /**
@@ -135,8 +135,9 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       actions: [
         ...(running ? [{ id: 'parar', label: t('Parar') }] : []),
         ...(paused ? [{ id: 'retomar', label: t('Retomar a central') }] : []),
-        // Tirar uma regra é só da pessoa: a central não tem ferramenta para isso.
-        ...limits.map((l) => ({ id: `tirar:${l.id}`, label: t('Tirar regra: {rule}', { rule: limitText(l) }), confirm: true }))
+        // Tirar uma regra e ajustar os tetos é só da pessoa: a central não tem ferramenta para isso.
+        ...limits.map((l) => ({ id: `tirar:${l.id}`, label: t('Tirar regra: {rule}', { rule: limitText(l) }), confirm: true })),
+        ...(guard ? [{ id: 'tetos', label: t('Ajustar tetos'), text: 'required' }] : [])
       ],
       compose: { placeholder: running ? t('Escreva a qualquer momento: a central lê no meio do trabalho') : t('Escreva para a central') },
       options: centralOptions(found, { ...th, cli: pickCli(found, th.cli)!.id }),
@@ -155,6 +156,22 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
     if (params['action'] === 'retomar') {
       if (ws.guard?.resume()) ws.noteGuard(id, [{ kind: 'resumed', text: '' }])
       return { message: t('Central retomada.') }
+    }
+    if (params['action'] === 'tetos') {
+      if (!ws.guard) return { message: t('A central não tem travas neste workspace.') }
+      let caps
+      try {
+        caps = ws.guard.setCaps(capsSaid(String(params['text'] ?? '')))
+      } catch (err) {
+        throw new Error(t('Tetos: {message}. Ex.: "frentes 3, disjuntor 5, total 30" ou "padrão".', { message: (err as Error).message }))
+      }
+      const text = t('Tetos da central: {starts} frentes por pedido seu; pausa com {streak} recusas seguidas ou {total} no mesmo pedido.', {
+        starts: caps.startsPerRequest,
+        streak: caps.breakerStreak,
+        total: caps.breakerTotal
+      })
+      ws.noteGuard(id, [{ kind: 'caps', text }])
+      return { message: text }
     }
     const tirar = typeof params['action'] === 'string' && params['action'].startsWith('tirar:') ? params['action'].slice(6) : null
     if (tirar !== null) {

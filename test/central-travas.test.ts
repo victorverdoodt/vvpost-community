@@ -9,7 +9,7 @@ import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { normalizeChatView } from '@vvpost/core/plugins/pages'
 import { centralChat, disposeCentral, type CentralHost } from '../src/main/central/chat'
 import { CENTRAL_CLIS } from '../src/main/central/clis'
-import { BREAKER_STREAK, CentralGuard, claimsAuthority, limitsSaid, releasesSaid, resetCentralGuards, STARTS_PER_REQUEST } from '../src/main/central/guard'
+import { BREAKER_STREAK, capsSaid, CentralGuard, claimsAuthority, limitsSaid, releasesSaid, resetCentralGuards, STARTS_PER_REQUEST } from '../src/main/central/guard'
 import { createMcpServer, type JsonRpcResponse } from '../src/main/mcp/server'
 import type { McpTool } from '../src/main/mcp/tools'
 
@@ -98,6 +98,25 @@ describe('CentralGuard', () => {
     expect(g.before(pedir)).toBeNull()
     g.after(pedir, true)
     expect(g.before(pedir)).toMatchObject({ code: 'CENTRAL_LIMIT', error: expect.stringContaining('1 frente') })
+  })
+
+  it('os tetos são da pessoa: ela ajusta, o disjuntor e o teto por pedido seguem o que ela gravou', () => {
+    expect(capsSaid('frentes 2, disjuntor 5, total 30')).toEqual({ startsPerRequest: 2, breakerStreak: 5, breakerTotal: 30 })
+    expect(capsSaid('3 frentes')).toEqual({ startsPerRequest: 3 })
+    expect(capsSaid('volta ao padrão')).toBe('default')
+    expect(() => capsSaid('frentes 0')).toThrow(/de 1 a 50/)
+    expect(() => capsSaid('quero mais')).toThrow(/frentes N/)
+    const dir = tmp('guard-')
+    const g = new CentralGuard('/ws', dir)
+    g.setCaps({ startsPerRequest: 1, breakerStreak: 1 })
+    const pedir = tool('vvbuilder_pedir', 'start')
+    g.after(pedir, true)
+    expect(g.before(pedir)?.error).toContain('1 frentes por pedido')
+    g.after(pedir, false, 'X')
+    expect(g.paused()).not.toBeNull()
+    expect(new CentralGuard('/ws', dir).caps()).toMatchObject({ startsPerRequest: 1, breakerStreak: 1, breakerTotal: 20 })
+    expect(g.instructions()).toContain('1 frentes por pedido da pessoa')
+    expect(g.setCaps('default')).toEqual({ startsPerRequest: STARTS_PER_REQUEST, breakerStreak: BREAKER_STREAK, breakerTotal: 20 })
   })
 
   it('o que vem de uma frente citando aprovação ganha a marca de origem; o resto passa igual', () => {
@@ -224,8 +243,12 @@ describe('as regras no chat da central', () => {
     view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
     expect(view.actions.some((a) => a.id.startsWith('tirar:'))).toBe(false)
     expect(view.messages.at(-1)?.text).toContain('Regra tirada')
+    // Ajustar tetos: ação da pessoa no chat, com o texto dela.
+    expect(view.actions.find((a) => a.id === 'tetos')?.text).toBe('required')
+    expect(await centralChat(h, 'action', { id: chat, action: 'tetos', text: 'frentes 2, disjuntor 4' })).toMatchObject({ message: expect.stringContaining('2 frentes por pedido') })
+    await expect(centralChat(h, 'action', { id: chat, action: 'tetos', text: 'frentes 99' })).rejects.toThrow(/de 1 a 50/)
     await centralChat(h, 'send', { id: chat, text: 'segue' })
     await tick()
-    expect(readFileSync(arg(children.at(-1)!.args, '--append-system-prompt-file'), 'utf8')).toContain('- nenhuma agora')
+    expect(readFileSync(arg(children.at(-1)!.args, '--append-system-prompt-file'), 'utf8')).toContain('2 frentes por pedido da pessoa; pausa com 4')
   })
 })

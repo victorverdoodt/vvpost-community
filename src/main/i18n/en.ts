@@ -1710,7 +1710,11 @@ const messages: Catalog = {
   "A central pausou sozinha: {reason}. Ela não grava nada até você escrever (ou tocar em Retomar).": "The central paused itself: {reason}. It writes nothing until you write (or tap Resume).",
   "Regra gravada: {rule}. Vale até você tirar (botão Tirar regra, ou dizendo que pode).": "Rule saved: {rule}. It holds until you remove it (Remove rule button, or by saying it's fine).",
   "Regra tirada: {rule}.": "Rule removed: {rule}.",
-  "A central volta a agir.": "The central is acting again."
+  "A central volta a agir.": "The central is acting again.",
+  "Ajustar tetos": "Adjust caps",
+  "A central não tem travas neste workspace.": "The central has no guardrails in this workspace.",
+  "Tetos: {message}. Ex.: \"frentes 3, disjuntor 5, total 30\" ou \"padrão\".": "Caps: {message}. E.g. \"frentes 3, disjuntor 5, total 30\" or \"padrão\".",
+  "Tetos da central: {starts} frentes por pedido seu; pausa com {streak} recusas seguidas ou {total} no mesmo pedido.": "Central caps: {starts} fronts per request of yours; it pauses after {streak} refusals in a row or {total} in the same request."
 }
 
 export default messages
