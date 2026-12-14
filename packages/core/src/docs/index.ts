@@ -35,6 +35,8 @@ export {
 export type * from './model'
 export { extendsOf, extendsPath, isSharedPath, mergeExtends, ExtendsError, type ExtendsRead, type MergedPage, type PageSection, type SectionOrigin } from './extends'
 export { blankHeader, headerKey, headerList, pageHeader, type PageHeader } from './page-header'
+export { checkDesignCss, designImageRefs, loadDesignCss, loadDesignMarkup } from './design-files'
+export { designMarkdownToHtml, fillDesignTemplate, type DesignMarkup } from './design-markdown'
 export { loadRequirements, renderRequirementMarkdown, requirementOf, requirementProofs, requirementsDrift, requirementsOf, type Requirement, type RequirementProof } from './requirements'
 export { headerPages, loadHeaderPages, pageTitle, parsePageListQuery, renderPageList, selectPages, PageListError, type HeaderPage, type PageListQuery } from './page-list'
 export { affectsExists, decisionsDrift, type AffectsCatalog } from './decisions'

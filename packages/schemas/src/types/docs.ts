@@ -622,6 +622,7 @@ export interface DocsConfig {
   }
   header?: DocsBand
   footer?: DocsBand
+  design?: DocsDesign
 }
 /**
  * Cores e fontes do PDF, da visualização e do site lidas do arquivo de tokens da marca (brand/*.tokens.json). Cada campo é o nome de um token; sem o campo, vale o nome de costume (color.primary, color.heading, color.text, font.body, font.heading). Uma cor ou fonte escrita no theme ganha do token.
@@ -663,4 +664,1696 @@ export interface DocsBand {
    * Onde o logo entra na faixa.
    */
   logo?: 'left' | 'right' | 'none'
+}
+/**
+ * Design próprio do documento: folha de estilo, fontes, capa e moldura das páginas, aplicados igual na Página paginada e no PDF. O documento é escrito em páginas (::: pagina) e nos blocos do design (::: classe, {.classe} antes do bloco, :nome[texto]{.classe}, ```chamadas). Os caminhos são relativos ao workspace; com / na frente, do Compartilhado.
+ */
+export interface DocsDesign {
+  /**
+   * Folha de estilo (.css). Sem @import, sem url() e sem HTML: as fontes entram por fonts e as imagens pelo documento.
+   */
+  css?: string
+  /**
+   * Fontes empacotadas (.woff2, .woff, .ttf ou .otf, até 2 MB cada), embutidas no PDF e na Página paginada.
+   *
+   * @maxItems 16
+   */
+  fonts?:
+    | []
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+    | [
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        },
+        {
+          /**
+           * Nome da família, como a folha de estilo usa.
+           */
+          family: string
+          file: string
+          /**
+           * Peso (400) ou faixa de peso da fonte variável (100 900).
+           */
+          weight?: string
+          style?: 'normal' | 'italic'
+        }
+      ]
+  /**
+   * HTML da capa (.html), sem script. Espaços: {{title}}, {{subtitle}}, {{version}}, {{date}}, {{campo}} do cabeçalho do documento (capa.titulo: ...), {{campo|padrão}} e {{> figura vista=lado}}.
+   */
+  cover?: string
+  /**
+   * HTML da moldura de cada página (.html), com {{conteudo}} no lugar do texto da página, {{secao}}, {{page}} e os mesmos espaços da capa.
+   */
+  frame?: string
+  /**
+   * Pasta de ícones .svg, usados no texto como :icone[nome].
+   */
+  icons?: string
 }

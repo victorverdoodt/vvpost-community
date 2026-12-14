@@ -95,6 +95,7 @@ import type {
 
 import type { ApiDocument, DocScope } from '@vvpost/core/docs/model'
 import type { DocDiagnostic, DocsMarkdownFile } from '@vvpost/core/docs/compose'
+import type { DesignMarkup } from '@vvpost/core/docs/design-markdown'
 import type { DocTemplateOrigin } from '@vvpost/core/docs/templates'
 import type { WorkspaceCoverage } from '@vvpost/core/docs/facts/workspace-coverage'
 import type { DiffSyncResult } from '@vvpost/core/docs/diff-sync'
@@ -334,6 +335,7 @@ export const IpcChannel = {
   DocsSaveProject: 'docs:save-project',
   DocsCompile: 'docs:compile',
   DocsPreviewPdf: 'docs:preview-pdf',
+  DocsPreviewPage: 'docs:preview-page',
   DocsApplyTemplate: 'docs:apply-template',
   DocsSaveTemplate: 'docs:save-template',
   DocsReadDiagram: 'docs:read-diagram',
@@ -796,6 +798,8 @@ export interface DocsCompileResult {
   untranslated?: string[]
   /** O documento-fonte estende uma página-base: cada seção do nível de cima com a origem. */
   sections?: { title: string; key: string; origin: 'inherited' | 'overridden' | 'own'; file: string; line: number }[]
+  /** O modelo tem design: o que a montagem do HTML pelo design precisa (capa, moldura, ícones, campos, imagens). */
+  design?: DesignMarkup
 }
 
 export type {
@@ -2233,6 +2237,8 @@ export interface VvpostApi {
   publishApply(id: string, approval: import('@vvpost/core/docs/publish').PublishApproval): Promise<WorkspaceResult<PublishApplied>>
   /** PDF da prévia do editor: o HTML compilado no formato do rascunho do modelo, sem gravar. */
   previewDocsPdf(config: DocsConfig, title: string, html: string): Promise<WorkspaceResult<Uint8Array>>
+  /** A Página paginada do documento com design: o mesmo HTML que vai para o PDF (estilo, fontes e páginas do design). */
+  previewDocsPage(config: DocsConfig, title: string, html: string): Promise<WorkspaceResult<string>>
   /** Estado do Secret Engine (mock local na porta 4460). Não carrega o servidor. */
   getSecretEngine(): Promise<SecretEngineState>
   /** Liga ou desliga o mock de Secret Managers do workspace aberto. */

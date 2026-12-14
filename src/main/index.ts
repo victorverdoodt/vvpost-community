@@ -452,6 +452,11 @@ function registerIpc(): void {
       ? services.previewDocsPdf(config, title.slice(0, 200), html)
       : { ok: false, message: t('documento inválido') }
   )
+  ipcMain.handle(IpcChannel.DocsPreviewPage, (_e, config: unknown, title: unknown, html: unknown) =>
+    typeof title === 'string' && typeof html === 'string'
+      ? services.previewDocsPage(config, title.slice(0, 200), html)
+      : { ok: false, message: t('documento inválido') }
+  )
   ipcMain.handle(IpcChannel.ConnectorRead, (_e, id: string) => services.readConnector(String(id)))
   ipcMain.handle(IpcChannel.SchemaRead, (_e, name: unknown) => services.readSharedSchema(String(name)))
   ipcMain.handle(IpcChannel.SchemaSave, (_e, name: unknown, schema: unknown, expected?: unknown) =>

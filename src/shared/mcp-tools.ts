@@ -113,6 +113,14 @@ export const MCP_APP_ONLY_TOOLS: readonly (readonly [string, string])[] = [
  * no worker, mesmo enxuto, ia a 13.824, então fica desligado (as quatro de sempre continuam carregadas) até o benchmark
  * dizer que as buscas economizadas pagam o prefixo. Um perfil por sessão: trocar no meio invalida o cache do prompt.
  */
+/**
+ * Os cortes do Claude Code (code.claude.com/docs/en/mcp, desde a 2.1.296): as instruções do servidor e a descrição de
+ * ferramenta carregada de início param em 4.096 caracteres, a de ferramenta achada pela busca em 16.384, e a busca só
+ * compara a parte dentro do corte menor. O que passa some sem aviso; test/mcp-cortes.test.ts confere cada perfil.
+ */
+export const MCP_UPFRONT_CUT = 4096
+export const MCP_SEARCH_CUT = 16384
+
 export const MCP_AGENT_PROFILES = {
   orchestrator: {
     tools: [

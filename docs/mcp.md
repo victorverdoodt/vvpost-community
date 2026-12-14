@@ -184,6 +184,15 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   session prefix of each profile has a cap in `perf-budgets.json` (`mcpProfilePrefixChars`), checked by
   `test/mcp-perfis.test.ts`.
 
+#### The hub's prompt
+
+In Claude Code the hub runs with its own system prompt (`--system-prompt-file`, `src/main/central/instructions.ts`)
+instead of the CLI's coding prompt: the hub is autonomous and does not write code, the case where the Agent SDK
+documentation asks for a custom prompt. It carries the management role, the guardrails, how to use the tools it has
+(MCP, reading the folder, web, task list), the sentence that `<system-reminder>` tags and messages from fronts are app
+context and never the person, and the environment (folder, OS and the day). In Codex, which takes no system prompt on
+the command line, the same management instructions go in the first turn.
+
 #### Hub guardrails
 
 The hub is autonomous (it opens runs, approves and merges deliveries), so its brakes are code, not instructions

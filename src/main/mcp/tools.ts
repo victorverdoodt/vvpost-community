@@ -153,6 +153,11 @@ export interface McpTool {
   fromPlugin?: boolean
   /** O efeito declarado pelo comando do plugin (start, approve, reserved), para as travas da central. */
   effect?: 'start' | 'approve' | 'reserved'
+  /**
+   * Só a pessoa responde (Claude Code: _meta anthropic/requiresUserInteraction): o cliente pergunta em toda chamada,
+   * mesmo no modo auto ou sem permissões, e nega num `-p` sem quem responda. Vai nos comandos de plugin `reserved`.
+   */
+  requiresPerson?: boolean
   call(args: Record<string, unknown>, ctx: ToolContext): Promise<unknown>
 }
 

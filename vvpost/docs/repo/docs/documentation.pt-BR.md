@@ -19,7 +19,7 @@ você, uma importação ou o seu agente de IA escreveu; o VVPost gera o resto a 
 
 | Arquivo | O que guarda |
 | --- | --- |
-| `vvpost.docs.json` | O modelo: `title`, `subtitle`, `organization`, `version`, `logo` (imagem do workspace), `cover`, `toc`, `numberHeadings`, `theme` (cores e fontes, ou `theme.tokens` para lê-las dos [tokens da marca](brand.pt-BR.md#na-documentação-e-no-pdf)), `page` (tamanho, orientação, margens), `header` e `footer` (esquerda, centro, direita e logo), `methodology` (o nome do último modelo aplicado, só para mostrar). Schema `docs` em [packages/schemas](../packages/schemas/README.pt-BR.md). |
+| `vvpost.docs.json` | O modelo: `title`, `subtitle`, `organization`, `version`, `logo` (imagem do workspace), `cover`, `toc`, `numberHeadings`, `theme` (cores e fontes, ou `theme.tokens` para lê-las dos [tokens da marca](brand.pt-BR.md#na-documentação-e-no-pdf)), `page` (tamanho, orientação, margens), `header` e `footer` (esquerda, centro, direita e logo), `design` (folha de estilo, fontes, capa e moldura: [design próprio](#design-próprio-e-página-paginada)), `methodology` (o nome do último modelo aplicado, só para mostrar). Schema `docs` em [packages/schemas](../packages/schemas/README.pt-BR.md). |
 | `docs/projeto.md` | O documento-fonte (ou o arquivo em `source` do modelo). |
 | `docs/**.md` | Páginas de nível de projeto (visão geral, arquitetura, guias, decisões) que o documento inclui. |
 | `*.doc-template.vvpost.json` | Modelos de documentação do projeto. |
@@ -1107,6 +1107,45 @@ No app:
 Aplicar um modelo troca o texto e o formato, mantendo título, subtítulo, organização, versão,
 logo e o arquivo da fonte. Modelos do projeto ficam em `docs/templates/` e vão para o Git; os
 pessoais ficam na pasta do usuário.
+
+## Design próprio e Página paginada
+
+Para um documento diagramado página a página (um manual de usuário, uma ficha técnica), o modelo ganha `design`:
+
+```json
+"design": {
+  "css": "design/tema.css",
+  "fonts": [{ "family": "Russo One", "file": "design/fontes/RussoOne-Regular.ttf" }],
+  "cover": "design/capa.html",
+  "frame": "design/pagina.html",
+  "icons": "design/icones"
+}
+```
+
+- `css`: a folha de estilo do documento. Sem `@import`, sem `url()` e sem HTML; a página não tem rede.
+- `fonts`: as fontes empacotadas (`.woff2`, `.woff`, `.ttf`, `.otf`, até 2 MB cada), embutidas na página.
+- `cover`: a capa em HTML, com `{{title}}`, `{{subtitle}}`, `{{version}}`, `{{date}}`, os campos do cabeçalho do
+  documento (`capa-titulo: ...` entra em `{{capa.titulo}}`), `{{campo|padrão}}`, `{{#campo}}...{{/campo}}` (só com o
+  campo preenchido) e `{{> figura vista=lado cotas=...}}` (por enquanto a imagem do campo `figura-lado` e as cotas de
+  `figura-lado-cotas`).
+- `frame`: a moldura de cada página, com `{{conteudo}}`, `{{secao}}` e `{{page}}`.
+- `icons`: a pasta de ícones `.svg`, usados no texto como `:icone[nome]`.
+
+Com design, o documento-fonte é escrito em páginas e nos blocos do design:
+
+| Markdown | HTML |
+| --- | --- |
+| `::: pagina {secao="Operação"}` ... `:::` | uma página (`section.page`) com a moldura |
+| `::: nome` ... `:::` (mais `:` para o de fora) | `div.nome`; só com texto dentro, sem parágrafo |
+| `{.classe chave="valor"}` na linha antes do bloco | os atributos no bloco seguinte (`eyebrow="..."` no título põe a linha pequena acima) |
+| `:span[texto]{.classe}`, `:sig[PERIGO]{.danger}`, `:icone[olho]` | o elemento em linha |
+| `\| Peso {th} \|` | célula de cabeçalho (`{.classe}` no fim da célula vai para ela) |
+| ` ```chamadas ` com `imagem: 2400x700`, `"1": [x%, y%, dx%, dy%]` e `seta1: {d, classe, ponta, id, cor}` | os números e as setas sobre a figura |
+| `{{> sumario}}` | o sumário pelos títulos `{.big}` das páginas, com o número da página |
+
+O editor ganha a prévia **Página paginada**: o mesmo documento de impressão que o PDF imprime (mesma folha de estilo,
+fontes, quebras e imagens), página por página. O teste de paridade (`test/docs-design-paridade.test.ts`) abre o
+documento na tela e impresso e confere que cada texto do PDF está no mesmo lugar da tela.
 
 ## Pela IA (MCP)
 

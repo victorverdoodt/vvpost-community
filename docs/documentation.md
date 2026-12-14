@@ -19,7 +19,7 @@ diagrams, map, flows), applies the template and checks that every reference stil
 
 | File | What it holds |
 | --- | --- |
-| `vvpost.docs.json` | The template: `title`, `subtitle`, `organization`, `version`, `logo` (an image in the workspace), `cover`, `toc`, `numberHeadings`, `theme` (colors and fonts, or `theme.tokens` to read them from the [brand tokens](brand.md#in-the-documentation-and-the-pdf)), `page` (size, orientation, margins), `header` and `footer` (left, center, right and logo), `methodology` (the name of the last template applied, for display only). The `docs` schema in [packages/schemas](../packages/schemas/README.md). |
+| `vvpost.docs.json` | The template: `title`, `subtitle`, `organization`, `version`, `logo` (an image in the workspace), `cover`, `toc`, `numberHeadings`, `theme` (colors and fonts, or `theme.tokens` to read them from the [brand tokens](brand.md#in-the-documentation-and-the-pdf)), `page` (size, orientation, margins), `header` and `footer` (left, center, right and logo), `design` (stylesheet, fonts, cover and frame: [custom design](#custom-design-and-the-paged-view)), `methodology` (the name of the last template applied, for display only). The `docs` schema in [packages/schemas](../packages/schemas/README.md). |
 | `docs/projeto.md` | The source document (or the file in the template's `source`). |
 | `docs/**.md` | Project-level pages (overview, architecture, guides, decisions) that the document includes. |
 | `*.doc-template.vvpost.json` | The project's documentation templates. |
@@ -1122,6 +1122,45 @@ In the app:
 Applying a template swaps the text and format, keeping the title, subtitle, organization, version,
 logo and source file. Project templates live in `docs/templates/` and go to Git; personal ones live
 in the user's folder.
+
+## Custom design and the paged view
+
+For a document laid out page by page (a user manual, a data sheet), the template gets `design`:
+
+```json
+"design": {
+  "css": "design/theme.css",
+  "fonts": [{ "family": "Russo One", "file": "design/fonts/RussoOne-Regular.ttf" }],
+  "cover": "design/cover.html",
+  "frame": "design/page.html",
+  "icons": "design/icons"
+}
+```
+
+- `css`: the document's stylesheet. No `@import`, no `url()` and no HTML; the page has no network.
+- `fonts`: bundled fonts (`.woff2`, `.woff`, `.ttf`, `.otf`, up to 2 MB each), embedded in the page.
+- `cover`: the cover in HTML, with `{{title}}`, `{{subtitle}}`, `{{version}}`, `{{date}}`, the document's header fields
+  (`capa-titulo: ...` fills `{{capa.titulo}}`), `{{field|default}}`, `{{#field}}...{{/field}}` (only when the field is
+  set) and `{{> figura vista=lado cotas=...}}` (for now the image in the `figura-lado` field and the dimensions in
+  `figura-lado-cotas`).
+- `frame`: the frame of every page, with `{{conteudo}}`, `{{secao}}` and `{{page}}`.
+- `icons`: the folder of `.svg` icons, used in the text as `:icone[name]`.
+
+With a design, the source document is written in pages and in the design's blocks:
+
+| Markdown | HTML |
+| --- | --- |
+| `::: pagina {secao="Operation"}` ... `:::` | one page (`section.page`) inside the frame |
+| `::: name` ... `:::` (more `:` for the outer one) | `div.name`; with only text inside, no paragraph |
+| `{.class key="value"}` on the line before a block | the attributes on the next block (`eyebrow="..."` on a heading adds the small line above it) |
+| `:span[text]{.class}`, `:sig[DANGER]{.danger}`, `:icone[eye]` | the inline element |
+| `\| Weight {th} \|` | header cell (`{.class}` at the end of a cell goes to it) |
+| ` ```chamadas ` with `imagem: 2400x700`, `"1": [x%, y%, dx%, dy%]` and `seta1: {d, classe, ponta, id, cor}` | the numbers and arrows over the figure |
+| `{{> sumario}}` | the table of contents from the pages' `{.big}` headings, with the page number |
+
+The editor gets the **Paged view** preview: the same print document the PDF prints (same stylesheet, fonts, breaks and
+images), page by page. The parity test (`test/docs-design-paridade.test.ts`) opens the document on screen and printed
+and checks that every text in the PDF sits where the screen draws it.
 
 ## From AI (MCP)
 
