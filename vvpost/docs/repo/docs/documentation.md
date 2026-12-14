@@ -1133,8 +1133,8 @@ For a document laid out page by page (a user manual, a data sheet), the template
 - `fonts`: bundled fonts (`.woff2`, `.woff`, `.ttf`, `.otf`, up to 2 MB each), embedded in the page.
 - `cover`: the cover in HTML, with `{{title}}`, `{{subtitle}}`, `{{version}}`, `{{date}}`, the document's header fields
   (`capa-titulo: ...` fills `{{capa.titulo}}`), `{{field|default}}`, `{{#field}}...{{/field}}` (only when the field is
-  set) and `{{> figura vista=lado cotas=...}}` (for now the image in the `figura-lado` field and the dimensions in
-  `figura-lado-cotas`).
+  set) and `{{> figura vista=lado cotas=...}}` (the figure: the ready image in the `figura-lado` field, with the
+  dimensions in `figura-lado-cotas`, or the one the document's renderer generates; see below).
 - `frame`: the frame of every page, with `{{conteudo}}`, `{{secao}}` and `{{page}}`.
 - `icons`: the folder of `.svg` icons, used in the text as `:icone[name]`.
 
@@ -1142,6 +1142,14 @@ Design paths are relative to the workspace; with a leading `/`, to Shared; with 
 a plugin brings in `contributes.docFiles` ([plugins.md](plugins.md)). This way the same manual template works in
 several repositories without a copy: `"css": "plugin:my-kit/theme.css"`. It only works with the plugin installed and
 enabled; without it, the editor shows the error in the log and the PDF is not produced.
+
+**Generated figures.** With `figuras: <plugin>/<renderer>` in the document header, a `{{> figura ...}}` with no ready
+image comes from the renderer of an enabled plugin (`contributes.renderers`, [plugins.md](plugins.md)), which receives
+the directive's attributes and the header fields. With the OpenSCAD tool, `modelo: assembly.scad` and
+`{{> figura vista=lado estilo=traco cotas=comprimento,altura}}` put the model's line-art outline on the cover, as a
+vector, with the envelope dimensions. The figure is kept in the app data by the hash of the request and is redone only
+when a file the renderer read (the `.scad` and what it includes) or the plugin version changes; the first time can take
+as long as building the tool's image. What fails shows up in the editor log, and the figure comes out empty.
 
 With a design, the source document is written in pages and in the design's blocks:
 

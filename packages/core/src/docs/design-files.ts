@@ -1,10 +1,11 @@
-import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdir, readdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, posix, resolve, sep } from 'node:path'
 import type { DocsConfig, DocsDesign } from '@vvpost/schemas'
 import { isProjectDir } from '../projects'
 import { DocsError } from './build'
 import { resolveWorkspaceFile } from './compose'
-import type { DesignMarkup } from './design-markdown'
+import { figureAttrs, figureKey, type DesignMarkup } from './design-markdown'
 import { isSharedPath } from './extends'
 import { pageHeader } from './page-header'
 
@@ -29,6 +30,18 @@ const extension = (rel: string) => /\.([A-Za-z0-9]+)$/.exec(rel)?.[1]?.toLowerCa
 /** De onde vêm os arquivos do design além do workspace: as pastas dos plugins ligados (contributes.docFiles), por id. */
 export interface DesignSources {
   plugins?: Record<string, string>
+  /** Os renderers de figura dos plugins ligados (contributes.renderers), para o {{> figura}} sem imagem pronta. */
+  figures?: DesignFigures
+}
+
+/** Quem gera as figuras: o app ou a CLI, pelo gerenciador de plugins. */
+export interface DesignFigures {
+  /** Os renderers ligados (`<plugin>/<id>`) e a versão do plugin de cada um: mudar a versão refaz a figura. */
+  versions: Record<string, string>
+  /** Chama o renderer no processo do plugin; devolve { svg } ou { png } (base64) e inputs. */
+  render(name: string, request: { attrs: Record<string, string>; fields: Record<string, string> }): Promise<unknown>
+  /** Pasta do cache das figuras, fora do workspace (dados do app). */
+  cacheDir: string
 }
 
 const PLUGIN_REF = /^plugin:([a-z0-9]+(?:-[a-z0-9]+)*)\/(.+)$/
@@ -158,6 +171,102 @@ async function readImages(dir: string, refs: string[], sourceFile: string, probl
   return images
 }
 
+const MAX_FIGURE_BYTES = 8 * 1024 * 1024
+const MAX_FIGURE_INPUTS = 500
+const FIGURE = /\{\{>\s*figura\b([^}]*)\}\}/g
+/** Figuras em geração, por chave do cache: a prévia pede de novo a cada tecla, e a mesma figura sai uma vez só. */
+const rendering = new Map<string, Promise<string>>()
+
+const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
+
+/** O hash dos arquivos que o renderer leu, pelo caminho no workspace; o que sumiu entra como ausente. */
+async function inputsHash(dir: string, inputs: string[]): Promise<string> {
+  const parts: string[] = []
+  for (const rel of [...inputs].sort()) {
+    const bytes = await resolveWorkspaceFile(dir, rel)
+      .then((p) => readFile(p))
+      .catch(() => null)
+    parts.push(`${rel}\0${bytes ? sha256(bytes) : '-'}`)
+  }
+  return sha256(parts.join('\n'))
+}
+
+/** A resposta do renderer como figura: o SVG (sem script, conferido de novo pelo DOMPurify na montagem) ou a PNG em data: URL. */
+function figureMarkup(value: unknown): { html: string; inputs: string[] } {
+  const v = (value ?? {}) as { svg?: unknown; png?: unknown; inputs?: unknown }
+  const inputs = Array.isArray(v.inputs) ? v.inputs.filter((i): i is string => typeof i === 'string' && !i.startsWith('/') && !i.split('/').includes('..')).slice(0, MAX_FIGURE_INPUTS) : []
+  if (typeof v.svg === 'string' && /<svg[\s>]/i.test(v.svg)) {
+    if (v.svg.length > MAX_FIGURE_BYTES) throw new DocsError('a figura passa de 8 MB')
+    return { html: svgText(v.svg), inputs }
+  }
+  if (typeof v.png === 'string' && /^[A-Za-z0-9+/=\s]+$/.test(v.png)) {
+    if (v.png.length > (MAX_FIGURE_BYTES * 4) / 3) throw new DocsError('a figura passa de 8 MB')
+    return { html: `<img src="data:image/png;base64,${v.png.replace(/\s/g, '')}">`, inputs }
+  }
+  throw new DocsError('o renderer não devolveu { svg } nem { png }')
+}
+
+/**
+ * As figuras que o documento pede ({{> figura ...}} na capa, na moldura e no texto) sem imagem pronta no campo
+ * figura-<vista>: geradas pelo renderer do cabeçalho (figuras: <plugin>/<renderer>), guardadas pelo hash do pedido e
+ * conferidas pelo hash dos arquivos que o renderer leu. Problemas vêm à parte: a figura fica vazia e o resto sai.
+ */
+async function renderFigures(dir: string, texts: string[], fields: Record<string, string>, sources: DesignSources, problems: string[]): Promise<Record<string, string>> {
+  const name = fields['figuras']
+  if (!name) return {}
+  const wanted = new Map<string, Record<string, string>>()
+  for (const text of texts) {
+    for (const m of text.matchAll(FIGURE)) {
+      const attrs = figureAttrs(m[1]!)
+      const view = attrs['vista'] ?? attrs['view'] ?? ''
+      // Sem atributo é o exemplo num comentário ({{> figura ...}}); com imagem pronta, vale a imagem.
+      if (!Object.keys(attrs).length || fields[`figura-${view}`]) continue
+      wanted.set(figureKey(m[1]!), attrs)
+    }
+  }
+  if (!wanted.size) return {}
+  const figures = sources.figures
+  const version = figures?.versions[name]
+  if (!figures || version === undefined) {
+    problems.push(`figuras: o renderer ${name} não está instalado e ligado (contributes.renderers de um plugin)`)
+    return {}
+  }
+  const { date: _date, ...stable } = fields
+  const root = await realpath(dir).catch(() => resolve(dir))
+  const out: Record<string, string> = {}
+  // As figuras saem ao mesmo tempo (cada uma é um contêiner da ferramenta).
+  const one = async (key: string, attrs: Record<string, string>): Promise<void> => {
+    const id = sha256(JSON.stringify({ root, name, version, attrs, fields: stable }))
+    const file = join(figures.cacheDir, `${id}.json`)
+    try {
+      const cached = await readFile(file, 'utf8')
+        .then((t) => JSON.parse(t) as { html: string; inputs: string[]; hash: string })
+        .catch(() => null)
+      if (cached && cached.hash === (await inputsHash(dir, cached.inputs))) {
+        out[key] = cached.html
+        return
+      }
+      let job = rendering.get(id)
+      if (!job) {
+        job = (async () => {
+          const { html, inputs } = figureMarkup(await figures.render(name, { attrs, fields: stable }))
+          await mkdir(figures.cacheDir, { recursive: true })
+          const tmp = `${file}.${process.pid}.tmp`
+          await writeFile(tmp, JSON.stringify({ html, inputs, hash: await inputsHash(dir, inputs) }))
+          await rename(tmp, file)
+          return html
+        })().finally(() => rendering.delete(id))
+        rendering.set(id, job)
+      }
+      out[key] = await job
+    } catch (err) {
+      problems.push(`figura ${key}: ${(err as Error).message}`)
+    }
+  }
+  await Promise.all([...wanted].map(([key, attrs]) => one(key, attrs)))
+  return out
+}
+
 /** O que a montagem do HTML pelo design precisa, lido do workspace. Problemas de imagem vêm à parte, sem parar. */
 export async function loadDesignMarkup(
   dir: string,
@@ -182,5 +291,6 @@ export async function loadDesignMarkup(
   const text = async (rel: string | undefined) => (rel ? (await readCapped(await designFile(dir, rel, sources), rel, MAX_TEMPLATE_BYTES)).toString('utf8') : undefined)
   const [cover, frame, icons] = await Promise.all([text(design.cover), text(design.frame), design.icons ? readIcons(dir, design.icons, sources) : Promise.resolve({})])
   const images = await readImages(dir, designImageRefs(source, fields), sourceFile, problems)
-  return { markup: { icons, fields, images, ...(cover && { cover }), ...(frame && { frame }) }, problems }
+  const figures = await renderFigures(dir, [cover ?? '', frame ?? '', source], fields, sources, problems)
+  return { markup: { icons, fields, images, ...(Object.keys(figures).length && { figures }), ...(cover && { cover }), ...(frame && { frame }) }, problems }
 }

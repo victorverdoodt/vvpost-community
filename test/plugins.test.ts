@@ -715,6 +715,26 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect((await manager.catalog()).plugins.some((p) => p.id === 'kit-ruim')).toBe(false)
   })
 
+  it('renderers: contributes.renderers lista com a versão, e invokeRenderer roda renderers[id].render com os params, sem rede', async () => {
+    const root = join(userData, 'plugins', 'figuras')
+    write(root, 'vvpost-plugin.json', { id: 'figuras', name: 'Figuras', version: '2.1.0', main: 'index.js', apiVersion: 1, contributes: { renderers: [{ id: 'vista', title: 'Vista' }, { id: 'falta', title: 'Falta' }] } })
+    write(
+      root,
+      'index.js',
+      `module.exports = { renderers: { vista: { async render(ctx) {
+        const rede = await ctx.http.send({ method: 'GET', url: 'https://x' }).then(() => 'abriu', (e) => e.code)
+        return { svg: '<svg>' + ctx.params.attrs.vista + '/' + ctx.params.fields.modelo + '</svg>', inputs: ['a.scad'], rede }
+      } } } }`
+    )
+    expect(await manager.renderers()).toEqual([
+      { name: 'figuras/vista', pluginId: 'figuras', id: 'vista', title: 'Vista', version: '2.1.0' },
+      { name: 'figuras/falta', pluginId: 'figuras', id: 'falta', title: 'Falta', version: '2.1.0' }
+    ])
+    expect(await manager.invokeRenderer('figuras/vista', { attrs: { vista: 'lado' }, fields: { modelo: 'a.scad' } }, userData)).toEqual({ svg: '<svg>lado/a.scad</svg>', inputs: ['a.scad'], rede: 'POLICY_DENIED' })
+    await expect(manager.invokeRenderer('figuras/falta', { attrs: {}, fields: {} }, userData)).rejects.toThrow(/declara o renderer falta no manifesto mas não o exporta/)
+    await expect(manager.invokeRenderer('figuras/outro', { attrs: {}, fields: {} }, userData)).rejects.toThrow(/o renderer figuras\/outro não está disponível/)
+  })
+
   it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {
     plugin(
       'conversa',

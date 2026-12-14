@@ -48,7 +48,7 @@ test('main precisa ficar dentro da pasta do plugin', () => {
 test('sem contribuições, ou com tipos e campos duplicados, é recusado', () => {
   const empty = manifest()
   empty.contributes = {}
-  assertIssue(validatePluginManifest(empty), '/contributes', /nenhum nó, adapter, exportador, publicador, extrator, .*pacote de ícones, bloco de diagrama nem kit/)
+  assertIssue(validatePluginManifest(empty), '/contributes', /nenhum nó, adapter, exportador, publicador, extrator, .*pacote de ícones, bloco de diagrama, kit, arquivos de documentação, renderer nem ponto de extensão/)
 
   const dup = manifest()
   dup.contributes.adapters.push({ ...dup.contributes.adapters[0] })

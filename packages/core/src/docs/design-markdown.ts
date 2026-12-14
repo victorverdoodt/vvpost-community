@@ -17,6 +17,8 @@ export interface DesignMarkup {
   fields: Record<string, string>
   /** Imagens citadas pelo documento e pelos campos, pelo caminho como está no texto: data: URL ou, para .svg, o próprio SVG. */
   images: Record<string, string>
+  /** Figuras geradas pelo renderer do documento, pela chave da diretiva (figureKey): o SVG ou o <img> pronto. */
+  figures?: Record<string, string>
 }
 
 const escapeHtml = (text: string): string =>
@@ -297,16 +299,29 @@ export function fillDesignTemplate(template: string, markup: DesignMarkup, extra
     })
 }
 
+/** Os atributos de {{> figura chave=valor ...}}. */
+export function figureAttrs(args: string): Record<string, string> {
+  return Object.fromEntries([...args.matchAll(/([\w-]+)=(\S+)/g)].map((m) => [m[1]!, m[2]!]))
+}
+
+/** A chave de uma figura: os atributos em ordem, o mesmo pedido em qualquer lugar do documento. */
+export function figureKey(args: string): string {
+  return Object.entries(figureAttrs(args))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join(' ')
+}
+
 /**
  * {{> figura vista=lado cotas=...}}: a vista do campo `figura-<vista>` do documento (a imagem pronta) e, com cotas=,
- * a sobreposição de `figura-<vista>-cotas`. Quando o VVPost gerar a vista do modelo 3D, a mesma diretiva passa a vir
- * do renderer de figura.
+ * a sobreposição de `figura-<vista>-cotas`. Sem imagem pronta, a figura que o renderer do documento gerou
+ * (`figuras: <plugin>/<renderer>` no cabeçalho; ex.: a vista em traço do modelo 3D).
  */
 export function designFigure(args: string, markup: DesignMarkup): string {
-  const options = Object.fromEntries([...args.matchAll(/(\w+)=(\S+)/g)].map((m) => [m[1]!, m[2]!]))
+  const options = figureAttrs(args)
   const view = options['vista'] ?? options['view'] ?? ''
   const src = field(markup.fields, `figura-${view}`)
-  if (!src) return ''
+  if (!src) return markup.figures?.[figureKey(args)] ?? ''
   const image = markup.images[src]
   let html = image?.startsWith('<svg') ? image : `<img src="${escapeHtml(image ?? src)}">`
   const dims = field(markup.fields, `figura-${view}-cotas`)

@@ -201,6 +201,58 @@ describe('arquivos do design', () => {
     await expect(loadDesignCss(dir, { css: 'plugin:Kit/x.css' }, sources)).rejects.toThrow(/use plugin:<id do plugin>/)
   })
 
+  it('figura sem imagem pronta vem do renderer do cabeçalho, guardada pelo hash e refeita quando o modelo muda', async () => {
+    const dir = workspace({ 'm/modelo.scad': 'cube(1);', 'capa.html': '<i>{{> figura vista=lado estilo=traco}}</i><b>{{> figura estilo=traco vista=lado}}</b><u>{{> figura vista=iso}}</u>' })
+    const cacheDir = join(dir, '..', `${dir.split('/').pop()}-cache`)
+    dirs.push(cacheDir)
+    const calls: unknown[] = []
+    const figures = {
+      versions: { 'ferramenta/vista': '1.0.0' },
+      cacheDir,
+      render: async (name: string, request: { attrs: Record<string, string>; fields: Record<string, string> }) => {
+        calls.push([name, request])
+        return { svg: `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" class="vv-figura"><path d="M0 0L${calls.length} 1"/></svg>`, inputs: ['m/modelo.scad', '../fora.scad'] }
+      }
+    }
+    const config: DocsConfig = { source: 'docs/manual.md', design: { cover: 'capa.html' } }
+    const source = '---\nfiguras: ferramenta/vista\nmodelo: m/modelo.scad\nfigura-iso: img/iso.png\n---\n\n# Manual\n'
+    const first = await loadDesignMarkup(dir, config, source, 'docs/manual.md', { date: '14/12/2026' }, { figures })
+    expect(first.problems.filter((p) => !p.startsWith('imagem'))).toEqual([])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toEqual(['ferramenta/vista', { attrs: { vista: 'lado', estilo: 'traco' }, fields: { figuras: 'ferramenta/vista', modelo: 'm/modelo.scad', 'figura-iso': 'img/iso.png' } }])
+    expect(first.markup.figures).toEqual({ 'estilo=traco vista=lado': '<svg class="vv-figura"><path d="M0 0L1 1"/></svg>' })
+    const cover = fillDesignTemplate(first.markup.cover!, first.markup)
+    expect(cover).toContain('<i><svg class="vv-figura"><path d="M0 0L1 1"/></svg></i><b><svg class="vv-figura">')
+    expect(cover).toContain('<u><img src="img/iso.png"></u>')
+    // A mesma figura de novo (outro dia, outra prévia): do cache, sem chamar o renderer.
+    await loadDesignMarkup(dir, config, source, 'docs/manual.md', { date: '15/12/2026' }, { figures })
+    expect(calls).toHaveLength(1)
+    // O modelo mudou: refaz.
+    writeFileSync(join(dir, 'm/modelo.scad'), 'cube(2);')
+    const again = await loadDesignMarkup(dir, config, source, 'docs/manual.md', {}, { figures })
+    expect(calls).toHaveLength(2)
+    expect(again.markup.figures?.['estilo=traco vista=lado']).toContain('L2 1')
+    // Outra versão do plugin também refaz.
+    await loadDesignMarkup(dir, config, source, 'docs/manual.md', {}, { figures: { ...figures, versions: { 'ferramenta/vista': '1.1.0' } } })
+    expect(calls).toHaveLength(3)
+  })
+
+  it('figura com renderer que não está ligado, que falha ou que devolve outra coisa: problema, e o resto sai', async () => {
+    const dir = workspace({ 'capa.html': '{{> figura vista=lado}}' })
+    const config: DocsConfig = { source: 'docs/manual.md', design: { cover: 'capa.html' } }
+    const source = '---\nfiguras: ferramenta/vista\n---\n'
+    const cacheDir = join(dir, '.cache')
+    const semPlugin = await loadDesignMarkup(dir, config, source, 'docs/manual.md', {}, { figures: { versions: {}, cacheDir, render: async () => ({}) } })
+    expect(semPlugin.problems).toEqual([expect.stringMatching(/ferramenta\/vista não está instalado e ligado/)])
+    const falha = await loadDesignMarkup(dir, config, source, 'docs/manual.md', {}, { figures: { versions: { 'ferramenta/vista': '1' }, cacheDir, render: async () => { throw new Error('o OpenSCAD falhou') } } })
+    expect(falha.problems).toEqual(['figura vista=lado: o OpenSCAD falhou'])
+    expect(falha.markup.figures).toBeUndefined()
+    const outra = await loadDesignMarkup(dir, config, source, 'docs/manual.md', {}, { figures: { versions: { 'ferramenta/vista': '1' }, cacheDir, render: async () => ({ html: '<b>x</b>' }) } })
+    expect(outra.problems).toEqual(['figura vista=lado: o renderer não devolveu { svg } nem { png }'])
+    // Sem figuras: no cabeçalho, nada é pedido.
+    expect((await loadDesignMarkup(dir, config, '# x\n', 'docs/manual.md', {}, {})).problems).toEqual([])
+  })
+
   it('folha de estilo com url() recusa o design inteiro', async () => {
     const dir = workspace({ 'tema.css': '.a{background:url(x.png)}' })
     await expect(loadDesignCss(dir, { css: 'tema.css' })).rejects.toThrow(/url\(\)/)

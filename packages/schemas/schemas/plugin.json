@@ -104,6 +104,23 @@
             "folder": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", "description": "A pasta, relativa à do plugin, que é kits/ ou que contém kits/. Padrão: kits." }
           }
         },
+        "renderers": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "Figuras geradas na montagem do documento: o {{> figura ...}} do design (capa, moldura e páginas) chama renderers[id].render(ctx) no processo do plugin, com ctx.params.attrs (os atributos da diretiva) e ctx.params.fields (os campos do cabeçalho do documento), e o plugin devolve { svg } ou { png } (base64) e inputs, os arquivos do workspace que leu. O documento escolhe o renderer no cabeçalho (figuras: <id do plugin>/<id do renderer>). O VVPost guarda a figura pelo hash das entradas e só chama de novo quando uma delas muda. Ex.: a vista em traço de um modelo OpenSCAD, gerada pela ferramenta do plugin (contributes.tools).",
+          "items": {
+            "title": "PluginRendererContribution",
+            "type": "object",
+            "required": ["id", "title"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40 },
+              "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "description": { "type": "string", "maxLength": 300 },
+              "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 600000, "description": "Teto de cada figura (padrão 600000: a primeira vez pode montar a imagem da ferramenta)." }
+            }
+          }
+        },
         "docFiles": {
           "title": "PluginContributesDocFiles",
           "type": "object",

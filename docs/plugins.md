@@ -1032,6 +1032,16 @@ enabled, the `design` in any workspace's `vvpost.docs.json` cites these files as
 `plugin:<plugin id>/<path inside the folder>`, without copying ([documentation.md](documentation.md)). Whatever leaves
 the folder (through `..` or a link) stays out. A plugin with only `contributes.docFiles` is valid.
 
+**Figure renderers** (`contributes.renderers`): `"renderers": [{ "id": "vista", "title": "Model view" }]` and
+`renderers.vista.render(ctx)` in `main`. A designed document with `figuras: <plugin id>/vista` in its header calls the
+renderer for every `{{> figura ...}}` with no ready image, with `ctx.params.attrs` (the directive's attributes) and
+`ctx.params.fields` (the header fields), and the renderer returns `{ svg }` or `{ png }` (base64) and `inputs`, the
+workspace files it read. No network (`ctx.http` is refused); the external program runs through `ctx.tools.run`, with the
+workspace folder read-only. VVPost keeps the figure by the hash of the request and the plugin version and only calls
+again when one of the `inputs` changes ([documentation.md](documentation.md)). 10 min limit per figure (`timeoutMs`). The
+OpenSCAD tool brings `vista`: the model's line-art outline in one view (`lado`, `frente`, `topo`, `iso`...), with the
+envelope dimensions.
+
 **Agent CLI login** (`clis` in `kit.json`): a kit that installs an agent CLI says which ones, by the machine login id
 (`"clis": { "claude-code": {...} }`, the same id as `containers.login.options`). With that, the whole setup runs from the
 terminal, without the Install tab: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code

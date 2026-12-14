@@ -52,6 +52,8 @@ const MAX_PAGES = 10
 const MAX_PAGE_BYTES = 2 * 1024 * 1024
 const MAX_COMPOSE_BYTES = 256 * 1024
 export const PAGE_TIMEOUT_MS = 60_000
+/** Teto de uma figura de renderer (a primeira vez pode montar a imagem da ferramenta e renderizar o modelo). */
+export const RENDERER_TIMEOUT_MS = 600_000
 export const EXPORT_TIMEOUT_MS = 180_000
 /** Tempo de cada chamada de um publicador: a sessão é rápida; publicar um espaço grande, não. */
 export const PUBLISHER_TIMEOUT_MS = { session: 30_000, plan: 180_000, publish: 600_000 } as const
@@ -435,6 +437,7 @@ export class PluginManager {
   /** Os kits que os plugins ligados trazem para a imagem de outro plugin (contributes.kits). */
   private kitSources: { pluginId: string; pluginName: string; target: string; dir: string; folder: string }[] = []
   private docFileSources: { pluginId: string; dir: string; folder: string }[] = []
+  private rendererSources: { pluginId: string; version: string; id: string; title: string; timeoutMs?: number }[] = []
   /** O que os plugins ligados contribuem nos pontos de outros (contributes.extends). */
   private extendSources: { pluginId: string; target: string; point: string; value: unknown }[] = []
   private commandSources: PluginCommandEntry[] = []
@@ -1234,6 +1237,33 @@ export class PluginManager {
     return out
   }
 
+  /** Os renderers de figura dos plugins ligados (contributes.renderers), como `<id do plugin>/<id>`, com a versão do plugin. */
+  async renderers(): Promise<{ name: string; pluginId: string; id: string; title: string; version: string }[]> {
+    await this.scan()
+    return this.rendererSources.map((r) => ({ name: `${r.pluginId}/${r.id}`, pluginId: r.pluginId, id: r.id, title: r.title, version: r.version }))
+  }
+
+  /**
+   * Roda renderers[id].render(ctx) no processo do plugin, com ctx.params (os atributos da figura e os campos do
+   * documento) e ctx.tools.run com a pasta do workspace só leitura. Sem rede: ctx.http é recusado.
+   */
+  async invokeRenderer(name: string, params: { attrs: Record<string, string>; fields: Record<string, string> }, workspaceDir: string, signal?: AbortSignal): Promise<unknown> {
+    await this.scan()
+    const entry = this.rendererSources.find((r) => `${r.pluginId}/${r.id}` === name)
+    const worker = entry && this.workers.get(entry.pluginId)
+    if (!entry || !worker) throw Object.assign(new Error(t('o renderer {name} não está disponível (Extensões e Plugins)', { name })), { code: 'PLUGIN_UNAVAILABLE' })
+    const outcome = await worker.invoke({
+      kind: 'renderer',
+      name: entry.id,
+      context: { config: {}, nodes: {}, node: { id: name, name: entry.title }, timeoutMs: entry.timeoutMs ?? RENDERER_TIMEOUT_MS, params },
+      ...(signal && { signal }),
+      onHttp: async () => ({ ok: false as const, error: { code: 'POLICY_DENIED', message: t('um renderer não fala com a rede') } }),
+      ...this.toolHandler(entry.pluginId, workspaceDir)
+    })
+    if (!outcome.ok) throw Object.assign(new Error(outcome.message), { code: outcome.code })
+    return outcome.value
+  }
+
   /** As configurações de um plugin (contributes.settings): os campos, o que está valendo e as obrigatórias sem valor. */
   async settingsOf(id: string): Promise<{ fields: NonNullable<PluginInfo['settings']>; values: SettingValues; missing: string[] }> {
     const plugin = (await this.catalog()).plugins.find((p) => p.id === id)
@@ -1436,6 +1466,7 @@ export class PluginManager {
     const pageSources: typeof this.pageSources = []
     const kitSources: typeof this.kitSources = []
     const docFileSources: typeof this.docFileSources = []
+    const rendererSources: typeof this.rendererSources = []
     const extendSources: typeof this.extendSources = []
     const extractorSources: typeof this.extractorSources = []
     const commandSources: PluginCommandEntry[] = []
@@ -1523,6 +1554,7 @@ export class PluginManager {
         const kits = manifest.contributes.kits
         const docFiles = manifest.contributes.docFiles
         if (docFiles) docFileSources.push({ pluginId: manifest.id, dir: s.dir, folder: docFiles.folder })
+        for (const r of manifest.contributes.renderers ?? []) rendererSources.push({ pluginId: manifest.id, version: manifest.version, id: r.id, title: r.title, ...(r.timeoutMs && { timeoutMs: r.timeoutMs }) })
         if (kits) kitSources.push({ pluginId: manifest.id, pluginName: manifest.name, target: kits.plugin, dir: s.dir, folder: kits.folder ?? 'kits' })
         for (const p of manifest.contributes.pages ?? []) {
           pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, pluginVersion: manifest.version, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: structuredClone(p.containers) }), ...(p.secrets?.seal && { secrets: { seal: true as const } }), ...(p.editor && { editor: structuredClone(p.editor) }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
@@ -1608,6 +1640,7 @@ export class PluginManager {
     this.extendSources = extendSources
     this.kitSources = kitSources
     this.docFileSources = docFileSources
+    this.rendererSources = rendererSources
     this.commandSources = commandSources
     this.toolSources = toolSources
     this.extractorSources = extractorSources

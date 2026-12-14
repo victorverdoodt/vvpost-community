@@ -75,7 +75,7 @@ error HTTP_STATUS origin=extracted @packages/core/src/flows/run.ts:704
 error INHERITED_AUTH_NEW_ORIGIN origin=extracted @packages/core/src/connectors/resolve.ts:14
 error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/backend-tools.ts:65
 error INVALID_ARGUMENT detail=ToolError origin=extracted @src/main/mcp/batch.ts:56
-error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:285
+error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:288
 error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:36
 error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
 error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
@@ -100,7 +100,7 @@ error NO_FOLDER detail=GitError origin=extracted @src/main/workspace/git.ts:35
 error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
 error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:34
 error ORACLE_ERROR origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:45
-error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:399
+error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:401
 error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:401
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
@@ -121,10 +121,10 @@ error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:
 error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:190
 error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:177
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
-error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:782
+error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:785
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
-error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:361
-error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1349
+error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:363
+error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1379
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:650
