@@ -837,6 +837,29 @@ abaixo" quando chega mensagem com a lista rolada para cima.
 
 Nas permissões, a aba Extensões e Plugins lista cada um deles, e o plugin oficial do VVBuilder usa os quatro, além de `history`.
 
+#### Editor de arquivos do projeto (`editor`)
+
+Uma página pode virar o editor dos arquivos do código do projeto com certas extensões, como o editor do OpenSCAD para
+os `.scad`:
+
+```json
+"pages": [{
+  "id": "editor", "title": "OpenSCAD", "file": "ui/editor.html",
+  "editor": { "extensions": [".scad"], "newFile": { "label": "Modelo OpenSCAD", "template": "// parâmetros\nlargura = 40;\n" } }
+}]
+```
+
+- **Abrir.** Clicar no arquivo no Explorador abre a página como a aba dele, com o arquivo em `context().file`. Se mais
+  de uma página declara a extensão, ganha a mais longa (`.tar.gz` antes de `.gz`). A barra da aba tem **Abrir como
+  texto**, que volta ao editor de texto, e o botão para voltar ao plugin.
+- **Ler e gravar.** A página lê e grava só aquele arquivo, pelo mesmo caminho do editor de texto: `vvpost.file.read()`
+  devolve `{ file, text, version, ... }` e `vvpost.file.write(text, version?)` grava e devolve a versão nova. A versão
+  evita sobrescrever uma gravação de fora. Numa página que não abriu como editor, as duas falham com `NO_FILE`.
+- **Criar.** Com `newFile`, o **Novo arquivo** do Explorador cria o arquivo com essa extensão já com o `template`.
+- **Prévia.** Para mostrar o resultado (uma malha, uma figura), a página chama o próprio plugin (`vvpost.call`), e ele
+  roda o programa por `ctx.tools.run` ([Ferramentas externas](#ferramentas-externas-no-docker-contributestools)).
+- **Permissão.** A instalação mostra que "a página abre e grava os arquivos .scad do projeto".
+
 #### No Histórico e na história de cada endpoint (`history`)
 
 Uma página com `main` pode trazer ao Histórico as execuções que rodaram fora do VVPost, como os cenários que o VVBuilder
@@ -1135,6 +1158,43 @@ abrir o app mostram a mesma instalação):
 Por isso `containers` não pode ser nome de comando de plugin. No MCP, só o `status` entra, como a ferramenta de leitura
 `<namespace>_containers_status` (o runtime, os serviços com estado, saúde e imagem antiga, o endereço e a última
 operação, sem a saída do docker): o agente confere a instalação, mas não sobe, para nem remove contêineres.
+
+### Ferramentas externas no Docker (`contributes.tools`)
+
+Um plugin que precisa de um programa de fora, como o OpenSCAD que gera a malha de um `.scad` ou o Blender que renderiza
+uma figura, declara a ferramenta e a roda de dentro do próprio código por `ctx.tools.run`. O processo do plugin continua
+sem subprocessos. Quem roda é o VVPost, no Docker desta máquina:
+
+```json
+"contributes": {
+  "tools": [{ "id": "openscad", "dockerfile": "tools/openscad/Dockerfile", "timeoutMs": 300000 }]
+}
+```
+
+```js
+// numa página ou num comando
+const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/peca.stl', 'models/peca.scad'])
+// { code, stdout, stderr, truncated, durationMs, files: [{ path, bytes, data (base64), text(), buffer() }] }
+```
+
+- **Imagem.** Ela é montada nesta máquina a partir do `dockerfile`, que precisa estar dentro da pasta do plugin. A pasta
+  do Dockerfile é o contexto do build. A tag leva o hash desse contexto (`vvpost-tool-<plugin>-<id>:<hash>`), então
+  mudar o Dockerfile ou um arquivo ao lado dele monta de novo. O build da primeira vez não conta no tempo da chamada.
+- **Execução.**
+  - Roda sem rede, com a raiz da imagem só leitura, sem capacidades, com 4 GB e 2 CPUs.
+  - Fica só leitura em `/work`, que é a pasta atual, a pasta do código do projeto aberto: numa página, a mesma do
+    grupo Código do Explorador, então o caminho de `vvpost.file` vale lá dentro; num comando, a do workspace do comando.
+  - Uma pasta vazia é montada em `/out`, e o que o comando grava nela volta em `files`, com até 64 arquivos e 32 MB.
+  - Os argumentos são uma lista de textos (até 64, com 4 KB cada) e vão direto ao `docker run`, sem shell.
+  - Com `{ input: { 'peca.scad': texto } }`, os textos que o plugin manda (até 16 arquivos e 4 MB, nomes sem pasta)
+    ficam só leitura em `/in`. Serve, por exemplo, para renderizar o texto que a pessoa ainda não salvou.
+- **Tempo.** Vale o `timeoutMs` da ferramenta, com padrão de 2 minutos e teto de 10. Enquanto a ferramenta roda, o
+  tempo da chamada do plugin fica parado.
+- **Onde vale.** Em páginas (`vvpost.call`) e em comandos (CLI e MCP), com o workspace aberto. Sem workspace, a chamada
+  falha com `NO_WORKSPACE`; uma ferramenta não declarada falha com `TOOL_UNAVAILABLE`; num plugin sem `tools`, com
+  `POLICY_DENIED`. Também pode falhar com `TIMEOUT`, `TOOL_BUILD_FAILED` ou `TOOL_FAILED`.
+- **Permissão.** A instalação mostra que o plugin "roda a ferramenta X no Docker desta máquina", e
+  `VVPOST_DOCKER` troca o programa (podman, por exemplo).
 
 ### Extratores de fatos do backend
 

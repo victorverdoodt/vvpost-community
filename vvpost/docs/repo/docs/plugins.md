@@ -837,6 +837,31 @@ messages below" when a message arrives with the list scrolled up.
 
 In the permissions, the Extensions and Plugins tab lists each of these, and the official VVBuilder plugin uses all four, plus `history`.
 
+#### Project file editor (`editor`)
+
+A page can become the editor for project code files with certain extensions, such as an OpenSCAD editor for `.scad`
+files:
+
+```json
+"pages": [{
+  "id": "editor", "title": "OpenSCAD", "file": "ui/editor.html",
+  "editor": { "extensions": [".scad"], "newFile": { "label": "OpenSCAD model", "template": "// parameters\nwidth = 40;\n" } }
+}]
+```
+
+- **Opening.** Clicking the file in the Explorer opens the page as that file's tab, with the file in
+  `context().file`. When more than one page declares the extension, the longest match wins (`.tar.gz` before `.gz`).
+  The tab bar has **Open as text**, which switches to the text editor, and a button to go back to the plugin.
+- **Reading and saving.** The page reads and writes only that file, through the same path as the text editor:
+  `vvpost.file.read()` returns `{ file, text, version, ... }` and `vvpost.file.write(text, version?)` saves and returns
+  the new version. The version keeps the page from overwriting a save made elsewhere. In a page that did not open as an
+  editor, both fail with `NO_FILE`.
+- **Creating.** With `newFile`, the Explorer's **New file** creates a file with that extension already holding the
+  `template`.
+- **Preview.** To show a result (a mesh, a figure), the page calls its own plugin (`vvpost.call`), which runs the
+  program with `ctx.tools.run` ([External tools](#external-tools-in-docker-contributestools)).
+- **Permission.** The install preview says "the page opens and saves the project's .scad files".
+
 #### In History and in each endpoint's history (`history`)
 
 A page with `main` can bring to History the runs that happened outside VVPost, such as the scenarios VVBuilder runs in
@@ -1136,6 +1161,47 @@ it in the CLI and opening the app show the same installation):
 That is why `containers` can't be a plugin command name. In MCP only `status` comes in, as the read-only tool
 `<namespace>_containers_status` (the runtime, the services with state, health and outdated image, the address and the
 last operation, without the docker output): the agent checks the installation, but doesn't start, stop or remove containers.
+
+### External tools in Docker (`contributes.tools`)
+
+A plugin that needs an outside program, such as OpenSCAD to build a mesh from a `.scad` file or Blender to render a
+figure, declares the tool and runs it from its own code with `ctx.tools.run`. The plugin process still cannot start
+subprocesses. VVPost runs the tool in Docker on this machine:
+
+```json
+"contributes": {
+  "tools": [{ "id": "openscad", "dockerfile": "tools/openscad/Dockerfile", "timeoutMs": 300000 }]
+}
+```
+
+```js
+// in a page or a command
+const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/part.stl', 'models/part.scad'])
+// { code, stdout, stderr, truncated, durationMs, files: [{ path, bytes, data (base64), text(), buffer() }] }
+```
+
+- **Image.** VVPost builds it on this machine from the `dockerfile`, which must be inside the plugin folder. The
+  Dockerfile's folder is the build context. The tag carries a hash of that context (`vvpost-tool-<plugin>-<id>:<hash>`),
+  so changing the Dockerfile or a file next to it builds a new image. The first build does not count toward the call's
+  time.
+- **Run.**
+  - The tool runs with no network, a read-only image root, no capabilities, 4 GB of memory and 2 CPUs.
+  - The open project's code folder is mounted read-only at `/work`, which is the working directory. In a page it is the
+    same folder as the Explorer's Code group, so a `vvpost.file` path works inside the tool; in a command it is the
+    command's workspace.
+  - An empty folder is mounted at `/out`. What the command writes there comes back in `files`, up to 64 files and
+    32 MB.
+  - With `{ input: { 'part.scad': text } }`, the texts the plugin sends (up to 16 files and 4 MB, names without
+    folders) are mounted read-only at `/in`. This lets a plugin render, for example, text the person has not saved yet.
+- **Time.** The tool's `timeoutMs` applies: 2 minutes by default, 10 at most. The plugin call's own timer is paused while
+  a tool runs.
+- **Where it works.** In pages (`vvpost.call`) and commands (CLI and MCP), with a workspace open. The call fails with:
+  - `NO_WORKSPACE` when no workspace is open;
+  - `TOOL_UNAVAILABLE` for a tool the plugin does not declare;
+  - `POLICY_DENIED` when the plugin declares no `tools`;
+  - `TIMEOUT`, `TOOL_BUILD_FAILED` or `TOOL_FAILED` when the build or the run fails.
+- **Permission.** The install preview says the plugin "runs the tool X in Docker on this machine". `VVPOST_DOCKER`
+  swaps the program (podman, for example).
 
 ### Backend fact extractors
 

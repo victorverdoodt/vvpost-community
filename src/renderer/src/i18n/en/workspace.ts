@@ -1354,7 +1354,12 @@ const messages: Catalog = {
   "Revisou a mudança: certifica como está agora": "Reviewed the change: certifies it as it is now",
   "Certificar de novo": "Certify again",
   "Diz que você revisou e que está certo (vvpost.certified.json, no Git). Se mudar depois, o lint avisa.": "Says you reviewed it and it is right (vvpost.certified.json, in Git). If it changes later, lint warns.",
-  "Certificar": "Certify"
+  "Certificar": "Certify",
+  "Abrir em {title}": "Open in {title}",
+  "Aberto em {title} ({plugin})": "Open in {title} ({plugin})",
+  "Abrir como texto": "Open as text",
+  "Esta página não está aberta como editor de um arquivo.": "This page isn't open as a file's editor.",
+  "vvpost.file.write espera o texto do arquivo.": "vvpost.file.write expects the file text."
 }
 
 export default messages

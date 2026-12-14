@@ -6,6 +6,7 @@ import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { FILES_CHANGED, openDoc, type DocRef } from './docs'
 import { codeFileMenu, codeFolderMenu, type ExplorerMenuDeps } from './explorer-menus'
 import { Row } from './explorer-row'
+import { templateFor } from './editors/plugin-editor'
 import { t } from '../../i18n'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -69,7 +70,9 @@ export function useCodeTree(deps: { dialog: ReturnType<typeof usePromptDialog>; 
     })
     if (!name) return
     const file = [dir, name.trim().replace(/^\/+/, '')].filter(Boolean).join('/')
-    const r = await window.vvpost.codeFiles({ op: 'write', file, text: '' })
+    // Arquivo novo com a extensão de um editor de plugin nasce com o modelo dele (editor.newFile).
+    const pages = await window.vvpost.listPluginPages().then((p) => (p.ok ? p.value : []), () => [])
+    const r = await window.vvpost.codeFiles({ op: 'write', file, text: templateFor(pages, file) })
     if (!r.ok) return deps.notify(r.message, 'danger')
     if (dir) setOpen((prev) => new Set(prev).add(dir))
     load(['', ...openRef.current, ...(dir ? [dir] : [])])

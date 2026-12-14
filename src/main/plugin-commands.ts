@@ -19,7 +19,8 @@ export interface CommandInvoker {
     args: Record<string, unknown>,
     onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
     signal?: AbortSignal,
-    origin?: 'central'
+    origin?: 'central',
+    workspaceDir?: string
   ): Promise<unknown>
 }
 
@@ -86,5 +87,5 @@ export async function runPluginCommand(run: CommandRun): Promise<unknown> {
   const { createPageSender } = await import('@vvpost/core/plugins/pages')
   const send = createPageSender({ pluginId: entry.pluginId, id: `${entry.namespace} ${entry.command.name}`, ...(entry.connector && { connector: entry.connector }) }, `command:${entry.pluginId}:${entry.command.name}`)
   const ctx = { workspace, auth: run.auth, http: run.http }
-  return run.invoker.invokeCommand(entry.pluginId, entry.command.name, run.args, (request, signal) => send(request, environmentId, ctx, signal), run.signal, run.agent?.origin)
+  return run.invoker.invokeCommand(entry.pluginId, entry.command.name, run.args, (request, signal) => send(request, environmentId, ctx, signal), run.signal, run.agent?.origin, workspace.dir)
 }

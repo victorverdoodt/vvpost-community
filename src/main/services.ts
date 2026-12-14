@@ -1486,6 +1486,16 @@ export function githubAccount(input: unknown): Promise<WorkspaceResult<import('@
   })
 }
 
+/**
+ * A pasta que as ferramentas dos plugins (contributes.tools) veem só leitura em /work: a do código do projeto aberto, a
+ * mesma do grupo Código do Explorador, para o caminho de vvpost.file valer dentro da ferramenta.
+ */
+async function toolWorkspaceDir(): Promise<string | undefined> {
+  const dir = await currentRootDir().catch(() => null)
+  if (!dir) return undefined
+  return (await import('./workspace/project-files')).codeRoot(contentDir ?? dir)
+}
+
 /** O grupo Código do Explorador (docs/interface.md): listar uma pasta, ler e gravar um arquivo da pasta do código. */
 export function codeFiles(input: unknown): Promise<WorkspaceResult<unknown>> {
   return attempt(async () => {
@@ -3033,7 +3043,8 @@ export async function pluginPageCall(input: PluginPageCallInput): Promise<Worksp
         String(input.pageId),
         { method: String(input.method), ...(input.params !== undefined && { params: input.params }) },
         (request, signal) => send(request, environmentId, ctx, signal),
-        controller.signal
+        controller.signal,
+        await toolWorkspaceDir()
       )
     })
   } finally {
@@ -3098,7 +3109,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const wsRoot = dir ? (await import('@vvpost/core/projects')).projectLayout(contentDir ?? dir).root : null
   const projects = projectGit && dir ? await projectGit.workspaceGit(contentDir ?? dir).catch(() => null) : null
   const base = params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : params === undefined ? {} : { value: params }
-  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }), ...(projects && { projects }) } }, (request, s) => send(request, environmentId, ctx, s), signal)
+  const value = await plugins.invokePage(pluginId, pageId, { method, params: { ...base, ...(info && { repo: info }), ...(projects && { projects }) } }, (request, s) => send(request, environmentId, ctx, s), signal, await toolWorkspaceDir())
   const directive = pages.repoDirective(value)
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
   let syncError: string | undefined

@@ -1,4 +1,5 @@
 import type { HttpHeader, HttpMethod } from '../types'
+import type { PluginToolRequest, PluginToolResult } from './tools'
 
 /** Mensagens entre o host e o processo de um plugin (o lado do plugin está em process-source.ts). */
 
@@ -68,6 +69,7 @@ export type HostToWorker =
   | { type: 'invoke'; id: number; kind: ContributionKind; name: string; context: InvocationContext }
   | { type: 'cancel'; id: number }
   | { type: 'http-result'; callId: number; result: PluginHttpResult }
+  | { type: 'tool-result'; callId: number; result: PluginToolResult }
   | { type: 'chunk-ack'; seq: number; error?: string }
 
 export type WorkerToHost =
@@ -76,6 +78,7 @@ export type WorkerToHost =
   | { type: 'fatal'; message: string }
   | { type: 'log'; level: string; text: string }
   | { type: 'http'; id: number; callId: number; request: PluginHttpRequest }
+  | { type: 'tool'; id: number; callId: number; request: PluginToolRequest }
   | { type: 'chunk'; id: number; seq: number; data: unknown }
   | ({ type: 'result'; id: number; logs: string } & (
       | { ok: true; value: unknown }
