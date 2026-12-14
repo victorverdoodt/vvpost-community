@@ -203,7 +203,7 @@ describe('arquivos do design', () => {
 
   it('figura sem imagem pronta vem do renderer do cabeçalho, guardada pelo hash e refeita quando o modelo muda', async () => {
     const dir = workspace({ 'm/modelo.scad': 'cube(1);', 'capa.html': '<i>{{> figura vista=lado estilo=traco}}</i><b>{{> figura estilo=traco vista=lado}}</b><u>{{> figura vista=iso}}</u>' })
-    const cacheDir = join(dir, '..', `${dir.split('/').pop()}-cache`)
+    const cacheDir = mkdtempSync(join(tmpdir(), 'vvpost-figuras-'))
     dirs.push(cacheDir)
     const calls: unknown[] = []
     const figures = {
