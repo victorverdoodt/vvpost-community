@@ -370,7 +370,7 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
             [
               [t('Conectores'), p.connectors],
               ['Endpoints', p.endpoints],
-              ['Requests', p.scenarios],
+              [t('Cenários'), p.scenarios],
               [t('Fluxos'), p.flows],
               [t('Ambientes'), p.environments.length]
             ] as const
@@ -779,7 +779,7 @@ function EndpointDocView(props: {
       )}
 
       {e.scenarios.length > 0 && (
-        <Sub title={t('Requests (cenários de teste)')} small>
+        <Sub title={t('Cenários de teste')} small>
           <div className="flex flex-col gap-3">
             {e.scenarios.map((s) => (
               <ScenarioDoc key={s.id} scenario={s} onRun={() => runScenario(c.id, e.id, s.id)} />

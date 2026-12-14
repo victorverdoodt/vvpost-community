@@ -176,7 +176,6 @@ const messages: Catalog = {
   'Exemplo (corpo padrão)': 'Example (default body)',
   'Corpo padrão de {name}': 'Default body for {name}',
   'Validação dos corpos com o schema': 'Body validation against the schema',
-  'Requests (cenários de teste)': 'Requests (test scenarios)',
   'Fluxos que usam este endpoint': 'Flows that use this endpoint',
   '{span} {span2}, nós {span3}': '{span} {span2}, nodes {span3}',
   'Testar o fluxo {name} no Flow Studio': 'Try flow {name} in Flow Studio',
@@ -306,7 +305,7 @@ const messages: Catalog = {
   'Documentação escrita no Markdown do conector': 'Documentation written in the connector\'s Markdown',
   'Diagramas gerados (herança, auth, sequência, mapa, C4, fluxos)': 'Generated diagrams (inheritance, auth, sequence, map, C4, flows)',
   'Endpoints dentro do conector': 'Endpoints inside the connector',
-  'Requests (cenários de teste) do endpoint': 'The endpoint\'s requests (test scenarios)',
+  'Cenários de teste do endpoint': 'The endpoint\'s test scenarios',
   'Fluxos que usam o endpoint': 'Flows that use the endpoint',
   // Aba Backend (cobertura e contrato do backend).
   "Cobertura e contrato do backend": "Backend coverage and contract",

@@ -7,7 +7,9 @@ import type {
   HistoryQuery,
   HistoryRunDetail,
   HistoryRunSummary,
+  HistorySettings,
   HistorySource,
+  HistoryStats,
   HttpErrorCode,
   HttpResult
 } from '@shared/ipc'
@@ -52,6 +54,7 @@ import { navigate, useNavigation } from '../../lib/navigate'
 import { openInQuickRequest } from '../../lib/open-request'
 import { toCode } from '../../lib/request-code'
 import { HistorySettingsView, LEVEL_LABEL } from './HistorySettings'
+import { outcomeCounts } from './overview'
 import { confirmProtected } from '../../lib/protected'
 import { useWorkspace } from '../../panels/useWorkspace'
 import { t, tr } from '../../i18n'
@@ -366,7 +369,7 @@ export default function HistoryModule() {
             placeholder={t('Procurar por URL, cenário ou título')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cx(controlClass, 'w-64 font-mono')}
+            className={cx(controlClass, 'w-72 shrink-0 font-mono')}
           />
           <span className="flex-1" />
           <IconButton label={t('Recarregar')} onClick={refresh}>
@@ -440,7 +443,7 @@ export default function HistoryModule() {
             onDeleted={afterDelete}
           />
         ) : (
-          <EmptyState title={t('Nada selecionado')} description={t('O inspector mostra a execução e a requisição escolhidas, com reproduzir e reabrir.')} />
+          <HistoryOverview runs={runs ?? []} more={more} onConfigure={() => setView('settings')} />
         )}
       </InspectorPanel>
     </div>
@@ -742,6 +745,58 @@ function NodesTable({ nodes }: { nodes: FlowNodeResult[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+/**
+ * Inspector sem execução escolhida: em vez de um segundo estado vazio ao lado do da lista
+ * (auditoria R12), o resumo do que a lista mostra e do que o histórico grava e guarda.
+ */
+function HistoryOverview(props: { runs: HistoryRunSummary[]; more: boolean; onConfigure: () => void }) {
+  const [settings, setSettings] = useState<HistorySettings | null>(null)
+  const [stats, setStats] = useState<HistoryStats | null>(null)
+  useEffect(() => {
+    void window.vvpost.getHistorySettings().then(setSettings)
+    void window.vvpost.getHistoryStats().then(setStats)
+  }, [props.runs])
+  const counts = outcomeCounts(props.runs)
+  return (
+    <>
+      <InspectorSection title={t('Na lista')} count={props.runs.length}>
+        {counts.length === 0 ? (
+          <p className="pb-1 text-xs text-muted">{t('Nenhuma execução com estes filtros.')}</p>
+        ) : (
+          counts.map(([o, n]) => (
+            <Field key={o} label={OUTCOME_LABEL[o]}>
+              {n}
+            </Field>
+          ))
+        )}
+        {props.runs.length > 0 && (
+          <p className="pt-1 text-xs text-muted">
+            {props.more ? t('Mais antigas em Carregar mais. Escolha uma linha para ver a execução.') : t('Escolha uma linha para ver a execução, com reproduzir e reabrir.')}
+          </p>
+        )}
+      </InspectorSection>
+      {settings && (
+        <InspectorSection title={t('O que é gravado')}>
+          <Field label="Quick Request">{LEVEL_LABEL[settings.levels.request]}</Field>
+          <Field label={SOURCE_LABEL.scenarios}>{LEVEL_LABEL[settings.levels.scenarios]}</Field>
+          <Field label={SOURCE_LABEL.flow}>{LEVEL_LABEL[settings.levels.flow]}</Field>
+          {stats && (
+            <>
+              <Field label={t('Guardadas')}>{t('{n} de até {max}', { n: stats.runs, max: settings.maxRuns })}</Field>
+              <Field label={t('Espaço')}>{t('{size} de até {max} MB', { size: formatBytes(stats.bytes), max: settings.maxSizeMB })}</Field>
+            </>
+          )}
+          <div className="pt-2">
+            <Button size="sm" variant="secondary" icon={<Settings2 size={14} aria-hidden />} onClick={props.onConfigure}>
+              {t('Configurar')}
+            </Button>
+          </div>
+        </InspectorSection>
+      )}
+    </>
   )
 }
 

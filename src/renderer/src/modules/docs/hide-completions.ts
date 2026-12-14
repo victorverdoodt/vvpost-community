@@ -20,7 +20,7 @@ function hideDetail(part: string): string {
     case 'endpoints':
       return t('Endpoints dentro do conector')
     case 'scenarios':
-      return t('Requests (cenários de teste) do endpoint')
+      return t('Cenários de teste do endpoint')
     case 'flows':
       return t('Fluxos que usam o endpoint')
     default:

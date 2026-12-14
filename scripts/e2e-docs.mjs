@@ -170,6 +170,16 @@ try {
     await slot.scrollIntoViewIfNeeded()
     await slot.getByRole('img', { name }).locator('svg').waitFor()
   }
+  // Os diagramas saem nas cores dos tokens (auditoria R10), não nas caixas cinza do tema escuro do Mermaid: o ator da
+  // sequência no --color-elevated com a borda no --color-accent.
+  const actor = await article
+    .locator('[data-diagram="Sequência de Efetuar Cobrança"] svg rect.actor')
+    .first()
+    .evaluate((r) => ({ fill: getComputedStyle(r).fill, stroke: getComputedStyle(r).stroke }))
+  assert.deepEqual(actor, { fill: 'rgb(23, 27, 35)', stroke: 'rgb(139, 124, 255)' })
+  // O resumo e o endpoint chamam de cenários o que o resto do app chama assim (auditoria R11).
+  await article.getByText('Cenários de teste', { exact: true }).first().waitFor()
+  assert.equal(await viewer.getByText(/^Requests/).count(), 0, 'nada de "Requests" na documentação do app')
   // Herança com a origem, schema, cenários e asserções, a documentação escrita.
   const effective = article.getByRole('table', { name: 'Configuração efetiva de Billing Service v2' })
   await effective.getByText('{{BASE_URL}}/billing/v2').waitFor()

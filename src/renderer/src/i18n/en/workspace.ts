@@ -876,7 +876,6 @@ const messages: Catalog = {
   'sem ambiente': 'no environment',
   'Ver no Histórico': 'View in History',
   'Abrir o fluxo': 'Open flow',
-  'Servidor desligado': 'Server off',
   'Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json.': 'Once on, the inspector shows the URL, the environment and the hooks from .vvpost/webhooks.json.',
   'Servidor': 'Server',
   'Eventos': 'Events',

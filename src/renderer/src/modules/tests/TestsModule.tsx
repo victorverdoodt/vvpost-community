@@ -32,6 +32,7 @@ import {
   formatShortcut,
   formatMs,
   IconButton,
+  InspectorHint,
   InspectorPanel,
   InspectorSection,
   MethodBadge,
@@ -1365,10 +1366,9 @@ export default function TestsModule() {
                 }
               />
             ) : (
-              <EmptyState
-                title={t('Nenhum cenário selecionado')}
-                description={t('Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta.')}
-              />
+              <InspectorHint title={t('Nenhum cenário selecionado')}>
+                {t('Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta.')}
+              </InspectorHint>
             )}
           </>
         )}

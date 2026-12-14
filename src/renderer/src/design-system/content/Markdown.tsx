@@ -21,6 +21,10 @@ import {
 import { keepHeight, watchDiagram } from './lazy-diagrams'
 import { untangleC4 } from './c4-untangle'
 import { diagramTheme } from './c4-geometry'
+import { mermaidThemeVariables, parseColorTokens } from './mermaid-theme'
+import tokensCss from '../tokens/tokens.css?raw'
+
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 import { addInk, splitInk } from './ink'
 import { t } from '../../i18n'
 
@@ -78,7 +82,7 @@ const getMermaid = async () => {
       // strict: sem HTML nem cliques nos rótulos; o SVG sai sanitizado.
       securityLevel: 'strict',
       theme: 'dark',
-      fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+      fontFamily: FONT
     })
     return m
   }))
@@ -135,6 +139,20 @@ function tidyC4(svg: string, source: string): string {
   }
 }
 
+/**
+ * Diagrama sem tema próprio sai nas cores dos tokens (auditoria R10). Vai como %%{init}%% do diagrama
+ * e não no initialize: o Mermaid soma as themeVariables do initialize a qualquer tema pedido depois,
+ * e o PDF e a exportação (tema claro pelo %%{init}%%) herdariam as cores escuras. O C4 tem as cores
+ * dele e o acabamento do c4-untangle, e fica no tema escuro de sempre.
+ */
+let appInit: string | null = null
+function withAppTheme(code: string): string {
+  if (/^\s*(%%\{\s*init|---)/.test(code) || /^\s*C4\w+/.test(code)) return code
+  appInit ??= `%%{init: ${JSON.stringify({ theme: 'base', themeVariables: mermaidThemeVariables(parseColorTokens(tokensCss), FONT) })}}%%`
+  // No fim, para o erro de sintaxe apontar a mesma linha que a pessoa vê.
+  return `${code}\n${appInit}`
+}
+
 /** Renderiza Mermaid em SVG; com erro de sintaxe devolve a mensagem. */
 export async function renderMermaid(source: string): Promise<{ svg: string } | { error: string }> {
   const id = `vvpost-mermaid-${++diagramCount}`
@@ -142,7 +160,7 @@ export async function renderMermaid(source: string): Promise<{ svg: string } | {
     const m = await getMermaid()
     // A camada da caneta (ink.ts) não passa pelo Mermaid: os traços entram por cima do desenho.
     const { code, strokes } = splitInk(source)
-    const { svg } = await m.render(id, code, sketchArea())
+    const { svg } = await m.render(id, withAppTheme(code), sketchArea())
     return { svg: addInk(svg.includes('aria-roledescription="c4"') ? tidyC4(svg, code) : svg, strokes) }
   } catch (err) {
     return { error: (err as Error).message || String(err) }
