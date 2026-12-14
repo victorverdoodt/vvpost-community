@@ -335,6 +335,8 @@ export const IpcChannel = {
   BrandFindings: 'brand:findings',
   BrandSave: 'brand:save',
   DocsReadMarkdownFile: 'docs:read-markdown-file',
+  DocsCertification: 'docs:certification',
+  DocsCertify: 'docs:certify',
   DocsSaveMarkdownFile: 'docs:save-markdown-file',
   DocsRenameFile: 'docs:rename-file',
   DocsDeleteFile: 'docs:delete-file',
@@ -648,6 +650,16 @@ export interface DocsFileList {
 }
 
 /** O que a aba de documento grava. */
+/**
+ * Certificação de uma página (docs/x.md), endpoint (<conector>/<endpoint>) ou cenário (<conector>/<endpoint>/<cenário>):
+ * uma pessoa revisou e disse que está certo (vvpost.certified.json). changed: o item mudou depois e espera revisão.
+ */
+export interface CertificationView {
+  state: 'none' | 'certified' | 'changed'
+  by?: string
+  at?: string
+}
+
 export interface MarkdownSaveInput {
   file: string
   text: string
@@ -2159,6 +2171,10 @@ export interface VvpostApi {
   saveBrandFile(input: { file: string; text: string; previous?: string }): Promise<WorkspaceResult<{ file: string }>>
   /** Um documento .md do workspace, para a aba de documento. */
   readMarkdownFile(file: string): Promise<WorkspaceResult<string>>
+  /** Quem certificou a página, o endpoint ou o cenário (vvpost certify) e se mudou depois. */
+  certification(ref: string): Promise<WorkspaceResult<CertificationView>>
+  /** Certifica como está agora, em nome do user.name do Git (remove: volta a ser rascunho). */
+  certify(input: { ref: string; remove?: boolean }): Promise<WorkspaceResult<CertificationView>>
   /** Grava um .md do workspace (sem segredo, sem sobrescrever mudança feita fora desde `previous`). */
   saveMarkdownFile(input: MarkdownSaveInput): Promise<WorkspaceResult<{ file: string }>>
   /** Renomeia ou move um documento .md ou diagrama .mmd do workspace (explorador). */

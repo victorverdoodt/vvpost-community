@@ -569,6 +569,31 @@ id that doesn't exist, in a page's `{{> req}}` or in a test's `requirements`, or
 (`doc-req-missing`, with the similar id in the hint). A requirement is a page, not a separate format: it is versioned,
 reviewed and inherited like the others, and the requirements of a project are just the pages of that type.
 
+### Certification: what a person reviewed
+
+The agent writes fast; a person needs to know what they already read and approved. Certifying says "I reviewed it and
+it is right" for a page (any `.md` in the project), an endpoint (`<connector>/<endpoint>`, without its scenarios) or a
+scenario (`<connector>/<endpoint>/<scenario>`). Whatever isn't certified is a draft.
+
+```bash
+vvpost certify docs/payments.md shop/create-order   # certifies them as they are now
+vvpost certify                                      # the state of each certified item
+vvpost certify --changed                            # only what changed or is gone (exits with 1)
+vvpost certify --remove docs/payments.md            # back to draft
+```
+
+The certification keeps the item's hash, who certified it (Git's `user.name` or `--by`) and the day in
+`vvpost.certified.json`, in the project, and goes into Git with everything else: the PR shows who certified what. Any
+later change (by the agent, another person, a sync) shows up in lint as `doc-certified-changed`, with the item's file
+and line, until someone reviews it and certifies again; an item that no longer exists is `doc-certified-missing`. Line
+endings and key order don't count: the same endpoint in `.obk` or in JSON has the same hash.
+
+In the app, the page, endpoint and scenario tabs have **Certify**; once certified, they show who and when, with
+**Remove**; after a change, the warning and **Certify again** (with unsaved changes, Save first). Through MCP,
+`get_source` returns `certified` (`by`, `at` and `changed` when it changed) on the page and on the connector's
+endpoints and scenarios, and `lint_project` returns the findings. The agent never certifies: `vvpost_cli` refuses
+`certify`.
+
 ### Listing pages by header
 
 `{{> pages}}` assembles a table of the `docs/` pages whose header matches the filters, so an index of decisions,
@@ -934,6 +959,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-affects-missing` | error | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
+| `doc-certified-changed` | warning | A [certified](#certification-what-a-person-reviewed) page, endpoint or scenario that changed afterwards: review it and certify again (`vvpost certify <item>`). |
+| `doc-certified-missing` | warning | A certified item in `vvpost.certified.json` that no longer exists in the project. |
 | `hint-doc-missing` | error | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |

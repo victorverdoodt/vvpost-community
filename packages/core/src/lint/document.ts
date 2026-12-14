@@ -127,7 +127,8 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
     ...(await extendsDrift(ws.dir, docs)),
     ...docs.flatMap((p) => syntaxDrift(p.file, p.text)),
-    ...(await requirementsDrift(ws, docs, flowEntries, connectorFile))
+    ...(await requirementsDrift(ws, docs, flowEntries, connectorFile)),
+    ...(await (await import('../docs/certified')).certifiedDrift(ws))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })

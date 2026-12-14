@@ -143,7 +143,8 @@ import {
   type PublishPrepared,
   type PublisherSession,
   type PublishTargetsState,
-  type McpActivityEvent
+  type McpActivityEvent,
+  type CertificationView
 } from '@shared/ipc'
 import type { AuthEngine, LoadedWorkspace } from '@vvpost/core/connectors'
 import { pluginLocations } from '@vvpost/core/paths'
@@ -2471,6 +2472,36 @@ export function readMarkdownFile(file: unknown): Promise<WorkspaceResult<string>
   return attempt(async () => {
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     return docs.readMarkdownFile(ws, String(file ?? ''))
+  })
+}
+
+async function certificationRef(ref: unknown) {
+  const m = await import('@vvpost/core/docs/certified')
+  const parsed = typeof ref === 'string' ? m.parseCertifiedRef(ref) : null
+  if (!parsed) throw new Error(t('item inválido para certificar'))
+  return { m, ref: parsed }
+}
+
+/** Quem certificou a página, o endpoint ou o cenário e se ele mudou depois (a aba mostra o selo). */
+export function certification(ref: unknown): Promise<WorkspaceResult<CertificationView>> {
+  return attempt(async () => {
+    const [{ m, ref: parsed }, ws] = await Promise.all([certificationRef(ref), loadCatalog({ fresh: true })])
+    const s = await m.certifiedStatus(ws, parsed)
+    return s ? { state: s.state === 'certified' ? 'certified' : 'changed', by: s.certification.by, at: s.certification.at } : { state: 'none' }
+  })
+}
+
+/** Certifica (ou tira a certificação) pela aba: a pessoa no app, com o user.name do Git. */
+export function certify(input: unknown): Promise<WorkspaceResult<CertificationView>> {
+  return attempt(async () => {
+    const i = (input ?? {}) as { ref?: unknown; remove?: unknown }
+    const [{ m, ref: parsed }, ws] = await Promise.all([certificationRef(i.ref), loadCatalog({ fresh: true })])
+    if (i.remove === true) {
+      await m.uncertify(ws.dir, [parsed])
+      return { state: 'none' }
+    }
+    const [s] = await m.certify(ws, { refs: [parsed], by: m.certifierName(ws.dir) })
+    return { state: 'certified', by: s!.certification.by, at: s!.certification.at }
   })
 }
 

@@ -1637,7 +1637,18 @@ const messages: Catalog = {
   '{tag} já montada': '{tag} already built',
   "Exportar o AsyncAPI da mensageria do código": "Export the AsyncAPI of the code's messaging",
   "Nenhuma fila ou tópico no código do repositório.": "No queue or topic in the repository's code.",
-  "Marcar em dia precisa de um repositório Git com ao menos um commit.": "Marking up to date needs a Git repository with at least one commit."
+  "Marcar em dia precisa de um repositório Git com ao menos um commit.": "Marking up to date needs a Git repository with at least one commit.",
+  "Use vvpost certify --help para ver as opções.": "Use vvpost certify --help to see the options.",
+  "\"{ref}\" não é docs/x.md, <conector>/<endpoint> nem <conector>/<endpoint>/<cenário>": "\"{ref}\" isn't docs/x.md, <connector>/<endpoint> or <connector>/<endpoint>/<scenario>",
+  "--remove pede o item: vvpost certify --remove docs/x.md": "--remove needs the item: vvpost certify --remove docs/x.md",
+  "rascunho de novo: {ref}": "draft again: {ref}",
+  "certificado: {ref} ({by}, {at})": "certified: {ref} ({by}, {at})",
+  "nenhum item certificado mudou": "no certified item changed",
+  "nenhum item certificado; certifique com vvpost certify <docs/x.md | conector/endpoint>": "no certified item; certify with vvpost certify <docs/x.md | connector/endpoint>",
+  "certificado": "certified",
+  "mudou": "changed",
+  "sumiu": "gone",
+  "item inválido para certificar": "invalid item to certify"
 }
 
 export default messages

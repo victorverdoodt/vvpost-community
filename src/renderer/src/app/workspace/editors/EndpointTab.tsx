@@ -8,6 +8,7 @@ import { openInQuickRequest } from '../../../lib/open-request'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
 import { openDoc, type DocTab } from '../docs'
 import { t } from '../../../i18n'
+import { CertificationControl } from './Certification'
 
 // A documentação viva (marked, Mermaid) é o mesmo chunk do módulo Documentação.
 const DocsViewer = lazy(() => import('../../../modules/docs/DocsViewer'))
@@ -51,6 +52,7 @@ export default function EndpointTab(props: { connectorId: string; endpointId: st
           {connector?.name ?? props.connectorId} · {endpoint?.path ?? props.endpointId}
         </span>
         <span className="flex-1" />
+        {endpoint && <CertificationControl refId={`${props.connectorId}/${props.endpointId}`} version={version} />}
         <Button size="sm" variant="primary" icon={<Play size={14} aria-hidden />} disabled={!endpoint} onClick={test}>
           {t('Testar')}
         </Button>

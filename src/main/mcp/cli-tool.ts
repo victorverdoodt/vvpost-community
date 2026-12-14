@@ -47,6 +47,7 @@ export const CLI_MCP_PARITY: Record<string, { tools: readonly string[] } | { hum
   'secrets engine-token': { human: 'o token que deixa um contêiner ler o cofre pelo Secret Engine: fica com a pessoa, que o põe no .env do VVBuilder' },
   login: { human: 'entrada da pessoa no Control Plane do VVPost Enterprise, pelo navegador' },
   plugin: { human: 'instalar, chaves e assinatura de quem publica plugin: ficam com a pessoa (buscar é o search_plugins)' },
+  certify: { human: 'certificar é a pessoa dizendo que revisou: o agente lê o estado (certified no get_source, doc-certified-changed no lint_project) e nunca certifica' },
   release: { human: 'conferir o instalador baixado do VVPost, antes de instalar: é da pessoa, na máquina dela' }
 }
 
