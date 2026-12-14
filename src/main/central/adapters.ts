@@ -31,6 +31,8 @@ export type CentralEvent =
   | { kind: 'turnEnd'; error?: string; costUsd?: number; contextTokens?: number }
   /** O tamanho do contexto da última requisição (Claude Code). */
   | { kind: 'context'; tokens: number }
+  /** A CLI confirmou que a mensagem da pessoa entrou na sessão (Claude Code com --replay-user-messages). */
+  | { kind: 'received' }
 
 /** As ferramentas da central no Claude Code: leitura e web; o MCP do VVPost inteiro, sem pedir; nada de shell nem edição. */
 export const CLAUDE_TOOLS = 'Read,Glob,Grep,WebSearch,WebFetch,TodoWrite'
@@ -46,6 +48,8 @@ export function cliArgs(c: CentralTurnConfig): string[] {
       '--output-format',
       'stream-json',
       '--verbose',
+      // A mensagem que entra no meio do turno volta na saída: a tela confirma que a central recebeu (C2).
+      '--replay-user-messages',
       '--strict-mcp-config',
       '--mcp-config',
       c.mcpConfigFile,
@@ -90,6 +94,14 @@ export function cliArgs(c: CentralTurnConfig): string[] {
 /** A mensagem da pessoa na entrada do Claude Code (stream-json), uma por linha. */
 export function claudeUserLine(text: string): string {
   return JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }) + '\n'
+}
+
+/**
+ * Interromper a resposta sem matar a sessão (Claude Code em stream-json, o interrupt() do Agent SDK): o turno acaba, a
+ * sessão continua, e o que a pessoa mandou antes ainda chega.
+ */
+export function claudeInterruptLine(id: string): string {
+  return JSON.stringify({ type: 'control_request', request_id: id, request: { subtype: 'interrupt' } }) + '\n'
 }
 
 /** O MCP do app no formato do --mcp-config do Claude Code. */
@@ -137,6 +149,12 @@ export function parseClaudeLine(line: string): CentralEvent[] {
   const m = json(line)
   if (!m) return []
   if (m['type'] === 'system' && m['subtype'] === 'init' && typeof m['session_id'] === 'string') return [{ kind: 'session', id: m['session_id'] }]
+  // A mensagem da pessoa de volta (--replay-user-messages); o resultado de ferramenta também vem como "user", sem texto.
+  if (m['type'] === 'user') {
+    const msg = m['message'] as { content?: unknown } | undefined
+    const blocks = Array.isArray(msg?.content) ? (msg!.content as Record<string, unknown>[]) : typeof msg?.content === 'string' ? [{ type: 'text' }] : []
+    return blocks.some((b) => b['type'] === 'text') ? [{ kind: 'received' }] : []
+  }
   if (m['type'] === 'assistant') {
     const msg = m['message'] as { content?: unknown; usage?: unknown } | undefined
     const out: CentralEvent[] = []

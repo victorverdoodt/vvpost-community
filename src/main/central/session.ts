@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chatReaction } from '@vvpost/core/plugins/pages'
 import { t } from '../i18n'
-import { claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
+import { claudeInterruptLine, claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
 import { cliById, type CentralCliId } from './clis'
 import type { CentralGuard, GuardChange } from './guard'
 import type { CentralMemory, MemoryChange } from './memory'
@@ -75,6 +75,8 @@ export interface CentralDeps {
   /** A sessão recomeça (sem --resume) passada esta idade ou com o contexto acima deste teto (C8). */
   sessionMaxAgeMs?: number
   sessionMaxTokens?: number
+  /** Quanto o Parar espera o turno acabar depois do interrupt (INTERRUPT_MS). */
+  interruptMs?: number
 }
 
 export interface Live {
@@ -96,7 +98,14 @@ interface Run {
   stopped?: boolean
   /** As regras mudaram com a sessão aberta: no fim do turno a CLI fecha, e a próxima mensagem retoma com o prompt novo. */
   refresh?: boolean
+  /** Mensagens escritas na entrada que a CLI ainda não confirmou (Claude Code, --replay-user-messages). */
+  pending: number
+  /** Parar pediu o interrupt sem matar a sessão: o fim de turno que vem não é erro; o prazo mata se ele não vier. */
+  interrupting?: ReturnType<typeof setTimeout>
 }
+
+/** Quanto o Parar espera o fim do turno depois do interrupt antes de matar o processo. */
+export const INTERRUPT_MS = 5000
 
 const MAX_THREADS = 100
 const MAX_MESSAGES = 500
@@ -240,10 +249,23 @@ export class CentralWorkspace {
     Object.assign(this.store, clean)
     const th = id ? this.thread(id) : undefined
     if (th) {
-      const changed = (['cli', 'model', 'effort'] as const).some((k) => clean[k] !== undefined && clean[k] !== th[k])
+      const changed = (['cli', 'model', 'effort'] as const).filter((k) => clean[k] !== undefined && clean[k] !== th[k])
       Object.assign(th, clean)
       const run = this.runs.get(th.id)
-      if (changed && run && !run.busy) this.close(th.id)
+      // A troca vale no próximo turno (C7): a CLI parada fecha já; a que trabalha termina o turno com a escolha velha.
+      if (changed.length && run) {
+        if (run.busy) run.refresh = true
+        else this.close(th.id)
+      }
+      // Modelo e CLI têm cache próprio, e o esforço troca o prefixo na maioria dos modelos: a conversa é relida uma vez.
+      if (changed.length && th.session)
+        this.push(th, {
+          from: t('Central'),
+          kind: t('seletor'),
+          text: run?.busy
+            ? t('A troca vale a partir da próxima mensagem, depois deste turno, e relê a conversa inteira uma vez (cada modelo tem o próprio cache).')
+            : t('A troca vale a partir da próxima mensagem e relê a conversa inteira uma vez (cada modelo tem o próprio cache).')
+        })
     }
     this.save()
   }
@@ -352,8 +374,10 @@ export class CentralWorkspace {
 
   private write(run: Run, text: string): void {
     if (run.idle) clearTimeout(run.idle)
+    // No meio do turno a mensagem espera a ferramenta em curso terminar; a confirmação da CLI troca o aviso (C2).
+    if (!run.busy) run.live = { text: t('Lendo a mensagem…'), at: this.now() }
     run.busy = true
-    run.live = { text: t('Lendo a mensagem…'), at: this.now() }
+    run.pending++
     run.child.stdin?.write(claudeUserLine(text))
   }
 
@@ -407,7 +431,7 @@ export class CentralWorkspace {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: process.env
     })
-    const run: Run = { cli, child, busy: true, queued: [], live: { text: t('Abrindo {cli}…', { cli: info.label }), at: this.now() }, stderr: '' }
+    const run: Run = { cli, child, busy: true, queued: [], pending: 0, live: { text: t('Abrindo {cli}…', { cli: info.label }), at: this.now() }, stderr: '' }
     this.runs.set(th.id, run)
     let buffer = ''
     child.stdout?.on('data', (d: Buffer) => {
@@ -424,8 +448,10 @@ export class CentralWorkspace {
     child.on('close', (code) => this.exited(th, run, code === 0 ? null : run.stderr.trim().split('\n').slice(-3).join(' ') || t('a CLI saiu com {code}', { code: String(code) })))
     // O prompt de sistema (com as regras gravadas de agora) vai pelo arquivo, relido a cada processo: o Codex abre um por
     // turno, então a regra nova vale já no turno seguinte, também na sessão retomada.
-    if (cli === 'claude-code') child.stdin?.write(claudeUserLine(text))
-    else child.stdin?.end(text)
+    if (cli === 'claude-code') {
+      run.pending++
+      child.stdin?.write(claudeUserLine(text))
+    } else child.stdin?.end(text)
   }
 
   private event(th: CentralThread, run: Run, ev: CentralEvent): void {
@@ -441,6 +467,11 @@ export class CentralWorkspace {
       return
     }
     const label = cliById(run.cli)!.label
+    if (ev.kind === 'received') {
+      run.pending = Math.max(0, run.pending - 1)
+      if (run.busy && run.live?.text !== t('Abrindo {cli}…', { cli: label })) run.live = { text: t('Mensagem recebida pela central'), at: this.now() }
+      return
+    }
     if (ev.kind === 'text') {
       // Uma resposta que é só emoji vira reação na última mensagem da pessoa (economiza a resposta, como no Claude Code).
       const emoji = chatReaction(ev.text)
@@ -470,7 +501,10 @@ export class CentralWorkspace {
     // Fim do turno.
     if (ev.contextTokens && th.session) th.session.contextTokens = ev.contextTokens
     if (ev.costUsd !== undefined) th.costUsd = ev.costUsd + (run.cli === 'claude-code' ? 0 : (th.costUsd ?? 0))
-    if (ev.error) this.push(th, { from: label, kind: t('erro'), text: ev.error })
+    const interrupted = !!run.interrupting
+    if (run.interrupting) clearTimeout(run.interrupting)
+    run.interrupting = undefined
+    if (ev.error && !interrupted) this.push(th, { from: label, kind: t('erro'), text: ev.error })
     run.busy = false
     run.live = null
     this.save()
@@ -500,15 +534,30 @@ export class CentralWorkspace {
     run.stopped = true
     this.runs.delete(id)
     if (run.idle) clearTimeout(run.idle)
+    if (run.interrupting) clearTimeout(run.interrupting)
     run.child.stdin?.end()
     if (run.child.exitCode === null) run.child.kill()
   }
 
-  /** Parar: mata o turno; a conversa segue e a próxima mensagem continua a sessão. */
+  /**
+   * Parar: no Claude Code, interrompe a resposta e mantém a sessão viva (C2), e mata só se o turno não acabar no prazo;
+   * no Codex, mata o turno. Nos dois, a conversa segue e a próxima mensagem continua a sessão.
+   */
   stop(id: string): boolean {
     const run = this.runs.get(id)
     if (!run) return false
     const th = this.thread(id)
+    const alive = !run.child.killed && run.child.exitCode === null
+    if (run.busy && alive && cliById(run.cli)?.softInterrupt) {
+      if (!run.interrupting) {
+        run.child.stdin?.write(claudeInterruptLine(`parar-${randomUUID().slice(0, 8)}`))
+        run.interrupting = setTimeout(() => this.close(id), this.deps.interruptMs ?? INTERRUPT_MS)
+        run.interrupting.unref?.()
+        run.live = { text: t('Parando…'), at: this.now() }
+      }
+      if (th) this.push(th, { from: t('Central'), kind: t('parada'), text: t('Você parou a resposta. A sessão continua aberta: a próxima mensagem segue de onde ela estava.') })
+      return true
+    }
     this.close(id)
     if (th) this.push(th, { from: t('Central'), kind: t('parada'), text: t('Você parou a central. A próxima mensagem continua de onde ela estava.') })
     return true
