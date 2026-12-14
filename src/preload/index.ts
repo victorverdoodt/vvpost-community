@@ -181,6 +181,7 @@ const api: VvpostApi = {
   markTranslationCurrent: (file) => ipcRenderer.invoke(IpcChannel.DocsMarkTranslated, file),
   saveDocsTemplate: (input) => ipcRenderer.invoke(IpcChannel.DocsSaveTemplate, input),
   previewDocsPdf: (config, title, html) => ipcRenderer.invoke(IpcChannel.DocsPreviewPdf, config, title, html),
+  previewDocsPage: (config, title, html) => ipcRenderer.invoke(IpcChannel.DocsPreviewPage, config, title, html),
   getSecretEngine: () => ipcRenderer.invoke(IpcChannel.SecretEngineGet),
   setSecretEngine: (enabled) => ipcRenderer.invoke(IpcChannel.SecretEngineSet, enabled),
   setSecretEngineMode: (mode) => ipcRenderer.invoke(IpcChannel.SecretEngineMode, mode),

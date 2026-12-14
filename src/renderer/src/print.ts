@@ -3,10 +3,12 @@
 // de impressão (src/main/docs/print-worker.ts) chama window.vvpostPrintHtml(markdown).
 import { markdownToPrintHtml, renderMermaid } from './design-system/content/Markdown'
 import type { PdfPagesRequest, PdfPagesResult } from '@shared/pdf-pages'
+import type { DesignMarkup } from '@vvpost/core/docs/design-markdown'
 
 declare global {
   interface Window {
-    vvpostPrintHtml(markdown: string, mermaidInit?: string): Promise<string>
+    /** Com markup: o documento com design (Página paginada e PDF pelo design do modelo). */
+    vvpostPrintHtml(markdown: string, mermaidInit?: string, markup?: DesignMarkup): Promise<string>
     /** Os diagramas do "Enviar para…" fora do app (vvpost docs export): SVG no tema claro; o que falhar fica de fora. */
     vvpostRenderDiagrams(list: { id: string; source: string }[]): Promise<{ id: string; svg: string }[]>
     /** Páginas do PDF exportado como imagem, texto ou HTML (export_docs { pages }), pelo pdf.js. */
@@ -18,7 +20,7 @@ declare global {
 const w = window as unknown as { vvpost?: unknown }
 w.vvpost ??= { diagramCatalog: async () => ({ ok: false }) }
 
-window.vvpostPrintHtml = (markdown, mermaidInit) => markdownToPrintHtml(markdown, mermaidInit)
+window.vvpostPrintHtml = (markdown, mermaidInit, markup) => markdownToPrintHtml(markdown, mermaidInit, markup)
 window.vvpostRenderDiagrams = async (list) => {
   const out: { id: string; svg: string }[] = []
   for (const d of list) {

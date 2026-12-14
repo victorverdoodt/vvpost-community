@@ -2151,10 +2151,12 @@ async function printableDocs(title: string, html: string, cover: boolean, config
   ])
   const sanitizer = createSecretSanitizer()
   sanitizer.addWorkspace(ws)
+  // Com design, o estilo e as fontes vêm dele (conferidos no core): a Página paginada e o PDF usam a mesma página.
+  const design = template.config.design ? { css: await (await getDocs()).loadDesignCss(dir, template.config.design) } : undefined
   const layout = printLayout(
     template.config,
     { title, project: basename(dir), date: printDate(template.config.language), lang: template.config.language, ...(template.logo && { logo: template.logo }) },
-    { cover: cover && template.config.cover !== false, ...(template.config.theme?.tokens && template.brand && { brand: template.brand }) }
+    { cover: cover && template.config.cover !== false, ...(template.config.theme?.tokens && template.brand && { brand: template.brand }), ...(design && { design }) }
   )
   const page = pdf.printDocument(title, html, layout)
   if (sanitizer.leaks(page.replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g, '')) || sanitizer.leaks(title)) {
@@ -2617,7 +2619,7 @@ export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompile
     const { config, source } = await parseDocsDraft(draft)
     const [docs, flows] = await Promise.all([getDocs(), getFlows()])
     const ws = await loadCatalog({ fresh: true })
-    const composed = await docs.composeDocumentation(ws, await flows.loadFlows(dir), {
+    const composed: DocsCompileResult = await docs.composeDocumentation(ws, await flows.loadFlows(dir), {
       generator: `VVPost ${app.getVersion()}`,
       source,
       sourceFile: docs.normalizeRel(config.source ?? docs.DEFAULT_DOCS_SOURCE),
@@ -2625,6 +2627,17 @@ export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompile
       // A prévia do editor liga cada bloco à linha do texto (clique, rolagem e prévias inline).
       sourceMap: true
     })
+    // Com design: a capa, a moldura, os ícones e as imagens para a montagem do HTML no renderer.
+    if (config.design) {
+      try {
+        const sourceFile = docs.normalizeRel(config.source ?? docs.DEFAULT_DOCS_SOURCE)
+        const { markup, problems } = await docs.loadDesignMarkup(dir, config, source, sourceFile, { date: (await import('@vvpost/core/docs/theme')).printDate(config.language) })
+        composed.design = markup
+        for (const message of problems) composed.diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message })
+      } catch (err) {
+        composed.diagnostics.push({ file: docs.DOCS_CONFIG_FILE, line: 1, severity: 'error', message: `design: ${(err as Error).message}` })
+      }
+    }
     // O logo que não dá para ler aparece no log do editor, como os outros problemas.
     if (config.logo) {
       await docs.readDocsLogo(dir, config.logo).catch((err: Error) =>
@@ -2633,6 +2646,11 @@ export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompile
     }
     return composed
   })
+}
+
+/** Página paginada da prévia do editor (modelo com design): o mesmo documento de impressão que o PDF imprime. */
+export function previewDocsPage(config: unknown, title: string, html: string): Promise<WorkspaceResult<string>> {
+  return attempt(async () => (await printableDocs(title, html, true, (await getDocs()).parseDocsConfig(config))).page)
 }
 
 /** PDF da prévia do editor, no formato do rascunho do modelo (com a capa), sem gravar. */

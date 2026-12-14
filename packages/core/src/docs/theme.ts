@@ -1,4 +1,5 @@
 import type { DocsBand, DocsConfig } from '@vvpost/schemas'
+import type { DesignMarkup } from './design-markdown'
 import { docLocale, docText } from './output-text'
 
 /** O que preenche os {{...}} do cabeçalho, do rodapé e da capa. */
@@ -44,7 +45,15 @@ export interface PrintLayout {
     pageSize: 'A4' | 'Letter' | 'Legal'
     landscape: boolean
     margins: { top: number; bottom: number; left: number; right: number }
+    /** Com design, a página é do design (@page, moldura e rodapé no HTML): sem a faixa do Chromium. */
+    headerFooter?: boolean
+    preferCSSPageSize?: boolean
   }
+  /**
+   * Documento com design (campo `design` do modelo): o conteúdo já vem em páginas, sem o <main> do texto corrido,
+   * e a página de impressão do CLI e do MCP monta o HTML pelo design com isto.
+   */
+  design?: { markup?: DesignMarkup }
 }
 
 const FONTS = {
@@ -156,7 +165,31 @@ function mermaidInit(primary: string, text: string): string {
   return `%%{init: ${JSON.stringify({ theme: 'base', themeVariables: vars })}}%%`
 }
 
-export function printLayout(config: DocsConfig, ctx: PrintContext, options: { cover?: boolean; brand?: PrintBrand } = {}): PrintLayout {
+/**
+ * Página de impressão pelo design do documento (campo `design`): a folha de estilo e as fontes do design (já
+ * conferidas por loadDesignCss), página sem margem (o design diagrama a página inteira, com @page próprio se quiser),
+ * sem a faixa de cabeçalho e rodapé do Chromium e sem a capa padrão. A Página paginada mostra este mesmo HTML.
+ */
+function designLayout(config: DocsConfig, css: string, markup: DesignMarkup | undefined): PrintLayout {
+  const size = config.page?.size ?? 'A4'
+  const orientation = config.page?.orientation ?? 'portrait'
+  return {
+    css: `@page { size: ${size} ${orientation}; margin: 0; }\nhtml { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n${css}`,
+    cover: '',
+    mermaidInit: mermaidInit('#8b7cff', '#1d2230'),
+    headerTemplate: '<span></span>',
+    footerTemplate: '<span></span>',
+    pdf: { pageSize: size, landscape: orientation === 'landscape', margins: { top: 0, bottom: 0, left: 0, right: 0 }, headerFooter: false, preferCSSPageSize: true },
+    design: markup ? { markup } : {}
+  }
+}
+
+export function printLayout(
+  config: DocsConfig,
+  ctx: PrintContext,
+  options: { cover?: boolean; brand?: PrintBrand; design?: { css: string; markup?: DesignMarkup } } = {}
+): PrintLayout {
+  if (options.design) return designLayout(config, options.design.css, options.design.markup)
   const t = config.theme ?? {}
   const brand = options.brand
   const primary = color(t.primary, color(brand?.primary, '#8b7cff'))
@@ -236,4 +269,22 @@ figure.mermaid-diagram figcaption { font-size: 9pt; color: #5b6276; margin-botto
       margins
     }
   }
+}
+
+/**
+ * Documento completo de impressão em volta do conteúdo (já sanitizado no renderer), com o
+ * estilo e a capa do modelo do projeto (core/docs/theme). O estilo fica no main: o renderer
+ * só manda o conteúdo, e a CSP impede qualquer carga externa.
+ */
+export function printDocument(title: string, body: string, layout: PrintLayout): string {
+  return [
+    '<!doctype html>',
+    '<html lang="pt-BR"><head><meta charset="utf-8">',
+    // Sem script, sem rede: só o estilo inline e imagens data: (os SVGs do Mermaid vêm inline).
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`,
+    `<title>${escapeHtml(title)}</title>`,
+    `<style>${layout.css}</style>`,
+    // Com design, o conteúdo já são as páginas (seções do design): sem o <main> do texto corrido.
+    layout.design ? `</head><body>${body}</body></html>` : `</head><body>${layout.cover}<main>${body}</main></body></html>`
+  ].join('')
 }

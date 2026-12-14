@@ -1851,10 +1851,24 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
       const brand = project.config.theme?.tokens
         ? ((await (await import('@vvpost/core/brand')).loadDocsBrand(ctx.workspaceDir, project.config).catch(() => null))?.theme ?? undefined)
         : undefined
+      // Com design (só no documento do projeto): estilo, fontes, capa, moldura e imagens do design.
+      let design: { css: string; markup: import('@vvpost/core/docs').DesignMarkup } | undefined
+      if (useProject && project.config.design) {
+        try {
+          const date = printDate(lang ?? project.config.language)
+          const [css, { markup }] = await Promise.all([
+            docs.loadDesignCss(ctx.workspaceDir, project.config.design),
+            docs.loadDesignMarkup(ctx.workspaceDir, project.config, project.source!, project.sourceFile, { date })
+          ])
+          design = { css, markup }
+        } catch (err) {
+          throw new ToolError(`design: ${(err as Error).message}`, { code: 'VALIDATION' })
+        }
+      }
       const layout = printLayout(
         project.config,
         { title, project: name, date: printDate(lang ?? project.config.language), lang: lang ?? project.config.language, ...(logoUrl && { logo: logoUrl }) },
-        { cover: useProject && project.config.cover !== false, ...(brand && { brand }) }
+        { cover: useProject && project.config.cover !== false, ...(brand && { brand }), ...(design && { design }) }
       )
       const { printInSubprocess } = await import('../docs/print-spawn')
       try {
