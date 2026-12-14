@@ -2,6 +2,7 @@ import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Readable, Writable } from 'node:stream'
+import type { GateCaller, OAuthGate } from './oauth'
 import { headerMismatch, ProtocolError, requestedVersion } from './protocol'
 import { handleText, RpcError, type JsonRpcResponse, type McpServer } from './server'
 
@@ -10,6 +11,8 @@ export const DEFAULT_MCP_PORT = 4470
 /** Mensagem maior que isto é recusada: nenhuma chamada legítima de ferramenta chega perto. */
 const MAX_MESSAGE_BYTES = 4 * 1024 * 1024
 const KEEPALIVE_MS = 25_000
+/** RFC 9728: metadados do recurso protegido (o MCP com OAuth). */
+const METADATA_PATH = '/.well-known/oauth-protected-resource'
 
 /**
  * Transporte stdio do MCP: uma mensagem JSON-RPC por linha. stdout é só do
@@ -51,6 +54,11 @@ export interface HttpTransportOptions {
   host?: '127.0.0.1' | '::1' | 'localhost'
   /** Exige Authorization: Bearer <token> em toda requisição. */
   token?: string
+  /**
+   * OAuth do VVPost Enterprise (mcp.js --oauth): o token de cada cliente é conferido no Control
+   * Plane e a chamada roda com a política de quem chamou. Não combina com token.
+   */
+  oauth?: OAuthGate
   log?: (line: string) => void
 }
 
@@ -73,6 +81,9 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
   const host = options.host ?? '127.0.0.1'
   const log = options.log ?? (() => {})
   const sessions = new Map<string, ServerResponse>()
+  /** Com OAuth, de quem é cada stream SSE: o POST em /messages tem de vir do mesmo token. */
+  const owners = new Map<string, string>()
+  if (options.token && options.oauth) throw new Error('token e OAuth não combinam: com OAuth, cada cliente traz o próprio token')
 
   const http: Server = createServer((req, res) => {
     void route(req, res).catch((err: Error) => {
@@ -91,6 +102,25 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
       return send(res, 401, { error: 'token ausente ou inválido' })
     }
     const url = new URL(req.url ?? '/', 'http://localhost')
+    const gate = options.oauth
+    if (!gate) return handle(req, res, url, null)
+    // RFC 9728: o cliente MCP descobre aqui o IdP e o escopo, sem token.
+    const base = `http://${req.headers.host}`
+    if (req.method === 'GET' && (url.pathname === METADATA_PATH || url.pathname === `${METADATA_PATH}/mcp` || url.pathname === `${METADATA_PATH}/sse`)) {
+      return send(res, 200, gate.metadata(`${base}${url.pathname.endsWith('/sse') ? '/sse' : '/mcp'}`))
+    }
+    const auth = await gate.authenticate(req.headers.authorization)
+    if (!auth.ok) {
+      const challenge = [`resource_metadata="${base}${METADATA_PATH}"`]
+      if (req.headers.authorization) challenge.push(`error="${auth.error}"`, `error_description="${auth.description.replace(/["\\]/g, "'")}"`)
+      if (auth.status !== 503) res.setHeader('WWW-Authenticate', `Bearer ${challenge.join(', ')}`)
+      else res.setHeader('Retry-After', '30')
+      return send(res, auth.status, { error: auth.error, error_description: auth.description })
+    }
+    return gate.run(auth.caller, () => handle(req, res, url, auth.caller))
+  }
+
+  async function handle(req: IncomingMessage, res: ServerResponse, url: URL, caller: GateCaller | null) {
 
     if (url.pathname === '/mcp') {
       if (req.method === 'POST') {
@@ -130,10 +160,12 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
       })
       res.write(`event: endpoint\ndata: /messages?sessionId=${id}\n\n`)
       sessions.set(id, res)
+      if (caller) owners.set(id, caller.key)
       const keepalive = setInterval(() => res.write(': keepalive\n\n'), KEEPALIVE_MS)
       req.on('close', () => {
         clearInterval(keepalive)
         sessions.delete(id)
+        owners.delete(id)
       })
       return
     }
@@ -141,6 +173,8 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
     if (url.pathname === '/messages' && req.method === 'POST') {
       const stream = sessions.get(url.searchParams.get('sessionId') ?? '')
       if (!stream) return send(res, 404, { error: 'sessão SSE não encontrada; abra GET /sse de novo' })
+      const owner = owners.get(url.searchParams.get('sessionId') ?? '')
+      if (owner !== undefined && owner !== caller?.key) return send(res, 403, { error: 'a sessão SSE é de outro token' })
       const body = await readBody(req)
       if (body === null) return send(res, 413, { error: 'mensagem grande demais' })
       res.writeHead(202).end()
@@ -150,7 +184,7 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
     }
 
     if (url.pathname === '/' && req.method === 'GET') {
-      return send(res, 200, { name: 'vvpost', transports: { streamableHttp: '/mcp', sse: '/sse' } })
+      return send(res, 200, { name: 'vvpost', transports: { streamableHttp: '/mcp', sse: '/sse' }, ...(caller && { oauth: METADATA_PATH }) })
     }
     send(res, 404, { error: 'não encontrado' })
   }
@@ -171,6 +205,7 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
       new Promise<void>((resolve) => {
         for (const stream of sessions.values()) stream.end()
         sessions.clear()
+        owners.clear()
         http.close(() => resolve())
         http.closeAllConnections()
       })
