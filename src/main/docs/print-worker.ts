@@ -48,7 +48,10 @@ export async function runPrintJob(jobFile: string): Promise<void> {
   let html: string
   try {
     await loadPrintPage(win)
-    html = (await win.webContents.executeJavaScript(`window.vvpostPrintHtml(${JSON.stringify(job.markdown)}, ${JSON.stringify(job.layout.mermaidInit)})`)) as string
+    const markup = job.layout.design?.markup
+    html = (await win.webContents.executeJavaScript(
+      `window.vvpostPrintHtml(${JSON.stringify(job.markdown)}, ${JSON.stringify(job.layout.mermaidInit)}${markup ? `, ${JSON.stringify(markup)}` : ''})`
+    )) as string
   } finally {
     win.destroy()
   }

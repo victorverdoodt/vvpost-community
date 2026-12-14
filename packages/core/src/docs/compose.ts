@@ -674,6 +674,11 @@ export async function composeDocumentation(
         continue
       }
       const d = DIRECTIVE.exec(line)
+      // {{> sumario}} do documento com design: o sumário das páginas sai na montagem do HTML (design-markdown).
+      if (d && config.design && d[1]!.toLowerCase() === 'sumario') {
+        out.push(line)
+        continue
+      }
       if (!d || d[1]!.toLowerCase() === 'cell' || d[1]!.toLowerCase() === 'value') {
         // {{> cell ...}} e {{> value ...}} valem no meio da linha (numa célula de tabela); fora do código inline.
         const celled = /\{\{>\s*cell\b/.test(line) ? await fillCells(line, lf, pl) : line
@@ -1147,7 +1152,8 @@ export async function composeDocumentation(
   const finish = (text: string) => `${text.replace(/\n{3,}/g, '\n\n').trim()}\n`
 
   const markdownRaw = finish(`${titleBlock}\n\n${withToc([title])}`)
-  const printRaw = config.cover === false ? markdownRaw : finish(withToc([]))
+  // Com design, o documento é diagramado em páginas (::: pagina): a capa, o sumário e o título vêm do design, não da montagem.
+  const printRaw = config.design ? finish(numbered) : config.cover === false ? markdownRaw : finish(withToc([]))
 
   // Documentação é prosa: "Authorization: Bearer" num parágrafo não é credencial (formatos e valores do workspace seguem valendo).
   const sanitizer = createSecretSanitizer({ prose: true })

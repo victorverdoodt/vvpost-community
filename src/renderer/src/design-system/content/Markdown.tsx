@@ -24,6 +24,7 @@ import { diagramTheme } from './c4-geometry'
 import { mermaidThemeVariables, parseColorTokens } from './mermaid-theme'
 import { mountWidgets } from './widget-frames'
 import { widgetTitle } from '@vvpost/core/docs/widgets'
+import { designMarkdownToHtml, type DesignMarkup } from '@vvpost/core/docs/design-markdown'
 import tokensCss from '../tokens/tokens.css?raw'
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -306,7 +307,10 @@ function diagramBlocks(svg: string): [number, number][] {
  * HTML de impressão do Markdown (PDF da documentação): o mesmo marked + DOMPurify da tela e
  * os blocos ```mermaid já em SVG, no tema claro, para o papel.
  */
-export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init: {"theme": "default"}}%%'): Promise<string> {
+export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init: {"theme": "default"}}%%', design?: DesignMarkup): Promise<string> {
+  // Documento com design: as páginas, a capa e a moldura pelo design do modelo, pelo mesmo DOMPurify (o SVG das chamadas,
+  // as setas com marker e os SVGs embutidos ficam; script e evento não).
+  if (design) return DOMPurify.sanitize(designMarkdownToHtml(source, design), { ADD_TAGS: ['marker'], ADD_ATTR: ['marker-end', 'marker-start'] })
   const root = document.createElement('div')
   root.innerHTML = DOMPurify.sanitize(marked.parse(source, { async: false, gfm: true }) as string)
   // O diagrama que já traz o próprio %%{init}%% fica com ele.

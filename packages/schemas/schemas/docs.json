@@ -163,7 +163,35 @@
       }
     },
     "header": { "$ref": "#/$defs/band" },
-    "footer": { "$ref": "#/$defs/band" }
+    "footer": { "$ref": "#/$defs/band" },
+    "design": {
+      "title": "DocsDesign",
+      "type": "object",
+      "description": "Design próprio do documento: folha de estilo, fontes, capa e moldura das páginas, aplicados igual na Página paginada e no PDF. O documento é escrito em páginas (::: pagina) e nos blocos do design (::: classe, {.classe} antes do bloco, :nome[texto]{.classe}, ```chamadas). Os caminhos são relativos ao workspace; com / na frente, do Compartilhado.",
+      "additionalProperties": false,
+      "properties": {
+        "css": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Folha de estilo (.css). Sem @import, sem url() e sem HTML: as fontes entram por fonts e as imagens pelo documento." },
+        "fonts": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "Fontes empacotadas (.woff2, .woff, .ttf ou .otf, até 2 MB cada), embutidas no PDF e na Página paginada.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["family", "file"],
+            "properties": {
+              "family": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,59}$", "description": "Nome da família, como a folha de estilo usa." },
+              "file": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "weight": { "type": "string", "pattern": "^[1-9]00( [1-9]00)?$", "description": "Peso (400) ou faixa de peso da fonte variável (100 900)." },
+              "style": { "enum": ["normal", "italic"] }
+            }
+          }
+        },
+        "cover": { "type": "string", "minLength": 1, "maxLength": 300, "description": "HTML da capa (.html), sem script. Espaços: {{title}}, {{subtitle}}, {{version}}, {{date}}, {{campo}} do cabeçalho do documento (capa.titulo: ...), {{campo|padrão}} e {{> figura vista=lado}}." },
+        "frame": { "type": "string", "minLength": 1, "maxLength": 300, "description": "HTML da moldura de cada página (.html), com {{conteudo}} no lugar do texto da página, {{secao}}, {{page}} e os mesmos espaços da capa." },
+        "icons": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Pasta de ícones .svg, usados no texto como :icone[nome]." }
+      }
+    }
   },
   "$defs": {
     "factKind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },

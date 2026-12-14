@@ -76,7 +76,9 @@ export default function DocsEditor(props: {
   const [saved, setSaved] = useState<{ config: string; source: string } | null>(null)
   const [pane, setPane] = useState<Pane>(props.showStyle ? 'template' : 'source')
   const [view, setView] = useMarkdownView('split')
-  const [format, setFormatState] = usePreviewFormat()
+  const [chosenFormat, setFormatState] = usePreviewFormat()
+  // A Página paginada é do documento com design; sem design, ela é a Página.
+  const format = chosenFormat === 'paged' && !config.design ? 'page' : chosenFormat
   const formatRef = useRef(format)
   formatRef.current = format
   const split = useSplit('docs.split')
@@ -84,6 +86,7 @@ export default function DocsEditor(props: {
   // from: o texto que foi montado, para as prévias inline acharem as diretivas dele.
   const [compiled, setCompiled] = useState<(DocsCompileResult & { from: string }) | null>(null)
   const [pdf, setPdf] = useState<Uint8Array | null>(null)
+  const [paged, setPaged] = useState<string | null>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [auto, setAuto] = useState(true)
   const [busy, setBusy] = useState<'save' | 'pdf' | 'md' | null>(null)
@@ -163,12 +166,24 @@ export default function DocsEditor(props: {
     }
     setCompiled({ ...result.value, from: draft.source })
     // Na prévia como página, o PDF (Chromium imprimindo) só sai quando a pessoa volta para ele.
-    if (formatRef.current !== 'pdf') {
+    if (formatRef.current === 'page') {
       setStatus({ kind: 'idle' })
       return
     }
     try {
-      const html = await markdownToPrintHtml(result.value.printMarkdown)
+      // Com design, o HTML sai pelo design do modelo; a Página paginada e o PDF recebem o mesmo.
+      const html = await markdownToPrintHtml(result.value.printMarkdown, undefined, result.value.design)
+      if (formatRef.current === 'paged') {
+        const page = await window.vvpost.previewDocsPage(draft.config, result.value.title, html)
+        if (id !== sequence.current) return
+        if (!page.ok) {
+          setStatus({ kind: 'error', message: page.message })
+          return
+        }
+        setPaged(page.value)
+        setStatus({ kind: 'idle' })
+        return
+      }
       const preview = await window.vvpost.previewDocsPdf(draft.config, result.value.title, html)
       if (id !== sequence.current) return
       if (!preview.ok) {
@@ -191,8 +206,8 @@ export default function DocsEditor(props: {
   const setFormat = (next: typeof format) => {
     formatRef.current = next
     setFormatState(next)
-    // O PDF pode estar atrás do texto: monta de novo ao voltar para ele.
-    if (next === 'pdf') compileNow()
+    // O PDF e a Página paginada podem estar atrás do texto: monta de novo ao voltar para eles.
+    if (next !== 'page') compileNow()
   }
   const first = useRef(true)
   useEffect(() => {
@@ -233,7 +248,7 @@ export default function DocsEditor(props: {
     try {
       const r = await window.vvpost.compileDocs(latest.current)
       if (!r.ok) throw new Error(r.message)
-      const html = await markdownToPrintHtml(r.value.printMarkdown)
+      const html = await markdownToPrintHtml(r.value.printMarkdown, undefined, r.value.design)
       done(await window.vvpost.saveDocsPdf(r.value.title, html, true), t('Documentação em PDF'))
     } catch (err) {
       notify(t('Não foi possível gerar o PDF: {message}', { message: (err as Error).message }), 'danger')
@@ -528,6 +543,9 @@ export default function DocsEditor(props: {
               onChange={setFormat}
               options={[
                 { value: 'page', label: t('Página'), title: t('O documento como na visualização: atualiza rápido enquanto você digita') },
+                ...(config.design
+                  ? [{ value: 'paged' as const, label: t('Página paginada'), title: t('O documento com o design, página por página: o mesmo HTML que vai para o PDF') }]
+                  : []),
                 { value: 'pdf', label: 'PDF', title: t('O PDF de verdade, com capa, cabeçalho, rodapé e quebras de página') }
               ]}
             />
@@ -547,6 +565,19 @@ export default function DocsEditor(props: {
                 <Markdown source={compiled.printMarkdown} lines widgets className="doc-composed mx-auto max-w-[860px]" />
               ) : (
                 <p className="text-xs text-muted">{status.kind === 'error' ? t('A compilação falhou: {message}', { message: status.message }) : t('Montando a prévia…')}</p>
+              )}
+            </div>
+          ) : format === 'paged' ? (
+            <div className="flex min-h-0 flex-1 flex-col" aria-label={t('Prévia em página paginada')} role="region">
+              {paged ? (
+                // Sem allow-scripts nem allow-same-origin: o documento do design só desenha, como na janela do PDF.
+                <iframe title={t('Página paginada')} sandbox="" referrerPolicy="no-referrer" srcDoc={paged} className="min-h-0 w-full flex-1 border-0 bg-panel" />
+              ) : (
+                <EmptyState
+                  icon={<Hammer size={20} aria-hidden />}
+                  title={status.kind === 'error' ? t('A compilação falhou') : t('Compilando a prévia…')}
+                  {...(status.kind === 'error' && { description: status.message })}
+                />
               )}
             </div>
           ) : (

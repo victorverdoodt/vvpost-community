@@ -47,15 +47,19 @@ export function MarkdownViewSwitch(props: { value: MarkdownView; onChange: (v: M
   )
 }
 
-/** Como a prévia do editor do projeto aparece: a página montada (como em Visualizar) ou o PDF. */
-export type PreviewFormat = 'page' | 'pdf'
+/**
+ * Como a prévia do editor do projeto aparece: a página montada (como em Visualizar), a Página paginada (o documento com
+ * design, página por página, o mesmo HTML do PDF) ou o PDF.
+ */
+export type PreviewFormat = 'page' | 'paged' | 'pdf'
 
 const FORMAT_KEY = 'vvpost.docs.previewFormat'
 
 export function usePreviewFormat(): [PreviewFormat, (v: PreviewFormat) => void] {
   const [format, setFormat] = useState<PreviewFormat>(() => {
     try {
-      return localStorage.getItem(FORMAT_KEY) === 'page' ? 'page' : 'pdf'
+      const saved = localStorage.getItem(FORMAT_KEY)
+      return saved === 'page' || saved === 'paged' ? saved : 'pdf'
     } catch {
       return 'pdf'
     }
