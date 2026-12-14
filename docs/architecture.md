@@ -219,7 +219,7 @@ Environment variables:
 | `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:97` |
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:96` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:93` |
-| `CODEX_HOME` |  | `src/main/central/clis.ts:48` |
+| `CODEX_HOME` |  | `src/main/central/clis.ts:57` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:115` |
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
