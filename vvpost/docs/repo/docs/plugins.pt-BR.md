@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 985ca2ae4ed2 -->
+<!-- vvpost:translation-of 188389b73f17 -->
 [English](plugins.md) · **Português**
 
 # Plugin SDK e a aba Extensões e Plugins
