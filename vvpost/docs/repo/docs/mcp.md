@@ -123,7 +123,8 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   what that save caused.
 - **No resending.** `edit_project`'s `dryRun` returns a `planId`: `edit_project { planId }` applies the
   same batch without sending the operations again, and is refused with `CONFLICT` if any file changed since
-  the dryRun. `write_docs_page { file, edits: [{ find, replace }] }` replaces snippets of the page instead of
+  the dryRun. Batches with pages (`writePage`, `replaceReferences`, `rename`) work the same: the dryRun
+  and a refused op return a `planId`, and `fix` replaces only the op at that index. `write_docs_page { file, edits: [{ find, replace }] }` replaces snippets of the page instead of
   resending the whole text (each `find` must appear exactly once).
 - **Actionable errors.** Every error carries `error` (the message), a stable `code` and, when there's an obvious
   next call, a `hint`: `INVALID_ARGS` (arguments outside the `inputSchema`, with `issues`),
