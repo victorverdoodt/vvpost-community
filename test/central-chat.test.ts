@@ -299,8 +299,9 @@ describe('central: o chat do balão', () => {
     const { chat } = (await centralChat(h, 'create', { text: 'primeiro' })) as { chat: string }
     await tick()
     expect(children[0]!.written).toBe('primeiro')
-    const instr = children[0]!.args.find((a) => a.startsWith('model_instructions_file='))!.replace(/^"(.*)"$/, '$1')
-    const prompt = readFileSync(JSON.parse(instr.slice('model_instructions_file='.length).replace(/\\"/g, '"')), 'utf8')
+    // No Windows o argumento vai entre aspas para o shell, com as aspas de dentro escapadas.
+    const instr = children[0]!.args.find((a) => a.includes('model_instructions_file='))!.replace(/^"(.*)"$/, '$1').replace(/\\"/g, '"')
+    const prompt = readFileSync(JSON.parse(instr.slice('model_instructions_file='.length)) as string, 'utf8')
     expect(prompt.startsWith('# Você é a central do workspace do VVPost')).toBe(true)
     expect(prompt).toContain(`Pasta do workspace (diretório de trabalho): ${ws}`)
     await centralChat(h, 'send', { id: chat, text: 'segundo' })
