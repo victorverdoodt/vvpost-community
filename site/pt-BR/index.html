@@ -45,6 +45,7 @@
           <a href="#produto">Demonstração</a>
           <a href="#pecas">Recursos</a>
           <a href="#agentes">Agentes</a>
+          <a href="#vvbuilder">VVBuilder</a>
           <a href="#comecar">Começar</a>
           <a href="#open-source">Open source</a>
         </nav>
@@ -248,7 +249,7 @@
               <span class="tag">Páginas, modelos e diagramas</span>
               <h3>O que não é endpoint</h3>
               <p>Contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços.</p>
-              <details><summary>Mais detalhes</summary><p>O editor mostra cada bloco desenhado antes de inserir, exporta PNG ou SVG e tem uma caneta para riscar por cima do diagrama numa reunião. Um endpoint obsoleto leva a data em que sai do ar, e <code>{{&gt; changes v1.4.0}}</code> escreve as quebras de contrato desde uma tag.</p></details>
+              <details><summary>Mais detalhes</summary><p>Fluxogramas, sequências e diagramas de estados também se editam na vista Visual, arrastando no canvas: subgrafos viram quadros, <code>loop</code>, <code>alt</code> e <code>par</code> viram molduras com um ramo por faixa, e cada mudança reescreve só a linha tocada do Mermaid. O editor mostra cada bloco desenhado antes de inserir, exporta PNG ou SVG e tem uma caneta para riscar por cima do diagrama numa reunião. Um endpoint obsoleto leva a data em que sai do ar, e <code>{{&gt; changes v1.4.0}}</code> escreve as quebras de contrato desde uma tag.</p></details>
             </article>
             <article class="card">
               <span class="tag">Cliente e protocolos</span>
@@ -411,6 +412,71 @@
               <p>Um agente com acesso à pasta não acha credencial nenhuma. Os valores ficam num cofre local cifrado, fora do projeto, com a chave no Keychain, no DPAPI ou no Secret Service. E o hook de pre-commit recusa o commit que levaria uma.</p>
             </article>
           </div>
+        </div>
+      </section>
+
+      <section id="vvbuilder">
+        <div class="wrap">
+          <span class="kicker">Plugin oficial</span>
+          <h2>VVBuilder: do pedido ao PR, sem sair do VVPost</h2>
+          <p class="sub">O VVBuilder é um plugin do VVPost que põe CLIs de agente (Claude Code, Codex, Gemini CLI, OpenCode, Copilot) numa esteira de entrega. Você pede no balão do app; os agentes planejam, escrevem a especificação no workspace, implementam, passam pelos gates do VVPost e por um revisor que não escreveu o código, e a entrega volta como branch para você ler no painel Git. A esteira roda na sua máquina, em Docker, e o motor é open source (Apache 2.0).</p>
+          <ol class="steps pipeline">
+            <li><b>Planner</b> lê o repositório e o contrato e pergunta quando falta uma decisão</li>
+            <li><b>Spec</b> grava requisitos, contrato e cenários no VVPost, ainda falhando</li>
+            <li><b>Coder</b> implementa até os cenários passarem</li>
+            <li><b>Gates e Fixer</b> lint, testes e cenários; o Fixer corrige o que falhou sem afrouxar os testes</li>
+            <li><b>Revisor</b> outra CLI lê o diff contra o pedido</li>
+            <li><b>Você</b> aprova, pede mudança ou assume no terminal, e a branch volta para o workspace</li>
+          </ol>
+          <div class="grid cols3">
+            <article class="card">
+              <span class="tag">Revisão</span>
+              <h3>Você lê o diff, não um resumo</h3>
+              <p><b>Revisar no painel Git</b> abre os commits e o diff lado a lado contra a branch principal, e aprovar vale só para a prévia que você leu.</p>
+              <details><summary>Mais detalhes</summary><p>Uma nota presa à linha chega ao Fixer como pedido de mudança, com o arquivo e o trecho, e a revisão seguinte confere cada uma. <b>Assumir no terminal</b> abre a sua CLI com o que os agentes fizeram; o que você devolve passa pelos gates de novo.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Balão</span>
+              <h3>Uma conversa por execução</h3>
+              <p>No balão do canto, o que espera você vem primeiro. Planner, Coder, Revisor e Fixer conversam num canal que você acompanha ao vivo.</p>
+              <details><summary>Mais detalhes</summary><p>A pergunta do Planner chega com um botão por opção, e você fala com todos ou com um papel no meio da execução. O Explorador e a barra de status mostram o que espera você, o que roda e as entregas, e <b>Pedir ao VVBuilder</b> fica no botão direito de um arquivo, endpoint, cenário ou fluxo. Os cenários dos gates entram no Histórico com o selo VVBuilder.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Contas e cotas</span>
+              <h3>Várias contas por CLI, com cota</h3>
+              <p>Um cartão por conta, agrupado pela CLI, com a forma de entrar, as janelas do plano e o que falta. Uma cota de "60%" deixa o resto da janela para você.</p>
+              <details><summary>Mais detalhes</summary><p><b>Nova conta</b> é um assistente com as formas que a CLI aceita: assinatura, token, chave de API, gateway, Bedrock ou Vertex. Regras escolhem o modelo por etapa, nível ou repositório, com <b>Simular</b> antes de salvar. As chaves saem do cofre do VVPost cifradas para cada worker; nem a página nem o orquestrador as veem.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Instalação e kits</span>
+              <h3>Sobe com um clique</h3>
+              <p>A aba Instalação acha o Docker ou o Rancher Desktop, sobe orquestrador, worker e banco só em <code>127.0.0.1</code> e usa o login das CLIs da sua máquina, sem chave de API.</p>
+              <details><summary>Mais detalhes</summary><p>Cada CLI de agente, e o ferramental que um tipo de trabalho pede (um render de vídeo, um emulador), entra como kit: uma pasta com manifesto e <code>Dockerfile</code> montada por cima do worker. Uma CLI nova é só um kit, e as ferramentas chegam ao agente pelo MCP.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Uso e custo</span>
+              <h3>Quanto custa e quanto acerta</h3>
+              <p>Acerto, custo e horas por execução, com a variação contra a janela anterior, e o custo por dia, agente, repositório e passo.</p>
+              <details><summary>Mais detalhes</summary><p>Um webhook seu (Discord, Slack, ntfy, Telegram ou outro) avisa quando a execução espera você, com o link para ela. A URL e os cabeçalhos ficam cifrados.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">CLI e MCP</span>
+              <h3>Do terminal e do seu agente</h3>
+              <p><code>vvpost vvbuilder status</code>, <code>pedir</code>, <code>responder</code>, <code>aprovar</code>, <code>contas</code> e <code>simular</code>, e as mesmas ações como ferramentas <code>vvbuilder_*</code> no servidor MCP.</p>
+              <details><summary>Mais detalhes</summary><p>A credencial fica no VVPost. Aprovar e recusar pedem confirmação no cliente do agente, e nada roda em ambiente protegido.</p></details>
+            </article>
+          </div>
+          <div class="gallery">
+            <figure class="frame">
+              <img src="img/vvbuilder-balao.webp" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost com o plugin VVBuilder: no balão do canto, a execução Webhook de estoque com o canal em que Revisor e Fixer conversam, a resposta do usuário à pergunta do Fixer e uma mensagem para o Coder." />
+              <figcaption><b>O canal da execução.</b> O Revisor achou um bloqueante, o Fixer perguntou, você respondeu e mandou um recado ao Coder, tudo no balão.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/vvbuilder-explorador.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Explorador do VVPost com a seção VVBuilder e o balão listando as execuções: as que aguardam resposta e aprovação no alto, depois as que estão rodando e uma conversa." />
+              <figcaption><b>O que espera você.</b> As execuções que aguardam resposta ou aprovação vêm primeiro, no balão, no Explorador e na barra de status.</figcaption>
+            </figure>
+          </div>
+          <p class="fine">Precisa do Docker ou do Rancher Desktop e do login de pelo menos uma CLI de agente, ou de uma chave de API; o uso dos modelos é cobrado pelo fornecedor de cada CLI. Instale em <b>Extensões e Plugins</b> no app, ou veja o <a href="https://victorverdoodt.github.io/vvpost-plugins/pt-BR/">catálogo de plugins</a>.</p>
         </div>
       </section>
 
