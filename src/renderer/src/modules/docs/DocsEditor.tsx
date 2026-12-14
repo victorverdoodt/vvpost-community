@@ -544,7 +544,7 @@ export default function DocsEditor(props: {
               style={accentStyle(config.theme?.primary ?? (config.theme?.tokens ? project?.brand?.primary : undefined))}
             >
               {compiled ? (
-                <Markdown source={compiled.printMarkdown} lines className="doc-composed mx-auto max-w-[860px]" />
+                <Markdown source={compiled.printMarkdown} lines widgets className="doc-composed mx-auto max-w-[860px]" />
               ) : (
                 <p className="text-xs text-muted">{status.kind === 'error' ? t('A compilação falhou: {message}', { message: status.message }) : t('Montando a prévia…')}</p>
               )}

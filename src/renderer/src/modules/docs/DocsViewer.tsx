@@ -261,7 +261,7 @@ function ComposedDocument({ source, doc }: { source: string; doc: ApiDocument })
   }
   return (
     <div ref={root} onClick={onClick}>
-      <Markdown source={source} className="doc-composed" />
+      <Markdown source={source} className="doc-composed" widgets />
     </div>
   )
 }

@@ -112,6 +112,7 @@ export type DriftCode =
   | 'db-snapshot-stale'
   | 'doc-extends-orphan'
   | 'doc-syntax-deprecated'
+  | 'doc-widget-network'
   | 'doc-template-unfilled'
   | 'doc-supersedes'
   | 'doc-proposal-pending'
