@@ -986,6 +986,7 @@ export interface PluginPageContribution {
   id: string
   title: string
   description?: string
+  editor?: PluginPageEditor
   /**
    * O HTML da página, relativo à pasta do plugin e dentro dela (até 2 MB). Scripts e estilos vão no próprio arquivo: o iframe não carrega nada de fora.
    */
@@ -1023,6 +1024,36 @@ export interface PluginPageContribution {
   menu?: PluginPageMenu
   docs?: PluginPageDocs
   history?: PluginPageHistory
+}
+/**
+ * A página vira o editor dos arquivos do código do projeto com estas extensões: clicar num deles no Explorador abre a página como a aba do arquivo, e vvpost.file.read()/write(text) leem e gravam só aquele arquivo (pelo mesmo caminho do editor de texto). A pessoa pode trocar para o texto. Com newFile, um arquivo novo com a extensão nasce com o modelo.
+ */
+export interface PluginPageEditor {
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  extensions:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+  newFile?: {
+    /**
+     * O tipo no menu Novo arquivo (ex.: Modelo OpenSCAD).
+     */
+    label: string
+    /**
+     * O texto do arquivo novo.
+     */
+    template: string
+  }
 }
 /**
  * O Git do workspace aberto para a página (vvpost.repo), só com connector: info() lê o estado do repositório; send(url, { ref, since }) manda o histórico commitado de uma branch local ao conector, num bundle do Git em partes (POST url com { ref, head, since, part, parts, data em base64 }); receive(url, { branch }) traz um bundle do conector (GET url?part=n responde { parts, data }) e cria ou atualiza a branch, só com o prefixo de branches e nunca a atual. A página não vê o conteúdo, a árvore de trabalho não muda e o push fica com quem usa o VVPost.

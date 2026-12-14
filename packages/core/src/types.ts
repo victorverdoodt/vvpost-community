@@ -113,6 +113,8 @@ export interface PluginPageEntry {
   docs?: { title?: string }
   /** Um item no menu de contexto do Explorador: pages[id].call com method "menu" e params.target. */
   menu?: { label: string; targets?: PluginMenuTargetKind[] }
+  /** O editor dos arquivos do código com estas extensões (vvpost.file.read/write presos ao arquivo da aba). */
+  editor?: { extensions: string[]; newFile?: { label: string; template: string } }
   /** Um item na barra de status: pages[id].call com method "status". */
   status?: { refreshSeconds?: number }
   /** Uma origem no Histórico e a história dos endpoints: pages[id].call com method "history.runs" e "history.endpoint". */
@@ -1265,7 +1267,7 @@ export interface PluginInfo {
   /** Publicadores remotos da documentação (contributes.publishers), com os hosts a que publicam. */
   publishers?: { id: string; title: string; description?: string; hosts: string[] }[]
   /** Páginas do plugin (contributes.pages), com o conector com que cada uma fala. */
-  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; containers?: boolean; secrets?: boolean; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
+  pages?: { id: string; title: string; description?: string; connector?: string; repo?: { branches: string }; findings?: ('history' | 'contract' | 'docs')[]; containers?: boolean; secrets?: boolean; editor?: string[]; explorer?: boolean; chat?: boolean; docs?: boolean; menu?: boolean; history?: boolean }[]
   /** contributes.commands: vvpost <namespace> <comando> na CLI e <namespace>_<comando> no MCP. */
   commands?: { namespace: string; connector?: string; items: { name: string; description: string; access: 'read' | 'write' | 'destructive' | 'person' }[] }
   /** contributes.tools: programas que o plugin roda no Docker desta máquina (ctx.tools.run). */

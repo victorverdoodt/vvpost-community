@@ -1230,5 +1230,6 @@ const messages: Catalog = {
   'o Dockerfile {file} da ferramenta {tool} não está na pasta do plugin': 'the Dockerfile {file} of the tool {tool} isn\'t inside the plugin folder',
   'a ferramenta {tool} passou de {ms} ms': 'the tool {tool} took longer than {ms} ms',
   'o build da imagem {image} falhou: {log}': 'building the image {image} failed: {log}',
+  'a página {title} abre e grava os arquivos {extensions} do projeto, um por aba': 'the page {title} opens and saves the project\'s {extensions} files, one per tab',
 }
 export default messages

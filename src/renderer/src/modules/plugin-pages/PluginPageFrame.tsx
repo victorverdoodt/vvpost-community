@@ -27,13 +27,15 @@ export interface PluginPageContext {
   theme: Record<string, string>
   /** O item do Explorador que abriu a página (vvpost.onRoute recebe os seguintes). */
   route: string | null
+  /** O arquivo da aba, quando a página abre como editor dele (contributes.pages[].editor). */
+  file: string | null
 }
 
-type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers' | 'secrets'; payload: unknown }
+type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers' | 'secrets' | 'file'; payload: unknown }
 
 const isCall = (data: unknown): data is Call => {
   const d = data as Partial<Call> | null
-  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers' || d.op === 'secrets')
+  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers' || d.op === 'secrets' || d.op === 'file')
 }
 
 /** A impressão curta de uma chave pública (os 8 primeiros bytes do SHA-256, em hex), para a pessoa conferir. */
@@ -54,7 +56,7 @@ export { pageTheme }
  * acesso ao app, ao preload nem ao Node) e CSP sem rede. O HTML do plugin chega por postMessage; as chamadas de
  * window.vvpost voltam por aqui e vão ao main process, que prende as requisições ao conector da página.
  */
-export function PluginPageFrame(props: { page: PluginPageEntry; html: string; environmentId: string | null; route?: { path: string; n: number } | null }) {
+export function PluginPageFrame(props: { page: PluginPageEntry; html: string; environmentId: string | null; route?: { path: string; n: number } | null; file?: string }) {
   const { page, html, environmentId } = props
   const frame = useRef<HTMLIFrameElement>(null)
   const [session] = useState(() => `${page.pluginId}:${page.id}:${crypto.randomUUID()}`)
@@ -74,7 +76,8 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     environmentId: environment.current,
     colorScheme: colorScheme(),
     theme: pageTheme(),
-    route: route.current?.path ?? null
+    route: route.current?.path ?? null,
+    file: props.file ?? null
   })
 
   // vvpost.secrets.seal: a pessoa confirma cada envio aqui, fora do iframe; um pedido por vez.
@@ -134,6 +137,17 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ...(clear === true && { clear: true })
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))
+      } else if (data.op === 'file') {
+        // Só a aba de um arquivo (editor da página) lê e grava, e só o arquivo dela.
+        const target = props.file
+        const { op, text, version } = (data.payload ?? {}) as { op?: unknown; text?: unknown; version?: unknown }
+        if (!target) return reply(data.id, { ok: false, error: { code: 'NO_FILE', message: t('Esta página não está aberta como editor de um arquivo.') } })
+        if (op === 'write' && typeof text !== 'string') return reply(data.id, { ok: false, error: { code: 'INVALID', message: t('vvpost.file.write espera o texto do arquivo.') } })
+        const call =
+          op === 'write'
+            ? window.vvpost.codeFiles({ op: 'write', file: target, text: text as string, ...(typeof version === 'string' && { version }) })
+            : window.vvpost.codeFiles({ op: 'read', file: target })
+        void call.then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'FILE_ERROR', message: r.message } })))
       } else if (data.op === 'secrets') {
         void secrets(base, data.payload).then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: r.code, message: r.message } })))
       } else if (data.op === 'findings') {
@@ -196,7 +210,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     return () => window.removeEventListener('message', onMessage)
     // context() lê o ambiente pelo ref: trocar o ambiente não recria a página.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html, page, session, dialog.confirm])
+  }, [html, page, session, dialog.confirm, props.file])
 
   // Trocar o ambiente avisa a página (vvpost.onContext), sem recarregar o HTML.
   useEffect(() => {

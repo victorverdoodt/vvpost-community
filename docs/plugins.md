@@ -838,6 +838,31 @@ messages below" when a message arrives with the list scrolled up.
 
 In the permissions, the Extensions and Plugins tab lists each of these, and the official VVBuilder plugin uses all four, plus `history`.
 
+#### Project file editor (`editor`)
+
+A page can become the editor for project code files with certain extensions, such as an OpenSCAD editor for `.scad`
+files:
+
+```json
+"pages": [{
+  "id": "editor", "title": "OpenSCAD", "file": "ui/editor.html",
+  "editor": { "extensions": [".scad"], "newFile": { "label": "OpenSCAD model", "template": "// parameters\nwidth = 40;\n" } }
+}]
+```
+
+- **Opening.** Clicking the file in the Explorer opens the page as that file's tab, with the file in
+  `context().file`. When more than one page declares the extension, the longest match wins (`.tar.gz` before `.gz`).
+  The tab bar has **Open as text**, which switches to the text editor, and a button to go back to the plugin.
+- **Reading and saving.** The page reads and writes only that file, through the same path as the text editor:
+  `vvpost.file.read()` returns `{ file, text, version, ... }` and `vvpost.file.write(text, version?)` saves and returns
+  the new version. The version keeps the page from overwriting a save made elsewhere. In a page that did not open as an
+  editor, both fail with `NO_FILE`.
+- **Creating.** With `newFile`, the Explorer's **New file** creates a file with that extension already holding the
+  `template`.
+- **Preview.** To show a result (a mesh, a figure), the page calls its own plugin (`vvpost.call`), which runs the
+  program with `ctx.tools.run` ([External tools](#external-tools-in-docker-contributestools)).
+- **Permission.** The install preview says "the page opens and saves the project's .scad files".
+
 #### In History and in each endpoint's history (`history`)
 
 A page with `main` can bring to History the runs that happened outside VVPost, such as the scenarios VVBuilder runs in

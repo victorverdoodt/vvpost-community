@@ -296,6 +296,25 @@
         "id": { "type": "string", "description": "Único dentro do plugin.", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
         "title": { "type": "string", "minLength": 1, "maxLength": 40 },
         "description": { "type": "string", "maxLength": 200 },
+        "editor": {
+          "title": "PluginPageEditor",
+          "type": "object",
+          "description": "A página vira o editor dos arquivos do código do projeto com estas extensões: clicar num deles no Explorador abre a página como a aba do arquivo, e vvpost.file.read()/write(text) leem e gravam só aquele arquivo (pelo mesmo caminho do editor de texto). A pessoa pode trocar para o texto. Com newFile, um arquivo novo com a extensão nasce com o modelo.",
+          "required": ["extensions"],
+          "additionalProperties": false,
+          "properties": {
+            "extensions": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "string", "pattern": "^\\.[a-z0-9]+(\\.[a-z0-9]+)?$", "maxLength": 20 } },
+            "newFile": {
+              "type": "object",
+              "required": ["label", "template"],
+              "additionalProperties": false,
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "O tipo no menu Novo arquivo (ex.: Modelo OpenSCAD)." },
+                "template": { "type": "string", "maxLength": 16384, "description": "O texto do arquivo novo." }
+              }
+            }
+          }
+        },
         "file": {
           "type": "string",
           "description": "O HTML da página, relativo à pasta do plugin e dentro dela (até 2 MB). Scripts e estilos vão no próprio arquivo: o iframe não carrega nada de fora.",

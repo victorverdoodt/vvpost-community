@@ -837,6 +837,29 @@ abaixo" quando chega mensagem com a lista rolada para cima.
 
 Nas permissões, a aba Extensões e Plugins lista cada um deles, e o plugin oficial do VVBuilder usa os quatro, além de `history`.
 
+#### Editor de arquivos do projeto (`editor`)
+
+Uma página pode virar o editor dos arquivos do código do projeto com certas extensões, como o editor do OpenSCAD para
+os `.scad`:
+
+```json
+"pages": [{
+  "id": "editor", "title": "OpenSCAD", "file": "ui/editor.html",
+  "editor": { "extensions": [".scad"], "newFile": { "label": "Modelo OpenSCAD", "template": "// parâmetros\nlargura = 40;\n" } }
+}]
+```
+
+- **Abrir.** Clicar no arquivo no Explorador abre a página como a aba dele, com o arquivo em `context().file`. Se mais
+  de uma página declara a extensão, ganha a mais longa (`.tar.gz` antes de `.gz`). A barra da aba tem **Abrir como
+  texto**, que volta ao editor de texto, e o botão para voltar ao plugin.
+- **Ler e gravar.** A página lê e grava só aquele arquivo, pelo mesmo caminho do editor de texto: `vvpost.file.read()`
+  devolve `{ file, text, version, ... }` e `vvpost.file.write(text, version?)` grava e devolve a versão nova. A versão
+  evita sobrescrever uma gravação de fora. Numa página que não abriu como editor, as duas falham com `NO_FILE`.
+- **Criar.** Com `newFile`, o **Novo arquivo** do Explorador cria o arquivo com essa extensão já com o `template`.
+- **Prévia.** Para mostrar o resultado (uma malha, uma figura), a página chama o próprio plugin (`vvpost.call`), e ele
+  roda o programa por `ctx.tools.run` ([Ferramentas externas](#ferramentas-externas-no-docker-contributestools)).
+- **Permissão.** A instalação mostra que "a página abre e grava os arquivos .scad do projeto".
+
 #### No Histórico e na história de cada endpoint (`history`)
 
 Uma página com `main` pode trazer ao Histórico as execuções que rodaram fora do VVPost, como os cenários que o VVBuilder
