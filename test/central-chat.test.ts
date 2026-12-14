@@ -1,0 +1,244 @@
+import { EventEmitter } from 'node:events'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
+import { afterEach, describe, expect, it } from 'vitest'
+import { normalizeChatCreate, normalizeChatSetup, normalizeChatView } from '@vvpost/core/plugins/pages'
+import { cliArgs, parseClaudeLine, parseCodexLine, toolName } from '../src/main/central/adapters'
+import { centralChat, centralOptions, choiceOf, disposeCentral, type CentralHost } from '../src/main/central/chat'
+import { CENTRAL_CLIS, detectCentralClis, pickCli } from '../src/main/central/clis'
+import { optionValues, visibleChoices } from '../src/renderer/src/app/shell/plugin-chat-options'
+
+/** Um processo de CLI de mentira: guarda o argv e o que chega pela entrada, e a CLI "responde" pela saída. */
+class FakeChild extends EventEmitter {
+  stdin = new PassThrough()
+  stdout = new PassThrough()
+  stderr = new PassThrough()
+  exitCode: number | null = null
+  killed = false
+  written = ''
+  constructor(
+    readonly bin: string,
+    readonly args: string[]
+  ) {
+    super()
+    this.stdin.on('data', (d: Buffer) => (this.written += d.toString()))
+  }
+  say(obj: unknown) {
+    this.stdout.write(JSON.stringify(obj) + '\n')
+  }
+  kill() {
+    this.killed = true
+    this.exitCode = 0
+    this.emit('close', 0)
+    return true
+  }
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 20))
+const claude = CENTRAL_CLIS[0]!
+const codex = CENTRAL_CLIS[1]!
+
+let dirs: string[] = []
+afterEach(() => {
+  disposeCentral()
+  for (const d of dirs) rmSync(d, { recursive: true, force: true })
+  dirs = []
+})
+
+function host(found = [claude]) {
+  const userData = mkdtempSync(join(tmpdir(), 'central-'))
+  const ws = mkdtempSync(join(tmpdir(), 'central-ws-'))
+  dirs.push(userData, ws)
+  const children: FakeChild[] = []
+  const h: CentralHost = {
+    userData,
+    workspace: async () => ws,
+    mcp: async () => ({ url: 'http://127.0.0.1:4470' }),
+    detect: async () => found,
+    spawn: ((bin: string, args: string[]) => {
+      const c = new FakeChild(bin, args)
+      children.push(c)
+      return c
+    }) as unknown as CentralHost['spawn']
+  }
+  return { h, children, userData, ws }
+}
+
+describe('central: CLIs da máquina', () => {
+  it('acha as CLIs que respondem ao --version e, com uma só, ela é a central', async () => {
+    const found = await detectCentralClis(async (bin) => bin === 'codex')
+    expect(found.map((c) => c.id)).toEqual(['codex'])
+    expect(pickCli(found, 'claude-code')?.id).toBe('codex')
+    expect(pickCli(CENTRAL_CLIS, 'codex')?.id).toBe('codex')
+    expect(pickCli([], undefined)).toBeUndefined()
+  })
+
+  it('Claude Code: MCP só do app, sem shell nem edição, sem pedir permissão, com modelo, esforço e a sessão', () => {
+    const args = cliArgs({ cli: 'claude-code', model: 'opus', effort: 'high', resume: 's1', mcpConfigFile: 'm.json', mcpUrl: 'u', instructionsFile: 'i.md' })
+    expect(args).toEqual(expect.arrayContaining(['--strict-mcp-config', '--input-format', 'stream-json', '--permission-mode', 'dontAsk']))
+    expect(args[args.indexOf('--tools') + 1]!.split(',')).not.toEqual(expect.arrayContaining(['Bash']))
+    expect(args[args.indexOf('--tools') + 1]!.split(',').filter((x) => ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(x))).toEqual([])
+    expect(args[args.indexOf('--allowedTools') + 1]).toBe('mcp__vvpost')
+    expect(args.slice(-6)).toEqual(['--model', 'opus', '--effort', 'high', '--resume', 's1'])
+  })
+
+  it('Codex: exec resume com o MCP do app por URL, esforço no model_reasoning_effort e o prompt pela entrada', () => {
+    const args = cliArgs({ cli: 'codex', effort: 'xhigh', resume: 't9', mcpConfigFile: 'm.json', mcpUrl: 'http://x/mcp', mcpToken: 'k', instructionsFile: 'i.md' })
+    expect(args.slice(0, 3)).toEqual(['exec', 'resume', '--json'])
+    expect(args).toContain('mcp_servers.vvpost.url="http://x/mcp"')
+    expect(args.some((a) => a.includes('Bearer k'))).toBe(true)
+    expect(args).toContain('model_reasoning_effort="xhigh"')
+    expect(args.slice(-2)).toEqual(['t9', '-'])
+  })
+
+  it('lê a saída das duas CLIs: sessão, texto, ferramenta e fim do turno com erro', () => {
+    expect(parseClaudeLine('{"type":"system","subtype":"init","session_id":"abc"}')).toEqual([{ kind: 'session', id: 'abc' }])
+    expect(
+      parseClaudeLine(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Oi' }, { type: 'tool_use', name: 'mcp__vvpost__vvbuilder_pedir', input: { texto: 'API de salas' } }] } }))
+    ).toEqual([
+      { kind: 'text', text: 'Oi' },
+      { kind: 'tool', name: 'vvbuilder_pedir', hint: 'API de salas' }
+    ])
+    expect(parseClaudeLine('{"type":"result","subtype":"success","total_cost_usd":0.12}')).toEqual([{ kind: 'turnEnd', costUsd: 0.12 }])
+    expect(parseClaudeLine('{"type":"result","subtype":"error_max_turns","is_error":true}')[0]).toMatchObject({ kind: 'turnEnd', error: 'error_max_turns' })
+    expect(parseCodexLine('{"type":"thread.started","thread_id":"t1"}')).toEqual([{ kind: 'session', id: 't1' }])
+    expect(parseCodexLine('{"type":"item.started","item":{"type":"mcp_tool_call","tool":"create_project","arguments":{"name":"salas"}}}')).toEqual([
+      { kind: 'tool', name: 'create_project', hint: 'salas' }
+    ])
+    expect(parseCodexLine('{"type":"turn.failed","error":{"message":"sem login"}}')).toEqual([{ kind: 'turnEnd', error: 'sem login' }])
+    expect(parseCodexLine('não é json')).toEqual([])
+    expect(toolName('mcp__vvpost__create_project')).toBe('create_project')
+  })
+})
+
+describe('central: seletor de CLI, modelo e esforço', () => {
+  it('com várias CLIs, modelo e esforço dependem da CLI escolhida; o valor que não vale cai no primeiro que vale', () => {
+    const options = normalizeChatCreate({ create: { options: centralOptions([claude, codex], { cli: 'claude-code', model: 'opus', effort: 'max' }) } })!.options!
+    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort'])
+    expect(optionValues(options, {})).toEqual({ cli: 'claude-code', model: 'opus', effort: 'max' })
+    // Trocar para o Codex: não tem "opus" nem "max".
+    const v = optionValues(options, { cli: 'codex' })
+    expect(v).toEqual({ cli: 'codex', model: '', effort: '' })
+    expect(visibleChoices(options[2]!, v).map((c) => c.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh'])
+  })
+
+  it('com uma CLI só, o seletor de CLI tem uma escolha e nada depende dele', () => {
+    const [cli, model] = centralOptions([claude], {})
+    expect(cli!.choices).toHaveLength(1)
+    expect(model!.choices.every((c) => !('when' in c))).toBe(true)
+  })
+
+  it('a escolha da tela é conferida contra as CLIs achadas', () => {
+    expect(choiceOf({ cli: 'codex', model: 'x', effort: 'low' }, [claude])).toEqual({ model: 'x', effort: 'low' })
+    expect(choiceOf({ cli: 'codex' }, [claude, codex])).toEqual({ cli: 'codex' })
+  })
+})
+
+describe('central: o chat do balão', () => {
+  it('sem pasta de trabalho nem CLI, o preparo pede a pasta (como o VS Code) e a CLI', async () => {
+    const { h } = host([])
+    const out = await centralChat({ ...h, workspace: async () => null }, 'threads', {})
+    const setup = normalizeChatSetup(out)
+    expect(setup.map((s) => [s.id, s.done])).toEqual([
+      ['workspace', false],
+      ['cli', false]
+    ])
+    expect(setup[0]!.action).toEqual({ label: 'Escolher a pasta', workspace: true })
+  })
+
+  it('o pedido abre a CLI no workspace, a resposta e as ferramentas viram mensagens, e a sessão continua no próximo envio', async () => {
+    const { h, children, ws } = host()
+    const created = (await centralChat(h, 'create', { text: 'preciso de uma API de salas', options: { model: 'sonnet', effort: 'high' } })) as { chat: string }
+    await tick()
+    const child = children[0]!
+    expect(child.bin).toBe('claude')
+    expect(child.args).toEqual(expect.arrayContaining(['--model', 'sonnet', '--effort', 'high']))
+    expect(JSON.parse(child.written.trim()).message.content[0].text).toBe('preciso de uma API de salas')
+    expect(readFileSync(child.args[child.args.indexOf('--append-system-prompt-file') + 1]!, 'utf8')).toContain(ws)
+    expect(JSON.parse(readFileSync(child.args[child.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.vvpost.url).toBe('http://127.0.0.1:4470/mcp')
+
+    child.say({ type: 'system', subtype: 'init', session_id: 's-1' })
+    child.say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'mcp__vvpost__create_project', input: { name: 'salas' } }] } })
+    await tick()
+    let view = normalizeChatView(await centralChat(h, 'thread', { id: created.chat }))
+    expect(view.live?.text).toBe('create_project salas')
+    expect(view.actions.map((a) => a.id)).toEqual(['parar'])
+
+    // Mensagem no meio do trabalho: entra na mesma sessão, sem abrir outra CLI.
+    await centralChat(h, 'send', { id: created.chat, text: 'use Postgres' })
+    expect(children).toHaveLength(1)
+    expect(child.written.trim().split('\n')).toHaveLength(2)
+
+    child.say({ type: 'assistant', message: { content: [{ type: 'text', text: 'Projeto salas criado; frente #3 aberta.' }] } })
+    child.say({ type: 'result', subtype: 'success', total_cost_usd: 0.3 })
+    await tick()
+    view = normalizeChatView(await centralChat(h, 'thread', { id: created.chat }))
+    expect(view.messages.map((m) => [m.from, m.kind ?? '', m.text])).toEqual([
+      ['Você', '', 'preciso de uma API de salas'],
+      ['Claude Code', 'ferramentas', '- create_project salas'],
+      ['Você', '', 'use Postgres'],
+      ['Claude Code', '', 'Projeto salas criado; frente #3 aberta.']
+    ])
+    expect(view.live).toBeUndefined()
+    expect(view.detail).toContain('US$ 0.30')
+
+    // Trocar o esforço com a CLI parada fecha o processo; o próximo envio reabre com --resume e o esforço novo.
+    await centralChat(h, 'action', { id: created.chat, action: 'options', options: { effort: 'max' } })
+    await centralChat(h, 'send', { id: created.chat, text: 'e o deploy?' })
+    await tick()
+    expect(children).toHaveLength(2)
+    expect(children[1]!.args).toEqual(expect.arrayContaining(['--resume', 's-1', '--effort', 'max']))
+  })
+
+  it('Parar mata o turno sem virar erro, e a CLI que cai no meio do turno vira mensagem de erro', async () => {
+    const { h, children } = host()
+    const { chat } = (await centralChat(h, 'create', { text: 'oi' })) as { chat: string }
+    await tick()
+    expect(await centralChat(h, 'action', { id: chat, action: 'parar' })).toEqual({ message: 'Central parada.' })
+    expect(children[0]!.killed).toBe(true)
+    let view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
+    expect(view.messages.at(-1)!.kind).toBe('parada')
+
+    await centralChat(h, 'send', { id: chat, text: 'de novo' })
+    await tick()
+    const c = children[1]!
+    c.stderr.write('Not logged in\n')
+    await tick()
+    c.exitCode = 1
+    c.emit('close', 1)
+    view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
+    expect(view.messages.at(-1)).toMatchObject({ kind: 'erro', text: 'Not logged in' })
+  })
+
+  it('Codex: a mensagem do meio do turno espera e vai no próximo turno, com as instruções só no primeiro', async () => {
+    const { h, children } = host([codex])
+    const { chat } = (await centralChat(h, 'create', { text: 'primeiro' })) as { chat: string }
+    await tick()
+    expect(children[0]!.written).toContain('# Você é a central')
+    await centralChat(h, 'send', { id: chat, text: 'segundo' })
+    expect(children).toHaveLength(1)
+    children[0]!.say({ type: 'thread.started', thread_id: 't1' })
+    children[0]!.say({ type: 'turn.completed' })
+    await tick()
+    children[0]!.exitCode = 0
+    children[0]!.emit('close', 0)
+    await tick()
+    expect(children).toHaveLength(2)
+    expect(children[1]!.args.slice(0, 2)).toEqual(['exec', 'resume'])
+    expect(children[1]!.written).toBe('segundo')
+  })
+
+  it('a lista mostra a conversa agindo e oferece o pedido novo com os seletores', async () => {
+    const { h } = host([claude, codex])
+    const { chat } = (await centralChat(h, 'create', { text: 'crie um projeto', options: { cli: 'codex' } })) as { chat: string }
+    await tick()
+    const out = (await centralChat(h, 'threads', {})) as { threads: { id: string; tone?: string; detail?: string }[] }
+    expect(out.threads[0]).toMatchObject({ id: chat, tone: 'running' })
+    expect(out.threads[0]!.detail).toMatch(/^Codex/)
+    const create = normalizeChatCreate(out)!
+    // A última escolha vira o padrão do próximo pedido.
+    expect(create.options![0]!.value).toBe('codex')
+  })
+})

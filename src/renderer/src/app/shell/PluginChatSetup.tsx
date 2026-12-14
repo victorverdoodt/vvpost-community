@@ -6,6 +6,9 @@ import { pluginPanelId } from "../../panels/plugin-panels";
 import { openDoc } from "../workspace/docs";
 import { t } from "../../i18n";
 
+/** Pede ao app o seletor da pasta de trabalho (o mesmo do Abrir pasta da tela inicial). */
+export const OPEN_WORKSPACE = "vvpost:open-workspace";
+
 /**
  * O que falta para a integração funcionar (chat.threads em `setup`, com o conector conferido pelo app): um passo por
  * linha, com o estado em palavras e o botão que leva aonde resolver. Fica no balão no lugar das conversas até tudo estar
@@ -36,6 +39,7 @@ export function PluginChatSetup({
         route: a.route,
       });
     else if (a.import) navigate({ module: "import-export" });
+    else if (a.workspace) window.dispatchEvent(new Event(OPEN_WORKSPACE));
   };
   return (
     <div className="flex min-h-0 flex-col gap-1.5">

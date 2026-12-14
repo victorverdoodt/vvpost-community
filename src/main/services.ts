@@ -3153,7 +3153,10 @@ async function withNative<T>(pluginId: string, pageId: string, method: string, r
 export async function pluginChats(): Promise<WorkspaceResult<PluginChatInfo[]>> {
   return attempt(async () => {
     const pages = (await (await getPlugins()).pages()).filter((p) => p.chat)
-    return pages.map((p) => ({ pluginId: p.pluginId, pageId: p.id, title: p.chat?.title ?? p.title, refreshSeconds: p.chat?.refreshSeconds ?? 10 }))
+    const { CENTRAL_PLUGIN, CENTRAL_PAGE } = await import('./central/chat')
+    // A central (docs/central.md) é o primeiro chat do balão: embutida, fala o mesmo contrato.
+    const central: PluginChatInfo = { pluginId: CENTRAL_PLUGIN, pageId: CENTRAL_PAGE, title: t('Central'), refreshSeconds: 3 }
+    return [central, ...pages.map((p) => ({ pluginId: p.pluginId, pageId: p.id, title: p.chat?.title ?? p.title, refreshSeconds: p.chat?.refreshSeconds ?? 10 }))]
   })
 }
 
@@ -3168,6 +3171,8 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const env = input.environmentId ? String(input.environmentId) : undefined
     const pages = await import('@vvpost/core/plugins/pages')
     const op = input.op
+    const central = await import('./central/chat')
+    if (central.isCentral(pluginId, pageId)) return centralOp(central, op, input.params)
     const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : op === 'create' ? 'chat.create' : null
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
@@ -3187,6 +3192,31 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
   })
 }
 
+/** Uma operação do chat da central, conferida pelos mesmos normalizadores do chat de plugin. */
+async function centralOp(central: typeof import('./central/chat'), op: PluginChatInput['op'], raw: unknown): Promise<unknown> {
+  const pages = await import('@vvpost/core/plugins/pages')
+  const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const params = op === 'create' ? createParams(input) : input
+  const host = {
+    userData: app.getPath('userData'),
+    workspace: () => currentWorkspaceDir(),
+    mcp: async () => {
+      const state = await switchMcpServer(true)
+      if (state.status !== 'running' || !state.url) throw new Error(state.message ?? t('o servidor MCP não está no ar'))
+      const token = process.env['VVPOST_MCP_TOKEN']
+      return { url: state.url, ...(token && { token }) }
+    }
+  }
+  const out = await central.centralChat(host, op, params)
+  if (op === 'threads') {
+    const setup = pages.normalizeChatSetup(out)
+    const create = pages.normalizeChatCreate(out)
+    return { threads: pages.normalizeChatThreads(out), ...(setup.some((s) => !s.done) && { setup }), ...(create && { create }) }
+  }
+  if (op === 'thread') return pages.normalizeChatView(out)
+  return { ok: true, ...pages.normalizeOutcome(out) }
+}
+
 /** O alvo do menu de contexto que chega ao plugin: só os campos conhecidos, curtos. */
 function menuTarget(raw: unknown): Record<string, string> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
@@ -3196,13 +3226,26 @@ function menuTarget(raw: unknown): Record<string, string> | undefined {
   return target['kind'] ? target : undefined
 }
 
+/** A escolha dos seletores do chat (params.options): só texto, até 4. */
+function optionValues(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out = Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>)
+      .filter(([k, v]) => typeof v === 'string' && /^[\w.-]{1,40}$/.test(k))
+      .slice(0, 4)
+      .map(([k, v]) => [k, (v as string).slice(0, 80)])
+  )
+  return Object.keys(out).length ? out : undefined
+}
+
 /** chat.create: o texto do pedido, o botão escolhido e o alvo do menu de contexto, se o pedido veio de lá. */
 function createParams(raw: Record<string, unknown>): Record<string, unknown> {
   const text = typeof raw['text'] === 'string' ? raw['text'].trim().slice(0, 20_000) : ''
   if (!text) throw new Error(t('O pedido está vazio.'))
   const action = typeof raw['action'] === 'string' ? raw['action'].slice(0, 64) : undefined
   const target = menuTarget(raw['target'])
-  return { text, ...(action && { action }), ...(target && { target }) }
+  const options = optionValues(raw['options'])
+  return { text, ...(action && { action }), ...(target && { target }), ...(options && { options }) }
 }
 
 /** Um botão de item do Explorador (action.method): roda no processo do plugin e volta com a mensagem dele. */
@@ -4444,6 +4487,11 @@ export function hasOpenResources(): boolean {
 }
 
 /** Fecha o pool de sockets, o banco (checkpoint do WAL), o Secret Engine e o servidor MCP. */
+/** Fecha as CLIs da central: um processo filho não pode sobreviver ao app. */
+export function closeCentral(): void {
+  void import('./central/chat').then((c) => c.disposeCentral())
+}
+
 export async function shutdown(): Promise<void> {
   // Encerra os scripts Python em andamento: um subprocesso não pode sobreviver ao app.
   for (const run of flowRuns.values()) run.abort()

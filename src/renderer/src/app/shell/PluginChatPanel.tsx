@@ -11,6 +11,7 @@ import { PluginChatSteps } from './PluginChatSteps'
 import { ChatText } from './chat-text'
 import { noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
+import { optionValues, PluginChatOptions } from './PluginChatOptions'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
   success: 'text-success',
@@ -214,6 +215,8 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
   const [to, setTo] = useState('')
   const [replyTo, setReplyTo] = useState<PluginChatMessage | null>(null)
   const [busy, setBusy] = useState(false)
+  // Os seletores (CLI, modelo, esforço) que a pessoa mexeu, por cima do que a conversa ou o pedido novo trazem.
+  const [picked, setPicked] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<ChatNotice | null>(null)
   // O pedido novo (chat.create): a caixa do balão vazio, o "Novo pedido" da lista e o pedido sugerido pelo menu de contexto.
   const [request, setRequest] = useState<{ text: string; target?: unknown; focus?: boolean } | null>(null)
@@ -235,6 +238,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     setReplyTo(null)
     setNotice(keep ?? null)
     setEcho([])
+    setPicked({})
     setUnseen(0)
     seenCount.current = 0
     confirmClick.disarm()
@@ -328,7 +332,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     // A caixa esvazia na hora, com a mensagem no eco; se o plugin recusar, o texto volta para a caixa.
     setDraft('')
     void window.vvpost
-      .pluginChat({ ...base, op: 'send', params: { id: openId, text, ...(to && { to }), ...(replyTo && { replyTo: replyTo.id }) } })
+      .pluginChat({ ...base, op: 'send', params: { id: openId, text, ...(to && { to }), ...(replyTo && { replyTo: replyTo.id }), ...(view?.options && { options: optionValues(view.options, picked) }) } })
       .then((r) => {
         if (r.ok) setReplyTo(null)
         else setDraft((d) => d || text)
@@ -344,13 +348,24 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
       after(r)
     })
   }
+  // Mudar um seletor numa conversa vale na hora (ação `options`), como trocar o modelo no Claude Code.
+  const pick = (id: string, value: string) => {
+    const next = { ...picked, [id]: value }
+    setPicked(next)
+    if (!openId || !view?.options) return
+    void window.vvpost.pluginChat({ ...base, op: 'action', params: { id: openId, action: 'options', options: optionValues(view.options, next) } }).then((r) => {
+      if (!r.ok) setNotice({ text: r.message, tone: 'danger' })
+      else loadView()
+    })
+  }
   const create = (action?: string) => {
     const text = request?.text.trim()
     if (!text || busy) return
     setBusy(true)
     setNotice(null)
+    const options = props.create?.options
     void window.vvpost
-      .pluginChat({ ...base, op: 'create', params: { text, ...(action && { action }), ...(request?.target !== undefined && { target: request.target }) } })
+      .pluginChat({ ...base, op: 'create', params: { text, ...(action && { action }), ...(request?.target !== undefined && { target: request.target }), ...(options && { options: optionValues(options, picked) }) } })
       .then((r) => {
         if (r.ok) setRequest(null)
         after(r)
@@ -386,6 +401,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
               placeholder={offer.placeholder ?? t('Descreva o que você quer')}
               className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
             />
+            <PluginChatOptions options={offer.options} values={optionValues(offer.options, picked)} disabled={busy} onChange={(id, value) => setPicked((p) => ({ ...p, [id]: value }))} />
             <div className="flex flex-wrap items-center gap-1">
               {!!props.threads.length && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRequest(null)}>
@@ -499,6 +515,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
             placeholder={view.compose?.placeholder ?? t('Escreva uma mensagem')}
             className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
           />
+          <PluginChatOptions options={view.options} values={optionValues(view.options, picked)} onChange={pick} />
           <div className="flex flex-wrap items-center gap-1">
             {view.actions.map((a) => {
               const armed = confirmClick.armed === a.id && !!a.confirm
