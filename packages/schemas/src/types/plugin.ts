@@ -1112,7 +1112,7 @@ export interface PluginPageContainersSocketGroup {
   image: string
 }
 /**
- * Kits que a pessoa monta por cima de uma imagem da lista (vvpost.containers.kits), como plugins da imagem: uma pasta escolhida por ela no VVPost com kits/<id>/kit.json e kits/<id>/Dockerfile (FROM base, o contexto de build é a pasta). O VVPost mostra os kits achados, constrói na máquina a imagem com os escolhidos (base, depois cada kit em ordem de id, com --build-arg KIT=sim) só depois da confirmação da pessoa, e na cópia do Compose troca a imagem base pela montada. A página nunca passa caminho nem Dockerfile: só escolhe ids.
+ * Kits que a pessoa monta por cima de uma imagem da lista (vvpost.containers.kits), como plugins da imagem: uma pasta escolhida por ela no VVPost com kits/<id>/kit.json e kits/<id>/Dockerfile (FROM base, o contexto de build é a pasta). O VVPost mostra os kits achados, constrói na máquina a imagem com os escolhidos (base, depois cada kit em ordem de id, cada um depois dos de depende no kit.json, com --build-arg KIT=sim) só depois da confirmação da pessoa, e na cópia do Compose troca a imagem base pela montada. A página nunca passa caminho nem Dockerfile: só escolhe ids.
  */
 export interface PluginPageContainersKits {
   /**

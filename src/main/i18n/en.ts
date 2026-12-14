@@ -1763,7 +1763,10 @@ const messages: Catalog = {
   "dependência de {id}": "dependency of {id}",
   "Depende de": "Depends on",
   "Estende": "Extends",
-  "Pontos de extensão": "Extension points"
+  "Pontos de extensão": "Extension points",
+  "{id}: depende é a lista dos ids de outros kits": "{id}: depende is the list of other kits' ids",
+  "O kit {id} depende de {list}, que não está escolhido.": "Kit {id} depends on {list}, which is not chosen.",
+  "Os kits dependem uns dos outros em ciclo: {path}.": "The kits depend on each other in a cycle: {path}."
 }
 
 export default messages

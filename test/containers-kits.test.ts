@@ -109,6 +109,22 @@ describe('kits da imagem', () => {
     expect(await hashKit(root, 'video')).toMatch(/^[a-f0-9]{64}$/)
   })
 
+  it('depende: a camada da ferramenta vem antes da do kit que a estende; fora da escolha ou em ciclo, erro', () => {
+    const kit = (id: string, depende?: string[]) => {
+      const k = parseKit(id, JSON.stringify({ id, ...(depende && { depende }) }))
+      if (typeof k === 'string') throw new Error(k)
+      return { kit: k, root: '/k', hash: id }
+    }
+    expect(kit('ps1', ['re']).kit.depends).toEqual(['re'])
+    expect(parseKit('ps1', JSON.stringify({ id: 'ps1', depende: ['ps1'] }))).toMatch(/depende/)
+    expect(parseKit('ps1', JSON.stringify({ id: 'ps1', depende: 're' }))).toMatch(/depende/)
+    // a-ps1 viria antes de re pela ordem de id; com depende, re vem antes.
+    const plan = planKits('vvbuilder-local', WORKER, [kit('a-ps1', ['re']), kit('re'), kit('blender')])
+    expect(plan.steps.map((s) => s.kit)).toEqual(['re', 'a-ps1', 'blender'])
+    expect(() => planKits('vvbuilder-local', WORKER, [kit('a-ps1', ['re'])])).toThrow(/depende de re, que não está escolhido/)
+    expect(() => planKits('vvbuilder-local', WORKER, [kit('x', ['y']), kit('y', ['x'])])).toThrow(/ciclo: x → y → x/)
+  })
+
   it('a cópia do Compose troca a base no serviço e no sandbox dele, e deixa a imagem que outras máquinas baixam', () => {
     const doc = parse(swapImage(COMPOSE, WORKER, 'vvpost-kits/vvbuilder-local:0123456789abcdef'))
     expect(doc.services.worker.image).toBe('vvpost-kits/vvbuilder-local:0123456789abcdef')
