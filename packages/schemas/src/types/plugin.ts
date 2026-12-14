@@ -92,6 +92,7 @@ export interface PluginContributions {
   extractors?: PluginExtractorContribution[]
   pages?: PluginPageContribution[]
   kits?: PluginContributesKits
+  docFiles?: PluginContributesDocFiles
   commands?: PluginCommandsContribution
   /**
    * @maxItems 32
@@ -1256,6 +1257,15 @@ export interface PluginContributesKits {
    * A pasta, relativa à do plugin, que é kits/ ou que contém kits/. Padrão: kits.
    */
   folder?: string
+}
+/**
+ * Uma pasta deste plugin com arquivos de design de documentação (folha de estilo, fontes, capa, moldura, ícones) para o campo design do vvpost.docs.json de qualquer workspace, sem copiar: o design cita plugin:<id deste plugin>/<caminho dentro da pasta>. Só vale com o plugin instalado e ligado; o que sai da pasta fica de fora. Ex.: o modelo de manual de um kit de prototipagem.
+ */
+export interface PluginContributesDocFiles {
+  /**
+   * A pasta, relativa à do plugin, com os arquivos do design.
+   */
+  folder: string
 }
 /**
  * Comandos na CLI (vvpost <namespace> <comando>) e ferramentas no MCP do VVPost (<namespace>_<comando>). Cada comando roda commands[nome].run(ctx) no processo do plugin, com ctx.args e, com connector, ctx.http preso ao conector do workspace (URL relativa, a auth no host, como uma página).

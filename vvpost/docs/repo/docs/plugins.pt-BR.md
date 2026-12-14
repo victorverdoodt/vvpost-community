@@ -1021,6 +1021,12 @@ confirmação), e o próximo `up()` monta cada um com a pasta do plugin como con
 ele não volta sozinho. Um plugin só com `contributes.kits` é válido (o `main` pode exportar `{}`). É assim que as CLIs de
 agente do VVBuilder chegam ao worker: uma por plugin.
 
+**Arquivos de documentação** (`contributes.docFiles`): `"docFiles": { "folder": "manual/design" }` aponta uma pasta
+do plugin com os arquivos de um design de documento (folha de estilo, fontes, capa, moldura, ícones). Com o plugin
+instalado e ligado, o `design` do `vvpost.docs.json` de qualquer workspace cita esses arquivos por
+`plugin:<id do plugin>/<caminho dentro da pasta>`, sem copiar ([documentation.pt-BR.md](documentation.pt-BR.md)). O
+que sai da pasta (por `..` ou por link) fica de fora. Um plugin só com `contributes.docFiles` é válido.
+
 **Login das CLIs de agente** (`clis` no `kit.json`): o kit que instala uma CLI de agente diz quais, pelo id do login da
 máquina (`"clis": { "claude-code": {...} }`, o mesmo id de `containers.login.options`). Com isso, o setup inteiro sai do
 terminal, sem a aba Instalação: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code

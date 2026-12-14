@@ -1138,6 +1138,11 @@ For a document laid out page by page (a user manual, a data sheet), the template
 - `frame`: the frame of every page, with `{{conteudo}}`, `{{secao}}` and `{{page}}`.
 - `icons`: the folder of `.svg` icons, used in the text as `:icone[name]`.
 
+Design paths are relative to the workspace; with a leading `/`, to Shared; with a leading `plugin:<id>/`, to the folder
+a plugin brings in `contributes.docFiles` ([plugins.md](plugins.md)). This way the same manual template works in
+several repositories without a copy: `"css": "plugin:my-kit/theme.css"`. It only works with the plugin installed and
+enabled; without it, the editor shows the error in the log and the PDF is not produced.
+
 With a design, the source document is written in pages and in the design's blocks:
 
 | Markdown | HTML |

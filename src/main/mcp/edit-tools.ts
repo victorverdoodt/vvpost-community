@@ -1856,9 +1856,10 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
       if (useProject && project.config.design) {
         try {
           const date = printDate(lang ?? project.config.language)
+          const sources = { plugins: (await ctx.plugins?.docFolders?.().catch(() => undefined)) ?? {} }
           const [css, { markup }] = await Promise.all([
-            docs.loadDesignCss(ctx.workspaceDir, project.config.design),
-            docs.loadDesignMarkup(ctx.workspaceDir, project.config, project.source!, project.sourceFile, { date })
+            docs.loadDesignCss(ctx.workspaceDir, project.config.design, sources),
+            docs.loadDesignMarkup(ctx.workspaceDir, project.config, project.source!, project.sourceFile, { date }, sources)
           ])
           design = { css, markup }
         } catch (err) {

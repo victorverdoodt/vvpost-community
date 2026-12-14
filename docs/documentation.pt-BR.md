@@ -1138,6 +1138,11 @@ Para um documento diagramado página a página (um manual de usuário, uma ficha
 - `frame`: a moldura de cada página, com `{{conteudo}}`, `{{secao}}` e `{{page}}`.
 - `icons`: a pasta de ícones `.svg`, usados no texto como `:icone[nome]`.
 
+Os caminhos do design são relativos ao workspace; com `/` na frente, do Compartilhado; com `plugin:<id>/` na frente,
+da pasta que um plugin traz em `contributes.docFiles` ([plugins.pt-BR.md](plugins.pt-BR.md)). Assim o mesmo modelo de
+manual vale em vários repositórios sem cópia: `"css": "plugin:meu-kit/tema.css"`. Só vale com o plugin instalado e
+ligado; sem ele, o editor mostra o erro no log e o PDF não sai.
+
 Com design, o documento-fonte é escrito em páginas e nos blocos do design:
 
 | Markdown | HTML |
