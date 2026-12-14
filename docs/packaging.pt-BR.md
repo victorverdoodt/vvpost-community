@@ -33,18 +33,14 @@ npm run check:installer      # confere o tamanho de cada instalador contra perf-
 
 `installerMB` em `perf-budgets.json` (MiB, como o Explorer e o `du -h` mostram) com `enforce: true`:
 `npm run check:installer` falha se um `.dmg`, `.deb` ou `.tar.xz` passar de 95 MB, ou se o `.exe`
-passar de 95 MB (`exeMax`, a meta própria do Windows, explicada abaixo), ou o `.dmg` do Mac Intel de
-100 MB (`dmgX64Max`, também abaixo). O que
+passar de 95 MB (`exeMax`, a meta própria do Windows, explicada abaixo). O que
 pesa é o próprio Electron: o executável tem ~220 MB e, comprimido, ~65 MB; o app (`app.asar`)
 fica em ~3 MB comprimido. Para caber na meta:
 
 - só as traduções do Chromium que a interface usa (`pt-BR` e `en-US`, ~8 MB a menos);
 - sem o SwiftShader (Vulkan e WebGL por software), que o app não usa porque roda com composição
-  por software; o `installer/after-pack.cjs` tira os arquivos no Linux, no Windows e, no macOS, de
-  dentro do Electron Framework (o afterPack roda antes da assinatura, que cobre o `.app` inteiro);
-- `.dmg` em ULMO (LZMA) em vez do UDZO (zlib) do electron-builder, convertido pelo `hdiutil` no
-  `installer/after-all-artifacts.cjs` (o ULMO abre desde o macOS 10.15; o Electron 44 pede o 12),
-  ~18 MB a menos;
+  por software; o `installer/after-pack.cjs` tira os arquivos no Linux e no Windows (no macOS eles
+  ficam dentro do Electron Framework, que é assinado como um todo);
 - `.deb` com xz nível 9 (o padrão do fpm é 3, que deixava o pacote com ~100 MB) numa thread só
   (`XZ_DEFAULTS=-T1` no `electron-builder.config.cjs`: o xz 5.6+ usa várias threads por padrão, o
   que divide os dados em blocos e soma ~0,5 MB);
@@ -62,12 +58,9 @@ No Windows 10 (Electron 44.9.3, sem assinatura), o `.exe` tem **93,2 MB**. Insta
 `vvpost.cmd` responde. O piso é o próprio Electron: o `VVPost.exe` (235 MB) comprime para ~69 MB
 com o filtro BCJ, o único que o extrator do NSIS lê (com BCJ2 seriam ~61 MB, mas o NSIS não
 descompacta), e o `resources.pak` (12 MB) já vem comprimido. Chegar a 95 MB no Windows pediria outro
-formato de instalador, por isso o `.exe` tem a meta própria de 95 MB. O build pede Node 22.19+.
-
-No macOS (Electron 44.9.3, sem assinatura, medido pelo workflow de release num branch em 14/12, 0.5.21),
-o `.dmg` de Apple Silicon tem **85,2 MB** e o do Mac Intel, **96,5 MB**. Com o UDZO padrão eram 107,8
-e 110,5 MB; o ULMO tirou ~18 e ~13 MB e o SwiftShader, mais ~4,5 e ~1,3 MB. O binário do Electron x64 é
-~11 MB maior que o arm64, por isso o `.dmg` x64 tem a meta própria de 100 MB (`dmgX64Max`).
+formato de instalador, por isso o `.exe` tem a meta própria de 95 MB. O build pede Node 22.19+. O
+tamanho no macOS depende de um build num Mac (ou do workflow de release); o Electron do macOS é
+maior, então o `.dmg` tende a passar da meta.
 
 ### Assinatura
 
