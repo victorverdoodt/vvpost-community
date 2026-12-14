@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
 import { buildEnv, checkCompose, DOCKER_SOCKET, emitEnv, parseEnv } from './compose'
-import { buildCause, hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, type Kit, type KitChoice, type KitFs } from './kits'
+import { buildCause, hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, withKitConfig, type Kit, type KitChoice, type KitFs } from './kits'
 import { dockerEnv, type RuntimeReport } from './runtime'
 
 /**
@@ -73,6 +73,8 @@ export interface PluginKitSource {
   pluginId: string
   pluginName: string
   root: string
+  /** As configurações do plugin (contributes.settings) para o contêiner da imagem dos kits. */
+  config?: { mounts: { host: string; container: string }[]; env: Record<string, string> }
 }
 
 type KitFound = Kit & { root: string; plugin?: { id: string; name: string } }
@@ -338,7 +340,7 @@ export class ContainerSetup {
    * Monta a imagem com os kits escolhidos (o que já foi construído com os mesmos arquivos fica) e devolve a etiqueta, ou
    * null sem kits.
    */
-  private async buildKits(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv, op: ContainerOp, log: (line: string) => void, plugins: PluginKitSource[]): Promise<string | null> {
+  private async buildKits(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv, op: ContainerOp, log: (line: string) => void, plugins: PluginKitSource[]): Promise<{ image: string; plugins: string[] } | null> {
     const kits = spec.kits
     if (!kits) return null
     const saved = await this.readChoice(spec)
@@ -380,7 +382,7 @@ export class ContainerSetup {
       }
     }
     await this.writeChoice(spec, { ...saved, ids: found.ids, seen, image: plan.image, built: chosen.map((k) => k.id).sort() })
-    return plan.image
+    return { image: plan.image, plugins: [...new Set(chosen.flatMap((k) => (k.plugin ? [k.plugin.id] : [])))] }
   }
 
   private composeArgs(spec: PluginPageContainers): string[] {
@@ -601,7 +603,11 @@ export class ContainerSetup {
     // Os kits sobre a base baixada: a cópia do Compose passa a usar a imagem montada, que não está em registro nenhum
     // (por isso o pull vem antes, com o arquivo como o plugin o mandou).
     const kitImage = await this.buildKits(spec, cli, env, op, log, plugins)
-    if (kitImage && spec.kits) await writeFile(join(dir, 'compose.yml'), swapImage(compose, spec.kits.base, kitImage), 'utf8')
+    if (kitImage && spec.kits) {
+      // As configurações dos plugins com kit escolhido (a ROM e a BIOS do kit de PS1, por exemplo) entram no contêiner.
+      const config = plugins.filter((p) => kitImage.plugins.includes(p.pluginId) && p.config).map((p) => p.config!)
+      await writeFile(join(dir, 'compose.yml'), withKitConfig(swapImage(compose, spec.kits.base, kitImage.image), kitImage.image, config), 'utf8')
+    }
     if (spec.socketGroup) {
       op.step = t('ler o grupo do socket')
       const out = await this.exec(cli, ['run', '--rm', '--entrypoint', 'stat', '-v', `${DOCKER_SOCKET}:/vvpost.sock`, spec.socketGroup.image, '-c', '%g', '/vvpost.sock'], env, log)

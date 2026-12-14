@@ -386,6 +386,9 @@ Installing from the catalog (sources in userData/plugins.json, the same as the E
   install --from-lock [--workspace <folder>] [--yes] [--json -]
                                       Install exactly what vvpost.plugins.lock.json pins: the same source, version,
                                       commit and package SHA-256; what already matches stays
+  settings <id> [key=value ...] [--json -]
+                                      The plugin settings (contributes.settings) on this machine; key= clears the
+                                      value. File and folder are paths on this machine
   lock [--workspace <folder>] [--json -]
                                       Write vvpost.plugins.lock.json with the installed version, source, commit and
                                       hash of each plugin in vvpost.plugins.json, so CI installs the same

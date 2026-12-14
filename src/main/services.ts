@@ -94,6 +94,7 @@ import {
   type RealtimeEvent,
   type RealtimeOpenInput,
   type PluginCatalog,
+  type PluginSettingsView,
   type PluginInstallPreview,
   type PluginRegistryListing,
   type PluginCatalogListing,
@@ -3786,6 +3787,26 @@ const refreshing = <T>(p: Promise<T>): Promise<T> => p.finally(() => void refres
 
 export const setPluginEnabled = (id: string, enabled: boolean): Promise<WorkspaceResult<PluginCatalog>> =>
   refreshing(attempt(async () => (await getPlugins()).setEnabled(id, enabled)))
+
+export const pluginSettings = (id: string): Promise<WorkspaceResult<PluginSettingsView>> => attempt(async () => (await getPlugins()).settingsOf(id))
+
+/** Só valores texto, sim/não ou null (tirar) passam do renderer para o núcleo, que confere cada um contra o manifesto. */
+export function setPluginSettings(id: string, change: unknown): Promise<WorkspaceResult<PluginSettingsView>> {
+  return attempt(async () => {
+    if (!change || typeof change !== 'object' || Array.isArray(change)) throw new Error(t('Configuração inválida'))
+    const clean: Record<string, string | boolean | null> = {}
+    for (const [k, v] of Object.entries(change as Record<string, unknown>)) {
+      if (v === null || typeof v === 'string' || typeof v === 'boolean') clean[k] = v
+      else throw new Error(t('Configuração inválida'))
+    }
+    return (await getPlugins()).setSettings(id, clean)
+  })
+}
+
+export async function pickPluginSettingPath(win: BrowserWindow | null, kind: 'file' | 'folder'): Promise<string | null> {
+  const picked = await showOpen(win, { title: t('Escolher para o plugin'), properties: [kind === 'folder' ? 'openDirectory' : 'openFile'] })
+  return picked.canceled ? null : (picked.filePaths[0] ?? null)
+}
 
 export function previewPluginInstall(win: BrowserWindow | null): Promise<WorkspaceResult<PluginInstallPreview | null>> {
   return attempt(async () => {

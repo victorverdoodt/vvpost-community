@@ -25,6 +25,7 @@ import type {
 } from '../types'
 import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
+import { applySettings, effectiveSettings, missingSettings as missingSettingIds, readAllSettings, settingEnvName, settingMountPath, writeAllSettings, type SettingValue, type SettingValues } from './settings'
 import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type ConditionalFetcher, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
 import { PQ_PUBLIC_KEY_BYTES, pqFingerprintOf } from './pq'
@@ -258,14 +259,23 @@ function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
   return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: true }), ...(p.secrets?.seal && { secrets: true }), ...(p.editor && { editor: [...p.editor.extensions] }), ...(p.explorer && { explorer: true }), ...(p.chat && { chat: true }), ...(p.docs && { docs: true }), ...(p.menu && { menu: true }), ...(p.history && { history: true }) }))
 }
 
+/** O que as configurações de um plugin de kits levam ao contêiner da imagem dos kits. */
+export interface PluginKitConfig {
+  /** Arquivos e pastas desta máquina, só leitura no contêiner. */
+  mounts: { host: string; container: string }[]
+  env: Record<string, string>
+}
+
 /** requires, extensionPoints e extends do manifesto, como o PluginInfo mostra. */
-function graphInfo(manifest: PluginManifest): Pick<PluginInfo, 'requires' | 'extensionPoints' | 'extends'> {
+function graphInfo(manifest: PluginManifest): Pick<PluginInfo, 'requires' | 'extensionPoints' | 'extends' | 'settings'> {
   const points = manifest.contributes.extensionPoints ?? []
+  const settings = manifest.contributes.settings ?? []
   const extended = Object.keys(manifest.contributes.extends ?? {})
   return {
     ...(manifest.requires && Object.keys(manifest.requires).length && { requires: { ...manifest.requires } }),
     ...(points.length && { extensionPoints: points.map((p) => ({ id: p.id, description: p.description })) }),
-    ...(extended.length && { extends: extended })
+    ...(extended.length && { extends: extended }),
+    ...(settings.length && { settings: settings.map((f) => structuredClone(f)) })
   }
 }
 
@@ -1164,10 +1174,6 @@ export class PluginManager {
   }
 
   /**
-   * As pastas de kits que os plugins ligados trazem para a imagem do plugin target (contributes.kits), com o caminho real
-   * dentro da pasta de cada plugin; a que sai dela fica de fora.
-   */
-  /**
    * O que os plugins ligados contribuem nos pontos de extensão de target, por ponto. Só os pontos que target declara
    * (contributes.extensionPoints); o que outro plugin manda para um ponto que não existe fica de fora.
    */
@@ -1182,15 +1188,56 @@ export class PluginManager {
     return out
   }
 
-  async kitsFor(target: string): Promise<{ pluginId: string; pluginName: string; root: string }[]> {
-    await this.scan()
-    const out: { pluginId: string; pluginName: string; root: string }[] = []
+  /**
+   * As pastas de kits que os plugins ligados trazem para a imagem do plugin target (contributes.kits), com o caminho real
+   * dentro da pasta de cada plugin; a que sai dela fica de fora.
+   */
+  async kitsFor(target: string): Promise<{ pluginId: string; pluginName: string; root: string; config?: PluginKitConfig }[]> {
+    const catalog = await this.catalog()
+    const saved = await readAllSettings(this.settingsFile)
+    const out: { pluginId: string; pluginName: string; root: string; config?: PluginKitConfig }[] = []
     for (const k of this.kitSources.filter((s) => s.target === target)) {
       const root = await realpath(k.dir)
       const folder = await realpath(resolve(k.dir, k.folder)).catch(() => null)
-      if (folder && (folder === root || folder.startsWith(root + sep))) out.push({ pluginId: k.pluginId, pluginName: k.pluginName, root: folder })
+      if (!folder || (folder !== root && !folder.startsWith(root + sep))) continue
+      // As configurações do plugin vão ao contêiner da imagem dos kits: file e folder só leitura, e a variável de cada uma.
+      const fields = catalog.plugins.find((p) => p.id === k.pluginId)?.settings ?? []
+      const values = effectiveSettings(fields, saved[k.pluginId])
+      const config: PluginKitConfig = { mounts: [], env: {} }
+      for (const f of fields) {
+        const v = values[f.id]
+        if (v === undefined) continue
+        if (f.type === 'file' || f.type === 'folder') {
+          config.mounts.push({ host: String(v), container: settingMountPath(k.pluginId, f.id) })
+          config.env[settingEnvName(k.pluginId, f.id)] = settingMountPath(k.pluginId, f.id)
+        } else config.env[settingEnvName(k.pluginId, f.id)] = String(v)
+      }
+      out.push({ pluginId: k.pluginId, pluginName: k.pluginName, root: folder, ...((config.mounts.length || Object.keys(config.env).length) && { config }) })
     }
     return out
+  }
+
+  /** As configurações de um plugin (contributes.settings): os campos, o que está valendo e as obrigatórias sem valor. */
+  async settingsOf(id: string): Promise<{ fields: NonNullable<PluginInfo['settings']>; values: SettingValues; missing: string[] }> {
+    const plugin = (await this.catalog()).plugins.find((p) => p.id === id)
+    if (!plugin) throw new Error(t('o plugin {id} não está instalado', { id }))
+    const fields = plugin.settings ?? []
+    const values = effectiveSettings(fields, (await readAllSettings(this.settingsFile))[id])
+    return { fields, values, missing: missingSettingIds(fields, values) }
+  }
+
+  /** Muda as configurações de um plugin; null tira o valor (volta ao default). */
+  async setSettings(id: string, change: Record<string, SettingValue | null>): Promise<{ fields: NonNullable<PluginInfo['settings']>; values: SettingValues; missing: string[] }> {
+    const plugin = (await this.catalog()).plugins.find((p) => p.id === id)
+    if (!plugin) throw new Error(t('o plugin {id} não está instalado', { id }))
+    const all = await readAllSettings(this.settingsFile)
+    all[id] = await applySettings(plugin.settings ?? [], all[id], change)
+    await writeAllSettings(this.settingsFile, all)
+    return this.settingsOf(id)
+  }
+
+  private get settingsFile(): string {
+    return join(dirname(this.options.stateFile), 'plugins.settings.json')
   }
 
   /**
@@ -1531,6 +1578,12 @@ export class PluginManager {
     for (const [id, missing] of missingRequires(catalog.plugins)) {
       const p = catalog.plugins.find((x) => x.id === id)
       if (p) p.missingRequires = missing
+    }
+    const saved = await readAllSettings(this.settingsFile)
+    for (const p of catalog.plugins) {
+      if (!p.settings) continue
+      const missing = missingSettingIds(p.settings, effectiveSettings(p.settings, saved[p.id]))
+      if (missing.length) p.missingSettings = missing
     }
     this.extendSources = extendSources
     this.kitSources = kitSources

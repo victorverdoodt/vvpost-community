@@ -1282,6 +1282,10 @@ export interface PluginInfo {
   extensionPoints?: { id: string; description: string }[]
   /** contributes.extends: os plugins que este estende. */
   extends?: string[]
+  /** contributes.settings: o que a pessoa configura no plugin. */
+  settings?: { id: string; title: string; description?: string; type: 'text' | 'file' | 'folder' | 'boolean' | 'select'; options?: string[]; required?: boolean; default?: string | boolean }[]
+  /** As configurações obrigatórias sem valor. */
+  missingSettings?: string[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

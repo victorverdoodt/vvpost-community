@@ -468,6 +468,9 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.SecretEngineMode, (_e, mode: unknown) => services.setSecretEngineMode(mode))
   ipcMain.handle(IpcChannel.PluginsList, () => services.listPlugins())
   ipcMain.handle(IpcChannel.PluginsSetEnabled, (_e, id: string, enabled: boolean) => services.setPluginEnabled(String(id), enabled === true))
+  ipcMain.handle(IpcChannel.PluginsSettings, (_e, id: string) => services.pluginSettings(String(id)))
+  ipcMain.handle(IpcChannel.PluginsSetSettings, (_e, id: string, change: unknown) => services.setPluginSettings(String(id), change))
+  ipcMain.handle(IpcChannel.PluginsPickSettingPath, (e, kind: unknown) => services.pickPluginSettingPath(BrowserWindow.fromWebContents(e.sender), kind === 'folder' ? 'folder' : 'file'))
   ipcMain.handle(IpcChannel.PluginsPreviewInstall, (e) => services.previewPluginInstall(BrowserWindow.fromWebContents(e.sender)))
   ipcMain.handle(IpcChannel.PluginsInstall, (_e, previewId: string, options?: { trustKey?: unknown }) =>
     services.installPlugin(String(previewId), { trustKey: options?.trustKey === true })

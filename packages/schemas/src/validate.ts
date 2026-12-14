@@ -454,6 +454,15 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   // requires, extensionPoints e extends: o grafo entre plugins (uma ferramenta e os kits que a estendem).
   if (manifest.requires?.[manifest.id] !== undefined) issues.push({ path: '/requires', message: 'o plugin não pode depender dele mesmo' })
   if (points.length > 20) issues.push({ path: '/contributes/extensionPoints', message: 'no máximo 20 pontos de extensão' })
+  const settings = manifest.contributes.settings ?? []
+  if (settings.length > 20) issues.push({ path: '/contributes/settings', message: 'no máximo 20 configurações' })
+  const settingIds = new Set<string>()
+  settings.forEach((setting, i) => {
+    if (settingIds.has(setting.id)) issues.push({ path: `/contributes/settings/${i}/id`, message: `configuração ${setting.id} repetida no plugin` })
+    settingIds.add(setting.id)
+    if (setting.type === 'select' && !setting.options?.length) issues.push({ path: `/contributes/settings/${i}/options`, message: 'select precisa de options' })
+    if (setting.default !== undefined && (typeof setting.default === 'boolean') !== (setting.type === 'boolean')) issues.push({ path: `/contributes/settings/${i}/default`, message: 'o default não é do tipo da configuração' })
+  })
   const pointIds = new Set<string>()
   points.forEach((point, i) => {
     if (pointIds.has(point.id)) issues.push({ path: `/contributes/extensionPoints/${i}/id`, message: `ponto ${point.id} repetido no plugin` })

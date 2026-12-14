@@ -1769,7 +1769,14 @@ const messages: Catalog = {
   "Pontos de extensão": "Extension points",
   "{id}: depende é a lista dos ids de outros kits": "{id}: depende is the list of other kits' ids",
   "O kit {id} depende de {list}, que não está escolhido.": "Kit {id} depends on {list}, which is not chosen.",
-  "Os kits dependem uns dos outros em ciclo: {path}.": "The kits depend on each other in a cycle: {path}."
+  "Os kits dependem uns dos outros em ciclo: {path}.": "The kits depend on each other in a cycle: {path}.",
+  "settings: use chave=valor ({pair})": "settings: use key=value ({pair})",
+  "O plugin {id} não tem configurações.": "Plugin {id} has no settings.",
+  "(obrigatória, sem valor)": "(required, no value)",
+  "(sem valor)": "(no value)",
+  "Faltam: {list}": "Missing: {list}",
+  "Configuração inválida": "Invalid setting",
+  "Escolher para o plugin": "Choose for the plugin"
 }
 
 export default messages

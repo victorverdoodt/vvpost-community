@@ -260,6 +260,28 @@ export function swapImage(compose: string, base: string, image: string): string 
   return stringify(doc, { aliasDuplicateObjects: false })
 }
 
+/**
+ * As configurações dos plugins de kit (contributes.settings) nos serviços que usam a imagem montada: cada arquivo ou
+ * pasta só leitura e as variáveis VVPOST_CONFIG_*. O resto do Compose fica como veio.
+ */
+export function withKitConfig(compose: string, image: string, configs: readonly { mounts: { host: string; container: string }[]; env: Record<string, string> }[]): string {
+  if (!configs.length) return compose
+  const doc = parse(compose, { maxAliasCount: 50 }) as Record<string, unknown>
+  const services = (doc['services'] ?? {}) as Record<string, Record<string, unknown>>
+  for (const s of Object.values(services)) {
+    if (!s || s['image'] !== image) continue
+    const volumes = Array.isArray(s['volumes']) ? (s['volumes'] as unknown[]) : []
+    for (const c of configs) for (const m of c.mounts) volumes.push({ type: 'bind', source: m.host.replaceAll('$', '$$$$'), target: m.container, read_only: true })
+    if (volumes.length) s['volumes'] = volumes
+    // $ é interpolação no Compose: o valor vai como veio.
+    const vars = Object.fromEntries(Object.entries(Object.assign({}, ...configs.map((c) => c.env)) as Record<string, string>).map(([k, v]) => [k, v.replaceAll('$', '$$$$')]))
+    const env = s['environment']
+    if (Array.isArray(env)) s['environment'] = [...env.filter((e) => typeof e !== 'string' || !(e.split('=')[0]! in vars)), ...Object.entries(vars).map(([k, v]) => `${k}=${v}`)]
+    else s['environment'] = { ...((env as Record<string, unknown>) ?? {}), ...vars }
+  }
+  return stringify(doc, { aliasDuplicateObjects: false })
+}
+
 /** A escolha da pessoa, gravada ao lado do .env: a pasta dos kits e os ids. */
 export interface KitChoice {
   source: string | null

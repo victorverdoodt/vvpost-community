@@ -68,6 +68,9 @@ Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Exten
   install --from-lock [--workspace <pasta>] [--yes] [--json -]
                                       Instala exatamente o que o vvpost.plugins.lock.json fixa: a mesma fonte, a versão,
                                       o commit e o SHA-256 do pacote; o que já está igual fica
+  settings <id> [chave=valor ...] [--json -]
+                                      As configurações do plugin (contributes.settings), nesta máquina; chave= tira o
+                                      valor. Arquivo e pasta são caminhos desta máquina
   lock [--workspace <pasta>] [--json -]
                                       Grava o vvpost.plugins.lock.json com a versão, a fonte, o commit e o hash
                                       instalados de cada plugin do vvpost.plugins.json, para o CI instalar o mesmo
@@ -186,6 +189,7 @@ export async function pluginCommand(
     if (sub === 'index') return await (await import('./plugin-index')).pluginIndexCommand(io, [target, ...rest].filter((a): a is string => !!a), values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
     if (sub === 'submit') return await (await import('./plugin-submit')).pluginSubmit(io, target, values)
+    if (sub === 'settings') return await pluginCatalogCommand(io, sub, [target, ...rest].filter((a): a is string => !!a), values)
     if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources' || sub === 'lock') {
       // A conta do GitHub entrada no VVPost (vvpost git login) vale para a fonte Git privada e o repositório do plugin.
       await (await import('../workspace/github-account')).applyGitHubAuth().catch(() => undefined)

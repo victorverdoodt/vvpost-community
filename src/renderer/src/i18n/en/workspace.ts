@@ -1363,7 +1363,12 @@ const messages: Catalog = {
   "Aberto em {title} ({plugin})": "Open in {title} ({plugin})",
   "Abrir como texto": "Open as text",
   "Esta página não está aberta como editor de um arquivo.": "This page isn't open as a file's editor.",
-  "vvpost.file.write espera o texto do arquivo.": "vvpost.file.write expects the file text."
+  "vvpost.file.write espera o texto do arquivo.": "vvpost.file.write expects the file text.",
+  "Faltam configurações: {list}": "Missing settings: {list}",
+  "Ficam só nesta máquina, fora do workspace.": "They stay on this machine only, outside the workspace.",
+  "Obrigatória, sem valor": "Required, no value",
+  "(sem valor)": "(no value)",
+  "Escolher pasta": "Choose folder"
 }
 
 export default messages
