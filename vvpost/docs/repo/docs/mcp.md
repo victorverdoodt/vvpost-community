@@ -169,6 +169,15 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   `describe_tool`, which returns the full description and `inputSchema` of the requested tools. Argument
   validation still uses the full schema, and an argument error points to `describe_tool`. It combines with
   `--tools` (`--tools contrato --enxuto`).
+- **One profile per role.** `--profile orchestrator`, `worker` or `full` (shortcuts `--orchestrator`, `--worker` and
+  `--full`; Portuguese names `orquestrador` and `completo` work too) picks the tools and the instructions by who
+  connects. The orchestrator is the hub: project, VVPost and plugin management (the `vvbuilder_*` tools), with deferred
+  definitions and management instructions. The worker is a pipeline step: up to 10 tools for the task (catalog, source,
+  search, `edit_project`, `execute_dry_run`, `execute_flow`, lint, backend contract, `sync_code`, readiness) and short
+  operational instructions that send anything outside the task to the hub. `full` is the whole server. The app's server
+  serves each one at the same address with `?profile=` in the URL (`http://127.0.0.1:4470/mcp?profile=worker`). The
+  session prefix of each profile has a cap in `perf-budgets.json` (`mcpProfilePrefixChars`), checked by
+  `test/mcp-perfis.test.ts`.
 
 - **Core and gates, for agents that load everything.** `--nucleo` advertises in full only
   `get_api_catalog`, `execute_dry_run` and `edit_project`, which make almost every measured call, plus two
@@ -371,6 +380,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--webhook-port <n>` | Port for the webhook server (default: the one in `.vvpost/webhooks.json` or `4480`). |
 | `--catalog <file>` | Shared connectors and flows, read-only (repeatable), as in the [CLI](cli.md#centralized-catalog-in-ci): the Control Plane's `GET /api/v1/catalog` response, a list of connectors or a single connector. The workspace's connectors inherit from them with `extends`. With the Enterprise module, the organization's central catalog comes in on its own after login, without this option. |
 | `--tools <list>` | Advertises and serves only these tools: profiles (`leitura`, `contrato`, `docs`, `tudo`) and names, comma-separated. Default: `tudo`. Without `install_agent_rules` in the list, the server doesn't ask to install the rule. |
+| `--profile <role>` | The agent profile by role: `orchestrator` (the hub), `worker` (a pipeline step) or `full`; shortcuts `--orchestrator`, `--worker`, `--full`. `--tools`, when given, replaces the profile's tools. |
 | `--enxuto` | `tools/list` carries only the first sentence and the argument types, and `describe_tool` returns the rest. |
 | `--nucleo` | Advertises in full only `get_api_catalog`, `execute_dry_run` and `edit_project`; the others answer through `vvpost_consultar` and `vvpost_operar` (`{ tool, args }`). |
 | `--usage <file>` | Reads `--stats` files (repeatable), shows each tool's usage, the unused ones and a suggested `--tools`, then exits (`--json` for JSON). |

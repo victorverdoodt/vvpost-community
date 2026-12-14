@@ -171,6 +171,15 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   `describe_tool`, que devolve a descrição e o `inputSchema` completos das ferramentas pedidas. A validação
   dos argumentos continua com o schema inteiro, e o erro de argumento aponta o `describe_tool`. Soma com
   `--tools` (`--tools contrato --enxuto`).
+- **Um perfil por papel.** `--profile orchestrator`, `worker` ou `full` (atalhos `--orchestrator`, `--worker` e
+  `--full`; os nomes `orquestrador` e `completo` também valem) escolhe as ferramentas e as instruções por quem conecta.
+  O orchestrator é a central: gestão do projeto, do VVPost e dos plugins (as ferramentas `vvbuilder_*`), com as
+  definições adiadas e as instruções de gestão. O worker é um passo da esteira: até 10 ferramentas da tarefa (catálogo,
+  fonte, busca, `edit_project`, `execute_dry_run`, `execute_flow`, lint, contrato do backend, `sync_code`, prontidão) e
+  instruções operacionais curtas, que mandam à central o que for de fora da tarefa. `full` é o servidor inteiro. O
+  servidor do app atende cada um no mesmo endereço com `?profile=` na URL (`http://127.0.0.1:4470/mcp?profile=worker`).
+  O prefixo da sessão de cada perfil tem teto em `perf-budgets.json` (`mcpProfilePrefixChars`), conferido por
+  `test/mcp-perfis.test.ts`.
 
 - **Núcleo e portas, para agentes que carregam tudo.** `--nucleo` anuncia inteiras só `get_api_catalog`,
   `execute_dry_run` e `edit_project`, que fazem quase todas as chamadas medidas, e duas portas:
@@ -377,6 +386,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--webhook-port <n>` | Porta do servidor de webhooks (padrão: a de `.vvpost/webhooks.json` ou `4480`). |
 | `--catalog <arquivo>` | Conectores e fluxos compartilhados, somente leitura (repetível), como no [CLI](cli.pt-BR.md#catálogo-centralizado-no-ci): a resposta de `GET /api/v1/catalog` do Control Plane, uma lista de conectores ou um conector só. Os do workspace herdam deles com `extends`. Com o módulo Enterprise, o catálogo central da organização entra sozinho depois do login, sem esta opção. |
 | `--tools <lista>` | Anuncia e atende só estas ferramentas: perfis (`leitura`, `contrato`, `docs`, `tudo`) e nomes, separados por vírgula. Padrão: `tudo`. Sem `install_agent_rules` na lista, o servidor não pede para instalar a regra. |
+| `--profile <papel>` | O perfil do agente pelo papel: `orchestrator` (a central), `worker` (um passo da esteira) ou `full`; atalhos `--orchestrator`, `--worker`, `--full`. `--tools`, quando vem, troca as ferramentas do perfil. |
 | `--enxuto` | O `tools/list` traz só a primeira frase e os tipos dos argumentos, e `describe_tool` devolve o resto. |
 | `--nucleo` | Anuncia inteiras só `get_api_catalog`, `execute_dry_run` e `edit_project`; as outras atendem por `vvpost_consultar` e `vvpost_operar` (`{ tool, args }`). |
 | `--usage <arquivo>` | Lê arquivos do `--stats` (repetível), mostra o uso de cada ferramenta, as sem uso e um `--tools` sugerido, e sai (`--json` para JSON). |
