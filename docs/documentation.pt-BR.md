@@ -598,7 +598,8 @@ mudança depois (do agente, de outra pessoa, de um sync) aparece no lint como `d
 a linha do item, até alguém revisar e certificar de novo; o item que não existe mais é `doc-certified-missing`. Fim de
 linha e ordem das chaves não contam: o mesmo endpoint em `.obk` ou em JSON tem o mesmo hash.
 
-No app, a aba da página, do endpoint e do cenário tem **Certificar**; certificado, mostra quem e quando, e
+No app, a aba da página, do endpoint e do cenário tem **Certificar** (o endpoint guardado como fluxo de requisição,
+que abre na visão Simples, tem o mesmo botão ao lado de Simples/Canvas); certificado, mostra quem e quando, e
 **Tirar**; mudou depois, mostra o aviso e **Certificar de novo** (com mudança não salva, primeiro Salvar). Pelo MCP,
 o `get_source` traz `certified` (`by`, `at` e `changed` quando mudou) na página e nos endpoints e cenários do
 conector, e o `lint_project` traz os achados. O agente nunca certifica: o `vvpost_cli` recusa o `certify`.
