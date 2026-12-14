@@ -904,6 +904,7 @@ const messages: Catalog = {
   '--cookie-jar {file}: esperava uma lista de cookies': '--cookie-jar {file}: expected a list of cookies',
   'faça o login no navegador para continuar:': 'sign in in the browser to continue:',
   '--fail-on {value}: use error, warn, info ou hint': '--fail-on {value}: use error, warn, info or hint',
+  '--fail-on no validate vale para o lint: use com --lint': '--fail-on in validate applies to the lint: use it with --lint',
   '--json - e --sarif - não cabem juntos no stdout; grave um deles num arquivo': '--json - and --sarif - can\'t share stdout; write one of them to a file',
   'corrigido:': 'fixed:',
   'Abrindo o login no navegador: {url}': 'Opening sign-in in the browser: {url}',

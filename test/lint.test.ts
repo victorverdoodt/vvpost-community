@@ -446,6 +446,23 @@ describe('vvpost lint', () => {
     // Sem --lint, o validate não muda.
     expect((await cli(dir, ['validate'])).code).toBe(0)
   })
+
+  it('validate --lint --strict e --fail-on: o aviso do lint (como a deriva da documentação) também reprova', async () => {
+    const dir = seeded()
+    const strict = await cli(dir, ['validate', '--lint', '--strict'])
+    expect(strict.code).toBe(2)
+    expect(strict.stderr).toContain('connectors/pedidos.connector.vvpost.json:43: [endpoint-description] pedidos/buscar: endpoint sem descrição')
+    expect(strict.stderr).not.toContain('aviso: connectors/pedidos.connector.vvpost.json:43')
+    expect((await cli(dir, ['validate', '--lint', '--fail-on', 'warn'])).code).toBe(2)
+    // --fail-on explícito ganha do --strict.
+    expect((await cli(dir, ['validate', '--lint', '--strict', '--fail-on', 'error'])).code).toBe(0)
+    const usage = await cli(dir, ['validate', '--fail-on', 'warn'])
+    expect(usage.code).toBe(2)
+    expect(usage.stderr).toContain('use com --lint')
+    const level = await cli(dir, ['validate', '--lint', '--fail-on', 'drift'])
+    expect(level.code).toBe(2)
+    expect(level.stderr).toContain('--fail-on drift: use error, warn, info ou hint')
+  })
 })
 
 describe('MCP: lint', () => {

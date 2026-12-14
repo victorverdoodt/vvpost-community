@@ -15,8 +15,10 @@ export const LINT_HELP_OPTIONS = `Opções de lint (regras de .vvpost/ruleset.ya
                         que falta ou sobrou, relações dos fluxos) e lista o que mudou
 `
 
-const LEVELS = ['error', 'warn', 'info', 'hint'] as const
-type Level = (typeof LEVELS)[number]
+export const LINT_LEVELS = ['error', 'warn', 'info', 'hint'] as const
+export type LintLevel = (typeof LINT_LEVELS)[number]
+const LEVELS = LINT_LEVELS
+type Level = LintLevel
 
 export interface LintValues {
   ruleset?: string | undefined
