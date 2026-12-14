@@ -142,13 +142,14 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
     return {
       title: 'Job um',
       route: 'item/1',
-      messages: [{ id: 1, from: 'Planner', text: 'Qual página primeiro?', open: true }, ...said.map((c, i) => ({ id: 'm' + i, from: 'Você', me: true, text: c.text }))],
+      messages: [{ id: 1, from: 'Planner', text: 'Qual página primeiro?', open: true }, ...said.map((c, i) => ({ id: 'm' + i, from: 'Você', me: true, text: c.text + (c.files ? ' [' + c.files + ']' : '') }))],
       actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'revisar', label: 'Revisar o diff' }, { id: 'assumir', label: 'Assumir' }, { id: 'recusar', label: 'Recusar', confirm: 'Clique de novo para recusar' }, { id: 'quebrar', label: 'Quebrar' }],
-      compose: { placeholder: 'Fale com o Acme' }
+      compose: { placeholder: 'Fale com o Acme', attachments: { accept: '.txt' } }
     }
   }
   if (ctx.method === 'chat.send') {
-    await post({ text: ctx.params.text, thread: ctx.params.id, replyTo: ctx.params.replyTo })
+    const files = (ctx.params.attachments ?? []).map((a) => a.name + ':' + a.size + ':' + atob(a.data)).join(',')
+    await post({ text: ctx.params.text, thread: ctx.params.id, replyTo: ctx.params.replyTo, ...(files && { files }) })
     return {}
   }
   if (ctx.method === 'chat.action' && ctx.params.action === 'revisar') {
@@ -282,8 +283,11 @@ try {
   await balloon.getByText('Qual página primeiro?').waitFor({ timeout: 30_000 })
   await balloon.getByRole('button', { name: 'Responder' }).first().click()
   await balloon.getByRole('textbox', { name: 'Mensagem' }).fill('A de pedidos')
+  // O anexo vai junto da resposta: o plugin recebe nome, tamanho e conteúdo.
+  await balloon.getByLabel('Arquivos para anexar').setInputFiles({ name: 'log.txt', mimeType: 'text/plain', buffer: Buffer.from('oi') })
+  await balloon.getByRole('button', { name: 'Tirar log.txt' }).waitFor({ timeout: 30_000 })
   await balloon.getByRole('textbox', { name: 'Mensagem' }).press('Control+Enter')
-  await balloon.getByText('A de pedidos').waitFor({ timeout: 30_000 })
+  await balloon.getByText('A de pedidos [log.txt:2:oi]').waitFor({ timeout: 30_000 })
   await balloon.getByRole('button', { name: 'Aprovar' }).click()
   await balloon.getByText('Aprovado.').waitFor({ timeout: 30_000 })
   // Revisar o diff: o painel Git abre na revisão, com o arquivo da proposta lado a lado, sem criar branch.
@@ -321,7 +325,7 @@ try {
   await endpoint.getByText('Acme · job #7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('#7 Jobs jobs refs 7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('entregue').waitFor()
-  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
+  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1', files: 'log.txt:2:oi' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

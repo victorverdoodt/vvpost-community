@@ -1650,7 +1650,7 @@ const messages: Catalog = {
   "certificado": "certified",
   "mudou": "changed",
   "sumiu": "gone",
-  "item inválido para certificar": "invalid item to certify"
+  "item inválido para certificar": "invalid item to certify",
 }
 
 export default messages
