@@ -1,5 +1,6 @@
 import type { BackendFact, FactSource } from '../../core/src/docs/backend-facts'
 import { C_LIKE, citeByName, CODE, DOTNET, lineOf, withoutComments } from '../../core/src/docs/facts/shared'
+import { outboxWriteFacts } from './outbox'
 
 /**
  * Mensageria pelo lado de quem produz: o que o código publica (`publish`, com o destino como nome), o tipo da mensagem
@@ -77,7 +78,9 @@ const PRODUCERS: readonly Producer[] = [
   { re: /\b[cC]reateSender\(\s*['"]([^'"]+)['"]/g, dest: (m) => m[1], tech: 'Azure Service Bus' },
   { re: /\.topic\(\s*['"]([^'"]+)['"]\s*\)\s*\.publish/g, dest: (m) => m[1], tech: 'Pub/Sub' },
   { re: /\bsend_task\(\s*['"]([^'"]+)['"]/g, dest: (m) => m[1], tech: 'Celery' },
-  { re: /\b(?:redis|nats|nc|js|pubsub|publisher|_?redis\w*|_?nats\w*)\.[pP]ublish(?:Async)?\(\s*['"]([\w.:*>-]+)['"]/g, dest: (m) => m[1], tech: 'pub/sub' }
+  // DotNetCore.CAP (outbox do próprio CAP): `_capBus.PublishAsync("pedido.criado", new PedidoCriado(...))`.
+  { re: /\b_?\w*(?:[cC]ap\w*|[pP]ublisher|[bB]us)\.Publish(?:Async)?\s*(?:<[^>()]*>)?\(\s*(?:name:\s*)?"([^"]+)"/g, dest: (m) => m[1], tech: 'CAP', files: DOTNET, when: ['ICapPublisher'] },
+  { re: /\b(?:redis|nc|js|pubsub|publisher|_?redis\w*|_?nats\w*)\.[pP]ublish(?:Async)?\(\s*['"]([\w.:*>-]+)['"]/g, dest: (m) => m[1], tech: 'pub/sub' }
 ]
 
 /** Eventos de domínio: levantados (`AddDomainEvent(new X(...))`, `publishEvent(new X(...))`, `mediator.Publish(new X())`). */
@@ -106,7 +109,7 @@ export const messagingSource: FactSource = {
   kinds: ['publish', 'message', 'webhook'],
   matches: (file) => CODE.test(file),
   facts(file, raw) {
-    if (!/[pP]ubli|[sS]end|[pP]roduc|[eE]nfileir|[eE]nqueue|[wW]ebhook|[eE]vent|[cC]onsumer|[hH]andler|_task|[dD]ispatch|[eE]mit/.test(raw)) return []
+    if (!/[oO]utbox|[pP]ubli|[sS]end|[pP]roduc|[eE]nfileir|[eE]nqueue|[wW]ebhook|[eE]vent|[cC]onsumer|[hH]andler|_task|[dD]ispatch|[eE]mit/.test(raw)) return []
     const text = C_LIKE.test(file) ? withoutComments(raw) : raw
     const out: BackendFact[] = []
     const seen = new Set<string>()
@@ -123,6 +126,8 @@ export const messagingSource: FactSource = {
         if (type) push(out, seen, { kind: 'message', name: type, file, line, detail: `publicada em ${dest}` })
       }
     }
+    // Outbox em tabela: a gravação do evento publica no outbox (o worker que despacha é o consumidor, em queues.ts).
+    for (const f of outboxWriteFacts(file, text)) push(out, seen, f)
     // BullMQ e Nest: a fila criada no arquivo (`new Queue('emails')`, `@InjectQueue('emails')`) com um `.add(` é publicada.
     for (const m of text.matchAll(/(?:\bnew\s+Queue|@InjectQueue)\(\s*['"]([^'"]+)['"]/g)) {
       if (/\.add(?:Bulk)?\(/.test(text)) push(out, seen, { kind: 'publish', name: m[1]!, file, line: lineOf(text, m.index ?? 0), detail: 'BullMQ' })
