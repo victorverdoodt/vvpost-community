@@ -55,4 +55,68 @@ export const searchPlugins: McpTool = {
   }
 }
 
-export const PLUGIN_TOOLS: readonly McpTool[] = [searchPlugins]
+const MAX_LIST = 20
+
+/**
+ * install_plugins: uma lista de plugins de uma vez (o VVBuilder e as CLIs de agente, os extratores de uma stack). A regra
+ * 1 vale igual: no app, a pessoa vê a lista com as permissões num diálogo do VVPost e confirma; no vvpost-mcp avulso,
+ * a resposta traz a prévia de cada um e o comando para a pessoa rodar.
+ */
+export const installPlugins: McpTool = {
+  name: 'install_plugins',
+  title: 'Instalar plugins em lista',
+  description:
+    'Instala plugins do catálogo em lista (id ou id@versão; ex.: vvpost-vvbuilder, vvpost-vvbuilder-codex). A pessoa confirma num diálogo do app; fora dele, volta a prévia e o comando. login: o worker usa o login desta máquina das CLIs de agente.',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['plugins'],
+    properties: {
+      plugins: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_LIST },
+      source: { type: 'string' },
+      login: { type: 'boolean' }
+    }
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  async call(args, ctx) {
+    const off = featureDenial('plugins')
+    if (off) throw new ToolError(off, { code: 'POLICY_DENIED' })
+    if (ctx.readOnly) throw new ToolError('o servidor é só de leitura: instalar plugins fica com a pessoa', { code: 'POLICY_DENIED' })
+    const plugins = ctx.plugins
+    if (!plugins?.installList && !plugins?.previewList) throw new ToolError('o catálogo de plugins não está disponível neste servidor', { code: 'UNAVAILABLE' })
+    const specs = Array.isArray(args['plugins']) ? [...new Set(args['plugins'].map((x) => String(x).trim()).filter(Boolean))] : []
+    if (!specs.length || specs.length > MAX_LIST) throw new ToolError(`plugins: de 1 a ${MAX_LIST} ids`, { code: 'INVALID_ARGS' })
+    const source = typeof args['source'] === 'string' && args['source'].trim() ? args['source'].trim() : undefined
+    const login = args['login'] === true
+    const { listItemSummary } = await import('../plugin-install-list')
+    if (plugins.installList) {
+      const done = await plugins.installList(specs, { ...(source && { source }), login })
+      const failed = done.items.some((i) => i.status === 'failed')
+      return {
+        confirmed: done.confirmed,
+        plugins: done.items.map(listItemSummary),
+        ...(done.login && { login: done.login }),
+        note: failed
+          ? 'Nada foi instalado: algum plugin da lista falhou na prévia (reason); corrija a lista.'
+          : done.confirmed
+            ? 'Instalado com a confirmação da pessoa. As CLIs de agente entram no worker na próxima subida (containers up).'
+            : 'A pessoa não confirmou: nada foi instalado. Não insista sem ela pedir.'
+      }
+    }
+    const items = await plugins.previewList!(specs, source)
+    const ready = items.filter((i) => i.status === 'ready').map((i) => i.spec)
+    const failed = items.some((i) => i.status === 'failed')
+    return {
+      installed: false,
+      plugins: items.map(listItemSummary),
+      ...(!failed && ready.length && { command: `vvpost plugin install ${ready.join(' ')}${source ? ` --source "${source}"` : ''}${login ? ' --login' : ''}` }),
+      note: failed
+        ? 'Algum plugin da lista falhou na prévia (reason): corrija antes de pedir à pessoa.'
+        : ready.length
+          ? 'Só a pessoa instala: mostre o comando (sem --yes, ele mostra as permissões antes; com --yes, instala) ou a aba Extensões e Plugins.'
+          : 'Todos já estão instalados nessas versões.'
+    }
+  }
+}
+
+export const PLUGIN_TOOLS: readonly McpTool[] = [searchPlugins, installPlugins]

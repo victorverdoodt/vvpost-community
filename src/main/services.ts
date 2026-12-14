@@ -3814,6 +3814,49 @@ export const untrustPluginKey = (publicKey: string): Promise<WorkspaceResult<Plu
 export const installPlugin = (previewId: string, options: { trustKey?: boolean } = {}): Promise<WorkspaceResult<PluginCatalog>> =>
   refreshing(attempt(async () => (await getPlugins()).install(previewId, options)))
 
+/**
+ * install_plugins do MCP no app: a prévia da lista, o diálogo do VVPost com cada plugin, a assinatura e a rede que pede,
+ * e só com a confirmação da pessoa a instalação (e, com login, o login desta máquina das CLIs de agente dos kits).
+ */
+async function installPluginListConfirmed(
+  specs: string[],
+  options: { source?: string; login?: boolean }
+): Promise<{ confirmed: boolean; items: import('./plugin-install-list').PluginListItem[]; login?: import('./containers/agents').AgentLoginResult[] }> {
+  const list = await import('./plugin-install-list')
+  const manager = await getPlugins()
+  const opts = { ...(options.source && { source: options.source }) }
+  const items = await list.previewPluginList(manager, specs, opts)
+  if (items.some((i) => i.status === 'failed')) return { confirmed: false, items }
+  const ready = items.filter((i) => i.status === 'ready')
+  if (ready.length || options.login) {
+    const lines = ready.map((i) => {
+      const s = list.listItemSummary(i)
+      const net = Array.isArray(s['network']) ? (s['network'] as string[]).join(', ') : t('sem rede')
+      return `• ${i.preview?.plugin?.name ?? i.id} (${i.id}@${i.version ?? '?'}): ${t('assinatura')} ${String(s['signature'])}; ${t('rede')}: ${net}${s['connectorCredentials'] ? `; ${t('recebe as credenciais do conector')}` : ''}`
+    })
+    const box = {
+      type: 'question' as const,
+      buttons: [ready.length ? t('Instalar') : t('Ligar'), t('Cancelar')],
+      defaultId: 1,
+      cancelId: 1,
+      title: t('Plugins pedidos pelo agente'),
+      message: ready.length ? t('O agente pediu para instalar {n} plugin(s). Instalar?', { n: ready.length }) : t('O agente pediu para o worker usar o login desta máquina das CLIs de agente. Ligar?'),
+      detail: ready.length
+        ? `${lines.join('\n')}${options.login ? `\n\n${t('Depois, o worker passa a usar o login desta máquina das CLIs de agente que eles trazem.')}` : ''}\n\n${t('Só confirme se você confia nestes plugins.')}`
+        : t('A pasta de login de cada CLI na sua home é montada no worker na próxima subida.')
+    }
+    const win = (await import('electron')).BrowserWindow.getFocusedWindow() ?? (await import('electron')).BrowserWindow.getAllWindows()[0]
+    const answer = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box)
+    if (answer.response !== 0) return { confirmed: false, items }
+  }
+  const done = ready.length ? await refreshing(list.installPluginList(manager, items, opts)) : items
+  if (!options.login || done.some((i) => i.status === 'failed')) return { confirmed: true, items: done }
+  const { agentLogins } = await import('./containers/agents')
+  const { setup } = await containerTools()
+  const login = await agentLogins({ pages: () => manager.pages(), kitsFor: (id) => manager.kitsFor(id), setup }, { apply: true, only: done.map((i) => i.id) })
+  return { confirmed: true, items: done, login }
+}
+
 export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => refreshing(attempt(async () => (await getPlugins()).remove(id)))
 
 /** As pastas onde procurar o driver quando o download falha (VVPOST_DRIVERS_DIR e as escolhidas) e a ponte JDBC. */
@@ -4132,7 +4175,11 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
       },
       // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
-      plugins: { browse: async () => (await getPlugins()).browseCatalog() },
+      plugins: {
+        browse: async () => (await getPlugins()).browseCatalog(),
+        previewList: async (specs, source) => (await import('./plugin-install-list')).previewPluginList(await getPlugins(), specs, { ...(source && { source }) }),
+        installList: (specs, options) => installPluginListConfirmed(specs, options)
+      },
       pluginCommands: {
         list: async () => (await getPlugins()).commands(),
         invoker: { invokeCommand: async (...args) => (await getPlugins()).invokeCommand(...args) },

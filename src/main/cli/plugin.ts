@@ -60,6 +60,11 @@ Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Exten
   install <id>[@versão] [--source <nome>] [--yes] [--json -]
                                       Busca o commit fixado, monta, confere o hash do índice e a assinatura do
                                       autor e mostra a prévia; só instala com --yes
+  install <id>[@versão] <id>... [--file <lista>] [--login] [--source <nome>] [--yes] [--json -]
+                                      Uma lista de uma vez (a lista do --file: um id por linha, ou JSON): mostra a
+                                      prévia de todos e só instala com --yes e todos prontos. --login liga, para a
+                                      próxima subida, o login desta máquina das CLIs de agente que eles trazem
+                                      (ex.: vvpost-vvbuilder vvpost-vvbuilder-claude-code vvpost-vvbuilder-codex)
   install --from-lock [--workspace <pasta>] [--yes] [--json -]
                                       Instala exatamente o que o vvpost.plugins.lock.json fixa: a mesma fonte, a versão,
                                       o commit e o SHA-256 do pacote; o que já está igual fica
@@ -118,6 +123,8 @@ export async function pluginCommand(
     summary?: string
     workspace?: string
     'from-lock'?: boolean
+    file?: string
+    login?: boolean
     base?: string
     from?: string
     all?: boolean

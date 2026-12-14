@@ -446,6 +446,7 @@ describe('protocolo MCP', () => {
       'get_brand',
       'query_database',
       'search_plugins',
+      'install_plugins',
       'list_webhook_events',
       'get_webhook_event',
       'project_git'

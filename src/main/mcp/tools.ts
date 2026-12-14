@@ -111,6 +111,16 @@ export interface ToolContext {
 
 export interface McpPlugins {
   browse(): Promise<import('@vvpost/core/types').PluginCatalogListing[]>
+  /** A prévia de uma lista (install_plugins fora do app): monta e confere cada plugin, sem instalar. */
+  previewList?(specs: string[], source?: string): Promise<import('../plugin-install-list').PluginListItem[]>
+  /**
+   * Só no app: mostra a lista à pessoa num diálogo do VVPost e instala o que ela confirmar (com login, liga o login
+   * desta máquina das CLIs de agente que os plugins trazem). Quem instala é a pessoa, nunca o agente sozinho.
+   */
+  installList?(
+    specs: string[],
+    options: { source?: string; login?: boolean }
+  ): Promise<{ confirmed: boolean; items: import('../plugin-install-list').PluginListItem[]; login?: import('../containers/agents').AgentLoginResult[] }>
 }
 
 export interface McpDatabases {
