@@ -731,7 +731,9 @@ const messages: Catalog = {
   '{variable} não é um segredo de {name}.': '{variable} isn\'t a secret of {name}.',
   'Nome de variável inválido: use letras, dígitos e _, sem começar por dígito.': 'Invalid variable name: use letters, digits and _, not starting with a digit.',
   'Ambiente "{environmentId}" não encontrado no workspace.': 'Environment "{environmentId}" not found in the workspace.',
-  '{name} não entrou em {current} sem conflito: junte pelo painel Git. ({error})': '{name} did not merge into {current} cleanly: merge it from the Git panel. ({error})',
+  '{name} entrou em {current} com conflito: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá).': '{name} merged into {current} with conflicts: resolve the files in the Git panel and finish the merge (or abort it there).',
+  '{name} não entrou em {current}: há mudanças na pasta que o merge sobrescreveria. Commite-as pelo painel Git e junte de novo. ({error})': '{name} did not merge into {current}: the folder has changes the merge would overwrite. Commit them in the Git panel and merge again. ({error})',
+  'Arquivos da pasta sobre {branch}': 'Folder files on top of {branch}',
   'Branch {name} não encontrada.': 'Branch {name} not found.',
   'Ação desconhecida: {x1}': 'Unknown action: {x1}',
   '{path} não está em conflito.': '{path} isn\'t conflicted.',
@@ -1739,7 +1741,23 @@ const messages: Catalog = {
   "Histórico de execuções: nível por origem (off, metadata, headers, full), quantas guardar, idade, corpo e tamanho máximos.": "Run history: level per source (off, metadata, headers, full), how many to keep, max age, body and size.",
   "Servidor de mock com os exemplos de resposta (true liga, false desliga).": "Mock server with the response examples (true turns it on, false off).",
   "Servidor que recebe webhooks (true liga, false desliga).": "Server that receives webhooks (true turns it on, false off).",
-  "Configuração desconhecida: {key}": "Unknown setting: {key}"
+  "Configuração desconhecida: {key}": "Unknown setting: {key}",
+  '{n} regra: {rules}': { one: '{n} rule: {rules}', other: '{n} rules: {rules}' },
+  "pausada": "paused",
+  "Retomar a central": "Resume the central",
+  "Tirar regra: {rule}": "Remove rule: {rule}",
+  "Central retomada.": "Central resumed.",
+  "Essa regra já não vale.": "That rule no longer applies.",
+  "Regra tirada.": "Rule removed.",
+  "pausa": "pause",
+  "A central pausou sozinha: {reason}. Ela não grava nada até você escrever (ou tocar em Retomar).": "The central paused itself: {reason}. It writes nothing until you write (or tap Resume).",
+  "Regra gravada: {rule}. Vale até você tirar (botão Tirar regra, ou dizendo que pode).": "Rule saved: {rule}. It holds until you remove it (Remove rule button, or by saying it's fine).",
+  "Regra tirada: {rule}.": "Rule removed: {rule}.",
+  "A central volta a agir.": "The central is acting again.",
+  "Ajustar tetos": "Adjust caps",
+  "A central não tem travas neste workspace.": "The central has no guardrails in this workspace.",
+  "Tetos: {message}. Ex.: \"frentes 3, disjuntor 5, total 30\" ou \"padrão\".": "Caps: {message}. E.g. \"frentes 3, disjuntor 5, total 30\" or \"padrão\".",
+  "Tetos da central: {starts} frentes por pedido seu; pausa com {streak} recusas seguidas ou {total} no mesmo pedido.": "Central caps: {starts} fronts per request of yours; it pauses after {streak} refusals in a row or {total} in the same request."
 }
 
 export default messages

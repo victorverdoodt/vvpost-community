@@ -212,7 +212,7 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     await expect(ws.sync(b, 'reset' as never)).rejects.toThrow(/desconhecida/)
   })
 
-  it('junta a branch recebida na atual: fast-forward, merge quando a atual andou, e nada muda com conflito', async () => {
+  it('junta a branch recebida na atual: fast-forward, merge quando a atual andou, e o conflito fica para o painel Git', async () => {
     const remote = remoteWithWorkspace()
     const a = await ws.cloneInto(tmp('vvpost-ff-'), remote)
     const commit = (branch: string, path: string, name: string) => {
@@ -237,18 +237,29 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     expect(existsSync(join(a, 'connectors/minha.connector.vvpost.json'))).toBe(true)
     expect(sh(a, 'rev-list', '--parents', '-n', '1', 'HEAD').trim().split(' ')).toHaveLength(3)
 
-    // Conflito: o merge é desfeito e a main fica como estava.
+    // Mudança local que o merge sobrescreveria: o Git recusa antes de começar e nada muda.
     commit('vvbuilder/principal', 'connectors/minha.connector.vvpost.json', 'Deles')
-    commit('main', 'connectors/minha.connector.vvpost.json', 'Nossa')
+    sh(a, 'switch', 'main')
+    write(a, 'connectors/minha.connector.vvpost.json', { id: 'connector.x', name: 'Sem commit' })
     const head = sh(a, 'rev-parse', 'HEAD')
-    await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/painel Git/)
+    await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/Commite-as pelo painel Git/)
     expect(sh(a, 'rev-parse', 'HEAD')).toBe(head)
-    expect(sh(a, 'status', '--porcelain')).toBe('')
+    sh(a, 'checkout', '--', '.')
+
+    // Regressão (teste do zero no PC do Victor, 14/12): com conflito, o merge fica em andamento e o painel Git resolve;
+    // antes ele era desfeito e o painel não tinha como juntar.
+    commit('main', 'connectors/minha.connector.vvpost.json', 'Nossa')
+    await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/resolva os arquivos no painel Git/)
+    state = await ws.readState(a)
+    expect(state.operation).toBe('merge')
+    expect(state.changes).toEqual([{ path: 'connectors/minha.connector.vvpost.json', kind: 'conflicted', staged: false, unstaged: true }])
+    state = await ws.resolveConflict(a, 'connectors/minha.connector.vvpost.json', { use: 'theirs' })
+    expect((await ws.finishMerge(a)).state.operation).toBeNull()
     state = await ws.fastForward(a, 'main')
     expect(state.branch).toBe('main')
   })
 
-  it('regressão: a principal recebida num Git sem commit vira a branch atual, sem mexer nos arquivos da pasta', async () => {
+  it('regressão: a principal recebida num Git sem commit vira a branch atual, com os arquivos da pasta num commit por cima', async () => {
     // O projeto novo do VVPost começa com git init e os arquivos do modelo ainda sem commit; o VVBuilder começa a
     // principal dele (README e .gitignore) e o Preparo a traz. O merge recusava (o arquivo sem commit seria sobrescrito).
     const remote = remoteWithWorkspace()
@@ -264,13 +275,13 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     sh(dir, 'add', 'environments')
     const state = await ws.fastForward(dir, 'vvbuilder/principal')
     expect(state.branch).toBe('master')
-    expect(sh(dir, 'rev-parse', 'HEAD').trim()).toBe(principal)
-    // Nada da pasta se perdeu: o arquivo de mesmo nome fica como mudança sobre a principal e o resto como novo.
+    // Nada da pasta se perdeu: entra num commit sobre a principal, para o VVBuilder ver o modelo do projeto e a próxima
+    // entrega juntar sem recusar o arquivo sem commit (teste do zero no PC do Victor, 14/12).
+    expect(sh(dir, 'rev-parse', 'HEAD^').trim()).toBe(principal)
     expect(readFileSync(join(dir, mine), 'utf8')).toBe('o meu, ainda sem commit\n')
-    expect(existsSync(join(dir, 'environments/dev.env.obk'))).toBe(true)
-    const status = sh(dir, 'status', '--porcelain')
-    expect(status).toContain(` M ${mine}`)
-    expect(status).toContain('?? environments/')
+    expect(sh(dir, 'show', `HEAD:${mine}`)).toBe('o meu, ainda sem commit\n')
+    expect(sh(dir, 'ls-tree', '-r', '--name-only', 'HEAD')).toContain('environments/dev.env.obk')
+    expect(sh(dir, 'status', '--porcelain')).toBe('')
   })
 
   it('pull com branch divergente faz merge; conflitos se resolvem no app', async () => {

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { t } from '../i18n'
 import { claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
 import { cliById, type CentralCliId } from './clis'
+import type { CentralGuard, GuardChange } from './guard'
 import { centralInstructions } from './instructions'
 
 /**
@@ -51,6 +52,8 @@ export interface CentralDeps {
   now?: () => Date
   /** Quanto o processo do Claude Code fica de pé sem mensagem nova. */
   idleMs?: number
+  /** As travas do workspace (guard.ts): as regras que a pessoa diz no chat, os tetos e o disjuntor. */
+  guard?: CentralGuard
 }
 
 export interface Live {
@@ -70,6 +73,8 @@ interface Run {
   idle?: ReturnType<typeof setTimeout>
   /** Parado pela pessoa: a saída do processo não vira erro. */
   stopped?: boolean
+  /** As regras mudaram com a sessão aberta: no fim do turno a CLI fecha, e a próxima mensagem retoma com o prompt novo. */
+  refresh?: boolean
 }
 
 const MAX_THREADS = 100
@@ -83,14 +88,48 @@ export class CentralWorkspace {
   private readonly dir: string
   private readonly runs = new Map<string, Run>()
   private saveTimer: ReturnType<typeof setTimeout> | null = null
+  private readonly unwatch?: () => void
+  readonly guard: CentralGuard | undefined
 
   constructor(
     readonly workspace: string,
     private readonly deps: CentralDeps
   ) {
+    this.guard = deps.guard
     this.dir = join(deps.dataDir, createHash('sha1').update(workspace).digest('hex').slice(0, 16))
     this.file = join(this.dir, 'conversas.json')
     this.store = this.read()
+    // O disjuntor abriu no meio do turno: a pessoa vê na conversa que está agindo, com o motivo.
+    this.unwatch = deps.guard?.onChange((c) => {
+      if (c.kind !== 'paused') return
+      for (const [id, run] of this.runs) {
+        const th = this.thread(id)
+        if (th && run.busy) this.push(th, { from: t('Central'), kind: t('pausa'), text: t('A central pausou sozinha: {reason}. Ela não grava nada até você escrever (ou tocar em Retomar).', { reason: c.text }) })
+      }
+    })
+  }
+
+  /** Uma mudança das travas na conversa: regra gravada ou tirada, central retomada. */
+  noteGuard(id: string, changes: readonly GuardChange[]): void {
+    const th = this.thread(id)
+    if (!th || !changes.length) return
+    for (const c of changes) {
+      const text =
+        c.kind === 'limit-added'
+          ? t('Regra gravada: {rule}. Vale até você tirar (botão Tirar regra, ou dizendo que pode).', { rule: c.text })
+          : c.kind === 'limit-removed'
+            ? t('Regra tirada: {rule}.', { rule: c.text })
+            : c.kind === 'resumed'
+              ? t('A central volta a agir.')
+              : c.text
+      this.push(th, { from: t('Central'), kind: t('regra'), text })
+    }
+    const run = this.runs.get(id)
+    if (run && changes.some((c) => c.kind !== 'resumed')) {
+      // O prompt de sistema da sessão traz as regras: a CLI parada reabre com as novas, a que trabalha fecha no fim do turno.
+      if (run.busy) run.refresh = true
+      else this.close(id)
+    }
   }
 
   private now(): string {
@@ -187,6 +226,8 @@ export class CentralWorkspace {
     const th = this.thread(id)
     if (!th) throw new Error(t('Conversa da central não encontrada.'))
     this.push(th, { from: t('Você'), me: true, text })
+    // As palavras da pessoa são as únicas que gravam ou tiram uma regra e que rearmam o disjuntor.
+    if (this.deps.guard) this.noteGuard(id, this.deps.guard.personSpoke(text))
     const run = this.runs.get(id)
     const cli = th.cli
     if (!cli) {
@@ -227,7 +268,7 @@ export class CentralWorkspace {
     // A conversa vai na URL: o que a pessoa liberar "nesta conversa" (install_plugins) vale só para ela.
     const mcpUrl = `${mcp.url}/mcp?profile=orchestrator&conversa=${encodeURIComponent(th.id)}`
     writeFileSync(mcpConfigFile, claudeMcpConfig(mcpUrl, mcp.token))
-    writeFileSync(instructionsFile, centralInstructions(this.workspace))
+    writeFileSync(instructionsFile, centralInstructions(this.workspace, this.deps.guard?.instructions()))
     const resume = th.session?.cli === cli ? th.session.id : undefined
     const args = cliArgs({
       cli,
@@ -265,7 +306,10 @@ export class CentralWorkspace {
     if (cli === 'claude-code') child.stdin?.write(claudeUserLine(text))
     else {
       // O Codex não tem prompt de sistema por linha de comando: as instruções vão no primeiro turno da sessão.
-      child.stdin?.end(resume ? text : `${centralInstructions(this.workspace)}\n---\n\n${text}`)
+      // As regras gravadas vão em todo turno do Codex: uma sessão retomada não relê o primeiro turno.
+      const rules = this.deps.guard?.limits().length ? this.deps.guard.instructions() : undefined
+      const resumed = rules ? `[Regras gravadas pela pessoa, valem agora]\n${rules}\n---\n\n${text}` : text // i18n-ignore (vai ao modelo)
+      child.stdin?.end(resume ? resumed : `${centralInstructions(this.workspace, rules)}\n---\n\n${text}`)
     }
   }
 
@@ -299,6 +343,7 @@ export class CentralWorkspace {
     run.live = null
     this.save()
     if (run.cli === 'codex') return
+    if (run.refresh) return this.close(th.id)
     if (run.idle) clearTimeout(run.idle)
     run.idle = setTimeout(() => this.close(th.id), this.deps.idleMs ?? 10 * 60_000)
     run.idle.unref?.()
@@ -338,6 +383,7 @@ export class CentralWorkspace {
   }
 
   dispose(): void {
+    this.unwatch?.()
     for (const id of [...this.runs.keys()]) this.close(id)
     this.flush()
   }

@@ -166,7 +166,7 @@ describe('central: o chat do balão', () => {
     await tick()
     let view = normalizeChatView(await centralChat(h, 'thread', { id: created.chat }))
     expect(view.live?.text).toBe('create_project salas')
-    expect(view.actions.map((a) => a.id)).toEqual(['parar'])
+    expect(view.actions.map((a) => a.id)).toEqual(['parar', 'tetos'])
 
     // Mensagem no meio do trabalho: entra na mesma sessão, sem abrir outra CLI.
     await centralChat(h, 'send', { id: created.chat, text: 'use Postgres' })

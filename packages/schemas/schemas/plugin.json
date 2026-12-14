@@ -126,6 +126,10 @@
           "enum": ["read", "write", "destructive", "person"],
           "description": "read: CLI e MCP, só leitura. write: CLI e MCP, fora do MCP somente leitura. destructive: como write, marcada como destrutiva (o cliente do agente pede confirmação). person: só na CLI, nunca vira ferramenta do MCP."
         },
+        "effect": {
+          "enum": ["start", "approve", "reserved"],
+          "description": "O que o comando faz, para as travas da central do VVPost (docs/central.md): start abre trabalho (uma execução, uma conversa) e conta nos tetos; approve deixa uma entrega seguir e para quando a pessoa disse para esperar; reserved fica com a pessoa (teto de gasto, liberar permissões) e a central nunca chama."
+        },
         "args": { "type": "array", "maxItems": 30, "items": { "$ref": "#/$defs/commandArg" } }
       }
     },
