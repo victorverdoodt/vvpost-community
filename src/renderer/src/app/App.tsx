@@ -890,7 +890,7 @@ export function App() {
           <WriteProblems />
           <ExternalEdits />
           {/* No Catálogo e no MCP & IA, o painel de revisão da tela já mostra os avisos, com os mesmos botões. */}
-          <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} environmentId={ws.selection.environmentId} />
+          <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} environmentId={ws.selection.environmentId} panel={visiblePanel} />
           <div className="flex h-full flex-col">
             <TopBar
               workspace={services.workspace}

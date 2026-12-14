@@ -70,7 +70,8 @@ o selo de status ganha um anel de meio segundo na cor dele (nenhum com "reduzir 
 
 O balão do canto tem uma aba para cada plugin com chat e uma para o log do agente pelo MCP. Enquanto uma integração
 não está pronta, a aba dela mostra o que falta, um passo por linha com o botão para resolver; uma execução aberta
-mostra as etapas no topo da conversa e há quanto tempo a atual roda.
+mostra as etapas no topo da conversa e há quanto tempo a atual roda. Com a página do próprio plugin aberta, o balão
+fica recolhido no botão do canto, para não cobrir a página; abrir por ele vale enquanto a página está à vista.
 
 ### Tamanho e posição dos painéis
 
