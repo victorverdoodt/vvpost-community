@@ -686,6 +686,9 @@ function PluginCard({
         </div>
       )}
       {plugin.error && <p className="mt-2 text-xs text-danger">{plugin.error}</p>}
+      {plugin.missingRequires?.length ? (
+        <p className="mt-2 text-xs text-warning">{t('Depende de plugins que não estão ligados: {list}', { list: plugin.missingRequires.join(', ') })}</p>
+      ) : null}
       {plugin.lastError && !plugin.error && (
         <p className="mt-2 text-xs text-warning">{t('Última falha do processo: {lastError}', { lastError: plugin.lastError })}</p>
       )}

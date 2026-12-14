@@ -446,8 +446,22 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const commands = manifest.contributes.commands?.items ?? []
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
   const kits = manifest.contributes.kits ? 1 : 0
-  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama nem kit' })
+  const points = manifest.contributes.extensionPoints ?? []
+  const extended = Object.keys(manifest.contributes.extends ?? {})
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits + points.length + extended.length === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama, kit nem ponto de extensão' })
+  }
+  // requires, extensionPoints e extends: o grafo entre plugins (uma ferramenta e os kits que a estendem).
+  if (manifest.requires?.[manifest.id] !== undefined) issues.push({ path: '/requires', message: 'o plugin não pode depender dele mesmo' })
+  if (points.length > 20) issues.push({ path: '/contributes/extensionPoints', message: 'no máximo 20 pontos de extensão' })
+  const pointIds = new Set<string>()
+  points.forEach((point, i) => {
+    if (pointIds.has(point.id)) issues.push({ path: `/contributes/extensionPoints/${i}/id`, message: `ponto ${point.id} repetido no plugin` })
+    pointIds.add(point.id)
+  })
+  for (const target of extended) {
+    if (manifest.requires?.[target] === undefined) issues.push({ path: `/contributes/extends/${target}`, message: `o plugin estende ${target} sem tê-lo em requires` })
+    if (target === manifest.id) issues.push({ path: `/contributes/extends/${target}`, message: 'o plugin não pode estender ele mesmo' })
   }
   const pageIds = new Set<string>()
   pages.forEach((page, i) => {
