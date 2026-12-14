@@ -37,6 +37,8 @@ class FakeChild extends EventEmitter {
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 20))
+// No Windows a CLI abre pelo shell, com os argumentos entre aspas: o caminho do arquivo vem sem elas.
+const arg = (args: readonly string[], flag: string) => args[args.indexOf(flag) + 1]!.replace(/^"(.*)"$/, '$1')
 const claude = CENTRAL_CLIS[0]!
 const codex = CENTRAL_CLIS[1]!
 
@@ -156,8 +158,8 @@ describe('central: o chat do balão', () => {
     expect(child.bin).toBe('claude')
     expect(child.args).toEqual(expect.arrayContaining(['--model', 'sonnet', '--effort', 'high']))
     expect(JSON.parse(child.written.trim()).message.content[0].text).toBe('preciso de uma API de salas')
-    expect(readFileSync(child.args[child.args.indexOf('--append-system-prompt-file') + 1]!, 'utf8')).toContain(ws)
-    expect(JSON.parse(readFileSync(child.args[child.args.indexOf('--mcp-config') + 1]!, 'utf8')).mcpServers.vvpost.url).toBe('http://127.0.0.1:4470/mcp')
+    expect(readFileSync(arg(child.args, '--append-system-prompt-file'), 'utf8')).toContain(ws)
+    expect(JSON.parse(readFileSync(arg(child.args, '--mcp-config'), 'utf8')).mcpServers.vvpost.url).toBe('http://127.0.0.1:4470/mcp')
 
     child.say({ type: 'system', subtype: 'init', session_id: 's-1' })
     child.say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'mcp__vvpost__create_project', input: { name: 'salas' } }] } })
