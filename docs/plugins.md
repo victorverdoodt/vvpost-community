@@ -1187,7 +1187,9 @@ const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/part.stl', 'm
   time.
 - **Run.**
   - The tool runs with no network, a read-only image root, no capabilities, 4 GB of memory and 2 CPUs.
-  - The open workspace folder is mounted read-only at `/work`, which is the working directory.
+  - The open project's code folder is mounted read-only at `/work`, which is the working directory. In a page it is the
+    same folder as the Explorer's Code group, so a `vvpost.file` path works inside the tool; in a command it is the
+    command's workspace.
   - An empty folder is mounted at `/out`. What the command writes there comes back in `files`, up to 64 files and
     32 MB.
   - With `{ input: { 'part.scad': text } }`, the texts the plugin sends (up to 16 files and 4 MB, names without

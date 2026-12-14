@@ -1182,7 +1182,8 @@ const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/peca.stl', 'm
   mudar o Dockerfile ou um arquivo ao lado dele monta de novo. O build da primeira vez não conta no tempo da chamada.
 - **Execução.**
   - Roda sem rede, com a raiz da imagem só leitura, sem capacidades, com 4 GB e 2 CPUs.
-  - A pasta do workspace aberto fica só leitura em `/work`, que é a pasta atual.
+  - Fica só leitura em `/work`, que é a pasta atual, a pasta do código do projeto aberto: numa página, a mesma do
+    grupo Código do Explorador, então o caminho de `vvpost.file` vale lá dentro; num comando, a do workspace do comando.
   - Uma pasta vazia é montada em `/out`, e o que o comando grava nela volta em `files`, com até 64 arquivos e 32 MB.
   - Os argumentos são uma lista de textos (até 64, com 4 KB cada) e vão direto ao `docker run`, sem shell.
   - Com `{ input: { 'peca.scad': texto } }`, os textos que o plugin manda (até 16 arquivos e 4 MB, nomes sem pasta)
