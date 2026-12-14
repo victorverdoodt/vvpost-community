@@ -500,7 +500,7 @@ export interface PluginExtractorContribution {
    * Os tipos de fato que o extrator preenche.
    *
    * @minItems 1
-   * @maxItems 30
+   * @maxItems 40
    */
   kinds: [string, ...string[]]
   /**
@@ -1129,7 +1129,7 @@ export interface PluginPageExplorer {
   refreshSeconds?: number
 }
 /**
- * O chat da página no balão do canto do VVPost (o mesmo do log do agente pelo MCP, que fica numa aba ao lado). O VVPost chama pages[id].call(ctx) com ctx.method = "chat.threads" ({ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }), "chat.thread" (ctx.params.id; { title, detail?, messages: [{ id, from, to?, kind?, text, at?, attachments?, open?, replyTo? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to? } }), "chat.send" (ctx.params { id, text, to?, replyTo? }) e "chat.action" (ctx.params { id, action, text? }; a ação pode ter confirm, a frase do segundo clique) e "chat.create" (ctx.params { text, action?, target? }, quando chat.threads devolve create { placeholder?, detail?, actions? }: a caixa de pedido novo do balão), e desenha tudo com os componentes do app. A resposta de ação, envio e pedido pode trazer tone, copy { label?, text } (um bloco com Copiar que não some) e chat (a conversa que o balão abre). Exige main.
+ * O chat da página no balão do canto do VVPost (o mesmo do log do agente pelo MCP, que fica numa aba ao lado). O VVPost chama pages[id].call(ctx) com ctx.method = "chat.threads" ({ threads: [{ id, title, detail?, badge?, tone?, waiting? }] }), "chat.thread" (ctx.params.id; { title, detail?, messages: [{ id, from, to?, kind?, text, at?, attachments?, open?, replyTo? }], actions?: [{ id, label, primary?, text? }], compose?: { placeholder?, to? } }), "chat.send" (ctx.params { id, text, to?, replyTo?, attachments? }; os anexos [{ name, type, size, data em base64 }] quando compose ou create trazem attachments: true ou { accept?, max?, maxBytes? }) e "chat.action" (ctx.params { id, action, text? }; a ação pode ter confirm, a frase do segundo clique) e "chat.create" (ctx.params { text, action?, target? }, quando chat.threads devolve create { placeholder?, detail?, actions? }: a caixa de pedido novo do balão), e desenha tudo com os componentes do app. A resposta de ação, envio e pedido pode trazer tone, copy { label?, text } (um bloco com Copiar que não some) e chat (a conversa que o balão abre). Exige main.
  */
 export interface PluginPageChat {
   /**
@@ -1235,6 +1235,10 @@ export interface PluginCommand {
    * read: CLI e MCP, só leitura. write: CLI e MCP, fora do MCP somente leitura. destructive: como write, marcada como destrutiva (o cliente do agente pede confirmação). person: só na CLI, nunca vira ferramenta do MCP.
    */
   access: 'read' | 'write' | 'destructive' | 'person'
+  /**
+   * O que o comando faz, para as travas da central do VVPost (docs/central.md): start abre trabalho (uma execução, uma conversa) e conta nos tetos; approve deixa uma entrega seguir e para quando a pessoa disse para esperar; reserved fica com a pessoa (teto de gasto, liberar permissões) e a central nunca chama.
+   */
+  effect?: 'start' | 'approve' | 'reserved'
   /**
    * @maxItems 30
    */

@@ -184,6 +184,31 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   O prefixo da sessão de cada perfil tem teto em `perf-budgets.json` (`mcpProfilePrefixChars`), conferido por
   `test/mcp-perfis.test.ts`.
 
+#### Travas da central
+
+A central é autônoma (abre execuções, aprova e junta entregas), então o freio dela é código, não instrução
+(`src/main/central/guard.ts`, no perfil `orchestrator` do servidor do app, o que a central usa):
+
+- **O que a pessoa diz vira regra gravada.** "Não junte nada até eu ver", "não abra mais frentes" e "no máximo 2
+  frentes" no chat da central ficam no disco, por workspace, aparecem na conversa com o botão **Tirar regra** e entram
+  no prompt de sistema de cada sessão, então sobrevivem à compactação. Só as palavras da pessoa ("já vi, pode juntar")
+  ou o botão tiram uma regra; a central não tem ferramenta para afrouxar nenhuma.
+- **Tetos.** Os comandos de plugin declaram um `effect` ([plugins](plugins.pt-BR.md#comandos-na-cli-e-ferramentas-no-mcp)):
+  `start` conta no teto de 4 frentes por pedido da pessoa (ou menos, com a regra dela), `approve` para com a regra "não
+  junte", e `reserved` (teto de gasto, liberar permissões) é sempre recusado à central (`CENTRAL_LIMIT`,
+  `CENTRAL_RESERVED`).
+- **Disjuntor.** 3 recusas ou falhas seguidas das ferramentas de escrita (ou 20 no mesmo pedido) pausam a central: toda
+  ferramenta de escrita responde `CENTRAL_PAUSED` até a pessoa escrever ou tocar em **Retomar a central**.
+- **Tetos da pessoa.** O teto por pedido e os limiares do disjuntor são o padrão: a pessoa ajusta no chat pelo botão
+  **Ajustar tetos** ("frentes 3, disjuntor 5, total 30", ou "padrão"), gravado com as regras. É ação da tela, então a
+  central não tem como mudar os próprios tetos.
+- **Origem.** O que uma ferramenta de plugin devolve vem de uma frente ou de um serviço; quando o texto cita aprovação,
+  permissão ou gates, a resposta leva `origem: { de: "frente" }` com a nota de que só a pessoa aprova.
+
+O orquestrador do VVBuilder soma os tetos dele para as chamadas marcadas `central` (frentes ao mesmo tempo, por hora,
+tentativas por execução e um disjuntor das frentes que falham seguidas, que só uma pessoa rearma), também ajustáveis só
+pela pessoa (`vvpost vvbuilder travas` ou o painel).
+
 - **Núcleo e portas, para agentes que carregam tudo.** `--nucleo` anuncia inteiras só `get_api_catalog`,
   `execute_dry_run` e `edit_project`, que fazem quase todas as chamadas medidas, e duas portas:
   `vvpost_consultar` (as outras de leitura) e `vvpost_operar` (as que gravam ou chamam APIs), com

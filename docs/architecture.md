@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-d82527c4ae.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-ee04936db6.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -38,7 +38,7 @@ C4Component
   title VVPost components (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 file(s)")
-    Component(a1, "central", "", "5 file(s)")
+    Component(a1, "central", "", "6 file(s)")
     Component(a2, "cli", "", "44 file(s)")
     Component(a3, "containers", "", "4 file(s)")
     Component(a4, "demo", "", "2 file(s); 5 route(s)")
@@ -241,7 +241,7 @@ Environment variables:
 | `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4145` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:404` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4279` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4283` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:25` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:333` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -250,7 +250,7 @@ Environment variables:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:46` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4338` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4342` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:165` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

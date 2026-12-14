@@ -182,6 +182,31 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   session prefix of each profile has a cap in `perf-budgets.json` (`mcpProfilePrefixChars`), checked by
   `test/mcp-perfis.test.ts`.
 
+#### Hub guardrails
+
+The hub is autonomous (it opens runs, approves and merges deliveries), so its brakes are code, not instructions
+(`src/main/central/guard.ts`, on the app server's `orchestrator` profile, which is the one the hub uses):
+
+- **What the person says becomes a saved rule.** "Don't merge anything until I see it", "don't open more fronts" and
+  "at most 2 fronts" in the hub chat are saved to disk per workspace, shown in the conversation with a **Remove rule**
+  button, and written into the system prompt of every session, so they survive compaction. Only the person's own words
+  ("I've seen it, go ahead and merge") or the button remove a rule; the hub has no tool to loosen one.
+- **Caps.** Plugin commands declare an `effect` ([plugins](plugins.md#commands-in-the-cli-and-tools-in-the-mcp)):
+  `start` counts toward 4 fronts per request from the person (or fewer, under the person's rule), `approve` stops under
+  the "don't merge" rule, and `reserved` (spending caps, releasing permissions) is always refused to the hub
+  (`CENTRAL_LIMIT`, `CENTRAL_RESERVED`).
+- **Circuit breaker.** 3 refusals or failures in a row from write tools (or 20 in the same request) pause the hub:
+  every write tool answers `CENTRAL_PAUSED` until the person writes or taps **Resume**.
+- **The person's caps.** The per-request cap and the breaker thresholds are defaults: the person adjusts them in the
+  chat with the **Adjust caps** button ("frentes 3, disjuntor 5, total 30", or "padrão"), saved with the rules. It is a
+  screen action, so the hub has no way to change its own caps.
+- **Origin.** What a plugin tool returns comes from a front or a service; when its text cites approval, permission or
+  gates, the answer carries `origem: { de: "frente" }` with the note that only the person approves.
+
+The VVBuilder orchestrator adds its own caps for calls marked `central` (simultaneous fronts, fronts per hour, retries
+per run, and a breaker on fronts that keep failing that only a person rearms), also adjustable only by the person
+(`vvpost vvbuilder travas` or the panel).
+
 - **Core and gates, for agents that load everything.** `--nucleo` advertises in full only
   `get_api_catalog`, `execute_dry_run` and `edit_project`, which make almost every measured call, plus two
   gates: `vvpost_consultar` (the other read tools) and `vvpost_operar` (the ones that write or call APIs),

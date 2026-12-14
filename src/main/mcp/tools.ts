@@ -64,6 +64,9 @@ const MCP_WEBHOOK_WAIT_MS = 120_000
 
 export interface ToolContext {
   workspaceDir: string
+  /** A chamada veio da central do VVPost (o servidor com as travas dela): o comando de plugin leva a origem adiante. */
+  origin?: 'central'
+
   /** A pasta em que o servidor abriu (a que vale sem project nem projeto aberto); ausente: workspaceDir. */
   home?: string
   /** O repositório de código do cliente (--repo): um import lê specs e coleções de dentro dele também. */
@@ -136,6 +139,10 @@ export interface McpTool {
    * anthropic/alwaysLoad): para as poucas que quase toda tarefa usa, a busca custava um turno inteiro.
    */
   alwaysLoad?: boolean
+  /** Ferramenta de plugin: o que ela devolve vem de fora (uma frente, um serviço), e a central lê como dado (central/guard.ts). */
+  fromPlugin?: boolean
+  /** O efeito declarado pelo comando do plugin (start, approve, reserved), para as travas da central. */
+  effect?: 'start' | 'approve' | 'reserved'
   call(args: Record<string, unknown>, ctx: ToolContext): Promise<unknown>
 }
 

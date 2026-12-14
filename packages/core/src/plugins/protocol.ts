@@ -33,6 +33,8 @@ export interface InvocationContext {
   params?: unknown
   /** Num comando de plugin (contributes.commands): os argumentos já conferidos pelo host. */
   args?: Record<string, unknown>
+  /** Num comando: quem chamou, quando foi a central do VVPost (o plugin repassa ao serviço dele, que aplica os tetos). */
+  origin?: 'central'
   /** O host recebe a saída aos poucos: o ctx ganha emit(data), que espera o host gravar antes de seguir. */
   stream?: boolean
 }

@@ -172,6 +172,13 @@ export const RpcError = {
   Internal: -32603
 } as const
 
+/** As travas da central (central/guard.ts), vistas pelo servidor: antes, depois e a marca de origem da resposta. */
+export interface McpToolGuard {
+  before(tool: McpTool): { error: string; code: string; hint: string } | null
+  after(tool: McpTool, ok: boolean, code?: string): void
+  annotate(tool: McpTool, payload: unknown): unknown
+}
+
 export interface McpServerOptions {
   workspaceDir: string
   http: Pick<HttpDispatcher, 'send' | 'cancel'>
@@ -201,6 +208,11 @@ export interface McpServerOptions {
    * ou full (tudo, como sem perfil). toolNames, quando vem, vale por cima das ferramentas do perfil.
    */
   profile?: McpAgentProfile
+  /**
+   * As travas da central (central/guard.ts): o servidor do perfil orchestrator no app, que a central usa. Lida a cada
+   * chamada; com ela, a ferramenta de plugin leva a origem "central" ao plugin, e as recusas, os tetos e o disjuntor valem.
+   */
+  guard?: () => McpToolGuard | null
   /**
    * Modo enxuto (--enxuto): o tools/list traz de cada ferramenta só a primeira frase e os tipos dos argumentos, e
    * describe_tool devolve o resto quando a IA vai usá-la. A validação continua com o schema inteiro.
@@ -595,6 +607,13 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         true
       )
     }
+    // As travas da central: a recusa volta como erro da ferramenta, e conta no disjuntor.
+    const guard = options.guard?.() ?? null
+    const refusal = guard?.before(tool)
+    if (refusal) {
+      guard!.after(tool, false, refusal.code)
+      return toolResult(refusal, true)
+    }
     // project escolhe a pasta do projeto no workspace; a ferramenta não vê o argumento.
     // Sem project, vale o projeto que o agente abriu (list_projects { open }), ou a pasta do servidor.
     const { project, ...toolArgs } = args
@@ -652,6 +671,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(options.plugins && { plugins: options.plugins }),
       ...(options.settings && { settings: options.settings }),
       ...(signal && { signal }),
+      ...(guard && { origin: 'central' as const }),
       ...((options.activity || options.history) && {
         runs: createAgentRunSink({
           call,
@@ -667,7 +687,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     }
     try {
       const edited = await externalEdits(workspaceDir)
-      const result = await tool.call(toolArgs, ctx)
+      const called = await tool.call(toolArgs, ctx)
+      guard?.after(tool, true)
+      const result = guard ? guard.annotate(tool, called) : called
       const isObject = result && typeof result === 'object' && !Array.isArray(result)
       // Um lembrete, na primeira resposta, para o agente que não leu as instruções até o fim.
       if (!ruleHintSent && tool.name !== 'install_agent_rules' && isObject) {
@@ -684,6 +706,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       }
       return toolResult((edited || projectNote) && isObject ? { ...result, ...edited, ...projectNote } : result)
     } catch (err) {
+      guard?.after(tool, false, err instanceof ToolError ? String(err.details['code'] ?? 'INVALID_REQUEST') : 'INTERNAL')
       if (!(err instanceof ToolError)) {
         log(`erro em ${tool.name}: ${sanitizer.text((err as Error).stack ?? String(err))}`)
         return toolResult({ error: (err as Error).message, code: 'INTERNAL' }, true)
