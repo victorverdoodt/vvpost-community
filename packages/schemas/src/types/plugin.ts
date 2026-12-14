@@ -1,6 +1,10 @@
 /* Arquivo gerado por scripts/generate-types.mjs. Não edite à mão: altere o schema e rode npm run generate. */
 
 /**
+ * O que a pessoa configura no plugin, na aba dele no Hub ou por vvpost plugin settings. Os valores ficam nesta máquina, fora do workspace. file e folder são caminhos desta máquina: num plugin que traz kits (contributes.kits), cada um entra só leitura no contêiner que usa a imagem dos kits, em /opt/vvpost-config/<plugin>/<id>, e a variável VVPOST_CONFIG_<PLUGIN>_<ID> (maiúsculas, hífen vira _) diz o caminho; os outros tipos entram só pela variável. Ex.: a BIOS e a ROM do kit de PS1. Até 20.
+ */
+export type PluginSettings = PluginSetting[]
+/**
  * Pontos que este plugin abre para outros o estenderem (contributes.extends de quem o tem em requires). O VVPost entrega a ele, por ponto, o que os plugins ligados contribuíram. Ex.: a ferramenta de engenharia reversa abre emuladores, e o kit de PS1 traz o dele.
  */
 export type PluginExtensionPoints = PluginExtensionPoint[]
@@ -93,6 +97,7 @@ export interface PluginContributions {
    * @maxItems 32
    */
   tools?: PluginToolContribution[]
+  settings?: PluginSettings
   extensionPoints?: PluginExtensionPoints
   extends?: PluginExtends
 }
@@ -1328,6 +1333,15 @@ export interface PluginToolContribution {
    * Teto de cada execução (padrão 120000). O build da imagem, na primeira vez, não conta.
    */
   timeoutMs?: number
+}
+export interface PluginSetting {
+  id: string
+  title: string
+  description?: string
+  type: 'text' | 'file' | 'folder' | 'boolean' | 'select'
+  options?: string[]
+  required?: boolean
+  default?: string | boolean
 }
 export interface PluginExtensionPoint {
   id: string

@@ -215,6 +215,13 @@ export type {
  * Todo canal novo deve ser declarado aqui para que preload e main
  * compartilhem nomes e tipos.
  */
+/** As configurações de um plugin, como a aba dele no Hub mostra. */
+export interface PluginSettingsView {
+  fields: NonNullable<PluginInfo['settings']>
+  values: Record<string, string | boolean>
+  missing: string[]
+}
+
 export const IpcChannel = {
   GetResourceUsage: 'app:get-resource-usage',
   BenchFirstPaint: 'bench:first-paint',
@@ -359,6 +366,9 @@ export const IpcChannel = {
   SecretEngineMode: 'secret-engine:mode',
   PluginsList: 'plugins:list',
   PluginsSetEnabled: 'plugins:set-enabled',
+  PluginsSettings: 'plugins:settings',
+  PluginsSetSettings: 'plugins:set-settings',
+  PluginsPickSettingPath: 'plugins:pick-setting-path',
   PluginsPreviewInstall: 'plugins:preview-install',
   PluginsInstall: 'plugins:install',
   PluginsRemove: 'plugins:remove',
@@ -2232,6 +2242,12 @@ export interface VvpostApi {
   /** Plugins oficiais e instalados, relidos do disco. Não sobe nenhum worker. */
   listPlugins(): Promise<WorkspaceResult<PluginCatalog>>
   setPluginEnabled(id: string, enabled: boolean): Promise<WorkspaceResult<PluginCatalog>>
+  /** As configurações de um plugin (contributes.settings): campos, valores desta máquina e obrigatórias sem valor. */
+  pluginSettings(id: string): Promise<WorkspaceResult<PluginSettingsView>>
+  /** Muda as configurações; null tira o valor (volta ao default). */
+  setPluginSettings(id: string, change: Record<string, string | boolean | null>): Promise<WorkspaceResult<PluginSettingsView>>
+  /** Pergunta um arquivo ou uma pasta desta máquina para uma configuração. null se cancelar. */
+  pickPluginSettingPath(kind: 'file' | 'folder'): Promise<string | null>
   /** Pergunta a pasta do plugin e mostra o que seria instalado. null se o usuário cancelar. */
   previewPluginInstall(): Promise<WorkspaceResult<PluginInstallPreview | null>>
   /** Pergunta o pacote (.zip, .tgz) e mostra o que seria instalado. null se o usuário cancelar. */

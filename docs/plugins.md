@@ -1023,6 +1023,17 @@ plugin was the confirmation), and the next `up()` builds each one with the plugi
 person can remove one, and it does not come back on its own. A plugin with only `contributes.kits` is valid (`main` can
 export `{}`). This is how the VVBuilder agent CLIs reach the worker: one per plugin.
 
+**Plugin settings** (`contributes.settings`): what the person picks on this machine, such as the BIOS, ISO and ROM of a
+PS1 kit. Each field has `id`, `title`, `type` (`text`, `file`, `folder`, `boolean`, or `select` with `options`), and
+optionally `description`, `required` and `default`; up to 20. The person fills them in under Configure, on the plugin
+card in the Installed tab, or with `vvpost plugin settings <id> [key=value ...]` (`key=` clears it; with no pairs, it
+lists). Values live in `plugins.settings.json`, next to the plugin state, outside the workspace and readable only by the
+owner. `file` and `folder` must be full paths that exist on this machine. In a plugin with `contributes.kits`, each
+setting reaches the container that uses the kits image: files and folders mounted read-only at
+`/opt/vvpost-config/<plugin>/<id>`, and the variable `VVPOST_CONFIG_<PLUGIN>_<ID>` (upper case, hyphen becomes `_`)
+holding the path or the value. A required setting with no value shows as a warning on the card. The file never goes into
+the image or the plugin repository: a ROM or BIOS stays only on the machine of whoever owns it.
+
 **Agent CLI login** (`clis` in `kit.json`): a kit that installs an agent CLI says which ones, by the machine login id
 (`"clis": { "claude-code": {...} }`, the same id as `containers.login.options`). With that, the whole setup runs from the
 terminal, without the Install tab: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code

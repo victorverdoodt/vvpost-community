@@ -116,6 +116,34 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
   const manager = managerFor?.() ?? new (await import('@vvpost/core/plugins/manager')).PluginManager(pluginLocations(io.appDir, defaultUserDataDir(io.env), VVPOST_VERSION))
   const json = values.json === '-'
   try {
+    if (sub === 'settings') {
+      // settings <id> [chave=valor ...]: as configurações do plugin (contributes.settings); chave= tira o valor.
+      const [id, ...pairs] = args
+      if (!id) throw new Error(`settings: ${t('informe o id do plugin')}`)
+      let state = await manager.settingsOf(id)
+      if (pairs.length) {
+        const change: Record<string, string | boolean | null> = {}
+        for (const pair of pairs) {
+          const eq = pair.indexOf('=')
+          if (eq <= 0) throw new Error(t('settings: use chave=valor ({pair})', { pair }))
+          const key = pair.slice(0, eq)
+          const raw = pair.slice(eq + 1)
+          const field = state.fields.find((f) => f.id === key)
+          change[key] = raw === '' ? null : field?.type === 'boolean' ? /^(sim|true|1|yes)$/i.test(raw) : field?.type === 'file' || field?.type === 'folder' ? resolve(io.cwd, raw) : raw
+        }
+        state = await manager.setSettings(id, change)
+      }
+      if (json) io.stdout(`${JSON.stringify(state, null, 2)}\n`)
+      else if (!state.fields.length) io.stdout(`${t('O plugin {id} não tem configurações.', { id })}\n`)
+      else {
+        for (const f of state.fields) {
+          const v = state.values[f.id]
+          io.stdout(`${f.id.padEnd(20)} ${v === undefined ? (f.required ? t('(obrigatória, sem valor)') : t('(sem valor)')) : String(v)}  ${f.title}\n`)
+        }
+        if (state.missing.length) io.stdout(`\n${t('Faltam: {list}', { list: state.missing.join(', ') })}\n`)
+      }
+      return state.missing.length ? 1 : 0
+    }
     if (sub === 'sources') {
       const [action, url] = args
       if (action === 'add') {

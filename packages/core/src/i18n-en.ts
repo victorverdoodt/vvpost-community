@@ -1237,5 +1237,14 @@ const messages: Catalog = {
   'nome de arquivo de entrada inválido: {name}': 'invalid input file name: {name}',
   'o arquivo de entrada {name} não é texto': 'the input file {name} is not text',
   'os arquivos de entrada passam de 4 MB': 'the input files are over 4 MB',
+  'o plugin {id} não está instalado': 'the plugin {id} is not installed',
+  'o plugin não tem a configuração {id}': 'the plugin has no setting {id}',
+  '{id} é sim ou não': '{id} is yes or no',
+  '{id} é um texto': '{id} is text',
+  '{id} passa de 4096 caracteres': '{id} is over 4096 characters',
+  '{id} aceita {list}': '{id} accepts {list}',
+  '{id} precisa de um caminho completo desta máquina': '{id} needs a full path on this machine',
+  '{id}: o arquivo {path} não existe': '{id}: the file {path} does not exist',
+  '{id}: a pasta {path} não existe': '{id}: the folder {path} does not exist',
 }
 export default messages

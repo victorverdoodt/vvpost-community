@@ -26,6 +26,7 @@ import {
 import { t, tr } from '../../i18n'
 import { CatalogSteps, ExploreView, SourcesView, SourceTag } from './CatalogView'
 import { OPEN_PLUGINS, takePluginsIntent, type PluginsIntent } from './open'
+import { PluginSettings } from './PluginSettings'
 
 const buttonClass = buttonClassFor('secondary', 'sm')
 const primaryClass = buttonClassFor('primary', 'sm')
@@ -686,6 +687,15 @@ function PluginCard({
         </div>
       )}
       {plugin.error && <p className="mt-2 text-xs text-danger">{plugin.error}</p>}
+      {plugin.missingSettings?.length ? (
+        <p className="mt-2 text-xs text-warning">{t('Faltam configurações: {list}', { list: plugin.missingSettings.join(', ') })}</p>
+      ) : null}
+      {plugin.settings?.length ? (
+        <details className="mt-2 text-xs" open={!!plugin.missingSettings?.length}>
+          <summary className="cursor-pointer">{t('Configurar')}</summary>
+          <PluginSettings plugin={plugin} />
+        </details>
+      ) : null}
       {plugin.missingRequires?.length ? (
         <p className="mt-2 text-xs text-warning">{t('Depende de plugins que não estão ligados: {list}', { list: plugin.missingRequires.join(', ') })}</p>
       ) : null}

@@ -106,6 +106,26 @@
         },
         "commands": { "$ref": "#/$defs/commandsContribution" },
         "tools": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/toolContribution" } },
+        "settings": {
+          "title": "PluginSettings",
+          "type": "array",
+          "description": "O que a pessoa configura no plugin, na aba dele no Hub ou por vvpost plugin settings. Os valores ficam nesta máquina, fora do workspace. file e folder são caminhos desta máquina: num plugin que traz kits (contributes.kits), cada um entra só leitura no contêiner que usa a imagem dos kits, em /opt/vvpost-config/<plugin>/<id>, e a variável VVPOST_CONFIG_<PLUGIN>_<ID> (maiúsculas, hífen vira _) diz o caminho; os outros tipos entram só pela variável. Ex.: a BIOS e a ROM do kit de PS1. Até 20.",
+          "items": {
+            "title": "PluginSetting",
+            "type": "object",
+            "required": ["id", "title", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "description": { "type": "string", "maxLength": 400 },
+              "type": { "enum": ["text", "file", "folder", "boolean", "select"] },
+              "options": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
+              "required": { "type": "boolean" },
+              "default": { "type": ["string", "boolean"] }
+            }
+          }
+        },
         "extensionPoints": {
           "title": "PluginExtensionPoints",
           "type": "array",
