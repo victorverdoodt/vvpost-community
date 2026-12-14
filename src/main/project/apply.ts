@@ -569,6 +569,17 @@ function fieldOpAliases(op: Record<string, unknown>, draft?: Draft): void {
       }
     }
   }
+  // O nome do campo fora do path (`fieldName`, `fieldPath`, `key`), com o path vazio ou ausente: o agente pôs o campo
+  // na raiz do schema (benchmark de 14/12, coluna-migration: `path: "", fieldName: "observacao"` voltava recusado).
+  if (op['path'] === undefined || op['path'] === '') {
+    for (const k of ['fieldName', 'fieldPath', 'key']) {
+      if (typeof op[k] === 'string' && op[k]) {
+        op['path'] = op[k]
+        delete op[k]
+        break
+      }
+    }
+  }
   if (op['field'] === undefined) throw new OpError(t('falta field: {x1} (field: null remove o campo)', { x1: '{ "type": "string", "nullable"?: true, "required"?: true, "description"?: "..." }' }))
 }
 

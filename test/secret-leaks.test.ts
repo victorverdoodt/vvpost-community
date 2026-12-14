@@ -241,6 +241,17 @@ describe('commits', () => {
     expect(message).toContain('certs/client.key: uma chave privada PEM')
   })
 
+  it('benchmark 14/12: o token errado de propósito num cenário que confere o 401 ou o 403 passa; chave de verdade, não', () => {
+    const flow = (headers: Record<string, string>, expected: number) => ({
+      id: 'loja.listar', name: 'Listar', nodes: [],
+      scenarios: [{ id: 'c', name: 'Token errado', overrides: { headers }, assertions: [{ target: 'status', operator: 'equals', expected }] }]
+    })
+    expect(literalFlowSecrets(flow({ Authorization: 'Bearer invalido' }, 401) as never)).toEqual([])
+    expect(literalFlowSecrets(flow({ 'X-Api-Key': 'chave-errada' }, 403) as never)).toEqual([])
+    expect(literalFlowSecrets(flow({ Authorization: 'Bearer sk_live_9f8e7d6c5b4a' }, 401) as never)).toEqual(['header Authorization do cenário Token errado'])
+    expect(literalFlowSecrets(flow({ Authorization: 'Bearer invalido' }, 200) as never)).toEqual(['header Authorization do cenário Token errado'])
+  })
+
   it('requisição salva como fluxo (Ctrl+S): credencial digitada no header é recusada; {{VAR}} e $nodes passam', async () => {
     const flow = requestToFlow(
       { method: 'GET', url: '/me', headers: [{ name: 'Authorization', value: 'Bearer abc123def456' }, { name: 'X-Api-Key', value: '{{API_KEY}}' }] },
