@@ -65,6 +65,8 @@ module.exports = {
   electronLanguages: ['pt-BR', 'en-US'],
   compression: 'maximum',
   afterPack: 'installer/after-pack.cjs',
+  // O .dmg convertido para ULMO (LZMA) no Mac; ver o arquivo.
+  afterAllArtifactBuild: 'installer/after-all-artifacts.cjs',
   // Nada é publicado pelo build: a publicação de releases é um passo manual (docs/packaging.md).
   publish: null,
   artifactName: `\${productName}-\${version}${edition}-\${os}-\${arch}.\${ext}`,
@@ -116,9 +118,7 @@ module.exports = {
     // APPLE_ID/APPLE_APP_SPECIFIC_PASSWORD.
     notarize: !!process.env.APPLE_TEAM_ID
   },
-  // ULMO (LZMA) em vez do UDZO (zlib) padrão: o Electron 44 já pede macOS 12, que abre ULMO desde o 10.15.
-  // Com UDZO o .dmg da 0.5.21 saiu com 107,8 MB (arm64) e 110,5 MB (x64), acima da meta de 95 MB.
-  dmg: { sign: false, format: 'ULMO' },
+  dmg: { sign: false },
   linux: {
     // AppImage fica de fora do padrão: o squashfs dele não passa de ~100 MB (meta < 85 MB). Quem
     // quiser gera com `npm run dist -- --linux AppImage`.
