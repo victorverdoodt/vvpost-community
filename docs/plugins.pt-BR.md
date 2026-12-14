@@ -618,33 +618,10 @@ Validado pelo schema [`plugin.json`](../packages/schemas/schemas/plugin.json) (`
 | `contributes.diagrams` | ícones e blocos do editor de diagramas ([abaixo](#ícones-e-blocos-do-editor-de-diagramas)) |
 | `contributes.exporters[].id` | exportador da documentação, o `provider` de um destino do `vvpost.publish.json` ([abaixo](#exportadores-da-documentação)); `html` e `confluence-cloud` são reservados |
 | `contributes.publishers[]` | publicador remoto da documentação, com `hosts` e `auth` ([abaixo](#publicadores-da-documentação)); o `id` não repete o de um exportador |
-| `requires` | plugins de que este depende, com a faixa de versão (`{"vvpost-ferramenta-re": "^1.0.0"}`); [abaixo](#ferramentas-e-kits-que-as-estendem) |
-| `contributes.extensionPoints[]` | pontos que o plugin abre para outros o estenderem, com `id` e `description`; até 20 |
-| `contributes.extends` | o que o plugin contribui nos pontos de outro: id do plugin, id do ponto e o valor; todo plugin estendido está em `requires` |
 | `contributes.pages[]` | página do plugin, com `id`, `title`, o HTML em `file` (dentro da pasta, até 2 MB) e o `connector` com que fala ([abaixo](#páginas-de-plugin)); até 10 por plugin |
 | `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (com `options`) |
 | `fields[].templates` | `false` entrega o texto sem resolver `{{ $nodes... }}` |
 | `fields[].language` | só para `code`; `javascript` com `templates: false` faz o Data Picker escrever `nodes.X` |
-
-### Ferramentas e kits que as estendem
-
-Uma **ferramenta** traz um programa e o que o agente precisa para operá-lo, sem saber de domínio (engenharia reversa,
-Blender, OpenSCAD, Remotion). Um **kit de domínio** depende das ferramentas que usa e as estende com a regra dele (o kit
-de PS1 estende a de engenharia reversa com o emulador e o carregador do console).
-
-```json
-{ "id": "vvpost-ferramenta-re", "contributes": { "extensionPoints": [{ "id": "emuladores", "description": "Emuladores do oráculo." }] } }
-{ "id": "kit-ps1", "requires": { "vvpost-ferramenta-re": "^1.0.0" },
-  "contributes": { "extends": { "vvpost-ferramenta-re": { "emuladores": { "ps1": "pcsx-redux" } } } } }
-```
-
-- Instalar pelo catálogo com `vvpost plugin install` ou `install_plugins` do MCP instala antes as dependências que
-  faltam na faixa, da fonte do plugin ou da única fonte ligada que as tem: um kit privado pode depender de uma ferramenta
-  da Comunidade. A prévia lista cada uma com o plugin que a pediu; sem a dependência numa fonte, ou fora da faixa, nada é
-  instalado.
-- O plugin ligado sem uma dependência ligada na faixa mostra o aviso no Hub (`missingRequires` no catálogo).
-- O VVPost entrega à ferramenta, por ponto, o que os plugins ligados contribuíram (`extensionsFor` do gerenciador). Só os
-  pontos que ela declara contam.
 
 ### Ícones e blocos do editor de diagramas
 
