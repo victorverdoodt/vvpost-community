@@ -119,6 +119,33 @@ describe('Git de cada projeto', () => {
     await expect(runProjectGit(root, { op: 'commit', message: ' ' })).rejects.toThrow('mensagem')
   })
 
+  it('merge: a entrega em vvbuilder/principal entra na branch atual; de novo, nada; com mudança local por cima, recusa e diz o painel', async () => {
+    const root = tmp()
+    project(root, 'loja')
+    await expect(runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })).rejects.toThrow('project_git')
+    await initProjectGit(root)
+    const main = sh(root, 'rev-parse', '--abbrev-ref', 'HEAD')
+    await expect(runProjectGit(root, { op: 'merge', branch: 'vvbuilder/principal' })).rejects.toThrow('vvbuilder/principal')
+    await expect(runProjectGit(root, { op: 'merge', branch: ' ' })).rejects.toThrow('branch')
+    sh(root, 'checkout', '-q', '-b', 'vvbuilder/principal')
+    writeFileSync(join(root, 'loja', 'api.ts'), 'entrega')
+    sh(root, 'add', '-A')
+    sh(root, 'commit', '-q', '-m', 'Entrega')
+    sh(root, 'checkout', '-q', main)
+    const r = await runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })
+    expect(r).toMatchObject({ project: 'loja', branch: 'vvbuilder/principal', into: main, merged: true })
+    expect(readFileSync(join(root, 'loja', 'api.ts'), 'utf8')).toBe('entrega')
+    expect(await runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })).toMatchObject({ merged: false })
+    // A entrega seguinte mexe num arquivo que a pasta mudou sem commit: o Git recusa antes de começar e nada se perde.
+    sh(root, 'checkout', '-q', 'vvbuilder/principal')
+    writeFileSync(join(root, 'loja', 'api.ts'), 'entrega 2')
+    sh(root, 'commit', '-q', '-am', 'Entrega 2')
+    sh(root, 'checkout', '-q', main)
+    writeFileSync(join(root, 'loja', 'api.ts'), 'local')
+    await expect(runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })).rejects.toThrow('painel Git')
+    expect(readFileSync(join(root, 'loja', 'api.ts'), 'utf8')).toBe('local')
+  })
+
   it('o status diz o projeto aberto e a principal de cada Git, para o plugin escolher o destino', async () => {
     const bare = bareRemote()
     const root = tmp()
