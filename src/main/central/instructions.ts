@@ -2,8 +2,7 @@
 
 /**
  * As instruções de gestão da central. A central fica com a gestão: projeto, VVPost, frentes do VVBuilder. O código é
- * das frentes, que recebem só a instrução operacional da tarefa (plano chat-central, papéis). No Codex, que não tem
- * prompt de sistema por linha de comando, elas vão no começo do primeiro turno; no Claude Code, dentro do
+ * das frentes, que recebem só a instrução operacional da tarefa (plano chat-central, papéis). Vão dentro do
  * centralSystemPrompt.
  */
 export function centralInstructions(workspace: string, rules = '- nenhuma agora'): string {
@@ -77,7 +76,8 @@ export interface CentralEnvironment {
 }
 
 /**
- * O prompt de sistema inteiro da central no Claude Code (--system-prompt-file), no lugar do prompt de código da CLI
+ * O prompt de sistema inteiro da central, no lugar do prompt de código da CLI (Claude Code: --system-prompt-file; Codex:
+ * model_instructions_file)
  * (aprendizados do Claude Code, C3). A documentação do Agent SDK separa os casos: agente autônomo e que não escreve
  * código pede prompt próprio, porque a orientação de código do prompt padrão compete com a de gestão. Quem troca o
  * prompt assume o que ele trazia: o ambiente, o uso das ferramentas que a central tem, e a frase de que os lembretes

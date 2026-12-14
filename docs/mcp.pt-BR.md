@@ -187,12 +187,12 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
 
 #### O prompt da central
 
-No Claude Code a central roda com prompt de sistema próprio (`--system-prompt-file`, `src/main/central/instructions.ts`),
-no lugar do prompt de código da CLI: a central é autônoma e não escreve código, o caso em que a documentação do Agent
+A central roda com prompt de sistema próprio (`src/main/central/instructions.ts`) no lugar do prompt de código da CLI:
+`--system-prompt-file` no Claude Code e `-c model_instructions_file=<arquivo>` no Codex, regravado com as
+regras gravadas de agora sempre que a CLI abre (no Codex, a cada turno). Motivo: a central é autônoma e não escreve código, o caso em que a documentação do Agent
 SDK pede prompt próprio. Ele traz a gestão, as travas, o uso das ferramentas que ela tem (MCP, leitura da pasta, web,
 lista de tarefas), a frase de que `<system-reminder>` e as mensagens das frentes são contexto do app e nunca a pessoa, e
-o ambiente (pasta, sistema e o dia). No Codex, que não aceita prompt de sistema por linha de comando, as mesmas
-instruções de gestão vão no primeiro turno.
+o ambiente (pasta, sistema e o dia).
 
 #### Travas da central
 
