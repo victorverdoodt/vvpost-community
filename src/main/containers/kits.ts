@@ -1,0 +1,242 @@
+import { createHash } from 'node:crypto'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { basename, dirname, join, relative, sep } from 'node:path'
+import { parse, stringify } from 'yaml'
+import { t } from '../i18n'
+
+/**
+ * Kits de uma imagem de plugin (vvpost.containers com kits no manifesto): ferramental opcional que a pessoa monta por
+ * cima de uma imagem da lista, como plugins da imagem. O desenho é o do worker do VVBuilder (worker/vvbuilder_worker/
+ * kits.py no vvbuilder-community): uma pasta com kits/<id>/kit.json e kits/<id>/Dockerfile, que parte de FROM base e
+ * guarda o manifesto onde o programa da imagem o lê. O contexto de build é a pasta que contém kits/.
+ *
+ * Quem escolhe a pasta é a pessoa, num diálogo do VVPost; a página só escolhe ids. A construção roda na máquina, depois da
+ * confirmação, uma camada por kit em ordem de id: base → kit1 → kit2, cada uma com --build-context base=docker-image://
+ * da anterior e --build-arg KIT=sim. A etiqueta leva o hash da base e dos arquivos de cada kit: com a mesma escolha e os
+ * mesmos arquivos, a imagem já montada serve e nada é construído de novo.
+ */
+
+const ID = /^[a-z0-9][a-z0-9-]{0,39}$/
+const TOOL = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/
+const CONTEXT_NAME = /^[a-z][a-z0-9-]{0,39}$/
+const TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+export const MAX_KITS = 20
+/** Os arquivos de um kit entram no hash da etiqueta; pasta maior que isto fica de fora (um kit é receita, não binário). */
+const MAX_KIT_BYTES = 20 * 1024 * 1024
+const MAX_KIT_FILES = 500
+
+/** Um contexto extra de build que o kit constrói antes (ex.: o ferramental compilado do kit de PS1). */
+export interface KitContext {
+  name: string
+  /** O Dockerfile, relativo à pasta do kit e dentro dela. */
+  dockerfile: string
+  target?: string
+}
+
+export interface Kit {
+  id: string
+  name: string
+  version: string
+  description: string
+  tools: string[]
+  contexts: KitContext[]
+}
+
+export interface KitScan {
+  /** A pasta que contém kits/ (o contexto de build); null quando a pasta escolhida não tem kit nenhum. */
+  root: string | null
+  kits: Kit[]
+  /** Pastas de kit recusadas, com o motivo. */
+  problems: string[]
+}
+
+export interface KitFs {
+  readdir(path: string): Promise<string[]>
+  readFile(path: string): Promise<Buffer>
+  isDir(path: string): Promise<boolean>
+}
+
+export const nodeFs: KitFs = {
+  readdir: (path) => readdir(path),
+  readFile: (path) => readFile(path),
+  isDir: (path) => stat(path).then((s) => s.isDirectory(), () => false)
+}
+
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+
+/** O manifesto de um kit, com as mesmas regras do worker; null com o motivo quando ele não serve. */
+export function parseKit(folder: string, raw: string): Kit | string {
+  let doc: unknown
+  try {
+    doc = JSON.parse(raw)
+  } catch {
+    return t('{id}: o kit.json não é um JSON válido', { id: folder })
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return t('{id}: o kit.json não é um objeto', { id: folder })
+  const o = doc as Record<string, unknown>
+  const id = String(o['id'] ?? '')
+  if (!ID.test(id)) return t('{id}: id inválido no kit.json', { id: folder })
+  if (id !== folder) return t('{id}: o id do kit.json ({other}) não é o nome da pasta', { id: folder, other: id })
+  const tools = o['ferramentas'] && typeof o['ferramentas'] === 'object' && !Array.isArray(o['ferramentas']) ? Object.keys(o['ferramentas'] as object).filter((n) => TOOL.test(n)) : []
+  const contexts: KitContext[] = []
+  const build = o['build'] && typeof o['build'] === 'object' && !Array.isArray(o['build']) ? (o['build'] as Record<string, unknown>) : {}
+  const ctx = build['contextos'] && typeof build['contextos'] === 'object' && !Array.isArray(build['contextos']) ? (build['contextos'] as Record<string, unknown>) : {}
+  for (const [name, value] of Object.entries(ctx)) {
+    const c = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+    const dockerfile = text(c['dockerfile'], 200)
+    const target = text(c['target'], 64)
+    if (!CONTEXT_NAME.test(name) || name === 'base') return t('{id}: contexto de build inválido ({name})', { id, name })
+    if (!dockerfile || dockerfile.includes('..') || /^[\\/]|^[A-Za-z]:/.test(dockerfile)) return t('{id}: o Dockerfile do contexto {name} precisa ficar dentro da pasta do kit', { id, name })
+    if (target && !TARGET.test(target)) return t('{id}: target inválido no contexto {name}', { id, name })
+    contexts.push({ name, dockerfile: dockerfile.replace(/\\/g, '/'), ...(target && { target }) })
+  }
+  return {
+    id,
+    name: text(o['nome'], 80) || id,
+    version: text(o['versao'], 40),
+    description: text(o['descricao'], 400),
+    tools,
+    contexts
+  }
+}
+
+/**
+ * Os kits de uma pasta: a própria pasta com kits/ dentro (a raiz de um repositório de kits) ou a pasta kits/. Cada kit
+ * precisa de kit.json e Dockerfile; o que não serve fica em problems e não impede os outros.
+ */
+export async function scanKits(folder: string, fs: KitFs = nodeFs): Promise<KitScan> {
+  let root: string
+  let dir: string
+  if (await fs.isDir(join(folder, 'kits'))) {
+    root = folder
+    dir = join(folder, 'kits')
+  } else if (basename(folder) === 'kits' && (await fs.isDir(folder))) {
+    root = dirname(folder)
+    dir = folder
+  } else return { root: null, kits: [], problems: [t('A pasta {folder} não tem kits/<id>/kit.json.', { folder })] }
+  const kits: Kit[] = []
+  const problems: string[] = []
+  const names = (await fs.readdir(dir).catch(() => [] as string[])).sort()
+  for (const name of names) {
+    if (!(await fs.isDir(join(dir, name)))) continue
+    const manifest = await fs.readFile(join(dir, name, 'kit.json')).catch(() => null)
+    if (!manifest) continue
+    if (!(await fs.readFile(join(dir, name, 'Dockerfile')).catch(() => null))) {
+      problems.push(t('{id}: falta o Dockerfile', { id: name }))
+      continue
+    }
+    const kit = parseKit(name, manifest.toString('utf8'))
+    if (typeof kit === 'string') problems.push(kit)
+    else if (kits.length < MAX_KITS) kits.push(kit)
+  }
+  if (!kits.length && !problems.length) problems.push(t('A pasta {folder} não tem kits/<id>/kit.json.', { folder }))
+  return { root: kits.length ? root : null, kits, problems }
+}
+
+/** O hash dos arquivos da pasta de um kit (caminho relativo e conteúdo, em ordem), para a etiqueta da imagem. */
+export async function hashKit(root: string, id: string, fs: KitFs = nodeFs): Promise<string> {
+  const base = join(root, 'kits', id)
+  const files: string[] = []
+  const walk = async (dir: string) => {
+    for (const name of (await fs.readdir(dir)).sort()) {
+      const path = join(dir, name)
+      if (await fs.isDir(path)) await walk(path)
+      else files.push(path)
+      if (files.length > MAX_KIT_FILES) throw new Error(t('O kit {id} tem mais de {n} arquivos.', { id, n: MAX_KIT_FILES }))
+    }
+  }
+  await walk(base)
+  const h = createHash('sha256')
+  let bytes = 0
+  for (const path of files) {
+    const data = await fs.readFile(path)
+    bytes += data.length
+    if (bytes > MAX_KIT_BYTES) throw new Error(t('O kit {id} passa de {mb} MB: um kit é receita, o que pesa vem no build.', { id, mb: MAX_KIT_BYTES / 1024 / 1024 }))
+    h.update(relative(base, path).split(sep).join('/')).update('\0').update(data).update('\0')
+  }
+  return h.digest('hex')
+}
+
+/** O hash do Dockerfile de um contexto extra: o que decide se ele precisa ser construído de novo. */
+export async function hashContext(root: string, id: string, context: KitContext, fs: KitFs = nodeFs): Promise<string> {
+  return createHash('sha256').update(await fs.readFile(join(root, 'kits', id, ...context.dockerfile.split('/')))).digest('hex')
+}
+
+/** Um docker build da montagem: a etiqueta e os argumentos depois de "docker". */
+export interface KitBuildStep {
+  kit: string
+  /** O contexto extra que este passo constrói, ou null para a camada do kit. */
+  context: string | null
+  tag: string
+  args: string[]
+}
+
+export interface KitPlan {
+  /** A imagem final (base com todos os kits). */
+  image: string
+  steps: KitBuildStep[]
+}
+
+const short = (hex: string) => hex.slice(0, 16)
+
+/** O nome local das imagens montadas: vvpost-kits/<projeto>. */
+export const kitRepo = (project: string) => `vvpost-kits/${project.toLowerCase().replace(/[^a-z0-9._-]/g, '-')}`
+
+/**
+ * Os builds, em ordem, para montar os kits escolhidos por cima da base. Cada etiqueta encadeia o hash da anterior: a
+ * mesma base e os mesmos arquivos dão a mesma imagem.
+ */
+export function planKits(project: string, base: string, root: string, kits: Array<{ kit: Kit; hash: string; contextHashes?: Record<string, string> }>): KitPlan {
+  const repo = kitRepo(project)
+  const steps: KitBuildStep[] = []
+  let below = base
+  let chain = createHash('sha256').update(base).digest('hex')
+  for (const { kit, hash, contextHashes } of [...kits].sort((a, b) => a.kit.id.localeCompare(b.kit.id))) {
+    const contexts: string[] = []
+    for (const c of kit.contexts) {
+      // O contexto (o ferramental compilado, que pode levar horas) só muda com o próprio Dockerfile, não com o resto do kit.
+      const tag = `${repo}-${kit.id}-${c.name}:${short(createHash('sha256').update(contextHashes?.[c.name] ?? hash).update(c.target ?? '').digest('hex'))}`
+      steps.push({ kit: kit.id, context: c.name, tag, args: ['build', '-t', tag, '-f', join(root, 'kits', kit.id, ...c.dockerfile.split('/')), ...(c.target ? ['--target', c.target] : []), join(root, 'kits', kit.id)] })
+      contexts.push('--build-context', `${c.name}=docker-image://${tag}`)
+    }
+    chain = createHash('sha256').update(chain).update(kit.id).update(hash).digest('hex')
+    const tag = `${repo}:${short(chain)}`
+    steps.push({ kit: kit.id, context: null, tag, args: ['build', '-t', tag, '-f', join(root, 'kits', kit.id, 'Dockerfile'), '--build-arg', 'KIT=sim', '--build-context', `base=docker-image://${below}`, ...contexts, root] })
+    below = tag
+  }
+  return { image: below, steps }
+}
+
+/**
+ * A cópia do Compose com a imagem montada no lugar da base: no image dos serviços que a usam e nas variáveis de ambiente
+ * desses serviços com o mesmo valor (a imagem dos sandboxes, que é a do próprio serviço). O resto fica como veio.
+ */
+export function swapImage(compose: string, base: string, image: string): string {
+  const doc = parse(compose, { maxAliasCount: 50 }) as Record<string, unknown>
+  const services = (doc['services'] ?? {}) as Record<string, Record<string, unknown>>
+  for (const s of Object.values(services)) {
+    if (!s || s['image'] !== base) continue
+    s['image'] = image
+    const env = s['environment']
+    if (Array.isArray(env)) s['environment'] = env.map((e) => (typeof e === 'string' && e.endsWith(`=${base}`) ? `${e.slice(0, -base.length)}${image}` : e))
+    else if (env && typeof env === 'object') for (const [k, v] of Object.entries(env)) if (v === base) (env as Record<string, unknown>)[k] = image
+  }
+  return stringify(doc, { aliasDuplicateObjects: false })
+}
+
+/** A escolha da pessoa, gravada ao lado do .env: a pasta dos kits e os ids. */
+export interface KitChoice {
+  source: string | null
+  ids: string[]
+}
+
+export function parseChoice(raw: string | null): KitChoice {
+  if (!raw) return { source: null, ids: [] }
+  try {
+    const o = JSON.parse(raw) as Record<string, unknown>
+    const ids = Array.isArray(o['ids']) ? [...new Set(o['ids'].map(String).filter((id) => ID.test(id)))].slice(0, MAX_KITS) : []
+    return { source: typeof o['source'] === 'string' && o['source'] ? o['source'] : null, ids }
+  } catch {
+    return { source: null, ids: [] }
+  }
+}

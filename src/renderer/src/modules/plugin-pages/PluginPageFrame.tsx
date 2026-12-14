@@ -125,8 +125,8 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
       } else if (data.op === 'containers') {
-        const { op, url, agents } = (data.payload ?? {}) as { op?: unknown; url?: unknown; agents?: unknown }
-        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect', 'login'] as const
+        const { op, url, agents, kits, clear } = (data.payload ?? {}) as { op?: unknown; url?: unknown; agents?: unknown; kits?: unknown; clear?: unknown }
+        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect', 'login', 'kits', 'kitsSource', 'kitsChoose'] as const
         void window.vvpost
           .pluginPageContainers({
             session,
@@ -134,7 +134,9 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             pageId: page.id,
             op: ops.find((o) => o === op) ?? 'status',
             ...(typeof url === 'string' && { url }),
-            ...(Array.isArray(agents) && { agents: agents.map(String).slice(0, 10) })
+            ...(Array.isArray(agents) && { agents: agents.map(String).slice(0, 10) }),
+            ...(Array.isArray(kits) && { kits: kits.map(String).slice(0, 20) }),
+            ...(clear === true && { clear: true })
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))
       } else if (data.op === 'secrets') {

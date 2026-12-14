@@ -1197,7 +1197,8 @@ const messages: Catalog = {
   "a página {title} pede segredos do cofre local cifrados para as chaves públicas que ela indica (só com a sua confirmação a cada envio; ela nunca vê o valor)": "the {title} page asks for local vault secrets encrypted to the public keys it names (only with your confirmation on each send; it never sees the value)",
   "{what} inválida: precisa de {bytes} bytes em base64.": "Invalid {what}: it needs {bytes} bytes in base64.",
   "Chave pública X25519 de {id}": "X25519 public key of {id}",
-  "Chave pública ML-KEM-768 de {id}": "ML-KEM-768 public key of {id}"
+  "Chave pública ML-KEM-768 de {id}": "ML-KEM-768 public key of {id}",
+  'a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar': 'the page {title} can build kits on top of {image}: it builds the Dockerfiles of the folder you choose on this machine, after you confirm'
 }
 
 export default messages

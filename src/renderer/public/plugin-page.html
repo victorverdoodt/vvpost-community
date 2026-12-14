@@ -139,7 +139,24 @@
             },
             login: function (ids) {
               return ask('containers', { op: 'login', agents: Array.isArray(ids) ? ids.map(String) : [] })
-            }
+            },
+            /**
+             * Kits por cima da imagem base (manifesto com containers.kits): list() devolve { base, source, available: [{ id,
+             * name, version, description, tools, chosen }], chosen, image, built, problems }; source() abre o diálogo de
+             * pasta do VVPost (source({ clear: true }) esquece a pasta); choose(ids) pede a confirmação da pessoa e grava a
+             * escolha, montada na próxima subida (up). A página nunca passa caminho.
+             */
+            kits: Object.freeze({
+              list: function () {
+                return ask('containers', { op: 'kits' })
+              },
+              source: function (options) {
+                return ask('containers', { op: 'kitsSource', clear: !!(options && options.clear) })
+              },
+              choose: function (ids) {
+                return ask('containers', { op: 'kitsChoose', kits: Array.isArray(ids) ? ids.map(String) : [] })
+              }
+            })
           }),
           /**
            * Os segredos do cofre local, só para a página que declara secrets no manifesto: list() devolve { environmentId,

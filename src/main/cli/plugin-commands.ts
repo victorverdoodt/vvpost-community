@@ -55,11 +55,19 @@ async function runContainers(namespace: string, page: PluginPageEntry, manager: 
   }
   const { globals } = split
   let url: string | undefined
+  const kitOptions: { source?: string; clear?: boolean; use?: string[] } = {}
+  const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean)
   const rest: string[] = []
   for (let i = 0; i < split.rest.length; i++) {
     const token = split.rest[i]!
     if (token === '--url') url = split.rest[++i]
     else if (token.startsWith('--url=')) url = token.slice(6)
+    else if (token === '--source') kitOptions.source = split.rest[++i]
+    else if (token.startsWith('--source=')) kitOptions.source = token.slice(9)
+    else if (token === '--clear') kitOptions.clear = true
+    else if (token === '--use') kitOptions.use = list(split.rest[++i])
+    else if (token.startsWith('--use=')) kitOptions.use = list(token.slice(6))
+    else if (token === '--none') kitOptions.use = []
     else rest.push(token)
   }
   const { containersHelp, containersCommand, CONTAINER_OPS } = await import('./plugin-containers')
@@ -75,6 +83,13 @@ async function runContainers(namespace: string, page: PluginPageEntry, manager: 
     if (!answer) return fail(t('cancelado'), 130)
   }
   const deps = { userData: defaultUserDataDir(io.env), env: io.env, ...io.containers }
+  if (op === 'kits') {
+    try {
+      return (await (await import('./plugin-containers')).kitsCommand(page, kitOptions, io, deps, globals.json)).code
+    } catch (err) {
+      return fail((err as Error).message, 1)
+    }
+  }
   if (op !== 'connect') {
     try {
       return (await containersCommand(page, async () => (await manager.pageCompose(page.pluginId, page.id)).compose, op, io, deps, globals.json)).code
@@ -156,7 +171,7 @@ function namespaceHelp(entries: PluginCommandEntry[], page?: PluginPageEntry): s
     '',
     t('Comandos:'),
     ...lines,
-    ...(page ? [`  ${'containers'.padEnd(width)}  ${t('A instalação de {title} no Docker desta máquina (status, up, stop, down, connect)', { title: page.title })}`] : []),
+    ...(page ? [`  ${'containers'.padEnd(width)}  ${t('A instalação de {title} no Docker desta máquina (status, up, stop, down, connect, kits)', { title: page.title })}`] : []),
     '',
     t('Opções de todo comando:'),
     ...(first.connector ? [t('  --env <id>          Ambiente do conector {connector} (padrão: o único que não é protegido)', { connector: first.connector })] : []),
