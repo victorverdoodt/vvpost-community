@@ -1,9 +1,9 @@
 openbackend 0 contrato
 
-config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin=extracted @electron-builder.config.cjs:117
-config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:91
-config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:90
-config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:87
+config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin=extracted @electron-builder.config.cjs:119
+config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:93
+config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:92
+config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:89
 config ELECTRON_RENDERER_URL "Dev server of the UI, used by the print window in development" origin=extracted @src/main/docs/print-worker.ts:112
 config GITHUB_REPOSITORY origin=extracted @src/main/cli/plugin-new.ts:140
 config GITHUB_SERVER_URL origin=extracted @src/main/cli/plugin-new.ts:140
@@ -34,7 +34,7 @@ config VVPOST_PYTHON "Python interpreter for Python script nodes" origin=extract
 config VVPOST_UX_STUDY "Folder where the UX study records sessions" origin=extracted @src/main/ux-study.ts:32
 config VVPOST_VAULT_DIR "Folder of the local vault" origin=extracted @src/main/index.ts:41
 config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:4192
-config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:83
+config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:85
 config VVPOST_WORKSPACE "Default workspace of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:142
 config VVPOST_WRITE_LEDGER "File of the write ledger (tests)" origin=extracted @packages/core/src/write-ledger.ts:32
 config XZ_DEFAULTS "Set by the build to one xz thread, for reproducible .deb files" origin=extracted @electron-builder.config.cjs:22
