@@ -47,3 +47,17 @@ export function Field(props: { label: string; children: ReactNode; aside?: React
     </div>
   )
 }
+
+/**
+ * O que o inspector mostra quando nada está escolhido: uma linha no topo, não um estado vazio
+ * centrado. O estado vazio do módulo já ocupa a tela; dois lado a lado repetem a mesma coisa
+ * (auditoria de UX R12, conferido no E2E de acessibilidade).
+ */
+export function InspectorHint(props: { title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 px-3 py-3 text-xs">
+      <p className="font-medium text-fg">{props.title}</p>
+      {props.children && <p className="text-muted">{props.children}</p>}
+    </div>
+  )
+}

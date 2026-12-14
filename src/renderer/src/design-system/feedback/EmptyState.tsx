@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /** Primeiro uso ou lista vazia: o que é a tela e o que fazer a seguir. */
 export function EmptyState(props: { icon?: ReactNode; title: string; description?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 p-8 text-center">
+    <div data-empty-state className="flex h-full min-h-40 flex-col items-center justify-center gap-3 p-8 text-center">
       {props.icon && (
         <div className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-card)] border border-border bg-elevated text-accent">
           {props.icon}

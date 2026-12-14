@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
-import { settleInPage } from './ui-mcp/audit.mjs'
+import { auditInPage, settleInPage } from './ui-mcp/audit.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -219,8 +219,8 @@ try {
     }
   }
 
-  // Escala de fonte: 125% e 150% sem rolagem horizontal e com shell e ações dentro da janela.
-  for (const zoom of [1.25, 1.5]) {
+  // Escala de fonte: 100%, 125% e 150% sem rolagem horizontal e com shell e ações dentro da janela.
+  for (const zoom of [1, 1.25, 1.5]) {
     await app.evaluate(({ BrowserWindow }, z) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(z), zoom)
     for (const label of modules) {
       await nav.getByRole('button', { name: label, exact: true }).click()
@@ -248,6 +248,14 @@ try {
         }
       })
       assert.deepEqual(layout, { overflowX: false, statusOut: false, statusWrapped: false, navOut: 0 }, `${label} com zoom ${zoom}`)
+      // Nenhum filtro ou busca espremido (auditoria R9: o Webhooks cortava os dois em 125%) e nenhum par de estados
+      // vazios, o do módulo e o do inspector (R12).
+      const fit = await win.evaluate(auditInPage, { limit: 3 })
+      assert.deepEqual(
+        { clippedControl: fit.clippedControl.examples.map((e) => `${e.name}: ${e.value}`), doubleEmpty: fit.doubleEmpty.examples.map((e) => e.name) },
+        { clippedControl: [], doubleEmpty: [] },
+        `${label} com zoom ${zoom}`
+      )
       // O inspector nunca deixa o módulo com menos de 560 px; sem espaço, fica na faixa da direita
       // e abre como gaveta por cima do conteúdo (Ctrl+B), que o Esc fecha.
       const inspector = win.locator('main > div:not([hidden]) aside[data-inspector-mode]').first()

@@ -192,7 +192,8 @@ export default function WebhooksModule() {
   return (
     <div className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
+        {/* Estreita (zoom de 125% e 150%), a barra quebra em duas linhas em vez de espremer o filtro e a busca. */}
+        <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border px-3 py-1.5">
           <Button
             size="sm"
             variant={running ? 'secondary' : 'primary'}
@@ -216,7 +217,7 @@ export default function WebhooksModule() {
           )}
           <TunnelButton tunnel={tunnel} onCopy={copy} />
           <span className="mx-1 h-4 w-px bg-border" />
-          <select aria-label={t('Hook')} value={hook} onChange={(e) => setHook(e.target.value)} className={controlClass}>
+          <select aria-label={t('Hook')} value={hook} onChange={(e) => setHook(e.target.value)} className={cx(controlClass, 'shrink-0')}>
             <option value="">{t('Todos os hooks')}</option>
             {state?.hooks.map((h) => (
               <option key={h.id} value={h.id}>
@@ -231,7 +232,7 @@ export default function WebhooksModule() {
             placeholder={t('Procurar por caminho ou método')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cx(controlClass, 'w-56 font-mono')}
+            className={cx(controlClass, 'w-60 shrink-0 font-mono')}
           />
           <span className="flex-1" />
           <IconButton label={t('Recarregar')} onClick={reload}>
@@ -496,30 +497,32 @@ function EventInspector(props: { event: WebhookEvent; base: string; running: boo
 }
 
 function ServerInspector({ state, tunnel, onCopy }: { state: WebhookServerState | null; tunnel: WebhookTunnel; onCopy: (text: string, what: string) => void }) {
-  if (state?.status !== 'running') {
-    return (
-      <div className="flex flex-col">
-        <EmptyState title={t('Servidor desligado')} description={t('Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json.')} />
-        <TunnelSection tunnel={tunnel} onCopy={onCopy} />
-      </div>
-    )
-  }
+  // Desligado, o módulo já mostra o estado vazio com Ligar: aqui fica o estado em uma linha, não outro vazio (auditoria R12).
+  const running = state?.status === 'running'
   return (
     <div className="flex flex-col">
-      <TunnelSection tunnel={tunnel} onCopy={onCopy} />
+      {running && <TunnelSection tunnel={tunnel} onCopy={onCopy} />}
       <InspectorSection title={t('Servidor')}>
-        <Field label="URL">
-          <span className="font-mono">{state.url}</span>
-        </Field>
-        <Field label={t('Ambiente')}>{state.environment ?? t('nenhum')}</Field>
-        <Field label={t('Eventos')}>{state.events}</Field>
-        {!state.configured && (
-          <p className="px-3 pb-3 text-xs text-muted">
+        <Field label={t('Estado')}>{SERVER_STATUS[state?.status ?? 'off']}</Field>
+        {running ? (
+          <>
+            <Field label="URL">
+              <span className="font-mono">{state.url}</span>
+            </Field>
+            <Field label={t('Ambiente')}>{state.environment ?? t('nenhum')}</Field>
+            <Field label={t('Eventos')}>{state.events}</Field>
+          </>
+        ) : (
+          <p className="pt-1 text-xs text-muted">{t('Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json.')}</p>
+        )}
+        {running && !state.configured && (
+          <p className="pt-1 text-xs text-muted">
             {t('Sem .vvpost/webhooks.json: todo caminho responde 200. Crie o arquivo para respostas próprias, assinaturas e disparos (veja docs/webhooks.md).')}
           </p>
         )}
       </InspectorSection>
-      {state.hooks.length > 0 && (
+      {!running && <TunnelSection tunnel={tunnel} onCopy={onCopy} />}
+      {running && state.hooks.length > 0 && (
         <InspectorSection title={t('Hooks')} count={state.hooks.length}>
           <ul className="flex flex-col gap-1 px-3 pb-3">
             {state.hooks.map((h) => (
@@ -530,6 +533,13 @@ function ServerInspector({ state, tunnel, onCopy }: { state: WebhookServerState 
       )}
     </div>
   )
+}
+
+const SERVER_STATUS: Record<WebhookServerState['status'], string> = {
+  off: t('Desligado'),
+  starting: t('Ligando…'),
+  running: t('Ligado'),
+  error: t('Com erro')
 }
 
 function HookRow({ hook: h }: { hook: WebhookHookInfo }) {

@@ -16,6 +16,7 @@ import {
   Field,
   IconButton,
   InheritanceBadge,
+  InspectorHint,
   InspectorPanel,
   InspectorSection,
   MethodBadge,
@@ -301,7 +302,7 @@ export default function ConnectorsModule() {
         {selected ? (
           <ConnectorInspector connector={selected} byId={byId} onSelect={setSelectedId} />
         ) : (
-          <EmptyState title={t('Nenhum conector selecionado')} />
+          <InspectorHint title={t('Nenhum conector selecionado')}>{t('Escolha um conector para ver a herança, a auth e os endpoints dele.')}</InspectorHint>
         )}
         {registry && (
           <LintPanel
