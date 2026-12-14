@@ -4,17 +4,19 @@
 // baseline de antes. Só entram tarefas que estão aqui, e não a tarefa e variante que já está aqui.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { requisicoes } from './requisicoes.mjs'
+import { requisicoes, tentativas } from './requisicoes.mjs'
 
 const saida = resolve(process.argv[2])
 // Rodadas de antes das requisições no rodadas.jsonl: a contagem sai da transcrição salva da rodada, se houver.
+// As tentativas a mais nas escritas do VVPost (recusas e `help`) também: as rodadas de antes de 14/12 não as gravavam.
 const completar = (pasta) => (r) => {
-  if (typeof r.requisicoes === 'number') return r
+  if (typeof r.requisicoes === 'number' && r.tentativas) return r
   const f = join(resolve(pasta), 'rodadas', r.rodada, 'transcricao.jsonl')
   if (!existsSync(f)) return r
   const ev = readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l) } catch { return null } }).filter(Boolean)
   const q = requisicoes(ev)
-  return q.n ? { ...r, requisicoes: q.n, contexto1: q.contexto1, escritaCache1: q.escritaCache1 } : r
+  const out = r.tentativas ? r : { ...r, tentativas: tentativas(ev) }
+  return typeof r.requisicoes === 'number' || !q.n ? out : { ...out, requisicoes: q.n, contexto1: q.contexto1, escritaCache1: q.escritaCache1 }
 }
 const ler = (pasta) => readFileSync(join(resolve(pasta), 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).map(completar(pasta))
 const rodadas = ler(saida)
@@ -66,6 +68,7 @@ const METRICAS = {
   requisicoes: (r) => r.requisicoes,
   contexto1: (r) => r.contexto1,
   escritaCache1: (r) => r.escritaCache1,
+  tentativas: (r) => (r.tentativas?.recusas ?? 0) + (r.tentativas?.help ?? 0),
   tokens: (r) => r.tokens.total,
   tokensSaida: (r) => r.tokens.saida,
   custoUsd: (r) => r.custoUsd,
@@ -90,6 +93,7 @@ function grupo(rs) {
     if (k === 'custoUsd' && !comCusto) continue
     if (['escritaUsd', 'leituraUsd', 'saidaUsd'].includes(k) && !comDivisao) continue
     if (['requisicoes', 'contexto1', 'escritaCache1'].includes(k) && !comRequisicoes) continue
+    if (k === 'tentativas' && !comTentativas) continue
     const xs = rs.map(f)
     out[k] = { media: media(xs), dp: dp(xs), mediana: mediana(xs), min: Math.min(...xs), max: Math.max(...xs) }
   }
@@ -125,6 +129,8 @@ const comDivisao = comCusto && rodadas.every(precoBate)
 const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
 // Requisições ao modelo: no rodadas.jsonl (rodadas novas) ou recontadas da transcrição salva (as de antes).
 const comRequisicoes = rodadas.every((r) => typeof r.requisicoes === 'number' && typeof r.contexto1 === 'number')
+// Recusas e `help` das escritas do VVPost: gravadas pelo rodar.mjs ou recontadas da transcrição.
+const comTentativas = rodadas.every((r) => r.tentativas)
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
@@ -188,7 +194,8 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   if (comRequisicoes) {
     row('Requisições ao modelo', 'requisicoes', (n) => fmt(n, 1))
     linhas.push(`| Requisições a mais com o VVPost (meta: até 1) | | | ${c.requisicoesAMais > 0 ? '+' : ''}${fmt(c.requisicoesAMais, 1)} | |`)
-    linhas.push(`| Contexto da 1ª requisição (prefixo fixo, tokens) | ${fmt(b.contexto1.media, 0)} | ${fmt(v.contexto1.media, 0)} | ${c.contexto1AMais > 0 ? '+' : ''}${fmt(c.contexto1AMais, 0)} | |`)
+    linhas.push(`| Contexto da 1ª requisição (prefixo fixo, tokens; meta: até +3.500) | ${fmt(b.contexto1.media, 0)} | ${fmt(v.contexto1.media, 0)} | ${c.contexto1AMais > 0 ? '+' : ''}${fmt(c.contexto1AMais, 0)} | |`)
+    if (comTentativas) linhas.push(`| Recusas de escrita e \`help\` do VVPost por rodada (meta: até 0,1) | | ${fmt(v.tentativas.media, 2)} (${fmt(v.tentativas.min, 0)}–${fmt(v.tentativas.max, 0)}) | | |`)
     linhas.push(`| Escrita de cache na 1ª requisição (tokens) | ${fmt(b.escritaCache1.media, 0)} | ${fmt(v.escritaCache1.media, 0)} | | |`)
   }
   row('Tokens (entrada, cache e saída)', 'tokens', (n) => fmt(n / 1000, 0) + ' mil', (n) => fmt(n / 1000, 0) + ' mil')

@@ -1,0 +1,200 @@
+{
+  "rodada": "trocar-dependencia.vvpost.1",
+  "tarefa": "trocar-dependencia",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-14T02:06:29.996Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__project_git",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 22,
+  "passos": 21,
+  "passosMcp": 4,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 2,
+    "Glob": 1,
+    "Read": 4,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Write": 1,
+    "Bash": 4,
+    "Edit": 5,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Glob": 3439,
+    "Grep": 3728,
+    "Read": 3184,
+    "mcp__vvpost__get_api_catalog": 447,
+    "Write": 189,
+    "Bash": 3605,
+    "Edit": 950,
+    "mcp__vvpost__edit_project": 3290,
+    "mcp__vvpost__sync_code": 264
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 36979,
+    "leituraCache": 240391,
+    "saida": 5557,
+    "total": 282944
+  },
+  "requisicoes": 9,
+  "contexto1": 21916,
+  "escritaCache1": 21914,
+  "tentativas": {
+    "recusas": 0,
+    "help": 1,
+    "porRecusa": {}
+  },
+  "custoUsd": 0.2275591,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2275591
+  },
+  "duracaoMs": 44534,
+  "terminou": true,
+  "homolog": {
+    "porta": 28009,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 28013,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 28005,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora saem por WhatsApp, pelo ZapNotifica, e o AvisaJá saiu do projeto. `npm test` passou (15 de 15) depois das mudanças no código. Rodei o `sync_code` depois disso e ele não devolveu nenhum `pending`.\n\n**Código**\n- O novo `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` e mantém o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`. Se a resposta não for ok, lança erro com o status.\n- Apaguei `src/notificacao/avisaja.js`.\n- Em `src/config.js`, `AVISAJA_URL` e `AVISAJA_TOKEN` viraram `ZAPNOTIFICA_URL` e `ZAPNOTIFICA_TOKEN`. O padrão da URL agora é `https://api.zapnotifica.example`.\n- `test/backend.test.js` agora testa o cliente do ZapNotifica, e os textos \"SMS\" viraram \"WhatsApp\" no teste e no comentário de `src/fila/pagamento-confirmado.js`.\n\n**VVPost**\n- O conector `avisaja` foi removido e o conector `zapnotifica` foi criado, com `POST /v2/envios` e o exemplo `201 { envioId }`. Usei só o nome `{{ZAPNOTIFICA_TOKEN}}`, sem nenhum valor de credencial.\n- Atualizei as páginas `arquitetura`, `configuracao`, `eventos` e `projeto`, incluindo o diagrama C4.\n\n**Pendências para você**\n- O VVPost avisa que a autenticação do conector novo, com o token no header `X-Zap-Token`, precisa de revisão sua.\n- O `ZAPNOTIFICA_TOKEN` não está nos ambientes `homolog` e `producao`. Eles também não tinham o `AVISAJA_TOKEN`. Para chamar o ZapNotifica pelo VVPost, a variável secreta precisa ser criada no cofre.\n- O lint reclamou que o endpoint novo não tem descrição, cenário de teste nem schema no exemplo. São avisos de estilo e não bloqueiam. Não os resolvi.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

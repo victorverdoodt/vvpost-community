@@ -53,3 +53,17 @@ describe('renome de campo obrigatório em duas ops', () => {
     }
   })
 })
+
+// Benchmark de 14/12 (coluna-migration): `path: ""` com o nome do campo em `fieldName` voltava recusado.
+describe('setSchemaField com o nome do campo fora do path', () => {
+  it('path vazio ou ausente com fieldName, fieldPath ou key vira o campo na raiz', async () => {
+    for (const k of ['fieldName', 'fieldPath', 'key']) {
+      const dir = await seeded()
+      const op = { op: 'setSchemaField', name: 'Pedido', path: '', [k]: 'observacao', field: { type: 'string', required: false } } as unknown as ProjectOp
+      const r = await applyProjectOps(dir, [op])
+      expect(r.errors).toEqual([])
+      const out = await applyProjectOps(dir, [{ op: 'setSchemaField', name: 'Pedido', path: 'observacao', field: null }])
+      expect(out.errors).toEqual([])
+    }
+  })
+})
