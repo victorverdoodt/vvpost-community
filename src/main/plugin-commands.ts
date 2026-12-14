@@ -18,7 +18,8 @@ export interface CommandInvoker {
     name: string,
     args: Record<string, unknown>,
     onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    origin?: 'central'
   ): Promise<unknown>
 }
 
@@ -41,7 +42,7 @@ export interface CommandRun {
   http: Pick<HttpDispatcher, 'send' | 'cancel'>
   environment?: string
   /** Chamada de um agente (MCP): --allow-env e ambientes protegidos valem; a pessoa (CLI) escolhe qualquer ambiente. */
-  agent?: { allowEnvironments?: ReadonlySet<string>; protectedEnvironments?: ReadonlySet<string> }
+  agent?: { allowEnvironments?: ReadonlySet<string>; protectedEnvironments?: ReadonlySet<string>; origin?: 'central' }
   signal?: AbortSignal
 }
 
@@ -85,5 +86,5 @@ export async function runPluginCommand(run: CommandRun): Promise<unknown> {
   const { createPageSender } = await import('@vvpost/core/plugins/pages')
   const send = createPageSender({ pluginId: entry.pluginId, id: `${entry.namespace} ${entry.command.name}`, ...(entry.connector && { connector: entry.connector }) }, `command:${entry.pluginId}:${entry.command.name}`)
   const ctx = { workspace, auth: run.auth, http: run.http }
-  return run.invoker.invokeCommand(entry.pluginId, entry.command.name, run.args, (request, signal) => send(request, environmentId, ctx, signal), run.signal)
+  return run.invoker.invokeCommand(entry.pluginId, entry.command.name, run.args, (request, signal) => send(request, environmentId, ctx, signal), run.signal, run.agent?.origin)
 }

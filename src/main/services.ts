@@ -4145,7 +4145,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
   const envPort = process.env['VVPOST_MCP_PORT']
   const port = envPort ? Number(envPort) : undefined
   mcpState = { status: 'starting', url: null, workspace: dir, token: !!token }
-  const starting = Promise.all([import('./mcp/app'), appAgentPolicy()]).then(([m, central]) =>
+  const starting = Promise.all([import('./mcp/app'), appAgentPolicy(), import('./central/guard')]).then(([m, central, centralGuards]) =>
     m.startAppMcp(dir, {
       ...(central && { central }),
       ...(port !== undefined && Number.isInteger(port) && { port }),
@@ -4171,6 +4171,10 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
       },
       databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
       settings: agentSettings(),
+      centralGuard: () => {
+        const ws = mcpState.workspace
+        return ws ? centralGuards.centralGuardFor(join(app.getPath('userData'), 'central'), ws) : null
+      },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })

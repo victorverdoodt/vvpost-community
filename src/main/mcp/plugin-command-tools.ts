@@ -69,6 +69,8 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
     title: command.title ?? `${entry.pluginName}: ${command.name}`,
     description: `${command.description}\n(Plugin ${entry.pluginName} ${entry.version}; no terminal: vvpost ${entry.namespace} ${command.name}.${entry.connector ? ` Fala com o conector ${entry.connector} do workspace.` : ''})`,
     inputSchema: commandInputSchema(entry),
+    fromPlugin: true,
+    ...(command.effect && { effect: command.effect }),
     annotations: {
       readOnlyHint: !write,
       ...(write && { destructiveHint: command.access === 'destructive' }),
@@ -87,7 +89,8 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
           ...(typeof input['environment'] === 'string' && input['environment'] !== '' && { environment: input['environment'] }),
           agent: {
             ...(ctx.allowEnvironments && { allowEnvironments: ctx.allowEnvironments }),
-            ...(ctx.protectedEnvironments && { protectedEnvironments: ctx.protectedEnvironments })
+            ...(ctx.protectedEnvironments && { protectedEnvironments: ctx.protectedEnvironments }),
+            ...(ctx.origin && { origin: ctx.origin })
           },
           ...(ctx.signal && { signal: ctx.signal })
         })
