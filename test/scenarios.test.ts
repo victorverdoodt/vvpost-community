@@ -67,6 +67,12 @@ describe('motor de asserções', () => {
     })
   })
 
+  it('body.<lista>.length é o tamanho da lista (o terceiro aceite da central trocou por índices por falta disso)', () => {
+    expect(check({ target: 'body.items.length', operator: 'equals', expected: 2 })).toMatchObject({ passed: true, actual: 2 })
+    expect(check({ target: 'body.items[0].tags.length', operator: 'greaterThanOrEqual', expected: 1 }).passed).toBe(true)
+    expect(check({ target: 'body.status.length', operator: 'exists' }).passed).toBe(false)
+  })
+
   it('exists e notExists distinguem campo ausente de campo null', () => {
     expect(check({ target: 'body.note', operator: 'exists' }).passed).toBe(true)
     expect(check({ target: 'body.items[0].tags[0]', operator: 'exists' }).passed).toBe(true)

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { buildEnv, checkCompose, parseEnv } from '../src/main/containers/compose'
 import { cliCandidates, detectRuntime, dockerEnv, type RuntimeProbe } from '../src/main/containers/runtime'
-import { ContainerSetup, dockerHome, marcarAntigas, parsePs, type Exec } from '../src/main/containers/setup'
+import { ContainerSetup, dockerHome, marcarAntigas, parsePs, portFree, type Exec } from '../src/main/containers/setup'
 
 const SPEC: PluginPageContainers = {
   project: 'vvbuilder-local',
@@ -394,5 +394,20 @@ describe('ContainerSetup', () => {
       expect(dockerHome('C:\\Users\\ana\\')).toBe('C:/Users/ana')
       expect(dockerHome('/home/ana')).toBe('/home/ana')
     })
+  })
+})
+
+describe('portFree', () => {
+  it('a porta presa só em 127.0.0.1 (como o Docker Desktop prende no Windows) não está livre', async () => {
+    const { createServer } = await import('node:net')
+    const server = createServer()
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+    const port = (server.address() as { port: number }).port
+    try {
+      expect(await portFree(port)).toBe(false)
+    } finally {
+      await new Promise((r) => server.close(r))
+    }
+    expect(await portFree(port)).toBe(true)
   })
 })
