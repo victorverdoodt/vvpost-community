@@ -68,6 +68,27 @@ export function layoutFlowchart(model: Pick<FlowchartModel, 'direction' | 'nodes
     for (let r = 1; r < layers.length; r++) sweep(layers[r] ?? [], (id) => inc.get(id)!)
     for (let r = layers.length - 2; r >= 0; r--) sweep(layers[r] ?? [], (id) => out.get(id)!)
   }
+  // Nós do mesmo subgrafo lado a lado em cada camada, para o quadro dele não cobrir os outros.
+  const groupOf = new Map(model.nodes.map((n) => [n.id, n.group]))
+  if ([...groupOf.values()].some(Boolean)) {
+    const where = (id: string) => {
+      const layer = layers[rank.get(id)!]!
+      return (pos.get(id)! + 0.5) / layer.length
+    }
+    const sum = new Map<string, number[]>()
+    for (const id of ids) {
+      const g = groupOf.get(id)
+      if (g) (sum.get(g) ?? sum.set(g, []).get(g)!).push(where(id))
+    }
+    const score = (id: string) => {
+      const g = groupOf.get(id)
+      return g ? sum.get(g)!.reduce((s, x) => s + x, 0) / sum.get(g)!.length : where(id)
+    }
+    // Empate na nota: a chave do grupo junta os membros antes da posição de cada um.
+    const key = (id: string) => (groupOf.get(id) ? `g:${groupOf.get(id)}` : `n:${id}`)
+    for (const layer of layers) if (layer) layer.sort((a, b) => score(a) - score(b) || key(a).localeCompare(key(b)) || pos.get(a)! - pos.get(b)!)
+    index()
+  }
 
   const horizontal = model.direction === 'LR' || model.direction === 'RL'
   const reverse = model.direction === 'BT' || model.direction === 'RL'
