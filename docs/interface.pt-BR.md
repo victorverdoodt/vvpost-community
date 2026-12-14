@@ -73,6 +73,16 @@ não está pronta, a aba dela mostra o que falta, um passo por linha com o botã
 mostra as etapas no topo da conversa e há quanto tempo a atual roda. Com a página do próprio plugin aberta, o balão
 fica recolhido no botão do canto, para não cobrir a página; abrir por ele vale enquanto a página está à vista.
 
+A aba **Central** (que também abre pelo item **Central** da barra de status) é um chat do workspace operado por uma CLI de agente desta máquina (Claude Code ou
+Codex). Com uma só instalada, a central usa ela; com as duas, os seletores acima da caixa escolhem a CLI, o modelo e o
+esforço (de low a max, como no Claude Code), e cada conversa guarda os dela. A central opera o VVPost e o VVBuilder por
+você pelo servidor MCP do próprio app: cria projetos, grava o contrato e a documentação, abre execuções e conversas no
+VVBuilder, responde a elas, tenta de novo o que falhou e aprova as entregas com gates e revisão verdes. Ela não edita
+código nem roda comando: código vira execução no VVBuilder. Dá para escrever a qualquer momento: no Claude Code a
+mensagem entra na sessão que está trabalhando, como digitar enquanto ele trabalha; no Codex ela espera o turno acabar.
+**Parar** encerra o turno, e a próxima mensagem continua a mesma sessão. Sem pasta de trabalho, a central pede uma, como
+o Abrir pasta do VS Code.
+
 ### Tamanho e posição dos painéis
 
 Como no VS Code, toda borda entre painéis arrasta: a do explorador, a do inspector, a divisão

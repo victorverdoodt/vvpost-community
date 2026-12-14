@@ -1102,6 +1102,8 @@ const messages: Catalog = {
   'O plugin {plugin} pede o segredo {name} do ambiente {environment}, cifrado como {as} para:\n{recipients}\n\nSó quem tem a chave privada de cada destinatário abre o envelope; a página não vê o valor. Confirme só se reconhece os destinatários.': 'The {plugin} plugin asks for the {name} secret of the {environment} environment, encrypted as {as} for:\n{recipients}\n\nOnly whoever holds each recipient\'s private key opens the envelope; the page doesn\'t see the value. Confirm only if you recognize the recipients.',
   'Cifrar e entregar': 'Encrypt and give',
   'A pessoa não confirmou o envio do segredo.': 'The person didn\'t confirm sending the secret.',
+  'Central': 'Hub',
+  'Abrir a central: um chat que opera o VVPost e o VVBuilder por você': 'Open the hub: a chat that runs VVPost and VVBuilder for you',
   'Até {n} anexos por mensagem.': 'Up to {n} attachments per message.',
   '{name} passa de {size}.': '{name} is larger than {size}.',
   'Anexar arquivo': 'Attach file',

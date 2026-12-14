@@ -312,14 +312,15 @@ export interface PluginChatThread {
 /**
  * Um passo para a integração funcionar (o que chat.threads devolve em `setup`): enquanto algum não está feito, o balão
  * mostra a lista no lugar das conversas, cada linha com o estado e o que fazer. `doc` abre uma página do plugin em
- * Documentos, `route` abre a página do plugin nessa rota e `import` abre a importação de contrato do app.
+ * Documentos, `route` abre a página do plugin nessa rota, `import` abre a importação de contrato do app e `workspace`
+ * pede a pasta de trabalho, como o Abrir pasta do VS Code.
  */
 export interface PluginChatSetupStep {
   id: string
   label: string
   done: boolean
   detail?: string
-  action?: { label: string; doc?: string; route?: string; import?: true }
+  action?: { label: string; doc?: string; route?: string; import?: true; workspace?: true }
 }
 
 /** Uma etapa da execução no topo da conversa (chat.thread em `steps`): a posição na esteira e há quanto tempo roda. */
@@ -366,8 +367,22 @@ export interface PluginChatCreate {
   detail?: string
   /** Os botões de enviar (até 3): o id volta em params.action. Sem nenhum, um botão Enviar. */
   actions?: { id: string; label: string; primary?: boolean }[]
+  /** Os seletores acima da caixa (CLI, modelo, esforço): a escolha vai em params.options do chat.create. */
+  options?: PluginChatOption[]
   /** Arquivos junto do pedido: a caixa ganha o clipe, e eles vão em params.attachments. */
   attachments?: PluginChatAttachSpec
+}
+
+/**
+ * Um seletor do chat (`options` de chat.thread e de `create`), como o de modelo do Claude Code: o valor atual e as
+ * escolhas. `when` mostra a escolha só quando outro seletor tem aquele valor (o modelo que depende da CLI). A escolha vai
+ * em params.options de send e create, e mudar o seletor numa conversa manda a ação `options` na hora.
+ */
+export interface PluginChatOption {
+  id: string
+  label: string
+  value: string
+  choices: { value: string; label: string; when?: Record<string, string> }[]
 }
 
 /** O que a caixa do chat aceita anexar (o clipe, colar e soltar uma imagem): vai em params.attachments como { name, type, size, data em base64 }. */
@@ -391,6 +406,8 @@ export interface PluginChatView {
   steps?: PluginChatStep[]
   /** O que a conversa está fazendo agora (o agente trabalhando): uma linha que o balão mostra fixa acima da caixa. */
   live?: PluginChatLive
+  /** Os seletores da conversa (CLI, modelo, esforço), que valem só para ela. */
+  options?: PluginChatOption[]
 }
 
 /** O agora de uma conversa: o que acontece neste momento e os arquivos que o trabalho já mexeu. */

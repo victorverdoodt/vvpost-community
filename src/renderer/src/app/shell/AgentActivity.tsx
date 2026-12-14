@@ -145,8 +145,15 @@ function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; e
 export function AgentActivity({ quiet = false, environmentId = '', panel: visiblePanel = null }: { quiet?: boolean; environmentId?: string; panel?: string | null }) {
   const [calls, setCalls] = useState<readonly AgentCall[]>([])
   // Cada página de plugin com chat (contributes.pages[].chat, como o do VVBuilder) vira uma aba do balão; o log do MCP, a última.
-  const chats = usePluginChats()
+  const allChats = usePluginChats()
   const [states, setStates] = useState<Record<string, ChatState>>({})
+  // A pessoa abriu a central nesta sessão (pela barra de status).
+  const [asked, setAsked] = useState(false)
+  // A central só vira aba quando está em uso (a pessoa abriu, ou ela tem conversas): parada, ela abre pela barra de
+  // status, e o balão segue como era (a aba do plugin, ou o log do agente sem abas).
+  const isHub = (c: PluginChatInfo) => c.pluginId === 'vvpost' && c.pageId === 'central'
+  const hubActive = asked || allChats.some((c) => isHub(c) && !!states[chatKey(c)]?.threads.length)
+  const chats = allChats.filter((c) => !isHub(c) || hubActive)
   const onState = useCallback((key: string, state: ChatState) => setStates((all) => ({ ...all, [key]: state })), [])
   const waitingOf = (key: string) => states[key]?.threads.filter((th) => th.waiting).length ?? 0
   const waiting = chats.reduce((n, c) => n + waitingOf(chatKey(c)), 0)
@@ -161,6 +168,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
       const d = (e as CustomEvent<{ pluginId: string; pageId: string }>).detail
       setTab(d?.pluginId ? chatKey(d) : 'chat')
       setOpenedOnPage(true)
+      if (d?.pluginId === 'vvpost' && d.pageId === 'central') setAsked(true)
       setCollapsed(false)
       setIdle(false)
     }
@@ -243,11 +251,11 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
     setDrag(null)
   }
 
-  if (!lines.length && !chats.length) return null
+  // Os chats são lidos mesmo sem aba: a contagem e o aviso do sistema não dependem dela.
+  const watchers = allChats.map((c) => <ChatWatcher key={chatKey(c)} chat={c} environmentId={environmentId} onState={onState} />)
+  if (!lines.length && !chats.length) return <>{watchers}</>
   const surface = calls.at(-1)?.surface === 'app' ? t('servidor do app') : calls.length ? t('iniciado pelo cliente') : null
   const shownPending = quiet ? [] : pending
-  // Os chats são lidos com o balão aberto ou recolhido: a contagem e o aviso do sistema não dependem dele estar à vista.
-  const watchers = chats.map((c) => <ChatWatcher key={chatKey(c)} chat={c} environmentId={environmentId} onState={onState} />)
 
   if ((onOwnPage ? !openedOnPage : collapsed) || (idle && !shownPending.length)) {
     return (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, Paperclip, Plus, Send } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, MessagesSquare, Paperclip, Plus, Send } from 'lucide-react'
 import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
 import { Button, cx, formatBytes, formatTime, IconButton } from '../../design-system'
 import { navigate } from '../../lib/navigate'
@@ -11,6 +11,7 @@ import { PluginChatSteps } from './PluginChatSteps'
 import { ChatText } from './chat-text'
 import { noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
+import { optionValues, PluginChatOptions } from './PluginChatOptions'
 import { AttachButton, AttachChips, useChatAttachments } from './chat-attach'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
@@ -215,6 +216,8 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
   const [to, setTo] = useState('')
   const [replyTo, setReplyTo] = useState<PluginChatMessage | null>(null)
   const [busy, setBusy] = useState(false)
+  // Os seletores (CLI, modelo, esforço) que a pessoa mexeu, por cima do que a conversa ou o pedido novo trazem.
+  const [picked, setPicked] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<ChatNotice | null>(null)
   // O pedido novo (chat.create): a caixa do balão vazio, o "Novo pedido" da lista e o pedido sugerido pelo menu de contexto.
   const [request, setRequest] = useState<{ text: string; target?: unknown; focus?: boolean } | null>(null)
@@ -239,6 +242,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     setReplyTo(null)
     setNotice(keep ?? null)
     setEcho([])
+    setPicked({})
     setUnseen(0)
     seenCount.current = 0
     confirmClick.disarm()
@@ -343,7 +347,18 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     // A caixa esvazia na hora, com a mensagem no eco; se o plugin recusar, o texto volta para a caixa.
     setDraft('')
     void window.vvpost
-      .pluginChat({ ...base, op: 'send', params: { id: openId, text, ...(to && { to }), ...(replyTo && { replyTo: replyTo.id }), ...(files.length && { attachments: files }) } })
+      .pluginChat({
+        ...base,
+        op: 'send',
+        params: {
+          id: openId,
+          text,
+          ...(to && { to }),
+          ...(replyTo && { replyTo: replyTo.id }),
+          ...(view?.options && { options: optionValues(view.options, picked) }),
+          ...(files.length && { attachments: files })
+        }
+      })
       .then((r) => {
         if (r.ok) {
           setReplyTo(null)
@@ -361,16 +376,33 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
       after(r)
     })
   }
+  // Mudar um seletor numa conversa vale na hora (ação `options`), como trocar o modelo no Claude Code.
+  const pick = (id: string, value: string) => {
+    const next = { ...picked, [id]: value }
+    setPicked(next)
+    if (!openId || !view?.options) return
+    void window.vvpost.pluginChat({ ...base, op: 'action', params: { id: openId, action: 'options', options: optionValues(view.options, next) } }).then((r) => {
+      if (!r.ok) setNotice({ text: r.message, tone: 'danger' })
+      else loadView()
+    })
+  }
   const create = (action?: string) => {
     const text = request?.text.trim()
     if (!text || busy) return
     setBusy(true)
     setNotice(null)
+    const options = props.create?.options
     void window.vvpost
       .pluginChat({
         ...base,
         op: 'create',
-        params: { text, ...(action && { action }), ...(request?.target !== undefined && { target: request.target }), ...(attachNew.files.length && { attachments: attachNew.files }) }
+        params: {
+          text,
+          ...(action && { action }),
+          ...(request?.target !== undefined && { target: request.target }),
+          ...(options && { options: optionValues(options, picked) }),
+          ...(attachNew.files.length && { attachments: attachNew.files })
+        }
       })
       .then((r) => {
         if (r.ok) {
@@ -411,6 +443,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
               placeholder={offer.placeholder ?? t('Descreva o que você quer')}
               className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
             />
+            <PluginChatOptions options={offer.options} values={optionValues(offer.options, picked)} disabled={busy} onChange={(id, value) => setPicked((p) => ({ ...p, [id]: value }))} />
             <AttachChips state={attachNew} />
             <div className="flex flex-wrap items-center gap-1">
               <AttachButton state={attachNew} disabled={busy} />
@@ -527,6 +560,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
             placeholder={view.compose?.placeholder ?? t('Escreva uma mensagem')}
             className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
           />
+          <PluginChatOptions options={view.options} values={optionValues(view.options, picked)} onChange={pick} />
           <AttachChips state={attach} />
           <div className="flex flex-wrap items-center gap-1">
             {view.actions.map((a) => {
@@ -636,6 +670,15 @@ export function PluginStatusItems({ environmentId }: { environmentId: string }) 
   }, [every, items.length, load])
   return (
     <>
+      <button
+        type="button"
+        title={t('Abrir a central: um chat que opera o VVPost e o VVBuilder por você')}
+        onClick={() => openPluginChat('vvpost', 'central')}
+        className="flex items-center gap-1.5 rounded px-2 py-0.5 hover:bg-border/60"
+      >
+        <MessagesSquare size={11} aria-hidden className="text-accent" />
+        {t('Central')}
+      </button>
       {items.map((i) => (
         <button
           key={`${i.pluginId}/${i.pageId}`}
