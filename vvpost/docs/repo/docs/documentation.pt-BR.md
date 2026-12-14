@@ -789,7 +789,10 @@ HTML (scripts e estilos inline, imagens em `data:`), até 256 KB por bloco e 256
 `doc-widget-network` aponta o que tenta buscar na rede. Os blocos rodam só na documentação do workspace: no README de um
 plugin do catálogo ou na descrição de um conector, o bloco aparece como código.
 
-No PDF, o bloco vira um quadro com o título e o aviso de que é interativo.
+No site HTML exportado (`vvpost docs export`, `export_docs` e o Enviar para… em pasta), cada bloco vira um arquivo
+em `assets/widgets/` aberto no mesmo tipo de iframe isolado, com a mesma CSP, os parâmetros, os dados e as cores do
+site (claras ou escuras, pelo sistema de quem lê). No PDF, o bloco vira um quadro com o título e o aviso de que é
+interativo; no Markdown exportado e nos publicadores de plugin, ele segue como o bloco ` ```widget `.
 
 ## Diagramas
 

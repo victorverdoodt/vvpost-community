@@ -793,7 +793,10 @@ rest of the document. Everything the block uses goes inside the HTML (inline scr
 Blocks only run in the workspace documentation: in a catalog plugin README or a connector description, the block shows
 as code.
 
-In the PDF, the block becomes a box with the title and a note that it is interactive.
+In the exported HTML site (`vvpost docs export`, `export_docs` and Send to… a folder), each block becomes a file in
+`assets/widgets/` opened in the same kind of isolated iframe, with the same CSP, the parameters, the data and the site
+colors (light or dark, following the reader's system). In the PDF, the block becomes a box with the title and a note
+that it is interactive; in the exported Markdown and in plugin publishers, it stays as the ` ```widget ` block.
 
 ## Diagrams
 
