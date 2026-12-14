@@ -527,6 +527,7 @@ const editProject: McpTool = {
     let ops = args['ops'] as ProjectOp[] | undefined
     let expect = args['expect'] as Expected | undefined
     const planId = typeof args['planId'] === 'string' ? args['planId'] : undefined
+    let pagesPlan = false
     if (planId) {
       const plan = dryRunPlans.get(planId)
       if (!plan || plan.dir !== ctx.workspaceDir) {
@@ -538,6 +539,10 @@ const editProject: McpTool = {
       if (ops) throw new ToolError('mande ops ou planId, não os dois', { code: 'INVALID_ARGS' })
       ops = applyFix(plan.ops, args['fix'])
       expect = { ...plan.expect, ...expect }
+      pagesPlan = plan.pages === true
+      // As páginas que o dryRun leu: conferidas antes de escrever, fora do expect do catálogo (que a escrita das
+      // páginas, antes dele, já mudaria).
+      await assertExpected(ctx, plan.pageExpect)
     } else if (args['fix'] !== undefined) {
       throw new ToolError('fix vai com o planId do lote a corrigir', { code: 'INVALID_ARGS' })
     }
@@ -550,9 +555,9 @@ const editProject: McpTool = {
     }
     // Renomear um conector também passa pelas páginas: as diretivas que o citam vão junto.
     const renamesConnector = ops.some((o) => o.op === 'moveConnector' && !!o.newId && o.newId !== o.id)
-    if (ops.some((o) => (PAGE_OPS as readonly string[]).includes(o.op)) || (renamesConnector && !planId)) {
-      if (planId) throw new ToolError('lote com replaceReferences ou writePage não vira planId: mande as ops de novo', { code: 'INVALID_ARGS' })
-      return editWithPages(ctx, ops as unknown as Record<string, unknown>[], args['dryRun'] === true, expect, options)
+    // O lote com páginas também vira plano: o fix troca a op do índice que o agente mandou (antes era reenviar tudo).
+    if (pagesPlan || ops.some((o) => (PAGE_OPS as readonly string[]).includes(o.op)) || (renamesConnector && !planId)) {
+      return pagesBatch(ctx, ops as unknown as Record<string, unknown>[], args['dryRun'] === true, expect, options, planId)
     }
     // Conector novo num workspace em fluxos nasce como fluxo-base, como no app e no import. Se a
     // conversão não passa nas regras da IA (um {{SEGREDO}} num header do endpoint, por exemplo),
@@ -587,6 +592,49 @@ const editProject: McpTool = {
 
 
 type PageEdit = { find: string; replace: string }
+
+const FIX_NOTE = 'nada foi gravado; corrija só as ops dos erros com edit_project { planId, fix: [{ at, op }] }'
+const APPLY_NOTE = 'nada foi gravado; para aplicar, mande edit_project { planId } (sem repetir ops)'
+/** As versões dos arquivos que o dryRun do lote com páginas leu: aplicar pelo planId recusa se mudaram no meio. */
+const PLAN_EXPECT = Symbol('vvpost.planExpect')
+
+/**
+ * O lote com páginas (writePage, replaceReferences, rename) guardado como plano, como o lote só de catálogo: o dryRun
+ * devolve planId, e a recusa que aponta uma op (ops[i]) também, para o agente mandar só o fix daquela op. O plano
+ * guarda as ops como o agente mandou, então o at do fix é o mesmo índice do erro.
+ */
+async function pagesBatch(
+  ctx: ToolContext,
+  given: Record<string, unknown>[],
+  dryRun: boolean,
+  expect: Expected | undefined,
+  options: Parameters<typeof applyProjectOps>[2],
+  planId: string | undefined
+) {
+  const keep = (versions: { pages?: Expected; catalog?: Expected } = {}) => {
+    const id = savePlan(ctx.workspaceDir, given as unknown as ProjectOp[], { ...expect, ...versions.catalog }, versions.pages ?? {})
+    if (planId && id !== planId) dryRunPlans.delete(planId)
+    return id
+  }
+  let out: Record<string | symbol, unknown>
+  try {
+    out = await editWithPages(ctx, given, dryRun, expect, options)
+  } catch (err) {
+    // Só a recusa de uma op tem conserto pelo fix; conflito e credencial na página pedem o lote refeito.
+    if (err instanceof ToolError && /^ops\[\d+\]/.test(err.message) && (err.details.code === 'VALIDATION' || err.details.code === 'INVALID_ARGS')) {
+      throw new ToolError(err.message, { ...err.details, planId: keep(), note: FIX_NOTE })
+    }
+    throw err
+  }
+  if (out['ok'] === false) return { ...out, planId: keep(), note: FIX_NOTE }
+  if (out['dryRun'] === true) {
+    const versions = (out[PLAN_EXPECT] ?? {}) as { pages: Expected; catalog: Expected }
+    delete out[PLAN_EXPECT]
+    return { ...out, planId: keep(versions), note: APPLY_NOTE }
+  }
+  if (planId) dryRunPlans.delete(planId)
+  return out
+}
 
 /**
  * A página de um writePage como os agentes a escrevem: "frete.md" é docs/frete.md, e o caminho que o sync_code cita
@@ -802,7 +850,12 @@ async function editWithPages(
   if (dryRun) {
     // Os avisos vêm no dryRun também: o agente que só via o aviso ao gravar não usava o fillExamples (F-série, 09-cupom).
     const preview = checked && batchReport(checked)
-    return { ok: true, dryRun: true, ...(preview && { changes: preview.changes, ...(preview.warnings && { warnings: preview.warnings }) }), pages: pageList, ...shown, note: 'nada foi gravado; mande o lote de novo sem dryRun' }
+    // Páginas e arquivos do catálogo que o lote mudaria, com a versão de agora: o planId recusa se mudarem no meio.
+    const versions = {
+      pages: Object.fromEntries(changed.map(([file, p]) => [docs.normalizeRel(file), versionOf(p.before)])) as Expected,
+      catalog: Object.fromEntries((checked?.changes ?? []).map((c) => [c.path, versionOf(c.before)])) as Expected
+    }
+    return { ok: true, dryRun: true, ...(preview && { changes: preview.changes, ...(preview.warnings && { warnings: preview.warnings }) }), pages: pageList, ...shown, note: 'nada foi gravado; mande o lote de novo sem dryRun', [PLAN_EXPECT]: versions }
   }
   const ws = await load(ctx)
   const written: { path: string; before: string | null }[] = []
@@ -923,12 +976,14 @@ async function afterWrite(ctx: ToolContext, checkDocs = true) {
 }
 
 /** Lotes validados por dryRun, para aplicar pelo planId sem a IA reenviar as operações. */
-const dryRunPlans = new Map<string, { dir: string; ops: ProjectOp[]; expect: Expected }>()
+/** pageExpect: no lote com páginas, as versões das páginas que ele muda (com ele, o plano volta pelo editWithPages). */
+const dryRunPlans = new Map<string, { dir: string; ops: ProjectOp[]; expect: Expected; pages?: boolean; pageExpect?: Expected }>()
 
-function savePlan(dir: string, ops: ProjectOp[], expect: Expected): string {
-  const id = createHash('sha256').update(`${dir}\0${JSON.stringify(ops)}`).digest('base64url').slice(0, 12)
+function savePlan(dir: string, ops: ProjectOp[], expect: Expected, pageExpect?: Expected): string {
+  const pages = pageExpect !== undefined
+  const id = createHash('sha256').update(`${dir}\0${pages ? 'p' : ''}${JSON.stringify(ops)}`).digest('base64url').slice(0, 12)
   dryRunPlans.delete(id)
-  dryRunPlans.set(id, { dir, ops, expect })
+  dryRunPlans.set(id, { dir, ops, expect, ...(pages && { pages, pageExpect }) })
   while (dryRunPlans.size > MAX_DRY_RUN_PLANS) dryRunPlans.delete(dryRunPlans.keys().next().value!)
   return id
 }

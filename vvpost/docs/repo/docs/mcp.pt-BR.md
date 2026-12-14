@@ -125,7 +125,8 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   o que aquela gravação causou.
 - **Sem reenviar.** O `dryRun` do `edit_project` devolve `planId`: `edit_project { planId }` aplica o
   mesmo lote sem mandar as operações de novo, e é recusado com `CONFLICT` se algum arquivo mudou desde
-  o dryRun. `write_docs_page { file, edits: [{ find, replace }] }` troca trechos da página em vez de
+  o dryRun. Vale também para o lote com páginas (`writePage`, `replaceReferences`, `rename`): o
+  dryRun e a recusa de uma op devolvem `planId`, e o `fix` troca só a op do índice. `write_docs_page { file, edits: [{ find, replace }] }` troca trechos da página em vez de
   reenviar o texto inteiro (cada `find` precisa aparecer uma vez só).
 - **Erros acionáveis.** Todo erro traz `error` (a mensagem), `code` estável e, quando há uma próxima
   chamada óbvia, `hint`: `INVALID_ARGS` (argumentos fora do `inputSchema`, com `issues`),
