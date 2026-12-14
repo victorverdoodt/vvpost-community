@@ -396,7 +396,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--read-only` | Nothing is sent to the APIs or written to the project: `execute_dry_run` becomes `plan` and editing is refused. |
 | `--no-write` | The AI doesn't edit the project (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` and `import_collection` with `apply` refuse), but can still fire requests. |
 | `--approve-review` | A user command: confirms the auth, destination and code changes the AI made, then exits (see below). When the [central policy](#central-policy-enterprise-module) requires approval in the console, it refuses with `POLICY_DENIED` (exit code 3). |
-| `--allow-env <ids>` | Environments where the AI can fire requests, comma-separated. The others only accept `plan`. With only one, `execute_dry_run` and `execute_flow` without an environment run in it. |
+| `--allow-env <ids>` | Environments where the AI can fire requests, comma-separated. The others only accept `plan`. With only one, `execute_dry_run` and `execute_flow` without an environment run in it. When the allowed environment is missing from the workspace, the refusal says so and brings the `upsertEnvironment` that creates it in the `hint`. |
 | `--allow-methods <m>` | HTTP methods the AI can fire, comma-separated (e.g. `GET,HEAD`). Default: all. |
 | `--rate <n>` | Requests per minute the AI can fire. Default `60`. Anything over it waits for the window to open. |
 | `--max-requests <n>` | Requests per `execute_dry_run` or `execute_flow` call, polling attempts included. Default `200`. |
