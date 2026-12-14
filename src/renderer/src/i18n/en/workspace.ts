@@ -842,6 +842,9 @@ const messages: Catalog = {
   'Procurar por caminho ou método': 'Search by path or method',
   'O servidor de webhooks não ligou': 'The webhook server didn\'t start',
   'Servidor de webhooks desligado': 'Webhook server is off',
+  'Abra um workspace para ligar o servidor de webhooks.': 'Open a workspace to start the webhook server.',
+  'Abra o workspace para ligar o servidor de webhooks: os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.':
+    'Open the workspace to start the webhook server: the hooks in .vvpost/webhooks.json respond, check the signature and trigger flows and scenarios.',
   'Ligue o servidor para receber eventos em http://127.0.0.1:4480 (callbacks, notificações, webhooks de provedores). Cada evento fica aqui, só em memória, e os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.': 'Start the server to receive events at http://127.0.0.1:4480 (callbacks, notifications, provider webhooks). Each event shows up here, in memory only, and the hooks in .vvpost/webhooks.json respond, check the signature and trigger flows and scenarios.',
   'Nenhum evento ainda': 'No events yet',
   'Mande qualquer requisição para {span}; ela aparece aqui na hora. Para receber de um serviço na internet, use Expor na internet (Dev Tunnel da Microsoft, sem configurar nada) ou outro túnel com o host em allowHosts.': 'Send any request to {span}; it shows up here right away. To receive from a service on the internet, use Expose to the internet (Microsoft Dev Tunnel, no setup needed) or another tunnel with its host in allowHosts.',

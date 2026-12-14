@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-4b4f9d7b14.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-58258f8a47.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -40,60 +40,59 @@ C4Component
     Component(a0, "bundle", "", "5 arquivo(s)")
     Component(a1, "cli", "", "43 arquivo(s)")
     Component(a2, "containers", "", "4 arquivo(s)")
-    Component(a3, "demo", "", "2 arquivo(s); 5 rota(s)")
-    Component(a4, "docs", "", "9 arquivo(s)")
-    Component(a5, "enterprise", "", "5 arquivo(s)")
-    Component(a6, "history", "", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
-    Component(a7, "i18n", "", "2 arquivo(s); usada por 15 áreas")
-    Component(a8, "importers", "", "22 arquivo(s)")
-    Component(a9, "lint", "", "3 arquivo(s)")
-    Component(a10, "mcp", "", "41 arquivo(s); 4 rota(s)")
-    Component(a11, "project", "", "11 arquivo(s)")
-    Component(a12, "search", "", "2 arquivo(s)")
-    Component(a13, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
-    Component(a14, "webhooks", "", "7 arquivo(s)")
-    Component(a15, "workspace", "", "21 arquivo(s); usada por 10 áreas")
+    Component(a3, "docs", "", "9 arquivo(s)")
+    Component(a4, "enterprise", "", "5 arquivo(s)")
+    Component(a5, "history", "", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
+    Component(a6, "i18n", "", "2 arquivo(s); usada por 14 áreas")
+    Component(a7, "importers", "", "22 arquivo(s)")
+    Component(a8, "lint", "", "3 arquivo(s)")
+    Component(a9, "mcp", "", "41 arquivo(s); 4 rota(s)")
+    Component(a10, "project", "", "11 arquivo(s)")
+    Component(a11, "search", "", "2 arquivo(s)")
+    Component(a12, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
+    Component(a13, "webhooks", "", "7 arquivo(s)")
+    Component(a14, "workspace", "", "21 arquivo(s); usada por 10 áreas")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
-  Rel(a0, a8, "Usa")
-  Rel(a0, a11, "Usa")
+  Rel(a0, a7, "Usa")
+  Rel(a0, a10, "Usa")
   Rel(a1, a0, "Usa")
   Rel(a1, a2, "Usa")
+  Rel(a1, a3, "Usa")
   Rel(a1, a4, "Usa")
   Rel(a1, a5, "Usa")
-  Rel(a1, a6, "Usa")
+  Rel(a1, a7, "Usa")
   Rel(a1, a8, "Usa")
   Rel(a1, a9, "Usa")
   Rel(a1, a10, "Usa")
   Rel(a1, a11, "Usa")
   Rel(a1, a12, "Usa")
   Rel(a1, a13, "Usa")
-  Rel(a1, a14, "Usa")
-  Rel(a4, a5, "Usa")
-  Rel(a5, a4, "Usa")
-  Rel(a5, a13, "Usa")
-  Rel(a8, a0, "Usa")
-  Rel(a8, a4, "Usa")
-  Rel(a8, a11, "Usa")
+  Rel(a3, a4, "Usa")
+  Rel(a4, a3, "Usa")
+  Rel(a4, a12, "Usa")
+  Rel(a7, a0, "Usa")
+  Rel(a7, a3, "Usa")
+  Rel(a7, a10, "Usa")
+  Rel(a8, a1, "Usa")
+  Rel(a8, a3, "Usa")
+  Rel(a9, a0, "Usa")
   Rel(a9, a1, "Usa")
+  Rel(a9, a2, "Usa")
+  Rel(a9, a3, "Usa")
   Rel(a9, a4, "Usa")
-  Rel(a10, a0, "Usa")
-  Rel(a10, a1, "Usa")
-  Rel(a10, a2, "Usa")
-  Rel(a10, a4, "Usa")
-  Rel(a10, a5, "Usa")
-  Rel(a10, a6, "Usa")
-  Rel(a10, a8, "Usa")
-  Rel(a10, a9, "Usa")
-  Rel(a10, a11, "Usa")
-  Rel(a10, a13, "Usa")
-  Rel(a10, a14, "Usa")
-  Rel(a11, a4, "Usa")
-  Rel(a11, a8, "Usa")
-  Rel(a13, a5, "Usa")
-  Rel(a14, a11, "Usa")
-  Rel(a15, a8, "Usa")
-  Rel(a6, d5, "Lê e grava")
+  Rel(a9, a5, "Usa")
+  Rel(a9, a7, "Usa")
+  Rel(a9, a8, "Usa")
+  Rel(a9, a10, "Usa")
+  Rel(a9, a12, "Usa")
+  Rel(a9, a13, "Usa")
+  Rel(a10, a3, "Usa")
+  Rel(a10, a7, "Usa")
+  Rel(a12, a4, "Usa")
+  Rel(a13, a10, "Usa")
+  Rel(a14, a7, "Usa")
+  Rel(a5, d5, "Lê e grava")
 ```
 
 </details>
@@ -203,10 +202,10 @@ Variáveis de ambiente:
 
 | Chave | Detalhe | Onde |
 | --- | --- | --- |
-| `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:121` |
-| `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:95` |
-| `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:94` |
-| `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:91` |
+| `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:117` |
+| `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:91` |
+| `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:90` |
+| `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
@@ -224,10 +223,10 @@ Variáveis de ambiente:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4030` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4000` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:352` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4163` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4133` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -236,8 +235,8 @@ Variáveis de ambiente:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4222` |
-| `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:87` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4192` |
+| `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
 | `XZ_DEFAULTS` | Set by the build to one xz thread, for reproducible .deb files | `electron-builder.config.cjs:22` |

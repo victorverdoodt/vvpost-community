@@ -86,9 +86,9 @@ describe('kits da imagem', () => {
     const { kits } = await scanKits(root)
     const ps1 = kits.find((k) => k.id === 'ps1')!
     const video = kits.find((k) => k.id === 'video')!
-    const plan = planKits('vvbuilder-local', WORKER, root, [
-      { kit: video, hash: 'v1' },
-      { kit: ps1, hash: 'p1', contextHashes: { ps1: 't1' } }
+    const plan = planKits('vvbuilder-local', WORKER, [
+      { kit: video, root, hash: 'v1' },
+      { kit: ps1, root, hash: 'p1', contextHashes: { ps1: 't1' } }
     ])
     expect(plan.steps.map((s) => [s.kit, s.context])).toEqual([['ps1', 'ps1'], ['ps1', null], ['video', null]])
     const [tool, layer1, layer2] = plan.steps
@@ -101,11 +101,11 @@ describe('kits da imagem', () => {
     expect(plan.image).toBe(layer2!.tag)
     expect(plan.image).toMatch(new RegExp(`^${kitRepo('vvbuilder-local')}:[a-f0-9]{16}$`))
     // Outro arquivo do kit de PS1: a camada muda, o ferramental (horas de compilação) não.
-    const again = planKits('vvbuilder-local', WORKER, root, [{ kit: video, hash: 'v1' }, { kit: ps1, hash: 'p2', contextHashes: { ps1: 't1' } }])
+    const again = planKits('vvbuilder-local', WORKER, [{ kit: video, root, hash: 'v1' }, { kit: ps1, root, hash: 'p2', contextHashes: { ps1: 't1' } }])
     expect(again.steps[0]!.tag).toBe(tool!.tag)
     expect(again.image).not.toBe(plan.image)
     // Outra base (plugin atualizado): outra imagem.
-    expect(planKits('vvbuilder-local', ORQ, root, [{ kit: video, hash: 'v1' }]).image).not.toBe(planKits('vvbuilder-local', WORKER, root, [{ kit: video, hash: 'v1' }]).image)
+    expect(planKits('vvbuilder-local', ORQ, [{ kit: video, root, hash: 'v1' }]).image).not.toBe(planKits('vvbuilder-local', WORKER, [{ kit: video, root, hash: 'v1' }]).image)
     expect(await hashKit(root, 'video')).toMatch(/^[a-f0-9]{64}$/)
   })
 
@@ -187,6 +187,35 @@ describe('ContainerSetup com kits', () => {
     await setup.settle('vvbuilder-local')
     expect(await readFile(join(state, 'vvbuilder-local', 'compose.yml'), 'utf8')).toBe(COMPOSE)
     expect((await setup.kits(SPEC)).image).toBeNull()
+  })
+
+  it('os kits dos plugins instalados entram escolhidos sem pasta, cada um com a pasta do plugin como contexto, e o tirado não volta', async () => {
+    const cli = join(dir, 'plugins', 'vvbuilder-cli-codex')
+    await mkdir(join(cli, 'kits', 'cli-codex'), { recursive: true })
+    await writeFile(join(cli, 'kits', 'cli-codex', 'kit.json'), JSON.stringify({ id: 'cli-codex', nome: 'Codex CLI', versao: '1.0.0' }))
+    await writeFile(join(cli, 'kits', 'cli-codex', 'Dockerfile'), 'ARG KIT=nao\nFROM base AS kit-sim\n')
+    const plugins = [{ pluginId: 'vvbuilder-cli-codex', pluginName: 'Codex CLI para o VVBuilder', root: join(cli, 'kits') }]
+    const root = await kitsRepo()
+    const state = join(dir, 'state')
+    const { calls, exec } = fake()
+    const setup = new ContainerSetup({ stateDir: state, detect: async () => report, exec, env: {} })
+    const listed = await setup.kits(SPEC, plugins)
+    expect(listed.available).toEqual([expect.objectContaining({ id: 'cli-codex', chosen: true, plugin: { id: 'vvbuilder-cli-codex', name: 'Codex CLI para o VVBuilder' } })])
+    expect(listed.chosen).toEqual(['cli-codex'])
+    // Com a pasta escolhida também: os dois juntos, cada camada com o contexto dela.
+    await setup.kitsSource(SPEC, root, plugins)
+    expect((await setup.kitsChoose(SPEC, ['cli-codex', 'video'], plugins)).chosen).toEqual(['cli-codex', 'video'])
+    await setup.up(SPEC, COMPOSE, plugins)
+    expect((await setup.settle('vvbuilder-local'))?.error).toBeUndefined()
+    const builds = calls.filter((c) => c[0] === 'build')
+    expect(builds.map((b) => b.at(-1))).toEqual([cli, root])
+    expect(builds[0]).toContain(join(cli, 'kits', 'cli-codex', 'Dockerfile'))
+    expect((await setup.kits(SPEC, plugins)).built).toEqual(['cli-codex', 'video'])
+    // Tirado pela pessoa, o kit do plugin fica fora mesmo com o plugin instalado.
+    expect((await setup.kitsChoose(SPEC, ['video'], plugins)).chosen).toEqual(['video'])
+    expect((await setup.kits(SPEC, plugins)).chosen).toEqual(['video'])
+    // Desinstalado o plugin, o kit some da lista sem erro.
+    expect((await setup.kits(SPEC, [])).available.map((k) => k.id)).toEqual(['ps1', 'video'])
   })
 
   it('build que falha vira o erro da subida, sem subir; sem kits no manifesto, tudo recusa', async () => {

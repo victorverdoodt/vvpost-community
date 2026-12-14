@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -666,6 +667,29 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect(info.pages?.[0]?.containers).toBe(true)
     expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/contêineres no Docker desta máquina \(projeto demo.*ghcr.io\/x\/api:v1$/)]))
     expect(plugins.some((p) => p.id === 'docker-ruim')).toBe(false)
+  })
+
+  it('kits de outro plugin: os de contributes.kits para a imagem do alvo, de dentro da pasta de cada plugin', async () => {
+    const kitPlugin = (id: string, kits: Record<string, unknown>) => {
+      const root = join(userData, 'plugins', id)
+      write(root, 'vvpost-plugin.json', { id, name: `CLI ${id}`, version: '1.0.0', main: 'index.js', apiVersion: 1, contributes: { kits } })
+      write(root, 'index.js', 'module.exports = {}')
+      return root
+    }
+    const codex = kitPlugin('cli-codex', { plugin: 'vvpost-vvbuilder' })
+    write(codex, 'kits/cli-codex/kit.json', { id: 'cli-codex' })
+    const outra = kitPlugin('cli-outra', { plugin: 'vvpost-vvbuilder', folder: 'receitas' })
+    write(outra, 'receitas/kits/cli-outra/kit.json', { id: 'cli-outra' })
+    kitPlugin('cli-fora', { plugin: 'vvpost-vvbuilder', folder: '..' })
+    kitPlugin('outro-alvo', { plugin: 'outro' })
+    kitPlugin('cli-ruim', { folder: 'kits' })
+    expect(await manager.kitsFor('vvpost-vvbuilder')).toEqual([
+      { pluginId: 'cli-codex', pluginName: 'CLI cli-codex', root: await realpath(join(codex, 'kits')) },
+      { pluginId: 'cli-outra', pluginName: 'CLI cli-outra', root: await realpath(join(outra, 'receitas')) }
+    ])
+    const catalogo = (await manager.catalog()).plugins
+    expect(catalogo.some((p) => p.id === 'cli-ruim')).toBe(false)
+    expect(catalogo.find((p) => p.id === 'cli-codex')!.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/traz kits para a imagem do plugin vvpost-vvbuilder/)]))
   })
 
   it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {

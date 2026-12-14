@@ -1,9 +1,9 @@
 openbackend 0 contrato
 
-config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin=extracted @electron-builder.config.cjs:121
-config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:95
-config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:94
-config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:91
+config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin=extracted @electron-builder.config.cjs:117
+config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:91
+config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:90
+config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:87
 config ELECTRON_RENDERER_URL "Dev server of the UI, used by the print window in development" origin=extracted @src/main/docs/print-worker.ts:112
 config GITHUB_REPOSITORY origin=extracted @src/main/cli/plugin-new.ts:140
 config GITHUB_SERVER_URL origin=extracted @src/main/cli/plugin-new.ts:140
@@ -21,10 +21,10 @@ config VVPOST_LEGACY_JSON origin=extracted @packages/core/src/open-backend/files
 config VVPOST_LOCALE "CLI language (pt-BR or en)" origin=extracted @src/main/locale.ts:31
 config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:302
 config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:304
-config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:4030
+config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:4000
 config VVPOST_MCP_TOKEN "Token the MCP server over HTTP requires" origin=extracted @src/main/mcp/cli.ts:352
 config VVPOST_MERMAID_JS "Mermaid script used to draw diagrams" origin=extracted @src/main/docs/mermaid-script.ts:15
-config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:4163
+config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:4133
 config VVPOST_NETWORK_PROCESS "With 1, runs the network service in its own process again" origin=extracted @src/main/index.ts:24
 config VVPOST_NO_PLUGINS "With 1, the CLI does not load plugins" origin=extracted @src/main/mcp/cli.ts:282
 config VVPOST_NPM "npm binary used to build plugins from source" origin=extracted @packages/core/src/plugins/source-build.ts:287
@@ -33,8 +33,8 @@ config VVPOST_PROJECT "Default project of the CLI and MCP" origin=extracted @src
 config VVPOST_PYTHON "Python interpreter for Python script nodes" origin=extracted @packages/core/src/flows/python.ts:192
 config VVPOST_UX_STUDY "Folder where the UX study records sessions" origin=extracted @src/main/ux-study.ts:32
 config VVPOST_VAULT_DIR "Folder of the local vault" origin=extracted @src/main/index.ts:41
-config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:4222
-config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:87
+config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:4192
+config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:83
 config VVPOST_WORKSPACE "Default workspace of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:142
 config VVPOST_WRITE_LEDGER "File of the write ledger (tests)" origin=extracted @packages/core/src/write-ledger.ts:32
 config XZ_DEFAULTS "Set by the build to one xz thread, for reproducible .deb files" origin=extracted @electron-builder.config.cjs:22

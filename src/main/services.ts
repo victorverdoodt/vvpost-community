@@ -3468,6 +3468,8 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
     const spec = page.containers
     if (!spec) throw new Error(t('A página {pageId} não declara containers no manifesto: vvpost.containers fica fechado.', { pageId: page.id }))
     const { detect, setup } = await containerTools()
+    // Os kits que plugins instalados trazem para esta imagem (contributes.kits), como as CLIs do VVBuilder.
+    const pluginKits = spec.kits ? await plugins.kitsFor(page.pluginId) : []
     switch (input.op) {
       case 'detect':
         return detect()
@@ -3482,7 +3484,7 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         }
       }
       case 'up':
-        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose)
+        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose, pluginKits)
       case 'stop':
         return setup.stop(spec)
       case 'down':
@@ -3492,35 +3494,37 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
       case 'login':
         return setup.login(spec, Array.isArray(input.agents) ? input.agents.map(String) : [])
       case 'kits':
-        return setup.kits(spec)
+        return setup.kits(spec, pluginKits)
       case 'kitsSource': {
         // A pasta vem de um diálogo do VVPost, nunca da página: ela só escolhe ids depois.
-        if (input.clear === true) return setup.kitsSource(spec, null)
+        if (input.clear === true) return setup.kitsSource(spec, null, pluginKits)
         const win = (await import('electron')).BrowserWindow.getFocusedWindow()
         const options: OpenDialogOptions = { title: t('Pasta dos kits de {title}', { title: page.title }), properties: ['openDirectory'] }
         const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-        if (picked.canceled || !picked.filePaths[0]) return setup.kits(spec)
-        return setup.kitsSource(spec, picked.filePaths[0])
+        if (picked.canceled || !picked.filePaths[0]) return setup.kits(spec, pluginKits)
+        return setup.kitsSource(spec, picked.filePaths[0], pluginKits)
       }
       case 'kitsChoose': {
         const ids = Array.isArray(input.kits) ? input.kits.map(String) : []
-        if (ids.length) {
-          const current = await setup.kits(spec)
-          const names = current.available.filter((k) => ids.includes(k.id)).map((k) => `${k.name}${k.version ? ` ${k.version}` : ''}`)
+        // Só os kits novos da pasta pedem a confirmação: os de plugin já foram aceitos na instalação do plugin.
+        const current = ids.length ? await setup.kits(spec, pluginKits) : null
+        const novos = current ? ids.filter((id) => !current.chosen.includes(id) && !current.available.find((k) => k.id === id)?.plugin) : []
+        if (current && novos.length) {
+          const names = current.available.filter((k) => novos.includes(k.id)).map((k) => `${k.name}${k.version ? ` ${k.version}` : ''}`)
           const options = {
             type: 'question' as const,
             buttons: [t('Montar na próxima subida'), t('Cancelar')],
             defaultId: 0,
             cancelId: 1,
             title: page.title,
-            message: t('Montar {kits} por cima de {image}?', { kits: names.join(', ') || ids.join(', '), image: spec.kits?.base ?? '' }),
+            message: t('Montar {kits} por cima de {image}?', { kits: names.join(', ') || novos.join(', '), image: spec.kits?.base ?? '' }),
             detail: t('Na próxima subida, o VVPost roda o docker build dos Dockerfiles de {folder} nesta máquina (com rede, como qualquer build) e sobe os contêineres com a imagem montada. Só confirme se você confia nessa pasta.', { folder: current.source ?? '' })
           }
           const win = (await import('electron')).BrowserWindow.getFocusedWindow()
           const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
           if (answer.response !== 0) return current
         }
-        return setup.kitsChoose(spec, ids)
+        return setup.kitsChoose(spec, ids, pluginKits)
       }
       case 'connect': {
         if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))

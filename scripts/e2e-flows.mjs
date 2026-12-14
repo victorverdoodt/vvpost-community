@@ -74,6 +74,18 @@ put('environments/dev.env.json', {
 })
 put('.vvpost/secrets.local.json', { 'env.dev': { API_TOKEN } })
 const auth = { Authorization: 'Bearer {{ $nodes.Login.data.token }}' }
+// Fluxo largo (16 nós em fila): caber na tela pediria ~15% de zoom e o texto dos nós não se leria.
+put('flows/zz-largo.flow.vvpost.json', {
+  id: 'flow.largo',
+  name: 'Largo',
+  nodes: Array.from({ length: 16 }, (_, i) => ({
+    id: `n${i}`,
+    name: `Passo${i}`,
+    type: 'python',
+    python: { code: 'output = 1' }
+  })),
+  edges: Array.from({ length: 15 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}` }))
+})
 put('flows/checkout.flow.vvpost.json', {
   id: 'flow.checkout',
   name: 'Checkout',
@@ -296,6 +308,28 @@ try {
   assert.equal(await flowTabs.count(), 1)
   await flowTabs.filter({ hasText: 'Checkout' }).click()
   assert.equal(await panel.locator('select[aria-label="Fluxo"]').inputValue(), 'flow.checkout')
+
+  // Achado do QA de UI: o fluxo largo abre no zoom mínimo de leitura (60%), no começo do fluxo, e não
+  // reduzido até caber; o Ajustar à tela continua mostrando o fluxo inteiro.
+  await panel.locator('select[aria-label="Fluxo"]').selectOption('flow.largo')
+  await panel.getByTestId('flow-node-Passo0').waitFor()
+  const zoomOf = () =>
+    panel.locator('.react-flow__viewport').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a)
+  await win.waitForFunction(() => {
+    const el = document.querySelector('main > div:not([hidden]) .react-flow__viewport')
+    return !!el && Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).a - 0.6) < 0.01
+  })
+  const pane = await panel.locator('.react-flow').boundingBox()
+  const first = await panel.getByTestId('flow-node-Passo0').boundingBox()
+  assert.ok(first.x >= pane.x && first.x + first.width <= pane.x + pane.width, 'o primeiro nó do fluxo largo abriu fora da tela')
+  await panel.locator('.react-flow__pane').click({ button: 'right', position: { x: 20, y: 20 } })
+  await win.getByRole('menuitem', { name: 'Ajustar à tela' }).click()
+  await win.waitForFunction(() => {
+    const el = document.querySelector('main > div:not([hidden]) .react-flow__viewport')
+    return !!el && new DOMMatrixReadOnly(getComputedStyle(el).transform).a < 0.5
+  })
+  assert.ok((await zoomOf()) < 0.5)
+  await panel.locator('select[aria-label="Fluxo"]').selectOption('flow.checkout')
 
   const html = await win.content()
   assert.ok(!html.includes(API_TOKEN), 'o token do ambiente chegou ao renderer')

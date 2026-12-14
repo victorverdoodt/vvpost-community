@@ -13,7 +13,7 @@ callback do pagamento.
 
 | Onde | Como |
 | --- | --- |
-| App | **Webhooks** na barra de status, ou o painel **Webhooks** (`Ctrl+0`). Liga sozinho quando um fluxo com nó webhook roda. |
+| App | **Webhooks** na barra de status, ou o painel **Webhooks** (`Ctrl+0`). Liga sozinho quando um fluxo com nó webhook roda. Sem workspace aberto o painel pede para abrir um, porque os hooks vêm de `.vvpost/webhooks.json`. |
 | Terminal | `vvpost webhooks` (até o `Ctrl+C`), ou `vvpost run`, que liga o servidor só se um fluxo do lote tem nó webhook. |
 | MCP | `node out/main/mcp.js --webhooks`: a IA lê os eventos e os fluxos com nó webhook esperam por eles. |
 
