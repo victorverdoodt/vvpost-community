@@ -4,17 +4,19 @@
 // baseline de antes. Só entram tarefas que estão aqui, e não a tarefa e variante que já está aqui.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { requisicoes } from './requisicoes.mjs'
+import { atrito, requisicoes } from './requisicoes.mjs'
 
 const saida = resolve(process.argv[2])
 // Rodadas de antes das requisições no rodadas.jsonl: a contagem sai da transcrição salva da rodada, se houver.
+// O mesmo para as recusas e os pedidos de ajuda do MCP, que só as rodadas de 14/12 em diante gravam.
 const completar = (pasta) => (r) => {
-  if (typeof r.requisicoes === 'number') return r
+  if (typeof r.requisicoes === 'number' && typeof r.recusas === 'number') return r
   const f = join(resolve(pasta), 'rodadas', r.rodada, 'transcricao.jsonl')
   if (!existsSync(f)) return r
   const ev = readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l) } catch { return null } }).filter(Boolean)
   const q = requisicoes(ev)
-  return q.n ? { ...r, requisicoes: q.n, contexto1: q.contexto1, escritaCache1: q.escritaCache1 } : r
+  const comReq = typeof r.requisicoes === 'number' || !q.n ? r : { ...r, requisicoes: q.n, contexto1: q.contexto1, escritaCache1: q.escritaCache1 }
+  return typeof r.recusas === 'number' ? comReq : { ...comReq, ...atrito(ev) }
 }
 const ler = (pasta) => readFileSync(join(resolve(pasta), 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).map(completar(pasta))
 const rodadas = ler(saida)
@@ -66,6 +68,9 @@ const METRICAS = {
   requisicoes: (r) => r.requisicoes,
   contexto1: (r) => r.contexto1,
   escritaCache1: (r) => r.escritaCache1,
+  atritoMcp: (r) => r.recusas + r.ajudas,
+  recusas: (r) => r.recusas,
+  ajudas: (r) => r.ajudas,
   tokens: (r) => r.tokens.total,
   tokensSaida: (r) => r.tokens.saida,
   custoUsd: (r) => r.custoUsd,
@@ -90,6 +95,7 @@ function grupo(rs) {
     if (k === 'custoUsd' && !comCusto) continue
     if (['escritaUsd', 'leituraUsd', 'saidaUsd'].includes(k) && !comDivisao) continue
     if (['requisicoes', 'contexto1', 'escritaCache1'].includes(k) && !comRequisicoes) continue
+    if (['atritoMcp', 'recusas', 'ajudas'].includes(k) && !comAtrito) continue
     const xs = rs.map(f)
     out[k] = { media: media(xs), dp: dp(xs), mediana: mediana(xs), min: Math.min(...xs), max: Math.max(...xs) }
   }
@@ -125,6 +131,7 @@ const comDivisao = comCusto && rodadas.every(precoBate)
 const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
 // Requisições ao modelo: no rodadas.jsonl (rodadas novas) ou recontadas da transcrição salva (as de antes).
 const comRequisicoes = rodadas.every((r) => typeof r.requisicoes === 'number' && typeof r.contexto1 === 'number')
+const comAtrito = rodadas.every((r) => typeof r.recusas === 'number' && typeof r.ajudas === 'number')
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
@@ -205,6 +212,7 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   if (comCarregadas) linhas.push(`| Ferramentas do MCP carregadas pelo ToolSearch | ${fmt(b.carregadas.media)} | ${fmt(v.carregadas.media)} | | |`)
   row('Duração (s)', 'duracaoS', (n) => fmt(n, 0), (n) => fmt(n, 0))
   linhas.push(`| Chamadas ao MCP | ${fmt(b.passosMcp.media)} | ${fmt(v.passosMcp.media)} | | |`)
+  if (comAtrito) linhas.push(`| Recusas + pedidos de ajuda do MCP por rodada (meta: até 0,1) | ${fmt(b.atritoMcp.media, 2)} | ${fmt(v.atritoMcp.media, 2)} (${fmt(v.recusas.media, 2)} + ${fmt(v.ajudas.media, 2)}) | | |`)
   linhas.push(`| Erros de ferramenta (sem contar as negadas) | ${fmt(b.errosDeFerramenta.media)} | ${fmt(v.errosDeFerramenta.media)} | | |`)
   linhas.push(`| Comandos negados pela permissão | ${fmt(b.negadas.media)} | ${fmt(v.negadas.media)} | | |`)
   const reprov = (g) => Object.entries(g.criteriosReprovados).map(([k, n]) => `${k} ${n}×`).join(', ') || 'nenhum'

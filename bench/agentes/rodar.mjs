@@ -33,7 +33,7 @@ import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
 import { ajustarDisco, fotoDisco, lerPortao } from './disco.mjs'
-import { requisicoes } from './requisicoes.mjs'
+import { atrito, requisicoes } from './requisicoes.mjs'
 import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { paraJson, paraObk } from './obk.mjs'
 import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from './v2/orcamento.mjs'
@@ -344,6 +344,8 @@ export function medir(linhas) {
     requisicoes: req.n,
     contexto1: req.contexto1,
     escritaCache1: req.escritaCache1,
+    // Recusas e pedidos de ajuda do MCP (meta: até 0,1 por rodada somados).
+    ...atrito(ev),
     custoUsd: fim?.total_cost_usd ?? null,
     custoPorModelo: Object.fromEntries(Object.entries(fim?.modelUsage ?? {}).map(([m, x]) => [m, x.costUSD])),
     duracaoMs: fim?.duration_ms ?? null,

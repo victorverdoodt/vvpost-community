@@ -31,6 +31,28 @@ describe('requisições ao modelo', () => {
     expect(requisicoes(ev)).toEqual({ n: 2, contexto1: 20010, escritaCache1: 4000 })
     expect(requisicoes([])).toEqual({ n: 0, contexto1: null, escritaCache1: null })
   })
+
+  it('conta as recusas e os pedidos de ajuda do MCP do VVPost, e nada das outras ferramentas', async () => {
+    const atrito = fn(await importar('requisicoes.mjs'), 'atrito')
+    const usa = (id: string, name: string, input: unknown) => ({ type: 'assistant', message: { id, content: [{ type: 'tool_use', id, name, input }] } })
+    const volta = (id: string, is_error: boolean) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error }] } })
+    const ev = [
+      usa('1', 'mcp__vvpost__edit_project', { help: ['patchConnector'] }),
+      volta('1', false),
+      usa('2', 'mcp__vvpost__edit_project', { ops: [{ op: 'help', help: ['rename'] }] }),
+      volta('2', false),
+      usa('3', 'mcp__vvpost__edit_project', { ops: [{ op: 'renomear' }] }),
+      volta('3', true),
+      usa('4', 'mcp__vvpost__edit_project', { ops: [{ op: 'rename', from: 'a', to: 'b' }] }),
+      volta('4', false),
+      usa('5', 'Bash', { command: 'false', help: true }),
+      volta('5', true),
+      usa('6', 'mcp__vvpost__sync_code', { help: false }),
+      volta('6', false)
+    ]
+    expect(atrito(ev)).toEqual({ recusas: 1, ajudas: 2 })
+    expect(atrito([])).toEqual({ recusas: 0, ajudas: 0 })
+  })
 })
 
 describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
