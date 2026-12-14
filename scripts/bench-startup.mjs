@@ -177,7 +177,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 }
 
 // Depois do boot: abertura e volta de cada módulo e a primeira execução.
-await import('./bench-modules.mjs')
+if (!process.env.VVPOST_EXP_LOOP) await import('./bench-modules.mjs')
 
 const failed = rows.filter((r) => !r.ok && r.enforce)
 if (failed.length && !reportOnly) {

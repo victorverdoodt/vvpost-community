@@ -30,6 +30,18 @@ jobs:
       - run: npm run typecheck
       # Build antes dos testes: o test/bench-setup.test.ts chama o CLI construído (out/main/cli.js).
       - run: npm run build
+      - name: EXPERIMENTO RAM (Windows, temporário)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        env:
+          EXP_RUNS: '5'
+          EXP_VARIANTS: 'base nossr nod3d11 nodc gpucomp noocc nospell semi1 cachecode cachenone procgpu nopa nogpuinfo combo base'
+        run: node scripts/bench-exp.mjs
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: bench-exp
+          path: bench-exp.json
       # O Postgres que já vem no runner Linux: o driver de banco roda contra um banco de verdade.
       - name: Postgres para os testes do driver (Linux)
         if: runner.os == 'Linux'

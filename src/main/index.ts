@@ -16,7 +16,21 @@ import { startUxStudy, trackFlow, trackRequest, trackScenarios, trackUx, uxStudy
 import * as services from './services'
 
 // Recursos do Chromium que o VVPost não usa. Desligá-los reduz RAM e tempo de boot.
-app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,MediaRouter')
+const EXP = new Set((process.env['VVPOST_EXP'] ?? '').split(',').filter(Boolean))
+const has = (k: string) => EXP.has(k) || EXP.has('combo')
+const disabled = ['SpareRendererForSitePerProcess', 'MediaRouter']
+if (has('noocc')) disabled.push('CalculateNativeWinOcclusion')
+if (has('nospell')) disabled.push('WinUseBrowserSpellChecker')
+if (EXP.has('nopa')) disabled.push('PartitionAllocBackupRefPtr')
+app.commandLine.appendSwitch('disable-features', disabled.join(','))
+if (has('nossr')) app.commandLine.appendSwitch('disable-software-rasterizer')
+if (has('nod3d11')) app.commandLine.appendSwitch('disable-d3d11')
+if (has('nodc')) app.commandLine.appendSwitch('disable-direct-composition')
+if (EXP.has('gpucomp')) app.commandLine.appendSwitch('disable-gpu-compositing')
+if (EXP.has('semi1')) app.commandLine.appendSwitch('js-flags', '--max-semi-space-size=1')
+if (EXP.has('nogpuinfo')) app.commandLine.appendSwitch('disable-gpu-driver-bug-workarounds')
+if (EXP.has('procgpu')) process.env['VVPOST_EXP_PROCGPU'] = '1'
+export const expCache = EXP.has('cachecode') ? 'code' : EXP.has('cachenone') ? 'none' : null
 // Network service dentro do main, sem o processo utilitário próprio: no Linux o processo custava
 // ~31 MB de PSS e o main cresce ~9 MB com ele dentro (piso do Electron 44 de 176 para 158 MB).
 // O nome certo é NetworkServiceInProcess2; o NetworkServiceInProcess não muda nada.
@@ -29,7 +43,7 @@ if (process.env['VVPOST_NETWORK_PROCESS'] !== '1') app.commandLine.appendSwitch(
 // Linux). VVPOST_GPU=1 volta à aceleração por hardware.
 if (process.env['VVPOST_GPU'] !== '1') {
   app.disableHardwareAcceleration()
-  app.commandLine.appendSwitch('in-process-gpu')
+  if (!EXP.has('procgpu')) app.commandLine.appendSwitch('in-process-gpu')
 }
 
 // O instalador grava productName ("VVPost") no package.json, e o Electron tiraria a pasta userData
@@ -83,7 +97,7 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
-      v8CacheOptions: 'bypassHeatCheck',
+      v8CacheOptions: (expCache ?? 'bypassHeatCheck') as 'code',
       additionalArguments: [`${LOCALE_ARG}${currentLocale()}`]
     }
   })
@@ -600,7 +614,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.LocaleSet, async (_e, pref: unknown) => {
     if (!isLocalePreference(pref)) throw new Error(t('idioma inválido'))
     await writeLocalePreference(pref)
-    setMainLocale(currentLocale())
+    if (has('nospell')) (require('electron') as typeof import('electron')).session.defaultSession.setSpellCheckerEnabled(false)
+  setMainLocale(currentLocale())
     const old = mainWindow
     createWindow()
     if (old) {
