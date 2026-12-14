@@ -119,7 +119,7 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
         }
       }}
     >
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-4 text-xs">
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-4 py-2 text-xs">
         <BookOpen size={15} className="shrink-0 text-accent" aria-hidden />
         {doc && <Badge tone="accent">{composed ? t('Documento do projeto') : doc.scopeLabel}</Badge>}
         <h2 className="min-w-0 truncate text-[13px] font-semibold" title={title}>

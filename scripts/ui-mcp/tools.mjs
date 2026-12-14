@@ -381,6 +381,7 @@ export const TOOLS = [
           target = await (await page.locator(a.frame).elementHandle({ timeout: 5000 }))?.contentFrame()
           if (!target) throw new UiError(`${a.frame} não é um iframe`)
           arg.scope ??= 'body'
+          arg.tokens = await page.evaluate(auditInPage, { scope: ':tokens', locale: s.locale, limit: 0 })
         }
         const report = await target.evaluate(auditInPage, arg)
         if (a.focus) report.focus = await auditFocus(page, Math.min(a.focus, 200))
