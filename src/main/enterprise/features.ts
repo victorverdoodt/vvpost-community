@@ -1,6 +1,7 @@
 import { FEATURE_IDS, setFeaturePolicy, type FeaturePolicy } from '@vvpost/core/policy/features'
 import { setDatabaseCredentials, setDatabaseObserver, setDatabasePolicy, type DatabasePolicy } from '@vvpost/core/database/governance'
 import { setPluginObserver, setPluginPolicy, type PluginPolicy } from '@vvpost/core/policy/plugins'
+import { setTlsPolicy, type TlsPolicy } from '@vvpost/core/policy/tls'
 import type { FeaturePolicySession, FeaturePolicyState } from './control-plane'
 import { EnterpriseModuleMissingError, loadEnterpriseModule, type EnterpriseSecretsModule, type OrganizationRef } from '../secret-engine/backend'
 import { t } from '../i18n'
@@ -39,11 +40,21 @@ export function pluginPolicyOf(state: FeaturePolicyState): PluginPolicy | null {
   return { ...state.plugins, source: featurePolicyOf(state)!.source }
 }
 
+/**
+ * A exigência de TLS pós-quântico da organização (policy/tls.ts). Sem política lida não há o que
+ * exigir: a organização indisponível já desliga os recursos, e a rede segue a configuração local.
+ */
+export function tlsPolicyOf(state: FeaturePolicyState): TlsPolicy | null {
+  if (state.status !== 'active' || !state.network?.requirePostQuantumTls) return null
+  return { requirePostQuantum: true, source: featurePolicyOf(state)!.source }
+}
+
 /** Liga (ou desliga, com null) a sessão ao core. */
 export function applyFeaturePolicy(session: FeaturePolicySession | null): void {
   setFeaturePolicy(session ? () => featurePolicyOf(session.state()) : null)
   setDatabasePolicy(session ? () => databasePolicyOf(session.state()) : null)
   setPluginPolicy(session ? () => pluginPolicyOf(session.state()) : null)
+  setTlsPolicy(session ? () => tlsPolicyOf(session.state()) : null)
 }
 
 /** Trilha das consultas a banco e credencial dinâmica do módulo; sem módulo, a trilha não sai e a credencial recusa. */

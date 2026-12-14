@@ -99,7 +99,7 @@ C4Component
 
 **Engine** (`packages/core/src`):
 
-![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-cfd2c1ded1.svg)
+![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-9254cb6e45.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -111,14 +111,14 @@ C4Component
     Component(a0, "brand", "", "7 file(s)")
     Component(a1, "connectors", "", "21 file(s); used by 10 areas")
     Component(a2, "database", "", "12 file(s)")
-    Component(a3, "docs", "", "49 file(s)")
+    Component(a3, "docs", "", "51 file(s)")
     Component(a4, "flows", "", "16 file(s)")
-    Component(a5, "http", "", "5 file(s)")
+    Component(a5, "http", "", "6 file(s)")
     Component(a6, "lint", "", "7 file(s)")
     Component(a7, "mock", "", "1 file(s)")
     Component(a8, "open-backend", "", "3 file(s)")
     Component(a9, "plugins", "", "17 file(s)")
-    Component(a10, "policy", "", "4 file(s)")
+    Component(a10, "policy", "", "5 file(s)")
     Component(a11, "realtime", "", "3 file(s)")
     Component(a12, "report", "", "5 file(s)")
     Component(a13, "sandbox", "", "2 file(s)")
@@ -146,6 +146,7 @@ C4Component
   Rel(a4, a10, "Uses")
   Rel(a4, a13, "Uses")
   Rel(a4, a14, "Uses")
+  Rel(a5, a10, "Uses")
   Rel(a6, a0, "Uses")
   Rel(a6, a3, "Uses")
   Rel(a6, a4, "Uses")
@@ -201,10 +202,10 @@ Environment variables:
 
 | Key | Detail | Where |
 | --- | --- | --- |
-| `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:119` |
-| `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:93` |
-| `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:92` |
-| `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:89` |
+| `APPLE_TEAM_ID` | Apple team; when set, the macOS build is notarized | `electron-builder.config.cjs:117` |
+| `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:91` |
+| `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:90` |
+| `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:87` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
@@ -222,10 +223,10 @@ Environment variables:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:3996` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4000` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:352` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4129` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4133` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -234,8 +235,8 @@ Environment variables:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4188` |
-| `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:85` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4192` |
+| `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:83` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
 | `XZ_DEFAULTS` | Set by the build to one xz thread, for reproducible .deb files | `electron-builder.config.cjs:22` |

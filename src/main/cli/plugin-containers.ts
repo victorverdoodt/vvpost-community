@@ -2,7 +2,7 @@ import { access, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
-import type { ContainerKits, ContainerSetup, ContainerStatus } from '../containers/setup'
+import type { ContainerKits, ContainerSetup, ContainerStatus, PluginKitSource } from '../containers/setup'
 import type { RuntimeReport } from '../containers/runtime'
 import { t } from '../i18n'
 
@@ -20,6 +20,8 @@ export interface ContainerCliDeps {
   /** Para os testes: o setup e a detecção no lugar dos de verdade. */
   setup?: Pick<ContainerSetup, 'status' | 'up' | 'stop' | 'down' | 'settle' | 'kits' | 'kitsSource' | 'kitsChoose'>
   detect?: () => Promise<RuntimeReport>
+  /** Os kits que plugins instalados trazem para esta imagem (contributes.kits). */
+  pluginKits?: PluginKitSource[]
 }
 
 export function containersHelp(namespace: string, page: PluginPageEntry): string {
@@ -79,7 +81,7 @@ export function statusText(status: ContainerStatus, report: RuntimeReport | null
 
 export function kitsText(kits: ContainerKits): string {
   const lines = [t('Base: {image}', { image: kits.base }), t('Pasta: {folder}', { folder: kits.source ?? t('nenhuma (use --source <pasta>)') })]
-  for (const k of kits.available) lines.push(`  [${k.chosen ? 'x' : ' '}] ${k.id.padEnd(16)} ${k.name}${k.version ? ` ${k.version}` : ''}${k.tools.length ? ` (${k.tools.join(', ')})` : ''}`)
+  for (const k of kits.available) lines.push(`  [${k.chosen ? 'x' : ' '}] ${k.id.padEnd(16)} ${k.name}${k.version ? ` ${k.version}` : ''}${k.tools.length ? ` (${k.tools.join(', ')})` : ''}${k.plugin ? ` ${t('do plugin {name}', { name: k.plugin.name })}` : ''}`)
   if (kits.image) lines.push(t('Montada: {image} ({kits})', { image: kits.image, kits: kits.built.join(', ') }))
   if (kits.chosen.join(',') !== kits.built.join(',')) lines.push(t('A escolha vale na próxima subida (up).'))
   for (const p of kits.problems) lines.push(`! ${p}`)
@@ -100,8 +102,9 @@ export async function kitsCommand(
     return { code: 2 }
   }
   const { setup } = await tools(deps)
-  let kits = options.clear ? await setup.kitsSource(spec, null) : options.source ? await setup.kitsSource(spec, resolve(options.source)) : await setup.kits(spec)
-  if (options.use) kits = await setup.kitsChoose(spec, options.use)
+  const plugins = deps.pluginKits ?? []
+  let kits = options.clear ? await setup.kitsSource(spec, null, plugins) : options.source ? await setup.kitsSource(spec, resolve(options.source), plugins) : await setup.kits(spec, plugins)
+  if (options.use) kits = await setup.kitsChoose(spec, options.use, plugins)
   io.stdout(json ? `${JSON.stringify(kits, null, 2)}\n` : kitsText(kits))
   return { code: 0, kits }
 }
@@ -141,7 +144,7 @@ export async function containersCommand(
     io.stderr(`${report.problem?.message ?? t('Nenhum runtime de contêineres achado.')}${report.problem?.hint ? `\n${report.problem.hint}` : ''}\n`)
     return { code: 2 }
   }
-  const started = op === 'up' ? await setup.up(spec, await compose()) : op === 'stop' ? await setup.stop(spec) : await setup.down(spec)
+  const started = op === 'up' ? await setup.up(spec, await compose(), deps.pluginKits ?? []) : op === 'stop' ? await setup.stop(spec) : await setup.down(spec)
   let shown = 0
   let step = ''
   let current = started.op

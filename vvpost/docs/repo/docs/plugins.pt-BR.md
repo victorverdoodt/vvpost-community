@@ -987,6 +987,14 @@ montada como uma das do manifesto. Build que falha é o erro da subida, e tirar 
 Pelo terminal, `vvpost <namespace> containers kits` lista, `--source <pasta>` (ou `--clear`) grava a pasta e `--use a,b`
 (ou `--none`) a escolha. Nas permissões, a aba Extensões e Plugins diz que a página pode montar kits por cima da base.
 
+**Kits trazidos por outro plugin** (`contributes.kits`): um plugin pode trazer kits para a imagem de outro, sem a
+pessoa escolher pasta. `"kits": { "plugin": "<id do plugin da página>", "folder": "kits" }` em `contributes` aponta a
+pasta do próprio plugin que é `kits/` (ou que contém `kits/`), com os kits no mesmo formato. Com o plugin instalado e
+ligado, os kits dele aparecem em `kits.list()` com `plugin: { id, name }` e já escolhidos (instalar o plugin foi a
+confirmação), e o próximo `up()` monta cada um com a pasta do plugin como contexto de build; a pessoa pode tirar um, e
+ele não volta sozinho. Um plugin só com `contributes.kits` é válido (o `main` pode exportar `{}`). É assim que as CLIs de
+agente do VVBuilder chegam ao worker: uma por plugin.
+
 #### Segredos do cofre local, cifrados (`secrets`)
 
 Uma página pode declarar `"secrets": { "seal": true }` para entregar a um servidor um segredo do cofre local sem ver o

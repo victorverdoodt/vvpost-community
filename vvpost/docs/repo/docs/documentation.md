@@ -730,15 +730,50 @@ were (a warning names the lines that stay code-only). The choice of view is reme
   (solid, dotted, thick). `Delete` removes the selection (with its links, `style` and `click`, and
   `linkStyle` indices are renumbered), double-click renames, and the direction selector rewrites the
   header (`flowchart LR`, `TB`...). Positions you drag are only for arranging during the session;
-  the final drawing is Mermaid's (**Re-layout** goes back to the automatic layout).
+  the final drawing is Mermaid's (**Re-layout** goes back to the automatic layout). Each `subgraph`
+  shows as a frame around its nodes: **Subgraph** creates one, dragging a node into or out of a frame
+  changes its subgraph (the **Node subgraph** selector does the same, with **New subgraph…**),
+  dragging the frame moves its nodes along, and with the frame selected the bar edits its title or
+  **Ungroups** it (the lines inside stay). A node belongs to the subgraph Mermaid picks (the first
+  one that closes mentioning it); moving it in adds a line with its id to the subgraph, and moving it
+  out lifts the whole chain that mentions it, keeping its neighbours where they were.
 - **Sequence diagrams**: one column per participant and one row per message. Drag the dot of a
   column onto another column to create a message, drag a column to reorder the participants (their
   declarations move to the top, in the new order), and drag a message to change its position. With a
-  message selected, the bar edits sender, arrow, receiver and text; **Participant** adds one.
-  Blocks (`loop`, `alt`, `opt`...) and notes stay in the code.
+  message selected, the bar edits sender, arrow, receiver and text; **Participant** adds one. Blocks
+  (`loop`, `alt`, `opt`, `par`, `critical`, `break` and the coloured `rect`) show as frames around
+  their messages, with a strip per branch (`else`, `and`, `option`): **Wrap in a block…** puts the
+  selected message in a block (Shift+click another one to pick a range; a block cut in half goes in
+  whole), dragging a message onto a block's header or branch moves it inside, and with the block
+  selected the bar changes its type and text, adds a **Branch** and **Unwraps** it (the messages
+  stay). Notes stay in the code.
+- **State diagrams** (`stateDiagram-v2`): the same canvas as flowcharts. The palette creates a state,
+  a choice (`<<choice>>`), a fork and a join; the start and end (`[*]`) show as a dot and a target,
+  and with a state selected **Link to start** and **Link to end** add the transition. Pulling from a
+  handle creates a transition, its text goes through the bar, renaming writes `state "Name" as Id`
+  (or the description that was already there) and the selector changes the kind. Composite states
+  (`state X { }`) show as frames, with their own start and end. **Composite state** creates one,
+  dropping a palette shape on a frame creates the state inside it, dragging a state into or out of a
+  frame (or the **Composite state of the state** selector) moves it, and with the frame selected the
+  bar renames it or **Ungroups** it (the states inside move up one level; its own start and end go
+  away, and a state that only appeared in them stays declared). Moving a state takes every line that
+  names it: the declaration goes into the block, a transition with a state outside goes after the
+  block (so Mermaid still places the state inside it), and a transition with the start or end of the
+  composite it leaves is removed.
+- **Architecture diagrams** (`architecture-beta`): the same canvas, with the icon and title of each
+  service. The palette creates a server, database, disk, cloud, internet or junction (dropped on a
+  group frame, it is created in that group), and the selector changes the icon (a pack icon such as
+  `logos:aws-s3` stays as written). Every service has a handle on each side: pulling from the right of
+  one to the left of another writes `a:R -- L:b`, and moving the end of a link changes the side. With
+  a link selected the bar changes the text (`-[text]-`) and the arrows (none, at the end, at the start
+  or both). Groups (`group x(cloud)[Title]` with `in`) show as frames: **Group** creates one, the
+  selector or dragging moves a service, junction or group into another, and **Ungroup** moves what was
+  in it to the outer group. Mermaid wants a group declared before what is `in` it and both ends of a
+  link declared before the link: when an edit breaks that order the line moves down, and a `{group}`
+  modifier that no longer holds (both ends in the same group, or a service with no group) is dropped;
+  deleting a service also takes it out of the `align` lines.
 
-Other diagram types (C4, architecture, class, state, ER, Gantt...) keep the code, the palette and
-the preview.
+Other diagram types (C4, class, ER, Gantt...) keep the code, the palette and the preview.
 
 The palette has two tabs:
 

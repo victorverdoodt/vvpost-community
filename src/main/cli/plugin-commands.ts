@@ -82,7 +82,7 @@ async function runContainers(namespace: string, page: PluginPageEntry, manager: 
     if (answer === null) return fail(t('{name} é destrutivo: confirme com --yes', { name: 'down' }))
     if (!answer) return fail(t('cancelado'), 130)
   }
-  const deps = { userData: defaultUserDataDir(io.env), env: io.env, ...io.containers }
+  const deps = { userData: defaultUserDataDir(io.env), env: io.env, ...(page.containers?.kits && { pluginKits: await manager.kitsFor(page.pluginId) }), ...io.containers }
   if (op === 'kits') {
     try {
       return (await (await import('./plugin-containers')).kitsCommand(page, kitOptions, io, deps, globals.json)).code

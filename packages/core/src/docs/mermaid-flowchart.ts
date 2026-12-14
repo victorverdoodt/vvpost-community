@@ -66,6 +66,8 @@ export interface FlowEdge {
 export interface FlowGroup {
   id: string
   label: string
+  /** Subgrafo em volta deste, quando ele está dentro de outro. */
+  parent?: string
 }
 export interface FlowchartModel {
   direction: FlowDirection
@@ -84,9 +86,20 @@ export type FlowEdit =
   | { type: 'add-edge'; from: string; to: string; label?: string }
   | { type: 'remove-edge'; index: number }
   | { type: 'edge-label'; index: number; label: string }
-  | { type: 'edge-style'; index: number; style: Exclude<EdgeStyle, 'invisible'> }
+  | {
+      type: 'edge-style'
+      index: number
+      style: Exclude<EdgeStyle, 'invisible'>
+    }
   | { type: 'reconnect-edge'; index: number; from: string; to: string }
   | { type: 'direction'; direction: FlowDirection }
+  /** Subgrafo novo no nível de cima, já com os nós dados dentro dele. */
+  | { type: 'add-group'; label: string; nodes?: string[] }
+  | { type: 'rename-group'; id: string; label: string }
+  /** Desfaz o subgrafo: as linhas de dentro ficam, sem o `subgraph`/`end` em volta. */
+  | { type: 'remove-group'; id: string }
+  /** Põe o nó no subgrafo (ou tira de todos, com null), mexendo só nas linhas que o citam. */
+  | { type: 'move-to-group'; id: string; group: string | null }
 
 // ---------------------------------------------------------------------------------------------
 // Leitura
@@ -115,12 +128,23 @@ interface Line {
   dirty?: boolean
   group?: string
 }
+interface Span {
+  open: Line
+  close?: Line
+  /** Escrito como `subgraph "Título"` (sem id no código). */
+  quoted: boolean
+  /** Ids citados direto no subgrafo (nós das linhas dele e os subgrafos de dentro). */
+  mentions: string[]
+}
 interface Doc {
   lines: Line[]
   header: number
   direction: FlowDirection
   groups: FlowGroup[]
   opaque: number[]
+  spans: Map<string, Span>
+  /** Subgrafos na ordem em que fecham (o `end`), que é a ordem em que o Mermaid os monta. */
+  closed: string[]
 }
 
 const ID = /^[\p{L}\p{N}_]+(?:-(?=[\p{L}\p{N}_])[\p{L}\p{N}_]+)*/u
@@ -144,7 +168,9 @@ function parseDoc(code: string): Doc | null {
     header: i,
     direction: ((head[2] ?? 'TB').toUpperCase() as FlowDirection) ?? 'TB',
     groups: [],
-    opaque: []
+    opaque: [],
+    spans: new Map(),
+    closed: []
   }
   const stack: string[] = []
   for (let n = i + 1; n < lines.length; n++) {
@@ -153,13 +179,28 @@ function parseDoc(code: string): Doc | null {
     if (!text) continue
     const sub = /^subgraph\s+(.*)$/.exec(text)
     if (sub) {
-      const g = parseGroup(sub[1]!.trim(), doc.groups.length)
+      const rest = sub[1]!.trim()
+      const g = parseGroup(rest, doc.groups.length)
+      const parent = stack.at(-1)
+      if (parent) {
+        g.parent = parent
+        doc.spans.get(parent)?.mentions.push(g.id)
+      }
       doc.groups.push(g)
+      doc.spans.set(g.id, {
+        open: line,
+        quoted: /^"/.test(rest),
+        mentions: []
+      })
       stack.push(g.id)
       continue
     }
     if (/^end\s*;?$/.test(text)) {
-      stack.pop()
+      const id = stack.pop()
+      if (id) {
+        doc.spans.get(id)!.close = line
+        doc.closed.push(id)
+      }
       continue
     }
     if (KEYWORD_LINE.test(text)) continue
@@ -167,16 +208,29 @@ function parseDoc(code: string): Doc | null {
     if (chains) {
       line.chains = chains
       line.group = stack.at(-1)
+      const span = line.group && doc.spans.get(line.group)
+      if (span) for (const c of chains) for (const g of c.groups) for (const r of g) span.mentions.push(r.id)
     } else doc.opaque.push(n + 1)
   }
   return doc
 }
 
+/**
+ * Em que subgrafo cada nó fica, como o Mermaid decide: o primeiro subgrafo a fechar que cita o nó
+ * (o de dentro fecha antes do de fora). Menção fora de subgrafo não conta.
+ */
+function membership(doc: Doc): Map<string, string> {
+  const out = new Map<string, string>()
+  const groupIds = new Set(doc.groups.map((g) => g.id))
+  for (const id of doc.closed) for (const m of doc.spans.get(id)!.mentions) if (!out.has(m) && !groupIds.has(m)) out.set(m, id)
+  return out
+}
+
 function parseGroup(rest: string, n: number): FlowGroup {
   const quoted = /^"([^"]*)"$/.exec(rest)
-  if (quoted) return { id: `grupo${n + 1}`, label: quoted[1]! }
+  if (quoted) return { id: `grupo${n + 1}`, label: decode(quoted[1]!) }
   const m = /^([\p{L}\p{N}_-]+)\s*\[\s*"?([^"\]]*)"?\s*\]\s*$/u.exec(rest)
-  if (m) return { id: m[1]!, label: m[2]! }
+  if (m) return { id: m[1]!, label: decode(m[2]!) }
   const id = /^[\p{L}\p{N}_-]+$/u.test(rest) ? rest : `grupo${n + 1}`
   return { id, label: rest }
 }
@@ -230,7 +284,10 @@ function readNode(text: string, start: number): { node: NodeRef; end: number } |
   if (text.startsWith('@{', p)) {
     const close = text.indexOf('}', p)
     if (close < 0) return null
-    node.shape = { kind: 'object', props: parseProps(text.slice(p + 2, close)) }
+    node.shape = {
+      kind: 'object',
+      props: parseProps(text.slice(p + 2, close))
+    }
     p = close + 1
   } else {
     for (const shape of SHAPE_ORDER) {
@@ -271,7 +328,16 @@ function parseProps(body: string): [string, string][] {
   return out
 }
 const unquote = (v: string) => (v.startsWith('"') ? v.slice(1, -1) : v)
-const ENTITIES: Record<string, string> = { quot: '"', lt: '<', gt: '>', amp: '&', '35': '#', '59': ';', '123': '{', '125': '}' }
+const ENTITIES: Record<string, string> = {
+  quot: '"',
+  lt: '<',
+  gt: '>',
+  amp: '&',
+  '35': '#',
+  '59': ';',
+  '123': '{',
+  '125': '}'
+}
 /** Entidades do Mermaid (#quot;, #35;...) de volta para o texto que o visual mostra. */
 const decode = (v: string) => v.replace(/#(quot|lt|gt|amp|\d+);/g, (m, e: string) => ENTITIES[e] ?? (/^\d+$/.test(e) ? String.fromCharCode(Number(e)) : m))
 
@@ -285,7 +351,13 @@ function readLink(text: string, start: number): { link: Link; end: number } | nu
     const style: EdgeStyle = withText[2] === '==' ? 'thick' : withText[2] === '-.' ? 'dotted' : 'solid'
     const head = (withText[5] ?? '') as FlowEdge['head']
     return {
-      link: { raw: withText[0].trim(), label: withText[3]!.trim(), style, head, both: !!withText[1] },
+      link: {
+        raw: withText[0].trim(),
+        label: withText[3]!.trim(),
+        style,
+        head,
+        both: !!withText[1]
+      },
       end: start + withText[0].length
     }
   }
@@ -294,7 +366,12 @@ function readLink(text: string, start: number): { link: Link; end: number } | nu
   let end = start + m[0].length
   const body = m[2]!
   const style: EdgeStyle = body.startsWith('~') ? 'invisible' : body.startsWith('=') ? 'thick' : body.includes('.') ? 'dotted' : 'solid'
-  const link: Link = { raw: m[0].trim(), style, head: (m[3] ?? '') as FlowEdge['head'], both: !!m[1] }
+  const link: Link = {
+    raw: m[0].trim(),
+    style,
+    head: (m[3] ?? '') as FlowEdge['head'],
+    both: !!m[1]
+  }
   const pipe = /^\s*\|([^|]*)\|/.exec(text.slice(end))
   if (pipe) {
     link.label = unquote(pipe[1]!.trim())
@@ -311,10 +388,17 @@ function model(doc: Doc): FlowchartModel {
   const nodes = new Map<string, FlowNode>()
   const edges: FlowEdge[] = []
   const groupIds = new Set(doc.groups.map((g) => g.id))
-  const see = (ref: NodeRef, group?: string) => {
+  const member = membership(doc)
+  const see = (ref: NodeRef) => {
     let node = nodes.get(ref.id)
     if (!node) {
-      node = { id: ref.id, label: ref.id, shape: groupIds.has(ref.id) ? 'subroutine' : 'rect', ...(group && { group }) }
+      const group = member.get(ref.id)
+      node = {
+        id: ref.id,
+        label: ref.id,
+        shape: groupIds.has(ref.id) ? 'subroutine' : 'rect',
+        ...(group && { group })
+      }
       nodes.set(ref.id, node)
     }
     if (ref.shape?.kind === 'bracket') {
@@ -332,7 +416,7 @@ function model(doc: Doc): FlowchartModel {
   }
   for (const line of doc.lines) {
     for (const chain of line.chains ?? []) {
-      chain.groups.forEach((g) => g.forEach((r) => see(r, line.group)))
+      chain.groups.forEach((g) => g.forEach((r) => see(r)))
       chain.links.forEach((link, k) => {
         for (const a of chain.groups[k]!)
           for (const b of chain.groups[k + 1]!)
@@ -348,7 +432,13 @@ function model(doc: Doc): FlowchartModel {
       })
     }
   }
-  return { direction: doc.direction, nodes: [...nodes.values()], edges, groups: doc.groups, opaque: doc.opaque }
+  return {
+    direction: doc.direction,
+    nodes: [...nodes.values()],
+    edges,
+    groups: doc.groups,
+    opaque: doc.opaque
+  }
 }
 
 /** Formas novas (@{ shape: ... }) mais comuns, para o visual escolher um desenho parecido. */
@@ -514,7 +604,11 @@ function insertAt(doc: Doc): number {
 function addLine(doc: Doc, text: string) {
   const sample = doc.lines.find((l) => l.chains && !l.group)?.indent ?? '  '
   const chains = parseStatements(text)
-  doc.lines.splice(insertAt(doc), 0, { raw: `${sample}${text}`, indent: sample, ...(chains && { chains }) })
+  doc.lines.splice(insertAt(doc), 0, {
+    raw: `${sample}${text}`,
+    indent: sample,
+    ...(chains && { chains })
+  })
 }
 
 export interface FlowEditResult {
@@ -550,7 +644,14 @@ export function editFlowchart(code: string, edit: FlowEdit): FlowEditResult {
         const props = ref.shape.props.filter(([k]) => k !== key)
         ref.shape.props = [...props, [key, value]]
       } else {
-        const current = ref.shape?.kind === 'bracket' ? ref.shape : { kind: 'bracket' as const, shape: 'rect' as FlowShape, label: labelText(edit.id) }
+        const current =
+          ref.shape?.kind === 'bracket'
+            ? ref.shape
+            : {
+                kind: 'bracket' as const,
+                shape: 'rect' as FlowShape,
+                label: labelText(edit.id)
+              }
         ref.shape = {
           kind: 'bracket',
           shape: edit.type === 'set-shape' ? edit.shape : current.shape,
@@ -590,6 +691,44 @@ export function editFlowchart(code: string, edit: FlowEdit): FlowEditResult {
       addLine(doc, `${edit.from} ${linkRaw('solid', '>', false, edit.label)} ${edit.to}`)
       return { code: emit(doc) }
     }
+    case 'add-group': {
+      const id = uniqueId(doc, edit.label)
+      const indent = doc.lines.find((l) => l.chains && !l.group)?.indent ?? '  '
+      const at = insertAt(doc)
+      doc.lines.splice(at, 0, { raw: `${indent}subgraph ${id} [${labelText(edit.label)}]`, indent }, { raw: `${indent}end`, indent })
+      let code = emit(doc)
+      for (const node of edit.nodes ?? [])
+        code = editFlowchart(code, {
+          type: 'move-to-group',
+          id: node,
+          group: id
+        }).code
+      return { code, id }
+    }
+    case 'rename-group': {
+      const span = doc.spans.get(edit.id)
+      if (!span) return { code }
+      const label = edit.label.replace(/[\r\n]+/g, ' ').trim() || edit.id
+      span.open.raw = span.quoted ? `${span.open.indent}subgraph "${quoteLabel(label)}"` : `${span.open.indent}subgraph ${edit.id} [${labelText(label)}]`
+      return { code: emit(doc) }
+    }
+    case 'remove-group': {
+      const span = doc.spans.get(edit.id)
+      if (!span) return { code }
+      const from = doc.lines.indexOf(span.open)
+      const to = span.close ? doc.lines.indexOf(span.close) : doc.lines.length
+      const shift = groupIndent(doc, span).length - span.open.indent.length
+      for (const line of doc.lines.slice(from + 1, to)) {
+        const cut = Math.min(shift, line.indent.length)
+        line.raw = line.raw.slice(cut)
+        line.indent = line.indent.slice(cut)
+      }
+      if (span.close) doc.lines.splice(to, 1)
+      doc.lines.splice(from, 1)
+      return { code: emit(doc) }
+    }
+    case 'move-to-group':
+      return { code: moveToGroup(doc, edit.id, edit.group) ?? code }
     case 'remove-edge':
     case 'edge-label':
     case 'edge-style':
@@ -623,12 +762,65 @@ export function editFlowchart(code: string, edit: FlowEdit): FlowEditResult {
       const link = chain.links[k]!
       chain.links[k] =
         edit.type === 'edge-label'
-          ? { ...link, label: edit.label, raw: linkRaw(link.style, link.head, link.both, edit.label || undefined) }
-          : { ...link, style: edit.style, raw: linkRaw(edit.style, link.head || '>', link.both, link.label) }
+          ? {
+              ...link,
+              label: edit.label,
+              raw: linkRaw(link.style, link.head, link.both, edit.label || undefined)
+            }
+          : {
+              ...link,
+              style: edit.style,
+              raw: linkRaw(edit.style, link.head || '>', link.both, link.label)
+            }
       line.dirty = true
       return { code: emit(doc) }
     }
   }
+}
+
+/** Recuo das linhas de dentro do subgrafo (o do `subgraph` mais dois espaços, se ainda não há nenhuma). */
+function groupIndent(doc: Doc, span: Span): string {
+  const from = doc.lines.indexOf(span.open) + 1
+  const to = span.close ? doc.lines.indexOf(span.close) : doc.lines.length
+  const inner = doc.lines.slice(from, to).find((l) => l.raw.trim())
+  return inner && inner.indent.length > span.open.indent.length ? inner.indent : `${span.open.indent}  `
+}
+
+/** Linha nova logo antes do `end` do subgrafo. */
+function addInside(doc: Doc, group: string, text: string) {
+  const span = doc.spans.get(group)!
+  const indent = groupIndent(doc, span)
+  const chains = parseStatements(text)
+  doc.lines.splice(span.close ? doc.lines.indexOf(span.close) : doc.lines.length, 0, { raw: `${indent}${text}`, indent, group, ...(chains && { chains }) })
+}
+
+const cites = (chain: Chain, id: string) => chain.groups.some((g) => g.some((r) => r.id === id))
+
+/**
+ * Leva o nó para o subgrafo (ou para fora de todos). As cadeias que o citam em outro subgrafo sobem
+ * para o nível de cima, inteiras (a forma do nó vai junto); no destino entra uma linha com o id. Quem
+ * estava na mesma cadeia e perderia o subgrafo ganha uma linha com o próprio id no subgrafo de antes.
+ */
+function moveToGroup(doc: Doc, id: string, group: string | null): string | null {
+  if (doc.spans.has(id) || (group !== null && !doc.spans.has(group))) return null
+  const before = membership(doc)
+  if ((before.get(id) ?? null) === group || !model(doc).nodes.some((n) => n.id === id)) return null
+  const moved: Chain[] = []
+  for (const line of doc.lines) {
+    if (!line.group || line.group === group || !line.chains?.some((c) => cites(c, id))) continue
+    moved.push(...line.chains.filter((c) => cites(c, id)))
+    line.chains = line.chains.filter((c) => !cites(c, id))
+    line.dirty = true
+  }
+  // Uma linha só com o id, sem forma, não precisa subir se o nó aparece em outro lugar.
+  const bare = (c: Chain) => c.groups.length === 1 && c.groups[0]!.length === 1 && !c.groups[0]![0]!.shape && !c.groups[0]![0]!.cls
+  const elsewhere = refsOf(doc, id).length > 0
+  for (const chain of moved) if (!(bare(chain) && elsewhere)) addLine(doc, chainText(chain))
+  if (group && !doc.lines.some((l) => l.group === group && l.chains?.some((c) => cites(c, id)))) addInside(doc, group, id)
+  const next = parseDoc(emit(doc))!
+  const after = membership(next)
+  for (const [node, g] of before) if (node !== id && after.get(node) !== g) addInside(next, g, node)
+  return emit(next)
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

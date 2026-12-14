@@ -718,6 +718,10 @@ const messages: Catalog = {
   'Dados pessoais (campos x-sensitive) à vista no app e no CLI': 'Personal data (x-sensitive fields) shown in the app and the CLI',
   '{feature}: desligado pela {source}': '{feature}: turned off by {source}',
   'variável {DISABLE_FEATURES_ENV}': 'the {DISABLE_FEATURES_ENV} variable',
+  'variável {REQUIRE_PQ_TLS_ENV}': 'the {REQUIRE_PQ_TLS_ENV} variable',
+  'configuração de rede': 'network settings',
+  'http sem TLS para {host}: a {source} exige TLS pós-quântico (use https)': 'http without TLS to {host}: post-quantum TLS is required by the {source} (use https)',
+  'O servidor não aceitou troca de chaves pós-quântica ({group} em TLS 1.3), exigida pela {source}: {message}': 'The server did not accept post-quantum key exchange ({group} over TLS 1.3), required by the {source}: {message}',
   '{actor} não pode usar {method} (permitidos: {x3})': '{actor} can\'t use {method} (allowed: {x3})',
   'nenhum': 'none',
   '{actor} não pode disparar no ambiente {env}': '{actor} can\'t run in environment {env}',
@@ -1198,7 +1202,7 @@ const messages: Catalog = {
   "{what} inválida: precisa de {bytes} bytes em base64.": "Invalid {what}: it needs {bytes} bytes in base64.",
   "Chave pública X25519 de {id}": "X25519 public key of {id}",
   "Chave pública ML-KEM-768 de {id}": "ML-KEM-768 public key of {id}",
-  'a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar': 'the page {title} can build kits on top of {image}: it builds the Dockerfiles of the folder you choose on this machine, after you confirm'
+  'a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar': 'the page {title} can build kits on top of {image}: it builds the Dockerfiles of the folder you choose on this machine, after you confirm',
+  'traz kits para a imagem do plugin {plugin}: com ele instalado, a próxima subida constrói nesta máquina os Dockerfiles de {folder} (com rede, como qualquer build)': 'brings kits for the image of the {plugin} plugin: while it is installed, the next start builds the Dockerfiles in {folder} on this machine (with network access, like any build)',
 }
-
 export default messages

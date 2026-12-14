@@ -236,3 +236,6 @@ pre.cmd { margin: 0; padding: 16px 20px; overflow-x: auto; background: var(--pan
   .arch-node:not(:nth-child(4))::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -16px; transform: translateX(-50%); }
   .arch-check { grid-column: auto; }
 }
+.steps.pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 32px; }
+@media (min-width: 900px) { .grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .steps.pipeline { grid-template-columns: 1fr; } }

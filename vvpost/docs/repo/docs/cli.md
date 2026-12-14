@@ -94,6 +94,7 @@ a folder inside a project means that project, and `--project` picks another one.
 | `--port <n>` | Port for the webhook server, which `run` starts only when a flow has a webhook node (default: the one in `.vvpost/webhooks.json`, `$VVPOST_WEBHOOK_PORT` or `4480`). The URL goes to stderr. |
 | `--proxy <url or off>` | Proxy for every request (HTTP, HTTPS or SOCKS5, with user and password in the URL if needed). Without the option, whatever `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` say applies, as with curl; `off` turns it off. Loopback never goes through the proxy. |
 | `--insecure` | Doesn't verify servers' TLS certificates (self-signed, expired, wrong host). |
+| `--require-pq-tls` | https only with post-quantum key exchange (X25519MLKEM768, TLS 1.3) and http only to this computer; also with `VVPOST_REQUIRE_PQ_TLS=1`. |
 | `--ca <file>` | An extra PEM CA, added to the system's (repeatable). |
 | `--cookie-jar <file>` | Reads cookies from the file and writes the run's cookies back to it at the end (JSON, mode 600). Without the option, the cookie jar lasts only for the run: a login that returns `Set-Cookie` serves the scenarios and flows that follow. |
 

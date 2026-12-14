@@ -730,14 +730,49 @@ escolhida fica lembrada.
   `click` do nó, e os índices do `linkStyle` renumerados), o duplo clique renomeia e o seletor de
   direção reescreve o cabeçalho (`flowchart LR`, `TB`...). As posições arrastadas servem só para
   organizar durante a sessão; o desenho final é o do Mermaid (**Reorganizar** volta ao automático).
+  Cada `subgraph` aparece como um quadro em volta dos nós dele: **Subgrafo** cria um, arrastar um nó
+  para dentro ou para fora do quadro muda o subgrafo dele (o seletor **Subgrafo do nó** faz o mesmo,
+  com **Novo subgrafo…**), arrastar o quadro leva os nós juntos, e com o quadro escolhido a barra
+  muda o título ou **Desfaz o subgrafo** (as linhas de dentro ficam). O nó fica no subgrafo como o
+  Mermaid decide (o primeiro que fecha citando o nó); para pôr, entra uma linha com o id no subgrafo,
+  e para tirar, a cadeia que o cita sobe inteira, com quem estava nela mantido onde estava.
 - **Diagramas de sequência**: uma coluna por participante e uma linha por mensagem. Arraste o ponto
   de uma coluna até outra para criar a mensagem, arraste uma coluna para reordenar os participantes
   (as declarações vão para o topo, na ordem nova) e arraste uma mensagem para mudar a posição dela.
   Com uma mensagem escolhida, a barra muda remetente, seta, destinatário e texto; **Participante**
-  cria um. Blocos (`loop`, `alt`, `opt`...) e notas ficam no código.
+  cria um. Os blocos (`loop`, `alt`, `opt`, `par`, `critical`, `break` e o `rect` colorido) aparecem
+  como molduras em volta das mensagens, com uma faixa por ramo (`else`, `and`, `option`): **Envolver
+  em bloco…** põe a mensagem escolhida num bloco (Shift+clique em outra escolhe o trecho; um bloco
+  cortado ao meio entra inteiro), arrastar uma mensagem para o cabeçalho ou para um ramo leva ela
+  para dentro, e com o bloco escolhido a barra troca o tipo e o texto, cria um **Ramo** e **Desfaz o
+  bloco** (as mensagens ficam). Notas ficam no código.
+- **Diagramas de estados** (`stateDiagram-v2`): o mesmo canvas do fluxograma. A paleta cria estado,
+  escolha (`<<choice>>`), fork e join; o início e o fim (`[*]`) aparecem como ponto e alvo, e com um
+  estado escolhido **Ligar ao início** e **Ligar ao fim** criam a transição. Puxar da alça cria a
+  transição, o texto dela vai pela barra, renomear grava `state "Nome" as Id` (ou a descrição que já
+  existia) e o seletor muda o tipo. Estados compostos (`state X { }`) aparecem como quadros, com o
+  início e o fim de cada um. **Estado composto** cria um, soltar uma forma da paleta num quadro cria
+  o estado dentro dele, arrastar um estado para dentro ou para fora do quadro (ou o seletor **Estado
+  composto do estado**) muda o lugar dele, e com o quadro escolhido a barra muda o título ou **Desfaz
+  o estado composto** (os estados de dentro sobem um nível; o início e o fim dele saem, e o estado
+  que só aparecia neles fica declarado). Mover um estado leva todas as linhas que o citam: a
+  declaração entra no bloco, a transição com um estado de fora vai para depois do bloco (assim o
+  Mermaid continua pondo o estado dentro dele) e a transição com o início ou o fim do composto que ele
+  deixa sai.
+- **Diagramas de arquitetura** (`architecture-beta`): o mesmo canvas, com o ícone e o título de cada
+  serviço. A paleta cria servidor, banco de dados, disco, nuvem, internet ou junção (solta num quadro
+  de grupo, nasce no grupo), e o seletor troca o ícone (ícone de pacote, como `logos:aws-s3`, fica
+  como está). Cada serviço tem uma alça em cada lado: puxar da direita de um até a esquerda de outro
+  grava `a:R -- L:b`, e mudar a ponta da ligação troca o lado. Com a ligação escolhida, a barra muda o
+  texto (`-[texto]-`) e as setas (sem, no fim, no começo ou nas duas pontas). Os grupos (`group
+  x(cloud)[Título]` com `in`) aparecem como quadros: **Grupo** cria um, o seletor ou o arrastar põe
+  serviço, junção ou grupo dentro de outro, e **Desfazer grupo** passa o que estava nele para o grupo
+  de fora. O Mermaid quer o grupo declarado antes do que está `in` nele e as duas pontas antes da
+  ligação: quando uma edição quebra essa ordem, a linha desce, e o `{group}` que não vale mais (as
+  duas pontas no mesmo grupo, ou serviço sem grupo) sai; excluir um serviço tira ele das linhas
+  `align`.
 
-Os outros tipos (C4, arquitetura, classes, estados, ER, Gantt...) seguem com o código, a paleta e a
-prévia.
+Os outros tipos (C4, classes, ER, Gantt...) seguem com o código, a paleta e a prévia.
 
 A paleta tem duas abas:
 

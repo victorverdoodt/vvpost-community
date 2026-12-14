@@ -990,6 +990,14 @@ From the terminal, `vvpost <namespace> containers kits` lists, `--source <folder
 `--use a,b` (or `--none`) the choice. In the permissions, the Extensions and Plugins tab says the page can build kits on
 top of the base.
 
+**Kits brought by another plugin** (`contributes.kits`): a plugin can bring kits for another plugin's image, without the
+person picking a folder. `"kits": { "plugin": "<id of the page's plugin>", "folder": "kits" }` in `contributes` points
+at the plugin's own folder that is `kits/` (or contains `kits/`), with kits in the same format. With the plugin
+installed and enabled, its kits show up in `kits.list()` with `plugin: { id, name }` and already chosen (installing the
+plugin was the confirmation), and the next `up()` builds each one with the plugin folder as the build context; the
+person can remove one, and it does not come back on its own. A plugin with only `contributes.kits` is valid (`main` can
+export `{}`). This is how the VVBuilder agent CLIs reach the worker: one per plugin.
+
 #### Local vault secrets, encrypted (`secrets`)
 
 A page can declare `"secrets": { "seal": true }` to hand a local vault secret to a server without seeing the value, like

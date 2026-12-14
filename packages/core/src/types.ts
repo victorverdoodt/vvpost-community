@@ -573,6 +573,23 @@ export interface HttpResponseData {
   sizeBytes: number
   truncated: boolean
   timings: HttpTimings
+  /** A conexão TLS que levou a requisição (https); ausente em http e quando o undici não disse o socket. */
+  tls?: TlsInfo
+}
+
+/**
+ * Protocolo, cifra e o grupo da troca de chaves de uma conexão TLS. `postQuantum`: o grupo usa
+ * ML-KEM (X25519MLKEM768 e afins), e o tráfego gravado hoje não se decifra com um computador
+ * quântico amanhã.
+ */
+export interface TlsInfo {
+  /** "TLSv1.3", "TLSv1.2". */
+  protocol?: string
+  /** Nome padrão da cifra, ex.: TLS_AES_128_GCM_SHA256. */
+  cipher?: string
+  /** Grupo da troca de chaves, ex.: X25519MLKEM768, X25519, prime256v1. */
+  group?: string
+  postQuantum: boolean
 }
 
 export type HttpErrorCode =
@@ -610,6 +627,7 @@ export type HttpErrorCode =
  * - connector: o conector (baseUrl, auth), no Catálogo.
  * - plugins: um plugin desligado, proibido ou que falta, em Extensões.
  * - policy: a política da organização (VVPost Enterprise), em Configurações.
+ * - network: a rede do cliente HTTP (exigir TLS pós-quântico, proxy, certificados), em Configurações › Rede.
  */
 export type ConfigFix =
   | { kind: 'environment'; environmentId: string; field?: string }
@@ -617,6 +635,7 @@ export type ConfigFix =
   | { kind: 'connector'; connectorId: string; field?: string }
   | { kind: 'plugins'; pluginId?: string }
   | { kind: 'policy' }
+  | { kind: 'network' }
 
 export interface HttpError {
   code: HttpErrorCode

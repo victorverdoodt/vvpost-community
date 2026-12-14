@@ -76,6 +76,13 @@ try {
   await steps.waitFor({ state: 'hidden' })
   assert.equal(await win.evaluate(() => document.activeElement?.getAttribute('aria-controls')), 'onboarding-panel')
 
+  // Webhooks sem projeto diz de cara que falta o workspace, como os outros módulos (achado do QA de UI):
+  // o Ligar fica desabilitado em vez de explicar só depois do clique.
+  await win.keyboard.press('Control+0')
+  await win.getByText('Nenhum workspace aberto', { exact: true }).waitFor()
+  assert.equal(await win.getByRole('button', { name: 'Ligar o servidor', exact: true }).isDisabled(), true)
+  await win.getByRole('button', { name: 'Abrir workspace…' }).waitFor()
+
   await trigger.click()
   await steps.getByRole('button', { name: 'Abrir pasta…' }).click()
   await footer.getByText(/Git: /).waitFor()

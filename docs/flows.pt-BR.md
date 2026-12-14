@@ -412,6 +412,9 @@ Formato do nó, erros e o modelo de confiança em [plugins.md](plugins.pt-BR.md)
 
 ## No canvas
 
+- **Ao abrir:** o fluxo cabe na tela com até 100% de zoom. Um fluxo largo ou alto demais para caber
+  legível abre em 60%, no começo dele (o primeiro nó à esquerda); **Ajustar à tela**, no clique
+  direito do canvas ou nos controles, mostra o fluxo inteiro.
 - **+ Requisição / + Condição / + Espera / + Python** e o seletor **+ Plugin…** criam o nó; com um nó selecionado, o novo já sai ligado
   a ele. Arraste da alça direita de um nó para a esquerda de outro para ligar; `Delete` remove o
   nó ou a aresta selecionados.

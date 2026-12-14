@@ -10,6 +10,8 @@ import type { CookieJar } from './cookies'
 import { encodePayload, PayloadError } from './payload'
 import { proxyFor, type ProxyConfig } from './proxy'
 import { t } from '../i18n'
+import { isLoopbackHost, postQuantumRequirement } from '../policy/tls'
+import { POST_QUANTUM_GROUP, trackTls } from './tls-info'
 
 export { isBinaryBody } from './body'
 export type { ProxyConfig } from './proxy'
@@ -34,7 +36,15 @@ export interface HttpClientConfig {
   ca?: string[]
   /** Cookies recebidos voltam nas requisições seguintes para o mesmo domínio. Sem jar: nada é guardado. */
   cookies?: CookieJar | null
+  /**
+   * true: https só com troca de chaves pós-quântica (X25519MLKEM768, TLS 1.3) e http só ao próprio
+   * computador. A variável VVPOST_REQUIRE_PQ_TLS e a política da organização também exigem (policy/tls.ts).
+   */
+  requirePostQuantumTls?: boolean
 }
+
+/** O que o handshake aceita quando se exige TLS pós-quântico: só o grupo híbrido, só TLS 1.3. */
+const POST_QUANTUM_CONNECT = { ecdhCurve: POST_QUANTUM_GROUP, minVersion: 'TLSv1.3' } as const
 
 /**
  * Pool único de conexões para o app inteiro. O Agent mantém um pool por origem e
@@ -47,8 +57,8 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
     ...(config.verifyTls === false && { rejectUnauthorized: false }),
     ...(config.ca?.length && { ca: [...rootCertificates, ...config.ca] })
   })
-  const createPool = (tls: TlsConnectOptions | undefined, proxy: string | null, affinity: boolean): Dispatcher => {
-    const connect = { timeout: 10_000, ...options.connect, ...tlsDefaults(), ...mergeCa(tls, config.ca) }
+  const createPool = (tls: TlsConnectOptions | undefined, proxy: string | null, affinity: boolean, pq: boolean): Dispatcher => {
+    const connect = { timeout: 10_000, ...options.connect, ...tlsDefaults(), ...mergeCa(tls, config.ca), ...(pq && POST_QUANTUM_CONNECT) }
     const base = {
       keepAliveTimeout: 30_000,
       keepAliveMaxTimeout: 10 * 60_000,
@@ -68,10 +78,12 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
   // ganha um pool próprio, senão um socket aberto com o certificado de um conector serviria outro.
   const pools = new Map<string, Dispatcher>()
   const poolFor = (tls: SendOptions['tls'], proxy: string | null, affinity: string | undefined) => {
-    const key = `${proxy ?? ''}\0${tls?.key ?? ''}\0${affinity ?? ''}`
+    // A exigência pode mudar com a política da organização relida: o pool de cada caso é outro.
+    const pq = postQuantumRequirement(config.requirePostQuantumTls) !== null
+    const key = `${proxy ?? ''}\0${tls?.key ?? ''}\0${affinity ?? ''}\0${pq ? 'pq' : ''}`
     let pool = pools.get(key)
     if (!pool) {
-      pool = createPool(tls?.connect, proxy, affinity !== undefined)
+      pool = createPool(tls?.connect, proxy, affinity !== undefined, pq)
       pools.set(key, pool)
     }
     return pool
@@ -96,6 +108,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
     } catch {
       return fail({ code: 'INVALID_URL', message: t('URL inválida: {url}', { url: input.url }) }, elapsed())
     }
+    const pqSource = postQuantumRequirement(config.requirePostQuantumTls)
 
     const controller = new AbortController()
     inFlight.set(input.id, controller)
@@ -119,14 +132,20 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
       let current = url
       let sameOrigin = true
       for (let hop = 0; ; hop++) {
+        if (pqSource && current.protocol === 'http:' && !isLoopbackHost(current.hostname)) {
+          return fail({ code: 'POLICY_DENIED', message: t('http sem TLS para {host}: a {source} exige TLS pós-quântico (use https)', { host: current.host, source: pqSource }), fix: { kind: 'network' } }, elapsed())
+        }
         const proxy = await proxyFor(current, config.proxy)
-        const res = await request(current, {
-          method: method as Dispatcher.HttpMethod,
-          headers: buildHeaders(headers, body, jar?.cookieHeader(current) ?? ''),
-          body,
-          dispatcher: poolFor(tls, proxy, affinity),
-          signal
-        })
+        const tracked = trackTls(() =>
+          request(current, {
+            method: method as Dispatcher.HttpMethod,
+            headers: buildHeaders(headers, body, jar?.cookieHeader(current) ?? ''),
+            body,
+            dispatcher: poolFor(tls, proxy, affinity),
+            signal
+          })
+        )
+        const res = await tracked.result
         const setCookie = res.headers['set-cookie']
         if (jar && setCookie) jar.store(current, Array.isArray(setCookie) ? setCookie : [setCookie])
         const location = res.headers['location']
@@ -156,6 +175,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
           Array.isArray(contentType) ? contentType[0] : contentType
         )
         const totalMs = elapsed()
+        const tlsInfo = current.protocol === 'https:' ? tracked.tls() : undefined
         return {
           ok: true,
           response: {
@@ -163,7 +183,8 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
             statusText: STATUS_CODES[res.statusCode] ?? '',
             headers: toHeaderList(res.headers),
             ...read,
-            timings: { ttfbMs, downloadMs: round(totalMs - ttfbMs), totalMs }
+            timings: { ttfbMs, downloadMs: round(totalMs - ttfbMs), totalMs },
+            ...(tlsInfo && { tls: tlsInfo })
           }
         }
       }
@@ -172,7 +193,12 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
         return fail({ code: 'TIMEOUT', message: t('Tempo limite da requisição esgotado') }, elapsed())
       }
       if (err instanceof PayloadError) return fail({ code: 'INVALID_REQUEST', message: err.message }, elapsed())
-      return fail(toHttpError(err), elapsed())
+      const error = toHttpError(err)
+      // Com a exigência, o servidor que não fala X25519MLKEM768 (ou TLS 1.3) recusa o handshake.
+      if (pqSource && error.code === 'TLS_FAILURE' && /handshake|alert|protocol version|no shared|group|curve/i.test(error.message)) {
+        return fail({ code: 'TLS_FAILURE', message: t('O servidor não aceitou troca de chaves pós-quântica ({group} em TLS 1.3), exigida pela {source}: {message}', { group: POST_QUANTUM_GROUP, source: pqSource, message: error.message }), fix: { kind: 'network' } }, elapsed())
+      }
+      return fail(error, elapsed())
     } finally {
       inFlight.delete(input.id)
     }
