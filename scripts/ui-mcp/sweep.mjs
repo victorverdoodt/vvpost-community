@@ -22,7 +22,7 @@ export function controlsOf(snapshot) {
     const id = `${role}|${name}`
     const nth = seen.get(id) ?? 0
     seen.set(id, nth + 1)
-    controls.push({ role, name, nth, ref, disabled: /\[disabled\]/.test(flags) })
+    controls.push({ role, name, nth, ref, key: `${id}|${nth}`, disabled: /\[disabled\]/.test(flags), selected: /\[(selected|checked)\]/.test(flags) && /^(tab|radio|option|menuitemradio)$/.test(role) })
   }
   return controls
 }
@@ -45,16 +45,18 @@ function diff(before, after) {
 
 /**
  * options: scope (locator da região), limit, skip (RegExp a mais), ignore (RegExp de linhas a ignorar no diff),
- * reset (função que volta a tela ao ponto de partida), externalCount (função: quantos links externos o app abriu).
+ * reset (função que volta a tela ao ponto de partida), exclude (chaves a pular), outsideCount (função: quantos links
+ * externos e diálogos nativos o app pediu).
  */
 export async function sweep(page, session, options) {
   const scopeSnapshot = () => (options.scope ?? page).ariaSnapshot({ mode: 'ai', timeout: 5000 })
   const full = async () => stable(await page.ariaSnapshot({ mode: 'ai' }), options.ignore)
   const first = controlsOf(await scopeSnapshot())
-  const plan = first.slice(0, options.limit)
+  const plan = first.filter((c) => !options.exclude.has(c.key)).slice(0, options.limit)
   const results = []
   for (const target of plan) {
-    const label = { role: target.role, name: target.name, ...(target.nth && { nth: target.nth }) }
+    const label = { key: target.key, role: target.role, name: target.name }
+    if (options.exclude.has(target.key)) continue
     if (DESTRUCTIVE.test(target.name) || options.skip?.test(target.name)) {
       results.push({ ...label, effect: 'skipped', why: 'destrutivo ou pedido para pular' })
       continue
@@ -76,14 +78,14 @@ export async function sweep(page, session, options) {
       results.push({ ...label, effect: 'gone', why: 'sumiu depois de um clique anterior (passe reset para voltar a tela)' })
       continue
     }
-    if (now.disabled) {
-      results.push({ ...label, effect: 'disabled' })
+    if (now.disabled || now.selected) {
+      results.push({ ...label, effect: now.disabled ? 'disabled' : 'selected' })
       continue
     }
     let before = await full()
     const logs = session.logs.length
     const windows = session.app.windows().length
-    const external = await options.externalCount()
+    const [external, dialogs] = await options.outsideCount()
     const click = async () => {
       const fresh = await find()
       if (!fresh) return 'sumiu antes do clique'
@@ -109,7 +111,8 @@ export async function sweep(page, session, options) {
     const after = await full()
     const { added, removed } = diff(before, after)
     const errors = session.logs.slice(logs).filter((l) => l.kind === 'pageerror' || l.kind === 'crash' || l.kind === 'error')
-    const opened = [session.app.windows().length > windows && 'janela nova', (await options.externalCount()) > external && 'link externo'].filter(Boolean)
+    const [externalNow, dialogsNow] = await options.outsideCount()
+    const opened = [session.app.windows().length > windows && 'janela nova', externalNow > external && 'link externo', dialogsNow > dialogs && 'diálogo nativo'].filter(Boolean)
     const effect = failure ? 'failed' : errors.some((l) => l.kind !== 'error') ? 'error' : added.length || removed.length || opened.length ? 'changed' : 'none'
     results.push({
       ...label,
@@ -126,7 +129,7 @@ export async function sweep(page, session, options) {
     controls: first.length,
     swept: plan.length,
     ...(first.length > plan.length && { note: `há ${first.length - plan.length} controle(s) além do limit` }),
-    summary: { changed: count('changed'), none: count('none'), error: count('error'), failed: count('failed'), disabled: count('disabled'), skipped: count('skipped'), gone: count('gone') },
+    summary: { changed: count('changed'), none: count('none'), error: count('error'), failed: count('failed'), selected: count('selected'), disabled: count('disabled'), skipped: count('skipped'), gone: count('gone') },
     dead: results.filter((r) => r.effect === 'none').map((r) => `${r.role} "${r.name}"`),
     results
   }

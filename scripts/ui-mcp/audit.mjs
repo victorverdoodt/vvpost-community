@@ -115,9 +115,18 @@ export function auditInPage({ scope, locale, limit }) {
     return el.children.length === 0 && el.textContent.trim() && s.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis'
   })
   const interactive = shown.filter((el) => el.matches('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"]') && !foreign(el))
+  // Fora da janela só conta quando não há rolagem que traga o controle: o que está abaixo da dobra de uma lista rolável é normal.
+  const scrollable = (el) => {
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const s = getComputedStyle(node)
+      if (/(auto|scroll)/.test(s.overflowY) && node.scrollHeight > node.clientHeight + 1) return true
+      if (/(auto|scroll)/.test(s.overflowX) && node.scrollWidth > node.clientWidth + 1) return true
+    }
+    return false
+  }
   const outside = interactive.filter((el) => {
     const r = el.getBoundingClientRect()
-    return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1
+    return (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) && !scrollable(el)
   })
 
   // Acessibilidade: nome, tamanho do alvo e contraste do texto.

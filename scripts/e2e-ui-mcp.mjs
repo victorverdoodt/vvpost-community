@@ -140,6 +140,8 @@ try {
   await call('ui_press', { session: pt.session, key: 'Escape' })
 
   // Diálogo nativo respondido de antemão, lido de volta no processo principal.
+  assert.deepEqual(JSON.parse(await call('ui_eval', { session: pt.session, where: 'main', code: 'return await electron.dialog.showOpenDialog({ title: "Abrir pasta" })' })), { canceled: true, filePaths: [] })
+  assert.match(await call('ui_logs', { session: pt.session }), /\[diálogo nativo\] abrir: Abrir pasta/)
   await call('ui_dialog', { session: pt.session, open: [work] })
   assert.deepEqual(JSON.parse(await call('ui_eval', { session: pt.session, where: 'main', code: 'return (await electron.dialog.showOpenDialog({})).filePaths' })), [work])
 

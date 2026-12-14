@@ -158,10 +158,21 @@ export async function openSession(options = {}) {
         height: Math.round(options.height || 800)
       })
     }
-    // Link externo não abre navegador nenhum na máquina: fica anotado na sessão (ui_sweep e ui_logs o mostram).
-    await app.evaluate(({ shell }) => {
-      globalThis.__uiExternal = []
-      shell.openExternal = async (url) => void globalThis.__uiExternal.push(String(url))
+    // Link externo não abre navegador e diálogo nativo não abre janela do sistema (que ninguém fecharia): os dois ficam
+    // anotados na sessão (ui_sweep e ui_logs os mostram). Sem ui_dialog, todo diálogo volta cancelado.
+    await app.evaluate(({ shell, dialog }) => {
+      const noted = (globalThis.__uiExternal = [])
+      const calls = (globalThis.__uiDialogs = [])
+      shell.openExternal = async (url) => void noted.push(String(url))
+      const note = (kind, options) => calls.push(`${kind}: ${options?.title ?? options?.message ?? options?.buttonLabel ?? ''}`.trim())
+      const pick = (args) => args.find((a) => a && typeof a === 'object' && !a.webContents)
+      dialog.showOpenDialog = async (...args) => (note('abrir', pick(args)), globalThis.__uiAnswers?.open ? { canceled: false, filePaths: globalThis.__uiAnswers.open } : { canceled: true, filePaths: [] })
+      dialog.showOpenDialogSync = (...args) => (note('abrir', pick(args)), globalThis.__uiAnswers?.open ?? undefined)
+      dialog.showSaveDialog = async (...args) => (note('salvar', pick(args)), globalThis.__uiAnswers?.save ? { canceled: false, filePath: globalThis.__uiAnswers.save } : { canceled: true, filePath: '' })
+      dialog.showSaveDialogSync = (...args) => (note('salvar', pick(args)), globalThis.__uiAnswers?.save ?? undefined)
+      dialog.showMessageBox = async (...args) => (note('mensagem', pick(args)), { response: globalThis.__uiAnswers?.message ?? 0, checkboxChecked: false })
+      dialog.showMessageBoxSync = (...args) => (note('mensagem', pick(args)), globalThis.__uiAnswers?.message ?? 0)
+      dialog.showErrorBox = (title, content) => void calls.push(`erro: ${title} ${content}`.trim())
     })
     app.once('close', () => {
       sessions.delete(id)

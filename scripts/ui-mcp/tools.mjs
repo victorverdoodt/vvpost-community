@@ -267,7 +267,8 @@ export const TOOLS = [
     name: 'ui_dialog',
     description:
       'Responde de antemão os diálogos nativos do sistema, que não aparecem na página: open (os caminhos que "Abrir pasta/arquivo" devolve), ' +
-      'save (o caminho de "Salvar como") e message (o índice do botão das caixas de mensagem). Vale até ser trocado; null cancela o diálogo.',
+      'save (o caminho de "Salvar como") e message (o índice do botão das caixas de mensagem). Vale até ser trocado; null cancela o diálogo. ' +
+      'Sem resposta combinada, todo diálogo nativo volta cancelado (nenhuma janela do sistema abre) e fica anotado no ui_logs.',
     inputSchema: schema({
       ...SESSION,
       open: { type: ['array', 'null'], items: { type: 'string' } },
@@ -276,20 +277,10 @@ export const TOOLS = [
     }),
     run: (a, s) =>
       inSession(s, async () => {
-        await s.app.evaluate(({ dialog }, r) => {
-          if ('open' in r) {
-            dialog.showOpenDialog = async () => ({ canceled: r.open === null, filePaths: r.open ?? [] })
-            dialog.showOpenDialogSync = () => r.open ?? undefined
-          }
-          if ('save' in r) {
-            dialog.showSaveDialog = async () => ({ canceled: r.save === null, filePath: r.save ?? '' })
-            dialog.showSaveDialogSync = () => r.save ?? undefined
-          }
-          if ('message' in r) {
-            dialog.showMessageBox = async () => ({ response: r.message ?? 0, checkboxChecked: false })
-            dialog.showMessageBoxSync = () => r.message ?? 0
-          }
-        }, Object.fromEntries(['open', 'save', 'message'].filter((k) => k in a).map((k) => [k, a[k]])))
+        const answers = Object.fromEntries(['open', 'save', 'message'].filter((k) => k in a).map((k) => [k, a[k]]))
+        await s.app.evaluate((_electron, r) => {
+          globalThis.__uiAnswers = { ...globalThis.__uiAnswers, ...r }
+        }, answers)
         return text('ok')
       })
   },
@@ -401,7 +392,7 @@ export const TOOLS = [
     description:
       'Clica, um a um, os controles de uma região (botões, abas, links, itens de menu, chaves) e diz o que cada clique mudou: ' +
       'changed (o que entrou na tela), none (nada mudou: candidato a botão morto), error (exceção de página), failed (o clique não completou), ' +
-      'disabled, gone (sumiu depois de outro clique) e skipped. Os destrutivos (excluir, remover, limpar, sair, trocar de pasta...) são pulados. ' +
+      'selected (aba ou opção já escolhida), disabled, gone (sumiu depois de outro clique) e skipped. Os destrutivos (excluir, remover, limpar, sair, trocar de pasta...) são pulados. ' +
       'Sem região, varre a janela inteira. reset é o elemento a clicar para voltar a tela quando um clique a trocou (por exemplo o botão do módulo).',
     inputSchema: schema({
       ...SESSION,
@@ -409,6 +400,7 @@ export const TOOLS = [
       ...TARGET,
       limit: { type: 'integer', description: 'Máximo de controles (padrão 40).' },
       skip: { type: 'string', description: 'Expressão regular de nomes a pular, além dos destrutivos.' },
+      exclude: { type: 'array', items: { type: 'string' }, description: 'Chaves (key de um resultado anterior) a pular: para continuar numa sessão nova os que deram gone.' },
       ignore: { type: 'string', description: 'Expressão regular de linhas do snapshot que mudam sozinhas e não contam como efeito.' },
       reset: { type: 'object', properties: TARGET, additionalProperties: false, description: 'Elemento a clicar para voltar a tela ao ponto de partida.' },
       settleMs: { type: 'integer', description: 'Espera depois de cada clique, em ms (padrão 300).' }
@@ -424,7 +416,8 @@ export const TOOLS = [
             ignore: a.ignore ? new RegExp(a.ignore, 'i') : null,
             settleMs: a.settleMs ?? 300,
             reset: a.reset ? () => locate(page, a.reset).click({ timeout: 3000 }) : null,
-            externalCount: () => s.app.evaluate(() => globalThis.__uiExternal?.length ?? 0)
+            exclude: new Set(a.exclude ?? []),
+            outsideCount: () => s.app.evaluate(() => [globalThis.__uiExternal?.length ?? 0, globalThis.__uiDialogs?.length ?? 0])
           })
         )
       })
@@ -436,6 +429,7 @@ export const TOOLS = [
     run: async (a, s) => {
       const lines = s.logs.map((l) => `${new Date(l.at).toISOString()} [${l.kind}] ${l.text}`)
       for (const url of await s.app.evaluate(() => globalThis.__uiExternal ?? []).catch(() => [])) lines.push(`[link externo] ${url}`)
+      for (const call of await s.app.evaluate(() => globalThis.__uiDialogs ?? []).catch(() => [])) lines.push(`[diálogo nativo] ${call}`)
       if (a.clear) s.logs.length = 0
       return text(lines.join('\n') || 'sem erros nem avisos')
     }
