@@ -85,8 +85,11 @@ max, like in Claude Code), and each conversation keeps its own. The hub runs VVP
 app's own MCP server: it creates projects, writes the contract and the docs, opens VVBuilder runs and conversations,
 answers them, retries what failed and approves deliveries whose gates and review pass. It does not edit code or run
 commands: code becomes a VVBuilder run. You can write at any time: in Claude Code the message joins the session that
-is working, like typing while it works; in Codex it waits for the turn to end. **Stop** ends the turn, and the next
-message continues the same session. When a message only needs an acknowledgment ("ok", "go ahead"), the hub reacts
+is working, like typing while it works, and the conversation shows when the hub received it; in Codex it waits for the
+turn to end, and the message box says so. **Stop** in Claude Code interrupts the reply and keeps the session open; in
+Codex it ends the turn. Either way, the next message continues the same session. Changing the model, the effort or the
+CLI applies from the next message (mid-work, after the turn), and the conversation notes that the change re-reads the
+whole context once, because each model has its own cache. When a message only needs an acknowledgment ("ok", "go ahead"), the hub reacts
 with an emoji on it instead of writing a reply, like in Claude Code, and keeps working: a reply that is only one to
 three emoji becomes a reaction. What a VVBuilder run writes to the hub (a product question,
 another project, a setting) reaches the hub on its own every 30 seconds, as a message from that run, and wakes it; the
