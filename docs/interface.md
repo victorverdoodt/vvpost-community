@@ -78,7 +78,7 @@ ready, its tab shows what is missing, one step per line with a button to fix it;
 top of the conversation and how long the current one has been running. While the plugin's own page is open, the bubble
 stays collapsed into the corner button so it does not cover the page; opening it from there lasts while the page is in view.
 
-The first tab is the **Hub**: a workspace chat run by an agent CLI on this machine (Claude Code or Codex). With only
+The **Hub** tab (also opened by the **Hub** item in the status bar) is a workspace chat run by an agent CLI on this machine (Claude Code or Codex). With only
 one installed, the hub uses it; with both, the selectors above the box pick the CLI, the model and the effort (low to
 max, like in Claude Code), and each conversation keeps its own. The hub runs VVPost and VVBuilder for you through the
 app's own MCP server: it creates projects, writes the contract and the docs, opens VVBuilder runs and conversations,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, Paperclip, Plus, Send } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, MessagesSquare, Paperclip, Plus, Send } from 'lucide-react'
 import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
 import { Button, cx, formatBytes, formatTime, IconButton } from '../../design-system'
 import { navigate } from '../../lib/navigate'
@@ -598,6 +598,15 @@ export function PluginStatusItems({ environmentId }: { environmentId: string }) 
   }, [every, items.length, load])
   return (
     <>
+      <button
+        type="button"
+        title={t('Abrir a central: um chat que opera o VVPost e o VVBuilder por você')}
+        onClick={() => openPluginChat('vvpost', 'central')}
+        className="flex items-center gap-1.5 rounded px-2 py-0.5 hover:bg-border/60"
+      >
+        <MessagesSquare size={11} aria-hidden className="text-accent" />
+        {t('Central')}
+      </button>
       {items.map((i) => (
         <button
           key={`${i.pluginId}/${i.pageId}`}

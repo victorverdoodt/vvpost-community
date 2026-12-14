@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of ab2663b522b9 -->
+<!-- vvpost:translation-of c5f774790717 -->
 [English](interface.md) · **Português**
 
 # Interface: navegação, atalhos, menus e conta
@@ -73,7 +73,7 @@ não está pronta, a aba dela mostra o que falta, um passo por linha com o botã
 mostra as etapas no topo da conversa e há quanto tempo a atual roda. Com a página do próprio plugin aberta, o balão
 fica recolhido no botão do canto, para não cobrir a página; abrir por ele vale enquanto a página está à vista.
 
-A primeira aba é a **Central**: um chat do workspace operado por uma CLI de agente desta máquina (Claude Code ou
+A aba **Central** (que também abre pelo item **Central** da barra de status) é um chat do workspace operado por uma CLI de agente desta máquina (Claude Code ou
 Codex). Com uma só instalada, a central usa ela; com as duas, os seletores acima da caixa escolhem a CLI, o modelo e o
 esforço (de low a max, como no Claude Code), e cada conversa guarda os dela. A central opera o VVPost e o VVBuilder por
 você pelo servidor MCP do próprio app: cria projetos, grava o contrato e a documentação, abre execuções e conversas no

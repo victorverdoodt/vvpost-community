@@ -3154,9 +3154,10 @@ export async function pluginChats(): Promise<WorkspaceResult<PluginChatInfo[]>> 
   return attempt(async () => {
     const pages = (await (await getPlugins()).pages()).filter((p) => p.chat)
     const { CENTRAL_PLUGIN, CENTRAL_PAGE } = await import('./central/chat')
-    // A central (docs/central.md) é o primeiro chat do balão: embutida, fala o mesmo contrato.
+    // A central é um chat embutido que fala o mesmo contrato; vem depois dos plugins, que seguem como a aba de abertura
+    // (a barra de status abre a central pelo item dela).
     const central: PluginChatInfo = { pluginId: CENTRAL_PLUGIN, pageId: CENTRAL_PAGE, title: t('Central'), refreshSeconds: 3 }
-    return [central, ...pages.map((p) => ({ pluginId: p.pluginId, pageId: p.id, title: p.chat?.title ?? p.title, refreshSeconds: p.chat?.refreshSeconds ?? 10 }))]
+    return [...pages.map((p) => ({ pluginId: p.pluginId, pageId: p.id, title: p.chat?.title ?? p.title, refreshSeconds: p.chat?.refreshSeconds ?? 10 })), central]
   })
 }
 
