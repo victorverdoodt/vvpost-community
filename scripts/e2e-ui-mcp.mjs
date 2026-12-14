@@ -171,6 +171,10 @@ try {
   assert.equal(by['Excluir tudo'].effect, 'skipped')
   assert.equal(await call('ui_read', { session: pl.session, frame: 'iframe', selector: '#n', what: 'text' }), 'cliques: 3')
 
+  // Com audit, a varredura confere o padrão do que cada clique abre e conta só o desvio novo.
+  const audited = JSON.parse(await call('ui_sweep', { session: pt.session, selector: 'nav[aria-label="Módulos"]', limit: 4, audit: true }))
+  assert.equal(audited.deviations, 0, JSON.stringify(audited.results.filter((r) => r.deviations)))
+
   // Link externo não abre navegador: fica anotado na sessão.
   await call('ui_eval', { session: pt.session, where: 'main', code: 'await electron.shell.openExternal("https://example.com/doc")' })
   assert.match(await call('ui_logs', { session: pt.session }), /\[link externo\] https:\/\/example\.com\/doc/)

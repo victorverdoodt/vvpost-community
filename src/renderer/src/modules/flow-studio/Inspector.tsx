@@ -190,11 +190,11 @@ export function Inspector({
           </h3>
           <span className="flex gap-3">
             {onOpenInQuick && (
-              <button type="button" onClick={onOpenInQuick} className="text-xs text-accent hover:underline">
+              <button type="button" onClick={onOpenInQuick} className="inline-flex min-h-6 items-center text-xs text-accent hover:underline">
                 {t('Abrir no Quick Request')}
               </button>
             )}
-            <button type="button" onClick={onRemove} className="text-xs text-danger hover:underline">
+            <button type="button" onClick={onRemove} className="inline-flex min-h-6 items-center text-xs text-danger hover:underline">
               {t('Excluir nó')}
             </button>
           </span>

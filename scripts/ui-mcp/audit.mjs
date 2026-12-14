@@ -129,7 +129,7 @@ export function auditInPage({ scope, locale, limit, tokens }) {
   // Layout: texto cortado sem reticências, controle fora da janela, rolagem horizontal da página.
   const clipped = own.filter((el) => {
     const s = getComputedStyle(el)
-    return el.children.length === 0 && el.textContent.trim() && s.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis'
+    return el.children.length === 0 && el.textContent.trim() && (s.overflowX === 'hidden' || s.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis'
   })
   const interactive = shown.filter((el) => el.matches('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"]') && !foreign(el))
   // Fora da janela só conta quando não há rolagem que traga o controle: o que está abaixo da dobra de uma lista rolável é normal.
@@ -156,6 +156,11 @@ export function auditInPage({ scope, locale, limit, tokens }) {
     const r = el.getBoundingClientRect()
     if (r.width >= 24 && r.height >= 24) return false
     if (el.matches('input[type="checkbox"], input[type="radio"]') || getComputedStyle(el).display === 'inline') return false
+    // Alça fina com a área de clique estendida por um pseudo-elemento (before ou after absoluto): vale a área estendida.
+    for (const pseudo of ['::before', '::after']) {
+      const p = getComputedStyle(el, pseudo)
+      if (p.content !== 'none' && p.position === 'absolute' && Math.max(r.width, parseFloat(p.width) || 0) >= 24 && Math.max(r.height, parseFloat(p.height) || 0) >= 24) return false
+    }
     // Opção de um grupo segmentado: o alvo é a faixa do grupo, que inclui a borda e o respiro em volta da opção.
     const group = el.closest('[role="radiogroup"], [role="tablist"]')
     return !(group && group.getBoundingClientRect().height >= 24 && r.width >= 24)
@@ -180,7 +185,7 @@ export function auditInPage({ scope, locale, limit, tokens }) {
   }
   const lowContrast = []
   for (const el of own) {
-    if (!hasText(el) || el.closest('[disabled], [aria-disabled="true"]')) continue
+    if (!hasText(el) || el.closest('[disabled], [aria-disabled="true"], [aria-hidden="true"]')) continue
     const s = getComputedStyle(el)
     const fg = rgb(s.color)
     const bg = backdrop(el)
