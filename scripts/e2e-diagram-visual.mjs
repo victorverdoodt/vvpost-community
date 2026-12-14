@@ -3,7 +3,10 @@
 // o fluxograma abre como canvas; arrastar uma forma cria o nó no código, puxar de uma alça cria a
 // ligação, o campo da barra renomeia, Delete exclui, a direção muda o cabeçalho, e o que se digita no
 // código aparece no canvas. Na sequência, arrastar o ponto de uma coluna cria a mensagem e arrastar a
-// coluna reordena os participantes. Salvar grava o mesmo texto que as duas vistas mostram.
+// coluna reordena os participantes, e uma mensagem escolhida vira um bloco (loop, alt com ramo) que se
+// desfaz pela barra. Subgrafos: o quadro novo recebe o nó arrastado e a barra tira o nó e desfaz o
+// quadro. Estados: forma da paleta, transição pela alça, "Ligar ao fim" e renomear. Salvar grava o
+// mesmo texto que as duas vistas mostram.
 // Uso: npm run build && node scripts/e2e-diagram-visual.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -24,8 +27,10 @@ const put = (base, path, data) => {
 }
 const read = (path) => readFileSync(join(workspace, path), 'utf8')
 put(workspace, 'vvpost.docs.json', { title: 'Arquitetura', cover: false, toc: false })
-put(workspace, 'docs/projeto.md', ['# Arquitetura', '', '```mermaid', 'flowchart LR', '  %% fica como está', '  api[API] --> banco[(Banco)]', '```', '', '{{> diagram docs/diagramas/fila.mmd}}', ''].join('\n'))
+put(workspace, 'docs/projeto.md', ['# Arquitetura', '', '```mermaid', 'flowchart LR', '  %% fica como está', '  api[API] --> banco[(Banco)]', '```', '', '{{> diagram docs/diagramas/fila.mmd}}', '', '{{> diagram docs/diagramas/grupos.mmd}}', '', '{{> diagram docs/diagramas/estados.mmd}}', ''].join('\n'))
 put(workspace, 'docs/diagramas/fila.mmd', 'sequenceDiagram\n  participant API\n  participant Fila\n  API->>Fila: evento\n')
+put(workspace, 'docs/diagramas/grupos.mmd', 'flowchart LR\n  a[A] --> b[B]\n  c[C]\n')
+put(workspace, 'docs/diagramas/estados.mmd', 'stateDiagram-v2\n  [*] --> Pendente\n  Pendente --> Pago\n')
 
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
@@ -150,6 +155,93 @@ try {
   await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
   await win.getByText('Diagrama salvo em docs/diagramas/fila.mmd').waitFor()
   assert.equal(read('docs/diagramas/fila.mmd'), 'sequenceDiagram\n  participant Fila\n  participant API\n  API->>Fila: evento\n  Fila->>API: ack\n')
+
+  // Blocos: a mensagem escolhida vira um loop; o texto e o tipo mudam pela barra; desfazer tira o bloco.
+  await visual.getByTestId('visual-message-0').click()
+  await visual.getByLabel('Envolver em bloco').selectOption('loop')
+  await waitCode(/loop\s+API->>Fila: evento\s+end/)
+  await visual.getByTestId('visual-block-0').waitFor()
+  const blockText = visual.getByLabel('Texto do bloco')
+  await blockText.fill('até confirmar')
+  await blockText.press('Enter')
+  await waitCode(/loop até confirmar/)
+  await visual.getByLabel('Tipo do bloco').selectOption('alt')
+  await visual.getByRole('button', { name: 'Ramo' }).click()
+  await waitCode(/alt até confirmar\s+API->>Fila: evento\s+else senão\s+end/)
+  // Arrastar a outra mensagem para o ramo leva ela para dentro dele.
+  await visual.getByTestId('visual-message-1').dragTo(visual.getByTestId('visual-branch-0-0'))
+  await waitCode(/else senão\s+Fila->>API: ack\s+end/)
+  await visual.getByTestId('visual-block-0').getByRole('button', { name: /Bloco alt/ }).click()
+  await visual.getByRole('button', { name: 'Desfazer bloco' }).click()
+  await visual.getByTestId('visual-block-0').waitFor({ state: 'detached' })
+  // Sem o bloco, o código volta a ser o que está salvo (Salvar fica desligado).
+  await waitCode(/^sequenceDiagram\s+participant Fila\s+participant API\s+API->>Fila: evento\s+Fila->>API: ack\s*$/)
+  await studio.getByText('não salvo').waitFor({ state: 'detached' })
+
+  // Subgrafos: o quadro novo, o nó arrastado para dentro dele, a barra tira o nó e desfaz o quadro.
+  await studio.getByRole('button', { name: 'Voltar' }).click()
+  await viewer.getByRole('button', { name: 'Editar diagrama 3' }).click()
+  await studio.getByText('docs/diagramas/grupos.mmd', { exact: true }).first().waitFor()
+  await visual.and(studio.locator('[data-kind="flowchart"]')).waitFor()
+  await visual.getByTestId('visual-node-c').waitFor()
+  await visual.getByRole('button', { name: 'Subgrafo', exact: true }).click()
+  const ask = win.getByRole('dialog', { name: 'Novo subgrafo' })
+  await ask.getByRole('textbox').fill('Nuvem')
+  await ask.getByRole('textbox').press('Enter')
+  await waitCode(/subgraph nuvem \[Nuvem\]\s+end/)
+  const box = visual.getByTestId('visual-group-nuvem')
+  await box.waitFor()
+  const node = await visual.getByTestId('visual-node-c').boundingBox()
+  const frame = await box.boundingBox()
+  await win.mouse.move(node.x + node.width / 2, node.y + node.height / 2)
+  await win.mouse.down()
+  await win.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2 + 8, { steps: 15 })
+  await win.mouse.up()
+  await waitCode(/subgraph nuvem \[Nuvem\]\s+c\s+end/)
+  await visual.getByTestId('visual-node-c').click()
+  await visual.getByLabel('Subgrafo do nó').selectOption('')
+  await waitCode(/subgraph nuvem \[Nuvem\]\s+end/)
+  await visual.getByTestId('visual-node-a').click()
+  await visual.getByLabel('Subgrafo do nó').selectOption('nuvem')
+  await waitCode(/subgraph nuvem \[Nuvem\]\s+a\s+end/)
+  await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await win.getByText('Diagrama salvo em docs/diagramas/grupos.mmd').waitFor()
+  assert.equal(read('docs/diagramas/grupos.mmd'), 'flowchart LR\n  a[A] --> b[B]\n  c[C]\n  subgraph nuvem [Nuvem]\n    a\n  end\n')
+  await box.click({ position: { x: 20, y: 8 } })
+  await visual.getByRole('button', { name: 'Desfazer subgrafo' }).click()
+  await box.waitFor({ state: 'detached' })
+  await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await win.getByText('Diagrama salvo em docs/diagramas/grupos.mmd').nth(1).waitFor()
+  assert.equal(read('docs/diagramas/grupos.mmd'), 'flowchart LR\n  a[A] --> b[B]\n  c[C]\n  a\n')
+
+  // Estados: a paleta cria a escolha, a alça liga, "Ligar ao fim" e o nome pela barra.
+  await studio.getByRole('button', { name: 'Voltar' }).click()
+  await viewer.getByRole('button', { name: 'Editar diagrama 4' }).click()
+  await studio.getByText('docs/diagramas/estados.mmd', { exact: true }).first().waitFor()
+  await visual.and(studio.locator('[data-kind="state"]')).waitFor()
+  await visual.getByTestId('visual-node-Pago').waitFor()
+  await visual.getByRole('button', { name: 'Forma Escolha' }).click()
+  await waitCode(/state Escolha <<choice>>/)
+  const fromHandle = await visual.locator('.react-flow__node[data-id="Pendente"] .react-flow__handle.source').boundingBox()
+  const choice = await visual.getByTestId('visual-node-Escolha').boundingBox()
+  await win.mouse.move(fromHandle.x + fromHandle.width / 2, fromHandle.y + fromHandle.height / 2)
+  await win.mouse.down()
+  await win.mouse.move(choice.x + choice.width / 2, choice.y + choice.height / 2, { steps: 12 })
+  await win.mouse.up()
+  await waitCode(/Pendente --> Escolha/)
+  await visual.getByTestId('visual-node-Pago').click()
+  await visual.getByRole('button', { name: 'Ligar ao fim' }).click()
+  await waitCode(/Pago --> \[\*\]/)
+  const stateName = visual.getByLabel('Texto do nó')
+  await stateName.fill('Pago com Pix')
+  await stateName.press('Enter')
+  await waitCode(/state "Pago com Pix" as Pago/)
+  await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await win.getByText('Diagrama salvo em docs/diagramas/estados.mmd').waitFor()
+  assert.equal(
+    read('docs/diagramas/estados.mmd'),
+    'stateDiagram-v2\n  [*] --> Pendente\n  Pendente --> Pago\n  state Escolha <<choice>>\n  Pendente --> Escolha\n  Pago --> [*]\n  state "Pago com Pix" as Pago\n'
+  )
 
   assert.deepEqual(errors, [])
   console.log('E2E do editor visual de diagramas: ok')

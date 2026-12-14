@@ -97,7 +97,9 @@ export function auditInPage({ scope, locale, limit, tokens }) {
       ['background', s.backgroundColor],
       s.borderTopWidth !== '0px' ? ['border', s.borderTopColor] : null
     ].filter(Boolean)
-    for (const [prop, value] of uses) {
+    // Cor no meio de uma transição (hover que o último clique deixou) ainda não é a do token.
+    const moving = el.getAnimations?.().some((a) => a.playState === 'running') ?? false
+    for (const [prop, value] of moving ? [] : uses) {
       const c = rgb(value)
       if (c && c.a === 1 && !palette.has(key(c))) {
         offColor.push([el, `${prop} ${value}`])
