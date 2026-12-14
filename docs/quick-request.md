@@ -175,6 +175,15 @@ app's MCP, and are stored in `userData`, outside the project:
   **Server certificate** box in the tab's Inspector
   ([packages/schemas](../packages/schemas/README.md#ignoring-server-certificate-errors)); the response
   shows **TLS not verified**.
+- **Key exchange**: every https response states its connection (protocol, key-exchange group and
+  cipher, in the Timeline). With the post-quantum hybrid group (X25519MLKEM768), the top of the
+  response shows **PQ**; with a classical group (X25519, P-256), only the TLS version, because traffic
+  recorded today can be decrypted by a quantum computer later. **Require post-quantum TLS** makes the
+  handshake complete only with X25519MLKEM768 over TLS 1.3 (a classical-only server becomes
+  `TLS_FAILURE` with the reason) and refuses http without TLS outside this computer (`POLICY_DENIED`).
+  In the CLI it's `--require-pq-tls`, anywhere the `VVPOST_REQUIRE_PQ_TLS=1` variable, and the
+  organization can require it through the Control Plane policy (`network.requirePostQuantumTls`); who
+  requires it shows in the message and the box stays checked.
 - **Behind a corporate proxy**: the system's CAs (the Windows store, the macOS Keychain or the Linux
   one) are always trusted, so the CA of a proxy that inspects HTTPS already works without exporting
   anything. The app's own downloads (plugin catalog and packages, database drivers, a spec imported

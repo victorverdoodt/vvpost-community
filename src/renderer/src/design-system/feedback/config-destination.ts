@@ -55,6 +55,13 @@ export function configDestination(code: string, message: string, fix?: ConfigFix
         }
       case 'plugins':
         return { target: { module: 'extensions' }, label: t('Abrir Extensões e Plugins'), title: fix.pluginId ?? t('Extensões e Plugins') }
+      case 'network':
+        return {
+          target: { module: 'settings' },
+          label: t('Abrir a rede nas Configurações'),
+          title: t('Configurações › Rede e cookies'),
+          hint: t('Exigir TLS pós-quântico está ligado: peça ao dono da API o TLS 1.3 com X25519MLKEM768, ou desligue a exigência em Configurações › Rede (a da organização, só quem administra o VVPost Enterprise).')
+        }
       case 'policy':
         return {
           target: { module: 'settings' },

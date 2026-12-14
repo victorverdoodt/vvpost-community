@@ -5,6 +5,7 @@ import { app, safeStorage, session } from 'electron'
 import type { HttpSettings, HttpSettingsInput, CookieEntry, CookieInput } from '@shared/ipc'
 import type { HttpClientConfig } from '@vvpost/core/http/dispatcher'
 import { CookieJar, type StoredCookie } from '@vvpost/core/http/cookies'
+import { postQuantumRequirement } from '@vvpost/core/policy/tls'
 import { t } from './i18n'
 
 /**
@@ -19,13 +20,15 @@ interface StoredSettings {
   verifyTls: boolean
   caFiles: string[]
   cookies: boolean
+  requirePostQuantumTls: boolean
 }
 
 const DEFAULTS: StoredSettings = {
   proxy: { mode: 'system', url: '', bypass: '', username: '' },
   verifyTls: true,
   caFiles: [],
-  cookies: true
+  cookies: true,
+  requirePostQuantumTls: false
 }
 const MODES = new Set(['off', 'env', 'manual', 'system'])
 
@@ -61,7 +64,8 @@ function normalize(raw: Partial<StoredSettings> | null | undefined): StoredSetti
     },
     verifyTls: raw?.verifyTls !== false,
     caFiles: Array.isArray(raw?.caFiles) ? raw.caFiles.filter((f): f is string => typeof f === 'string' && f.trim() !== '') : [],
-    cookies: raw?.cookies !== false
+    cookies: raw?.cookies !== false,
+    requirePostQuantumTls: raw?.requirePostQuantumTls === true
   }
 }
 
@@ -81,6 +85,8 @@ function publicView(s: StoredSettings): HttpSettings {
     verifyTls: s.verifyTls,
     caFiles: s.caFiles,
     cookies: s.cookies,
+    requirePostQuantumTls: s.requirePostQuantumTls,
+    ...(postQuantumRequirement() && { postQuantumRequiredBy: postQuantumRequirement()! }),
     vault: safeStorage.isEncryptionAvailable()
   }
 }
@@ -197,7 +203,8 @@ export async function httpClientConfig(): Promise<HttpClientConfig> {
     },
     verifyTls: s.verifyTls,
     ...(ca.length && { ca }),
-    cookies: s.cookies ? await getCookieJar() : null
+    cookies: s.cookies ? await getCookieJar() : null,
+    ...(s.requirePostQuantumTls && { requirePostQuantumTls: true })
   }
 }
 
