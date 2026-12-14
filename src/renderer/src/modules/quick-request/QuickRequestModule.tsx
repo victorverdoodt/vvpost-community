@@ -13,6 +13,8 @@ import { timedRun } from '../../lib/perf'
 import { FOCUS_URL, focusQuickRequestUrl, OPEN_REQUEST, takePendingRequest, takeUrlFocus, type OpenRequest } from '../../lib/open-request'
 import { parseCurl, toCode } from '../../lib/request-code'
 import { useWorkspace } from '../../panels/useWorkspace'
+import { CertificationControl } from '../../app/workspace/editors/Certification'
+import { endpointRefOfFlowFile } from '../../lib/certified-ref'
 import { activeHeaders, applyRealtime, draftPayload, draftRequest, draftScripts, draftSignature, flowSignature, draftTitle, emptyFormRow, graphqlDraft, idleLive, newDraft, payloadDraft, toRows, type RequestDraft } from './draft'
 import { QuickContext } from './QuickContext'
 import { QuickInspector } from './QuickInspector'
@@ -622,6 +624,8 @@ export default function QuickRequestModule() {
     input?.select()
   }, [focusTick])
 
+  // A aba é o fluxo de requisição de um endpoint: certificar é certificar o endpoint (<conector>/<endpoint>).
+  const certifiedRef = active?.flow?.file ? endpointRefOfFlowFile(ws.workspace?.connectors ?? [], active.flow.file) : null
   if (!active)
     return (
       <>
@@ -648,16 +652,20 @@ export default function QuickRequestModule() {
           inlinePrepare={active.flow?.before?.nodes.map((n) => n.name)}
           trailing={
             !active.realtime && !active.adapter ? (
-              <SegmentedControl
-                label={t('Visão do documento')}
-                size="xs"
-                value="simple"
-                onChange={(v) => v === 'canvas' && viewAsCanvas(active)}
-                options={[
-                  { value: 'simple', label: t('Simples') },
-                  { value: 'canvas', label: t('Canvas') }
-                ]}
-              />
+              <span className="flex items-center gap-2">
+                {/* O endpoint guardado como fluxo de requisição abre aqui: o selo é o mesmo da aba do endpoint. */}
+                {certifiedRef && <CertificationControl refId={certifiedRef} dirty={isDirty(active)} version={active.flow?.saved} />}
+                <SegmentedControl
+                  label={t('Visão do documento')}
+                  size="xs"
+                  value="simple"
+                  onChange={(v) => v === 'canvas' && viewAsCanvas(active)}
+                  options={[
+                    { value: 'simple', label: t('Simples') },
+                    { value: 'canvas', label: t('Canvas') }
+                  ]}
+                />
+              </span>
             ) : undefined
           }
           onPickEndpoint={(endpoint) => {

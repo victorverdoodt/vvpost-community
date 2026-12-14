@@ -602,7 +602,8 @@ later change (by the agent, another person, a sync) shows up in lint as `doc-cer
 and line, until someone reviews it and certifies again; an item that no longer exists is `doc-certified-missing`. Line
 endings and key order don't count: the same endpoint in `.obk` or in JSON has the same hash.
 
-In the app, the page, endpoint and scenario tabs have **Certify**; once certified, they show who and when, with
+In the app, the page, endpoint and scenario tabs have **Certify** (an endpoint stored as a request flow, which
+opens in the Simple view, has the same button next to Simple/Canvas); once certified, they show who and when, with
 **Remove**; after a change, the warning and **Certify again** (with unsaved changes, Save first). Through MCP,
 `get_source` returns `certified` (`by`, `at` and `changed` when it changed) on the page and on the connector's
 endpoints and scenarios, and `lint_project` returns the findings. The agent never certifies: `vvpost_cli` refuses

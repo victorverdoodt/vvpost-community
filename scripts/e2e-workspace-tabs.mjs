@@ -84,6 +84,10 @@ try {
   await tree.getByRole('button', { name: 'Criar cobrança' }).click()
   await tab('Criar cobrança').waitFor()
   await panel.getByRole('button', { name: /^Enviar/ }).first().waitFor()
+  // Na visão Simples o endpoint se certifica como na aba dele: o selo vale para <conector>/<endpoint>.
+  await panel.getByRole('button', { name: 'Certificar', exact: true }).click()
+  await panel.getByText(/^Certificado por .+ em \d{4}-\d{2}-\d{2}$/).waitFor()
+  assert.ok(JSON.parse(readFileSync(join(workspace, 'vvpost.certified.json'), 'utf8')).items['endpoint:connector.payments.v1/create_charge'])
   await tree.getByRole('button', { name: 'fila.mmd' }).click()
   await panel.getByText('Prévia ao vivo').waitFor()
   assert.equal(await tab('fila.mmd').getAttribute('aria-selected'), 'true')
