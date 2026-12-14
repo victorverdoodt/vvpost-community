@@ -2,7 +2,7 @@
 // eventos sintéticos na janela da sessão, nunca o mouse ou o teclado do sistema.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
-import { auditFocus, auditInPage } from './audit.mjs'
+import { auditFocus, auditInPage, settleInPage } from './audit.mjs'
 import { sweep } from './sweep.mjs'
 import { closeSession, getSession, inSession, listSessions, MAX_SESSIONS, openSession, UiError, windowOf } from './sessions.mjs'
 
@@ -383,6 +383,7 @@ export const TOOLS = [
           arg.scope ??= 'body'
           arg.tokens = await page.evaluate(auditInPage, { scope: ':tokens', locale: s.locale, limit: 0 })
         }
+        await target.evaluate(settleInPage, 1500)
         const report = await target.evaluate(auditInPage, arg)
         if (a.focus) report.focus = await auditFocus(page, Math.min(a.focus, 200))
         return text(report)
@@ -419,7 +420,7 @@ export const TOOLS = [
             settleMs: a.settleMs ?? 300,
             reset: a.reset ? () => locate(page, a.reset).click({ timeout: 3000 }) : null,
             exclude: new Set(a.exclude ?? []),
-            audit: a.audit ? () => page.evaluate(auditInPage, { scope: null, locale: s.locale, limit: 200 }) : null,
+            audit: a.audit ? async () => (await page.evaluate(settleInPage, 1500), page.evaluate(auditInPage, { scope: null, locale: s.locale, limit: 200 })) : null,
             outsideCount: () => s.app.evaluate(() => [globalThis.__uiExternal?.length ?? 0, globalThis.__uiDialogs?.length ?? 0])
           })
         )

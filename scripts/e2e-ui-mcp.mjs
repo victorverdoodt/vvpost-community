@@ -156,6 +156,32 @@ try {
   assert.ok(audit.buttonStyles.length > 0 && audit.elements > 50)
   assert.equal(audit.horizontalScroll, false)
   assert.ok(audit.focus.stops > 0)
+  // Regressão (Windows, PR #377): o clique que troca a variante de um botão faz texto e fundo atravessarem um ao outro, e
+  // a auditoria medida no meio da transição acusava contraste de 1,01. Ela espera a tela parar e mede o estado final:
+  // a transição que termina legível não é desvio; a que termina ilegível continua acusada.
+  await call('ui_eval', {
+    session: pt.session,
+    code: `(() => {
+      const box = document.createElement('div')
+      box.id = 'audit-transicao'
+      const ends = { boa: ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'], ruim: ['rgb(128, 128, 128)', 'rgb(128, 128, 128)'] }
+      for (const id of Object.keys(ends)) {
+        const b = document.createElement('button')
+        b.textContent = 'Transição ' + id
+        // A boa começa já no meio (atraso negativo), onde as duas cores se cruzam; a ruim só fica ilegível no fim.
+        const delay = id === 'boa' ? '-290ms' : '0ms'
+        b.style.cssText = 'width:140px;height:32px;color:rgb(255,255,255);background-color:rgb(0,0,0);transition:color 600ms linear ' + delay + ',background-color 600ms linear ' + delay
+        box.appendChild(b)
+      }
+      ;(document.querySelector('main > div:not([hidden])') ?? document.body).prepend(box)
+      box.getBoundingClientRect()
+      for (const b of box.children) [b.style.color, b.style.backgroundColor] = ends[b.textContent.split(' ')[1]]
+      return document.getAnimations().length
+    })()`
+  })
+  const moving = JSON.parse(await call('ui_audit', { session: pt.session, scope: '#audit-transicao' }))
+  assert.deepEqual(moving.lowContrast.examples.map((e) => e.name), ['Transição ruim'], `contraste medido no meio da transição: ${JSON.stringify(moving.lowContrast)}`)
+  await call('ui_eval', { session: pt.session, code: `document.getElementById('audit-transicao').remove()` })
   // No iframe do plugin a página não usa os tokens: a fonte padrão do navegador aparece como desvio.
   const pluginAudit = JSON.parse(await call('ui_audit', { session: pl.session, frame: 'iframe' }))
   assert.ok(pluginAudit.offTokenFont.count > 0)

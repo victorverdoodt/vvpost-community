@@ -2,6 +2,26 @@
 // system (as variáveis --color-*, --radius-* e --font-* do build). Devolve só os desvios, com exemplos, para todas as
 // frentes de QA medirem igual. Roda na página (ou num iframe de plugin): a função abaixo é serializada.
 
+/**
+ * Roda na página, antes do auditInPage: espera as transições e animações finitas terminarem (até `ms`), para a auditoria
+ * medir a tela parada. Um clique que troca a variante de um botão (Cancelar secundário → Rodar primário) faz a cor do
+ * texto e a do fundo atravessarem uma à outra por ~150 ms; medida nesse meio, a razão de contraste dá perto de 1:1.
+ * As animações sem fim (pulso, spinner) não contam. Devolve quantas ainda corriam no fim da espera.
+ */
+export async function settleInPage(ms = 1500) {
+  const finite = (a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime)
+  const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  const until = performance.now() + ms
+  for (;;) {
+    // Dois quadros depois do clique: a transição que a mudança de classe dispara já existe quando a lista é lida.
+    await frame()
+    const running = document.getAnimations().filter(finite)
+    const left = until - performance.now()
+    if (!running.length || left <= 0) return running.length
+    await Promise.race([Promise.all(running.map((a) => a.finished.catch(() => {}))), new Promise((done) => setTimeout(done, left))])
+  }
+}
+
 /** Roda na página. scope: seletor CSS da região (padrão: o painel visível do módulo, ou o documento). */
 export function auditInPage({ scope, locale, limit, tokens }) {
   const root = (scope && scope !== ':tokens' && document.querySelector(scope)) || document.querySelector('main > div:not([hidden])') || document.body
@@ -169,9 +189,13 @@ export function auditInPage({ scope, locale, limit, tokens }) {
     return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
   }
   const over = (top, base) => ({ r: top.r * top.a + base.r * (1 - top.a), g: top.g * top.a + base.g * (1 - top.a), b: top.b * top.a + base.b * (1 - top.a), a: 1 })
+  // Texto ou fundo no meio de uma transição: a cor medida é a de um quadro, não a da tela. O settleInPage espera antes
+  // da auditoria; o que ainda corre (uma transição que começou depois) fica fora da conta, como na conferência de cor.
+  const changing = (node) => node.getAnimations?.().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime)) ?? false
   const backdrop = (el) => {
     const layers = []
     for (let node = el; node; node = node.parentElement) {
+      if (changing(node)) return null
       const s = getComputedStyle(node)
       if (s.backgroundImage !== 'none') return null
       const c = rgb(s.backgroundColor)
