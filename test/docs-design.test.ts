@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -169,6 +170,35 @@ describe('arquivos do design', () => {
     expect(m.images['../../fora.png']).toBeUndefined()
     expect(problems.join('\n')).toMatch(/fora\.png.*fora do workspace/)
     expect(m.cover).toContain('{{capa.titulo}}')
+  })
+
+  it('plugin:<id>/ lê o design da pasta que o plugin traz, sem cópia; plugin desligado, caminho para fora ou link saindo não entram', async () => {
+    const dir = workspace({ 'docs/manual.md': '# Manual\n' })
+    const kit = workspace({
+      'design/tema.css': '.page{width:210mm}',
+      'design/capa.html': '<section class="page cover">{{title}}</section>',
+      'design/moldura.html': '{{conteudo}}',
+      'design/icones/olho.svg': '<svg viewBox="0 0 1 1"/>',
+      'design/fontes/T.woff2': Buffer.from([1, 2])
+    })
+    const fora = workspace({ 'segredo.css': '.x{}' })
+    symlinkSync(join(fora, 'segredo.css'), join(kit, 'design/link.css'))
+    const sources = { plugins: { 'kit-manual': await realpath(join(kit, 'design')) } }
+    const design: NonNullable<DocsConfig['design']> = { css: 'plugin:kit-manual/tema.css', cover: 'plugin:kit-manual/capa.html', frame: 'plugin:kit-manual/moldura.html', icons: 'plugin:kit-manual/icones', fonts: [{ family: 'T', file: 'plugin:kit-manual/fontes/T.woff2' }] }
+    const config: DocsConfig = { source: 'docs/manual.md', title: 'Manual', design }
+    expect(validateDocsConfig(config).ok).toBe(true)
+    const css = await loadDesignCss(dir, design, sources)
+    expect(css).toContain('.page{width:210mm}')
+    expect(css).toContain('data:font/woff2;base64,AQI=')
+    const { markup: m } = await loadDesignMarkup(dir, config, '# Manual\n', 'docs/manual.md', {}, sources)
+    expect(m.cover).toContain('{{title}}')
+    expect(m.frame).toBe('{{conteudo}}')
+    expect(m.icons['olho']).toBe('<svg viewBox="0 0 1 1"/>')
+    await expect(loadDesignCss(dir, design)).rejects.toThrow(/kit-manual não está instalado e ligado/)
+    await expect(loadDesignCss(dir, { css: 'plugin:kit-manual/../segredo.css' }, sources)).rejects.toThrow(/caminho inválido/)
+    await expect(loadDesignCss(dir, { css: 'plugin:kit-manual/link.css' }, sources)).rejects.toThrow(/sai da pasta do plugin/)
+    await expect(loadDesignCss(dir, { css: 'plugin:kit-manual/nao.css' }, sources)).rejects.toThrow(/não existe no plugin/)
+    await expect(loadDesignCss(dir, { css: 'plugin:Kit/x.css' }, sources)).rejects.toThrow(/use plugin:<id do plugin>/)
   })
 
   it('folha de estilo com url() recusa o design inteiro', async () => {

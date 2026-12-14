@@ -1025,6 +1025,12 @@ plugin was the confirmation), and the next `up()` builds each one with the plugi
 person can remove one, and it does not come back on its own. A plugin with only `contributes.kits` is valid (`main` can
 export `{}`). This is how the VVBuilder agent CLIs reach the worker: one per plugin.
 
+**Documentation files** (`contributes.docFiles`): `"docFiles": { "folder": "manual/design" }` points at a plugin
+folder with the files of a document design (style sheet, fonts, cover, frame, icons). With the plugin installed and
+enabled, the `design` in any workspace's `vvpost.docs.json` cites these files as
+`plugin:<plugin id>/<path inside the folder>`, without copying ([documentation.md](documentation.md)). Whatever leaves
+the folder (through `..` or a link) stays out. A plugin with only `contributes.docFiles` is valid.
+
 **Agent CLI login** (`clis` in `kit.json`): a kit that installs an agent CLI says which ones, by the machine login id
 (`"clis": { "claude-code": {...} }`, the same id as `containers.login.options`). With that, the whole setup runs from the
 terminal, without the Install tab: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code

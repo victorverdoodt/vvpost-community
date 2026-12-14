@@ -434,6 +434,7 @@ export class PluginManager {
   private pageSources: (PluginPageEntry & { dir: string; file: string })[] = []
   /** Os kits que os plugins ligados trazem para a imagem de outro plugin (contributes.kits). */
   private kitSources: { pluginId: string; pluginName: string; target: string; dir: string; folder: string }[] = []
+  private docFileSources: { pluginId: string; dir: string; folder: string }[] = []
   /** O que os plugins ligados contribuem nos pontos de outros (contributes.extends). */
   private extendSources: { pluginId: string; target: string; point: string; value: unknown }[] = []
   private commandSources: PluginCommandEntry[] = []
@@ -1217,6 +1218,22 @@ export class PluginManager {
     return out
   }
 
+  /**
+   * As pastas de design de documentação dos plugins ligados (contributes.docFiles), por id do plugin, com o caminho
+   * real dentro da pasta de cada plugin; a que sai dela ou não existe fica de fora. O design cita plugin:<id>/<caminho>.
+   */
+  async docFolders(): Promise<Record<string, string>> {
+    await this.catalog()
+    const out: Record<string, string> = {}
+    for (const d of this.docFileSources) {
+      const root = await realpath(d.dir).catch(() => null)
+      const folder = root && (await realpath(resolve(d.dir, d.folder)).catch(() => null))
+      if (!root || !folder || (folder !== root && !folder.startsWith(root + sep))) continue
+      out[d.pluginId] = folder
+    }
+    return out
+  }
+
   /** As configurações de um plugin (contributes.settings): os campos, o que está valendo e as obrigatórias sem valor. */
   async settingsOf(id: string): Promise<{ fields: NonNullable<PluginInfo['settings']>; values: SettingValues; missing: string[] }> {
     const plugin = (await this.catalog()).plugins.find((p) => p.id === id)
@@ -1418,6 +1435,7 @@ export class PluginManager {
     const publisherSources: typeof this.publisherSources = []
     const pageSources: typeof this.pageSources = []
     const kitSources: typeof this.kitSources = []
+    const docFileSources: typeof this.docFileSources = []
     const extendSources: typeof this.extendSources = []
     const extractorSources: typeof this.extractorSources = []
     const commandSources: PluginCommandEntry[] = []
@@ -1503,6 +1521,8 @@ export class PluginManager {
           for (const [point, value] of Object.entries(points as Record<string, unknown>)) extendSources.push({ pluginId: manifest.id, target, point, value: structuredClone(value) })
         }
         const kits = manifest.contributes.kits
+        const docFiles = manifest.contributes.docFiles
+        if (docFiles) docFileSources.push({ pluginId: manifest.id, dir: s.dir, folder: docFiles.folder })
         if (kits) kitSources.push({ pluginId: manifest.id, pluginName: manifest.name, target: kits.plugin, dir: s.dir, folder: kits.folder ?? 'kits' })
         for (const p of manifest.contributes.pages ?? []) {
           pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, pluginVersion: manifest.version, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: structuredClone(p.containers) }), ...(p.secrets?.seal && { secrets: { seal: true as const } }), ...(p.editor && { editor: structuredClone(p.editor) }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
@@ -1587,6 +1607,7 @@ export class PluginManager {
     }
     this.extendSources = extendSources
     this.kitSources = kitSources
+    this.docFileSources = docFileSources
     this.commandSources = commandSources
     this.toolSources = toolSources
     this.extractorSources = extractorSources

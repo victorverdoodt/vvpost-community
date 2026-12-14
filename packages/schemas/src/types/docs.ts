@@ -666,7 +666,7 @@ export interface DocsBand {
   logo?: 'left' | 'right' | 'none'
 }
 /**
- * Design próprio do documento: folha de estilo, fontes, capa e moldura das páginas, aplicados igual na Página paginada e no PDF. O documento é escrito em páginas (::: pagina) e nos blocos do design (::: classe, {.classe} antes do bloco, :nome[texto]{.classe}, ```chamadas). Os caminhos são relativos ao workspace; com / na frente, do Compartilhado.
+ * Design próprio do documento: folha de estilo, fontes, capa e moldura das páginas, aplicados igual na Página paginada e no PDF. O documento é escrito em páginas (::: pagina) e nos blocos do design (::: classe, {.classe} antes do bloco, :nome[texto]{.classe}, ```chamadas). Os caminhos são relativos ao workspace; com / na frente, do Compartilhado; com plugin:<id>/ na frente, da pasta que o plugin traz (contributes.docFiles), sem cópia.
  */
 export interface DocsDesign {
   /**

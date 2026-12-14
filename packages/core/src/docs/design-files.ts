@@ -1,5 +1,5 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { dirname, join, posix, resolve } from 'node:path'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { dirname, join, posix, resolve, sep } from 'node:path'
 import type { DocsConfig, DocsDesign } from '@vvpost/schemas'
 import { isProjectDir } from '../projects'
 import { DocsError } from './build'
@@ -26,8 +26,33 @@ const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg
 
 const extension = (rel: string) => /\.([A-Za-z0-9]+)$/.exec(rel)?.[1]?.toLowerCase() ?? ''
 
-/** O arquivo do design: relativo ao workspace, ou ao Compartilhado com / na frente (o design vale para todos os projetos). */
-async function designFile(dir: string, rel: string): Promise<string> {
+/** De onde vêm os arquivos do design além do workspace: as pastas dos plugins ligados (contributes.docFiles), por id. */
+export interface DesignSources {
+  plugins?: Record<string, string>
+}
+
+const PLUGIN_REF = /^plugin:([a-z0-9]+(?:-[a-z0-9]+)*)\/(.+)$/
+
+/** O arquivo de um plugin: dentro da pasta que ele traz, pelo caminho real (link para fora não vale). */
+async function pluginFile(rel: string, sources: DesignSources): Promise<string> {
+  const [, id, inner] = PLUGIN_REF.exec(rel) ?? []
+  if (!id || !inner) throw new DocsError(`"${rel}": use plugin:<id do plugin>/<caminho>`)
+  const root = sources.plugins?.[id]
+  if (!root) throw new DocsError(`"${rel}": o plugin ${id} não está instalado e ligado, ou não traz arquivos de documentação (contributes.docFiles)`)
+  const parts = inner.split('/')
+  if (parts.some((p) => p === '' || p === '.' || p === '..')) throw new DocsError(`"${rel}": caminho inválido dentro do plugin`)
+  const path = await realpath(join(root, ...parts)).catch(() => null)
+  if (!path) throw new DocsError(`"${rel}" não existe no plugin ${id}`)
+  if (path !== root && !path.startsWith(root + sep)) throw new DocsError(`"${rel}" sai da pasta do plugin ${id}`)
+  return path
+}
+
+/**
+ * O arquivo do design: relativo ao workspace, ao Compartilhado com / na frente (o design vale para todos os projetos) ou
+ * à pasta de um plugin com plugin:<id>/ na frente.
+ */
+async function designFile(dir: string, rel: string, sources: DesignSources = {}): Promise<string> {
+  if (rel.startsWith('plugin:')) return pluginFile(rel, sources)
   if (!isSharedPath(rel)) return resolveWorkspaceFile(dir, rel)
   if (!isProjectDir(dir)) throw new DocsError(`"${rel}" é do Compartilhado, mas o documento não está num projeto; tire a / do começo`)
   return resolveWorkspaceFile(dirname(resolve(dir)), rel.slice(1))
@@ -62,13 +87,13 @@ export function checkDesignCss(css: string, file = 'design.css'): string {
 }
 
 /** As fontes do design como @font-face com data: URL. */
-async function fontFaces(dir: string, fonts: NonNullable<DocsDesign['fonts']>): Promise<string> {
+async function fontFaces(dir: string, fonts: NonNullable<DocsDesign['fonts']>, sources: DesignSources): Promise<string> {
   const faces: string[] = []
   let total = 0
   for (const font of fonts) {
     const ext = extension(font.file)
     if (!FONT_TYPES[ext]) throw new DocsError(`a fonte "${font.file}" precisa ser .woff2, .woff, .ttf ou .otf`)
-    const bytes = await readCapped(await designFile(dir, font.file), font.file, MAX_FONT_BYTES)
+    const bytes = await readCapped(await designFile(dir, font.file, sources), font.file, MAX_FONT_BYTES)
     total += bytes.length
     if (total > MAX_FONTS_BYTES) throw new DocsError('as fontes do design passam de 8 MB juntas')
     faces.push(
@@ -80,17 +105,17 @@ async function fontFaces(dir: string, fonts: NonNullable<DocsDesign['fonts']>): 
 }
 
 /** O CSS do design para a página de impressão: as fontes embutidas e a folha de estilo conferida. */
-export async function loadDesignCss(dir: string, design: DocsDesign): Promise<string> {
+export async function loadDesignCss(dir: string, design: DocsDesign, sources: DesignSources = {}): Promise<string> {
   const parts: string[] = []
-  if (design.fonts?.length) parts.push(await fontFaces(dir, design.fonts))
-  if (design.css) parts.push(checkDesignCss((await readCapped(await designFile(dir, design.css), design.css, MAX_CSS_BYTES)).toString('utf8'), design.css))
+  if (design.fonts?.length) parts.push(await fontFaces(dir, design.fonts, sources))
+  if (design.css) parts.push(checkDesignCss((await readCapped(await designFile(dir, design.css, sources), design.css, MAX_CSS_BYTES)).toString('utf8'), design.css))
   return parts.join('\n')
 }
 
 const svgText = (text: string) => text.replace(/^\uFEFF?\s*(<\?xml[^>]*>\s*)?(<!DOCTYPE[^>]*>\s*)?/i, '').replace(/\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, '').trim()
 
-async function readIcons(dir: string, folder: string): Promise<Record<string, string>> {
-  const path = await designFile(dir, folder)
+async function readIcons(dir: string, folder: string, sources: DesignSources): Promise<Record<string, string>> {
+  const path = await designFile(dir, folder, sources)
   const icons: Record<string, string> = {}
   const names = (await readdir(path)).filter((n) => n.toLowerCase().endsWith('.svg')).sort()
   if (names.length > MAX_ICONS) throw new DocsError(`a pasta de ícones "${folder}" tem mais de ${MAX_ICONS} arquivos .svg`)
@@ -139,7 +164,8 @@ export async function loadDesignMarkup(
   config: DocsConfig,
   source: string,
   sourceFile: string,
-  extra: Record<string, string> = {}
+  extra: Record<string, string> = {},
+  sources: DesignSources = {}
 ): Promise<{ markup: DesignMarkup; problems: string[] }> {
   const design = config.design
   if (!design) throw new DocsError('o modelo não tem design')
@@ -153,8 +179,8 @@ export async function loadDesignMarkup(
     ...extra,
     ...header
   }
-  const text = async (rel: string | undefined) => (rel ? (await readCapped(await designFile(dir, rel), rel, MAX_TEMPLATE_BYTES)).toString('utf8') : undefined)
-  const [cover, frame, icons] = await Promise.all([text(design.cover), text(design.frame), design.icons ? readIcons(dir, design.icons) : Promise.resolve({})])
+  const text = async (rel: string | undefined) => (rel ? (await readCapped(await designFile(dir, rel, sources), rel, MAX_TEMPLATE_BYTES)).toString('utf8') : undefined)
+  const [cover, frame, icons] = await Promise.all([text(design.cover), text(design.frame), design.icons ? readIcons(dir, design.icons, sources) : Promise.resolve({})])
   const images = await readImages(dir, designImageRefs(source, fields), sourceFile, problems)
   return { markup: { icons, fields, images, ...(cover && { cover }), ...(frame && { frame }) }, problems }
 }

@@ -2152,7 +2152,7 @@ async function printableDocs(title: string, html: string, cover: boolean, config
   const sanitizer = createSecretSanitizer()
   sanitizer.addWorkspace(ws)
   // Com design, o estilo e as fontes vêm dele (conferidos no core): a Página paginada e o PDF usam a mesma página.
-  const design = template.config.design ? { css: await (await getDocs()).loadDesignCss(dir, template.config.design) } : undefined
+  const design = template.config.design ? { css: await (await getDocs()).loadDesignCss(dir, template.config.design, { plugins: await designPluginFolders() }) } : undefined
   const layout = printLayout(
     template.config,
     { title, project: basename(dir), date: printDate(template.config.language), lang: template.config.language, ...(template.logo && { logo: template.logo }) },
@@ -2631,7 +2631,7 @@ export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompile
     if (config.design) {
       try {
         const sourceFile = docs.normalizeRel(config.source ?? docs.DEFAULT_DOCS_SOURCE)
-        const { markup, problems } = await docs.loadDesignMarkup(dir, config, source, sourceFile, { date: (await import('@vvpost/core/docs/theme')).printDate(config.language) })
+        const { markup, problems } = await docs.loadDesignMarkup(dir, config, source, sourceFile, { date: (await import('@vvpost/core/docs/theme')).printDate(config.language) }, { plugins: await designPluginFolders() })
         composed.design = markup
         for (const message of problems) composed.diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message })
       } catch (err) {
@@ -2649,6 +2649,11 @@ export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompile
 }
 
 /** Página paginada da prévia do editor (modelo com design): o mesmo documento de impressão que o PDF imprime. */
+/** As pastas de design de documentação dos plugins ligados: o design do vvpost.docs.json cita plugin:<id>/... sem cópia. */
+async function designPluginFolders(): Promise<Record<string, string>> {
+  return (await getPlugins()).docFolders().catch(() => ({}))
+}
+
 export function previewDocsPage(config: unknown, title: string, html: string): Promise<WorkspaceResult<string>> {
   return attempt(async () => (await printableDocs(title, html, true, (await getDocs()).parseDocsConfig(config))).page)
 }
@@ -4300,6 +4305,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
       // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
       plugins: {
         browse: async () => (await getPlugins()).browseCatalog(),
+        docFolders: designPluginFolders,
         previewList: async (specs, source) => (await import('./plugin-install-list')).previewPluginList(await getPlugins(), specs, { ...(source && { source }) }),
         installList: (specs, options) => installPluginListConfirmed(specs, options)
       },

@@ -696,6 +696,25 @@ describe('páginas de plugin (contributes.pages)', () => {
     expect(catalogo.find((p) => p.id === 'cli-codex')!.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/traz kits para a imagem do plugin vvpost-vvbuilder/)]))
   })
 
+  it('arquivos de documentação: a pasta de contributes.docFiles de cada plugin ligado, de dentro da pasta dele', async () => {
+    const docPlugin = (id: string, docFiles: Record<string, unknown>) => {
+      const root = join(userData, 'plugins', id)
+      write(root, 'vvpost-plugin.json', { id, name: `Doc ${id}`, version: '1.0.0', main: 'index.js', apiVersion: 1, contributes: { docFiles } })
+      write(root, 'index.js', 'module.exports = {}')
+      return root
+    }
+    const kit = docPlugin('kit-manual', { folder: 'manual/design' })
+    write(kit, 'manual/design/tema.css', '.page{}')
+    const desligado = docPlugin('kit-desligado', { folder: 'design' })
+    write(desligado, 'design/tema.css', '.page{}')
+    docPlugin('kit-fora', { folder: '..' })
+    docPlugin('kit-sem-pasta', { folder: 'nada' })
+    docPlugin('kit-ruim', {})
+    await manager.setEnabled('kit-desligado', false)
+    expect(await manager.docFolders()).toEqual({ 'kit-manual': await realpath(join(kit, 'manual/design')) })
+    expect((await manager.catalog()).plugins.some((p) => p.id === 'kit-ruim')).toBe(false)
+  })
+
   it('vvpost.call roda pages[id].call no processo do plugin, com ctx.http pelo host', async () => {
     plugin(
       'conversa',
