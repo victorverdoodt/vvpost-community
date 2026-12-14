@@ -33,6 +33,7 @@ import { serveMock } from './mock'
 import { readCatalogFile } from './catalog'
 import { searchCommand } from './search'
 import { docsCoverageCommand } from './docs-coverage'
+import { certifyCommand } from './certify'
 import { backendCommand } from './backend'
 import { docsAsyncApiCommand } from './docs-asyncapi'
 import { schemaCommand, schemaHelp } from './schema'
@@ -117,6 +118,8 @@ Comandos:
              --focus <id> mostra o que está ligado a um objeto: vvpost search "cancelar pedido", vvpost search --help
   db         Consultas no banco de um conector (postgres://...), só leitura por padrão, com a senha do cofre
              e o driver baixado na primeira vez: vvpost db query <conector> "select ...", vvpost db --help
+  certify    Uma pessoa certifica que revisou uma página, um endpoint ou um cenário; mudou depois, o lint acusa
+             (doc-certified-changed). Sem argumentos, lista o estado: vvpost certify docs/x.md, vvpost certify --help
   backend    O contrato do backend (contrato.obk): init grava o que o código tem, sync atualiza e --check
              confere no CI: vvpost backend --help
   mock       Liga o mock server até o Ctrl+C: cada endpoint responde com os exemplos de resposta salvos nele
@@ -485,6 +488,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'call') return callCommand(argv.slice(1), io)
   if (argv[0] === 'db') return dbCommand(argv.slice(1), io)
   if (argv[0] === 'search') return searchCommand(argv.slice(1), io)
+  if (argv[0] === 'certify') return certifyCommand(argv.slice(1), io)
   if (argv[0] === 'docs' && argv[1] === 'coverage') return docsCoverageCommand(argv.slice(2), io)
   if (argv[0] === 'backend') return backendCommand(argv.slice(1), io)
   if (argv[0] === 'docs' && argv[1] === 'asyncapi') return docsAsyncApiCommand(argv.slice(2), io)

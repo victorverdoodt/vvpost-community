@@ -579,6 +579,30 @@ provas vem do catálogo. O lint acusa o requisito que nenhum teste prova (`doc-r
 parecido no hint). O requisito é uma página, não um formato à parte: versiona, passa por revisão e herda como as
 outras, e os requisitos do projeto são só as páginas desse tipo.
 
+### Certificação: o que uma pessoa revisou
+
+O agente escreve depressa; a pessoa precisa saber o que já leu e aprovou. Certificar diz "revisei e está certo" para
+uma página (qualquer `.md` do projeto), um endpoint (`<conector>/<endpoint>`, sem os cenários) ou um cenário
+(`<conector>/<endpoint>/<cenário>`). O que não foi certificado é rascunho.
+
+```bash
+vvpost certify docs/pagamentos.md loja/criar-pedido   # certifica como estão agora
+vvpost certify                                        # o estado de cada item certificado
+vvpost certify --changed                              # só o que mudou ou sumiu (sai com 1)
+vvpost certify --remove docs/pagamentos.md            # volta a ser rascunho
+```
+
+A certificação guarda o hash do item, quem certificou (o `user.name` do Git ou `--by`) e o dia em
+`vvpost.certified.json`, no projeto, e entra no Git junto com o resto: o PR mostra quem certificou o quê. Qualquer
+mudança depois (do agente, de outra pessoa, de um sync) aparece no lint como `doc-certified-changed`, com o arquivo e
+a linha do item, até alguém revisar e certificar de novo; o item que não existe mais é `doc-certified-missing`. Fim de
+linha e ordem das chaves não contam: o mesmo endpoint em `.obk` ou em JSON tem o mesmo hash.
+
+No app, a aba da página, do endpoint e do cenário tem **Certificar**; certificado, mostra quem e quando, e
+**Tirar**; mudou depois, mostra o aviso e **Certificar de novo** (com mudança não salva, primeiro Salvar). Pelo MCP,
+o `get_source` traz `certified` (`by`, `at` e `changed` quando mudou) na página e nos endpoints e cenários do
+conector, e o `lint_project` traz os achados. O agente nunca certifica: o `vvpost_cli` recusa o `certify`.
+
 ### Listar páginas pelo cabeçalho
 
 `{{> pages}}` monta a tabela das páginas de `docs/` cujo cabeçalho casa com os filtros, então o índice de decisões,
@@ -946,6 +970,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-affects-missing` | erro | Um item do `affects:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `type: requirement`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
+| `doc-certified-changed` | aviso | Página, endpoint ou cenário [certificado](#certificação-o-que-uma-pessoa-revisou) que mudou depois: revise e certifique de novo (`vvpost certify <item>`). |
+| `doc-certified-missing` | aviso | Item certificado em `vvpost.certified.json` que não existe mais no projeto. |
 | `hint-doc-missing` | erro | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |

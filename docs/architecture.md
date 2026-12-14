@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-b10e18f555.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-ef66b966ff.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -38,7 +38,7 @@ C4Component
   title VVPost components (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 file(s)")
-    Component(a1, "cli", "", "43 file(s)")
+    Component(a1, "cli", "", "44 file(s)")
     Component(a2, "containers", "", "4 file(s)")
     Component(a3, "demo", "", "2 file(s); 5 route(s)")
     Component(a4, "docs", "", "9 file(s)")
@@ -100,7 +100,7 @@ C4Component
 
 **Engine** (`packages/core/src`):
 
-![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-9254cb6e45.svg)
+![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-70fcdbca3c.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -112,7 +112,7 @@ C4Component
     Component(a0, "brand", "", "7 file(s)")
     Component(a1, "connectors", "", "21 file(s); used by 10 areas")
     Component(a2, "database", "", "12 file(s)")
-    Component(a3, "docs", "", "51 file(s)")
+    Component(a3, "docs", "", "52 file(s)")
     Component(a4, "flows", "", "16 file(s)")
     Component(a5, "http", "", "6 file(s)")
     Component(a6, "lint", "", "7 file(s)")
@@ -224,10 +224,10 @@ Environment variables:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:336` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:338` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4034` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4065` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:386` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4167` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4198` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:316` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
@@ -236,7 +236,7 @@ Environment variables:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4226` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4257` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

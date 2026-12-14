@@ -1340,7 +1340,21 @@ const messages: Catalog = {
   "(sem ambiente)": "(no environment)",
   "Não conferido: {list}.": "Not checked: {list}.",
   "Abrir {name}": "Open {name}",
-  "Conferir": "Check"
+  "Conferir": "Check",
+  "Não foi possível certificar: {message}": "Couldn't certify: {message}",
+  "{ref} voltou a ser rascunho": "{ref} is a draft again",
+  "{ref} certificado": "{ref} certified",
+  "Salve antes: a certificação vale para o que está no disco": "Save first: the certification is for what is on disk",
+  "Uma pessoa revisou e disse que está certo. Se mudar, o lint avisa (doc-certified-changed).": "A person reviewed it and said it is right. If it changes, lint warns (doc-certified-changed).",
+  "Certificado por {by} em {at}": "Certified by {by} on {at}",
+  "Tira a certificação: o item volta a ser rascunho": "Removes the certification: the item goes back to draft",
+  "Tirar": "Remove",
+  "O item mudou depois da certificação. Revise a mudança (Git) e certifique de novo.": "The item changed after it was certified. Review the change (Git) and certify again.",
+  "Mudou depois da certificação de {by} em {at}": "Changed after {by} certified it on {at}",
+  "Revisou a mudança: certifica como está agora": "Reviewed the change: certifies it as it is now",
+  "Certificar de novo": "Certify again",
+  "Diz que você revisou e que está certo (vvpost.certified.json, no Git). Se mudar depois, o lint avisa.": "Says you reviewed it and it is right (vvpost.certified.json, in Git). If it changes later, lint warns.",
+  "Certificar": "Certify"
 }
 
 export default messages

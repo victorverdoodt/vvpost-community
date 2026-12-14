@@ -59,6 +59,8 @@ unfinished (a translation behind, a requirement without proof, a template sectio
 | `doc-translation-stale` | warning | A translation (`page.<language>.md`, `diagram.<language>.mmd`) whose native page changed after it was translated. See [documentation.md](documentation.md#documentation-in-more-than-one-language). |
 | `doc-translation-orphan` | warning | A translation whose native page doesn't exist. |
 | `doc-page-outside` | warning | A page in `docs/` that nothing includes in the project document and `vvpost.publish.json` doesn't publish: it shows up in neither the PDF nor the site. |
+| `doc-certified-changed` | warning | A page, endpoint or scenario a person certified (`vvpost certify`) that changed afterwards. See [documentation.md](documentation.md#certification-what-a-person-reviewed). |
+| `doc-certified-missing` | warning | A certified item that no longer exists in the project. |
 | `doc-unknown-reference` | error | A page that cites, in inline code, an endpoint, scenario, connector or flow that no longer exists. |
 | `profile-stale-reference` | error | An [execution profile](tests.md#execution-profiles) that cites an environment, connector, flow, tag or `skip` that no longer exists, or that sets a secret variable in `vars`. |
 | `profile-selects-nothing` | warning | An execution profile whose selection picks no test. |

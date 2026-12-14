@@ -125,6 +125,8 @@ export type DriftCode =
   | 'doc-translation-stale'
   | 'doc-translation-orphan'
   | 'doc-page-outside'
+  | 'doc-certified-changed'
+  | 'doc-certified-missing'
   | 'profile-stale-reference'
   | 'profile-selects-nothing'
 

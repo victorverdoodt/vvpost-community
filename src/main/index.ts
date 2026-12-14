@@ -434,6 +434,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.PublishPlan, (_e, id: unknown, images: unknown) => services.publishPlan(id, images))
   ipcMain.handle(IpcChannel.PublishApply, (_e, id: unknown, approval: unknown) => services.publishApply(id, approval))
   ipcMain.handle(IpcChannel.DocsReadMarkdownFile, (_e, file: unknown) => services.readMarkdownFile(file))
+  ipcMain.handle(IpcChannel.DocsCertification, (_e, ref: unknown) => services.certification(ref))
+  ipcMain.handle(IpcChannel.DocsCertify, (_e, input: unknown) => services.certify(input))
   ipcMain.handle(IpcChannel.DocsSaveMarkdownFile, (_e, input: unknown) => services.saveMarkdownFile(input))
   ipcMain.handle(IpcChannel.DocsRenameFile, (_e, input: unknown) => services.renameDocsFile(input))
   ipcMain.handle(IpcChannel.DocsDeleteFile, (_e, file: unknown) => services.deleteDocsFile(file))
