@@ -64,6 +64,7 @@ scripts/
   docs-screenshots.mjs the captures in docs/assets/screenshots, taken from the demo project
   docs-gifs.mjs       the GIFs in docs/assets/gifs (agent over MCP, preview, PDF and canvas), with ffmpeg
   site-video.mjs      the site's tour video in site/img (open, read, send, test, agent over MCP), with ffmpeg
+  ui-mcp.mjs          UI MCP: an agent drives the real app and the plugins with no screen (see below)
   ux-audit.mjs        visual audit at 100%, 125% and 150%
   ux-study-report.mjs summary of the user-testing sessions (--ux-study)
   make-icons.mjs      generates the app icons from resources/icon.svg
@@ -86,6 +87,7 @@ npm run test:e2e    # every scripts/e2e-*.mjs in sequence (needs the build and g
 node scripts/e2e-flows.mjs           # a single E2E
 npm run vvpost -- run --workspace <folder>  # CLI (needs the build)
 npm run mcp -- --workspace <folder>   # MCP server over stdio (needs the build)
+npm run mcp:ui      # UI MCP over stdio: drives the real app with no screen (needs the build)
 npm run bench       # runs the build 5 times and compares against the budgets; then measures the modules
 ```
 
@@ -117,6 +119,36 @@ loopback server through the Send button's path (IPC, connector inheritance, API 
 directly in the main process; the budget applies to the difference between the medians. If the app
 exits without reporting, the message says whether it was the single-instance lock or whether it
 closed before the first paint.
+
+## Driving the interface from an agent: the UI MCP
+
+`scripts/ui-mcp.mjs` is an MCP server (stdio) for an AI agent to test the interface by itself: it opens the real app
+(the production build in `out/`), reads the screen, clicks, types and takes screenshots. It is a development tool and
+does not ship in the installer. The repository's `.mcp.json` registers it as `vvpost-ui` for Claude Code; in another
+client, the command is `node scripts/ui-mcp.mjs`, run from the repository after `npm ci && npm run build`.
+
+- **No screen and no system mouse.** Every action goes through Chromium's debugging protocol (Playwright): clicks,
+  keys and scrolling are synthetic events inside the session's window. On Linux without `DISPLAY` the server starts
+  its own Xvfb, so it runs in a container or in a cloud session. On Windows and macOS the windows do open on the
+  desktop, but the pointer and the keyboard stay with whoever is using the machine.
+- **In parallel.** Each session is a whole VVPost with its own data folder, vault (key in a file, never the keychain)
+  and project, so several run at the same time without seeing each other: `VVPOST_UI_MCP_MAX` is the limit (8 by
+  default). Calls to one session run in order; different sessions run together.
+- **Plugins.** `ui_open` installs the plugin folders you give it (for example from `vvpost-plugins/official`) into the
+  session, and the snapshot goes into the iframes of plugin pages.
+
+| Tool | What it does |
+| --- | --- |
+| `ui_open`, `ui_sessions`, `ui_close` | Opens a session (`workspace`: `"demo"`, a path or none; `plugins`, `locale`, `width`, `height`, `env`, `userDataDir`), lists them and closes one |
+| `ui_snapshot` | The screen as an accessibility tree, with a `ref` per element: the cheap way to read state |
+| `ui_click`, `ui_fill`, `ui_press`, `ui_hover`, `ui_drag`, `ui_scroll`, `ui_select`, `ui_files` | Act on an element, pointed at by `ref`, by `role` and `name`, by `text`, `label`, `placeholder` or `selector` (`frame` for a plugin iframe) |
+| `ui_screenshot` | A PNG of the window or of one element, in the answer and on disk (`VVPOST_UI_MCP_OUT`) |
+| `ui_wait`, `ui_read`, `ui_eval` | Waits for a text or a state, reads a value from an element, and runs JavaScript in the page or in the main process |
+| `ui_dialog` | Answers the system's native dialogs (open folder, save as, message box) ahead of time |
+| `ui_logs` | Console errors and warnings, page exceptions and crashes of the session |
+
+The refs are valid until the next `ui_snapshot`. `node scripts/e2e-ui-mcp.mjs` is the test: three sessions at the same
+time, one of them with a plugin page.
 
 ## Interface language
 

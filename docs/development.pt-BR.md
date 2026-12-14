@@ -64,6 +64,7 @@ scripts/
   docs-screenshots.mjs as capturas de docs/assets/screenshots, tiradas do projeto de demonstração
   docs-gifs.mjs       os GIFs de docs/assets/gifs (agente pelo MCP, prévia, PDF e canvas), com ffmpeg
   site-video.mjs      o vídeo do tour do site em site/img (abrir, ler, enviar, testar, agente pelo MCP), com ffmpeg
+  ui-mcp.mjs          MCP de UI: um agente dirige o app de verdade e os plugins sem tela (veja abaixo)
   ux-audit.mjs        auditoria visual em 100%, 125% e 150%
   ux-study-report.mjs resumo das sessões do teste com usuários (--ux-study)
   make-icons.mjs      gera os ícones do app a partir de resources/icon.svg
@@ -86,6 +87,7 @@ npm run test:e2e    # todos os scripts/e2e-*.mjs em sequência (precisa do build
 node scripts/e2e-flows.mjs           # um E2E só
 npm run vvpost -- run --workspace <pasta>  # CLI (precisa do build)
 npm run mcp -- --workspace <pasta>   # servidor MCP por stdio (precisa do build)
+npm run mcp:ui      # MCP de UI por stdio: dirige o app de verdade sem tela (precisa do build)
 npm run bench       # roda o build 5 vezes e compara com as metas; depois mede os módulos
 ```
 
@@ -114,6 +116,36 @@ requisições a um servidor em loopback pelo caminho do botão Enviar (IPC, hera
 auth por API key, `{{VAR}}`, gravador, Secret Sanitizer e histórico) contra as mesmas pelo Undici
 direto no main process; a meta vale para a diferença das medianas. Se o app sair sem reportar, a mensagem diz se foi o lock de
 instância única ou se ele fechou antes do primeiro paint.
+
+## Dirigir a interface por um agente: o MCP de UI
+
+O `scripts/ui-mcp.mjs` é um servidor MCP (stdio) para um agente de IA testar a interface sozinho: abre o app de verdade
+(o build de produção em `out/`), lê a tela, clica, digita e tira capturas. É ferramenta de desenvolvimento e não vai no
+instalador. O `.mcp.json` do repositório o registra como `vvpost-ui` para o Claude Code; em outro cliente, o comando é
+`node scripts/ui-mcp.mjs`, rodado no repositório depois de `npm ci && npm run build`.
+
+- **Sem tela e sem o mouse do sistema.** Toda ação vai pelo protocolo de depuração do Chromium (Playwright): clique,
+  tecla e rolagem são eventos sintéticos dentro da janela da sessão. No Linux sem `DISPLAY` o servidor sobe um Xvfb só
+  dele, então roda em contêiner ou numa sessão na nuvem. No Windows e no macOS as janelas abrem na área de trabalho,
+  mas o ponteiro e o teclado continuam com quem está usando a máquina.
+- **Em paralelo.** Cada sessão é um VVPost inteiro, com pasta de dados, cofre (chave em arquivo, nunca o keychain) e
+  projeto próprios, então várias rodam ao mesmo tempo sem se enxergar: `VVPOST_UI_MCP_MAX` é o teto (8 por padrão).
+  As chamadas de uma sessão andam em ordem; sessões diferentes andam juntas.
+- **Plugins.** O `ui_open` instala na sessão as pastas de plugin que receber (por exemplo de
+  `vvpost-plugins/official`), e o snapshot entra nos iframes das páginas de plugin.
+
+| Ferramenta | O que faz |
+| --- | --- |
+| `ui_open`, `ui_sessions`, `ui_close` | Abre uma sessão (`workspace`: `"demo"`, um caminho ou nenhum; `plugins`, `locale`, `width`, `height`, `env`, `userDataDir`), lista e fecha |
+| `ui_snapshot` | A tela como árvore de acessibilidade, com um `ref` por elemento: a forma barata de ler o estado |
+| `ui_click`, `ui_fill`, `ui_press`, `ui_hover`, `ui_drag`, `ui_scroll`, `ui_select`, `ui_files` | Agem num elemento, apontado pelo `ref`, por `role` e `name`, por `text`, `label`, `placeholder` ou `selector` (`frame` para o iframe de um plugin) |
+| `ui_screenshot` | Um PNG da janela ou de um elemento, na resposta e em disco (`VVPOST_UI_MCP_OUT`) |
+| `ui_wait`, `ui_read`, `ui_eval` | Espera um texto ou um estado, lê um dado de um elemento e roda JavaScript na página ou no processo principal |
+| `ui_dialog` | Responde de antemão os diálogos nativos do sistema (abrir pasta, salvar como, caixa de mensagem) |
+| `ui_logs` | Erros e avisos do console, exceções da página e quedas da sessão |
+
+Os refs valem até o próximo `ui_snapshot`. O `node scripts/e2e-ui-mcp.mjs` é o teste: três sessões ao mesmo tempo, uma
+delas com uma página de plugin.
 
 ## Idioma da interface
 

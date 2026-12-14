@@ -32,6 +32,7 @@
     "docs": "node scripts/docs.mjs",
     "docs:check": "node scripts/docs.mjs --check",
     "mcp": "node out/main/mcp.js",
+    "mcp:ui": "node scripts/ui-mcp.mjs",
     "vvpost": "node out/main/cli.js",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e-all.mjs"
