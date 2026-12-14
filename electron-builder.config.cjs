@@ -65,6 +65,8 @@ module.exports = {
   electronLanguages: ['pt-BR', 'en-US'],
   compression: 'maximum',
   afterPack: 'installer/after-pack.cjs',
+  // O .dmg convertido para ULMO (LZMA) no Mac; ver o arquivo.
+  afterAllArtifactBuild: 'installer/after-all-artifacts.cjs',
   // Nada é publicado pelo build: a publicação de releases é um passo manual (docs/packaging.md).
   publish: null,
   artifactName: `\${productName}-\${version}${edition}-\${os}-\${arch}.\${ext}`,
