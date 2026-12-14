@@ -19,7 +19,13 @@ const dir = mkdtempSync(join(tmpdir(), 'vvpost-mcp-cortes-'))
 const http = createHttpDispatcher()
 afterAll(async () => {
   await http.close()
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  // No Windows a pasta segue presa (EBUSY) mesmo com retentativas, como no bench-dispatch.ts: a limpeza não reprova
+  // os cortes medidos, e a pasta temporária fica para o sistema.
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EBUSY') throw err
+  }
 })
 
 const cuts = () => (JSON.parse(readFileSync(join(__dirname, '..', 'perf-budgets.json'), 'utf8')) as Record<string, any>)['mcpClientCutChars'] as { upfront: number; search: number }
