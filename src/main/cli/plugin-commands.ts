@@ -56,6 +56,7 @@ async function runContainers(namespace: string, page: PluginPageEntry, manager: 
   const { globals } = split
   let url: string | undefined
   const kitOptions: { source?: string; clear?: boolean; use?: string[] } = {}
+  let agents = false
   const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean)
   const rest: string[] = []
   for (let i = 0; i < split.rest.length; i++) {
@@ -68,6 +69,7 @@ async function runContainers(namespace: string, page: PluginPageEntry, manager: 
     else if (token === '--use') kitOptions.use = list(split.rest[++i])
     else if (token.startsWith('--use=')) kitOptions.use = list(token.slice(6))
     else if (token === '--none') kitOptions.use = []
+    else if (token === '--agents') agents = true
     else rest.push(token)
   }
   const { containersHelp, containersCommand, CONTAINER_OPS } = await import('./plugin-containers')
@@ -86,6 +88,13 @@ async function runContainers(namespace: string, page: PluginPageEntry, manager: 
   if (op === 'kits') {
     try {
       return (await (await import('./plugin-containers')).kitsCommand(page, kitOptions, io, deps, globals.json)).code
+    } catch (err) {
+      return fail((err as Error).message, 1)
+    }
+  }
+  if (op === 'login') {
+    try {
+      return (await (await import('./plugin-containers')).loginCommand(page, { ...(kitOptions.use && { use: kitOptions.use }), agents }, io, deps, globals.json)).code
     } catch (err) {
       return fail((err as Error).message, 1)
     }
