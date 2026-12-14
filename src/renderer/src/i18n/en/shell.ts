@@ -256,6 +256,7 @@ const messages: Catalog = {
   'Buscar ou executar comando…': 'Search or run a command…',
   ' (e mais {n})': ' (and {n} more)',
   'Esta mudança deixou um problema que o vvpost validate reprova: {x1}{more}': 'This change left a problem that vvpost validate rejects: {x1}{more}',
+  'Não deu para abrir a pasta: {message}': 'Couldn\'t open the folder: {message}',
   '{file}{others} foi editado fora do VVPost e ficou inválido: {problem}. Corrija no app ou peça ao agente que refaça pelo MCP.':
     '{file}{others} was edited outside VVPost and is now invalid: {problem}. Fix it in the app or ask the agent to redo it through MCP.',
   '{file}{others} foi editado fora do VVPost (no editor ou por um agente sem o MCP): a mudança não passou pela validação nem pela revisão.':

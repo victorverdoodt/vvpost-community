@@ -3,6 +3,7 @@ import { listenDiskChanges } from '../lib/disk-changes'
 import { WriteProblems } from './shell/WriteProblems'
 import { ExternalEdits } from './shell/ExternalEdits'
 import { AgentActivity } from './shell/AgentActivity'
+import { reportWorkspaceOpenFailed, WorkspaceOpenProblem } from './shell/WorkspaceOpenProblem'
 import { OPEN_WORKSPACE } from './shell/PluginChatSetup'
 import { PluginStatusItems } from './shell/PluginChatPanel'
 import {
@@ -390,10 +391,14 @@ export function App() {
   }, [open])
 
   const switchWorkspace = useCallback(() => {
-    void window.vvpost.openWorkspace().then(() => {
-      services.refresh()
-      window.dispatchEvent(new Event(WORKSPACE_CHANGED))
-    })
+    window.vvpost
+      .openWorkspace()
+      .then((r) => {
+        if (!r.ok) return reportWorkspaceOpenFailed(r.message)
+        services.refresh()
+        window.dispatchEvent(new Event(WORKSPACE_CHANGED))
+      })
+      .catch((err: unknown) => reportWorkspaceOpenFailed(err instanceof Error ? err.message : String(err)))
   }, [services])
   // O preparo da central (e de qualquer chat) pede a pasta de trabalho pelo mesmo seletor.
   useEffect(() => {
@@ -894,6 +899,7 @@ export function App() {
       <registry.Provider value={registry.registry}>
         <ToastProvider>
           <WriteProblems />
+          <WorkspaceOpenProblem />
           <ExternalEdits />
           {/* No Catálogo e no MCP & IA, o painel de revisão da tela já mostra os avisos, com os mesmos botões. */}
           <AgentActivity quiet={visiblePanel === 'catalog' || visiblePanel === 'mcp'} environmentId={ws.selection.environmentId} panel={visiblePanel} />
