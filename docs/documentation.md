@@ -753,11 +753,28 @@ were (a warning names the lines that stay code-only). The choice of view is reme
   and with a state selected **Link to start** and **Link to end** add the transition. Pulling from a
   handle creates a transition, its text goes through the bar, renaming writes `state "Name" as Id`
   (or the description that was already there) and the selector changes the kind. Composite states
-  (`state X { }`) show as frames, with their own start and end; what lives inside them is edited in
-  the code.
+  (`state X { }`) show as frames, with their own start and end. **Composite state** creates one,
+  dropping a palette shape on a frame creates the state inside it, dragging a state into or out of a
+  frame (or the **Composite state of the state** selector) moves it, and with the frame selected the
+  bar renames it or **Ungroups** it (the states inside move up one level; its own start and end go
+  away, and a state that only appeared in them stays declared). Moving a state takes every line that
+  names it: the declaration goes into the block, a transition with a state outside goes after the
+  block (so Mermaid still places the state inside it), and a transition with the start or end of the
+  composite it leaves is removed.
+- **Architecture diagrams** (`architecture-beta`): the same canvas, with the icon and title of each
+  service. The palette creates a server, database, disk, cloud, internet or junction (dropped on a
+  group frame, it is created in that group), and the selector changes the icon (a pack icon such as
+  `logos:aws-s3` stays as written). Every service has a handle on each side: pulling from the right of
+  one to the left of another writes `a:R -- L:b`, and moving the end of a link changes the side. With
+  a link selected the bar changes the text (`-[text]-`) and the arrows (none, at the end, at the start
+  or both). Groups (`group x(cloud)[Title]` with `in`) show as frames: **Group** creates one, the
+  selector or dragging moves a service, junction or group into another, and **Ungroup** moves what was
+  in it to the outer group. Mermaid wants a group declared before what is `in` it and both ends of a
+  link declared before the link: when an edit breaks that order the line moves down, and a `{group}`
+  modifier that no longer holds (both ends in the same group, or a service with no group) is dropped;
+  deleting a service also takes it out of the `align` lines.
 
-Other diagram types (C4, architecture, class, ER, Gantt...) keep the code, the palette and the
-preview.
+Other diagram types (C4, class, ER, Gantt...) keep the code, the palette and the preview.
 
 The palette has two tabs:
 

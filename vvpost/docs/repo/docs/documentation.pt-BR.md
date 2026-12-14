@@ -751,9 +751,28 @@ escolhida fica lembrada.
   estado escolhido **Ligar ao início** e **Ligar ao fim** criam a transição. Puxar da alça cria a
   transição, o texto dela vai pela barra, renomear grava `state "Nome" as Id` (ou a descrição que já
   existia) e o seletor muda o tipo. Estados compostos (`state X { }`) aparecem como quadros, com o
-  início e o fim de cada um; o que fica dentro deles se edita no código.
+  início e o fim de cada um. **Estado composto** cria um, soltar uma forma da paleta num quadro cria
+  o estado dentro dele, arrastar um estado para dentro ou para fora do quadro (ou o seletor **Estado
+  composto do estado**) muda o lugar dele, e com o quadro escolhido a barra muda o título ou **Desfaz
+  o estado composto** (os estados de dentro sobem um nível; o início e o fim dele saem, e o estado
+  que só aparecia neles fica declarado). Mover um estado leva todas as linhas que o citam: a
+  declaração entra no bloco, a transição com um estado de fora vai para depois do bloco (assim o
+  Mermaid continua pondo o estado dentro dele) e a transição com o início ou o fim do composto que ele
+  deixa sai.
+- **Diagramas de arquitetura** (`architecture-beta`): o mesmo canvas, com o ícone e o título de cada
+  serviço. A paleta cria servidor, banco de dados, disco, nuvem, internet ou junção (solta num quadro
+  de grupo, nasce no grupo), e o seletor troca o ícone (ícone de pacote, como `logos:aws-s3`, fica
+  como está). Cada serviço tem uma alça em cada lado: puxar da direita de um até a esquerda de outro
+  grava `a:R -- L:b`, e mudar a ponta da ligação troca o lado. Com a ligação escolhida, a barra muda o
+  texto (`-[texto]-`) e as setas (sem, no fim, no começo ou nas duas pontas). Os grupos (`group
+  x(cloud)[Título]` com `in`) aparecem como quadros: **Grupo** cria um, o seletor ou o arrastar põe
+  serviço, junção ou grupo dentro de outro, e **Desfazer grupo** passa o que estava nele para o grupo
+  de fora. O Mermaid quer o grupo declarado antes do que está `in` nele e as duas pontas antes da
+  ligação: quando uma edição quebra essa ordem, a linha desce, e o `{group}` que não vale mais (as
+  duas pontas no mesmo grupo, ou serviço sem grupo) sai; excluir um serviço tira ele das linhas
+  `align`.
 
-Os outros tipos (C4, arquitetura, classes, ER, Gantt...) seguem com o código, a paleta e a prévia.
+Os outros tipos (C4, classes, ER, Gantt...) seguem com o código, a paleta e a prévia.
 
 A paleta tem duas abas:
 
