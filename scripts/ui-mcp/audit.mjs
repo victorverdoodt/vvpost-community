@@ -153,6 +153,31 @@ export function auditInPage({ scope, locale, limit, tokens }) {
     const s = getComputedStyle(el)
     return el.children.length === 0 && el.textContent.trim() && (s.overflowX === 'hidden' || s.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis'
   })
+  // Controle espremido: o texto escolhido do select ou o placeholder do campo vazio não cabe (o navegador corta sem
+  // reticências, e o scrollWidth não acusa). Auditoria de UX R9: o filtro e a busca do Webhooks em 125%.
+  const measure = document.createElement('canvas').getContext('2d')
+  const clippedControl = []
+  for (const el of own) {
+    if (!el.matches('select, input[type="search"], input[type="text"][placeholder], input:not([type])[placeholder]') || el.disabled) continue
+    const s = getComputedStyle(el)
+    const text = el.tagName === 'SELECT' ? (el.selectedOptions[0]?.textContent ?? '') : el.value ? '' : el.placeholder
+    // Com reticências o corte é de propósito (o seletor de contexto compacto, com o nome inteiro no title).
+    if (!text.trim() || s.textOverflow === 'ellipsis') continue
+    measure.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
+    // O select nativo guarda uns 16 px para a seta (o vestido, com appearance: none, já a tem no padding).
+    // O campo de busca do Chromium reserva o lugar do botão de limpar mesmo vazio.
+    const arrow = (el.tagName === 'SELECT' && s.appearance !== 'none') || el.type === 'search' ? 16 : 0
+    const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - arrow
+    const need = measure.measureText(text).width
+    if (need > room + 1) clippedControl.push([el, `${Math.round(need)} > ${Math.round(room)} px`])
+  }
+
+  // Dois estados vazios lado a lado: o do módulo e o do inspector, ao mesmo tempo. O inspector sem nada escolhido mostra
+  // uma linha no topo (InspectorHint) ou um resumo, não outro vazio centrado (auditoria de UX R12).
+  const empties = shown.filter((el) => el.hasAttribute('data-empty-state'))
+  const inInspector = (el) => !!el.closest('aside[data-inspector-mode]')
+  const doubleEmpty = empties.some((el) => !inInspector(el)) ? empties.filter(inInspector) : []
+
   const interactive = shown.filter((el) => el.matches('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"]') && !foreign(el))
   // Fora da janela só conta quando não há rolagem que traga o controle: o que está abaixo da dobra de uma lista rolável é normal.
   const scrollable = (el) => {
@@ -237,6 +262,8 @@ export function auditInPage({ scope, locale, limit, tokens }) {
     buttonStyles: group(buttons),
     tabStyles: group(tabs),
     clippedText: sample(clipped),
+    clippedControl: tagged(clippedControl, 'value'),
+    doubleEmpty: sample(doubleEmpty),
     outsideWindow: sample(outside),
     unnamedControl: sample(unnamed, (el) => ({ html: el.outerHTML.slice(0, 120) })),
     smallTarget: sample(small),

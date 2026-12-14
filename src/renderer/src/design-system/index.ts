@@ -42,7 +42,7 @@ export {
 export { TextEditMenu, textEditEntries } from './navigation/TextEditMenu'
 export { formatShortcut, isEditableTarget, matchesShortcut, Shortcut } from './navigation/shortcuts'
 export { WorkspaceTabs, type WorkspaceTab } from './navigation/WorkspaceTabs'
-export { Field, InspectorSection } from './inspectors/InspectorSection'
+export { Field, InspectorHint, InspectorSection } from './inspectors/InspectorSection'
 export { Tabs, type TabItem } from './primitives/Tabs'
 export { CodeEditor, formatJson, type CodeLanguage } from './editors/CodeEditor'
 export { SchemaForm } from './editors/SchemaForm'

@@ -40,7 +40,7 @@ const SIZES = [
   { id: 'padrão', open: {}, sweep: true },
   { id: 'mínima', open: { width: 900, height: 560 } }
 ]
-const COUNTED = ['offTokenColor', 'offTokenRadius', 'offTokenFont', 'clippedText', 'outsideWindow', 'unnamedControl', 'smallTarget', 'lowContrast', 'wrongLanguage']
+const COUNTED = ['offTokenColor', 'offTokenRadius', 'offTokenFont', 'clippedText', 'clippedControl', 'doubleEmpty', 'outsideWindow', 'unnamedControl', 'smallTarget', 'lowContrast', 'wrongLanguage']
 
 /** Abre uma sessão no módulo e devolve os desvios da auditoria, em linhas legíveis. */
 async function audit(panel, size) {

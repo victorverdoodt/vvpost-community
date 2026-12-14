@@ -7,7 +7,7 @@ import { recordWrite } from '../write-ledger'
 import { findProjectFiles, retiredJsonMessage } from '../connectors/workspace'
 import { isObkFile, isRetiredJson, newProjectFile, parseProjectFile, PROJECT_FILE_KINDS, projectFileText } from '../open-backend/files'
 import { isSensitiveName } from '../secrets'
-import { literalSecrets } from '../connectors/literal-secrets'
+import { literalSecrets, placeholdersOut, rejectsAuth } from '../connectors/literal-secrets'
 import { t } from '../i18n'
 
 export const FLOW_SUFFIX = '.flow.vvpost.json'
@@ -101,7 +101,10 @@ export function literalFlowSecrets(flow: Flow): string[] {
   for (const node of flow.nodes) {
     if (node.type === 'request') headers(t('do nó {name}', { name: node.name }), node.request.headers)
   }
-  for (const s of flow.scenarios ?? []) headers(t('do cenário {name}', { name: s.name }), s.overrides?.headers ?? undefined)
+  for (const s of flow.scenarios ?? []) {
+    const h = s.overrides?.headers ?? undefined
+    headers(t('do cenário {name}', { name: s.name }), rejectsAuth(s) ? placeholdersOut(h) : h)
+  }
   const oauth2 = flow.nodes.find((n) => n.type === 'oauth2')
   const d = flow.defaults
   if (d || oauth2) {

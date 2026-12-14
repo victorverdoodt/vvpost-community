@@ -31,6 +31,25 @@ describe('requisições ao modelo', () => {
     expect(requisicoes(ev)).toEqual({ n: 2, contexto1: 20010, escritaCache1: 4000 })
     expect(requisicoes([])).toEqual({ n: 0, contexto1: null, escritaCache1: null })
   })
+
+  it('conta as escritas do VVPost recusadas e as consultas ao formato (help), sem contar o dryRun que passou', async () => {
+    const tentativas = fn(await importar('requisicoes.mjs'), 'tentativas')
+    const uso = (id: string, name: string, input: unknown) => ({ type: 'assistant', message: { id, content: [{ type: 'tool_use', id, name, input }] } })
+    const res = (id: string, content: unknown, is_error = false) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content, is_error }] } })
+    const ev = [
+      uso('1', 'mcp__vvpost__edit_project', { help: ['writePage'] }),
+      res('1', '{"op":"writePage"}'),
+      uso('2', 'mcp__vvpost__edit_project', { ops: [], dryRun: true }),
+      res('2', [{ type: 'text', text: '{"ok":true,"dryRun":true,"planId":"p"}' }]),
+      uso('3', 'mcp__vvpost__edit_project', { ops: [] }),
+      res('3', '{"ok":false,"code":"VALIDATION","errors":[]}'),
+      uso('4', 'mcp__vvpost__sync_code', {}),
+      res('4', '{"error":"x","code":"INVALID_ARGS"}', true),
+      uso('5', 'mcp__vvpost__execute_dry_run', {}),
+      res('5', '{"error":"fora das escritas"}', true)
+    ]
+    expect(tentativas(ev)).toEqual({ recusas: 2, help: 1, porRecusa: { VALIDATION: 1, INVALID_ARGS: 1 } })
+  })
 })
 
 describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {

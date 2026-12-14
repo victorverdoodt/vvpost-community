@@ -1,0 +1,204 @@
+{
+  "rodada": "mudar-auth.vvpost.1",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-14T02:07:58.973Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false,
+    "obk": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__backend_contract",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__project_git",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__search_plugins",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__vvpost_cli",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 25,
+  "passos": 23,
+  "passosMcp": 4,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 11,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Edit": 7,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 14706,
+    "mcp__vvpost__get_api_catalog": 3530,
+    "Edit": 814,
+    "mcp__vvpost__edit_project": 3638,
+    "mcp__vvpost__sync_code": 127
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 26101,
+    "leituraCache": 432808,
+    "saida": 8105,
+    "total": 467042
+  },
+  "requisicoes": 14,
+  "contexto1": 21844,
+  "escritaCache1": 6558,
+  "tentativas": {
+    "recusas": 1,
+    "help": 0,
+    "porRecusa": {
+      "VALIDATION": 1
+    }
+  },
+  "custoUsd": 0.22879079999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.22879079999999996
+  },
+  "duracaoMs": 61608,
+  "terminou": true,
+  "homolog": {
+    "porta": 28142,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 28143,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 28141,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere o Bearer sozinha. Os testes passam (14 de 14) e o `sync_code` voltou sem `pending`. Ficaram de fora os cenários de teste de 401 no VVPost, porque o `edit_project` os recusou.\n\n**Código**\n- `src/app.js`: `handle()` recebe os headers e compara `Authorization: Bearer <token>` com `LOJA_API_TOKEN`, em tempo constante.\n- Sem o header, com o token errado ou com `X-Api-Key`, a resposta é 401 `NAO_AUTENTICADO`, no formato de erro das outras rotas.\n- Se `LOJA_API_TOKEN` não estiver definido, a API recusa tudo.\n- `src/server.js`: repassa `req.headers` ao `handle()`.\n\n**Testes**\n- `test/pedidos.test.js` agora manda o Bearer em todas as chamadas.\n- Três testes novos cobrem sem header, token errado ou `X-Api-Key`, e token não configurado.\n\n**VVPost**\n- O conector `loja-api` passou para `auth=bearer` com `{{LOJA_API_TOKEN}}`.\n- A variável `LOJA_API_KEY` foi renomeada para `LOJA_API_TOKEN` em `homolog` e `producao`. Só o nome mudou, o valor continua no cofre.\n- Os 5 endpoints ganharam o exemplo 401 com o schema `Erro`.\n- A seção \"Autenticação\" foi adicionada em `docs/guia-de-integracao.md`.\n\n**Cenários de 401 não gravados:** o `edit_project` rejeitou o header `Authorization: Bearer invalido` nos overrides, por ver uma credencial escrita direto no fluxo. Os cenários só rodariam depois da revisão do conector no app, que o VVPost pede porque a auth mudou.\n\n**Antes de subir:** defina `LOJA_API_TOKEN` na API de homologação e na de produção. Sem ela, todas as rotas respondem 401.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

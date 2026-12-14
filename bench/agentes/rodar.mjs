@@ -33,7 +33,7 @@ import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
 import { ajustarDisco, fotoDisco, lerPortao } from './disco.mjs'
-import { requisicoes } from './requisicoes.mjs'
+import { requisicoes, tentativas } from './requisicoes.mjs'
 import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { paraJson, paraObk } from './obk.mjs'
 import { ehInfra, podeRodar, pulada, REFAZER_INFRA, registrar } from './v2/orcamento.mjs'
@@ -318,6 +318,7 @@ export function medir(linhas) {
   for (const n of usos) porFerramenta[n] = (porFerramenta[n] ?? 0) + 1
   const u = fim?.usage ?? {}
   const req = requisicoes(ev)
+  const tent = tentativas(ev)
   return {
     claudeCode: init?.claude_code_version ?? null,
     modelo: init?.model ?? null,
@@ -344,6 +345,8 @@ export function medir(linhas) {
     requisicoes: req.n,
     contexto1: req.contexto1,
     escritaCache1: req.escritaCache1,
+    // Escritas do VVPost recusadas e consultas ao formato de uma op (`help`): tentativas a mais (meta: até 0,1 por rodada).
+    tentativas: tent,
     custoUsd: fim?.total_cost_usd ?? null,
     custoPorModelo: Object.fromEntries(Object.entries(fim?.modelUsage ?? {}).map(([m, x]) => [m, x.costUSD])),
     duracaoMs: fim?.duration_ms ?? null,
