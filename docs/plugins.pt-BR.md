@@ -1018,17 +1018,6 @@ confirmação), e o próximo `up()` monta cada um com a pasta do plugin como con
 ele não volta sozinho. Um plugin só com `contributes.kits` é válido (o `main` pode exportar `{}`). É assim que as CLIs de
 agente do VVBuilder chegam ao worker: uma por plugin.
 
-**Configurações do plugin** (`contributes.settings`): o que a pessoa escolhe nesta máquina, como a BIOS, a ISO e a ROM
-de um kit de PS1. Cada campo tem `id`, `title`, `type` (`text`, `file`, `folder`, `boolean` ou `select` com `options`),
-e opcionalmente `description`, `required` e `default`; até 20. A pessoa preenche em Configurar, no cartão do plugin na
-aba Instalados, ou com `vvpost plugin settings <id> [chave=valor ...]` (`chave=` tira o valor; sem pares, lista). Os
-valores ficam em `plugins.settings.json`, ao lado do estado dos plugins, fora do workspace e só legível pelo dono.
-`file` e `folder` precisam ser caminhos completos que existem nesta máquina. Num plugin com `contributes.kits`, cada
-configuração chega ao contêiner que usa a imagem dos kits: arquivo e pasta montados só leitura em
-`/opt/vvpost-config/<plugin>/<id>`, e a variável `VVPOST_CONFIG_<PLUGIN>_<ID>` (maiúsculas, hífen vira `_`) com o
-caminho ou com o valor. A obrigatória sem valor aparece como aviso no cartão. O arquivo nunca entra na imagem nem no
-repositório do plugin: uma ROM ou BIOS fica só na máquina de quem a tem.
-
 **Login das CLIs de agente** (`clis` no `kit.json`): o kit que instala uma CLI de agente diz quais, pelo id do login da
 máquina (`"clis": { "claude-code": {...} }`, o mesmo id de `containers.login.options`). Com isso, o setup inteiro sai do
 terminal, sem a aba Instalação: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code
