@@ -75,7 +75,7 @@ describe('certificação de página, endpoint e cenário', () => {
     const a = { id: 'e', name: 'E', method: 'GET' as const, path: '/x', headers: { a: '1', b: '2' } }
     const b = { path: '/x', method: 'GET' as const, headers: { b: '2', a: '1' }, name: 'E', id: 'e' }
     expect(endpointHash(a)).toBe(endpointHash(b))
-    expect(endpointHash({ ...a, scenarios: [{ id: 's', name: 'S' }] })).toBe(endpointHash(a))
+    expect(endpointHash({ ...a, scenarios: [{ id: 's', name: 'S', assertions: [{ target: 'status', operator: 'equals', expected: 200 }] }] })).toBe(endpointHash(a))
     expect(endpointHash({ ...a, path: '/y' })).not.toBe(endpointHash(a))
   })
 
