@@ -28,7 +28,9 @@ export type CentralEvent =
   | { kind: 'session'; id: string }
   | { kind: 'text'; text: string }
   | { kind: 'tool'; name: string; hint?: string }
-  | { kind: 'turnEnd'; error?: string; costUsd?: number }
+  | { kind: 'turnEnd'; error?: string; costUsd?: number; contextTokens?: number }
+  /** O tamanho do contexto da última requisição (Claude Code). */
+  | { kind: 'context'; tokens: number }
 
 /** As ferramentas da central no Claude Code: leitura e web; o MCP do VVPost inteiro, sem pedir; nada de shell nem edição. */
 export const CLAUDE_TOOLS = 'Read,Glob,Grep,WebSearch,WebFetch,TodoWrite'
@@ -122,14 +124,25 @@ function json(line: string): Record<string, unknown> | null {
   }
 }
 
+/** O tamanho do contexto do turno (tokens de entrada, com o cache), para a sessão recomeçar quando passar do teto (C8). */
+function contextOf(usage: unknown, keys: readonly string[]): number | undefined {
+  if (!usage || typeof usage !== 'object') return undefined
+  const u = usage as Record<string, unknown>
+  const n = keys.reduce((sum, k) => sum + (typeof u[k] === 'number' && Number.isFinite(u[k]) ? (u[k] as number) : 0), 0)
+  return n > 0 ? n : undefined
+}
+
 /** Uma linha do stream-json do Claude Code. */
 export function parseClaudeLine(line: string): CentralEvent[] {
   const m = json(line)
   if (!m) return []
   if (m['type'] === 'system' && m['subtype'] === 'init' && typeof m['session_id'] === 'string') return [{ kind: 'session', id: m['session_id'] }]
   if (m['type'] === 'assistant') {
-    const msg = m['message'] as { content?: unknown } | undefined
+    const msg = m['message'] as { content?: unknown; usage?: unknown } | undefined
     const out: CentralEvent[] = []
+    // O usage da resposta é o de uma requisição: o tamanho do contexto agora (o do result soma o turno inteiro).
+    const ctx = contextOf(msg?.usage, ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'])
+    if (ctx) out.push({ kind: 'context', tokens: ctx })
     for (const b of Array.isArray(msg?.content) ? (msg!.content as Record<string, unknown>[]) : []) {
       if (b['type'] === 'text' && typeof b['text'] === 'string' && b['text'].trim()) out.push({ kind: 'text', text: b['text'] })
       if (b['type'] === 'tool_use' && typeof b['name'] === 'string') {
@@ -159,7 +172,12 @@ export function parseCodexLine(line: string): CentralEvent[] {
     return [{ kind: 'tool', name: String(item['tool'] ?? '?'), ...(hint && { hint }) }]
   }
   if (m['type'] === 'item.completed' && item['type'] === 'agent_message' && typeof item['text'] === 'string' && item['text'].trim()) return [{ kind: 'text', text: item['text'] }]
-  if (m['type'] === 'turn.completed') return [{ kind: 'turnEnd' }]
+  if (m['type'] === 'turn.completed') {
+    // No Codex o input_tokens já conta o que veio do cache (cached_input_tokens é uma parte dele); soma as requisições
+    // do turno, então passa do contexto de verdade quando há ferramentas, e a sessão recomeça um pouco antes.
+    const ctx = contextOf(m['usage'], ['input_tokens'])
+    return [{ kind: 'turnEnd', ...(ctx && { contextTokens: ctx }) }]
+  }
   if (m['type'] === 'turn.failed') {
     const err = m['error'] as { message?: unknown } | undefined
     return [{ kind: 'turnEnd', error: String(err?.message ?? 'erro').slice(0, 500) }]

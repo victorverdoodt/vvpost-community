@@ -4240,6 +4240,12 @@ export async function rebuildSearchIndex(): Promise<SearchIndexState> {
  * As configurações do app que o agente muda por app_settings (a central opera o VVPost por você): o mesmo caminho da
  * tela. O cliente HTTP (proxy com senha, TLS) e as credenciais ficam de fora, só com a pessoa.
  */
+/** A memória de gestão da central do workspace aberto (central/memory.ts, C8), a mesma que o chat da central lê. */
+async function centralMemory(): Promise<import('./central/memory').CentralMemory | null> {
+  const ws = mcpState.workspace
+  return ws ? (await import('./central/memory')).centralMemoryFor(join(app.getPath('userData'), 'central'), ws) : null
+}
+
 function agentSettings(): import('./mcp/settings-tool').McpAppSettings {
   const onOff = (v: unknown) => {
     const on = typeof v === 'object' && v ? (v as { enabled?: unknown }).enabled : v
@@ -4250,9 +4256,25 @@ function agentSettings(): import('./mcp/settings-tool').McpAppSettings {
     list: async () => [
       { key: 'history', description: t('Histórico de execuções: nível por origem (off, metadata, headers, full), quantas guardar, idade, corpo e tamanho máximos.'), value: await getHistorySettings() },
       { key: 'mock_server', description: t('Servidor de mock com os exemplos de resposta (true liga, false desliga).'), value: getMockServerState() },
-      { key: 'webhook_server', description: t('Servidor que recebe webhooks (true liga, false desliga).'), value: getWebhookServerState() }
+      { key: 'webhook_server', description: t('Servidor que recebe webhooks (true liga, false desliga).'), value: getWebhookServerState() },
+      ...(await centralMemory().then((m) =>
+        m
+          ? [
+              {
+                key: 'central_memory',
+                description: t('Memória de gestão da central neste workspace: uma linha por preferência da pessoa (até 200). value: { add }, { remove: linha ou número } ou a lista inteira. Nunca estado de frente nem aprovação.'),
+                value: m.lines()
+              }
+            ]
+          : []
+      ))
     ],
     set: async (key, value) => {
+      if (key === 'central_memory') {
+        const m = await centralMemory()
+        if (!m) throw new Error(t('Abra um workspace para usar a central.'))
+        return m.edit(value)
+      }
       if (key === 'history') return setHistorySettings(value)
       if (key === 'mock_server') return setMockServer(onOff(value))
       if (key === 'webhook_server') return setWebhookServer(onOff(value))
