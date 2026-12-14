@@ -217,7 +217,7 @@ describe('as regras no chat da central', () => {
     }
     const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas, mas não junte nada até eu ver' })) as { chat: string }
     await tick()
-    expect(readFileSync(arg(children[0]!.args, '--append-system-prompt-file'), 'utf8')).toContain('não aprovar nem juntar entrega nenhuma')
+    expect(readFileSync(arg(children[0]!.args, '--system-prompt-file'), 'utf8')).toContain('não aprovar nem juntar entrega nenhuma')
     let view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
     expect(view.messages.map((m) => m.kind ?? '')).toEqual(['', 'regra'])
     const tirar = view.actions.find((a) => a.id.startsWith('tirar:'))!
@@ -232,7 +232,7 @@ describe('as regras no chat da central', () => {
     await tick()
     expect(children[0]!.killed).toBe(true)
     expect(children[1]!.args).toEqual(expect.arrayContaining(['--resume', 's-1']))
-    expect(readFileSync(arg(children[1]!.args, '--append-system-prompt-file'), 'utf8')).toContain('no máximo 1 frente(s) por pedido')
+    expect(readFileSync(arg(children[1]!.args, '--system-prompt-file'), 'utf8')).toContain('no máximo 1 frente(s) por pedido')
     children[1]!.say({ type: 'result', subtype: 'success' })
     await tick()
 
@@ -249,6 +249,6 @@ describe('as regras no chat da central', () => {
     await expect(centralChat(h, 'action', { id: chat, action: 'tetos', text: 'frentes 99' })).rejects.toThrow(/de 1 a 50/)
     await centralChat(h, 'send', { id: chat, text: 'segue' })
     await tick()
-    expect(readFileSync(arg(children.at(-1)!.args, '--append-system-prompt-file'), 'utf8')).toContain('2 frentes por pedido da pessoa; pausa com 4')
+    expect(readFileSync(arg(children.at(-1)!.args, '--system-prompt-file'), 'utf8')).toContain('2 frentes por pedido da pessoa; pausa com 4')
   })
 })
