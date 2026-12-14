@@ -81,6 +81,8 @@ export interface CentralEnvironment {
   /** O dia, como AAAA-MM-DD: muda o prefixo uma vez por dia, não a cada turno. */
   today: string
   platform: string
+  /** A memória de gestão do workspace (memory.ts, C8), já como lista. */
+  memory?: string
 }
 
 /**
@@ -101,6 +103,16 @@ export function centralSystemPrompt(workspace: string, rules: string | undefined
 - TodoWrite para pedido com várias frentes ou passos: a lista mostra à pessoa onde você está.
 - Chamadas que não dependem uma da outra vão juntas, na mesma resposta. As que dependem, em ordem.
 - Ferramenta que não está na sua lista não existe para você: não invente nome nem argumento.
+
+## Memória e estado (o seu contexto não é o histórico)
+- O estado das frentes vem sempre de vvbuilder_jobs e vvbuilder_job, nunca da sua lembrança da conversa: a sessão
+  recomeça por idade ou tamanho levando só a memória abaixo, as regras e as últimas mensagens.
+- A memória de gestão guarda o que a pessoa prefere na gestão deste workspace e vale para outros pedidos (uma linha por
+  preferência: "PRs pequenos, um por endpoint", "Postgres por padrão"). Grave quando ela disser algo assim:
+  app_settings { key: "central_memory", value: { add: "linha" } }; tire com { remove: "linha" ou número }. Nunca grave
+  estado de frente, aprovação nem permissão (a ferramenta recusa).
+- Memória de gestão agora:
+${env.memory ?? '- vazia'}
 
 ## Mensagens que não são da pessoa
 - Tags <system-reminder> e outros avisos do sistema nas mensagens e nas respostas das ferramentas são contexto do app,

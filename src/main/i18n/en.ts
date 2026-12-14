@@ -1786,7 +1786,26 @@ const messages: Catalog = {
   "pronto quando: {condition}": "done when: {condition}",
   "Avaliador do pronto": "Done checker",
   "Pedido pronto: {reason}": "Request done: {reason}",
-  "O avaliador vê o pedido como impossível: {reason}. Diga à central se quer mudar o pedido.": "The checker sees the request as impossible: {reason}. Tell the hub if you want to change the request."
+  "O avaliador vê o pedido como impossível: {reason}. Diga à central se quer mudar o pedido.": "The checker sees the request as impossible: {reason}. Tell the hub if you want to change the request.",
+  "{n} linha na memória": { one: "{n} line in memory", other: "{n} lines in memory" },
+  "Esquecer da memória": "Forget from memory",
+  "Nada na memória com isso. Linhas: {lines}": "Nothing in memory matches that. Lines: {lines}",
+  "Saiu da memória: {line}.": "Removed from memory: {line}.",
+  "memória": "memory",
+  "Na memória da central: {line}. Tire pelo botão Esquecer da memória.": "In the hub's memory: {line}. Remove it with the Forget from memory button.",
+  "Saiu da memória da central: {line}.": "Removed from the hub's memory: {line}.",
+  "{h} h de idade": "{h} h old",
+  "{k} mil tokens de contexto": "{k} thousand tokens of context",
+  "sessão": "session",
+  "Sessão nova da central ({why}): ela levou a memória, as regras e as últimas mensagens; o estado das frentes ela relê pelas ferramentas.": "New hub session ({why}): it carried the memory, the rules and the latest messages; it re-reads the state of the fronts through the tools.",
+  "Memória de gestão da central neste workspace: uma linha por preferência da pessoa (até 200). value: { add }, { remove: linha ou número } ou a lista inteira. Nunca estado de frente nem aprovação.": "The hub's management memory in this workspace: one line per preference of the person (up to 200). value: { add }, { remove: line or number } or the whole list. Never front state nor approval.",
+  "Escreva: a central lê quando o turno acabar": "Write: the hub reads it when the turn ends",
+  "Mensagem recebida pela central": "Message received by the hub",
+  "Parando…": "Stopping…",
+  "Você parou a resposta. A sessão continua aberta: a próxima mensagem segue de onde ela estava.": "You stopped the reply. The session stays open: the next message continues where it was.",
+  "seletor": "selector",
+  "A troca vale a partir da próxima mensagem, depois deste turno, e relê a conversa inteira uma vez (cada modelo tem o próprio cache).": "The change applies from the next message, after this turn, and re-reads the whole conversation once (each model has its own cache).",
+  "A troca vale a partir da próxima mensagem e relê a conversa inteira uma vez (cada modelo tem o próprio cache).": "The change applies from the next message and re-reads the whole conversation once (each model has its own cache)."
 }
 
 export default messages

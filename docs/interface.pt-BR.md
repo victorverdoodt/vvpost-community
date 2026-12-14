@@ -81,8 +81,11 @@ esforço (de low a max, como no Claude Code), e cada conversa guarda os dela. A 
 você pelo servidor MCP do próprio app: cria projetos, grava o contrato e a documentação, abre execuções e conversas no
 VVBuilder, responde a elas, tenta de novo o que falhou e aprova as entregas com gates e revisão verdes. Ela não edita
 código nem roda comando: código vira execução no VVBuilder. Dá para escrever a qualquer momento: no Claude Code a
-mensagem entra na sessão que está trabalhando, como digitar enquanto ele trabalha; no Codex ela espera o turno acabar.
-**Parar** encerra o turno, e a próxima mensagem continua a mesma sessão. Quando a mensagem só pede ciência ("ok",
+mensagem entra na sessão que está trabalhando, como digitar enquanto ele trabalha, e a conversa mostra quando a central
+a recebeu; no Codex ela espera o turno acabar, e a caixa diz isso. **Parar** no Claude Code interrompe a resposta e
+mantém a sessão aberta; no Codex encerra o turno. Nos dois, a próxima mensagem continua a mesma sessão. Trocar o modelo,
+o esforço ou a CLI vale a partir da próxima mensagem (no meio do trabalho, depois do turno), e a conversa avisa que a
+troca relê o contexto inteiro uma vez, porque cada modelo tem o próprio cache. Quando a mensagem só pede ciência ("ok",
 "pode seguir"), a central reage nela com um emoji em vez de escrever uma resposta, como no Claude Code, e segue
 trabalhando: resposta que é só de um a três emojis vira reação. O que uma execução do VVBuilder escreve para a central (uma
 pergunta de produto, de outro projeto, de configuração) chega sozinho a cada 30 segundos, como mensagem daquela
@@ -94,6 +97,13 @@ Ao aceitar um pedido que vai além de uma resposta, a central escreve na respost
 conversa e julga a condição: **atingido** e **impossível** aparecem como mensagem do avaliador, e **ainda não** vai à
 central com o motivo, junto da próxima mensagem, como no `/goal` do Claude Code. O cabeçalho da conversa mostra a
 condição e o último veredito.
+
+A central não depende do histórico da conversa para saber onde as coisas estão: o estado das execuções ela relê pelas
+ferramentas do VVBuilder, e o que você prefere na gestão do workspace ("PRs pequenos", "Postgres por padrão") fica numa
+memória de gestão, uma linha por preferência (até 200), que entra em toda sessão. Cada linha gravada aparece na
+conversa, e **Esquecer da memória** tira uma pelo número ou pelo texto; aprovação e permissão nunca vão para a memória.
+A sessão da CLI recomeça sozinha depois de um dia ou com mais de 120 mil tokens de contexto, levando a memória, as
+regras e as últimas mensagens, e a conversa avisa quando isso acontece.
 
 ### Tamanho e posição dos painéis
 
