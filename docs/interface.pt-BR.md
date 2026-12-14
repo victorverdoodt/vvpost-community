@@ -68,12 +68,14 @@ erro), deixando o clique passar para o que está embaixo. O aviso com algo que v
 um arquivo salvo, fica até você dispensar, deixa selecionar o texto e tem o botão **Copiar**. Quando uma resposta chega,
 o selo de status ganha um anel de meio segundo na cor dele (nenhum com "reduzir movimento").
 
-O balão do canto tem uma aba para cada plugin com chat e uma para o log do agente pelo MCP. Enquanto uma integração
-não está pronta, a aba dela mostra o que falta, um passo por linha com o botão para resolver; uma execução aberta
+O balão do canto funciona como as threads do Claude Code: uma lista com as conversas de todos os plugins com chat, a
+central primeiro e depois cada execução do VVBuilder, e cada conversa abre sozinha (a seta volta à lista). O log do
+agente pelo MCP fica à parte, no botão de terminal do cabeçalho do balão. Enquanto uma integração
+não está pronta, o lugar dela na lista mostra o que falta, um passo por linha com o botão para resolver; uma execução aberta
 mostra as etapas no topo da conversa e há quanto tempo a atual roda. Com a página do próprio plugin aberta, o balão
 fica recolhido no botão do canto, para não cobrir a página; abrir por ele vale enquanto a página está à vista.
 
-A aba **Central** (que também abre pelo item **Central** da barra de status) é um chat do workspace operado por uma CLI de agente desta máquina (Claude Code ou
+A **Central** (que também abre pelo item **Central** da barra de status) é um chat do workspace operado por uma CLI de agente desta máquina (Claude Code ou
 Codex). Com uma só instalada, a central usa ela; com as duas, os seletores acima da caixa escolhem a CLI, o modelo e o
 esforço (de low a max, como no Claude Code), e cada conversa guarda os dela. A central opera o VVPost e o VVBuilder por
 você pelo servidor MCP do próprio app: cria projetos, grava o contrato e a documentação, abre execuções e conversas no

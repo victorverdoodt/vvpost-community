@@ -73,12 +73,14 @@ error), letting clicks through to what is underneath. A notice with something yo
 saved file, stays until you dismiss it, lets you select its text and has a **Copy** button. When a response arrives,
 its status badge gets a half-second ring in its own color (none with reduced motion).
 
-The corner bubble has one tab per plugin with a chat and one for the agent's MCP log. While an integration is not
-ready, its tab shows what is missing, one step per line with a button to fix it; an open run shows its steps at the
+The corner bubble works like threads in Claude Code: one list with the conversations of every plugin with a chat, the
+hub first and then each VVBuilder run, and each conversation opens on its own (the arrow goes back to the list). The
+agent's MCP log stays apart, behind the terminal button in the bubble's header. While an integration is not
+ready, its place in the list shows what is missing, one step per line with a button to fix it; an open run shows its steps at the
 top of the conversation and how long the current one has been running. While the plugin's own page is open, the bubble
 stays collapsed into the corner button so it does not cover the page; opening it from there lasts while the page is in view.
 
-The **Hub** tab (also opened by the **Hub** item in the status bar) is a workspace chat run by an agent CLI on this machine (Claude Code or Codex). With only
+The **Hub** (also opened by the **Hub** item in the status bar) is a workspace chat run by an agent CLI on this machine (Claude Code or Codex). With only
 one installed, the hub uses it; with both, the selectors above the box pick the CLI, the model and the effort (low to
 max, like in Claude Code), and each conversation keeps its own. The hub runs VVPost and VVBuilder for you through the
 app's own MCP server: it creates projects, writes the contract and the docs, opens VVBuilder runs and conversations,

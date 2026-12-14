@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { PluginChatInfo } from '@shared/ipc'
-import { Bot, ChevronDown, GripVertical, Loader2, MessagesSquare } from 'lucide-react'
+import { ArrowLeft, Bot, ChevronDown, GripVertical, Loader2, MessagesSquare, Terminal } from 'lucide-react'
 import { agentLog, CORNERS, isCorner, nearestCorner, type Corner, type ReviewEntry } from '@shared/agent-log'
 import { Badge, formatTime, IconButton } from '../../design-system'
 import { callLine, subscribeAgentCalls, type AgentCall } from '../../lib/mcp-activity'
 import { navigate } from '../../lib/navigate'
 import { PendingReviews, reviewTitle, useAiReviews } from './AiReviewNotice'
 import { t } from '../../i18n'
-import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, useChatThreads, usePluginChats } from './PluginChatPanel'
+import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, rememberedChat, useChatThreads, usePluginChats } from './PluginChatPanel'
 import { PluginChatSetup } from './PluginChatSetup'
 import { chatKey, setupPending } from './plugin-chat-view'
 
@@ -17,6 +17,7 @@ const CORNER_KEY = 'vvpost.agentLog.corner'
 const COLLAPSED_KEY = 'vvpost.agentLog.collapsed'
 /** Abaixo desta largura (px) o balão aberto (440 px) toma metade da área de trabalho. */
 const NARROW_WINDOW = 1100
+/** O que o balão mostra: as conversas ('chat') ou o log do MCP ('mcp'), que fica à parte. */
 const TAB_KEY = 'vvpost.agentLog.tab'
 
 const PLACE: Record<Corner, string> = {
@@ -100,8 +101,8 @@ type ChatState = ReturnType<typeof useChatThreads>
 
 /**
  * Lê as conversas de um chat de plugin e avisa pelo sistema a conversa que passou a esperar alguém (aprovar, responder),
- * mesmo com o app minimizado. Um por plugin com chat, sem desenhar nada: o balão recebe o estado de todos e mostra uma
- * aba para cada. A primeira leitura só marca o que já esperava, para não notificar o que a pessoa já viu.
+ * mesmo com o app minimizado. Um por plugin com chat, sem desenhar nada: o balão recebe o estado de todos e lista as
+ * conversas de cada um. A primeira leitura só marca o que já esperava, para não notificar o que a pessoa já viu.
  */
 function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; environmentId: string; onState(key: string, state: ChatState): void }) {
   const state = useChatThreads(chat, environmentId)
@@ -144,29 +145,32 @@ function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; e
  */
 export function AgentActivity({ quiet = false, environmentId = '', panel: visiblePanel = null }: { quiet?: boolean; environmentId?: string; panel?: string | null }) {
   const [calls, setCalls] = useState<readonly AgentCall[]>([])
-  // Cada página de plugin com chat (contributes.pages[].chat, como o do VVBuilder) vira uma aba do balão; o log do MCP, a última.
+  // As páginas de plugin com chat (contributes.pages[].chat, como o do VVBuilder) e a central: o balão lista as conversas
+  // de todos, a central primeiro, e cada conversa abre sozinha, como as threads do Claude Code. O log do MCP fica à parte.
   const allChats = usePluginChats()
   const [states, setStates] = useState<Record<string, ChatState>>({})
   // A pessoa abriu a central nesta sessão (pela barra de status).
   const [asked, setAsked] = useState(false)
-  // A central só vira aba quando está em uso (a pessoa abriu, ou ela tem conversas): parada, ela abre pela barra de
-  // status, e o balão segue como era (a aba do plugin, ou o log do agente sem abas).
+  // A central só entra no balão quando está em uso (a pessoa abriu, ou ela tem conversas): parada, ela abre pela barra
+  // de status, e o balão segue como era (as conversas do plugin, ou o log do agente).
   const isHub = (c: PluginChatInfo) => c.pluginId === 'vvpost' && c.pageId === 'central'
   const hubActive = asked || allChats.some((c) => isHub(c) && !!states[chatKey(c)]?.threads.length)
-  const chats = allChats.filter((c) => !isHub(c) || hubActive)
+  const chats = allChats.filter((c) => !isHub(c) || hubActive).sort((x, y) => Number(isHub(y)) - Number(isHub(x)))
   const onState = useCallback((key: string, state: ChatState) => setStates((all) => ({ ...all, [key]: state })), [])
   const waitingOf = (key: string) => states[key]?.threads.filter((th) => th.waiting).length ?? 0
   const waiting = chats.reduce((n, c) => n + waitingOf(chatKey(c)), 0)
   const [tab, setTab] = useState<string>(() => stored(TAB_KEY, (v): v is string => typeof v === 'string', 'chat'))
-  // A aba lembrada de um plugin que saiu (ou o "chat" de antes de haver uma aba por plugin) cai no primeiro chat.
-  const chat = chats.find((c) => chatKey(c) === tab) ?? (tab === 'mcp' ? undefined : chats[0])
-  const shownTab = chat ? chatKey(chat) : 'mcp'
-  const chatState = chat ? states[chatKey(chat)] : undefined
-  // A barra de status e a notificação abrem o chat do plugin que pediu.
+  const showMcp = tab === 'mcp' || !chats.length
+  // O chat da conversa aberta; sem nenhuma, o balão lista as conversas de todos.
+  const [focused, setFocused] = useState<string | null>(() => rememberedChat())
+  const focusedChat = chats.find((c) => chatKey(c) === focused)
+  const onOpenChange = (key: string, open: boolean) => setFocused((f) => (open ? key : f === key ? null : f))
+  // A barra de status e a notificação abrem as conversas; com a conversa pedida, o painel dela abre e avisa (onOpenChange).
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ pluginId: string; pageId: string }>).detail
-      setTab(d?.pluginId ? chatKey(d) : 'chat')
+      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string }>).detail
+      setTab('chat')
+      if (!d?.threadId) setFocused(null)
       setOpenedOnPage(true)
       if (d?.pluginId === 'vvpost' && d.pageId === 'central') setAsked(true)
       setCollapsed(false)
@@ -186,7 +190,8 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED_KEY, isFlag, window.innerWidth < NARROW_WINDOW ? '1' : '0') === '1')
   // Na página do próprio plugin as conversas já estão na tela e o balão cobriria o formulário dela: fica recolhido
   // enquanto a página está aberta, até a pessoa abrir (pelo botão, pela barra de status ou por uma notificação).
-  const onOwnPage = !!chat && visiblePanel === `plugin:${chat.pluginId}:${chat.pageId}`
+  const ownPage = focusedChat ? [focusedChat] : chats
+  const onOwnPage = !showMcp && ownPage.some((c) => visiblePanel === `plugin:${c.pluginId}:${c.pageId}`)
   const [openedOnPage, setOpenedOnPage] = useState(false)
   useEffect(() => setOpenedOnPage(false), [visiblePanel])
   const [idle, setIdle] = useState(false)
@@ -211,10 +216,10 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
 
   const running = calls.some((c) => !c.done)
   useEffect(() => {
-    if (idle || collapsed || running || hover || shownTab !== 'mcp' || (pending.length && !quiet)) return
+    if (idle || collapsed || running || hover || !showMcp || (pending.length && !quiet)) return
     const timer = setTimeout(() => setIdle(true), LINGER_MS)
     return () => clearTimeout(timer)
-  }, [idle, collapsed, running, hover, shownTab, pending.length, quiet, signature])
+  }, [idle, collapsed, running, hover, showMcp, pending.length, quiet, signature])
 
   // O log rola sozinho para a última linha, a não ser que a pessoa tenha subido para ler.
   useLayoutEffect(() => {
@@ -256,6 +261,39 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   if (!lines.length && !chats.length) return <>{watchers}</>
   const surface = calls.at(-1)?.surface === 'app' ? t('servidor do app') : calls.length ? t('iniciado pelo cliente') : null
   const shownPending = quiet ? [] : pending
+  // O botão recolhido diz o chat: o da conversa aberta, ou o único que há.
+  const pillChat = showMcp ? undefined : (focusedChat ?? (chats.length === 1 ? chats[0] : undefined))
+  // Cada chat no balão: o aviso de configuração, ou o painel (lista ou conversa aberta). Ficam montados mesmo
+  // escondidos, para a conversa pedida pela notificação abrir no chat certo.
+  const sections = chats.map((c) => {
+    const key = chatKey(c)
+    const st = states[key]
+    const hidden = showMcp || (!!focusedChat && focused !== key)
+    return (
+      <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} min-h-0 shrink-0 flex-col gap-1`}>
+        {!focusedChat && chats.length > 1 && (
+          <h3 className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+            {c.title}
+            {waitingOf(key) > 0 && <span className="text-warning tabular-nums">{waitingOf(key)}</span>}
+          </h3>
+        )}
+        {st && setupPending(st.setup) && <PendingChatNotice chat={c} />}
+        {st && setupPending(st.setup) && <PluginChatSetup chat={c} setup={st.setup!} onRetry={st.reload} />}
+        {st && !setupPending(st.setup) && (
+          <PluginChatPanel
+            chat={c}
+            environmentId={environmentId}
+            threads={st.threads}
+            create={st.create}
+            error={st.error}
+            reloadThreads={st.reload}
+            shut={focused !== key}
+            onOpenChange={(open) => onOpenChange(key, open)}
+          />
+        )}
+      </div>
+    )
+  })
 
   if ((onOwnPage ? !openedOnPage : collapsed) || (idle && !shownPending.length)) {
     return (
@@ -263,19 +301,19 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         {watchers}
         <button
           type="button"
-          aria-label={chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
-          title={chats.length > 1 ? chats.map((c) => c.title).join(' · ') : chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
+          aria-label={pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : !showMcp ? t('Abrir as conversas') : t('Mostrar o log do agente')}
+          title={chats.length > 1 ? chats.map((c) => c.title).join(' · ') : pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : t('Mostrar o log do agente')}
           onClick={() => setCollapsedBy(false)}
           className={`fixed ${PLACE[corner]} z-50 flex items-center gap-1.5 rounded-full border ${pending.length || waiting ? 'border-warning' : 'border-accent'} bg-elevated px-3 py-1 text-[12px] text-fg shadow-lg hover:bg-surface`}
         >
           {running ? (
             <Loader2 size={13} className="animate-spin text-accent" aria-hidden />
-          ) : chat ? (
+          ) : !showMcp ? (
             <MessagesSquare size={13} className="text-accent" aria-hidden />
           ) : (
             <Bot size={13} className="text-accent" aria-hidden />
           )}
-          {chat ? chat.title : t('Agente')}
+          {showMcp ? t('Agente') : pillChat ? pillChat.title : t('Conversas')}
           {waiting > 0 && <Badge tone="warning">{t('{n} esperam você', { n: waiting })}</Badge>}
           {pending.length > 0 && <Badge tone="warning">{t('{n} para revisar', { n: pending.length })}</Badge>}
         </button>
@@ -309,46 +347,32 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
           >
             <GripVertical size={13} aria-hidden />
           </button>
-          {chats.length ? (
-            <div role="tablist" aria-label={t('Balão do agente')} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-              {[
-                ...chats.map((c) => ({
-                  id: chatKey(c),
-                  label: c.title,
-                  waiting: waitingOf(chatKey(c))
-                })),
-                { id: 'mcp', label: t('MCP'), waiting: 0 }
-              ].map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={shownTab === v.id}
-                  onClick={() => pickTab(v.id)}
-                  className={`shrink-0 border-b-2 px-1.5 py-0.5 ${shownTab === v.id ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}
-                >
-                  {v.label}
-                  {v.waiting > 0 && <span className="ml-1 text-warning tabular-nums">{v.waiting}</span>}
-                </button>
-              ))}
-              {shownTab === 'mcp' && surface && <span className="truncate pl-1 text-muted">({surface})</span>}
-            </div>
+          {!showMcp ? (
+            <span className="min-w-0 flex-1 truncate font-semibold">{focusedChat ? focusedChat.title : chats.length === 1 ? chats[0]!.title : t('Conversas')}</span>
           ) : (
-            <button type="button" className="min-w-0 flex-1 truncate text-left font-mono hover:underline" title={t('Abrir MCP & IA')} onClick={() => navigate({ module: 'mcp' })}>
-              {t('Agente · MCP do VVPost')} {surface && <span className="text-muted">({surface})</span>}
-            </button>
+            <span className="flex min-w-0 flex-1 items-center gap-1">
+              {chats.length > 0 && (
+                <IconButton label={t('Voltar às conversas')} className="h-5 w-5" onClick={() => pickTab('chat')}>
+                  <ArrowLeft size={13} aria-hidden />
+                </IconButton>
+              )}
+              <button type="button" className="min-w-0 flex-1 truncate text-left font-mono hover:underline" title={t('Abrir MCP & IA')} onClick={() => navigate({ module: 'mcp' })}>
+                {t('Agente · MCP do VVPost')} {surface && <span className="text-muted">({surface})</span>}
+              </button>
+            </span>
+          )}
+          {!showMcp && (
+            <IconButton label={t('Log do MCP')} title={surface ? t('Log do MCP ({surface})', { surface }) : t('Log do MCP')} className="h-5 w-5" onClick={() => pickTab('mcp')}>
+              {running ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Terminal size={13} aria-hidden />}
+            </IconButton>
           )}
           <IconButton label={t('Recolher o log do agente')} className="h-5 w-5" onClick={() => setCollapsedBy(true)}>
             <ChevronDown size={13} aria-hidden />
           </IconButton>
         </header>
         {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
-        {chat && chatState && setupPending(chatState.setup) && <PendingChatNotice key={chatKey(chat)} chat={chat} />}
-        {chat && chatState && setupPending(chatState.setup) && <PluginChatSetup chat={chat} setup={chatState.setup!} onRetry={chatState.reload} />}
-        {chat && chatState && !setupPending(chatState.setup) && (
-          <PluginChatPanel key={chatKey(chat)} chat={chat} environmentId={environmentId} threads={chatState.threads} create={chatState.create} error={chatState.error} reloadThreads={chatState.reload} />
-        )}
-        {shownTab === 'mcp' && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
+        {chats.length > 0 && <div className={`${showMcp ? 'hidden' : 'flex'} min-h-0 flex-col gap-3 overflow-auto`}>{sections}</div>}
+        {showMcp && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
         <ol
           ref={log}
           aria-label={t('Log do agente nesta sessão')}
@@ -356,7 +380,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
             const el = e.currentTarget
             atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8
           }}
-          className={`${shownTab === 'mcp' ? 'flex' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-auto font-mono`}
+          className={`${showMcp ? 'flex' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-auto font-mono`}
         >
           {lines.map((line) =>
             line.kind === 'call' ? (

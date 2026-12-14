@@ -274,6 +274,12 @@ try {
   await balloon.getByRole('alert').getByText('O Acme recusou: o job mudou de estado.').waitFor({ timeout: 30_000 })
   if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'balao-erro.png') })
   await balloon.getByRole('button', { name: 'Voltar às conversas' }).click()
+  // O log do MCP fica à parte das conversas: um botão no cabeçalho troca para ele e o voltar traz a lista de volta.
+  await balloon.getByRole('list', { name: 'Conversas de Acme' }).waitFor()
+  await balloon.getByRole('button', { name: 'Log do MCP' }).click()
+  assert.equal(await balloon.getByRole('list', { name: 'Conversas de Acme' }).isVisible(), false)
+  await balloon.getByRole('button', { name: 'Voltar às conversas' }).click()
+  await balloon.getByRole('list', { name: 'Conversas de Acme' }).waitFor()
   // A página só leitura do plugin, debaixo do conector, abre numa aba.
   await section.getByText('Guia do Acme').click()
   await win.getByRole('heading', { name: 'Bem-vindo ao Acme' }).waitFor({ timeout: 30_000 })
