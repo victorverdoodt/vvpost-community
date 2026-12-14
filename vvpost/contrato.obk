@@ -118,7 +118,7 @@ error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:758
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
-error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:613
+error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:616
 route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:133
 route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:174
 route "GET /sse" origin=extracted @src/main/mcp/transports.ts:162

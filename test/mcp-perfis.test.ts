@@ -84,6 +84,18 @@ describe('perfis de agente do MCP (--profile)', () => {
     expect(measured['worker']).toBeLessThan(full.chars)
   })
 
+  it('worker e orchestrator anunciam o edit_project enxuto, e as instruções do worker dizem como pedir o formato de uma op', async () => {
+    for (const p of ['worker', 'orchestrator'] as const) {
+      const { tools, instructions } = await prefix(p)
+      const edit = tools.find((t) => t.name === 'edit_project') as unknown as { description: string; inputSchema: { properties: Record<string, object> } }
+      expect(JSON.stringify(edit).length, p).toBeLessThan(700)
+      expect(Object.values(edit.inputSchema.properties).every((v) => Object.keys(v).every((k) => k === 'type')), p).toBe(true)
+      if (p === 'worker') expect(instructions).toContain('help: ["<op>"]')
+    }
+    const full = (await prefix()).tools.find((t) => t.name === 'edit_project')
+    expect(JSON.stringify(full).length).toBeGreaterThan(3000)
+  })
+
   it('o servidor do app atende cada perfil pela URL (?profile=worker), com o padrão sem ela', async () => {
     const def = serverWith()
     const byProfile = new Map<string, McpServer>()

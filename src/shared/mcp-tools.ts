@@ -106,9 +106,11 @@ export const MCP_APP_ONLY_TOOLS: readonly (readonly [string, string])[] = [
  * Os perfis de agente do MCP (--profile, ou --orchestrator, --worker e --full), pelo papel de quem conecta (plano do chat
  * central): o orquestrador (a central) fica com a gestão do projeto, do VVPost e do VVBuilder (as ferramentas dos
  * plugins entram), com as definições adiadas; o worker fica com a tarefa: até 10 ferramentas e instruções operacionais
- * curtas; o full é o servidor inteiro, como sem perfil. `alwaysLoad` carrega todas as do perfil de início: no worker,
- * medido em 14/12, o prefixo ia de 8.217 para 18.187 caracteres (o servidor inteiro tem 9.948), então fica desligado até
- * o benchmark dizer que as buscas economizadas pagam o prefixo. Um perfil por sessão: trocar no meio invalida o cache do prompt.
+ * curtas; o full é o servidor inteiro, como sem perfil. `lean` anuncia essas enxutas (a primeira frase e os tipos), com as
+ * ops comuns nas instruções: o edit_project ia de 4.490 para 528 caracteres, e o prefixo do worker de 8.217 para 3.854 (o
+ * do orquestrador, de 7.501 para 3.539; o servidor inteiro tem 9.948). `alwaysLoad` carrega todas as do perfil de início:
+ * no worker, mesmo enxuto, ia a 13.824, então fica desligado (as quatro de sempre continuam carregadas) até o benchmark
+ * dizer que as buscas economizadas pagam o prefixo. Um perfil por sessão: trocar no meio invalida o cache do prompt.
  */
 export const MCP_AGENT_PROFILES = {
   orchestrator: {
@@ -130,14 +132,16 @@ export const MCP_AGENT_PROFILES = {
       'app_settings',
       'plugins'
     ],
-    alwaysLoad: false
+    alwaysLoad: false,
+    lean: ['edit_project']
   },
   worker: {
     tools: ['get_api_catalog', 'get_source', 'search_docs', 'check_readiness', 'edit_project', 'execute_dry_run', 'execute_flow', 'lint_project', 'backend_contract', 'sync_code'],
-    alwaysLoad: false
+    alwaysLoad: false,
+    lean: ['edit_project', 'sync_code']
   },
-  full: { tools: null, alwaysLoad: false }
-} as const satisfies Record<string, { tools: readonly string[] | null; alwaysLoad: boolean }>
+  full: { tools: null, alwaysLoad: false, lean: [] }
+} as const satisfies Record<string, { tools: readonly string[] | null; alwaysLoad: boolean; lean: readonly string[] }>
 
 export type McpAgentProfile = keyof typeof MCP_AGENT_PROFILES
 

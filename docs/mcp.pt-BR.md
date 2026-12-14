@@ -177,7 +177,9 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   O orchestrator é a central: gestão do projeto, do VVPost e dos plugins (as ferramentas `vvbuilder_*`), com as
   definições adiadas e as instruções de gestão. O worker é um passo da esteira: até 10 ferramentas da tarefa (catálogo,
   fonte, busca, `edit_project`, `execute_dry_run`, `execute_flow`, lint, contrato do backend, `sync_code`, prontidão) e
-  instruções operacionais curtas, que mandam à central o que for de fora da tarefa. `full` é o servidor inteiro. O
+  instruções operacionais curtas, que mandam à central o que for de fora da tarefa. Os dois anunciam o `edit_project`
+  enxuto (a primeira frase e os tipos dos argumentos; as ops comuns estão nas instruções e as outras vêm do
+  `{ help: ["<op>"] }`), o que leva o prefixo de uns 9.900 caracteres para uns 3.500 (orchestrator) e 3.900 (worker). `full` é o servidor inteiro. O
   servidor do app atende cada um no mesmo endereço com `?profile=` na URL (`http://127.0.0.1:4470/mcp?profile=worker`).
   O prefixo da sessão de cada perfil tem teto em `perf-budgets.json` (`mcpProfilePrefixChars`), conferido por
   `test/mcp-perfis.test.ts`.

@@ -175,7 +175,9 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   connects. The orchestrator is the hub: project, VVPost and plugin management (the `vvbuilder_*` tools), with deferred
   definitions and management instructions. The worker is a pipeline step: up to 10 tools for the task (catalog, source,
   search, `edit_project`, `execute_dry_run`, `execute_flow`, lint, backend contract, `sync_code`, readiness) and short
-  operational instructions that send anything outside the task to the hub. `full` is the whole server. The app's server
+  operational instructions that send anything outside the task to the hub. Both announce `edit_project` lean (the first
+  sentence and the argument types; the common ops are in the instructions and the rest come from `{ help: ["<op>"] }`),
+  which brings the prefix from about 9,900 characters to about 3,500 (orchestrator) and 3,900 (worker). `full` is the whole server. The app's server
   serves each one at the same address with `?profile=` in the URL (`http://127.0.0.1:4470/mcp?profile=worker`). The
   session prefix of each profile has a cap in `perf-budgets.json` (`mcpProfilePrefixChars`), checked by
   `test/mcp-perfis.test.ts`.

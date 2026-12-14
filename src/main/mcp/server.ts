@@ -332,6 +332,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
   const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set(profile.tools) : undefined
+  // As do perfil que vão enxutas (a primeira frase e os tipos): no worker, o edit_project tinha 4.490 caracteres sempre
+  // carregados; as instruções do perfil já trazem as ops comuns e o { help: ["<op>"] }.
+  const leanNames: ReadonlySet<string> = new Set(profile?.lean ?? [])
   const toolNames = options.toolNames ?? profileTools
   // O worker carrega todas de início: com poucas ferramentas, buscar a definição custa uma requisição a mais por busca.
   const selected = (toolNames ? allTools.filter((t) => toolNames.has(t.name)) : [...allTools]).map((t) => (profile?.alwaysLoad && !t.alwaysLoad ? { ...t, alwaysLoad: true } : t))
@@ -811,7 +814,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       case 'tools/list':
         return ok(id, {
           tools: [...tools, ...(await pluginTools())].map((t) => ({
-            ...(options.enxuto && t.name !== 'describe_tool'
+            ...((options.enxuto && t.name !== 'describe_tool') || leanNames.has(t.name)
               ? leanTool(t)
               : { name: t.name, title: t.title, description: fullDescription(t), inputSchema: withProject(t.inputSchema) }),
             // No enxuto, das anotações só o que o cliente usa para pedir confirmação (leitura ou destrutiva).
