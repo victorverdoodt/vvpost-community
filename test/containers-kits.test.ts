@@ -1,0 +1,224 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parse } from 'yaml'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { PluginPageContainers } from '@vvpost/schemas'
+import { checkCompose } from '../src/main/containers/compose'
+import { hashKit, kitRepo, parseKit, planKits, scanKits, swapImage } from '../src/main/containers/kits'
+import { ContainerSetup, type Exec } from '../src/main/containers/setup'
+import { kitsCommand } from '../src/main/cli/plugin-containers'
+import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
+
+const WORKER = 'ghcr.io/victorverdoodt/vvbuilder-worker:v0.19.1'
+const ORQ = 'ghcr.io/victorverdoodt/vvbuilder-orchestrator:v0.19.1'
+
+const SPEC: PluginPageContainers = {
+  project: 'vvbuilder-local',
+  compose: 'setup/compose.yml',
+  images: [ORQ, WORKER],
+  secrets: ['WORKER_TOKEN'],
+  kits: { base: WORKER }
+}
+
+const COMPOSE = `name: vvbuilder-local
+services:
+  orchestrator:
+    image: ${ORQ}
+    environment:
+      VVBUILDER_WORKER_IMAGE: ${WORKER}
+  worker:
+    image: ${WORKER}
+    environment:
+      WORKER_TOKEN: \${WORKER_TOKEN:?}
+      VVBUILDER_SANDBOX_IMAGE: ${WORKER}
+    volumes:
+      - worker-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+  worker-data:
+`
+
+let dir: string
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'vvpost-kits-'))
+})
+afterEach(() => rm(dir, { recursive: true, force: true }))
+
+/** Uma pasta de kits como a do vvbuilder: kits/<id>/kit.json e Dockerfile, o de PS1 com o ferramental à parte. */
+async function kitsRepo(root = join(dir, 'repo')) {
+  const put = async (path: string, text: string) => {
+    await mkdir(join(root, path, '..'), { recursive: true })
+    await writeFile(join(root, path), text)
+  }
+  await put('kits/video/kit.json', JSON.stringify({ id: 'video', nome: 'Kit de vídeo', versao: '1.0.0', descricao: 'Remotion e ffmpeg', ferramentas: { ffmpeg: 'converte', 'nome com espaço': 'fora' } }))
+  await put('kits/video/Dockerfile', 'ARG KIT=nao\nFROM base AS kit-sim\n')
+  await put('kits/video/vv-falar', '#!/bin/sh\n')
+  await put('kits/ps1/kit.json', JSON.stringify({ id: 'ps1', nome: 'Kit de PS1', ferramentas: { 'pcsx-redux': 'o emulador' }, build: { contextos: { ps1: { dockerfile: 'toolchain.Dockerfile', target: 'kit' } } } }))
+  await put('kits/ps1/Dockerfile', 'FROM base AS kit-sim\nCOPY --from=ps1 /ghidra /opt/ghidra\n')
+  await put('kits/ps1/toolchain.Dockerfile', 'FROM scratch AS kit\n')
+  await put('kits/torto/kit.json', JSON.stringify({ id: 'outro' }))
+  await put('kits/torto/Dockerfile', 'FROM base\n')
+  await put('kits/sem-docker/kit.json', JSON.stringify({ id: 'sem-docker' }))
+  await put('kits/fora/kit.json', JSON.stringify({ id: 'fora', build: { contextos: { x: { dockerfile: '../../etc/Dockerfile' } } } }))
+  await put('kits/fora/Dockerfile', 'FROM base\n')
+  return root
+}
+
+describe('kits da imagem', () => {
+  it('lê a pasta com kits/ ou a própria kits/, com as regras do worker, e diz o que recusou', async () => {
+    const root = await kitsRepo()
+    const scan = await scanKits(root)
+    expect(scan.root).toBe(root)
+    expect(scan.kits.map((k) => k.id)).toEqual(['ps1', 'video'])
+    expect(scan.kits.find((k) => k.id === 'video')).toMatchObject({ name: 'Kit de vídeo', version: '1.0.0', tools: ['ffmpeg'], contexts: [] })
+    expect(scan.kits.find((k) => k.id === 'ps1')?.contexts).toEqual([{ name: 'ps1', dockerfile: 'toolchain.Dockerfile', target: 'kit' }])
+    expect(scan.problems.join('\n')).toMatch(/torto: .*outro/)
+    expect(scan.problems.join('\n')).toMatch(/sem-docker: .*Dockerfile/)
+    expect(scan.problems.join('\n')).toMatch(/fora: .*dentro da pasta do kit/)
+    expect((await scanKits(join(root, 'kits'))).root).toBe(root)
+    expect(await scanKits(join(dir, 'nada'))).toMatchObject({ root: null, kits: [] })
+    expect(parseKit('x', '{')).toMatch(/JSON/)
+  })
+
+  it('monta em ordem de id, cada kit sobre o anterior, e o ferramental só muda com o próprio Dockerfile', async () => {
+    const root = await kitsRepo()
+    const { kits } = await scanKits(root)
+    const ps1 = kits.find((k) => k.id === 'ps1')!
+    const video = kits.find((k) => k.id === 'video')!
+    const plan = planKits('vvbuilder-local', WORKER, root, [
+      { kit: video, hash: 'v1' },
+      { kit: ps1, hash: 'p1', contextHashes: { ps1: 't1' } }
+    ])
+    expect(plan.steps.map((s) => [s.kit, s.context])).toEqual([['ps1', 'ps1'], ['ps1', null], ['video', null]])
+    const [tool, layer1, layer2] = plan.steps
+    expect(tool!.args).toEqual(['build', '-t', tool!.tag, '-f', join(root, 'kits', 'ps1', 'toolchain.Dockerfile'), '--target', 'kit', join(root, 'kits', 'ps1')])
+    expect(layer1!.args).toContain(`base=docker-image://${WORKER}`)
+    expect(layer1!.args).toContain(`ps1=docker-image://${tool!.tag}`)
+    expect(layer1!.args).toEqual(expect.arrayContaining(['--build-arg', 'KIT=sim']))
+    expect(layer1!.args.at(-1)).toBe(root)
+    expect(layer2!.args).toContain(`base=docker-image://${layer1!.tag}`)
+    expect(plan.image).toBe(layer2!.tag)
+    expect(plan.image).toMatch(new RegExp(`^${kitRepo('vvbuilder-local')}:[a-f0-9]{16}$`))
+    // Outro arquivo do kit de PS1: a camada muda, o ferramental (horas de compilação) não.
+    const again = planKits('vvbuilder-local', WORKER, root, [{ kit: video, hash: 'v1' }, { kit: ps1, hash: 'p2', contextHashes: { ps1: 't1' } }])
+    expect(again.steps[0]!.tag).toBe(tool!.tag)
+    expect(again.image).not.toBe(plan.image)
+    // Outra base (plugin atualizado): outra imagem.
+    expect(planKits('vvbuilder-local', ORQ, root, [{ kit: video, hash: 'v1' }]).image).not.toBe(planKits('vvbuilder-local', WORKER, root, [{ kit: video, hash: 'v1' }]).image)
+    expect(await hashKit(root, 'video')).toMatch(/^[a-f0-9]{64}$/)
+  })
+
+  it('a cópia do Compose troca a base no serviço e no sandbox dele, e deixa a imagem que outras máquinas baixam', () => {
+    const doc = parse(swapImage(COMPOSE, WORKER, 'vvpost-kits/vvbuilder-local:0123456789abcdef'))
+    expect(doc.services.worker.image).toBe('vvpost-kits/vvbuilder-local:0123456789abcdef')
+    expect(doc.services.worker.environment.VVBUILDER_SANDBOX_IMAGE).toBe('vvpost-kits/vvbuilder-local:0123456789abcdef')
+    expect(doc.services.worker.environment.WORKER_TOKEN).toBe('${WORKER_TOKEN:?}')
+    expect(doc.services.orchestrator.environment.VVBUILDER_WORKER_IMAGE).toBe(WORKER)
+  })
+
+  it('o Compose precisa usar a base declarada, e ela precisa estar na lista', () => {
+    expect(checkCompose(COMPOSE, SPEC).errors).toEqual([])
+    expect(checkCompose(COMPOSE, { ...SPEC, kits: { base: 'outra:1' } }).errors.join('\n')).toMatch(/base dos kits/)
+  })
+})
+
+describe('ContainerSetup com kits', () => {
+  const report = { runtime: { name: 'Docker Desktop', host: 'unix:///var/run/docker.sock', source: 'default' as const, version: '27', os: 'Docker Desktop', arch: 'amd64' }, cli: { path: '/usr/bin/docker', compose: 'v2' }, installed: [], problem: null }
+
+  function fake(built = new Set<string>()) {
+    const calls: string[][] = []
+    const exec: Exec = async (_file, args) => {
+      calls.push(args)
+      if (args[0] === 'image' && args[1] === 'inspect') return { code: built.has(args.at(-1)!) ? 0 : 1, stdout: '' }
+      if (args[0] === 'build') {
+        built.add(args[2]!)
+        return { code: 0, stdout: '' }
+      }
+      if (args.includes('ps')) {
+        // O worker roda a imagem que a cópia do Compose manda.
+        const compose = parse(await readFile(args[args.indexOf('-f') + 1]!, 'utf8').catch(() => 'services: {}'))
+        return { code: 0, stdout: JSON.stringify({ Service: 'worker', State: 'running', Image: compose.services?.worker?.image ?? WORKER }) }
+      }
+      return { code: 0, stdout: '' }
+    }
+    return { calls, exec, built }
+  }
+
+  it('escolhe a pasta e os kits, monta na subida, sobe com a imagem montada e não monta de novo o que já existe', async () => {
+    const root = await kitsRepo()
+    const state = join(dir, 'state')
+    const { calls, exec } = fake()
+    const setup = new ContainerSetup({ stateDir: state, detect: async () => report, exec, env: {} })
+    expect(await setup.kits(SPEC)).toMatchObject({ base: WORKER, source: null, available: [], chosen: [], image: null })
+    await expect(setup.kitsChoose(SPEC, ['video'])).rejects.toThrow(/pasta/)
+    await expect(setup.kitsSource(SPEC, join(dir, 'nada'))).rejects.toThrow(/kits\/<id>/)
+    const listed = await setup.kitsSource(SPEC, root)
+    expect(listed.available.map((k) => [k.id, k.chosen])).toEqual([['ps1', false], ['video', false]])
+    await expect(setup.kitsChoose(SPEC, ['torto'])).rejects.toThrow(/não é um kit/)
+    expect((await setup.kitsChoose(SPEC, ['video', 'ps1'])).chosen).toEqual(['ps1', 'video'])
+
+    await setup.up(SPEC, COMPOSE)
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.error).toBeUndefined()
+    const builds = calls.filter((c) => c[0] === 'build')
+    expect(builds).toHaveLength(3)
+    const pull = calls.findIndex((c) => c.includes('pull'))
+    expect(pull).toBeLessThan(calls.indexOf(builds[0]!))
+    const kits = await setup.kits(SPEC)
+    expect(kits.built).toEqual(['ps1', 'video'])
+    expect(kits.image).toMatch(/^vvpost-kits\/vvbuilder-local:[a-f0-9]{16}$/)
+    const written = parse(await readFile(join(state, 'vvbuilder-local', 'compose.yml'), 'utf8'))
+    expect(written.services.worker.image).toBe(kits.image)
+    expect(calls.at(-1)).toContain('up')
+    // A imagem montada conta como uma das do manifesto: o worker não aparece como "imagem antiga".
+    const status = await setup.status(SPEC)
+    expect(status.kitImage).toBe(kits.image)
+    expect(status.services.find((s) => s.name === 'worker')?.outdated).toBeUndefined()
+
+    calls.length = 0
+    await setup.up(SPEC, COMPOSE)
+    await setup.settle('vvbuilder-local')
+    expect(calls.filter((c) => c[0] === 'build')).toEqual([])
+
+    // Sem kits, a subida volta ao Compose como o plugin mandou.
+    await setup.kitsChoose(SPEC, [])
+    await setup.up(SPEC, COMPOSE)
+    await setup.settle('vvbuilder-local')
+    expect(await readFile(join(state, 'vvbuilder-local', 'compose.yml'), 'utf8')).toBe(COMPOSE)
+    expect((await setup.kits(SPEC)).image).toBeNull()
+  })
+
+  it('build que falha vira o erro da subida, sem subir; sem kits no manifesto, tudo recusa', async () => {
+    const root = await kitsRepo()
+    const calls: string[][] = []
+    const exec: Exec = async (_f, args) => {
+      calls.push(args)
+      return { code: args[0] === 'build' ? 1 : args[0] === 'image' ? 1 : 0, stdout: '' }
+    }
+    const setup = new ContainerSetup({ stateDir: join(dir, 'state'), detect: async () => report, exec, env: {} })
+    await setup.kitsSource(SPEC, root)
+    await setup.kitsChoose(SPEC, ['video'])
+    await setup.up(SPEC, COMPOSE)
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.error).toMatch(/video/)
+    expect(calls.some((c) => c.includes('up'))).toBe(false)
+    const plain = { ...SPEC, kits: undefined }
+    await expect(setup.kits(plain)).rejects.toThrow(/kits/)
+    await expect(setup.kitsChoose(plain, [])).rejects.toThrow(/kits/)
+  })
+
+  it('pelo terminal: vvpost <namespace> containers kits --source e --use', async () => {
+    const root = await kitsRepo()
+    const out: string[] = []
+    const io = { stdout: (s: string) => out.push(s), stderr: (s: string) => out.push(s) }
+    const page = { pluginId: 'vvpost-vvbuilder', id: 'console', title: 'VVBuilder', containers: SPEC } as unknown as PluginPageEntry
+    const deps = { userData: join(dir, 'user'), env: {} }
+    expect((await kitsCommand(page, { source: root, use: ['video'] }, io, deps, false)).kits?.chosen).toEqual(['video'])
+    expect(out.join('')).toMatch(/\[x\] video/)
+    expect(out.join('')).toMatch(/\[ \] ps1/)
+    expect((await kitsCommand(page, { use: [] }, io, deps, true)).kits?.chosen).toEqual([])
+    expect((await kitsCommand(page, { clear: true }, io, deps, true)).kits?.source).toBeNull()
+    expect((await kitsCommand({ ...page, containers: { ...SPEC, kits: undefined } } as PluginPageEntry, {}, io, deps, false)).code).toBe(2)
+  })
+})

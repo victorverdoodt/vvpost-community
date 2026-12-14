@@ -1053,6 +1053,7 @@ export interface PluginPageContainers {
   port?: PluginPageContainersPort
   login?: PluginPageContainersLogin
   socketGroup?: PluginPageContainersSocketGroup
+  kits?: PluginPageContainersKits
 }
 /**
  * A porta publicada na máquina: a variável do .env e a preferida. Ocupada por outro programa, o VVPost tenta as 20 seguintes. Com connector, connect() cria o conector da página com a baseUrl http://127.0.0.1:<porta>.
@@ -1094,6 +1095,15 @@ export interface PluginPageContainersLoginOption {
 export interface PluginPageContainersSocketGroup {
   variable: string
   image: string
+}
+/**
+ * Kits que a pessoa monta por cima de uma imagem da lista (vvpost.containers.kits), como plugins da imagem: uma pasta escolhida por ela no VVPost com kits/<id>/kit.json e kits/<id>/Dockerfile (FROM base, o contexto de build é a pasta). O VVPost mostra os kits achados, constrói na máquina a imagem com os escolhidos (base, depois cada kit em ordem de id, com --build-arg KIT=sim) só depois da confirmação da pessoa, e na cópia do Compose troca a imagem base pela montada. A página nunca passa caminho nem Dockerfile: só escolhe ids.
+ */
+export interface PluginPageContainersKits {
+  /**
+   * A imagem da lista que recebe os kits.
+   */
+  base: string
 }
 /**
  * Segredos do cofre local que a página pode entregar cifrados (vvpost.secrets): list() devolve só os nomes dos segredos do ambiente escolhido e se têm valor; seal({ name, as, recipients }) lê o valor no cofre, pede a confirmação da pessoa no VVPost (o segredo, o ambiente e a impressão da chave de cada destinatário) e devolve só os envelopes (X25519 + ML-KEM-768 + HKDF-SHA256 + AES-256-GCM, o formato do VVBuilder), um por destinatário. A página nunca vê o valor.

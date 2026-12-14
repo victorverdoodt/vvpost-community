@@ -469,11 +469,15 @@ export interface PluginPageContainersInput {
   session: string
   pluginId: string
   pageId: string
-  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login'
+  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login' | 'kits' | 'kitsSource' | 'kitsChoose'
   /** connect: a URL de um orquestrador que já roda em outro lugar (http ou https), no lugar da porta local. */
   url?: string
   /** login: os ids das CLIs escolhidas (do login do manifesto); vazio desliga. */
   agents?: string[]
+  /** kitsChoose: os ids dos kits escolhidos (da pasta que a pessoa escolheu); vazio volta à imagem como veio. */
+  kits?: string[]
+  /** kitsSource: true esquece a pasta (sem diálogo). */
+  clear?: boolean
 }
 
 /**

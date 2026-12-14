@@ -961,6 +961,34 @@ port is taken by another program, it tries the next 20.
 
 In the permissions, the Extensions and Plugins tab shows the project and the images before installing.
 
+##### Kits on top of an image (`containers.kits`)
+
+Optional tooling that not everyone wants in the image (an emulator, a video renderer) comes in as **kits**, plugins for
+the image: `"kits": { "base": "<one of the images>" }` in `containers`. A kit is a `kits/<id>/` folder with a `kit.json`
+(`id` equal to the folder name, `nome`, `versao`, `descricao`, `ferramentas`) and a `Dockerfile` that starts `FROM base`
+and reads `ARG KIT` (VVPost passes `KIT=sim`); the build context is the folder that contains `kits/`. A kit that needs
+tooling built separately declares it in `"build": { "contextos": { "<name>": { "dockerfile": "toolchain.Dockerfile",
+"target": "kit" } } }` (inside the kit folder), which becomes `--build-context <name>=` of the image built first and is
+only rebuilt when that Dockerfile changes.
+
+The person picks the folder, in a VVPost dialog; the page only picks ids, and the choice asks for a confirmation that
+names the folder and the image. On the next start, after pulling the images, VVPost builds one layer per kit on this
+machine, in id order, each on top of the previous one, tagged `vvpost-kits/<project>:<hash>` (the hash of the base and
+of each kit's files: the same choice with the same files builds nothing), and in the copy of the Compose file it swaps the
+base for the built image in the `image` of the services that use it and in those services' variables with the same
+value. The status counts the built image as one of the manifest's. A failed build is the start's error, and clearing the
+choice goes back to the image as shipped.
+
+| Call | What it does |
+| --- | --- |
+| `vvpost.containers.kits.list()` | `{ base, source, available: [{ id, name, version, description, tools, chosen }], chosen, image, built, problems }`: the chosen folder, its kits, the choice, the image of the last build and its kits, and what is wrong in the folder (broken manifest, id different from the folder, missing Dockerfile) |
+| `vvpost.containers.kits.source({ clear? })` | Opens the VVPost folder dialog (`clear: true` forgets the folder and the choice) |
+| `vvpost.containers.kits.choose(ids)` | Asks for the confirmation and saves the chosen kits, only those in the folder; an empty list goes back to the image as shipped. Applies on the next `up()` |
+
+From the terminal, `vvpost <namespace> containers kits` lists, `--source <folder>` (or `--clear`) saves the folder and
+`--use a,b` (or `--none`) the choice. In the permissions, the Extensions and Plugins tab says the page can build kits on
+top of the base.
+
 #### Local vault secrets, encrypted (`secrets`)
 
 A page can declare `"secrets": { "seal": true }` to hand a local vault secret to a server without seeing the value, like

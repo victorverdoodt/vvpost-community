@@ -961,6 +961,32 @@ hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta
 
 Nas permissões, a aba Extensões e Plugins mostra o projeto e as imagens antes de instalar.
 
+##### Kits por cima de uma imagem (`containers.kits`)
+
+Ferramental opcional que nem todo mundo quer na imagem (um emulador, um render de vídeo) entra por **kits**, como
+plugins da imagem: `"kits": { "base": "<uma das images>" }` no `containers`. Um kit é uma pasta `kits/<id>/` com um
+`kit.json` (`id` igual ao nome da pasta, `nome`, `versao`, `descricao`, `ferramentas`) e um `Dockerfile` que parte de
+`FROM base` e lê `ARG KIT` (o VVPost passa `KIT=sim`); o contexto de build é a pasta que contém `kits/`. O kit que
+precisa de um ferramental construído à parte o declara em `"build": { "contextos": { "<nome>": { "dockerfile":
+"toolchain.Dockerfile", "target": "kit" } } }` (dentro da pasta do kit), que vira `--build-context <nome>=` da imagem
+construída antes e só é refeito quando aquele Dockerfile muda.
+
+Quem escolhe a pasta é a pessoa, num diálogo do VVPost; a página só escolhe ids, e a escolha pede uma confirmação que diz
+a pasta e a imagem. Na subida seguinte, depois de baixar as imagens, o VVPost constrói na máquina uma camada por kit, em
+ordem de id, cada uma sobre a anterior, com etiquetas `vvpost-kits/<projeto>:<hash>` (o hash da base e dos arquivos de
+cada kit: a mesma escolha com os mesmos arquivos não constrói nada), e na cópia do Compose troca a base pela imagem
+montada no `image` dos serviços que a usam e nas variáveis desses serviços com o mesmo valor. O status conta a imagem
+montada como uma das do manifesto. Build que falha é o erro da subida, e tirar a escolha volta à imagem como veio.
+
+| Chamada | O que faz |
+| --- | --- |
+| `vvpost.containers.kits.list()` | `{ base, source, available: [{ id, name, version, description, tools, chosen }], chosen, image, built, problems }`: a pasta escolhida, os kits dela, a escolha, a imagem da última montagem e os kits dela, e o que a pasta tem de errado (manifesto quebrado, id diferente da pasta, falta de Dockerfile) |
+| `vvpost.containers.kits.source({ clear? })` | Abre o diálogo de pasta do VVPost (`clear: true` esquece a pasta e a escolha) |
+| `vvpost.containers.kits.choose(ids)` | Pede a confirmação e grava os kits escolhidos, só os da pasta; lista vazia volta à imagem como veio. Vale no próximo `up()` |
+
+Pelo terminal, `vvpost <namespace> containers kits` lista, `--source <pasta>` (ou `--clear`) grava a pasta e `--use a,b`
+(ou `--none`) a escolha. Nas permissões, a aba Extensões e Plugins diz que a página pode montar kits por cima da base.
+
 #### Segredos do cofre local, cifrados (`secrets`)
 
 Uma página pode declarar `"secrets": { "seal": true }` para entregar a um servidor um segredo do cofre local sem ver o
