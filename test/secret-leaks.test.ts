@@ -1451,3 +1451,56 @@ describe('conexões realtime', () => {
     }
   })
 })
+
+describe('MCP por HTTP com OAuth', () => {
+  it('o access token de quem chama não sai na resposta, no WWW-Authenticate, no log nem na trilha', async () => {
+    const { createOAuthGate } = await import('../src/main/mcp/oauth')
+    const { serveHttp } = await import('../src/main/mcp/transports')
+    const token = `eyJ${randomBytes(24).toString('hex')}`
+    const recusado = `eyJ${randomBytes(24).toString('hex')}`
+    const logs: string[] = []
+    const trail: unknown[] = []
+    const gate = createOAuthGate(
+      {
+        authorizationServers: ['https://login.contoso.com/realms/vv'],
+        scopes: ['api://vvpost/access_as_user'],
+        source: 'cp.test/payments',
+        async caller(t) {
+          // Um módulo descuidado que cita o token na mensagem de erro.
+          if (t === recusado) throw Object.assign(new Error(`token ${t} vencido`), { status: 401 })
+          if (t !== token) throw new Error(`Control Plane fora ao conferir ${t}`)
+          const state = { status: 'active' as const, policy: {}, fetchedAt: new Date().toISOString(), source: 'cp.test/payments' }
+          return {
+            user: 'ana@contoso.com',
+            session: { state: () => state, ready: async () => state, record: (e) => void trail.push(e), requestReview: async () => ({ id: 1, status: 'pending' as const, items: [] }), reviews: async () => [], close: async () => {} }
+          }
+        }
+      },
+      { log: (l) => logs.push(l) }
+    )
+    const server = createMcpServer({ workspaceDir: mkdtempSync(join(tmpdir(), 'vvpost-oauth-leak-')), auth: createAuthEngine(), http: createHttpDispatcher(), central: gate.central, surface: 'http' })
+    const running = await serveHttp(server, { port: 0, oauth: gate })
+    const post = (t: string) =>
+      new Promise<string>((resolve, reject) => {
+        const req = request({ host: '127.0.0.1', port: running.port, path: '/mcp', method: 'POST', headers: { authorization: `Bearer ${t}`, 'content-type': 'application/json' } }, (res) => {
+          let body = JSON.stringify(res.headers)
+          res.on('data', (c) => (body += c))
+          res.on('end', () => resolve(body))
+        })
+        req.on('error', reject)
+        req.end('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_api_catalog","arguments":{}}}')
+      })
+    try {
+      const out = [await post(token), await post(recusado), await post(`${token}x`)]
+      expect(out[1]).toMatch(/invalid_token/)
+      for (const text of [...out, ...logs, JSON.stringify(trail)]) {
+        expect(text).not.toContain(token)
+        expect(text).not.toContain(recusado)
+      }
+      expect(trail).toHaveLength(1)
+    } finally {
+      await running.close()
+      await gate.close()
+    }
+  })
+})

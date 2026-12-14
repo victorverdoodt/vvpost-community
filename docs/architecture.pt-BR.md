@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-9283758314.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-fc649891a4.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -47,7 +47,7 @@ C4Component
     Component(a7, "i18n", "", "2 arquivo(s); usada por 15 áreas")
     Component(a8, "importers", "", "22 arquivo(s)")
     Component(a9, "lint", "", "3 arquivo(s)")
-    Component(a10, "mcp", "", "41 arquivo(s); 4 rota(s)")
+    Component(a10, "mcp", "", "42 arquivo(s); 4 rota(s)")
     Component(a11, "project", "", "11 arquivo(s)")
     Component(a12, "search", "", "2 arquivo(s)")
     Component(a13, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
@@ -178,16 +178,16 @@ Rotas dos servidores locais:
 
 | Rota | Detalhe | Onde |
 | --- | --- | --- |
-| `DELETE /mcp` |  | `src/main/mcp/transports.ts:95` |
+| `DELETE /mcp` |  | `src/main/mcp/transports.ts:125` |
 | `GET /msi/token` | Azure token from the local managed-identity endpoint the Secret Engine emulates | `src/main/secret-engine/server.ts:174` |
-| `GET /sse` |  | `src/main/mcp/transports.ts:124` |
+| `GET /sse` |  | `src/main/mcp/transports.ts:154` |
 | `GET /v1/auth/token/lookup-self` | The emulated Vault token describes itself | `src/main/secret-engine/vault.ts:39` |
 | `GET /v1/sys/health` | Health of the Vault emulated by the local Secret Engine | `src/main/secret-engine/vault.ts:17` |
 | `GET /v1/sys/mounts` | Secret engines mounted in the emulated Vault | `src/main/secret-engine/vault.ts:58` |
 | `GET /v1/sys/seal-status` | Seal status of the emulated Vault | `src/main/secret-engine/vault.ts:28` |
 | `POST /` | AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target) | `src/main/secret-engine/aws.ts:105` |
-| `POST /mcp` |  | `src/main/mcp/transports.ts:95` |
-| `POST /messages` |  | `src/main/mcp/transports.ts:141` |
+| `POST /mcp` |  | `src/main/mcp/transports.ts:125` |
+| `POST /messages` |  | `src/main/mcp/transports.ts:173` |
 
 Tabelas do histórico local:
 
@@ -219,26 +219,26 @@ Variáveis de ambiente:
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |
 | `VVPOST_GITHUB_API` |  | `src/main/workspace/git-connector.ts:85` |
 | `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:30` |
-| `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:305` |
+| `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:339` |
 | `VVPOST_LEGACY_JSON` |  | `packages/core/src/open-backend/files.ts:38` |
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
-| `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:302` |
-| `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:304` |
+| `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:336` |
+| `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:338` |
 | `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4065` |
-| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:352` |
+| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:386` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
 | `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4198` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
-| `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:282` |
+| `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:316` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
 | `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:99` |
-| `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:148` |
+| `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:154` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
 | `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4257` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
-| `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:142` |
+| `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
 | `XZ_DEFAULTS` | Set by the build to one xz thread, for reproducible .deb files | `electron-builder.config.cjs:22` |
 

@@ -357,6 +357,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--transport stdio\|http` (or `--sse`) | `http` serves Streamable HTTP at `/mcp` and HTTP+SSE at `/sse` (with `POST /messages`). |
 | `--port <n>` | Port for `http`. Default `4470`. |
 | `--token <value>` | Requires `Authorization: Bearer <value>` over `http` (or `$VVPOST_MCP_TOKEN`). |
+| `--oauth` | Over `http`, with the Enterprise module: no shared token. Each MCP client brings its own access token from the organization's IdP, and each call runs with the caller's policy and audit trail ([HTTP with OAuth](#http-with-oauth-enterprise-module)). Doesn't combine with `--token` or `--approve-review`. |
 | `--read-only` | Nothing is sent to the APIs or written to the project: `execute_dry_run` becomes `plan` and editing is refused. |
 | `--no-write` | The AI doesn't edit the project (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` and `import_collection` with `apply` refuse), but can still fire requests. |
 | `--approve-review` | A user command: confirms the auth, destination and code changes the AI made, then exits (see below). When the [central policy](#central-policy-enterprise-module) requires approval in the console, it refuses with `POLICY_DENIED` (exit code 3). |
@@ -412,6 +413,46 @@ field and the console live in the module.
   inherited with `extends` resolve in `mcp.js` just as in the app, in a workspace that only has the
   service's connector. Without network access, the last copy on disk is used.
 
+#### HTTP with OAuth (Enterprise module)
+
+```sh
+node out/main/mcp.js --workspace /path/to/workspace --transport http --oauth
+```
+
+With plain `http`, every client uses the same `--token`, and the policy is the process's login. With
+`--oauth` there's no shared token and no process login: each MCP client (Claude Code, Cursor, a
+pipeline agent) brings its **own access token** from the organization's IdP, the same one the app
+requests for the Control Plane, and the server follows the
+[MCP authorization spec](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization):
+
+- **Discovery.** `GET /.well-known/oauth-protected-resource` (RFC 9728) gives the IdP issuer
+  (`authorization_servers`) and the Control Plane API scope (`scopes_supported`). With no token, or a
+  refused one, the answer is 401 with `WWW-Authenticate: Bearer resource_metadata="…"`, and the
+  client opens the sign-in in the person's browser. The client needs an app registered in the IdP
+  (in Entra ID, a public app with the API scope; in Okta and Keycloak, also through dynamic
+  registration when the organization turns it on).
+- **Checked by the Control Plane.** The server doesn't validate the JWT on its own: it sends the
+  token to the Control Plane (`/api/v1/me` and `/api/v1/policy`), which checks issuer, signature,
+  expiry and the person's role in the project. An expired token or one from another issuer is 401
+  (`invalid_token`); no role, 403 (`insufficient_scope`); Control Plane down, 503 with
+  `Retry-After`: without knowing who's calling, no restricted mode makes sense.
+- **The caller's policy, on every call.** Each call runs with the agent policy of the person (or
+  service account) who owns the token, intersected with the local options as above, and the
+  `mcpToolCall` event goes to the audit trail with `surface: "http"` and the user the Control Plane
+  takes from the token. Two people on the same server don't inherit each other's limits, and one's
+  rate doesn't reset the other's.
+- **Revocation within a minute.** A checked token is good for 60 s (or until it expires, if
+  sooner); after that the server asks again, so a role removed in the console or a changed policy
+  takes effect on the next check. Tokens never go to the log, the response or the audit trail.
+- **SSE bound to the token.** Over HTTP+SSE, a stream's `POST /messages` is only accepted with the
+  token of whoever opened `GET /sse`.
+- **Review in the console.** When the policy requires approval in the console, the review request
+  is opened with the token of whoever made the change. Local approval (`--approve-review`) doesn't
+  exist in this mode.
+
+The server still listens only on loopback. What changes is that the shared secret leaves each
+agent's configuration, and each agent's identity goes into the policy and the audit trail.
+
 #### The workspace declares the organization
 
 ```json
@@ -431,8 +472,8 @@ mode explains how to confirm it.
 Without the module and with no organization declared, none of this exists and only the local options apply.
 
 The HTTP transport only listens on `127.0.0.1` and refuses a `Host` or `Origin` that isn't local
-(protection against DNS rebinding from pages open in the browser). Even so, use `--token` if
-other people use the machine.
+(protection against DNS rebinding from pages open in the browser). Even so, use `--token` (or,
+with the Enterprise module, `--oauth`) if other people use the machine.
 
 In the examples below, replace `/caminho/vvpost` with the VVPost folder and `/caminho/do/workspace`
 with the workspace folder (the one with `connectors/` and `environments/`).

@@ -363,6 +363,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--transport stdio\|http` (ou `--sse`) | `http` serve Streamable HTTP em `/mcp` e HTTP+SSE em `/sse` (com `POST /messages`). |
 | `--port <n>` | Porta do `http`. Padrão `4470`. |
 | `--token <valor>` | Exige `Authorization: Bearer <valor>` no `http` (ou `$VVPOST_MCP_TOKEN`). |
+| `--oauth` | No `http`, com o módulo Enterprise: sem token compartilhado, cada cliente MCP traz o próprio access token do IdP da organização, e cada chamada vale com a política e a trilha de quem chamou ([HTTP com OAuth](#http-com-oauth-módulo-enterprise)). Não combina com `--token` nem com `--approve-review`. |
 | `--read-only` | Nada é enviado para as APIs nem gravado no projeto: `execute_dry_run` vira `plan` e a edição é recusada. |
 | `--no-write` | A IA não edita o projeto (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` e `import_collection` com `apply` recusam), mas ainda dispara. |
 | `--approve-review` | Comando do usuário: confirma as alterações de auth, destino e código que a IA fez e sai (veja abaixo). Com a [política central](#política-central-módulo-enterprise) mandando aprovar no console, recusa com `POLICY_DENIED` (código de saída 3). |
@@ -418,6 +419,45 @@ campo e o console ficam no módulo.
   herdadas com `extends` resolvem no `mcp.js` como no app, num workspace que só tem o conector do
   serviço. Sem rede, vale a última cópia em disco.
 
+#### HTTP com OAuth (módulo Enterprise)
+
+```sh
+node out/main/mcp.js --workspace /caminho/do/workspace --transport http --oauth
+```
+
+No `http` comum, todo cliente usa o mesmo `--token`, e a política é a do login do processo. Com
+`--oauth` não há token compartilhado nem login do processo: cada cliente MCP (Claude Code, Cursor,
+um agente da esteira) traz o **próprio access token** do IdP da organização, o mesmo que o app pede
+para o Control Plane, e o servidor segue a
+[autorização do MCP](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization):
+
+- **Descoberta.** `GET /.well-known/oauth-protected-resource` (RFC 9728) diz o emissor do IdP
+  (`authorization_servers`) e o escopo da API do Control Plane (`scopes_supported`). Sem token, ou
+  com um recusado, a resposta é 401 com `WWW-Authenticate: Bearer resource_metadata="…"`, e o
+  cliente abre o login no navegador da pessoa. O cliente precisa de um app registrado no IdP
+  (no Entra ID, um app público com o escopo da API; no Okta e no Keycloak, também por registro
+  dinâmico, quando a organização liga).
+- **Conferido no Control Plane.** O servidor não valida o JWT sozinho: manda o token ao Control
+  Plane (`/api/v1/me` e `/api/v1/policy`), que confere emissor, assinatura, validade e o papel da
+  pessoa no projeto. Token vencido ou de outro emissor é 401 (`invalid_token`); sem papel, 403
+  (`insufficient_scope`); Control Plane fora, 503 com `Retry-After`: sem saber quem chama, não há
+  modo restrito que sirva.
+- **A política de quem chamou, em cada chamada.** Cada chamada roda com a política do agente da
+  pessoa (ou do service account) dona do token, cruzada com as opções locais como acima, e o evento
+  `mcpToolCall` vai para a trilha com `surface: "http"` e o usuário que o Control Plane tira do
+  token. Duas pessoas no mesmo servidor não herdam os limites uma da outra, e a taxa de uma não
+  zera a da outra.
+- **Revogação em até um minuto.** Um token conferido vale por 60 s (ou até vencer, se antes); depois
+  o servidor pergunta de novo, então um papel tirado no console ou uma política mudada valem na
+  próxima conferência. Tokens nunca vão para o log, para a resposta nem para a trilha.
+- **SSE preso ao token.** No HTTP+SSE, o `POST /messages` de um stream só vale com o token de quem
+  abriu o `GET /sse`.
+- **Revisão no console.** Com a política mandando aprovar no console, o pedido de revisão é aberto
+  com o token de quem fez a alteração. A aprovação local (`--approve-review`) não existe neste modo.
+
+O servidor continua só em loopback. O ganho é tirar o segredo compartilhado da configuração de cada
+agente e pôr a identidade de cada um na política e na trilha.
+
 #### O workspace declara a organização
 
 ```json
@@ -437,8 +477,8 @@ restrito diz como confirmar.
 Sem o módulo e sem organização declarada, nada disso existe e só as opções locais valem.
 
 O transporte HTTP só escuta em `127.0.0.1` e recusa `Host` e `Origin` que não sejam locais
-(proteção contra DNS rebinding de páginas abertas no navegador). Mesmo assim, use `--token` se
-outras pessoas usam a máquina.
+(proteção contra DNS rebinding de páginas abertas no navegador). Mesmo assim, use `--token` (ou,
+com o módulo Enterprise, `--oauth`) se outras pessoas usam a máquina.
 
 Nos exemplos abaixo, troque `/caminho/vvpost` pela pasta do VVPost e `/caminho/do/workspace`
 pela pasta do workspace (a que tem `connectors/` e `environments/`).
