@@ -22,6 +22,8 @@ import { keepHeight, watchDiagram } from './lazy-diagrams'
 import { untangleC4 } from './c4-untangle'
 import { diagramTheme } from './c4-geometry'
 import { mermaidThemeVariables, parseColorTokens } from './mermaid-theme'
+import { mountWidgets } from './widget-frames'
+import { widgetTitle } from '@vvpost/core/docs/widgets'
 import tokensCss from '../tokens/tokens.css?raw'
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -364,6 +366,15 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
       code.parentElement!.replaceWith(...figures)
     } else code.parentElement!.replaceWith(...figuresOf(result.svg))
   }
+  // Bloco vivo no papel: um quadro com o título, porque o HTML só roda na tela (no app ou no site).
+  let widgets = 0
+  for (const code of root.querySelectorAll<HTMLElement>('pre > code.language-widget')) {
+    const figure = document.createElement('figure')
+    figure.className = 'widget-print'
+    const title = widgetTitle(code.textContent ?? '') ?? t('Bloco interativo {n}', { n: ++widgets })
+    figure.textContent = t('{title}: bloco interativo, aberto na documentação do app ou do site.', { title })
+    code.parentElement!.replaceWith(figure)
+  }
   // No papel não dá para abrir um <details>: tudo sai aberto.
   for (const details of root.querySelectorAll('details')) details.open = true
   // Link para um arquivo do workspace (decisoes/0001.md, flows/x.flow.vvpost.json) não abre no
@@ -380,9 +391,9 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
 /**
  * Markdown da documentação viva. O texto vem dos arquivos do workspace (de um
  * repositório qualquer), então o HTML passa pelo DOMPurify antes de entrar no DOM.
- * Blocos ```mermaid viram diagramas.
+ * Blocos ```mermaid viram diagramas e blocos ```widget, iframes isolados (widget-frames.ts).
  */
-export function Markdown({ source, className = '', lines = false }: { source: string; className?: string; lines?: boolean }) {
+export function Markdown({ source, className = '', lines = false, widgets = false }: { source: string; className?: string; lines?: boolean; widgets?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const edit = useContext(DiagramEditContext)
   const editRef = useRef(edit)
@@ -399,7 +410,9 @@ export function Markdown({ source, className = '', lines = false }: { source: st
   useEffect(() => {
     const root = ref.current
     if (!root) return
-    const stops: (() => void)[] = []
+    // Os blocos ```widget viram iframes isolados (widget-frames.ts), só na documentação do workspace (widgets): o README
+    // de um plugin do catálogo ou a descrição de um conector importado mostram o código, sem rodar.
+    const stops: (() => void)[] = widgets ? [mountWidgets(root)] : []
     let n = 0
     // Uma leitura de layout só: os diagramas ocupam a largura do texto.
     const width = root.clientWidth
@@ -461,7 +474,7 @@ export function Markdown({ source, className = '', lines = false }: { source: st
     return () => {
       for (const stop of stops) stop()
     }
-  }, [html])
+  }, [html, widgets])
 
   return (
     <div

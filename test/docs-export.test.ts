@@ -116,6 +116,27 @@ describe('exportar a documentação como site HTML', () => {
     expect(code.some((f) => f.path === 'assets/mermaid.min.js')).toBe(false)
   })
 
+  it('bloco vivo: arquivo próprio em assets/widgets/ com a CSP sem rede, a ponte e o tema, num iframe isolado', async () => {
+    const { bundle } = await buildPublishBundle(await loadWorkspace(dir), await loadFlows(dir), target(), { projectName: 'Pagamentos', now: new Date('2026-10-26T12:00:00Z') })
+    const widget = '<script type="application/json" id="vvpost-input">{"params":{"n":"2"},"data":{"x":"\\u003c/script>"}}</script>\n<title>Contador</title>\n<p id="o"></p>\n<script>o.textContent = vvpost.params.n</script>'
+    const first = bundle.nodes.find((n) => n.page)!
+    first.page!.blocks.push({ type: 'code', language: 'widget', text: widget }, { type: 'code', language: 'widget', text: widget })
+    const files = await htmlExporter.render(bundle, { changelog: [], previous: null })
+    const index = String(files.find((f) => f.path === 'index.html')!.data)
+    const frames = [...index.matchAll(/<iframe class="vv-widget-frame" src="(assets\/widgets\/[0-9a-f]{16}\.html)" title="Contador" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"><\/iframe>/g)]
+    expect(frames).toHaveLength(2)
+    // O mesmo bloco em dois lugares vira um arquivo só.
+    const pages = files.filter((f) => f.path.startsWith('assets/widgets/'))
+    expect(pages.map((f) => f.path)).toEqual([frames[0]![1]])
+    const page = String(pages[0]!.data)
+    expect(page).toMatch(/^<!doctype html>\n<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';/)
+    expect(page).toContain('var input={"params":{"n":"2"},"data":{"x":"\\u003c/script>"}};')
+    expect(page).toContain('--vvpost-accent:')
+    expect(page.indexOf('window.vvpost=')).toBeLessThan(page.indexOf('<title>Contador</title>'))
+    // A página ajusta a altura do iframe pelo aviso do bloco.
+    expect(String(files.find((f) => f.path === 'assets/vvpost-site.js')!.data)).toContain("d.type !== 'vvpost-widget-size'")
+  })
+
   it('a moldura do site segue o idioma do documento', async () => {
     const { bundle } = await buildPublishBundle(await loadWorkspace(dir), await loadFlows(dir), target(), { projectName: 'Pagamentos', now: new Date('2026-10-26T12:00:00Z') })
     const html = (b: PublishBundle) => htmlExporter.render(b, { changelog: [], previous: null }).then((files) => String(files.find((f) => f.path === 'index.html')!.data))

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomBytes } from 'node:crypto'
 import { request } from 'node:http'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1023,6 +1023,31 @@ describe('documento do projeto', () => {
     await expect(writeDiagram(ws, { file: 'docs/projeto.md', line, code: `graph TD\n  a[${PASSWORD}]` })).rejects.toThrow(/segredo/)
     await expect(writeDiagram(ws, { file: 'docs/diagramas/novo.mmd', code: `graph TD\n  a[${API_TOKEN}]`, create: true })).rejects.toThrow(/segredo/)
     expectClean(filesOf(dir), 'arquivos do documento do projeto')
+  })
+
+  it('bloco vivo: a extensão com segredo é recusada, e o data= com o valor do vault chega ao bloco redigido', async () => {
+    const dir = tmp('vvpost-leak-widget-')
+    seedWorkspace(dir)
+    write(dir, SECRETS_FILE, { 'env.dev': { CLIENT_SECRET, API_TOKEN, PASSWORD } })
+    const env = JSON.parse(readFileSync(join(dir, 'environments/dev.env.json'), 'utf8'))
+    for (const name of ['CLIENT_SECRET', 'API_TOKEN', 'PASSWORD']) env.variables[name].value = '__REQUIRED_SECRET__'
+    write(dir, 'environments/dev.env.json', env)
+    // Um JSON do repositório com o valor do vault dentro, que o bloco cita com data=.
+    write(dir, 'dados.json', { linhas: [1, 2], token: API_TOKEN })
+    const server = createMcpServer({ workspaceDir: dir, http: fakeApi(), auth: createAuthEngine() })
+    const call = (name: string, args: Record<string, unknown>) => server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
+    const refused = await call('write_docs_page', { file: 'docs/widgets/vaza.html', markdown: `<script>const t = '${PASSWORD}'</script>` })
+    expect(JSON.stringify(refused)).toContain('segredo do workspace')
+    const outputs = [
+      refused,
+      await call('write_docs_page', { file: 'docs/widgets/painel.html', markdown: '<title>Painel</title><p id="x"></p><script>x.textContent = vvpost.data.token</script>' }),
+      await call('save_docs_project', { source: '# Doc\n\n{{> widget docs/widgets/painel.html data=dados.json}}\n' }),
+      await call('generate_docs', {}),
+      await call('get_source', { kind: 'page', id: 'docs/widgets/painel.html' })
+    ]
+    expectClean(JSON.stringify(outputs), 'saída do MCP')
+    expect(JSON.stringify(outputs[3])).toContain('[REDACTED_SECRET]')
+    expect(existsSync(join(dir, 'docs/widgets/vaza.html'))).toBe(false)
   })
 })
 

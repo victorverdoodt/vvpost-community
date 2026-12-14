@@ -54,6 +54,7 @@ blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:3px solid var(--vv-acce
 .vv-alert-caution{border-color:var(--vv-caution)}.vv-alert-caution .vv-alert-title{color:var(--vv-caution)}
 .vv-diagram{margin:1.25rem 0}.vv-diagram img{display:block;max-width:100%;height:auto;margin:0 auto;padding:1rem;background:#fff;border:1px solid var(--vv-border);border-radius:.5rem}
 .vv-mermaid{white-space:pre;overflow:auto;font-family:var(--vv-mono);font-size:.8rem;color:var(--vv-muted);background:var(--vv-code);padding:1rem;border-radius:.5rem}
+.vv-widget{margin:1rem 0}.vv-widget-frame{display:block;box-sizing:content-box;width:calc(100% - 2px);height:160px;border:1px solid var(--vv-border);border-radius:.5rem;background:var(--vv-bg)}
 .vv-mermaid-svg{overflow:auto;text-align:center;padding:1rem;border:1px solid var(--vv-border);border-radius:.5rem}.vv-mermaid-svg svg{max-width:100%;height:auto}
 .vv-diagram summary,.vv-diagram figcaption{font-size:.8rem;color:var(--vv-muted);cursor:pointer;margin-top:.4rem}
 img{max-width:100%}
@@ -75,6 +76,17 @@ img{max-width:100%}
  * nada aqui usa innerHTML com texto da documentação.
  */
 export const SITE_JS = `(function () {
+  // Blocos vivos (assets/widgets/*.html, num iframe isolado): o bloco avisa a altura e o iframe acompanha.
+  window.addEventListener('message', function (e) {
+    var d = e.data
+    if (!d || d.type !== 'vvpost-widget-size') return
+    var frames = document.querySelectorAll('iframe.vv-widget-frame')
+    for (var i = 0; i < frames.length; i++) {
+      if (frames[i].contentWindow !== e.source) continue
+      var h = Math.round(Number(d.height))
+      if (h > 0) frames[i].style.height = Math.min(1600, Math.max(48, h)) + 'px'
+    }
+  })
   'use strict'
   var fold = function (s) { return String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase() }
   var menu = document.querySelector('.vv-menu')

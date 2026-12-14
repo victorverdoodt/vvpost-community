@@ -154,6 +154,19 @@ input[type='radio'] {
 .mermaid-diagram {
   overflow: auto;
 }
+/* Bloco vivo da documentação (widget-frames.ts): o iframe isolado ocupa a largura do texto; a altura vem do bloco. */
+.widget-block {
+  margin: 0.75rem 0;
+}
+.widget-block > iframe {
+  display: block;
+  /* A altura que o bloco pede é a do conteúdo: a borda fica por fora (o preflight põe border-box em tudo). */
+  box-sizing: content-box;
+  width: calc(100% - 2px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
 /*
  * Lugar de um diagrama ainda não desenhado ou solto longe da tela (lazy-diagrams.ts). A altura vem
  * inline (a do último desenho, ou estimada). Ele não serve de âncora da rolagem: quando o SVG chega

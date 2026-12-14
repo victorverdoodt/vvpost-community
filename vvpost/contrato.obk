@@ -62,7 +62,7 @@ error DEV_NO_RESPONSE origin=extracted @src/main/cli/plugin-dev.ts:82
 error DEV_UNAVAILABLE origin=extracted @src/main/cli/plugin-dev.ts:213
 error DEVTUNNEL_LOGIN origin=extracted @src/main/webhooks/tunnel.ts:266
 error DRIVER_DOWNLOAD_FAILED origin=extracted @packages/core/src/database/drivers.ts:168
-error FINDINGS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:166
+error FINDINGS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:149
 error GIT_CONNECTOR origin=extracted @src/renderer/src/app/workspace/RepoPicker.tsx:157
 error GIT_ERROR origin=extracted @src/renderer/src/modules/git/GitModule.tsx:175
 error GRAPHQL_INTROSPECTION origin=extracted @src/renderer/src/modules/quick-request/GraphqlBodyEditor.tsx:259
@@ -101,7 +101,7 @@ error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:401
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
-error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1863
+error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1864
 error PROTO_DECODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:276
 error PROTO_ENCODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:319
 error PROTO_ERROR origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:46
@@ -110,12 +110,12 @@ error PROTO_TYPE_NOT_FOUND detail=ProtoError origin=extracted @plugins/vvpost-pl
 error READ_ONLY origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:47
 error REFLECTION_FAILED detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/reflection.js:69
 error REFLECTION_UNIMPLEMENTED detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/reflection.js:51
-error REPO_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:128
+error REPO_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:111
 error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/editor/ConnectorEditor.tsx:518
 error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
-error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:193
-error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:180
+error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:176
+error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:163
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:775
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41

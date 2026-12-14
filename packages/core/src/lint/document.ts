@@ -13,6 +13,7 @@ import { agentFilesCodeMapDrift, codeMapDrift, codeRoot } from '../docs/codemap'
 import { parseTranslation } from '../docs/languages'
 import { splitDirectiveOptions } from '../docs/directive-options'
 import { canonicalDirective, deprecatedSyntax } from '../docs/syntax-aliases'
+import { WIDGET_FENCE, WIDGET_FILE, widgetNetworkUses } from '../docs/widgets'
 import { isStaleTranslation } from '../docs/translation-mark'
 import { loadHintDocs } from '../hints'
 import { formatTokenValue, type BrandItem } from '../brand/tokens'
@@ -103,7 +104,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
   const connectors = [...ws.connectors.values()].filter((c) => !ws.shared?.has(c.id) && own(connectorFile(c.id)))
   const environments = [...ws.environments.values()].filter((e) => own(ws.environmentFiles?.get(e.id)))
   const flowEntries = plainFlows(flows, ws.flowSources)
-  const { pages: docs, diagramFiles } = await readDocPages(ws.dir, connectors)
+  const { pages: docs, diagramFiles, widgetFiles } = await readDocPages(ws.dir, connectors)
   const catalog: ArchitectureCatalog = { connectors: [...ws.connectors.values()], ownConnectors: connectors, flows: flowEntries }
   const diagrams = [...docs.map((p) => ({ file: p.file, text: p.text })), ...diagramFiles].flatMap((f) => architectureDiagrams(f.file, f.text))
   const root = codeRoot(ws.dir, ws.root)
@@ -127,6 +128,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
     ...(await extendsDrift(ws.dir, docs)),
     ...docs.flatMap((p) => syntaxDrift(p.file, p.text)),
+    ...widgetDrift(docs, widgetFiles),
     ...(await requirementsDrift(ws, docs, flowEntries, connectorFile)),
     ...(await (await import('../docs/certified')).certifiedDrift(ws))
   ]
@@ -403,6 +405,40 @@ function syntaxDrift(file: string, text: string): DriftItem[] {
   }))
 }
 
+/**
+ * Bloco vivo que busca algo na rede (CDN, fetch, imagem de fora): a CSP do bloco corta, e ele quebra em silêncio na
+ * página. Nas extensões de docs/widgets/ e nos blocos ```widget escritos nas páginas.
+ */
+function widgetDrift(pages: readonly { file: string; text: string }[], widgetFiles: readonly { file: string; text: string }[]): DriftItem[] {
+  const out: DriftItem[] = []
+  const report = (file: string, text: string, firstLine: number) => {
+    const uses = widgetNetworkUses(text)
+    if (!uses.length) return
+    const at = text.indexOf(uses[0]!)
+    out.push({
+      code: 'doc-widget-network' as const,
+      message: t('o bloco vivo busca na rede: {uses}', { uses: uses.slice(0, 3).join(', ') }),
+      hint: t('O bloco roda sem rede: ponha o script, o estilo e as imagens (em data:) dentro do HTML, e os dados no data= do {{> widget}}.'),
+      file,
+      line: firstLine + (at < 0 ? 0 : text.slice(0, at).split('\n').length - 1)
+    })
+  }
+  for (const w of widgetFiles) report(w.file, w.text, 1)
+  for (const p of pages) {
+    const lines = p.text.split('\n')
+    for (let i = 0; i < lines.length; i++) {
+      const open = WIDGET_FENCE.exec(lines[i]!)
+      if (!open) continue
+      const fence = open[1]!
+      let end = i + 1
+      while (end < lines.length && !(lines[end]!.trim().startsWith(fence[0]!.repeat(fence.length)) && lines[end]!.trim().replace(/[`~]/g, '') === '')) end++
+      report(p.file, lines.slice(i + 1, end).join('\n'), i + 2)
+      i = end
+    }
+  }
+  return out
+}
+
 async function extendsDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
   const [{ extendsDrift: drift }, { locateDocFile, readDocText }] = await Promise.all([import('../docs/extends'), import('../docs/compose')])
   // A base que o projeto não tem vem do Compartilhado, como na montagem.
@@ -594,9 +630,13 @@ function translationDrift(files: { file: string; text: string }[]): DriftItem[] 
   return items
 }
 
-async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pages: LintDocPage[]; diagramFiles: { file: string; text: string }[] }> {
+async function readDocPages(
+  dir: string,
+  connectors: Connector[]
+): Promise<{ pages: LintDocPage[]; diagramFiles: { file: string; text: string }[]; widgetFiles: { file: string; text: string }[] }> {
   const files: string[] = []
   const mmd: string[] = []
+  const widgets: string[] = []
   const walk = async (rel: string, depth: number) => {
     if (depth > 6 || files.length >= MAX_PAGES) return
     const entries = await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])
@@ -606,6 +646,7 @@ async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pag
         if (path !== `${DOCS_DIR}/export` && !entry.name.startsWith('.') && entry.name !== 'node_modules') await walk(path, depth + 1)
       } else if (entry.isFile() && /\.md$/i.test(entry.name) && files.length < MAX_PAGES) files.push(path)
       else if (entry.isFile() && /\.mmd$/i.test(entry.name) && mmd.length < MAX_PAGES) mmd.push(path)
+      else if (entry.isFile() && WIDGET_FILE.test(path) && widgets.length < MAX_PAGES) widgets.push(path)
     }
   }
   await walk(DOCS_DIR, 0)
@@ -623,6 +664,11 @@ async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pag
   for (const file of mmd) {
     const text = await read(file)
     if (text !== null) diagramFiles.push({ file, text })
+  }
+  const widgetFiles: { file: string; text: string }[] = []
+  for (const file of widgets) {
+    const text = await read(file)
+    if (text !== null) widgetFiles.push({ file, text })
   }
   const pages: LintDocPage[] = []
   for (const file of files) {
@@ -660,7 +706,7 @@ async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pag
       references: { connectors: [...refConnectors].sort(), endpoints: [...refEndpoints].sort() }
     })
   }
-  return { pages, diagramFiles }
+  return { pages, diagramFiles, widgetFiles }
 }
 
 /** Dica (endpoint.hints, flow.hints) cuja página ou seção não existe: a dica nunca teria prévia nem destino. */

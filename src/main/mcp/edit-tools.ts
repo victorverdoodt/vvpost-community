@@ -382,7 +382,8 @@ async function readPage(ctx: ToolContext, id: string | undefined, offset: number
   // "eventos" e "docs/eventos" são a página docs/eventos.md: o agente manda o nome que leu no texto.
   const named = /\.[a-z0-9]+$/i.test(given) ? given : `${given}.md`
   const file = named.includes('/') ? named : `docs/${named}`
-  if (!/\.md$/i.test(file)) throw new ToolError(`"${file}" não é uma página .md`, { code: 'INVALID_ARGS' })
+  // O bloco vivo (docs/widgets/x.html) também: o agente lê antes de editar com write_docs_page.
+  if (!/\.md$/i.test(file) && !(docs.WIDGET_FILE.test(docs.normalizeRel(file)) && !anchor)) throw new ToolError(`"${file}" não é uma página .md nem um bloco vivo de docs/widgets/`, { code: 'INVALID_ARGS' })
   let text: string
   try {
     text = await readFile(await docs.resolveWorkspaceFile(ctx.workspaceDir, docs.normalizeRel(file)), 'utf8')
@@ -2127,7 +2128,7 @@ const writeDocsPage: McpTool = {
   name: 'write_docs_page',
   title: 'Escrever uma página da documentação',
   description:
-    'Grava páginas em docs/ (.md, incluídas no documento com {{> include docs/pagina.md}}) ou diagramas .mmd em docs/diagramas/ ({{> diagram ...}}; ícones vv:servidor, vv:banco, vv:api...). markdown troca a página inteira ("" apaga), edits troca trechos sem reenviar o resto (não precisa ler a página nem mandar expect: o find já confere o texto atual), pages grava várias tudo ou nada. Recusa caminho fora de docs/ e valor de segredo.',
+    'Grava páginas em docs/ (.md, incluídas com {{> include docs/x.md}}), diagramas .mmd em docs/diagramas/ ({{> diagram ...}}; ícones vv:servidor, vv:banco, vv:api...) ou blocos vivos docs/widgets/*.html. markdown troca a página inteira ("" apaga), edits troca trechos sem reenviar o resto (sem ler a página nem mandar expect: o find confere o texto atual), pages grava várias tudo ou nada. Recusa caminho fora de docs/ e segredo.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2209,7 +2210,7 @@ const writeDocsPage: McpTool = {
     // A tradução entra pelo include da página nativa: não precisa de include próprio. A base herdada pelos projetos
     // também não.
     const missing = results.filter(
-      (r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !inherited.byFile.has(r.file) && !(project.source?.includes(`{{> include ${r.file}`) ?? false)
+      (r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !r.file.endsWith('.html') && !inherited.byFile.has(r.file) && !(project.source?.includes(`{{> include ${r.file}`) ?? false)
     )
     const versions = await fileVersions(ctx.workspaceDir, results.map((r) => r.file))
     const written = results.map((r) => ({
