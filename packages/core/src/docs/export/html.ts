@@ -4,6 +4,8 @@ import { docLocale, docText, type DocText } from '../output-text'
 import { plain } from '../publish/blocks'
 import type { AlertKind, PublishBlock, PublishBundle, PublishInline, PublishTreeNode } from '../publish/types'
 import { SITE_CSS, SITE_JS } from './html-assets'
+import { widgetPage, widgetPagePath } from './widget-page'
+import { widgetTitle } from '../widgets'
 import type { ChangelogEntry, ChangelogRef, DocsExporter, ExportContext, ExportFile } from './types'
 
 const esc = escapeHtml
@@ -103,7 +105,8 @@ export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, '
   // Sem o mermaid.min.js, o diagrama sem imagem fica como código.
   const live = ctx.mermaidScript !== undefined
   let drawsLive = false
-  const ctxFor = (current: string) => ({ bundle, files, assets, current, live })
+  const widgets = new Map<string, string>()
+  const ctxFor = (current: string) => ({ bundle, files, assets, current, live, widgets })
   const keyOf = new Map([...files].map(([key, file]) => [file, key]))
   const shell = (current: string, pageTitle: string, main: string, toc: [number, string, string][], mermaid = false) =>
     layout({ bundle, title, pageTitle, current, nav: renderNav(bundle.nodes, files, current), main, toc, changelog, baseUrl, mermaid, key: keyOf.get(current) })
@@ -140,6 +143,8 @@ export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, '
   }
   out.push({ path: '404.html', data: shell('404.html', T('Página não encontrada'), `<h1 id="vv-titulo">${T('Página não encontrada')}</h1><p><a href="index.html">${T('Voltar para o início')}</a></p>`, []) })
 
+  const accent = bundle.meta?.primary && /^#[0-9A-Fa-f]{6}$/.test(bundle.meta.primary) ? bundle.meta.primary : '#5b5bd6'
+  for (const [path, html] of [...widgets].sort(([a], [b]) => a.localeCompare(b))) out.push({ path, data: widgetPage(html, accent) })
   out.push({ path: 'assets/vvpost-site.css', data: siteCss(bundle.meta?.primary) })
   out.push({ path: 'assets/vvpost-site.js', data: SITE_JS })
   if (drawsLive) out.push({ path: MERMAID_FILE, data: ctx.mermaidScript! })
@@ -190,6 +195,8 @@ interface RenderCtx {
   assets: Map<string, unknown>
   /** O site leva o mermaid.min.js: diagrama sem imagem é desenhado no navegador. */
   live?: boolean
+  /** Os blocos vivos do site: o caminho do arquivo de cada um (assets/widgets/<hash>.html) e o HTML dele. */
+  widgets?: Map<string, string>
 }
 
 function layout(o: {
@@ -423,6 +430,13 @@ function renderBlocks(blocks: PublishBlock[], r: RenderCtx): string {
           return `<div class="vv-table"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>`
         }
         case 'code':
+          if (b.language === 'widget' && r.widgets) {
+            // Bloco vivo: um arquivo próprio aberto num iframe isolado (widget-page.ts); o código fica legível no <details>.
+            const path = widgetPagePath(b.text)
+            r.widgets.set(path, b.text)
+            const name = widgetTitle(b.text) ?? T('Bloco interativo')
+            return `<figure class="vv-widget"><iframe class="vv-widget-frame" src="${esc(path)}" title="${esc(name)}" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe></figure>`
+          }
           return `<pre class="vv-code"><code${b.language ? ` class="language-${esc(b.language)}"` : ''}>${esc(b.text)}</code></pre>`
         case 'diagram': {
           const code = `<pre class="vv-code"><code class="language-mermaid">${esc(b.source)}</code></pre>`

@@ -247,6 +247,7 @@ const EN: Record<string, string> = {
   Diagrama: 'Diagram',
   'Código do diagrama': 'Diagram code',
   'Diagrama (código Mermaid)': 'Diagram (Mermaid code)',
+  'Bloco interativo': 'Interactive block',
   // Bancos de dados (database.ts)
   Banco: 'Database',
   Consulta: 'Query',

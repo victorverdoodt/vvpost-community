@@ -997,6 +997,16 @@ plugin was the confirmation), and the next `up()` builds each one with the plugi
 person can remove one, and it does not come back on its own. A plugin with only `contributes.kits` is valid (`main` can
 export `{}`). This is how the VVBuilder agent CLIs reach the worker: one per plugin.
 
+**Agent CLI login** (`clis` in `kit.json`): a kit that installs an agent CLI says which ones, by the machine login id
+(`"clis": { "claude-code": {...} }`, the same id as `containers.login.options`). With that, the whole setup runs from the
+terminal, without the Install tab: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code
+vvpost-vvbuilder-codex --login --yes` installs the list and turns on, for the next start, the login these CLIs already
+have on this machine (their folder in the home), added to the ones already on; a CLI not signed in here stays out, with
+a note to sign in to it once or create the account in Accounts and rules. Then `vvpost vvbuilder containers up` builds
+the kits and starts. `vvpost <namespace> containers login` lists the CLIs the page offers (found in the home, on),
+`--use a,b` (or `--none`) saves the choice and `--agents` turns on the one of the installed plugins' agent CLIs. Through
+MCP, `install_plugins` does the same with the person's confirmation in an app dialog.
+
 #### Local vault secrets, encrypted (`secrets`)
 
 A page can declare `"secrets": { "seal": true }` to hand a local vault secret to a server without seeing the value, like
@@ -1369,10 +1379,13 @@ vvpost plugin search greeter              # acme-greeter@1.2.0   [Acme] Greeting
 vvpost plugin info acme-greeter           # versions, permissions, repository, signature
 vvpost plugin install acme-greeter        # builds, checks and shows the preview (doesn't install)
 vvpost plugin install acme-greeter --yes  # installs
+vvpost plugin install acme-greeter acme-kafka --yes   # a list: the preview of all first; with one failing, none goes in
+vvpost plugin install --file plugins.txt --yes        # the list in a file: one id (or id@version) per line, or JSON
 vvpost plugin sources disable Community
 ```
 
-With the same id in two sources, `install` asks for `--source <name>`.
+With the same id in two sources, `install` asks for `--source <name>`. In a list, what is already installed at the
+requested version stays, so the same command works as a setup script.
 
 To send a version to the index in one command, `submit` builds from the commit, signs, and opens the pull
 request on [vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) with your `gh`, from a fork:

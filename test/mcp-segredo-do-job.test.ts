@@ -95,6 +95,24 @@ describe('MCP num job do VVBuilder', () => {
     expect(r.text).not.toContain(TOKEN)
   })
 
+  it('ambiente do --allow-env que não existe no workspace: o erro diz qual é e como criar (teste do zero, 14/12)', async () => {
+    const { root, project } = repo()
+    const http = fakeApi()
+    // O repositório ligado ao env.dev, e o passo spec só criou o vvbuilder (aqui, o "local" do teste).
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http, auth: createAuthEngine(), allowEnvironments: new Set(['env.dev']) })
+    for (const args of [{}, { environmentIds: ['vvbuilder'] }]) {
+      const r = await call(s, 'execute_dry_run', { connectorId: 'tarefas', request: { endpointId: 'listar' }, ...args })
+      expect(r.isError).toBe(true)
+      expect(r.text).toMatch(/só dispara em \\?"env\.dev\\?", que não existe no workspace/)
+      expect(r.text).toContain('upsertEnvironment')
+      expect(r.text).toMatch(/copie de \\?"vvbuilder/)
+    }
+    const flow = await call(s, 'execute_flow', { flowId: 'ciclo', environmentId: 'vvbuilder' })
+    expect(flow.isError).toBe(true)
+    expect(flow.text).toContain('upsertEnvironment')
+    expect(http.sent).toEqual([])
+  })
+
   it('check_readiness não acusa o segredo que chegou pelo VVPOST_SECRET_*', async () => {
     const { root, project } = repo()
     const s0 = createMcpServer({ workspaceDir: project, codeRepo: root, http: fakeApi(), auth: createAuthEngine(), allowEnvironments: new Set(['vvbuilder']) })

@@ -116,6 +116,16 @@ export interface ToolContext {
 
 export interface McpPlugins {
   browse(): Promise<import('@vvpost/core/types').PluginCatalogListing[]>
+  /** A prévia de uma lista (install_plugins fora do app): monta e confere cada plugin, sem instalar. */
+  previewList?(specs: string[], source?: string): Promise<import('../plugin-install-list').PluginListItem[]>
+  /**
+   * Só no app: mostra a lista à pessoa num diálogo do VVPost e instala o que ela confirmar (com login, liga o login
+   * desta máquina das CLIs de agente que os plugins trazem). Quem instala é a pessoa, nunca o agente sozinho.
+   */
+  installList?(
+    specs: string[],
+    options: { source?: string; login?: boolean }
+  ): Promise<{ confirmed: boolean; allowedBy?: 'once' | 'conversation' | 'always'; items: import('../plugin-install-list').PluginListItem[]; login?: import('../containers/agents').AgentLoginResult[] }>
 }
 
 export interface McpDatabases {
@@ -979,9 +989,7 @@ const executeDryRun: McpTool = {
     if (!plan && ctx.allowEnvironments) {
       const blocked = (environmentIds.length ? environmentIds : ['']).filter((id) => !ctx.allowEnvironments!.has(id))
       if (blocked.length) {
-        throw new ToolError(
-          `execução bloqueada no(s) ambiente(s) ${blocked.map((id) => (id ? `"${id}"` : '(sem ambiente)')).join(', ')} pela configuração do servidor MCP; use plan: true`
-        )
+        throw blockedByAllowEnv(ws, ctx.allowEnvironments, `execução bloqueada no(s) ambiente(s) ${blocked.map((id) => (id ? `"${id}"` : '(sem ambiente)')).join(', ')} pela configuração do servidor MCP`)
       }
     }
     if (!plan) refuseProtected(ws, environmentIds, ctx)
@@ -1479,6 +1487,29 @@ export function soleAllowedEnvironment(ws: LoadedWorkspace, ctx: Pick<ToolContex
   return allowed.length === 1 && ws.environments.has(allowed[0]!) ? allowed[0] : undefined
 }
 
+/**
+ * O erro do --allow-env diz em que ambiente o servidor deixa disparar e, quando ele não existe no workspace, como criar.
+ * No teste do zero até a entrega (14/12) o VVBuilder subiu o MCP com --allow-env env.dev, o passo spec criou só o
+ * local, e o agente recebia "use plan: true" em toda chamada, sem saber que faltava o ambiente.
+ */
+export function blockedByAllowEnv(ws: LoadedWorkspace, allowed: ReadonlySet<string>, message: string): ToolError {
+  const ids = [...allowed].filter(Boolean)
+  const missing = ids.filter((id) => !ws.environments.has(id))
+  const list = (xs: string[]) => xs.map((id) => `"${id}"`).join(', ')
+  const existing = [...ws.environments.keys()]
+  if (!ids.length) return new ToolError(`${message}; use plan: true`, { code: 'BLOCKED' })
+  if (missing.length === ids.length) {
+    return new ToolError(
+      `${message}: o servidor só dispara em ${list(ids)}, que não existe no workspace; crie com edit_project e use esse ambiente, ou plan: true`,
+      {
+        code: 'BLOCKED',
+        hint: `edit_project { ops: [{ op: "upsertEnvironment", environment: { id: "${missing[0]}", name: "${missing[0]}", variables } }] }, com as variáveis que os conectores usam${existing.length ? ` (copie de ${list(existing)})` : ''}; segredo só pelo nome`
+      }
+    )
+  }
+  return new ToolError(`${message}: o servidor só dispara em ${list(ids)}; use um deles em environmentIds, ou plan: true`, { code: 'BLOCKED' })
+}
+
 export function refuseProtected(ws: LoadedWorkspace, environmentIds: readonly string[], ctx: Pick<ToolContext, 'protectedEnvironments'>) {
   // A política central protege por id e não é desfeita pelo "protected": false do arquivo.
   const hit = environmentIds.map((id) => ws.environments.get(id)).filter((e) => isProtectedEnvironment(e) || (!!e && !!ctx.protectedEnvironments?.has(e.id)))
@@ -1893,9 +1924,7 @@ const executeFlow: McpTool = {
     }
 
     if (ctx.allowEnvironments && !ctx.allowEnvironments.has(environmentId)) {
-      throw new ToolError(
-        `execução bloqueada no ambiente ${environmentId ? `"${environmentId}"` : '(sem ambiente)'} pela configuração do servidor MCP; use plan: true`
-      )
+      throw blockedByAllowEnv(ws, ctx.allowEnvironments, `execução bloqueada no ambiente ${environmentId ? `"${environmentId}"` : '(sem ambiente)'} pela configuração do servidor MCP`)
     }
     refuseProtected(ws, [environmentId], ctx)
     const methods = ctx.guard?.policy.allowMethods

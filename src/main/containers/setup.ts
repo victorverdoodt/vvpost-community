@@ -60,6 +60,8 @@ export interface ContainerKit {
   chosen: boolean
   /** O plugin que trouxe o kit (contributes.kits); sem ele, o kit é da pasta escolhida. */
   plugin?: { id: string; name: string }
+  /** As CLIs de agente que o kit instala (clis do kit.json), pelo id do login da máquina. */
+  clis?: string[]
 }
 
 /**
@@ -280,7 +282,7 @@ export class ContainerSetup {
     return {
       base: kits.base,
       source: saved.source,
-      available: found.kits.map((k) => ({ id: k.id, name: k.name, version: k.version, description: k.description, tools: k.tools, chosen: ids.has(k.id), ...(k.plugin && { plugin: k.plugin }) })),
+      available: found.kits.map((k) => ({ id: k.id, name: k.name, version: k.version, description: k.description, tools: k.tools, chosen: ids.has(k.id), ...(k.plugin && { plugin: k.plugin }), ...(k.clis && { clis: k.clis }) })),
       chosen,
       image: saved.image,
       built: saved.built,

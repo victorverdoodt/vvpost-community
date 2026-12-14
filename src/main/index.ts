@@ -533,6 +533,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.ReadinessCheck, (_e, probe: unknown) => services.checkReadiness(probe !== false))
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
+  ipcMain.handle(IpcChannel.McpAgentGrants, () => services.getAgentGrants())
+  ipcMain.handle(IpcChannel.McpAgentGrantsReset, () => services.resetAgentGrants())
   ipcMain.handle(IpcChannel.RealtimeOpen, async (_e, input: RealtimeOpenInput) => {
     await preparePeople()
     return services.openRealtime(input)

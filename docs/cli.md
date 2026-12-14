@@ -516,7 +516,9 @@ The `vvpost.plugins.json` at the workspace root declares which plugins and versi
 different or when a node uses a plugin that isn't on the list
 ([Plugins declared in the workspace](plugins.md#plugins-declared-in-the-workspace)). With a `vvpost.plugins.lock.json`
 (`vvpost plugin lock`), `vvpost plugin install --from-lock --yes` installs in CI the same commits and hashes the team
-tested. `vvpost plugin index init|check|mirror` keeps an organization's private index and its Community mirror
+tested. `vvpost plugin install a b c --yes` (or `--file <list>`) installs a list at once, with the preview of all
+first; with `--login`, the agent CLIs they bring use this machine's login
+([Agent CLI login](plugins.md#kits-on-top-of-an-image-containerskits)). `vvpost plugin index init|check|mirror` keeps an organization's private index and its Community mirror
 ([An organization's private index](plugins.md#an-organizations-private-index)).
 
 ## Examples

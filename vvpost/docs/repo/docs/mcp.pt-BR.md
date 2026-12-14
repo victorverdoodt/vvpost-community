@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of b0014fa29104 -->
+<!-- vvpost:translation-of 38aa3cb280e8 -->
 [English](mcp.md) · **Português**
 
 # Servidor MCP do VVPost
@@ -44,6 +44,7 @@ MCP serve. O servidor dá a ele a estrutura, as regras e as conferências do pro
 | `query_database` | Uma consulta salva ou um SQL no banco de um conector, com a senha do cofre: só lê por padrão, escrever pede `plan: true` e o `confirmWrite` dele, produção só monta. Veja [Bancos de dados](databases.pt-BR.md#pelo-agente-mcp). |
 | `app_settings` | Só no servidor do app (barra de status), para a central e outros agentes: lista as configurações do app com o valor de agora (histórico, servidor de mock, servidor de webhooks) e grava uma, pelo mesmo caminho da tela de Configurações (objeto é mesclado). As do cliente HTTP (proxy, TLS) e as credenciais ficam com a pessoa. |
 | `search_plugins` | Busca nas fontes ligadas do [catálogo de plugins](plugins.pt-BR.md#explorar-o-catálogo-de-plugins) (Comunidade e índices privados) por nome, resumo e o que o plugin traz: id, resumo, fonte, versão, a rede e as credenciais que pede e o comando `vvpost plugin install`. Nunca instala: só pessoas instalam plugins, depois de ver as permissões. |
+| `install_plugins` | Uma lista de plugins do catálogo de uma vez (`plugins: ["vvpost-vvbuilder", "vvpost-vvbuilder-codex"]`, ou `id@versão`), como o setup da CLI do agente. Quem instala continua sendo a pessoa: no servidor do app, ela vê cada plugin com a assinatura e a rede que pede num diálogo do VVPost e escolhe, como no Claude Code: instalar só desta vez, liberar nesta conversa (até fechar o VVPost; a central passa a conversa dela na URL, outro cliente vale pelo `Mcp-Session-Id`) ou liberar sempre; liberado, os próximos pedidos não perguntam, e a tela MCP & IA volta a perguntar. Nenhuma ferramenta muda essa liberação. No `vvpost-mcp`, a resposta traz a prévia de cada um e o comando `vvpost plugin install` para ela rodar. Com `login: true`, o worker passa a usar o login desta máquina das CLIs de agente que os plugins trazem. Com um plugin falho na prévia, nada é instalado. |
 | `<namespace>_<comando>` | As ações dos plugins ligados ([comandos de plugin](plugins.pt-BR.md#comandos-na-cli-e-ferramentas-no-mcp)), como `vvbuilder_jobs`: só entram as que o plugin libera ao agente, as de escrita somem com `--read-only`/`--no-write`, as destrutivas vão marcadas para o cliente pedir confirmação, e nenhuma roda em ambiente protegido nem fora do `--allow-env`. Um plugin com [página com containers](plugins.pt-BR.md#contêineres-na-máquina-containers) ganha também `<namespace>_containers_status`, só leitura. `--tools plugins` traz todas. |
 | `list_webhook_events` | Com o [servidor de webhooks](webhooks.pt-BR.md) ligado (no app ou com `--webhooks`): a URL, os hooks e os eventos recebidos, do mais novo ao mais antigo, com hook, status, assinatura e disparo. `hook` filtra, `afterId` traz só os novos e `limit` vai até 100. |
 | `get_webhook_event` | Um evento inteiro: query, headers e corpo (cortado em 4000 caracteres), sanitizados. |
@@ -177,7 +178,9 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   O orchestrator é a central: gestão do projeto, do VVPost e dos plugins (as ferramentas `vvbuilder_*`), com as
   definições adiadas e as instruções de gestão. O worker é um passo da esteira: até 10 ferramentas da tarefa (catálogo,
   fonte, busca, `edit_project`, `execute_dry_run`, `execute_flow`, lint, contrato do backend, `sync_code`, prontidão) e
-  instruções operacionais curtas, que mandam à central o que for de fora da tarefa. `full` é o servidor inteiro. O
+  instruções operacionais curtas, que mandam à central o que for de fora da tarefa. Os dois anunciam o `edit_project`
+  enxuto (a primeira frase e os tipos dos argumentos; as ops comuns estão nas instruções e as outras vêm do
+  `{ help: ["<op>"] }`), o que leva o prefixo de uns 9.900 caracteres para uns 3.500 (orchestrator) e 3.900 (worker). `full` é o servidor inteiro. O
   servidor do app atende cada um no mesmo endereço com `?profile=` na URL (`http://127.0.0.1:4470/mcp?profile=worker`).
   O prefixo da sessão de cada perfil tem teto em `perf-budgets.json` (`mcpProfilePrefixChars`), conferido por
   `test/mcp-perfis.test.ts`.
@@ -402,7 +405,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--read-only` | Nada é enviado para as APIs nem gravado no projeto: `execute_dry_run` vira `plan` e a edição é recusada. |
 | `--no-write` | A IA não edita o projeto (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` e `import_collection` com `apply` recusam), mas ainda dispara. |
 | `--approve-review` | Comando do usuário: confirma as alterações de auth, destino e código que a IA fez e sai (veja abaixo). Com a [política central](#política-central-módulo-enterprise) mandando aprovar no console, recusa com `POLICY_DENIED` (código de saída 3). |
-| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. Com um só, o `execute_dry_run` e o `execute_flow` sem ambiente rodam nele. |
+| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. Com um só, o `execute_dry_run` e o `execute_flow` sem ambiente rodam nele. Quando o ambiente liberado não existe no workspace, a recusa diz isso e traz no `hint` o `upsertEnvironment` que o cria. |
 | `--allow-methods <m>` | Métodos HTTP que a IA pode disparar, separados por vírgula (ex.: `GET,HEAD`). Padrão: todos. |
 | `--rate <n>` | Requisições por minuto que a IA pode disparar. Padrão `60`. Quem passa espera a janela abrir. |
 | `--max-requests <n>` | Requisições por chamada de `execute_dry_run` ou `execute_flow`, tentativas de polling incluídas. Padrão `200`. |

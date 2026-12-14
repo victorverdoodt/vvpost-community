@@ -3,6 +3,7 @@ import type { PluginPageEntry } from '@shared/ipc'
 import { t } from '../../i18n'
 import { usePromptDialog } from '../../design-system'
 import { noticeOf, openPluginChat } from '../../app/shell/PluginChatPanel'
+import { appColorScheme as colorScheme, pageTheme } from '../../design-system/content/app-theme'
 
 /** O que a página recebe em vvpost.context() e vvpost.onContext. */
 export interface PluginPageContext {
@@ -46,25 +47,7 @@ async function keyFingerprint(publicKey: string): Promise<string> {
   }
 }
 
-/** O esquema do app (o body do VVPost diz color-scheme), não o do sistema: a página acompanha o que a pessoa vê. */
-const colorScheme = (): 'light' | 'dark' => (getComputedStyle(document.body).colorScheme.includes('light') ? 'light' : 'dark')
-
-const TOKENS = ['surface', 'panel', 'elevated', 'fg', 'muted', 'faint', 'border', 'border-subtle', 'accent', 'accent-hover', 'success', 'warning', 'danger', 'info'] as const
-
-/** Os tokens do design system como a página os recebe: surface, fg, accent... e font-sans, font-mono, radius-control, radius-card. */
-export function pageTheme(): Record<string, string> {
-  const css = getComputedStyle(document.documentElement)
-  const theme: Record<string, string> = {}
-  for (const name of TOKENS) {
-    const value = css.getPropertyValue(`--color-${name}`).trim()
-    if (value) theme[name] = value
-  }
-  for (const name of ['font-sans', 'font-mono', 'radius-control', 'radius-card']) {
-    const value = css.getPropertyValue(`--${name}`).trim()
-    if (value) theme[name] = value
-  }
-  return theme
-}
+export { pageTheme }
 
 /**
  * Uma página de plugin (contributes.pages) em `plugin-page.html`: iframe sandbox só com allow-scripts (origem opaca, sem

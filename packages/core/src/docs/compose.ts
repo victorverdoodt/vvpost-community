@@ -17,6 +17,7 @@ import { isStaleTranslation } from './translation-mark'
 import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, type PageSection } from './extends'
 import { blankHeader } from './page-header'
 import { canonicalDirective } from './syntax-aliases'
+import { MAX_WIDGET_BYTES, WIDGET_FILE, WIDGET_USAGE, WidgetError, parseWidgetArgs, widgetBlock } from './widgets'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -145,7 +146,10 @@ export async function writeDocsProject(ws: LoadedWorkspace, draft: { config: unk
  */
 export async function writeDocsPage(ws: LoadedWorkspace, file: string, markdown: string): Promise<{ file: string; deleted: boolean }> {
   const rel = normalizeRel(file)
-  if (!/^docs\/.+\.(md|mmd)$/i.test(rel) || rel.startsWith('docs/../')) throw new DocsError(`páginas ficam em docs/ e terminam em .md (ou .mmd, um diagrama) ("${file}")`)
+  if (!(/^docs\/.+\.(md|mmd)$/i.test(rel) || WIDGET_FILE.test(rel)) || rel.startsWith('docs/../')) {
+    throw new DocsError(`páginas ficam em docs/ e terminam em .md (ou .mmd, um diagrama, ou .html em docs/widgets/, um bloco vivo) ("${file}")`)
+  }
+  if (WIDGET_FILE.test(rel) && Buffer.byteLength(markdown) > MAX_WIDGET_BYTES) throw new DocsError(`o bloco vivo passa de ${MAX_WIDGET_BYTES / 1024} KB`)
   if (/\.connector\.vvpost\.md$/i.test(rel)) throw new DocsError('a documentação de um conector é escrita no próprio conector')
   if (typeof markdown !== 'string') throw new DocsError('a página precisa ser texto')
   if (Buffer.byteLength(markdown) > MAX_SOURCE_BYTES) throw new DocsError('a página passa de 1 MB')
@@ -528,7 +532,8 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'states', usage: '{{> states [prefixo]}}', description: 'Estados do domínio: os enums de status, situação, estado e fase do código, do Prisma, do SQL e do GraphQL, com os valores e as respostas do catálogo que os trazem (cite um com `state:<nome>`)' },
   { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `type: requirement` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
   { kind: 'pages', usage: '{{> pages type=<tipo> [chave=valor ...] [sort=<chave>] [columns=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (type=adr status=accepted, type=requirement proven=no, file=docs/services/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
-  { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
+  { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' },
+  { kind: 'widget', usage: WIDGET_USAGE, description: 'Bloco vivo: HTML e JavaScript de docs/widgets/<nome>.html rodando isolado na página (sem rede e sem acesso ao app), com os parâmetros em vvpost.params e um JSON do repositório em vvpost.data (data=<arquivo.json>#<caminho>); /docs/widgets/... vale para todos os projetos' }
 ]
 
 /**
@@ -708,6 +713,35 @@ export async function composeDocumentation(
           const big = oversizedDiagram(code)
           if (big) problem(rel, 1, 'warning', big, out, false)
           out.push('', '```mermaid', ...(options.diagramOrigins ? [origin(rel)] : []), code.replace(/\s+$/, ''), '```', '')
+          continue
+        }
+        if (kind === 'widget') {
+          let args
+          try {
+            args = parseWidgetArgs(arg)
+          } catch (err) {
+            if (err instanceof WidgetError) throw new DocsError(err.message)
+            throw err
+          }
+          const rel = await citedPath(args.file, lf)
+          if (!WIDGET_FILE.test(rel.replace(/^\/+/, ''))) throw new DocsError(`widget lê arquivos de docs/widgets/ ("${args.file}")`)
+          const html = await readDiagramText(rel)
+          if (Buffer.byteLength(html) > MAX_WIDGET_BYTES) throw new DocsError(`"${rel}" passa de ${MAX_WIDGET_BYTES / 1024} KB`)
+          includes.add(rel)
+          let data: unknown
+          if (args.data !== null) {
+            const { ValueError, readJsonData } = await import('./value')
+            const { codeRoot } = await import('./codemap')
+            const root = config.repository ? resolve(ws.dir, config.repository.root ?? '..') : codeRoot(ws.dir, ws.root)
+            try {
+              data = await readJsonData(root, args.data)
+            } catch (err) {
+              if (err instanceof ValueError) throw new DocsError(err.message)
+              throw err
+            }
+            if (Buffer.byteLength(JSON.stringify(data) ?? '') > MAX_WIDGET_BYTES) throw new DocsError(`data=${args.data} passa de ${MAX_WIDGET_BYTES / 1024} KB`)
+          }
+          out.push(...widgetBlock(html, { params: args.params, ...(args.data !== null && { data }) }))
           continue
         }
         if (kind === 'changes') {

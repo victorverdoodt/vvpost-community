@@ -201,6 +201,7 @@ details > summary { font-weight: 600; margin: 4pt 0; }
 figure.mermaid-diagram { margin: 6pt 0 12pt; text-align: center; break-inside: avoid; }
 figure.mermaid-diagram svg { max-width: 100%; height: auto; max-height: ${diagramMaxHeight(config, margins)}in; }
 figure.mermaid-diagram.mermaid-slice { margin-top: 0; }
+figure.widget-print { margin: 6pt 0 12pt; padding: 8pt 10pt; border: 1px dashed #9aa1b2; border-radius: 4pt; color: #5b6276; font-size: 9.5pt; break-inside: avoid; }
 figure.mermaid-diagram figcaption { font-size: 9pt; color: #5b6276; margin-bottom: 4pt; text-align: left; break-after: avoid; }
 .mermaid-error { color: #b42318; font-size: 9pt; }
 .doc-cover { display: flex; flex-direction: column; gap: 10pt; break-after: page; border-left: 8pt solid ${primary}; margin-top: 1.8in; padding: 24pt 0 24pt 28pt; }
