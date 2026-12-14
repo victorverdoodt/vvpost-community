@@ -92,6 +92,7 @@ export type DriftCode =
   | 'code-integration-uncataloged'
   | 'code-flag-unread'
   | 'code-metric-missing'
+  | 'code-vvcloud-no-otel'
   | 'backend-invalid'
   | 'backend-stale'
   | 'backend-drift'
