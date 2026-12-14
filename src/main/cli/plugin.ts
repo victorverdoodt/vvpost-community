@@ -186,7 +186,11 @@ export async function pluginCommand(
     if (sub === 'index') return await (await import('./plugin-index')).pluginIndexCommand(io, [target, ...rest].filter((a): a is string => !!a), values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
     if (sub === 'submit') return await (await import('./plugin-submit')).pluginSubmit(io, target, values)
-    if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources' || sub === 'lock') return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)
+    if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources' || sub === 'lock') {
+      // A conta do GitHub entrada no VVPost (vvpost git login) vale para a fonte Git privada e o repositório do plugin.
+      await (await import('../workspace/github-account')).applyGitHubAuth().catch(() => undefined)
+      return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)
+    }
     if (sub === 'verify') {
       if (!target) throw new Error(`verify: ${t('informe a pasta ou o pacote')}`)
       const source = path(target)
