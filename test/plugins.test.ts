@@ -355,7 +355,11 @@ describe('plugins instalados pelo usuário', () => {
     // O worker roda com o ambiente vazio: nenhuma variável do app chega ao plugin.
     // (No Windows só SYSTEMROOT fica, porque sockets e crypto dependem dela.)
     const env = (byName(report, 'Env').output as { data: { keys: string[]; home: string | null } }).data
-    expect({ keys: env.keys.filter((k) => process.platform !== 'win32' || k.toUpperCase() !== 'SYSTEMROOT'), home: env.home }).toEqual({ keys: [], home: null })
+    // O sistema põe estas no processo filho mesmo com o env vazio: SYSTEMROOT no Windows, a
+    // codificação do CoreFoundation no macOS.
+    const osEnvKey = (k: string) =>
+      (process.platform === 'win32' && k.toUpperCase() === 'SYSTEMROOT') || (process.platform === 'darwin' && k === '__CF_USER_TEXT_ENCODING')
+    expect({ keys: env.keys.filter((k) => !osEnvKey(k)), home: env.home }).toEqual({ keys: [], home: null })
 
     await manager.remove('acme-tools')
     expect((await manager.catalog()).plugins.map((p) => p.id)).not.toContain('acme-tools')

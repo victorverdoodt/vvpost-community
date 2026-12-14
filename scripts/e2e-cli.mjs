@@ -110,17 +110,20 @@ const runtimes = [
   ['electron (ELECTRON_RUN_AS_NODE)', [electronBin, cliJs], { ELECTRON_RUN_AS_NODE: '1' }]
 ]
 if (targets.npm) {
-  // O mesmo caminho do `npx vvpost`: o .tgz que iria para o registro, instalado sem rede.
+  // O mesmo caminho do `npx vvpost`: o .tgz que iria para o registro. A única dependência em runtime é o
+  // @napi-rs/keyring (o binário do cofre do sistema, ver scripts/build-cli-package.mjs), que vem do registro;
+  // por isso --prefer-offline e não --offline, que falhava com ENOTCACHED no runner sem o binário em cache.
   const pkgDir = join(root, 'packages/cli')
   const prefix = join(tmp, 'npm-prefix')
   mkdirSync(prefix)
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   const opts = { encoding: 'utf8', shell: process.platform === 'win32' }
   const [{ filename }] = JSON.parse(execFileSync(npm, ['pack', '--json', '--pack-destination', tmp], { ...opts, cwd: pkgDir }))
-  execFileSync(npm, ['install', '--prefix', prefix, '--offline', '--no-audit', '--no-fund', join(tmp, filename)], opts)
+  execFileSync(npm, ['install', '--prefix', prefix, '--prefer-offline', '--no-audit', '--no-fund', join(tmp, filename)], opts)
   const installed = join(prefix, 'node_modules/vvpost')
   assert.ok(existsSync(join(prefix, 'node_modules/.bin', process.platform === 'win32' ? 'vvpost.cmd' : 'vvpost')), 'o pacote npm não instalou o bin vvpost')
-  assert.ok(!existsSync(join(installed, 'node_modules')), 'o pacote npm não deveria ter dependências em runtime')
+  const deps = Object.keys(JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')).dependencies ?? {})
+  assert.deepEqual(deps, ['@napi-rs/keyring'], `o pacote npm só deveria depender do @napi-rs/keyring: ${deps.join(', ')}`)
   runtimes.push(['pacote npm', [process.execPath, join(installed, 'bin/vvpost.js')], {}])
 }
 if (targets.installer) runtimes.push(['instalador do app', [resolve(targets.installer)], {}])

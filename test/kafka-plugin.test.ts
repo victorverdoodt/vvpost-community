@@ -209,12 +209,13 @@ describe('vvpost-plugin-kafka no fluxo', () => {
   })
 
   it('só conecta aos brokers do conector e do campo Brokers', async () => {
-    // O cluster anuncia 127.0.0.2, que não é o host do conector.
-    kafka = await startFakeKafka({ advertisedHost: '127.0.0.2' })
+    // O cluster anuncia localhost, que não é o host do conector (127.0.0.1). Não 127.0.0.2: no macOS só o
+    // 127.0.0.1 responde no loopback, e o servidor falso escuta em todas as interfaces (::), então localhost chega.
+    kafka = await startFakeKafka({ advertisedHost: 'localhost' })
     const denied = await run([node('a', 'Anunciado', { operation: 'produce', topic: 't', value: 'x' })], `kafka://127.0.0.1:${kafka.port}`)
     expect(denied('Anunciado').error?.message).toMatch(/POLICY_DENIED.*não está nas permissões de rede.*campo Brokers/)
     const allowed = await run(
-      [node('a', 'Liberado', { operation: 'produce', topic: 't', value: 'x', brokers: `127.0.0.2:${kafka.port}` })],
+      [node('a', 'Liberado', { operation: 'produce', topic: 't', value: 'x', brokers: `localhost:${kafka.port}` })],
       `kafka://127.0.0.1:${kafka.port}`
     )
     expect(allowed('Liberado').output).toMatchObject({ data: { topic: 't', offset: '0' } })

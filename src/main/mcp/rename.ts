@@ -176,16 +176,22 @@ async function wordsInProject(dir: string, word: RegExp): Promise<Set<string>> {
   return found
 }
 
+const BACKUP = '.vvpost-bak'
 const shellQuote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`
 const sedEscape = (s: string) => s.replace(/[\\/&.*[\]^$]/g, '\\$&')
 
-/** Um comando só, com caminhos relativos à raiz do repositório (sem cd, glob nem variável): o sed e o git mv. */
+/**
+ * Um comando só, com caminhos relativos à raiz do repositório (sem cd, glob nem variável): o sed e o git mv.
+ * `-i` com o sufixo colado é o único jeito que o sed do GNU e o do macOS (BSD) leem igual: o `sed -i -e` do GNU
+ * no macOS toma o `-e` como sufixo e falha. As cópias com o sufixo saem logo depois.
+ */
 function codeCommand(files: string[], pairs: [string, string][], fromSlug: string, toSlug: string): string {
   const longest = [...new Map(pairs).entries()].sort((a, b) => b[0].length - a[0].length)
-  const sed = `sed -i ${longest.map(([a, b]) => `-e ${shellQuote(`s/${sedEscape(a)}/${sedEscape(b)}/g`)}`).join(' ')} ${files.map(shellQuote).join(' ')}`
+  const sed = `sed -i${BACKUP} ${longest.map(([a, b]) => `-e ${shellQuote(`s/${sedEscape(a)}/${sedEscape(b)}/g`)}`).join(' ')} ${files.map(shellQuote).join(' ')}`
+  const cleanup = `rm -f ${files.map((f) => shellQuote(f + BACKUP)).join(' ')}`
   const flat = fromSlug.replace(/-/g, '')
   const moves = files
     .filter((f) => f.toLowerCase().includes(flat) || f.toLowerCase().includes(fromSlug))
     .map((f) => `git mv ${shellQuote(f)} ${shellQuote(f.replace(new RegExp(`${flat}|${fromSlug}`, 'gi'), (m) => (m.includes('-') ? toSlug : toSlug.replace(/-/g, ''))))}`)
-  return [sed, ...moves].join(' && ')
+  return [sed, cleanup, ...moves].join(' && ')
 }

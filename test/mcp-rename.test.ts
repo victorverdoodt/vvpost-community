@@ -94,6 +94,8 @@ describe('edit_project: rename', () => {
     execFileSync('sh', ['-c', res.data.renamed[0].codeCommand], { cwd: root })
     expect(readFileSync(join(root, 'src/frete/nortelog.js'), 'utf8')).toBe('export function criarNorteLog() {\n  return process.env.NORTELOG_API_KEY\n}\n')
     expect(readFileSync(join(root, 'README.md'), 'utf8')).toBe('# Loja\n\nFrete pela NorteLog.\n')
+    // O sufixo do -i (portável entre o sed do GNU e o do macOS) não deixa cópia para trás.
+    expect(existsSync(join(root, 'README.md.vvpost-bak'))).toBe(false)
     const connector = JSON.parse(readFileSync(join(project, 'connectors/nortelog.connector.vvpost.json'), 'utf8'))
     expect(JSON.stringify(connector)).not.toMatch(/trans\s*norte/i)
     expect(connector).toMatchObject({ id: 'nortelog', name: 'NorteLog', config: { auth: { value: '{{NORTELOG_API_KEY}}' } } })
