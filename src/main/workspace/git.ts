@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { GitBranch, GitChange, GitChangeKind, GitOperation } from '@shared/ipc'
@@ -14,10 +15,24 @@ import { t } from '../i18n'
 export class GitError extends Error {
   constructor(
     message: string,
-    readonly code: 'NOT_INSTALLED' | 'FAILED' | 'TIMEOUT' | 'SECRET_LEAK'
+    readonly code: 'NOT_INSTALLED' | 'NO_FOLDER' | 'FAILED' | 'TIMEOUT' | 'SECRET_LEAK'
   ) {
     super(message)
   }
+}
+
+/** Erros que nenhuma outra tentativa resolve: sem Git na máquina, ou a pasta do comando não existe. */
+export const isFatalGitError = (err: unknown): err is GitError =>
+  err instanceof GitError && (err.code === 'NOT_INSTALLED' || err.code === 'NO_FOLDER')
+
+/**
+ * O ENOENT do processo: o Node dá o mesmo código quando falta o executável e quando falta a pasta (`cwd`). Uma pasta
+ * apagada ou movida não pode virar "Git não encontrado": a pessoa iria reinstalar o Git à toa.
+ */
+function spawnMissing(cwd: string): GitError {
+  return existsSync(cwd)
+    ? new GitError(t('Git não encontrado no PATH. Instale o Git e reabra o VVPost.'), 'NOT_INSTALLED')
+    : new GitError(t('A pasta {dir} não existe: foi apagada, movida ou está num disco desconectado. Abra outra pasta no VVPost.', { dir: cwd }), 'NO_FOLDER')
 }
 
 /**
@@ -95,9 +110,7 @@ export async function git(
       (err, stdout, stderr) => {
         if (!err) return resolve(stdout)
         const e = err as NodeJS.ErrnoException & { killed?: boolean; signal?: string }
-        if (e.code === 'ENOENT') {
-          return reject(new GitError(t('Git não encontrado no PATH. Instale o Git e reabra o VVPost.'), 'NOT_INSTALLED'))
-        }
+        if (e.code === 'ENOENT') return reject(spawnMissing(cwd))
         if (e.killed && e.signal) return reject(new GitError(t('git {x1} passou do tempo limite', { x1: args[0] }), 'TIMEOUT'))
         // Avisos (ex.: "LF will be replaced by CRLF" no Windows) não escondem o erro de verdade.
         // Sem erro no stderr, a explicação está no stdout (ex.: "nothing to commit").
@@ -134,7 +147,7 @@ export function catFiles(cwd: string, specs: readonly string[]): Promise<(string
       (err, stdout) => {
         if (err) {
           const e = err as NodeJS.ErrnoException
-          return reject(new GitError(e.code === 'ENOENT' ? t('Git não encontrado no PATH. Instale o Git e reabra o VVPost.') : e.message, e.code === 'ENOENT' ? 'NOT_INSTALLED' : 'FAILED'))
+          return reject(e.code === 'ENOENT' ? spawnMissing(cwd) : new GitError(e.message, 'FAILED'))
         }
         resolve(parseBatch(stdout as Buffer, specs.length))
       }
@@ -170,7 +183,7 @@ export async function isRepository(dir: string): Promise<boolean> {
   try {
     return (await git(dir, ['rev-parse', '--is-inside-work-tree'])).trim() === 'true'
   } catch (err) {
-    if (err instanceof GitError && err.code === 'NOT_INSTALLED') throw err
+    if (isFatalGitError(err)) throw err
     return false
   }
 }

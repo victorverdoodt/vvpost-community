@@ -17,7 +17,8 @@ const dir = mkdtempSync(join(tmpdir(), 'vvpost-mcp-perfis-'))
 const http = createHttpDispatcher()
 afterAll(async () => {
   await http.close()
-  rmSync(dir, { recursive: true, force: true })
+  // No Windows o Git lançado pelo servidor pode segurar a pasta por um instante (EBUSY): tenta de novo, como os vizinhos.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 const modelChars = (tools: unknown[]) => JSON.stringify(tools, (k, v) => (k === '_meta' ? undefined : v)).length
 const serverWith = (profile?: McpAgentProfile) => createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), ...(profile && { profile }) })
