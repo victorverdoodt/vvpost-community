@@ -23,17 +23,31 @@ const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
 }
 const OPEN_KEY = 'vvpost.agentLog.chatThread'
 
-function remembered(key: string): string | null {
+/**
+ * A conversa aberta no balão, uma só para todos os chats (`<plugin>/<página>|<conversa>`): o balão mostra a lista de
+ * conversas de todos ou uma conversa aberta, como as threads do Claude Code.
+ */
+function stored(): [string, string] | null {
   try {
-    return localStorage.getItem(`${OPEN_KEY}:${key}`)
+    const v = localStorage.getItem(OPEN_KEY)
+    const at = v?.indexOf('|') ?? -1
+    return v && at > 0 ? [v.slice(0, at), v.slice(at + 1)] : null
   } catch {
     return null
   }
 }
+function remembered(key: string): string | null {
+  const v = stored()
+  return v && v[0] === key ? v[1] : null
+}
+/** O chat (`<plugin>/<página>`) da conversa que estava aberta no balão. */
+export function rememberedChat(): string | null {
+  return stored()?.[0] ?? null
+}
 function remember(key: string, id: string | null): void {
   try {
-    if (id) localStorage.setItem(`${OPEN_KEY}:${key}`, id)
-    else localStorage.removeItem(`${OPEN_KEY}:${key}`)
+    if (id) localStorage.setItem(OPEN_KEY, `${key}|${id}`)
+    else if (stored()?.[0] === key) localStorage.removeItem(OPEN_KEY)
   } catch {
     // sem armazenamento local: só não lembra
   }
@@ -215,7 +229,18 @@ function Bubble({ m, onReply }: { m: PluginChatMessage; onReply?: () => void }) 
  * desenhadas pelo app com o que o processo do plugin devolve. Escrever, responder uma pergunta e as ações da conversa
  * (aprovar, pedir mudança...) vão ao plugin; o que volta é conferido no main antes de chegar aqui.
  */
-export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: string; threads: PluginChatThread[]; create?: PluginChatCreate | undefined; error: string | null; reloadThreads(): void }) {
+export function PluginChatPanel(props: {
+  chat: PluginChatInfo
+  environmentId: string
+  threads: PluginChatThread[]
+  create?: PluginChatCreate | undefined
+  error: string | null
+  reloadThreads(): void
+  /** Outra conversa (de outro chat) abriu no balão, ou a pessoa voltou à lista: esta fecha a sua. */
+  shut?: boolean
+  /** Abriu (true) ou fechou (false) uma conversa: o balão mostra só ela, ou a lista de todos os chats. */
+  onOpenChange?(open: boolean): void
+}) {
   const { chat, environmentId } = props
   const key = `${chat.pluginId}/${chat.pageId}`
   const [openId, setOpenId] = useState<string | null>(() => remembered(key))
@@ -246,6 +271,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
   const open = (id: string | null, keep?: ChatNotice | null) => {
     setOpenId(id)
     remember(key, id)
+    props.onOpenChange?.(!!id)
     setView(null)
     setViewError(null)
     setReplyTo(null)
@@ -280,6 +306,12 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     window.addEventListener(OPEN_PLUGIN_CHAT, onOpen)
     return () => window.removeEventListener(OPEN_PLUGIN_CHAT, onOpen)
   })
+
+  // Outra conversa abriu no balão: esta volta à lista (só quando muda, para não fechar a que acabou de abrir).
+  useEffect(() => {
+    if (props.shut && openId) open(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.shut])
 
   const loadView = useCallback(() => {
     if (!openId) return
