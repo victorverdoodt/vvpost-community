@@ -395,6 +395,16 @@ describe('MCP com projetos', () => {
     expect((await call(mcp, 'get_api_catalog', { project: 'nada' })).data.error).toContain('projeto "nada" não existe')
   })
 
+  it('com um projeto só e nada aberto, a ferramenta sem project lê esse projeto; "/" segue no Compartilhado', async () => {
+    const all = files()
+    const one = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('cobranca/')))
+    const root = workspace(one)
+    const mcp = createMcpServer({ workspaceDir: root, http: fakeHttp, auth: createAuthEngine() })
+    expect((await call(mcp, 'get_api_catalog', {})).data.project).toBe('estoque')
+    expect((await call(mcp, 'get_api_catalog', { project: '/' })).data.project).toBe(null)
+    expect((await call(mcp, 'list_projects', {})).data.current).toBe(null)
+  })
+
   it('list_projects { open } troca o projeto da sessão, "/" abre o Compartilhado, e o app recebe a troca', async () => {
     const root = workspace(files())
     const events: McpActivityEvent[] = []

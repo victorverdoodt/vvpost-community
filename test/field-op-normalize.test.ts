@@ -48,4 +48,11 @@ describe('normalizeFieldOp: os chutes do benchmark de backend', () => {
     expect(normalizeFieldOp('properties.observacao', { type: 'string' }).path).toBe('observacao')
     expect(normalizeFieldOp('properties.endereco.properties.cep', { type: 'string' }).path).toBe('endereco.cep')
   })
+
+  it('examples direto no campo vira o example e fica no schema (teste de aceite da central)', () => {
+    const n = normalizeFieldOp('telefone', { type: 'string', examples: ['+55 11 3456-7890'] })
+    expect(n.field).toEqual({ type: 'string', example: '+55 11 3456-7890' })
+    const out = setBodyField(base, n.path, n.field) as Record<string, any>
+    expect(out.properties.telefone.examples).toEqual(['+55 11 3456-7890'])
+  })
 })

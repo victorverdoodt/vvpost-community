@@ -106,6 +106,19 @@ describe('Git de cada projeto', () => {
     expect(await initProjectGit(root)).toMatchObject({ existed: true })
   })
 
+  it('commit: tudo o que mudou no Git do projeto entra num commit; sem mudança, nada; sem Git, o erro diz o init', async () => {
+    const root = tmp()
+    project(root, 'loja')
+    await expect(runProjectGit(root, { op: 'commit', project: 'loja', message: 'Contrato' })).rejects.toThrow('project_git')
+    await initProjectGit(root)
+    writeFileSync(join(root, 'loja', 'contrato.obk'), 'api')
+    const r = await runProjectGit(root, { op: 'commit', project: 'loja', message: 'Contrato da API de reservas' })
+    expect(r).toMatchObject({ project: 'loja', committed: true, files: 1 })
+    expect(sh(root, 'log', '-1', '--format=%s')).toBe('Contrato da API de reservas')
+    expect(await runProjectGit(root, { op: 'commit', project: 'loja', message: 'De novo' })).toMatchObject({ committed: false, files: 0 })
+    await expect(runProjectGit(root, { op: 'commit', message: ' ' })).rejects.toThrow('mensagem')
+  })
+
   it('o status diz o projeto aberto e a principal de cada Git, para o plugin escolher o destino', async () => {
     const bare = bareRemote()
     const root = tmp()

@@ -166,6 +166,36 @@ async function initialCommit(dir: string): Promise<string | null> {
   return quiet(dir, ['rev-parse', 'HEAD'])
 }
 
+export interface CommitResult {
+  project: string
+  dir: string
+  /** Nada para commitar: o head ficou como estava. */
+  committed: boolean
+  head: string | null
+  /** Quantos arquivos entraram no commit. */
+  files: number
+}
+
+/**
+ * Commita tudo o que mudou no Git do projeto (o próprio, ou o da raiz), como o "Commitar tudo" do painel Git: o
+ * contrato que a central escreveu vira histórico antes de ela pedir uma execução ao VVBuilder, que trabalha sobre os
+ * commits. Sem user.name/user.email na máquina, sai com o nome do VVPost. O push fica com a pessoa.
+ */
+export async function commitProjectGit(dir: string, id: string | undefined, message: string): Promise<CommitResult> {
+  const text = message.trim()
+  if (!text) throw new Error(t('Escreva a mensagem do commit.'))
+  const root = projectLayout(dir).root
+  const project = findProject(root, id)
+  const target = projectGitDir(root, project?.id)
+  if (!(await isRepository(target))) throw new Error(t('O projeto não tem Git: project_git {op} inicia.', { op: '{ op: "init" }' }))
+  await git(target, ['add', '-A'])
+  const staged = (await quiet(target, ['diff', '--cached', '--name-only']))?.split('\n').filter(Boolean) ?? []
+  const base = { project: project?.id ?? SHARED, dir: target }
+  if (!staged.length) return { ...base, committed: false, head: await quiet(target, ['rev-parse', '-q', '--verify', 'HEAD']), files: 0 }
+  await git(target, [...(await identity(target)), 'commit', '-q', '-m', text.slice(0, 2000)])
+  return { ...base, committed: true, head: await quiet(target, ['rev-parse', 'HEAD']), files: staged.length }
+}
+
 export interface InitResult {
   project: string
   dir: string

@@ -39,6 +39,17 @@ import { createExternalEditTracker } from '../workspace/external-edits'
 import { VVPOST_VERSION } from '../version'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
+/** Ferramentas que valem para o workspace inteiro, não para um projeto: sem project, ficam na raiz. */
+const WORKSPACE_TOOLS = new Set(['list_projects', 'create_project', 'project_git', 'app_settings', 'plugins', 'search_plugins', 'install_plugins'])
+
+/** O id do único projeto (não de referência) de um workspace aberto na raiz; null com zero, vários ou dentro de um projeto. */
+function soleProject(root: string): string | null {
+  const layout = projectLayout(root)
+  if (layout.current) return null
+  const own = layout.projects.filter((p) => !p.reference)
+  return own.length === 1 ? own[0]!.id : null
+}
+
 export const PROTOCOL_VERSIONS = SUPPORTED_VERSIONS
 const SERVER_INFO = { name: 'vvpost', title: 'VVPost', version: VVPOST_VERSION }
 
@@ -620,7 +631,11 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const base = home
     // project "" vale como ausente: os agentes mandam o argumento vazio quando não há o que escolher.
     const given = typeof project === 'string' && project.trim() !== '' ? project : undefined
-    const wanted = given ?? opened
+    // Leitura sem project num workspace com um projeto só e nada aberto: lê esse projeto (no teste de aceite, o
+    // get_api_catalog sem project voltava o Compartilhado vazio e o agente gastava duas chamadas). A escrita segue na
+    // raiz, que pode ter o Compartilhado de verdade, e as ferramentas do workspace também.
+    const sole = given === undefined && opened === null && tool.annotations?.readOnlyHint === true && !WORKSPACE_TOOLS.has(tool.name) ? soleProject(base) : null
+    const wanted = given ?? opened ?? sole
     let workspaceDir = base
     let reference: ProjectTarget['reference']
     let projectNote: Record<string, unknown> | null = null

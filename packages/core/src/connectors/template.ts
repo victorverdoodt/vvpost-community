@@ -44,6 +44,13 @@ const PATTERN = /\{\{\s*([^{}]+?)\s*\}\}/g
  * TOTP de 6 dígitos a partir da semente base32 em VAR, para logins com MFA) e $webhookUrl.
  */
 export function interpolate(text: string, scope: VariableScope): string {
+  return resolve(text, scope, [])
+}
+
+/** Quantos níveis uma variável pode citar outra ({{A}} = "{{B}}/x"). */
+const NESTING = 5
+
+function resolve(text: string, scope: VariableScope, chain: readonly string[]): string {
   return text.replace(PATTERN, (_, raw: string) => {
     const name = raw.trim()
     const extra = scope.extra?.[name]
@@ -51,7 +58,11 @@ export function interpolate(text: string, scope: VariableScope): string {
     if (name.startsWith('$')) return dynamic(name, scope)
     const value = scope.values.get(name)
     if (value === undefined) throw unresolved(name, scope)
-    return value
+    // O valor de um ambiente pode citar outra variável (RESERVAS_URL = "{{BASE_URL}}/api"), e o --var da linha de comando
+    // entra no mesmo escopo: resolve aqui, para a URL não sair com a chave crua.
+    if (!value.includes('{{')) return value
+    if (chain.includes(name) || chain.length >= NESTING) throw new ConfigError(t('variável {ref} cita a si mesma: {chain}', { ref: `{{${name}}}`, chain: [...chain, name].join(' → ') }))
+    return resolve(value, scope, [...chain, name])
   })
 }
 
