@@ -39,6 +39,8 @@ export type StateEdit =
       type: 'add-state'
       label: string
       kind?: Exclude<StateKind, 'start' | 'end'>
+      /** Estado composto em que o estado nasce. */
+      group?: string
     }
   | { type: 'rename-state'; id: string; label: string }
   | { type: 'set-kind'; id: string; kind: Exclude<StateKind, 'start' | 'end'> }
@@ -48,6 +50,13 @@ export type StateEdit =
   | { type: 'transition-label'; index: number; label: string }
   | { type: 'reconnect-transition'; index: number; from: string; to: string }
   | { type: 'direction'; direction: StateDirection }
+  /** Estado composto novo no nível de cima, já com os estados dados dentro dele. */
+  | { type: 'add-composite'; label: string; states?: string[] }
+  | { type: 'rename-composite'; id: string; label: string }
+  /** Desfaz o composto: os estados de dentro sobem um nível e o início e o fim dele saem. */
+  | { type: 'remove-composite'; id: string }
+  /** Põe o estado num composto (ou no nível de cima, com null), levando as linhas que o citam. */
+  | { type: 'move-to-composite'; id: string; group: string | null }
 
 /** Ids do início e do fim ([*]) no visual: um par por estado composto. */
 export const startId = (scope?: string) => (scope ? `[*]@${scope}` : '[*]')
@@ -239,9 +248,11 @@ function slot(doc: Doc, scope?: string): { at: number; indent: string } {
     }
   }
   let at = doc.header
+  // O `}` de um composto de cima conta como conteúdo de cima: a linha nova vem depois do bloco.
+  const closes = new Set([...doc.spans.entries()].filter(([id]) => !doc.model.groups.find((g) => g.id === id)?.parent).map(([, span]) => span.close))
   for (let n = doc.header + 1; n < doc.lines.length; n++) {
     const text = doc.lines[n]!.trim()
-    if (text && !doc.scopeAt[n] && !/^(classDef|class|style)\b/.test(text)) at = n
+    if (text && (!doc.scopeAt[n] || closes.has(n)) && !/^(classDef|class|style)\b/.test(text)) at = n
   }
   const sample = doc.lines.slice(doc.header + 1).find((l, i) => l.trim() && !doc.scopeAt[doc.header + 1 + i])
   return { at: at + 1, indent: sample ? lead(sample) : '  ' }
@@ -290,7 +301,8 @@ export function editState(code: string, edit: StateEdit): { code: string; id?: s
       const id = uniqueId(model, edit.label)
       const kind = edit.kind ?? 'state'
       const label = quoted(edit.label)
-      insert(doc, undefined, kind !== 'state' ? `state ${id} <<${kind}>>` : label === id ? id : `state "${label}" as ${id}`)
+      const scope = edit.group && doc.spans.has(edit.group) ? edit.group : undefined
+      insert(doc, scope, kind !== 'state' ? `state ${id} <<${kind}>>` : label === id ? id : `state "${label}" as ${id}`)
       return { ...done(), id }
     }
     case 'rename-state': {
@@ -380,6 +392,109 @@ export function editState(code: string, edit: StateEdit): { code: string; id?: s
       if (node(from)?.kind === 'end' || node(to)?.kind === 'start') return { code }
       lines[t.line] = transitionText(lead(lines[t.line]!), from, to, edit.type === 'transition-label' ? edit.label : t.label)
       return done()
+    }
+    case 'add-composite': {
+      const id = uniqueId(model, edit.label)
+      const label = quoted(edit.label) || id
+      const { at, indent } = slot(doc)
+      lines.splice(at, 0, `${indent}${label === id ? `state ${id} {` : `state "${label}" as ${id} {`}`, `${indent}}`)
+      let out = lines.join('\n')
+      for (const state of edit.states ?? []) out = editState(out, { type: 'move-to-composite', id: state, group: id }).code
+      return { code: out, id }
+    }
+    case 'rename-composite': {
+      const span = doc.spans.get(edit.id)
+      if (!span) return { code }
+      const label = quoted(edit.label) || edit.id
+      const open = lines[span.open]!
+      lines[span.open] = `${lead(open)}${label === edit.id ? `state ${edit.id} {` : `state "${label}" as ${edit.id} {`}`
+      // Um `state "x" as Id` à parte também daria o título: segue o novo.
+      const alias = lines.findIndex((l) => ALIAS.exec(l)?.[3] === edit.id)
+      if (alias >= 0) {
+        const a = ALIAS.exec(lines[alias]!)!
+        lines[alias] = `${a[1]}state "${label}" as ${edit.id}${a[4] ? ` ${a[4]}` : ''}`
+      }
+      return done()
+    }
+    case 'remove-composite': {
+      const span = doc.spans.get(edit.id)
+      if (!span) return { code }
+      const outer = lead(lines[span.open]!)
+      const inner = lines.slice(span.open + 1, span.close).find((l, i) => l.trim() && doc.scopeAt[span.open + 1 + i] === edit.id)
+      const cut = inner ? Math.max(0, lead(inner).length - outer.length) : 0
+      const gone = new Set<number>([span.open, span.close])
+      // O início e o fim do composto só valem dentro dele: saem com ele. O estado que só aparecia
+      // numa dessas transições fica declarado no lugar dela, para não sumir.
+      const keep = new Map<number, string>()
+      const stars = doc.transitions.filter((t) => t.scope === edit.id && (isStar(t.from) || isStar(t.to)))
+      for (const t of stars) gone.add(t.line)
+      for (const t of stars) {
+        const other = isStar(t.from) ? t.to : t.from
+        if (isStar(other) || [...keep.values()].includes(other)) continue
+        const cited = new RegExp(String.raw`(^|[^\p{L}\p{N}_])${other}([^\p{L}\p{N}_]|$)`, 'u')
+        if (!lines.some((l, i) => !gone.has(i) && i > doc.header && cited.test(l))) keep.set(t.line, other)
+      }
+      const out: string[] = []
+      lines.forEach((l, i) => {
+        if (gone.has(i) && !keep.has(i)) return
+        const text = keep.has(i) ? `${lead(l)}${keep.get(i)}` : l
+        const within = i > span.open && i < span.close
+        out.push(within && cut && lead(text).length >= cut ? text.slice(cut) : text)
+      })
+      return { code: out.join('\n') }
+    }
+    case 'move-to-composite': {
+      const n = node(edit.id)
+      const target = edit.group ?? undefined
+      if (!n || isStar(n.id) || doc.spans.has(n.id) || n.group === target) return { code }
+      if (target && !doc.spans.has(target)) return { code }
+      const groupOf = (id: string) => (isStar(id) ? scopeOf(id) : node(id)?.group)
+      // Compostos em volta do destino: o início e o fim deles ainda alcançam o estado.
+      const outside = new Set<string>()
+      for (let at = target; at; at = model.groups.find((g) => g.id === at)?.parent) outside.add(at)
+      if (target) outside.delete(target)
+      const moved: { scope: string | undefined; text: string }[] = []
+      const gone = new Set<number>()
+      for (const t of doc.transitions) {
+        if (t.from !== n.id && t.to !== n.id) continue
+        gone.add(t.line)
+        const other = t.from === n.id ? t.to : t.from
+        if (isStar(other)) {
+          // O início e o fim de um escopo de fora seguem ligados ao estado (depois do bloco, então o
+          // estado continua morando no composto); os de um escopo que ele deixa saem com a transição.
+          const scope = scopeOf(other)
+          if (!scope || outside.has(scope)) moved.push({ scope, text: transitionText('', t.from, t.to, t.label).trim() })
+          continue
+        }
+        const scope = other === n.id || groupOf(other) === target ? target : undefined
+        moved.push({ scope, text: transitionText('', t.from, t.to, t.label).trim() })
+      }
+      const declared: string[] = []
+      lines.forEach((l, i) => {
+        if (i <= doc.header || gone.has(i)) return
+        const cites =
+          ALIAS.exec(l)?.[3] === n.id ||
+          SPECIAL.exec(l)?.[2] === n.id ||
+          DECLARE.exec(l)?.[1] === n.id ||
+          BARE.exec(l)?.[1] === n.id ||
+          (!TRANSITION.test(l) && !KNOWN.test(l) && DESCRIBE.exec(l)?.[2] === n.id) ||
+          new RegExp(String.raw`^\s*note\s+(?:left|right)\s+of\s+${n.id}\s*:`).test(l)
+        if (cites) {
+          gone.add(i)
+          declared.push(l.trim())
+        }
+      })
+      // A primeira linha que cita o estado decide onde ele mora: a declaração vai antes de tudo.
+      if (!declared.some((l) => !/^note\b/.test(l))) declared.unshift(n.id)
+      let out = lines.filter((_, i) => !gone.has(i)).join('\n')
+      const add = (scope: string | undefined, text: string) => {
+        const d = parseDoc(out)!
+        insert(d, scope, text)
+        out = d.lines.join('\n')
+      }
+      for (const l of declared) add(target, l)
+      for (const m of moved) add(m.scope, m.text)
+      return { code: out }
     }
   }
 }

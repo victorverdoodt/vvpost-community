@@ -102,4 +102,87 @@ describe('diagrama de estados como modelo do editor visual', () => {
     expect(lines(editState(BASE, { type: 'direction', direction: 'TB' }).code)[1]).toBe('  direction TB')
     expect(editState('stateDiagram-v2\n  A --> B', { type: 'direction', direction: 'LR' }).code).toBe('stateDiagram-v2\n  direction LR\n  A --> B')
   })
+
+  it('estado novo depois de um composto no fim fica fora dele', () => {
+    const code = 'stateDiagram-v2\n  [*] --> A\n  state C {\n    [*] --> B\n  }'
+    const r = editState(code, { type: 'add-state', label: 'Novo' })
+    expect(lines(r.code)).toEqual(['stateDiagram-v2', '  [*] --> A', '  state C {', '    [*] --> B', '  }', '  Novo'])
+    expect(parseState(r.code)!.nodes.find((n) => n.id === 'Novo')!.group).toBeUndefined()
+    // Com o composto dado, nasce dentro dele.
+    const inside = editState(code, { type: 'add-state', label: 'Dentro', group: 'C' }).code
+    expect(lines(inside).slice(3, 6)).toEqual(['    [*] --> B', '    Dentro', '  }'])
+  })
+})
+
+describe('estados compostos editados pelo visual', () => {
+  const FLOW = [
+    'stateDiagram-v2',
+    '  [*] --> Pendente',
+    '  Pendente --> Pago : pagou',
+    '  state Entrega {',
+    '    [*] --> Saiu',
+    '    Saiu --> [*]',
+    '  }',
+    '  Pago --> Entrega'
+  ].join('\n')
+  const groupOf = (code: string, id: string) => parseState(code)!.nodes.find((n) => n.id === id)?.group ?? null
+
+  it('composto novo envolve os estados dados, com a transição entre eles dentro e o início de fora ligado depois do bloco', () => {
+    const r = editState(FLOW, { type: 'add-composite', label: 'Pagamento', states: ['Pendente', 'Pago'] })
+    expect(r.id).toBe('Pagamento')
+    expect(lines(r.code)).toEqual([
+      'stateDiagram-v2',
+      '  state Entrega {',
+      '    [*] --> Saiu',
+      '    Saiu --> [*]',
+      '  }',
+      '  state Pagamento {',
+      '    Pendente',
+      '    Pago',
+      '    Pendente --> Pago : pagou',
+      '  }',
+      '  [*] --> Pendente',
+      '  Pago --> Entrega'
+    ])
+    expect(groupOf(r.code, 'Pendente')).toBe('Pagamento')
+    expect(groupOf(r.code, 'Pago')).toBe('Pagamento')
+    expect(parseState(r.code)!.groups.map((g) => g.id)).toEqual(['Entrega', 'Pagamento'])
+    // Vazio e com título que não é id.
+    expect(lines(editState(FLOW, { type: 'add-composite', label: 'Em análise' }).code).slice(-2)).toEqual(['  state "Em análise" as EmAnalise {', '  }'])
+  })
+
+  it('mover um estado para dentro e para fora leva as linhas que o citam', () => {
+    const into = editState(FLOW, { type: 'move-to-composite', id: 'Pago', group: 'Entrega' }).code
+    expect(groupOf(into, 'Pago')).toBe('Entrega')
+    expect(lines(into).slice(3, 7)).toEqual(['    [*] --> Saiu', '    Saiu --> [*]', '    Pago', '  }'])
+    // As transições com estados de fora vão para depois do bloco: o estado continua morando nele.
+    expect(lines(into).slice(-2)).toEqual(['  Pendente --> Pago : pagou', '  Pago --> Entrega'])
+    const out = editState(into, { type: 'move-to-composite', id: 'Pago', group: null }).code
+    expect(groupOf(out, 'Pago')).toBeNull()
+    expect(parseState(out)!.edges).toHaveLength(parseState(FLOW)!.edges.length)
+    // Sair do composto tira a transição com o início e o fim dele.
+    const saiu = editState(FLOW, { type: 'move-to-composite', id: 'Saiu', group: null }).code
+    expect(groupOf(saiu, 'Saiu')).toBeNull()
+    expect(saiu).not.toMatch(/\[\*\] --> Saiu|Saiu --> \[\*\]/)
+    // Composto e início/fim não se movem; destino que não existe não muda nada.
+    expect(editState(FLOW, { type: 'move-to-composite', id: 'Entrega', group: null }).code).toBe(FLOW)
+    expect(editState(FLOW, { type: 'move-to-composite', id: 'Pago', group: 'Nada' }).code).toBe(FLOW)
+  })
+
+  it('renomear o composto troca a linha do bloco', () => {
+    const r = editState(FLOW, { type: 'rename-composite', id: 'Entrega', label: 'Em entrega' }).code
+    expect(lines(r)[3]).toBe('  state "Em entrega" as Entrega {')
+    expect(parseState(r)!.groups[0]!.label).toBe('Em entrega')
+    expect(lines(editState(r, { type: 'rename-composite', id: 'Entrega', label: 'Entrega' }).code)[3]).toBe('  state Entrega {')
+  })
+
+  it('desfazer o composto sobe os estados de dentro, tira o início e o fim dele e não perde estado', () => {
+    const r = editState(FLOW, { type: 'remove-composite', id: 'Entrega' }).code
+    expect(lines(r)).toEqual(['stateDiagram-v2', '  [*] --> Pendente', '  Pendente --> Pago : pagou', '  Saiu', '  Pago --> Entrega'])
+    expect(parseState(r)!.groups).toEqual([])
+    // Composto de dentro de outro sobe para o de fora, com o recuo de lá.
+    const nested = 'stateDiagram-v2\n  state A {\n    state B {\n      x --> y\n    }\n  }'
+    expect(editState(nested, { type: 'remove-composite', id: 'B' }).code).toBe('stateDiagram-v2\n  state A {\n    x --> y\n  }')
+    expect(groupOf(editState(nested, { type: 'remove-composite', id: 'B' }).code, 'x')).toBe('A')
+  })
 })

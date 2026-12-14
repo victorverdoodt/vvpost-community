@@ -5,8 +5,10 @@
 // código aparece no canvas. Na sequência, arrastar o ponto de uma coluna cria a mensagem e arrastar a
 // coluna reordena os participantes, e uma mensagem escolhida vira um bloco (loop, alt com ramo) que se
 // desfaz pela barra. Subgrafos: o quadro novo recebe o nó arrastado e a barra tira o nó e desfaz o
-// quadro. Estados: forma da paleta, transição pela alça, "Ligar ao fim" e renomear. Salvar grava o
-// mesmo texto que as duas vistas mostram.
+// quadro. Estados: forma da paleta, transição pela alça, "Ligar ao fim", renomear e o estado composto
+// novo que recebe um estado pela barra e se desfaz. Arquitetura (architecture-beta): a ligação puxada
+// de um lado do serviço até o lado do outro, o serviço da paleta, as setas e o grupo pela barra.
+// Salvar grava o mesmo texto que as duas vistas mostram.
 // Uso: npm run build && node scripts/e2e-diagram-visual.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -27,10 +29,11 @@ const put = (base, path, data) => {
 }
 const read = (path) => readFileSync(join(workspace, path), 'utf8')
 put(workspace, 'vvpost.docs.json', { title: 'Arquitetura', cover: false, toc: false })
-put(workspace, 'docs/projeto.md', ['# Arquitetura', '', '```mermaid', 'flowchart LR', '  %% fica como está', '  api[API] --> banco[(Banco)]', '```', '', '{{> diagram docs/diagramas/fila.mmd}}', '', '{{> diagram docs/diagramas/grupos.mmd}}', '', '{{> diagram docs/diagramas/estados.mmd}}', ''].join('\n'))
+put(workspace, 'docs/projeto.md', ['# Arquitetura', '', '```mermaid', 'flowchart LR', '  %% fica como está', '  api[API] --> banco[(Banco)]', '```', '', '{{> diagram docs/diagramas/fila.mmd}}', '', '{{> diagram docs/diagramas/grupos.mmd}}', '', '{{> diagram docs/diagramas/estados.mmd}}', '', '{{> diagram docs/diagramas/arquitetura.mmd}}', ''].join('\n'))
 put(workspace, 'docs/diagramas/fila.mmd', 'sequenceDiagram\n  participant API\n  participant Fila\n  API->>Fila: evento\n')
 put(workspace, 'docs/diagramas/grupos.mmd', 'flowchart LR\n  a[A] --> b[B]\n  c[C]\n')
 put(workspace, 'docs/diagramas/estados.mmd', 'stateDiagram-v2\n  [*] --> Pendente\n  Pendente --> Pago\n')
+put(workspace, 'docs/diagramas/arquitetura.mmd', 'architecture-beta\n  group api(cloud)[API]\n  service db(database)[Banco] in api\n  service web(server)[Web]\n')
 
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
@@ -241,6 +244,67 @@ try {
   assert.equal(
     read('docs/diagramas/estados.mmd'),
     'stateDiagram-v2\n  [*] --> Pendente\n  Pendente --> Pago\n  state Escolha <<choice>>\n  Pendente --> Escolha\n  Pago --> [*]\n  state "Pago com Pix" as Pago\n'
+  )
+
+  // Estado composto: o novo pela barra, o estado entra nele pelo seletor, e a barra do quadro o desfaz.
+  await pane.click({ position: { x: 5, y: 5 } })
+  await visual.getByRole('button', { name: 'Estado composto', exact: true }).click()
+  const askComposite = win.getByRole('dialog', { name: 'Novo estado composto' })
+  await askComposite.getByRole('textbox').fill('Conferência')
+  await askComposite.getByRole('textbox').press('Enter')
+  await waitCode(/state "Conferência" as Conferencia \{\s+\}/)
+  await visual.getByTestId('visual-group-Conferencia').waitFor()
+  await visual.getByTestId('visual-node-Escolha').click()
+  await visual.getByLabel('Estado composto do estado').selectOption('Conferencia')
+  await waitCode(/as Conferencia \{\s+state Escolha <<choice>>\s+\}/)
+  await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await win.getByText('Diagrama salvo em docs/diagramas/estados.mmd').nth(1).waitFor()
+  assert.equal(
+    read('docs/diagramas/estados.mmd'),
+    'stateDiagram-v2\n  [*] --> Pendente\n  Pendente --> Pago\n  Pago --> [*]\n  state "Pago com Pix" as Pago\n  state "Conferência" as Conferencia {\n    state Escolha <<choice>>\n  }\n  Pendente --> Escolha\n'
+  )
+  await visual.getByTestId('visual-group-Conferencia').click({ position: { x: 20, y: 8 } })
+  await visual.getByRole('button', { name: 'Desfazer estado composto' }).click()
+  await visual.getByTestId('visual-group-Conferencia').waitFor({ state: 'detached' })
+  await waitCode(/state Escolha <<choice>>\s+Pendente --> Escolha/)
+  await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await win.getByText('Diagrama salvo em docs/diagramas/estados.mmd').nth(2).waitFor()
+  assert.equal(
+    read('docs/diagramas/estados.mmd'),
+    'stateDiagram-v2\n  [*] --> Pendente\n  Pendente --> Pago\n  Pago --> [*]\n  state "Pago com Pix" as Pago\n  state Escolha <<choice>>\n  Pendente --> Escolha\n'
+  )
+
+  // Arquitetura: a ligação sai do lado direito do Web e chega no esquerdo do Banco; a paleta cria o
+  // disco, a barra põe a seta e leva o Web para o grupo.
+  await studio.getByRole('button', { name: 'Voltar' }).click()
+  await viewer.getByRole('button', { name: 'Editar diagrama 5' }).click()
+  await studio.getByText('docs/diagramas/arquitetura.mmd', { exact: true }).first().waitFor()
+  await visual.and(studio.locator('[data-kind="architecture"]')).waitFor()
+  await visual.getByTestId('visual-node-db').waitFor()
+  await visual.getByTestId('visual-group-api').waitFor()
+  const right = await visual.locator('.react-flow__node[data-id="web"] .react-flow__handle[data-handleid="R"]').boundingBox()
+  const left = await visual.locator('.react-flow__node[data-id="db"] .react-flow__handle[data-handleid="L"]').boundingBox()
+  await win.mouse.move(right.x + right.width / 2, right.y + right.height / 2)
+  await win.mouse.down()
+  await win.mouse.move(left.x + left.width / 2, left.y + left.height / 2, { steps: 15 })
+  await win.mouse.up()
+  await waitCode(/web:R -- L:db/)
+  await visual.getByRole('button', { name: 'Forma Disco' }).click()
+  await waitCode(/service disco\(disk\)\[Disco\]/)
+  await pane.click({ position: { x: 5, y: 5 } })
+  const archEdge = visual.locator('.react-flow__edge').first()
+  await archEdge.waitFor({ state: 'visible' })
+  await archEdge.click({ force: true })
+  await visual.getByLabel('Setas da ligação').selectOption('->')
+  await waitCode(/web:R --> L:db/)
+  await visual.getByTestId('visual-node-web').click()
+  await visual.getByLabel('Grupo do serviço').selectOption('api')
+  await waitCode(/service web\(server\)\[Web\] in api/)
+  await studio.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await win.getByText('Diagrama salvo em docs/diagramas/arquitetura.mmd').waitFor()
+  assert.equal(
+    read('docs/diagramas/arquitetura.mmd'),
+    'architecture-beta\n  group api(cloud)[API]\n  service db(database)[Banco] in api\n  service web(server)[Web] in api\n  service disco(disk)[Disco]\n  web:R --> L:db\n'
   )
 
   assert.deepEqual(errors, [])
