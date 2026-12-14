@@ -96,7 +96,8 @@ async function cli() {
   return run
 }
 
-describe('vvpost plugin install com uma lista', () => {
+// Cada plugin é montado do Git na prévia e de novo na instalação: no Windows do CI, a lista passa dos 30 s padrão.
+describe('vvpost plugin install com uma lista', { timeout: 120_000 }, () => {
   it('mostra a prévia de todos, só instala com --yes e, de novo, o que já está fica', async () => {
     const run = await cli()
     const dry = await run('install', 'acme-alfa', 'acme-beta')
