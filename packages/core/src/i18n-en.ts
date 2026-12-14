@@ -422,6 +422,11 @@ const messages: Catalog = {
   'Sintaxe da documentação em inglês (diretivas, argumentos e chaves do cabeçalho), sem a forma antiga em português':
     'Docs syntax in English (directives, arguments and header keys), without the old Portuguese form',
   'sintaxe em português: {renames}': 'Portuguese syntax: {renames}',
+  'Bloco vivo (```widget ou docs/widgets/*.html) sem nada buscado na rede: a CSP do bloco corta CDN, fetch e imagem de fora':
+    'Live block (```widget or docs/widgets/*.html) that fetches nothing from the network: the block CSP blocks CDNs, fetch and outside images',
+  'o bloco vivo busca na rede: {uses}': 'the live block fetches from the network: {uses}',
+  'O bloco roda sem rede: ponha o script, o estilo e as imagens (em data:) dentro do HTML, e os dados no data= do {{> widget}}.':
+    'The block runs without network: put the script, styles and images (as data:) inside the HTML, and the data in the data= of {{> widget}}.',
   'A sintaxe da documentação é em inglês; a forma antiga segue valendo por enquanto. Troque por: {after}':
     'Docs syntax is in English; the old form still works for now. Replace with: {after}',
   'Seção que sobrescreve uma seção que existe na página-base (extends)': 'Section that overrides a section the base page (extends) still has',

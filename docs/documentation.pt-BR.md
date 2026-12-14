@@ -54,6 +54,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> value <arquivo.json>#<caminho> [formato]}}` | Um valor de um arquivo JSON do repositório (relativo à raiz dele), no meio da linha, numa tabela ou num título: a meta do `perf-budgets.json`, a versão do Node do `engines`. O caminho usa pontos (`installerMB.exeMax`; uma chave com ponto ou barra vai entre colchetes: `devDependencies["@vvpost/core"]`); o formato é `raw` (padrão), `major` (`^44.9.0` → 44), `version` (`>=22.19` → 22.19), `number` ou `pt` (o número formatado em inglês ou em português). Arquivo ou chave que não existe é erro com a linha. |
 | `{{> table <arquivo.json>#<caminho>}}` | Uma tabela de um arquivo JSON do repositório, na linha dela: uma lista de listas (a primeira é o cabeçalho) ou uma lista de objetos (as chaves são o cabeçalho). Cada célula entra como texto, com a `\|` escapada. Para a tabela que um script calcula, como os números do benchmark dos agentes (`bench/agentes/numeros.tabela.json`). |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
+| `{{> widget <docs/widgets/arquivo.html> [chave=valor ...] [data=<arquivo.json>#<caminho>]}}` | Um [bloco vivo](#blocos-vivos): HTML e JavaScript de uma extensão em `docs/widgets/`, rodando isolado na página, com os parâmetros e um JSON do repositório. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
 | `{{> events [channels\|messages\|events\|webhooks]}}` | A [mensageria](#mensageria-e-asyncapi) lida do código e da IaC: cada canal com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem, os eventos de domínio e os webhooks emitidos. |
@@ -738,6 +739,58 @@ Qualquer outro diagrama que só caberia numa página encolhido abaixo de 60% do 
 da altura de uma página, com o corte no vão entre os nós (nada fica cortado nem deixa página em
 branco).
 
+## Blocos vivos
+
+Um bloco vivo é HTML e JavaScript dentro da documentação: uma calculadora, um simulador de regra de negócio, um gráfico
+dos números do repositório, o painel que um cliente pediu. Ele roda na visualização e na prévia **Página** do editor, e
+a IA cria um a pedido (pela central ou pelo MCP, com `write_docs_page`).
+
+Escrito na própria página, num bloco de código `widget`:
+
+````markdown
+```widget
+<title>Simulador de parcelas</title>
+<label>Valor <input id="v" type="number" value="1000"></label>
+<output id="o"></output>
+<script>
+  const calc = () => (o.textContent = (v.value / 12).toFixed(2) + ' por mês')
+  v.oninput = calc
+  calc()
+</script>
+```
+````
+
+Ou como extensão reutilizável, num arquivo `docs/widgets/<nome>.html` citado com a diretiva, que passa parâmetros e um
+JSON do repositório:
+
+```markdown
+{{> widget docs/widgets/custos.html titulo="Custo por modelo" data=bench/agentes/numeros.json#linhas}}
+```
+
+`/docs/widgets/...` é do Compartilhado: a mesma extensão vale em todos os projetos do workspace (o projeto que tem um
+arquivo com o mesmo caminho usa o dele).
+
+Dentro do bloco, `window.vvpost` traz:
+
+| Campo | O que é |
+| --- | --- |
+| `vvpost.params` | Os `chave=valor` da diretiva, como texto. |
+| `vvpost.data` | O JSON do `data=` (o arquivo inteiro ou o caminho depois de `#`), montado com o documento e já sem os valores de segredo do cofre; `null` sem `data=`. |
+| `vvpost.theme`, `vvpost.colorScheme` | As cores do app. Elas também viram variáveis CSS: `var(--vvpost-fg)`, `var(--vvpost-surface)`, `var(--vvpost-panel)`, `var(--vvpost-accent)`, `var(--vvpost-border)`, `var(--vvpost-muted)`, `var(--vvpost-font-sans)`, `var(--vvpost-radius-card)`... |
+
+O `<title>` do HTML vira o nome do bloco (para leitor de tela e no PDF), e a altura acompanha o conteúdo.
+
+Segurança: o bloco roda num iframe `sandbox="allow-scripts"`, com origem opaca e esta CSP:
+`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'`.
+Ele não vê o app, o preload, o Node, cookies nem storage; não chega na rede (nem CDN, nem `fetch`, nem imagem de fora)
+e não navega o app nem a si mesmo para fora. Nada volta do bloco para o app além da altura. Dado novo entra só pela
+montagem (`data=`), que passa pelo Secret Sanitizer como o resto do documento. Tudo o que o bloco usa vai dentro do
+HTML (scripts e estilos inline, imagens em `data:`), até 256 KB por bloco e 256 KB de dados; o lint
+`doc-widget-network` aponta o que tenta buscar na rede. Os blocos rodam só na documentação do workspace: no README de um
+plugin do catálogo ou na descrição de um conector, o bloco aparece como código.
+
+No PDF, o bloco vira um quadro com o título e o aviso de que é interativo.
+
 ## Diagramas
 
 ![Editor de diagramas Mermaid ao vivo](assets/screenshots/diagrama.png)
@@ -967,6 +1020,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |
 | `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
+| `doc-widget-network` | aviso | Bloco vivo (` ```widget ` ou `docs/widgets/*.html`) que busca algo na rede (CDN, `fetch`, imagem de fora): a CSP do bloco corta, e ele quebraria em silêncio ([blocos vivos](#blocos-vivos)). |
 | `doc-syntax-deprecated` | aviso | Sintaxe antiga em português (`{{> eventos}}`, `{{> acesso}}`, `{{> c4 conteineres}}`, `tipo:`, `herda:`, `ordem=`...) com a linha em inglês pronta; o `vvpost lint --fix` reescreve ([sintaxe em inglês](#sintaxe-em-inglês)). |
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `extends:` que reescreve uma seção que a base não tem mais. |
 | `doc-extends-broken` | erro | Base (`extends:`) que não existe ou fecha um ciclo. |

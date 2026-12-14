@@ -78,3 +78,16 @@ export {
 export { markdownFileName, readMarkdownFile, writeMarkdownFile, type WriteMarkdownInput } from './markdown-files'
 export { deleteDocsFile, renameDocsFile } from './doc-files'
 export { sharedInheritors, type Inheritor } from './inheritors'
+export {
+  MAX_WIDGET_BYTES,
+  WIDGET_FENCE,
+  WIDGET_FILE,
+  WIDGET_USAGE,
+  WidgetError,
+  parseWidgetArgs,
+  widgetBlock,
+  widgetInputTag,
+  widgetNetworkUses,
+  widgetTitle,
+  type WidgetArgs
+} from './widgets'

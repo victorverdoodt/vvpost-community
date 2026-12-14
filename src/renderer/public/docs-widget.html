@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Bloco vivo da documentação (```widget e {{> widget ...}}, docs/widgets.md). Roda num iframe sandbox="allow-scripts":
+      origem opaca, sem acesso ao app, ao preload, ao Node, a cookies ou ao storage, e este CSP corta a rede (nem fetch,
+      nem imagem de fora, nem formulário). O HTML chega por postMessage e entra por document.write: o CSP desta página
+      continua valendo para ele. A ponte é só de ida: window.vvpost tem os parâmetros, os dados e o tema que o app mandou;
+      nada do bloco volta ao app além da altura que ele ocupa, e o HTML entra uma vez só.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'"
+    />
+    <script>
+      ;(function () {
+        var parent = window.parent
+        var theme = {}
+        var scheme = 'dark'
+        var INPUT = /<script\s+type=["']application\/json["']\s+id=["']vvpost-input["']\s*>([\s\S]*?)<\/script>/i
+        function freeze(v) {
+          if (v && typeof v === 'object') {
+            Object.keys(v).forEach(function (k) {
+              freeze(v[k])
+            })
+            Object.freeze(v)
+          }
+          return v
+        }
+        // O tema do VVPost no documento do bloco: --vvpost-<token> (surface, panel, fg, muted, border, accent, success,
+        // warning, danger, font-sans, radius-control...), color-scheme e a classe dark.
+        function applyTheme() {
+          var root = document.documentElement
+          if (!root) return
+          Object.keys(theme).forEach(function (k) {
+            root.style.setProperty('--vvpost-' + k, String(theme[k]))
+          })
+          root.style.colorScheme = scheme
+          root.classList.toggle('dark', scheme === 'dark')
+        }
+        var lastHeight = 0
+        function reportSize() {
+          var root = document.documentElement
+          if (!root) return
+          // A altura do conteúdo, não a da janela: o scrollHeight do documento nunca fica menor que o iframe, e o bloco
+          // que encolhe ficava com a altura antiga.
+          var body = document.body
+          var margins = 0
+          if (body) {
+            var style = getComputedStyle(body)
+            margins = (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0)
+          }
+          var content = Math.max(root.getBoundingClientRect().height, body ? body.scrollHeight + margins : 0)
+          // Passou da janela (margem que escapa do body, fração de pixel): vale o que o documento rola.
+          var h = Math.ceil(root.scrollHeight > root.clientHeight ? Math.max(content, root.scrollHeight) : content)
+          if (h === lastHeight) return
+          lastHeight = h
+          parent.postMessage({ type: 'vvpost-widget-size', height: h }, '*')
+        }
+        function onMessage(e) {
+          if (e.source !== parent || !e.data) return
+          var d = e.data
+          if (d.type !== 'vvpost-widget-html' || typeof d.html !== 'string') return
+          window.removeEventListener('message', onMessage)
+          theme = d.theme || {}
+          scheme = d.colorScheme === 'light' ? 'light' : 'dark'
+          // Os parâmetros e os dados que a montagem pôs no bloco ({{> widget arquivo.html chave=valor data=...}}).
+          var input = {}
+          var m = INPUT.exec(d.html)
+          if (m) {
+            try {
+              input = JSON.parse(m[1]) || {}
+            } catch (err) {
+              input = {}
+            }
+          }
+          window.vvpost = Object.freeze({
+            params: freeze(input.params || {}),
+            data: input.data === undefined ? null : freeze(input.data),
+            get theme() {
+              return Object.freeze(Object.assign({}, theme))
+            },
+            get colorScheme() {
+              return scheme
+            }
+          })
+          // O tema entra antes do HTML do bloco, para o script dele já ler as variáveis; sem doctype, o bloco ganha um (sem
+          // ele o navegador desenha no modo de compatibilidade antigo).
+          var css = ':root{color-scheme:' + scheme + ';'
+          Object.keys(theme).forEach(function (k) {
+            css += '--vvpost-' + k.replace(/[^a-z0-9-]/gi, '') + ':' + String(theme[k]).replace(/[<>;{}]/g, '') + ';'
+          })
+          css += '}'
+          var doctype = /^\s*<!doctype[^>]*>/i.exec(d.html)
+          var head = doctype ? doctype[0] : '<!doctype html>'
+          var rest = doctype ? d.html.slice(doctype[0].length) : d.html
+          document.open()
+          document.write(head + '<style id="vvpost-theme">' + css + '</style>' + rest)
+          document.close()
+          applyTheme()
+          reportSize()
+          if (typeof ResizeObserver === 'function') new ResizeObserver(reportSize).observe(document.documentElement)
+          window.addEventListener('load', reportSize)
+        }
+        window.addEventListener('message', onMessage)
+        parent.postMessage({ type: 'vvpost-widget-ready' }, '*')
+      })()
+    </script>
+  </head>
+  <body></body>
+</html>

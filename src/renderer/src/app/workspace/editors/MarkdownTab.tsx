@@ -387,7 +387,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
                 onDoubleClick={jumpToSource}
               >
                 <DiagramEditContext.Provider value={editFromPreview}>
-                  {compiled ? <Markdown source={compiled.markdown} lines /> : <p className="text-xs text-muted">{t('Montando a prévia…')}</p>}
+                  {compiled ? <Markdown source={compiled.markdown} lines widgets /> : <p className="text-xs text-muted">{t('Montando a prévia…')}</p>}
                 </DiagramEditContext.Provider>
               </div>
               {view === 'split' && <SplitHandle split={split} row={row} edge="left" label={t('Divisão entre o texto e a prévia')} />}

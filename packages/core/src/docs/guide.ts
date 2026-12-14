@@ -61,6 +61,18 @@ página de arquitetura revisada antes da última mudança estrutural do que ela 
 filas e as APIs que cada um chama) e \`{{> c4 components <pasta>}}\` o de componentes (as áreas da pasta, com rotas,
 tabelas e quem usa quem): montados a cada vez, nunca ficam velhos.
 
+## Blocos vivos (widgets)
+
+Quando a pessoa pede algo interativo na documentação (uma calculadora, um simulador, um gráfico dos números do
+repositório), escreva HTML e JavaScript num bloco \`\`\`widget na página, ou numa extensão reutilizável
+\`docs/widgets/<nome>.html\` (grave com \`write_docs_page\`) citada com
+\`{{> widget docs/widgets/<nome>.html chave=valor data=<arquivo.json>#<caminho>}}\` (\`/docs/widgets/...\` é do
+Compartilhado e vale para todos os projetos). O bloco roda num iframe isolado, sem rede (nada de CDN, \`fetch\` ou
+imagem de fora: tudo inline, imagens em data:) e sem acesso ao app. Ele lê \`vvpost.params\` (texto), \`vvpost.data\`
+(o JSON do \`data=\`, montado com o documento e sem segredos) e as cores do app em \`var(--vvpost-fg)\`,
+\`var(--vvpost-surface)\`, \`var(--vvpost-accent)\`, \`var(--vvpost-border)\`, \`var(--vvpost-font-sans)\`...; o
+\`<title>\` vira o nome do bloco e a altura acompanha o conteúdo. No PDF sai um quadro com o título. Até 256 KB.
+
 ## Modelos de metodologia
 
 ${BUILTIN_DOC_TEMPLATES.map((t) => `- \`${t.id}\` ${t.name}: ${t.description}`).join('\n')}
