@@ -21,6 +21,13 @@ export interface CentralCli {
   models: { value: string; label: string }[]
   /** Os esforços do seletor; '' é o padrão da CLI. */
   efforts: string[]
+  /**
+   * O que a sessão da CLI aceita (aprendizados do Claude Code, C2): receber a mensagem no meio do turno, na mesma sessão
+   * (entrada em fluxo), e interromper a resposta sem matar a sessão. Sem a primeira, a tela diz que a mensagem espera o
+   * turno; sem a segunda, Parar mata o processo e a próxima mensagem retoma a sessão.
+   */
+  midTurn: boolean
+  softInterrupt: boolean
 }
 
 const DEFAULT = (): { value: string; label: string } => ({ value: '', label: t('Padrão da CLI') })
@@ -36,9 +43,11 @@ export const CENTRAL_CLIS: readonly CentralCli[] = [
       { value: 'sonnet', label: 'Sonnet' }, // i18n-ignore
       { value: 'haiku', label: 'Haiku' } // i18n-ignore
     ],
-    efforts: ['low', 'medium', 'high', 'xhigh', 'max']
+    efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+    midTurn: true,
+    softInterrupt: true
   },
-  { id: 'codex', label: 'Codex', bin: 'codex', models: [], efforts: ['low', 'medium', 'high', 'xhigh'] } // i18n-ignore
+  { id: 'codex', label: 'Codex', bin: 'codex', models: [], efforts: ['low', 'medium', 'high', 'xhigh'], midTurn: false, softInterrupt: false } // i18n-ignore
 ]
 
 export const cliById = (id: string | undefined): CentralCli | undefined => CENTRAL_CLIS.find((c) => c.id === id)

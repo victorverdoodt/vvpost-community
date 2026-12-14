@@ -1779,7 +1779,14 @@ const messages: Catalog = {
   "(sem valor)": "(no value)",
   "Faltam: {list}": "Missing: {list}",
   "Configuração inválida": "Invalid setting",
-  "Escolher para o plugin": "Choose for the plugin"
+  "Escolher para o plugin": "Choose for the plugin",
+  "Escreva: a central lê quando o turno acabar": "Write: the hub reads it when the turn ends",
+  "Mensagem recebida pela central": "Message received by the hub",
+  "Parando…": "Stopping…",
+  "Você parou a resposta. A sessão continua aberta: a próxima mensagem segue de onde ela estava.": "You stopped the reply. The session stays open: the next message continues where it was.",
+  "seletor": "selector",
+  "A troca vale a partir da próxima mensagem, depois deste turno, e relê a conversa inteira uma vez (cada modelo tem o próprio cache).": "The change applies from the next message, after this turn, and re-reads the whole conversation once (each model has its own cache).",
+  "A troca vale a partir da próxima mensagem e relê a conversa inteira uma vez (cada modelo tem o próprio cache).": "The change applies from the next message and re-reads the whole conversation once (each model has its own cache)."
 }
 
 export default messages
