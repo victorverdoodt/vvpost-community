@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bot, Copy, FolderGit2, Power } from 'lucide-react'
-import type { ConnectRepoResult, McpClientId } from '@shared/ipc'
+import type { AgentGrantsState, ConnectRepoResult, McpClientId } from '@shared/ipc'
 import { useServices } from '../../app/shell/useAppServices'
 import { Badge, Button, cx, ErrorNotice, Field, table, useToast } from '../../design-system'
 import { copyText } from '../../lib/clipboard'
@@ -140,6 +140,42 @@ function AgentCalls() {
 }
 
 /**
+ * O que a pessoa liberou ao agente no diálogo de install_plugins (só desta vez, nesta conversa ou sempre), com o
+ * "voltar a perguntar". Só a pessoa liberta, pelo diálogo; nenhuma ferramenta muda isto.
+ */
+function AgentGrants() {
+  const [state, setState] = useState<AgentGrantsState | null>(null)
+  useEffect(() => {
+    void window.vvpost.getAgentGrants().then(setState, () => setState(null))
+  }, [])
+  const freed = !!state && (state.installPlugins === 'always' || state.conversations > 0)
+  return (
+    <section aria-label={t('Liberações do agente')} className="flex flex-col gap-2">
+      <h3 className="text-[13px] font-semibold">{t('Liberações do agente')}</h3>
+      <div className="flex flex-wrap items-center gap-3">
+        <span>{t('Instalar plugins (install_plugins)')}</span>
+        <Badge tone={state?.installPlugins === 'always' ? 'warning' : 'neutral'}>
+          {state?.installPlugins === 'always'
+            ? t('Liberado sempre')
+            : state?.conversations
+              ? t('Liberado em {n} conversa(s)', { n: state.conversations })
+              : t('Pergunta a cada pedido')}
+        </Badge>
+        <span className="flex-1" />
+        {freed && (
+          <Button size="sm" variant="secondary" onClick={() => void window.vvpost.resetAgentGrants().then(setState)}>
+            {t('Voltar a perguntar')}
+          </Button>
+        )}
+      </div>
+      <p className="text-muted">
+        {t('Quando o agente pede para instalar plugins, o VVPost mostra cada um com a assinatura e a rede que pede: instale só desta vez, libere nesta conversa (até fechar o VVPost) ou sempre, como no Claude Code.')}
+      </p>
+    </section>
+  )
+}
+
+/**
  * MCP & IA: o servidor MCP do workspace (o mesmo botão da barra de
  * status), a configuração pronta para cada cliente, as ferramentas e limites, e as alterações da
  * IA que esperam revisão antes de disparar.
@@ -249,6 +285,8 @@ export default function McpModule() {
         <AgentCalls />
 
         <ConnectRepo copy={copy} />
+
+        <AgentGrants />
 
         <section aria-label={t('Alterações da IA para revisar')} className="-mx-4 flex flex-col gap-1">
           <h3 className="px-4 text-[13px] font-semibold">{t('Alterações da IA para revisar')}</h3>

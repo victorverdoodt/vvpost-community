@@ -94,6 +94,7 @@ export const installPlugins: McpTool = {
       const failed = done.items.some((i) => i.status === 'failed')
       return {
         confirmed: done.confirmed,
+        ...(done.allowedBy && done.allowedBy !== 'once' && { allowedBy: done.allowedBy }),
         plugins: done.items.map(listItemSummary),
         ...(done.login && { login: done.login }),
         note: failed

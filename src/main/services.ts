@@ -3821,40 +3821,69 @@ export const installPlugin = (previewId: string, options: { trustKey?: boolean }
 async function installPluginListConfirmed(
   specs: string[],
   options: { source?: string; login?: boolean }
-): Promise<{ confirmed: boolean; items: import('./plugin-install-list').PluginListItem[]; login?: import('./containers/agents').AgentLoginResult[] }> {
+): Promise<{ confirmed: boolean; allowedBy?: 'once' | 'conversation' | 'always'; items: import('./plugin-install-list').PluginListItem[]; login?: import('./containers/agents').AgentLoginResult[] }> {
   const list = await import('./plugin-install-list')
+  const conversation = (await import('./mcp/conversation')).currentConversation()
+  const grants = await agentGrants()
   const manager = await getPlugins()
   const opts = { ...(options.source && { source: options.source }) }
   const items = await list.previewPluginList(manager, specs, opts)
   if (items.some((i) => i.status === 'failed')) return { confirmed: false, items }
   const ready = items.filter((i) => i.status === 'ready')
+  let allowedBy: 'once' | 'conversation' | 'always' | undefined
   if (ready.length || options.login) {
-    const lines = ready.map((i) => {
-      const s = list.listItemSummary(i)
-      const net = Array.isArray(s['network']) ? (s['network'] as string[]).join(', ') : t('sem rede')
-      return `• ${i.preview?.plugin?.name ?? i.id} (${i.id}@${i.version ?? '?'}): ${t('assinatura')} ${String(s['signature'])}; ${t('rede')}: ${net}${s['connectorCredentials'] ? `; ${t('recebe as credenciais do conector')}` : ''}`
-    })
-    const box = {
-      type: 'question' as const,
-      buttons: [ready.length ? t('Instalar') : t('Ligar'), t('Cancelar')],
-      defaultId: 1,
-      cancelId: 1,
-      title: t('Plugins pedidos pelo agente'),
-      message: ready.length ? t('O agente pediu para instalar {n} plugin(s). Instalar?', { n: ready.length }) : t('O agente pediu para o worker usar o login desta máquina das CLIs de agente. Ligar?'),
-      detail: ready.length
-        ? `${lines.join('\n')}${options.login ? `\n\n${t('Depois, o worker passa a usar o login desta máquina das CLIs de agente que eles trazem.')}` : ''}\n\n${t('Só confirme se você confia nestes plugins.')}`
-        : t('A pasta de login de cada CLI na sua home é montada no worker na próxima subida.')
+    allowedBy = (await grants.allowed(conversation)) ?? undefined
+    if (!allowedBy) {
+      const lines = ready.map((i) => {
+        const s = list.listItemSummary(i)
+        const net = Array.isArray(s['network']) ? (s['network'] as string[]).join(', ') : t('sem rede')
+        return `• ${i.preview?.plugin?.name ?? i.id} (${i.id}@${i.version ?? '?'}): ${t('assinatura')} ${String(s['signature'])}; ${t('rede')}: ${net}${s['connectorCredentials'] ? `; ${t('recebe as credenciais do conector')}` : ''}`
+      })
+      // Como no Claude Code: só desta vez, liberar nesta conversa (quando a chamada tem uma) ou sempre; a tela MCP & IA volta a perguntar.
+      const choices: ('once' | 'conversation' | 'always' | 'cancel')[] = ['once', ...(conversation ? (['conversation'] as const) : []), 'always', 'cancel']
+      const label = { once: ready.length ? t('Instalar só desta vez') : t('Ligar só desta vez'), conversation: t('Liberar nesta conversa'), always: t('Liberar sempre'), cancel: t('Cancelar') }
+      const box = {
+        type: 'question' as const,
+        buttons: choices.map((c) => label[c]),
+        defaultId: choices.length - 1,
+        cancelId: choices.length - 1,
+        title: t('Plugins pedidos pelo agente'),
+        message: ready.length ? t('O agente pediu para instalar {n} plugin(s). Instalar?', { n: ready.length }) : t('O agente pediu para o worker usar o login desta máquina das CLIs de agente. Ligar?'),
+        detail: `${
+          ready.length
+            ? `${lines.join('\n')}${options.login ? `\n\n${t('Depois, o worker passa a usar o login desta máquina das CLIs de agente que eles trazem.')}` : ''}\n\n${t('Só confirme se você confia nestes plugins.')}`
+            : t('A pasta de login de cada CLI na sua home é montada no worker na próxima subida.')
+        }\n\n${t('Liberar vale para os próximos pedidos de instalar plugins do agente (nesta conversa, até fechar o VVPost, ou sempre); a tela MCP & IA volta a perguntar.')}`
+      }
+      const win = (await import('electron')).BrowserWindow.getFocusedWindow() ?? (await import('electron')).BrowserWindow.getAllWindows()[0]
+      const answer = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box)
+      const picked = choices[answer.response] ?? 'cancel'
+      if (picked === 'cancel') return { confirmed: false, items }
+      await grants.grant(picked, conversation)
+      allowedBy = picked
     }
-    const win = (await import('electron')).BrowserWindow.getFocusedWindow() ?? (await import('electron')).BrowserWindow.getAllWindows()[0]
-    const answer = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box)
-    if (answer.response !== 0) return { confirmed: false, items }
   }
   const done = ready.length ? await refreshing(list.installPluginList(manager, items, opts)) : items
-  if (!options.login || done.some((i) => i.status === 'failed')) return { confirmed: true, items: done }
+  const base = { confirmed: true, ...(allowedBy && { allowedBy }), items: done }
+  if (!options.login || done.some((i) => i.status === 'failed')) return base
   const { agentLogins } = await import('./containers/agents')
   const { setup } = await containerTools()
   const login = await agentLogins({ pages: () => manager.pages(), kitsFor: (id) => manager.kitsFor(id), setup }, { apply: true, only: done.map((i) => i.id) })
-  return { confirmed: true, items: done, login }
+  return { ...base, login }
+}
+
+let grantsStore: import('./mcp/agent-grants').AgentGrants | null = null
+async function agentGrants() {
+  grantsStore ??= new (await import('./mcp/agent-grants')).AgentGrants(join(app.getPath('userData'), 'agent-grants.json'))
+  return grantsStore
+}
+
+/** As liberações do agente na tela MCP & IA: o estado e o "voltar a perguntar" (só a pessoa, pela tela). */
+export const getAgentGrants = async (): Promise<{ installPlugins: 'ask' | 'always'; conversations: number }> => (await agentGrants()).state()
+export const resetAgentGrants = async (): Promise<{ installPlugins: 'ask' | 'always'; conversations: number }> => {
+  const grants = await agentGrants()
+  await grants.reset()
+  return grants.state()
 }
 
 export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => refreshing(attempt(async () => (await getPlugins()).remove(id)))

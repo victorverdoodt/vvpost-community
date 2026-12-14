@@ -122,7 +122,7 @@ export interface McpPlugins {
   installList?(
     specs: string[],
     options: { source?: string; login?: boolean }
-  ): Promise<{ confirmed: boolean; items: import('../plugin-install-list').PluginListItem[]; login?: import('../containers/agents').AgentLoginResult[] }>
+  ): Promise<{ confirmed: boolean; allowedBy?: 'once' | 'conversation' | 'always'; items: import('../plugin-install-list').PluginListItem[]; login?: import('../containers/agents').AgentLoginResult[] }>
 }
 
 export interface McpDatabases {
