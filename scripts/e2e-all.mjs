@@ -56,6 +56,7 @@ const SCRIPTS = [
   'e2e-ux-study.mjs',
   'e2e-onboarding.mjs',
   'e2e-new-project.mjs',
+  'e2e-demo-project.mjs',
   'e2e-panel-resize.mjs',
   'e2e-panel-dock.mjs',
   'e2e-panel-tabs.mjs',

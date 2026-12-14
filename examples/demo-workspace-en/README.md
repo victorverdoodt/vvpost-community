@@ -10,7 +10,8 @@ in Staging) and the project documentation built on the C4 model, one of the avai
 (`VVPOST_LOCALE=en node scripts/docs-screenshots.mjs`); `examples/demo-workspace` is the same
 project in Portuguese.
 
-The mock API runs with `node scripts/demo-server.mjs` (port 4010) and answers what the endpoints,
+In the app, **Demo project** on the start screen does all of this for you: it copies this folder to
+`Documents/VVPost`, fills in the secret and starts the mock API. From the source, the mock API runs with `node scripts/demo-server.mjs` (port 4010) and answers what the endpoints,
 scenarios and flows call. To use it, copy this folder out of the repository and open the copy in
 VVPost: the app writes `.vvpost/` and local secrets inside the project.
 
