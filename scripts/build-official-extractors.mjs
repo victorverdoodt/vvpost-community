@@ -78,6 +78,7 @@ module.exports = {
       homepage: 'https://github.com/victorverdoodt/vvpost-community/blob/main/docs/plugins.md#backend-fact-extractors',
       main: 'index.js',
       apiVersion: 1,
+      ...(pkg.vvpost && { engines: { vvpost: pkg.vvpost } }),
       contributes: {
         extractors: [{ id: pkg.extractor, title: pkg.title, kinds: pkg.kinds, files: pkg.files, detect: { files: pkg.detect } }]
       }
