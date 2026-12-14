@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
 import { buildEnv, checkCompose, DOCKER_SOCKET, emitEnv, parseEnv } from './compose'
-import { hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, type Kit, type KitChoice, type KitFs } from './kits'
+import { buildCause, hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, type Kit, type KitChoice, type KitFs } from './kits'
 import { dockerEnv, type RuntimeReport } from './runtime'
 
 /**
@@ -355,8 +355,17 @@ export class ContainerSetup {
         continue
       }
       op.step = step.context ? t('montar o kit {id} ({context})', { id: step.kit, context: step.context }) : t('montar o kit {id}', { id: step.kit })
-      const out = await this.exec(cli, step.args, { ...env, DOCKER_BUILDKIT: '1' }, log)
-      if (out.code !== 0) throw new Error(t('A montagem do kit {id} falhou (código {code}); a imagem sem kits segue disponível ao tirar a escolha.', { id: step.kit, code: out.code }))
+      const built: string[] = []
+      const out = await this.exec(cli, step.args, { ...env, DOCKER_BUILDKIT: '1' }, (line) => {
+        built.push(line)
+        if (built.length > 2000) built.splice(0, built.length - 2000)
+        log(line)
+      })
+      if (out.code !== 0) {
+        const cause = buildCause(built)
+        const message = t('A montagem do kit {id} falhou (código {code}); a imagem sem kits segue disponível ao tirar a escolha.', { id: step.kit, code: out.code })
+        throw new Error(cause.length ? `${message} ${t('Causa: {cause}', { cause: cause.join(' · ') })}` : message)
+      }
     }
     await this.writeChoice(spec, { ...saved, ids: found.ids, seen, image: plan.image, built: chosen.map((k) => k.id).sort() })
     return plan.image

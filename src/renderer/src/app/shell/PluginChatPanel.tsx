@@ -562,6 +562,31 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
 }
 
 /** Pede ao balão do canto que abra o chat de uma página (barra de status, notificação, resposta de ação ou de menu). */
+/**
+ * O aviso que espera o chat abrir, mostrado enquanto o balão ainda está no passo a passo (sem agente pronto): a branch
+ * trazida não pode esperar o login para oferecer Juntar na branch atual.
+ */
+export function PendingChatNotice({ chat }: { chat: PluginChatInfo }) {
+  const key = `${chat.pluginId}/${chat.pageId}`
+  const [notice, setNotice] = useState<ChatNotice | null>(null)
+  useEffect(() => {
+    const take = () => {
+      const p = pending.get(key)
+      if (!p?.notice || p.draft !== undefined || p.threadId) return
+      pending.delete(key)
+      setNotice(p.notice)
+    }
+    take()
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ pluginId: string; pageId: string }>).detail
+      if (`${d.pluginId}/${d.pageId}` === key) take()
+    }
+    window.addEventListener(OPEN_PLUGIN_CHAT, onOpen)
+    return () => window.removeEventListener(OPEN_PLUGIN_CHAT, onOpen)
+  }, [key])
+  return notice ? <Notice notice={notice} onClose={() => setNotice(null)} /> : null
+}
+
 export const OPEN_PLUGIN_CHAT = 'vvpost:open-plugin-chat'
 /** O que vai junto ao abrir: o aviso da resposta e o pedido sugerido (com o alvo do menu de contexto). */
 export interface OpenChatExtra {

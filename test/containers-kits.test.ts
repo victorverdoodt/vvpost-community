@@ -5,7 +5,7 @@ import { parse } from 'yaml'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { checkCompose } from '../src/main/containers/compose'
-import { hashKit, kitRepo, parseKit, planKits, scanKits, swapImage } from '../src/main/containers/kits'
+import { buildCause, hashKit, kitRepo, parseKit, planKits, scanKits, swapImage } from '../src/main/containers/kits'
 import { ContainerSetup, type Exec } from '../src/main/containers/setup'
 import { kitsCommand } from '../src/main/cli/plugin-containers'
 import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
@@ -235,6 +235,41 @@ describe('ContainerSetup com kits', () => {
     const plain = { ...SPEC, kits: undefined }
     await expect(setup.kits(plain)).rejects.toThrow(/kits/)
     await expect(setup.kitsChoose(plain, [])).rejects.toThrow(/kits/)
+  })
+
+  it('regressão: o erro da montagem diz a causa (npm error), não só o fim do log com a pilha do Node', async () => {
+    // O que a montagem do kit do Claude Code mostrou atrás de um proxy com inspeção de TLS: a causa ficava 20 linhas acima.
+    const log = [
+      '#7 [kit-sim 2/3] RUN node /opt/vvbuilder/instalar_cli.mjs /tmp/kit',
+      '#7 71.12 npm error code SELF_SIGNED_CERT_IN_CHAIN',
+      '#7 71.12 npm error errno SELF_SIGNED_CERT_IN_CHAIN',
+      '#7 71.12 npm error request to https://registry.npmjs.org/@anthropic-ai%2fclaude-code failed, reason: self-signed certificate in certificate chain',
+      '#7 71.12 npm error A complete log of this run can be found in: /root/.npm/_logs/x.log',
+      '#7 71.13 Error: Command failed: npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.311',
+      ...Array.from({ length: 30 }, (_, i) => `#7 71.13     at frame${i} (node:internal/errors:986:15)`),
+      '#7 ERROR: process "/bin/sh -c node /opt/vvbuilder/instalar_cli.mjs /tmp/kit" did not complete successfully: exit code: 1',
+      'ERROR: failed to build: failed to solve: process did not complete successfully: exit code: 1'
+    ]
+    expect(buildCause(log)).toEqual([
+      'npm error code SELF_SIGNED_CERT_IN_CHAIN',
+      'npm error errno SELF_SIGNED_CERT_IN_CHAIN',
+      'npm error request to https://registry.npmjs.org/@anthropic-ai%2fclaude-code failed, reason: self-signed certificate in certificate chain'
+    ])
+    // Sem linha específica, fica o resumo do Docker; sem erro nenhum, nada.
+    expect(buildCause(['#3 DONE', 'ERROR: failed to build: failed to solve: x'])).toEqual(['ERROR: failed to build: failed to solve: x'])
+    expect(buildCause(['#3 DONE'])).toEqual([])
+
+    const root = await kitsRepo()
+    const exec: Exec = async (_f, args, _env, onLine) => {
+      if (args[0] === 'build') for (const l of log) onLine?.(l)
+      return { code: args[0] === 'build' ? 1 : args[0] === 'image' ? 1 : 0, stdout: '' }
+    }
+    const setup = new ContainerSetup({ stateDir: join(dir, 'state'), detect: async () => report, exec, env: {} })
+    await setup.kitsSource(SPEC, root)
+    await setup.kitsChoose(SPEC, ['video'])
+    await setup.up(SPEC, COMPOSE)
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.error).toMatch(/Causa: npm error code SELF_SIGNED_CERT_IN_CHAIN/)
   })
 
   it('pelo terminal: vvpost <namespace> containers kits --source e --use', async () => {

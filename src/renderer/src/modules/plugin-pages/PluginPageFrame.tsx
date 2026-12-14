@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PluginPageEntry } from '@shared/ipc'
 import { t } from '../../i18n'
 import { usePromptDialog } from '../../design-system'
+import { noticeOf, openPluginChat } from '../../app/shell/PluginChatPanel'
 
 /** O que a página recebe em vvpost.context() e vvpost.onContext. */
 export interface PluginPageContext {
@@ -123,7 +124,18 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ...(typeof url === 'string' && { url }),
             ...(options && typeof options === 'object' ? { options: options as Record<string, unknown> } : {})
           })
-          .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })))
+          .then((r) => {
+            if (!r.ok) return reply(data.id, { ok: false, error: { code: 'REPO_ERROR', message: r.message } })
+            reply(data.id, { ok: true, value: r.value })
+            // A branch que a página trouxe ganha o aviso do balão, com Juntar na branch atual e Trocar: a página não
+            // mexe na árvore de trabalho, e sem o aviso a pessoa não tinha o próximo passo (só o painel Git).
+            const branch = op === 'receive' ? (r.value as { branch?: unknown } | null)?.branch : undefined
+            if (page.chat && typeof branch === 'string') {
+              const project = (options as { project?: unknown } | undefined)?.project
+              const received = { branch, ...(typeof project === 'string' && { project }) }
+              openPluginChat(page.pluginId, page.id, undefined, { notice: noticeOf({ received }) })
+            }
+          })
       } else if (data.op === 'containers') {
         const { op, url, agents, kits, clear } = (data.payload ?? {}) as { op?: unknown; url?: unknown; agents?: unknown; kits?: unknown; clear?: unknown }
         const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect', 'login', 'kits', 'kitsSource', 'kitsChoose'] as const

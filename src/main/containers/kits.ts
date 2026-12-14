@@ -241,3 +241,16 @@ export function parseChoice(raw: string | null): KitChoice {
     return { source: null, ids: [] }
   }
 }
+
+/**
+ * As linhas que dizem por que a montagem de um kit falhou, tiradas do log do build: o fim do log é a pilha do Node e o
+ * resumo do Docker ("did not complete successfully"), e a causa (npm error, error:, fatal:) fica dezenas de linhas acima.
+ * Sem o prefixo do BuildKit (#7 71.12), sem repetição, até 3; o resumo do Docker só quando não há outra.
+ */
+export function buildCause(lines: readonly string[]): string[] {
+  const clean = lines.map((l) => l.replace(/^#\d+\s+(?:\d+(?:\.\d+)?\s+)?/, '').trim()).filter(Boolean)
+  const generic = (l: string) => /did not complete successfully|^ERROR: failed to (build|solve)|A complete log of this run/i.test(l)
+  const errors = clean.filter((l) => /^(npm (error|ERR!)|error[:\s]|fatal:|E: |ERROR:)/i.test(l) || /\b(error|ERR!)\b.*(code|reason|failed|not found)/i.test(l))
+  const specific = [...new Set(errors.filter((l) => !generic(l)))]
+  return (specific.length ? specific : [...new Set(errors)]).slice(0, 3).map((l) => l.slice(0, 300))
+}
