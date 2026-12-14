@@ -361,7 +361,10 @@ async function main(): Promise<void> {
     ...(profile && { profile }),
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
-    plugins: { browse: async () => (await managerFor()).browseCatalog() },
+    plugins: {
+      browse: async () => (await managerFor()).browseCatalog(),
+      previewList: async (specs, source) => (await import('../plugin-install-list')).previewPluginList(await managerFor(), specs, { ...(source && { source }) })
+    },
     ...(process.env['VVPOST_NO_PLUGINS'] !== '1' && {
       pluginCommands: {
         list: async () => (await managerFor()).commands(),

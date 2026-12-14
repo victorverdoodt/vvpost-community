@@ -11,14 +11,14 @@ import { t } from '../i18n'
  * pelo terminal. É o mesmo src/main/containers do app, com a mesma pasta de estado (<userData>/containers): subir pela
  * CLI e abrir o app mostram a mesma instalação. O plugin não roda nada aqui: o host lê o Compose de dentro da pasta dele.
  */
-export const CONTAINER_OPS = ['status', 'up', 'stop', 'down', 'connect', 'kits'] as const
+export const CONTAINER_OPS = ['status', 'up', 'stop', 'down', 'connect', 'kits', 'login'] as const
 export type ContainerCliOp = (typeof CONTAINER_OPS)[number]
 
 export interface ContainerCliDeps {
   userData: string
   env: NodeJS.ProcessEnv
   /** Para os testes: o setup e a detecção no lugar dos de verdade. */
-  setup?: Pick<ContainerSetup, 'status' | 'up' | 'stop' | 'down' | 'settle' | 'kits' | 'kitsSource' | 'kitsChoose'>
+  setup?: Pick<ContainerSetup, 'status' | 'up' | 'stop' | 'down' | 'settle' | 'kits' | 'kitsSource' | 'kitsChoose' | 'login'>
   detect?: () => Promise<RuntimeReport>
   /** Os kits que plugins instalados trazem para esta imagem (contributes.kits). */
   pluginKits?: PluginKitSource[]
@@ -41,11 +41,19 @@ export function containersHelp(namespace: string, page: PluginPageEntry): string
           t('    --use <a,b>       Os kits que a próxima subida monta (--none volta à imagem como veio)')
         ]
       : []),
+    ...(spec.login
+      ? [
+          t('  login               As CLIs cujo login desta máquina o worker usa ({list})', { list: spec.login.options.map((o) => o.id).join(', ') }),
+          t('    --use <a,b>       Liga o login destas CLIs (só as que têm login nesta máquina); --none desliga'),
+          t('    --agents          Liga o das CLIs de agente que os plugins instalados trazem')
+        ]
+      : []),
     ''
   ].join('\n')
 }
 
-async function tools(deps: ContainerCliDeps) {
+/** O setup e a detecção do runtime, os de verdade ou os dos testes (deps.setup, deps.detect). */
+export async function containerTools(deps: ContainerCliDeps) {
   if (deps.setup && deps.detect) return { setup: deps.setup, detect: deps.detect }
   const [runtime, setupMod] = await Promise.all([import('../containers/runtime'), import('../containers/setup')])
   const home = homedir()
@@ -101,7 +109,7 @@ export async function kitsCommand(
     io.stderr(t('O manifesto não declara kits: a imagem sobe como veio.') + '\n')
     return { code: 2 }
   }
-  const { setup } = await tools(deps)
+  const { setup } = await containerTools(deps)
   const plugins = deps.pluginKits ?? []
   let kits = options.clear ? await setup.kitsSource(spec, null, plugins) : options.source ? await setup.kitsSource(spec, resolve(options.source), plugins) : await setup.kits(spec, plugins)
   if (options.use) kits = await setup.kitsChoose(spec, options.use, plugins)
@@ -109,9 +117,41 @@ export async function kitsCommand(
   return { code: 0, kits }
 }
 
+/**
+ * vvpost <namespace> containers login: lista as CLIs que a página oferece (achada na home, ligada); --use grava a
+ * escolha (--none desliga) e --agents soma as CLIs de agente dos kits dos plugins instalados que têm login aqui.
+ */
+export async function loginCommand(
+  page: PluginPageEntry,
+  options: { use?: string[]; agents?: boolean },
+  io: { stdout(s: string): void; stderr(s: string): void },
+  deps: ContainerCliDeps,
+  json: boolean
+): Promise<{ code: number; status?: ContainerStatus }> {
+  const spec = page.containers!
+  if (!spec.login) {
+    io.stderr(t('O manifesto não declara login: as CLIs da máquina ficam de fora.') + '\n')
+    return { code: 2 }
+  }
+  const { setup } = await containerTools(deps)
+  if (options.agents) {
+    const { agentLogins } = await import('../containers/agents')
+    await agentLogins({ pages: async () => [page], kitsFor: async () => deps.pluginKits ?? [], setup }, { apply: true })
+  }
+  const status = options.use ? await setup.login(spec, options.use) : await setup.status(spec)
+  const login = status.login ?? []
+  if (json) io.stdout(`${JSON.stringify(login, null, 2)}\n`)
+  else
+    io.stdout(
+      login.map((o) => `${o.id.padEnd(16)} ${o.label.padEnd(28)} ${o.chosen ? t('ligado') : o.found ? t('login nesta máquina') : t('sem login nesta máquina')}`).join('\n') +
+        `\n${options.use || options.agents ? t('Vale na próxima subida (up).') + '\n' : ''}`
+    )
+  return { code: 0, status }
+}
+
 /** O runtime e a instalação da página agora: o status da CLI e da ferramenta <namespace>_containers_status do MCP. */
 export async function containersStatus(page: PluginPageEntry, deps: ContainerCliDeps): Promise<{ runtime: RuntimeReport; status: ContainerStatus }> {
-  const { setup, detect } = await tools(deps)
+  const { setup, detect } = await containerTools(deps)
   const runtime = await detect()
   return { runtime, status: await setup.status(page.containers!, runtime) }
 }
@@ -136,7 +176,8 @@ export async function containersCommand(
     return { code: 0, status }
   }
   if (op === 'kits') return kitsCommand(page, {}, io, deps, json)
-  const { setup, detect } = await tools(deps)
+  if (op === 'login') return loginCommand(page, {}, io, deps, json)
+  const { setup, detect } = await containerTools(deps)
   // connect só pergunta o endereço: quem grava o conector é o plugin-commands.ts, que carrega o workspace.
   if (op === 'connect') return { code: 0, status: await setup.status(spec) }
   const report = await detect()

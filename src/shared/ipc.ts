@@ -413,6 +413,8 @@ export const IpcChannel = {
   BackendExportAsyncApi: 'backend:export-asyncapi',
   McpServerSet: 'mcp-server:set',
   McpConnectRepo: 'mcp-server:connect-repo',
+  McpAgentGrants: 'mcp-server:agent-grants',
+  McpAgentGrantsReset: 'mcp-server:agent-grants-reset',
   RealtimeOpen: 'realtime:open',
   RealtimeSend: 'realtime:send',
   RealtimeClose: 'realtime:close',
@@ -2347,6 +2349,10 @@ export interface VvpostApi {
    * regra do VVPost no CLAUDE.md / AGENTS.md dele. null: a pessoa cancelou.
    */
   connectCodeRepo(clients: McpClientId[]): Promise<ConnectRepoResult | null>
+  /** O que a pessoa liberou ao agente (install_plugins): sempre, ou quantas conversas até fechar o app. */
+  getAgentGrants(): Promise<AgentGrantsState>
+  /** Volta a perguntar: esquece o sempre e as conversas liberadas. */
+  resetAgentGrants(): Promise<AgentGrantsState>
   /** Estado do servidor local de webhooks. Não carrega o servidor. */
   /** Estado do mock server (exemplos de resposta dos endpoints). Não carrega o servidor. */
   getMockServer(): Promise<MockServerState>
@@ -2617,6 +2623,12 @@ export interface SearchIndexState {
 
 /** Clientes de IA que o app configura (vvpost connect). */
 export type McpClientId = 'claude' | 'cursor' | 'vscode' | 'codex' | 'opencode'
+
+/** As liberações do agente para instalar plugins pelo MCP (install_plugins). */
+export interface AgentGrantsState {
+  installPlugins: 'ask' | 'always'
+  conversations: number
+}
 
 export type ConnectRepoResult =
   | {
