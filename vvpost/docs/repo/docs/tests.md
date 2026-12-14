@@ -71,7 +71,7 @@ called through the plugin's adapter, and the assertions read its `data` as the b
 Each assertion has `target`, `operator` and, except for `exists`, `notExists` and `matchesExample`,
 `expected`.
 
-- **`target`**: `status`, `responseTimeMs`, `body`, `body.<path>` (with `[0]` for lists) or
+- **`target`**: `status`, `responseTimeMs`, `body`, `body.<path>` (with `[0]` for lists and `.length` for their size) or
   `headers.<name>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
   `greaterThanOrEqual`, `contains`, `matches` (regular expression), `exists`, `notExists`,
