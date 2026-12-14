@@ -7,7 +7,7 @@ import { t } from '../i18n'
 import { claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
 import { cliById, type CentralCliId } from './clis'
 import type { CentralGuard, GuardChange } from './guard'
-import { centralInstructions, centralSystemPrompt } from './instructions'
+import { centralSystemPrompt } from './instructions'
 
 /**
  * As conversas da central de um workspace e os processos das CLIs (docs/central.md). Cada conversa guarda a CLI, o
@@ -348,14 +348,10 @@ export class CentralWorkspace {
     child.stderr?.on('data', (d: Buffer) => (run.stderr = (run.stderr + d.toString('utf8')).slice(-4000)))
     child.on('error', (err) => this.exited(th, run, err.message))
     child.on('close', (code) => this.exited(th, run, code === 0 ? null : run.stderr.trim().split('\n').slice(-3).join(' ') || t('a CLI saiu com {code}', { code: String(code) })))
+    // O prompt de sistema (com as regras gravadas de agora) vai pelo arquivo, relido a cada processo: o Codex abre um por
+    // turno, então a regra nova vale já no turno seguinte, também na sessão retomada.
     if (cli === 'claude-code') child.stdin?.write(claudeUserLine(text))
-    else {
-      // O Codex não tem prompt de sistema por linha de comando: as instruções vão no primeiro turno da sessão.
-      // As regras gravadas vão em todo turno do Codex: uma sessão retomada não relê o primeiro turno.
-      const rules = this.deps.guard?.limits().length ? this.deps.guard.instructions() : undefined
-      const resumed = rules ? `[Regras gravadas pela pessoa, valem agora]\n${rules}\n---\n\n${text}` : text // i18n-ignore (vai ao modelo)
-      child.stdin?.end(resume ? resumed : `${centralInstructions(this.workspace, rules)}\n---\n\n${text}`)
-    }
+    else child.stdin?.end(text)
   }
 
   private event(th: CentralThread, run: Run, ev: CentralEvent): void {

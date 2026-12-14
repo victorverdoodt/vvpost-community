@@ -2,7 +2,7 @@ import type { CentralCliId } from './clis'
 
 /**
  * A linha de comando e a leitura da saída de cada CLI da central, sem processo (o runner em session.ts abre o processo).
- * Claude Code fica de pé entre as mensagens (`--input-format stream-json`): a mensagem mandada no meio do trabalho entra
+ * As duas recebem o prompt de sistema próprio da central no lugar do de código. Claude Code fica de pé entre as mensagens (`--input-format stream-json`): a mensagem mandada no meio do trabalho entra
  * na mesma sessão, como digitar no Claude Code enquanto ele trabalha. Codex roda um `exec` por turno e retoma a sessão;
  * a mensagem do meio espera o turno acabar.
  */
@@ -18,7 +18,8 @@ export interface CentralTurnConfig {
   /** A URL do MCP do app (Codex) e o token, se o servidor pede. */
   mcpUrl: string
   mcpToken?: string
-  /** O arquivo com o prompt de sistema da central (Claude Code: substitui o da CLI; plano aprendizados, C3). */
+  /** O arquivo com o prompt de sistema da central, no lugar do da CLI (Claude Code: --system-prompt-file; Codex:
+   * model_instructions_file; plano aprendizados, C3). */
   instructionsFile: string
 }
 
@@ -74,6 +75,9 @@ export function cliArgs(c: CentralTurnConfig): string[] {
     `mcp_servers.${MCP_NAME}.tool_timeout_sec=600`,
     '-c',
     'approval_policy="never"',
+    // O prompt de sistema da central no lugar das instruções de base do Codex (as de código), como no Claude Code.
+    '-c',
+    `model_instructions_file=${toml(c.instructionsFile)}`,
     ...(c.model ? ['-m', c.model] : []),
     ...(c.effort ? ['-c', `model_reasoning_effort=${toml(c.effort)}`] : []),
     ...(c.resume ? [c.resume] : []),

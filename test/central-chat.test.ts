@@ -92,6 +92,7 @@ describe('central: CLIs da máquina', () => {
     expect(args).toContain('mcp_servers.vvpost.url="http://x/mcp"')
     expect(args.some((a) => a.includes('Bearer k'))).toBe(true)
     expect(args).toContain('model_reasoning_effort="xhigh"')
+    expect(args).toContain('model_instructions_file="i.md"')
     expect(args.slice(-2)).toEqual(['t9', '-'])
   })
 
@@ -293,11 +294,15 @@ describe('central: o chat do balão', () => {
     expect(view.messages.at(-1)).toMatchObject({ kind: 'erro', text: 'Not logged in' })
   })
 
-  it('Codex: a mensagem do meio do turno espera e vai no próximo turno, com as instruções só no primeiro', async () => {
-    const { h, children } = host([codex])
+  it('Codex: a mensagem do meio do turno espera e vai no próximo turno; o prompt de sistema vai pelo model_instructions_file em todo turno', async () => {
+    const { h, children, ws } = host([codex])
     const { chat } = (await centralChat(h, 'create', { text: 'primeiro' })) as { chat: string }
     await tick()
-    expect(children[0]!.written).toContain('# Você é a central')
+    expect(children[0]!.written).toBe('primeiro')
+    const instr = children[0]!.args.find((a) => a.startsWith('model_instructions_file='))!.replace(/^"(.*)"$/, '$1')
+    const prompt = readFileSync(JSON.parse(instr.slice('model_instructions_file='.length).replace(/\\"/g, '"')), 'utf8')
+    expect(prompt.startsWith('# Você é a central do workspace do VVPost')).toBe(true)
+    expect(prompt).toContain(`Pasta do workspace (diretório de trabalho): ${ws}`)
     await centralChat(h, 'send', { id: chat, text: 'segundo' })
     expect(children).toHaveLength(1)
     children[0]!.say({ type: 'thread.started', thread_id: 't1' })
@@ -309,6 +314,7 @@ describe('central: o chat do balão', () => {
     expect(children).toHaveLength(2)
     expect(children[1]!.args.slice(0, 2)).toEqual(['exec', 'resume'])
     expect(children[1]!.written).toBe('segundo')
+    expect(children[1]!.args.some((a) => a.includes('model_instructions_file='))).toBe(true)
   })
 
   it('a lista mostra a conversa agindo e oferece o pedido novo com os seletores', async () => {
