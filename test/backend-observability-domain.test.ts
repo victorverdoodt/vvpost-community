@@ -138,4 +138,87 @@ describe('erros e estados do domínio', () => {
     const lint = await lintWorkspace(dir)
     expect(lint.findings.filter((f) => f.code === 'code-metric-missing').map((f) => f.message)).toEqual(['alerta Velho consulta a métrica loja_carrinhos_total, que o código não emite'])
   })
+
+  it('sinais do VVCloud: o vvcloud_app do Terraform, com os limites escritos e os do Postgres pelo template', () => {
+    const tf = `module "x" {}\n\nresource "vvcloud_app" "loja" {\n  name     = "loja"\n  template = "dotnet-static-postgres"\n}\n\nlocals {\n  extra_env = { VVCLOUD_TELEMETRY_ROUTE_P95_MS = "800", VVCLOUD_TELEMETRY_MEMORY = "0.85" }\n}\n`
+    const got = observabilitySource.facts('infra/loja.tf', tf)
+    expect(got.map((f) => f.name)).toEqual([
+      'vvcloud.health', 'vvcloud.latency', 'vvcloud.memory', 'vvcloud.cpu', 'vvcloud.route_latency', 'vvcloud.route_errors',
+      'vvcloud.connections', 'vvcloud.locks', 'vvcloud.long_query', 'vvcloud.slow_query', 'vvcloud.incident', 'vvcloud.log_error', 'vvcloud.deploy_guard'
+    ])
+    expect(got.every((f) => f.kind === 'alert' && f.line === 3 && f.file === 'infra/loja.tf')).toBe(true)
+    const by = (n: string) => got.find((f) => f.name === `vvcloud.${n}`)!
+    expect(by('route_latency').detail).toBe('VVCloud · p95 de uma rota acima de 800 ms em 15 min, com 20 requisições ou mais (OpenTelemetry) · abre com 3 leituras · MCP telemetry_alerts · webhook telemetry.alert')
+    expect(by('route_latency').links).toEqual([{ rel: 'metric', to: 'metric:http_server_request_duration_seconds' }])
+    expect(by('memory').detail).toContain('85% do limite de memória')
+    expect(by('route_errors').detail).toContain('5% das respostas em 5xx')
+    expect(by('log_error').detail).toContain('MCP log_errors · webhook log.error')
+    // Sem banco no app, sem os sinais do Postgres; com a telemetria desligada no arquivo, só incidentes, erros de log e a guarda.
+    expect(observabilitySource.facts('a.tf', 'resource "vvcloud_app" "a" {\n  name = "a"\n  template = "http-api"\n}\n').map((f) => f.name)).not.toContain('vvcloud.locks')
+    expect(observabilitySource.facts('a.tf', 'resource "vvcloud_app" "a" {\n  template = "http-api"\n  database = var.database\n}\n').map((f) => f.name)).toContain('vvcloud.slow_query')
+    expect(observabilitySource.facts('a.tf', 'resource "vvcloud_app" "a" {\n  template = "http-api"\n}\nVVCLOUD_TELEMETRY_INTERVAL_S = "0"\n').map((f) => f.name)).toEqual(['vvcloud.incident', 'vvcloud.log_error', 'vvcloud.deploy_guard'])
+    expect(observabilitySource.facts('a.tf', 'resource "aws_s3_bucket" "a" {}\n')).toEqual([])
+  })
+
+  it('sinais do VVCloud: o código que lê o cofre do VVCloud (o Program.cs do Une Vie)', () => {
+    const cs = `// No VVCloud, variáveis e segredos do ambiente vêm do cofre (AddVVCloud).
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddVVCloud(o => o.Optional = true);
+builder.Services.AddDbContext<Db>(o => o.UseNpgsql(cs));
+`
+    const got = observabilitySource.facts('src/Unevie.Api/Program.cs', cs)
+    expect(got.map((f) => [f.name, f.line])).toContainEqual(['vvcloud.slow_query', 3])
+    expect(got).toHaveLength(13)
+    expect(observabilitySource.facts('web/config.ts', "const file = process.env.VVCLOUD_CONFIG_FILE\n").map((f) => f.name)).not.toContain('vvcloud.locks')
+    // A cópia do provider do cofre no repositório (Infra/VVCloud.cs do Une Vie) não é a ligação: o sinal fica no Program.cs.
+    const provider = 'public static class X\n{\n    public string? Address { get; set; } = Environment.GetEnvironmentVariable("VVCLOUD_VAULT_ADDR");\n    public static IConfigurationBuilder AddVVCloud(this IConfigurationBuilder builder) => builder;\n}\n'
+    expect(observabilitySource.facts('src/Infra/VVCloud.cs', provider)).toEqual([])
+    // Só o comentário não liga o app ao VVCloud.
+    expect(observabilitySource.facts('src/X.cs', '// roda no VVCloud com AddVVCloud()\nclass X {}\n')).toEqual([])
+  })
+
+  it('sinais do VVCloud no {{> observability}}, na cobertura e o lint do app sem OpenTelemetry', async () => {
+    const write = (root: string, files: Record<string, string>) => {
+      for (const [f, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, f)), { recursive: true })
+        writeFileSync(join(root, f), text)
+      }
+      mkdirSync(join(root, '.git'))
+    }
+    const program = 'var b = WebApplication.CreateBuilder(args);\nb.Configuration.AddVVCloud();\n'
+    const semOtel = mkdtempSync(join(base, 'vvcloud-'))
+    write(semOtel, {
+      'api/Api.csproj': '<Project Sdk="Microsoft.NET.Sdk.Web"><ItemGroup><PackageReference Include="Npgsql" Version="10.0.0" /></ItemGroup></Project>',
+      'api/Program.cs': program,
+      'ops/alerts.yml': 'groups:\n  - name: a\n    rules:\n      - alert: SemPedidos\n        expr: rate(loja_pedidos_total[1h]) == 0\n',
+      'vvpost/docs/runbook.md': '---\ntype: runbook\n---\n# Runbook\n\n{{> observability}}\n'
+    })
+    const dir = join(semOtel, 'vvpost')
+    const ws = await loadWorkspace(dir)
+    const doc = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: '# Loja\n\n{{> observability}}\n\n## Só o VVCloud\n\n{{> observability vvcloud}}\n', config: { toc: false } })
+    expect(doc.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+    expect(doc.markdown).toContain('**Sinais do VVCloud**')
+    expect(doc.markdown).toContain('| `vvcloud.route_errors` | rota com 5% das respostas em 5xx (5 ou mais) em 15 min (OpenTelemetry); abre com 3 leituras | MCP `telemetry_alerts`, webhook `telemetry.alert` | `api/Program.cs:2` |')
+    // Sem seção, a tabela dos alertas não repete os sinais; pedida sozinha (alerts), mostra todos.
+    const alertas = doc.markdown.split('**Alertas**')[1]!.split('**Sinais do VVCloud**')[0]!
+    expect(alertas).toContain('`SemPedidos`')
+    expect(alertas).not.toContain('vvcloud.')
+    const onlyAlerts = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: '# Loja\n\n{{> observability alerts}}\n', config: { toc: false } })
+    expect(onlyAlerts.markdown).toContain('`vvcloud.health`')
+    const facts = (await import('@vvpost/core/docs/facts/docs')).workspaceFacts
+    const all = (await facts(ws)).facts.filter((f) => f.kind === 'alert')
+    const cov = backendCoverage({ facts: all, pages: [{ file: 'docs/x.md', text: '{{> observability vvcloud}}' }], endpoints: [], catalogText: '', kinds: ['alert'] })
+    expect(cov.kinds[0]).toMatchObject({ kind: 'alert', total: all.length, cited: all.length - 1 })
+    const lint = await lintWorkspace(dir)
+    expect(lint.findings.filter((f) => f.code === 'code-vvcloud-no-otel').map((f) => [f.file, f.line])).toEqual([['../api/Program.cs', 2]])
+
+    // Com o exportador OTLP no csproj, o lint fica quieto.
+    const comOtel = mkdtempSync(join(base, 'vvcloud-otel-'))
+    write(comOtel, {
+      'api/Api.csproj': '<Project Sdk="Microsoft.NET.Sdk.Web"><ItemGroup><PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" /></ItemGroup></Project>',
+      'api/Program.cs': program,
+      'vvpost/docs/runbook.md': '# Runbook\n\n{{> observability vvcloud}}\n'
+    })
+    expect((await lintWorkspace(join(comOtel, 'vvpost'))).findings.filter((f) => f.code === 'code-vvcloud-no-otel')).toEqual([])
+  })
 })

@@ -432,9 +432,21 @@ Micrometer, `prometheus_client`, client_golang, OpenTelemetry), `span` (`Activit
 `tracer.startActiveSpan`, `@WithSpan`), `log-event` (`[LoggerMessage(EventId = 3, ...)]`), `alert` (as regras do
 Prometheus, também num `PrometheusRule`), `dashboard` (o dashboard do Grafana versionado em JSON numa pasta
 `dashboards/` ou `grafana/`, pelo uid, com as métricas que os painéis consultam) e `slo` (OpenSLO `kind: SLO`, Sloth).
-O `{{> observability [metrics|spans|logs|alerts|dashboards|slos]}}` mostra uma tabela por seção. O lint
+O `{{> observability [metrics|spans|logs|alerts|vvcloud|dashboards|slos]}}` mostra uma tabela por seção. O lint
 `code-metric-missing` (aviso) aponta o alerta ou dashboard que consulta uma métrica do serviço (o mesmo prefixo de uma
 métrica do código) que o código não emite mais.
+
+Os sinais do VVCloud também são alertas citáveis (`alert:vvcloud.route_latency`): o app que roda no VVCloud (o
+`resource "vvcloud_app"` do Terraform, ou o código que lê o cofre dele, `AddVVCloud` e `VVCLOUD_CONFIG_FILE`) é
+vigiado pelas regras fixas da plataforma, e cada uma vira um fato na linha da ligação: `health`, `latency`, `memory`,
+`cpu`, `route_latency` e `route_errors` (o p95 e os 5xx de cada rota pelo OpenTelemetry, ligados à métrica
+`http_server_request_duration_seconds`), os do Postgres quando o app tem banco (`connections`, `locks`, `long_query`,
+`slow_query`), `incident`, `log_error` e `deploy_guard`. O detalhe traz o limite (o padrão do VVCloud, ou o
+`VVCLOUD_TELEMETRY_*` escrito no mesmo arquivo, como no `extra_env` do Terraform) e onde ver ao vivo: a ferramenta do
+MCP do VVCloud (`telemetry_alerts`, `incidents`, `log_errors`) e o evento do webhook. Sem seção, o
+`{{> observability}}` mostra os sinais numa tabela própria; `{{> observability vvcloud}}` mostra só eles. O lint
+`code-vvcloud-no-otel` (aviso) aponta o app no VVCloud sem o SDK do OpenTelemetry com o exportador OTLP: o VVCloud já
+põe o endereço do coletor no serviço, mas sem o SDK os sinais das rotas nunca abrem e valem só as sondas.
 
 ### Erros e estados do domínio
 
@@ -907,6 +919,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `code-integration-uncataloged` | info | Integração HTTP do código (cliente tipado ou host escrito) que nenhum conector do catálogo descreve ([integrações externas](#integrações-externas)). |
 | `code-flag-unread` | aviso | Feature flag que a configuração define e o código não lê mais ([feature flags](#feature-flags)). |
 | `code-metric-missing` | aviso | Alerta ou dashboard que consulta uma métrica do serviço que o código não emite mais ([observabilidade](#observabilidade)). |
+| `code-vvcloud-no-otel` | aviso | App no VVCloud sem o SDK do OpenTelemetry com o exportador OTLP: os sinais das rotas não abrem ([observabilidade](#observabilidade)). |
 | `backend-invalid` | error | Contrato do backend inválido: JSON, esquema ou attributes do tipo ([contrato do backend](#contrato-do-backend)). |
 | `backend-stale` | error | Objeto do contrato gravado do código (`origin: extracted`) que o código não tem mais. |
 | `backend-drift` | warn | Atributo extraído do contrato que difere do código. |
