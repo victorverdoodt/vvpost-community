@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { t } from '../i18n'
 import { CENTRAL_CLIS, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
@@ -130,7 +131,10 @@ const summary = (th: CentralThread) => {
 /** Uma operação do chat da central, no formato cru que os normalizadores de plugins/pages.ts conferem. */
 export async function centralChat(host: CentralHost, op: string, params: Record<string, unknown>): Promise<unknown> {
   watchInbox(host)
-  const dir = await host.workspace()
+  const opened = await host.workspace()
+  // A pasta lembrada pode ter sumido (apagada, movida, disco fora): a central não roda nela e diz qual foi.
+  const gone = !!opened && !existsSync(opened)
+  const dir = gone ? null : opened
   const found = await (host.detect ?? detectCentralClis)()
   if (op === 'threads') {
     const setup = [
@@ -138,7 +142,12 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         id: 'workspace',
         label: t('A pasta de trabalho'),
         done: !!dir,
-        ...(!dir && { detail: t('A central trabalha numa pasta, como o VS Code: escolha uma, vazia ou não.'), action: { label: t('Escolher a pasta'), workspace: true } })
+        ...(!dir && {
+          detail: gone
+            ? t('A pasta {dir} não existe mais (apagada, movida ou num disco desconectado): escolha outra.', { dir: opened })
+            : t('A central trabalha numa pasta, como o VS Code: escolha uma, vazia ou não.'),
+          action: { label: t('Escolher a pasta'), workspace: true }
+        })
       },
       {
         id: 'cli',
@@ -164,6 +173,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       }
     }
   }
+  if (gone) throw new Error(t('A pasta {dir} não existe mais (apagada, movida ou num disco desconectado): escolha outra.', { dir: opened }))
   if (!dir) throw new Error(t('Abra um workspace para usar a central.'))
   if (!found.length) throw new Error(t('Nenhuma CLI de agente nesta máquina: instale o Claude Code ou o Codex.'))
   const ws = workspaceOf(host, dir)

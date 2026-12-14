@@ -150,6 +150,16 @@ describe('central: o chat do balão', () => {
     expect(setup[0]!.action).toEqual({ label: 'Escolher a pasta', workspace: true })
   })
 
+  it('a pasta lembrada que sumiu volta ao preparo dizendo qual era, em vez de rodar a CLI nela', async () => {
+    const { h, ws } = host()
+    const sumida = join(ws, 'apagada')
+    const out = await centralChat({ ...h, workspace: async () => sumida }, 'threads', {})
+    const setup = normalizeChatSetup(out)
+    expect(setup[0]).toMatchObject({ id: 'workspace', done: false, action: { label: 'Escolher a pasta', workspace: true } })
+    expect(setup[0]!.detail).toContain(sumida)
+    await expect(centralChat({ ...h, workspace: async () => sumida }, 'create', { text: 'oi' })).rejects.toThrow(/não existe mais/)
+  })
+
   it('o pedido abre a CLI no workspace, a resposta e as ferramentas viram mensagens, e a sessão continua no próximo envio', async () => {
     const { h, children, ws } = host()
     const created = (await centralChat(h, 'create', { text: 'preciso de uma API de salas', options: { model: 'sonnet', effort: 'high' } })) as { chat: string }
