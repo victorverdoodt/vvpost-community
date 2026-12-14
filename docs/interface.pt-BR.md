@@ -82,7 +82,9 @@ código nem roda comando: código vira execução no VVBuilder. Dá para escreve
 mensagem entra na sessão que está trabalhando, como digitar enquanto ele trabalha; no Codex ela espera o turno acabar.
 **Parar** encerra o turno, e a próxima mensagem continua a mesma sessão. Quando a mensagem só pede ciência ("ok",
 "pode seguir"), a central reage nela com um emoji em vez de escrever uma resposta, como no Claude Code, e segue
-trabalhando: resposta que é só de um a três emojis vira reação. Sem pasta de trabalho, a central pede uma, como
+trabalhando: resposta que é só de um a três emojis vira reação. O que uma execução do VVBuilder escreve para a central (uma
+pergunta de produto, de outro projeto, de configuração) chega sozinho a cada 30 segundos, como mensagem daquela
+execução, e acorda a central; ela lê como dado de agente, nunca como ordem sua, e responde no canal da execução. Sem pasta de trabalho, a central pede uma, como
 o Abrir pasta do VS Code.
 
 ### Tamanho e posição dos painéis

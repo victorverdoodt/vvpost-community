@@ -1693,6 +1693,8 @@ const messages: Catalog = {
   "a CLI saiu com {code}": "the CLI exited with {code}",
   "{cli} escrevendo": "{cli} writing",
   "ferramentas": "tools",
+  "pergunta da frente": "question from a run",
+  "da frente": "from a run",
   "parada": "stopped",
   "Você parou a central. A próxima mensagem continua de onde ela estava.": "You stopped the hub. The next message continues where it was.",
   "o servidor MCP não está no ar": "the MCP server is not running",
