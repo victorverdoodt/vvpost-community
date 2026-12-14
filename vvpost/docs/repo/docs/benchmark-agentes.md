@@ -1142,8 +1142,10 @@ arm. In this run, no spec-driven arm matched or beat the no-spec arm.
 **No arm left a false statement at any step.** The only gap was VVPost's. In both series one error code
 (`CONSULTA_JA_CANCELADA` in one, `CONSULTA_NAO_ENCONTRADA` in the other) was left out of the docs from the build
 and stayed out to the end. The lint pointed at it in none of the 12 steps, because nothing checks that each error
-code the code returns appears in the catalog. At the build it flagged something else: a `doc-code-pending` about a
-scenario's `test` field, a false alarm.
+code the code returns appears in the catalog. At the build it flagged something else: a `doc-code-pending` about the
+new `test`, a false alarm. It was the `package.json` `"test"` script, next to `"type": "module"`: the `type` of each
+property in the catalog's schemas counted as a cited name. Fixed later: JSON Schema keywords (`type`, `format`,
+`items`...) don't count as names, only each property's name does.
 
 **Only VVPost caught the provoked drift.** `vvpost sync --code` named `HORARIO_OCUPADO → CONFLITO_DE_HORARIO` with
 file and line in both series (3 of 3 in the 12/03 series). `openspec validate --strict` does not compare the spec
