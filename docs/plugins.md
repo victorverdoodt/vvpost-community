@@ -1471,13 +1471,6 @@ the signature. On the next versions it adds the version at the end of the entry.
 different key or a different repository are refused: those are manual pull requests, reviewed by the
 maintainers. `--index <owner/repo>` points at a private index with the same layout.
 
-The store categories (the entry's `categories`, up to 5): `protocolo`, `no`, `documentacao`, `diagramas`,
-`banco-de-dados`, `ferramenta` (a program the agent operates: Ghidra, Blender, OpenSCAD, Remotion, OpenFOAM), `kit`
-(composes tools for a workflow, or brings kits to another plugin's image), `midia` (audio, video and image), `agente`
-(an agent CLI for VVBuilder) and `outro`. `submit` proposes them from the manifest: `extensionPoints` gives
-`ferramenta`, `extends` and `contributes.kits` give `kit`. Any other lowercase hyphenated name is also accepted and
-shows as it came.
-
 ### Testing the plugin
 
 Install the folder through the Extensions and Plugins tab, create a flow with the node and run it. To change the code,
