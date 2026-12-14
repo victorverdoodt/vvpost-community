@@ -97,6 +97,9 @@ function previewText(p: PluginInstallPreview): string {
     lines.push(`${t('Permissões')}: ${networkText(p.plugin.permissions)}${p.plugin.permissions.connectorCredentials ? `, ${t('recebe as credenciais do conector')}` : ''}`)
     for (const s of p.plugin.permissions.summary) lines.push(`  - ${s}`)
     if (p.plugin.contributions.length) lines.push(`${t('Contribui')}: ${p.plugin.contributions.map((c) => `${c.kind} ${c.name}`).join(', ')}`)
+    if (p.plugin.requires) lines.push(`${t('Depende de')}: ${Object.entries(p.plugin.requires).map(([id, range]) => `${id} ${range}`).join(', ')}`)
+    if (p.plugin.extends?.length) lines.push(`${t('Estende')}: ${p.plugin.extends.join(', ')}`)
+    if (p.plugin.extensionPoints?.length) lines.push(`${t('Pontos de extensão')}: ${p.plugin.extensionPoints.map((x) => x.id).join(', ')}`)
   }
   for (const c of p.conflicts ?? []) lines.push(`${t('Conflito')}: ${c}`)
   for (const problem of p.problems) lines.push(`${t('Problema')}: ${problem}`)
@@ -211,6 +214,12 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
     const at = spec.lastIndexOf('@')
     const [id, version] = at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, undefined]
     const preview = await previewOf(id, version)
+    // Com dependências (requires) que faltam, vai como lista: elas entram antes, da mesma fonte.
+    const installedNow = new Map((await manager.catalog()).plugins.map((p) => [p.id, p.version]))
+    const { satisfiesVersion } = await import('@vvpost/core/plugins/requirements')
+    if (Object.entries(preview.plugin?.requires ?? {}).some(([dep, range]) => !installedNow.has(dep) || !satisfiesVersion(installedNow.get(dep)!, range))) {
+      return await installList(io, manager, [spec], values, json)
+    }
     if (!preview.canInstall || !values.yes) {
       if (json) io.stdout(`${JSON.stringify(preview, null, 2)}\n`)
       else io.stdout(previewText(preview))
@@ -258,7 +267,7 @@ async function installList(io: Io, manager: PluginManager, args: string[], value
     const label: Record<string, string> = { ok: t('já instalado'), ready: t('pronto para instalar'), installed: t('instalado'), failed: t('falhou') }
     for (const i of items) {
       if (i.preview && !values.yes) io.stdout(`\n${previewText(i.preview)}`)
-      io.stdout(`${`${i.id}${i.version ? `@${i.version}` : ''}`.padEnd(36)} ${label[i.status]}${i.reason ? `: ${i.reason}` : ''}\n`)
+      io.stdout(`${`${i.id}${i.version ? `@${i.version}` : ''}`.padEnd(36)} ${label[i.status]}${i.requiredBy ? ` (${t('dependência de {id}', { id: i.requiredBy })})` : ''}${i.reason ? `: ${i.reason}` : ''}\n`)
     }
     if (failed) io.stdout(`\n${t('Nada foi instalado: corrija a lista (ou tire o que falhou) e rode de novo.')}\n`)
     else if (!values.yes && items.some((i) => i.status === 'ready')) io.stdout(`\n${t('Nada foi instalado. Confira as permissões e rode de novo com --yes.')}\n`)

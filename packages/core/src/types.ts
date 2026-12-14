@@ -1274,6 +1274,14 @@ export interface PluginInfo {
   commands?: { namespace: string; connector?: string; items: { name: string; description: string; access: 'read' | 'write' | 'destructive' | 'person' }[] }
   /** contributes.tools: programas que o plugin roda no Docker desta máquina (ctx.tools.run). */
   tools?: { id: string; description?: string }[]
+  /** requires: os plugins de que este depende, com a faixa de versão de cada um. */
+  requires?: Record<string, string>
+  /** Só nos instalados e ligados: os de requires que não estão ligados na faixa ("id faixa"). */
+  missingRequires?: string[]
+  /** contributes.extensionPoints: os pontos que este abre para outros o estenderem. */
+  extensionPoints?: { id: string; description: string }[]
+  /** contributes.extends: os plugins que este estende. */
+  extends?: string[]
   permissions: PluginPermissionsInfo
   /** Só nos instalados: a assinatura conferida na instalação, contra as chaves confiáveis de agora. */
   signature?: PluginSignatureInfo

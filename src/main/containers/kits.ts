@@ -11,7 +11,7 @@ import { t } from '../i18n'
  * guarda o manifesto onde o programa da imagem o lê. O contexto de build é a pasta que contém kits/.
  *
  * Quem escolhe a pasta é a pessoa, num diálogo do VVPost; a página só escolhe ids. A construção roda na máquina, depois da
- * confirmação, uma camada por kit em ordem de id: base → kit1 → kit2, cada uma com --build-context base=docker-image://
+ * confirmação, uma camada por kit em ordem de id (cada um depois dos de depende no kit.json): base → kit1 → kit2, cada uma com --build-context base=docker-image://
  * da anterior e --build-arg KIT=sim. A etiqueta leva o hash da base e dos arquivos de cada kit: com a mesma escolha e os
  * mesmos arquivos, a imagem já montada serve e nada é construído de novo.
  */
@@ -42,6 +42,8 @@ export interface Kit {
   contexts: KitContext[]
   /** As CLIs de agente que o kit instala (chaves de clis no kit.json), com o id do login da máquina de cada uma. */
   clis?: string[]
+  /** depende no kit.json: os kits cujas camadas vêm antes desta (o kit de uma ferramenta, para o kit que a estende). */
+  depends?: string[]
 }
 
 export interface KitScan {
@@ -93,6 +95,9 @@ export function parseKit(folder: string, raw: string): Kit | string {
     contexts.push({ name, dockerfile: dockerfile.replace(/\\/g, '/'), ...(target && { target }) })
   }
   const clis = o['clis'] && typeof o['clis'] === 'object' && !Array.isArray(o['clis']) ? Object.keys(o['clis'] as object).filter((n) => ID.test(n)) : []
+  const rawDepends = o['depende'] ?? []
+  if (!Array.isArray(rawDepends) || rawDepends.some((d) => typeof d !== 'string' || !ID.test(d) || d === id)) return t('{id}: depende é a lista dos ids de outros kits', { id })
+  const depends = [...new Set(rawDepends as string[])]
   return {
     id,
     name: text(o['nome'], 80) || id,
@@ -100,8 +105,34 @@ export function parseKit(folder: string, raw: string): Kit | string {
     description: text(o['descricao'], 400),
     tools,
     contexts,
-    ...(clis.length && { clis })
+    ...(clis.length && { clis }),
+    ...(depends.length && { depends })
   }
+}
+
+/**
+ * A ordem das camadas: cada kit depois dos de que depende (depende), e o resto por id. Um kit que depende de outro que
+ * não está entre os escolhidos, ou um ciclo, é erro: a camada da ferramenta precisa vir antes da do kit que a estende.
+ */
+export function kitOrder<T extends { kit: Pick<Kit, 'id' | 'depends'> }>(kits: readonly T[]): T[] {
+  const byId = new Map(kits.map((k) => [k.kit.id, k]))
+  for (const k of kits) {
+    const missing = (k.kit.depends ?? []).filter((d) => !byId.has(d))
+    if (missing.length) throw new Error(t('O kit {id} depende de {list}, que não está escolhido.', { id: k.kit.id, list: missing.join(', ') }))
+  }
+  const out: T[] = []
+  const state = new Map<string, 'visiting' | 'done'>()
+  const visit = (k: T, path: string[]): void => {
+    const s = state.get(k.kit.id)
+    if (s === 'done') return
+    if (s === 'visiting') throw new Error(t('Os kits dependem uns dos outros em ciclo: {path}.', { path: [...path, k.kit.id].join(' → ') }))
+    state.set(k.kit.id, 'visiting')
+    for (const d of [...(k.kit.depends ?? [])].sort()) visit(byId.get(d)!, [...path, k.kit.id])
+    state.set(k.kit.id, 'done')
+    out.push(k)
+  }
+  for (const k of [...kits].sort((a, b) => a.kit.id.localeCompare(b.kit.id))) visit(k, [])
+  return out
 }
 
 /**
@@ -196,7 +227,7 @@ export function planKits(project: string, base: string, kits: Array<{ kit: Kit; 
   let below = base
   let chain = createHash('sha256').update(base).digest('hex')
   // Cada kit tem a pasta dele (a escolhida ou a de um plugin instalado), que é o contexto de build da camada.
-  for (const { kit, root, hash, contextHashes } of [...kits].sort((a, b) => a.kit.id.localeCompare(b.kit.id))) {
+  for (const { kit, root, hash, contextHashes } of kitOrder(kits)) {
     const contexts: string[] = []
     for (const c of kit.contexts) {
       // O contexto (o ferramental compilado, que pode levar horas) só muda com o próprio Dockerfile, não com o resto do kit.

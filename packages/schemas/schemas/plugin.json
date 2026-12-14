@@ -45,6 +45,14 @@
         }
       }
     },
+    "requires": {
+      "title": "PluginRequires",
+      "type": "object",
+      "description": "Plugins de que este depende, com a faixa de versão de cada um (como engines.vvpost). Instalar este pelo catálogo instala antes os que faltam (da fonte dele ou da única fonte ligada que os tem); sem um deles ligado na faixa, o VVPost avisa. Ex.: um kit de domínio que estende uma ferramenta.",
+      "maxProperties": 20,
+      "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "additionalProperties": { "type": "string", "pattern": "^(\\*|(\\^|~|>=)?\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?)$" }
+    },
     "build": {
       "enum": ["none", "npm", "bundle"],
       "description": "Como o VVPost monta o plugin a partir do repositório (catálogo de plugins). none: os arquivos como estão, sem node_modules. npm: as dependências do package-lock.json por npm ci --omit=dev --ignore-scripts. bundle: as dependências como no npm e o entry (TypeScript ou JavaScript) num main só, pelo bundler do kit de build. Sem o campo: npm se houver package-lock.json, senão none."
@@ -97,7 +105,34 @@
           }
         },
         "commands": { "$ref": "#/$defs/commandsContribution" },
-        "tools": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/toolContribution" } }
+        "tools": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/toolContribution" } },
+        "extensionPoints": {
+          "title": "PluginExtensionPoints",
+          "type": "array",
+          "description": "Pontos que este plugin abre para outros o estenderem (contributes.extends de quem o tem em requires). O VVPost entrega a ele, por ponto, o que os plugins ligados contribuíram. Ex.: a ferramenta de engenharia reversa abre emuladores, e o kit de PS1 traz o dele.",
+          "items": {
+            "title": "PluginExtensionPoint",
+            "type": "object",
+            "required": ["id", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+              "description": { "type": "string", "minLength": 1, "maxLength": 400 }
+            }
+          }
+        },
+        "extends": {
+          "title": "PluginExtends",
+          "type": "object",
+          "maxProperties": 20,
+          "description": "O que este plugin contribui nos pontos que outros abrem (contributes.extensionPoints): id do plugin, id do ponto e o valor. Todo plugin estendido precisa estar em requires, e todo ponto precisa existir nele.",
+          "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "additionalProperties": {
+            "type": "object",
+            "maxProperties": 20,
+            "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,39}$" }
+          }
+        }
       }
     }
   },
@@ -424,7 +459,7 @@
             "kits": {
               "title": "PluginPageContainersKits",
               "type": "object",
-              "description": "Kits que a pessoa monta por cima de uma imagem da lista (vvpost.containers.kits), como plugins da imagem: uma pasta escolhida por ela no VVPost com kits/<id>/kit.json e kits/<id>/Dockerfile (FROM base, o contexto de build é a pasta). O VVPost mostra os kits achados, constrói na máquina a imagem com os escolhidos (base, depois cada kit em ordem de id, com --build-arg KIT=sim) só depois da confirmação da pessoa, e na cópia do Compose troca a imagem base pela montada. A página nunca passa caminho nem Dockerfile: só escolhe ids.",
+              "description": "Kits que a pessoa monta por cima de uma imagem da lista (vvpost.containers.kits), como plugins da imagem: uma pasta escolhida por ela no VVPost com kits/<id>/kit.json e kits/<id>/Dockerfile (FROM base, o contexto de build é a pasta). O VVPost mostra os kits achados, constrói na máquina a imagem com os escolhidos (base, depois cada kit em ordem de id, cada um depois dos de depende no kit.json, com --build-arg KIT=sim) só depois da confirmação da pessoa, e na cópia do Compose troca a imagem base pela montada. A página nunca passa caminho nem Dockerfile: só escolhe ids.",
               "required": ["base"],
               "additionalProperties": false,
               "properties": {

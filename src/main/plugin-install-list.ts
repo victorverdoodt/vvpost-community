@@ -1,5 +1,6 @@
 import type { PluginManager } from '@vvpost/core/plugins/manager'
 import type { PluginCatalogListing, PluginCatalogStep, PluginInstallPreview } from '@vvpost/core/types'
+import { satisfiesVersion } from '@vvpost/core/plugins/requirements'
 import { t } from './i18n'
 
 /**
@@ -19,6 +20,8 @@ export interface PluginListItem {
   source?: string
   status: PluginListStatus
   reason?: string
+  /** Entrou na lista porque este plugin depende dele (requires). */
+  requiredBy?: string
   preview?: PluginInstallPreview
 }
 
@@ -60,7 +63,7 @@ export interface PluginListOptions {
   onStep?: (id: string, step: PluginCatalogStep) => void
 }
 
-type Manager = Pick<PluginManager, 'browseCatalog' | 'previewFromCatalog' | 'install'>
+type Manager = Pick<PluginManager, 'browseCatalog' | 'previewFromCatalog' | 'install' | 'catalog'>
 
 function sourceFor(listings: PluginCatalogListing[], id: string, source: string | undefined): { url: string; name: string } | string {
   const wanted = source?.toLowerCase()
@@ -70,41 +73,63 @@ function sourceFor(listings: PluginCatalogListing[], id: string, source: string 
   return { url: offering[0]!.source.url, name: offering[0]!.source.name }
 }
 
-/** A prévia de cada plugin da lista, sem instalar nada. Um id repetido conta uma vez. */
+/**
+ * A prévia de cada plugin da lista, sem instalar nada. Um id repetido conta uma vez. Os plugins de que um item depende
+ * (requires) e que não estão instalados na faixa entram antes dele (da fonte dele ou da única fonte ligada que os tem),
+ * com o motivo em requiredBy.
+ */
 export async function previewPluginList(manager: Manager, specs: readonly string[], options: PluginListOptions = {}): Promise<PluginListItem[]> {
   if (!specs.length) throw new Error(t('a lista de plugins está vazia'))
   const listings = await manager.browseCatalog()
+  const installed = new Map((await manager.catalog()).plugins.map((p) => [p.id, p.version]))
   const items: PluginListItem[] = []
   const done = new Set<string>()
-  for (const spec of specs) {
+  const visit = async (spec: string, source: string | undefined, requiredBy?: { id: string; range: string }): Promise<void> => {
     let parsed: { id: string; version?: string }
     try {
       parsed = parseSpec(spec)
     } catch (err) {
       items.push({ spec, id: spec, status: 'failed', reason: (err as Error).message })
-      continue
+      return
     }
-    if (done.has(parsed.id)) continue
+    if (done.has(parsed.id)) return
     done.add(parsed.id)
-    const base = { spec, id: parsed.id, ...(parsed.version && { version: parsed.version }) }
-    const src = sourceFor(listings, parsed.id, options.source)
+    const base = { spec, id: parsed.id, ...(parsed.version && { version: parsed.version }), ...(requiredBy && { requiredBy: requiredBy.id }) }
+    // A dependência vem da fonte do plugin que a pede ou, sem ela lá, da única fonte ligada que a tem (o kit privado
+    // que estende uma ferramenta da Comunidade, por exemplo).
+    let src = sourceFor(listings, parsed.id, source)
+    if (typeof src === 'string' && requiredBy && source && !options.source) src = sourceFor(listings, parsed.id, undefined)
     if (typeof src === 'string') {
-      items.push({ ...base, status: 'failed', reason: src })
-      continue
+      items.push({ ...base, status: 'failed', reason: requiredBy ? t('{id} depende de {dep} {range}: {reason}', { id: requiredBy.id, dep: parsed.id, range: requiredBy.range, reason: src }) : src })
+      return
     }
     const item = listings.find((l) => l.source.url === src.url)?.plugins.find((p) => p.id === parsed.id)
     const wanted = parsed.version ?? item?.latest
     if (item?.installed && wanted && item.installed === wanted && item.installedFromHere !== false) {
       items.push({ ...base, version: wanted, source: src.name, status: 'ok' })
-      continue
+      return
     }
+    let preview: PluginInstallPreview
     try {
-      const preview = await manager.previewFromCatalog(src.url, parsed.id, parsed.version, (step) => options.onStep?.(parsed.id, step))
-      items.push({ ...base, version: preview.plugin?.version ?? wanted, source: src.name, preview, status: preview.canInstall ? 'ready' : 'failed', ...(!preview.canInstall && { reason: preview.problems.join('; ') || t('não pode ser instalado') }) })
+      preview = await manager.previewFromCatalog(src.url, parsed.id, parsed.version, (step) => options.onStep?.(parsed.id, step))
     } catch (err) {
       items.push({ ...base, source: src.name, status: 'failed', reason: (err as Error).message })
+      return
     }
+    const version = preview.plugin?.version ?? wanted
+    if (requiredBy && version && !satisfiesVersion(version, requiredBy.range)) {
+      items.push({ ...base, version, source: src.name, preview, status: 'failed', reason: t('{id} pede {dep} {range}, e a fonte {source} só tem a {version}', { id: requiredBy.id, dep: parsed.id, range: requiredBy.range, source: src.name, version }) })
+      return
+    }
+    // As dependências primeiro: a lista instala na ordem.
+    for (const [dep, range] of Object.entries(preview.plugin?.requires ?? {})) {
+      const have = installed.get(dep)
+      if (have && satisfiesVersion(have, range)) continue
+      await visit(dep, src.name, { id: parsed.id, range })
+    }
+    items.push({ ...base, version, source: src.name, preview, status: preview.canInstall ? 'ready' : 'failed', ...(!preview.canInstall && { reason: preview.problems.join('; ') || t('não pode ser instalado') }) })
   }
+  for (const spec of specs) await visit(spec, options.source)
   return items
 }
 
@@ -153,6 +178,7 @@ export function listItemSummary(item: PluginListItem): Record<string, unknown> {
     ...(item.version && { version: item.version }),
     ...(item.source && { source: item.source }),
     status: item.status,
+    ...(item.requiredBy && { requiredBy: item.requiredBy }),
     ...(item.reason && { reason: item.reason }),
     ...(p?.replaces && { replaces: p.replaces }),
     ...(p && { signature: p.signature.status === 'trusted' ? (p.signature.signer ?? 'trusted') : p.signature.status }),

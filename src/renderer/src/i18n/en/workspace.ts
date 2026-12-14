@@ -231,6 +231,7 @@ const messages: Catalog = {
   'desligado': 'off',
   'Ligar {name}': 'Turn on {name}',
   'Última falha do processo: {lastError}': 'Last process failure: {lastError}',
+  'Depende de plugins que não estão ligados: {list}': 'Depends on plugins that are not turned on: {list}',
   'Instalado de {x}: {span}': 'Installed from {x}: {span}',
   'Instalar plugin': 'Install plugin',
   'Instalar {name} {version}': 'Install {name} {version}',
