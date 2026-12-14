@@ -349,6 +349,8 @@ export interface PluginChatMessage {
   replyTo?: string
   /** O trecho da mensagem respondida, para mostrar a citação. */
   quote?: string
+  /** As reações (👍, ✅, 👀): quem reage em vez de escrever uma resposta, como no Claude Code. */
+  reactions?: { emoji: string; from: string }[]
 }
 
 export interface PluginChatAction {

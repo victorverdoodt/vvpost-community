@@ -497,6 +497,18 @@ const STEP_STATES = new Set(['done', 'current', 'failed', 'todo'])
 const CHAT_MAX_STEPS = 12
 
 /** O que method "chat.thread" devolve, conferido: mensagens (até 500, texto até 20 KB), ações e a caixa de escrever. */
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*){1,3}$/u
+
+/**
+ * A reação de uma mensagem: de um a três emojis e nada mais ("👍", "✅", "👀"). A central (e quem fala o contrato do chat)
+ * usa a mesma regra para transformar uma resposta que é só emoji numa reação, sem mensagem nova.
+ */
+export function chatReaction(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const v = raw.trim()
+  return v.length <= 24 && EMOJI_ONLY.test(v) ? v : null
+}
+
 export function normalizeChatView(raw: unknown): import('../types').PluginChatView {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
   const messages: import('../types').PluginChatMessage[] = []
@@ -519,6 +531,11 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
       .map((a) => ({ name: text(a['name'], 120), size: typeof a['size'] === 'number' && a['size'] >= 0 ? a['size'] : undefined }))
       .filter((a): a is { name: string; size: number | undefined } => !!a.name)
       .map((a) => ({ name: a.name, ...(a.size !== undefined && { size: a.size }) }))
+    const reactions = (Array.isArray(m['reactions']) ? (m['reactions'] as unknown[]) : [])
+      .slice(0, 12)
+      .map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : {}))
+      .map((r) => ({ emoji: chatReaction(r['emoji']), from: text(r['from'], 60) }))
+      .filter((r): r is { emoji: string; from: string } => !!r.emoji && !!r.from)
     messages.push({
       id,
       from,
@@ -530,7 +547,8 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
       ...(attachments.length && { attachments }),
       ...(m['open'] === true && { open: true }),
       ...(replyTo && { replyTo }),
-      ...(quote && { quote })
+      ...(quote && { quote }),
+      ...(reactions.length && { reactions })
     })
   }
   const actions: import('../types').PluginChatAction[] = []

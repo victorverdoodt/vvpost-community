@@ -112,7 +112,7 @@ C4Component
 
 **Engine** (`packages/core/src`):
 
-![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-882d06080a.svg)
+![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-8e581a9de1.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -130,7 +130,7 @@ C4Component
     Component(a6, "lint", "", "7 file(s)")
     Component(a7, "mock", "", "1 file(s)")
     Component(a8, "open-backend", "", "3 file(s)")
-    Component(a9, "plugins", "", "17 file(s)")
+    Component(a9, "plugins", "", "18 file(s)")
     Component(a10, "policy", "", "5 file(s)")
     Component(a11, "realtime", "", "3 file(s)")
     Component(a12, "report", "", "5 file(s)")
@@ -224,7 +224,7 @@ Environment variables:
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SHA` |  | `src/main/cli/plugin-new.ts:139` |
-| `NO_PROXY` |  | `packages/core/src/plugins/source-build.ts:293` |
+| `NO_PROXY` |  | `packages/core/src/plugins/source-build.ts:295` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
 | `VVPOST_BOOT_GC` |  | `src/main/boot-gc.ts:18` |
@@ -238,19 +238,19 @@ Environment variables:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:353` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:355` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4217` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4229` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:407` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4359` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4371` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:25` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:333` |
-| `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
-| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:99` |
+| `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:289` |
+| `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:100` |
 | `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:171` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:46` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4418` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4430` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:165` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

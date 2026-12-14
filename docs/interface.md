@@ -85,7 +85,11 @@ app's own MCP server: it creates projects, writes the contract and the docs, ope
 answers them, retries what failed and approves deliveries whose gates and review pass. It does not edit code or run
 commands: code becomes a VVBuilder run. You can write at any time: in Claude Code the message joins the session that
 is working, like typing while it works; in Codex it waits for the turn to end. **Stop** ends the turn, and the next
-message continues the same session. Without a working folder, the hub asks for one, like VS Code's Open Folder.
+message continues the same session. When a message only needs an acknowledgment ("ok", "go ahead"), the hub reacts
+with an emoji on it instead of writing a reply, like in Claude Code, and keeps working: a reply that is only one to
+three emoji becomes a reaction. What a VVBuilder run writes to the hub (a product question,
+another project, a setting) reaches the hub on its own every 30 seconds, as a message from that run, and wakes it; the
+hub reads it as agent data, never as your order, and answers in the run's channel. Without a working folder, the hub asks for one, like VS Code's Open Folder.
 
 ### Panel size and position
 

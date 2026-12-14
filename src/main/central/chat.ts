@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { t } from '../i18n'
 import { CENTRAL_CLIS, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
 import { capsSaid, centralGuardFor, limitText } from './guard'
-import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralThread } from './session'
+import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralInboxItem, type CentralThread } from './session'
 
 /**
  * A central no balão do canto: um chat embutido que fala o mesmo contrato das páginas de plugin (chat.threads,
@@ -18,9 +18,63 @@ export interface CentralHost {
   mcp: CentralDeps['mcp']
   detect?: () => Promise<CentralCli[]>
   spawn?: CentralDeps['spawn']
+  /**
+   * A caixa da central em cada plugin que a tem (method "central.inbox", como o do VVBuilder): o que as frentes
+   * escreveram para a central depois do cursor de cada um.
+   */
+  inbox?: (cursor: (source: string) => number) => Promise<{ source: string; cursor: number; items: CentralInboxItem[] }[]>
 }
 
 let current: CentralWorkspace | null = null
+let inboxTimer: ReturnType<typeof setInterval> | null = null
+let inboxBusy = false
+export const INBOX_EVERY_MS = 30_000
+
+/**
+ * Lê a caixa dos plugins e acorda a central com o que chegou (plano chat central, fatia 5). Só com uma conversa da
+ * central aberta neste workspace: sem ela não há quem acordar, e o cursor fica onde estava.
+ */
+export async function pollCentralInbox(host: CentralHost): Promise<number> {
+  if (inboxBusy || !host.inbox) return 0
+  inboxBusy = true
+  try {
+    const dir = await host.workspace()
+    if (!dir) return 0
+    const ws = workspaceOf(host, dir)
+    if (!ws.threads().length) return 0
+    let n = 0
+    for (const box of await host.inbox((source) => ws.inboxCursor(source))) n += await ws.fromFronts(box.source, box.cursor, box.items)
+    return n
+  } finally {
+    inboxBusy = false
+  }
+}
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' ? String(v) : '')
+
+/** O que o plugin devolveu em central.inbox, conferido: até 20 itens, textos curtos, o cursor só para a frente. */
+export function normalizeCentralInbox(raw: unknown, after: number): { cursor: number; items: CentralInboxItem[] } {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const cursor = typeof o['cursor'] === 'number' && Number.isFinite(o['cursor']) && o['cursor'] > after ? Math.floor(o['cursor']) : after
+  const items: CentralInboxItem[] = []
+  for (const v of Array.isArray(o['items']) ? (o['items'] as unknown[]).slice(0, 20) : []) {
+    const m = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+    const id = str(m['id'], 64)
+    const from = str(m['from'], 60)
+    const text = str(m['text'], 4000)
+    if (!id || !from || !text) continue
+    const thread = str(m['thread'], 64)
+    const reply = str(m['reply'], 200)
+    items.push({ id, from, text, ...(thread && { thread }), ...(m['question'] === true && { question: true }), ...(reply && { reply }) })
+  }
+  return { cursor, items }
+}
+
+function watchInbox(host: CentralHost): void {
+  if (inboxTimer || !host.inbox) return
+  inboxTimer = setInterval(() => void pollCentralInbox(host).catch(() => undefined), INBOX_EVERY_MS)
+  inboxTimer.unref?.()
+}
 
 function workspaceOf(host: CentralHost, dir: string): CentralWorkspace {
   if (current?.workspace !== dir) {
@@ -34,6 +88,8 @@ function workspaceOf(host: CentralHost, dir: string): CentralWorkspace {
 
 /** Fecha as CLIs abertas (o app fechando). */
 export function disposeCentral(): void {
+  if (inboxTimer) clearInterval(inboxTimer)
+  inboxTimer = null
   current?.dispose()
   current = null
 }
@@ -73,6 +129,7 @@ const summary = (th: CentralThread) => {
 
 /** Uma operação do chat da central, no formato cru que os normalizadores de plugins/pages.ts conferem. */
 export async function centralChat(host: CentralHost, op: string, params: Record<string, unknown>): Promise<unknown> {
+  watchInbox(host)
   const dir = await host.workspace()
   const found = await (host.detect ?? detectCentralClis)()
   if (op === 'threads') {

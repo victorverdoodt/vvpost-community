@@ -3217,6 +3217,18 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
       if (state.status !== 'running' || !state.url) throw new Error(state.message ?? t('o servidor MCP não está no ar'))
       const token = process.env['VVPOST_MCP_TOKEN']
       return { url: state.url, ...(token && { token }) }
+    },
+    // A caixa da central em cada plugin com chat (central.inbox): o plugin sem o método falha e fica de fora.
+    inbox: async (cursor: (source: string) => number) => {
+      const chats = (await (await getPlugins()).pages()).filter((p) => p.chat)
+      const boxes = await Promise.all(
+        chats.map(async (p) => {
+          const source = `${p.pluginId}/${p.id}`
+          const out = await withNative(p.pluginId, p.id, 'central.inbox', (signal) => invokeNative(p.pluginId, p.id, 'central.inbox', { after: cursor(source) }, undefined, signal), 20_000).catch(() => null)
+          return out ? { source, ...central.normalizeCentralInbox(out.value, cursor(source)) } : null
+        })
+      )
+      return boxes.filter((b): b is NonNullable<typeof b> => !!b)
     }
   }
   const out = await central.centralChat(host, op, params)
