@@ -8,6 +8,7 @@ import { claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent 
 import { cliById, type CentralCliId } from './clis'
 import type { CentralGuard, GuardChange } from './guard'
 import { centralSystemPrompt } from './instructions'
+import { GOAL_MAX_EVALS, goalSaid, goalTranscript, type CentralGoal, type GoalEvaluator } from './goal'
 
 /**
  * As conversas da central de um workspace e os processos das CLIs (docs/central.md). Cada conversa guarda a CLI, o
@@ -39,6 +40,8 @@ export interface CentralThread extends CentralChoice {
   session?: { cli: CentralCliId; id: string }
   messages: CentralMessage[]
   costUsd?: number
+  /** A condição de pronto do pedido em curso, escrita pela central, e o que o avaliador julgou (goal.ts, C9). */
+  goal?: CentralGoal
 }
 
 interface StoreFile extends CentralChoice {
@@ -69,6 +72,8 @@ export interface CentralDeps {
   idleMs?: number
   /** As travas do workspace (guard.ts): as regras que a pessoa diz no chat, os tetos e o disjuntor. */
   guard?: CentralGuard
+  /** O avaliador independente do pronto (goal.ts, C9); sem ele, a condição só fica registrada. */
+  goalEvaluator?: GoalEvaluator
 }
 
 export interface Live {
@@ -272,6 +277,12 @@ export class CentralWorkspace {
 
   private async deliver(th: CentralThread, text: string): Promise<void> {
     const id = th.id
+    // O "ainda não" do avaliador vira a orientação do próximo turno, uma vez (como o /goal).
+    if (th.goal?.note) {
+      text = `${text}\n\n[Avaliador do pronto (do app, não da pessoa), sobre "${th.goal.condition}": ${th.goal.note}]` // i18n-ignore: vai ao modelo
+      delete th.goal.note
+      this.save()
+    }
     const run = this.runs.get(id)
     const cli = th.cli
     if (!cli) {
@@ -374,6 +385,9 @@ export class CentralWorkspace {
       }
       this.push(th, { from: label, text: ev.text })
       run.live = { text: t('{cli} escrevendo', { cli: label }), at: this.now() }
+      // A central escreveu a condição de pronto ao aceitar o pedido: vale até o próximo pedido trocá-la.
+      const condition = goalSaid(ev.text)
+      if (condition && condition !== th.goal?.condition) th.goal = { condition, at: this.now(), evals: 0 }
       return
     }
     if (ev.kind === 'tool') {
@@ -393,11 +407,36 @@ export class CentralWorkspace {
     run.busy = false
     run.live = null
     this.save()
+    void this.judge(th)
     if (run.cli === 'codex') return
     if (run.refresh) return this.close(th.id)
     if (run.idle) clearTimeout(run.idle)
     run.idle = setTimeout(() => this.close(th.id), this.deps.idleMs ?? 10 * 60_000)
     run.idle.unref?.()
+  }
+
+  /**
+   * O avaliador julga a condição pelo que apareceu na conversa, depois do turno (C9): só com mensagem nova desde o
+   * último julgamento, até GOAL_MAX_EVALS vezes. "Atingido" e "impossível" aparecem para a pessoa e encerram a
+   * condição; "ainda não" vai à central com a próxima mensagem.
+   */
+  async judge(th: CentralThread): Promise<void> {
+    const goal = th.goal
+    const evaluate = this.deps.goalEvaluator
+    if (!goal || !evaluate || goal.verdict?.state === 'met' || goal.verdict?.state === 'impossible') return
+    if (goal.evals >= GOAL_MAX_EVALS || goal.seen === th.messages.length) return
+    goal.evals++
+    goal.seen = th.messages.length
+    const verdict = await evaluate({ condition: goal.condition, transcript: goalTranscript(th.messages.filter((m) => m.kind !== t('ferramentas'))) }).catch(() => null)
+    if (!verdict || th.goal !== goal) return
+    goal.verdict = { ...verdict, at: this.now() }
+    const from = t('Avaliador do pronto')
+    if (verdict.state === 'met') this.push(th, { from, kind: t('pronto'), text: t('Pedido pronto: {reason}', { reason: verdict.reason }) })
+    else if (verdict.state === 'impossible') {
+      this.push(th, { from, kind: t('impossível'), text: t('O avaliador vê o pedido como impossível: {reason}. Diga à central se quer mudar o pedido.', { reason: verdict.reason }) })
+      goal.note = `impossível: ${verdict.reason}. Conte à pessoa e não abra frente nova para esta condição.` // i18n-ignore: vai ao modelo
+    } else if (verdict.reason && verdict.reason !== goal.note) goal.note = `ainda não: ${verdict.reason}` // i18n-ignore: vai ao modelo
+    this.save()
   }
 
   private exited(th: CentralThread, run: Run, error: string | null): void {

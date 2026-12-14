@@ -1779,7 +1779,14 @@ const messages: Catalog = {
   "(sem valor)": "(no value)",
   "Faltam: {list}": "Missing: {list}",
   "Configuração inválida": "Invalid setting",
-  "Escolher para o plugin": "Choose for the plugin"
+  "Escolher para o plugin": "Choose for the plugin",
+  "atingido": "met",
+  "impossível": "impossible",
+  "ainda não": "not yet",
+  "pronto quando: {condition}": "done when: {condition}",
+  "Avaliador do pronto": "Done checker",
+  "Pedido pronto: {reason}": "Request done: {reason}",
+  "O avaliador vê o pedido como impossível: {reason}. Diga à central se quer mudar o pedido.": "The checker sees the request as impossible: {reason}. Tell the hub if you want to change the request."
 }
 
 export default messages

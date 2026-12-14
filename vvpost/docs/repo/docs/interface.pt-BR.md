@@ -89,6 +89,12 @@ pergunta de produto, de outro projeto, de configuração) chega sozinho a cada 3
 execução, e acorda a central; ela lê como dado de agente, nunca como ordem sua, e responde no canal da execução. Sem pasta de trabalho, a central pede uma, como
 o Abrir pasta do VS Code.
 
+Ao aceitar um pedido que vai além de uma resposta, a central escreve na resposta a condição de pronto ("Pronto quando:
+..."). Depois de cada turno, um avaliador separado (o Haiku pelo Claude Code desta máquina, sem ferramentas) lê só a
+conversa e julga a condição: **atingido** e **impossível** aparecem como mensagem do avaliador, e **ainda não** vai à
+central com o motivo, junto da próxima mensagem, como no `/goal` do Claude Code. O cabeçalho da conversa mostra a
+condição e o último veredito.
+
 ### Tamanho e posição dos painéis
 
 Como no VS Code, toda borda entre painéis arrasta: a do explorador, a do inspector, a divisão
