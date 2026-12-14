@@ -7,7 +7,7 @@ import { recordWrite } from '../write-ledger'
 import { findProjectFiles, retiredJsonMessage } from '../connectors/workspace'
 import { isObkFile, isRetiredJson, newProjectFile, parseProjectFile, PROJECT_FILE_KINDS, projectFileText } from '../open-backend/files'
 import { isSensitiveName } from '../secrets'
-import { literalSecrets } from '../connectors/literal-secrets'
+import { literalSecrets, placeholdersOut, rejectsAuth } from '../connectors/literal-secrets'
 import { t } from '../i18n'
 
 export const FLOW_SUFFIX = '.flow.vvpost.json'
@@ -103,7 +103,7 @@ export function literalFlowSecrets(flow: Flow): string[] {
   }
   for (const s of flow.scenarios ?? []) {
     const h = s.overrides?.headers ?? undefined
-    headers(t('do cenário {name}', { name: s.name }), rejectsAuth(s) ? Object.fromEntries(Object.entries(h ?? {}).filter(([, v]) => !isPlaceholderCredential(v))) : h)
+    headers(t('do cenário {name}', { name: s.name }), rejectsAuth(s) ? placeholdersOut(h) : h)
   }
   const oauth2 = flow.nodes.find((n) => n.type === 'oauth2')
   const d = flow.defaults
@@ -113,24 +113,6 @@ export function literalFlowSecrets(flow: Flow): string[] {
     found.push(...literalSecrets(base as Connector).map((field) => t('{field} da base', { field })))
   }
   return found
-}
-
-/**
- * O cenário que confere a recusa da auth (status 401 ou 403): o token errado de propósito ("Bearer invalido") não é
- * credencial. Benchmark de 14/12, mudar-auth: o teste do 401 voltava recusado em 3 de 4 rodadas.
- */
-function rejectsAuth(s: { assertions?: readonly unknown[] }): boolean {
-  return (s.assertions ?? []).some((a) => {
-    const x = a as { target?: unknown; operator?: unknown; expected?: unknown }
-    return x.target === 'status' && (x.operator === undefined || x.operator === 'equals') && (x.expected === 401 || x.expected === 403 || x.expected === '401' || x.expected === '403')
-  })
-}
-
-/** Valor que não tem como ser uma chave: só letras, hífen ou sublinhado, até 24, sem dígito (invalido, token-errado, xxx). */
-function isPlaceholderCredential(value: unknown): boolean {
-  if (typeof value !== 'string') return false
-  const token = value.trim().replace(/^(bearer|basic|token|apikey)\s+/i, '')
-  return /^[\p{L}_-]{0,24}$/u.test(token)
 }
 
 /**

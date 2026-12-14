@@ -25,6 +25,7 @@ import type { HttpRequestInput, HttpResult, McpActivityEvent } from '@shared/ipc
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { protectWorkspace } from '@vvpost/core/protect'
 import { literalFlowSecrets } from '@vvpost/core/flows/workspace'
+import { literalSecrets } from '@vvpost/core/connectors/literal-secrets'
 import { requestToFlow } from '@vvpost/core/flows/simple-flow'
 import { openRealtime, type RealtimeConnection, type RealtimeEvent, type RealtimeOpenInput } from '@vvpost/core/realtime'
 import { startRealtimeServer } from './helpers/realtime-server.mjs'
@@ -248,8 +249,17 @@ describe('commits', () => {
     })
     expect(literalFlowSecrets(flow({ Authorization: 'Bearer invalido' }, 401) as never)).toEqual([])
     expect(literalFlowSecrets(flow({ 'X-Api-Key': 'chave-errada' }, 403) as never)).toEqual([])
+    expect(literalFlowSecrets(flow({ Authorization: 'Bearer abc' }, 401) as never)).toEqual(['header Authorization do cenário Token errado'])
     expect(literalFlowSecrets(flow({ Authorization: 'Bearer abc123def456' }, 401) as never)).toEqual(['header Authorization do cenário Token errado'])
     expect(literalFlowSecrets(flow({ Authorization: 'Bearer invalido' }, 200) as never)).toEqual(['header Authorization do cenário Token errado'])
+    // O conector (o que a exportação e o guard leem) dá a mesma resposta que o fluxo: a rodada de conferência gravou
+    // o cenário e a exportação da spec recusou.
+    const conector = (value: string, expected: number) => ({
+      id: 'loja', name: 'Loja', version: '1.0.0',
+      endpoints: [{ id: 'listar', name: 'Listar', method: 'GET', path: '/x', scenarios: [{ id: 'sem-token', name: 'Sem token', overrides: { headers: { Authorization: value } }, assertions: [{ target: 'status', operator: 'equals', expected }] }] }]
+    })
+    expect(literalSecrets(conector('Bearer invalido', 401) as never)).toEqual([])
+    expect(literalSecrets(conector('Bearer abc123def456', 401) as never)).toEqual(['listar/sem-token.headers.Authorization'])
   })
 
   it('requisição salva como fluxo (Ctrl+S): credencial digitada no header é recusada; {{VAR}} e $nodes passam', async () => {
