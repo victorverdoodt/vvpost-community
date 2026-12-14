@@ -2,6 +2,8 @@
 // eventos sintéticos na janela da sessão, nunca o mouse ou o teclado do sistema.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
+import { auditFocus, auditInPage } from './audit.mjs'
+import { sweep } from './sweep.mjs'
 import { closeSession, getSession, inSession, listSessions, MAX_SESSIONS, openSession, UiError, windowOf } from './sessions.mjs'
 
 const SESSION = { session: { type: 'string', description: 'Id da sessão (de ui_open).' } }
@@ -64,6 +66,7 @@ const describe = (s) => ({
   workspace: s.workspace,
   userData: s.userData,
   plugins: s.plugins,
+  ...(s.demoApi && { demoApi: s.demoApi.origin }),
   screenshots: s.out,
   windows: s.app.windows().map((w, i) => ({ window: i, url: w.url() }))
 })
@@ -84,6 +87,7 @@ export const TOOLS = [
         locale: { type: 'string', enum: ['pt-BR', 'en'], description: 'Idioma da interface (padrão pt-BR).' },
         width: { type: 'integer', description: 'Largura da janela (padrão 1280).' },
         height: { type: 'integer', description: 'Altura da janela (padrão 800).' },
+        demoApi: { type: 'boolean', description: 'Com workspace "demo": sobe a API de mentira do projeto numa porta livre e aponta os ambientes para ela, para os envios terem resposta.' },
         env: { type: 'object', additionalProperties: { type: 'string' }, description: 'Variáveis de ambiente a mais para o app.' },
         userDataDir: { type: 'string', description: 'Pasta de dados que fica de uma sessão para a outra (logins, plugins instalados). Sem ela, uma temporária.' }
       },
@@ -363,11 +367,75 @@ export const TOOLS = [
       })
   },
   {
+    name: 'ui_audit',
+    description:
+      'Confere a tela aberta contra o padrão do design system e devolve só os desvios, com exemplos: cor, raio e fonte fora dos tokens, ' +
+      'os estilos de botão e de aba em uso (muitos grupos = variantes à parte do componente dono), texto cortado, controle fora da janela, ' +
+      'rolagem horizontal, controle sem nome acessível, alvo menor que 24 px, contraste abaixo de 4,5:1 e rótulo no idioma errado. ' +
+      'focus: N aperta Tab N vezes e lista as paradas sem anel de foco (muda o foco da tela). Estado só por cor fica para a captura.',
+    inputSchema: schema({
+      ...SESSION,
+      ...WINDOW,
+      scope: { type: 'string', description: 'Seletor CSS da região (padrão: o painel visível do módulo).' },
+      frame: TARGET.frame,
+      focus: { type: 'integer', description: 'Quantos Tab apertar para conferir o anel de foco (padrão 0: não confere).' },
+      examples: { type: 'integer', description: 'Exemplos por desvio (padrão 5).' }
+    }),
+    run: (a, s) =>
+      inSession(s, async () => {
+        const page = windowOf(s, a.window)
+        const arg = { scope: a.scope ?? null, locale: s.locale, limit: a.examples ?? 5 }
+        let target = page
+        if (a.frame) {
+          target = await (await page.locator(a.frame).elementHandle({ timeout: 5000 }))?.contentFrame()
+          if (!target) throw new UiError(`${a.frame} não é um iframe`)
+          arg.scope ??= 'body'
+        }
+        const report = await target.evaluate(auditInPage, arg)
+        if (a.focus) report.focus = await auditFocus(page, Math.min(a.focus, 200))
+        return text(report)
+      })
+  },
+  {
+    name: 'ui_sweep',
+    description:
+      'Clica, um a um, os controles de uma região (botões, abas, links, itens de menu, chaves) e diz o que cada clique mudou: ' +
+      'changed (o que entrou na tela), none (nada mudou: candidato a botão morto), error (exceção de página), failed (o clique não completou), ' +
+      'disabled, gone (sumiu depois de outro clique) e skipped. Os destrutivos (excluir, remover, limpar, sair, trocar de pasta...) são pulados. ' +
+      'Sem região, varre a janela inteira. reset é o elemento a clicar para voltar a tela quando um clique a trocou (por exemplo o botão do módulo).',
+    inputSchema: schema({
+      ...SESSION,
+      ...WINDOW,
+      ...TARGET,
+      limit: { type: 'integer', description: 'Máximo de controles (padrão 40).' },
+      skip: { type: 'string', description: 'Expressão regular de nomes a pular, além dos destrutivos.' },
+      ignore: { type: 'string', description: 'Expressão regular de linhas do snapshot que mudam sozinhas e não contam como efeito.' },
+      reset: { type: 'object', properties: TARGET, additionalProperties: false, description: 'Elemento a clicar para voltar a tela ao ponto de partida.' },
+      settleMs: { type: 'integer', description: 'Espera depois de cada clique, em ms (padrão 300).' }
+    }),
+    run: (a, s) =>
+      inSession(s, async () => {
+        const page = windowOf(s, a.window)
+        return text(
+          await sweep(page, s, {
+            scope: hasTarget(a) ? locate(page, a) : null,
+            limit: a.limit ?? 40,
+            skip: a.skip ? new RegExp(a.skip, 'i') : null,
+            ignore: a.ignore ? new RegExp(a.ignore, 'i') : null,
+            settleMs: a.settleMs ?? 300,
+            reset: a.reset ? () => locate(page, a.reset).click({ timeout: 3000 }) : null,
+            externalCount: () => s.app.evaluate(() => globalThis.__uiExternal?.length ?? 0)
+          })
+        )
+      })
+  },
+  {
     name: 'ui_logs',
-    description: 'Os erros e avisos do console, as exceções da página e as quedas desde a abertura da sessão (ou desde o último clear).',
+    description: 'Os erros e avisos do console, as exceções da página, as quedas e os links externos que o app pediu para abrir (nenhum navegador abre) desde a abertura da sessão (ou desde o último clear).',
     inputSchema: schema({ ...SESSION, clear: { type: 'boolean', description: 'Esvaziar depois de ler.' } }),
     run: async (a, s) => {
       const lines = s.logs.map((l) => `${new Date(l.at).toISOString()} [${l.kind}] ${l.text}`)
+      for (const url of await s.app.evaluate(() => globalThis.__uiExternal ?? []).catch(() => [])) lines.push(`[link externo] ${url}`)
       if (a.clear) s.logs.length = 0
       return text(lines.join('\n') || 'sem erros nem avisos')
     }

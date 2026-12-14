@@ -139,13 +139,15 @@ client, the command is `node scripts/ui-mcp.mjs`, run from the repository after 
 
 | Tool | What it does |
 | --- | --- |
-| `ui_open`, `ui_sessions`, `ui_close` | Opens a session (`workspace`: `"demo"`, a path or none; `plugins`, `locale`, `width`, `height`, `env`, `userDataDir`), lists them and closes one |
+| `ui_open`, `ui_sessions`, `ui_close` | Opens a session (`workspace`: `"demo"`, a path or none; `plugins`, `locale`, `width`, `height`, `env`, `userDataDir`; `demoApi` starts the demo project's fake API for the session), lists them and closes one |
 | `ui_snapshot` | The screen as an accessibility tree, with a `ref` per element: the cheap way to read state |
 | `ui_click`, `ui_fill`, `ui_press`, `ui_hover`, `ui_drag`, `ui_scroll`, `ui_select`, `ui_files` | Act on an element, pointed at by `ref`, by `role` and `name`, by `text`, `label`, `placeholder` or `selector` (`frame` for a plugin iframe) |
 | `ui_screenshot` | A PNG of the window or of one element, in the answer and on disk (`VVPOST_UI_MCP_OUT`) |
 | `ui_wait`, `ui_read`, `ui_eval` | Waits for a text or a state, reads a value from an element, and runs JavaScript in the page or in the main process |
 | `ui_dialog` | Answers the system's native dialogs (open folder, save as, message box) ahead of time |
-| `ui_logs` | Console errors and warnings, page exceptions and crashes of the session |
+| `ui_audit` | Checks the open screen against the design system and returns only the deviations: colour, radius and font outside the tokens, the button and tab styles in use, clipped text, controls outside the window, controls with no accessible name, targets under 24 px, contrast under 4.5:1, labels in the wrong language and, with `focus`, stops with no focus ring |
+| `ui_sweep` | Clicks the controls of a region one by one and says what each click changed; a control that changes nothing is a dead-button candidate, and the destructive ones are skipped |
+| `ui_logs` | Console errors and warnings, page exceptions, crashes and the external links the app asked to open (no browser opens) |
 
 The refs are valid until the next `ui_snapshot`. `node scripts/e2e-ui-mcp.mjs` is the test: three sessions at the same
 time, one of them with a plugin page.

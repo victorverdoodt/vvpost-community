@@ -1,0 +1,133 @@
+// ui_sweep: clica, um a um, os controles não destrutivos de uma região e diz o que cada clique mudou na tela. Controle
+// que não muda nada, não abre nada e não dá erro é candidato a botão morto; exceção de página no clique é defeito.
+// Os controles vêm do snapshot de acessibilidade (papel e nome como o leitor de tela os dá), não do HTML.
+
+const ROLES = 'button|tab|link|menuitem|menuitemcheckbox|menuitemradio|switch|checkbox|radio|treeitem|option'
+// - button "Nome" [selected] [ref=e12]   |   - 'button "Conta: root" [ref=e26]': R
+const LINE = new RegExp(`^\\s*- '?(${ROLES})(?: "((?:[^"\\\\]|\\\\.)*)")?([^\\n]*?)\\[ref=(\\w+)\\]`)
+/** Não se clica numa varredura: apaga, sai ou troca o projeto. O roteiro da frente confere a confirmação à parte. */
+export const DESTRUCTIVE =
+  /excluir|remover|apagar|limpar|descartar|desinstalar|revogar|restaurar|reverter|desfazer tudo|\bsair\b|trocar de pasta|fechar (o )?projeto|delete|remove|\bclear\b|discard|uninstall|revoke|restore|revert|\breset\b|sign out|log ?out|change folder|close project/i
+const VOLATILE = /Mem[oó]ria|Memory/
+
+/** Os controles de um snapshot, na ordem da tela, com a ocorrência de cada papel+nome (para reencontrar depois). */
+export function controlsOf(snapshot) {
+  const seen = new Map()
+  const controls = []
+  for (const line of snapshot.split('\n')) {
+    const m = LINE.exec(line)
+    if (!m) continue
+    const [, role, rawName = '', flags, ref] = m
+    const name = rawName.replace(/\\(.)/g, '$1')
+    const id = `${role}|${name}`
+    const nth = seen.get(id) ?? 0
+    seen.set(id, nth + 1)
+    controls.push({ role, name, nth, ref, disabled: /\[disabled\]/.test(flags) })
+  }
+  return controls
+}
+
+/** As linhas do snapshot sem o que muda sozinho (refs, memória na barra de status). */
+const stable = (snapshot, ignore) =>
+  snapshot
+    .split('\n')
+    .filter((l) => !VOLATILE.test(l) && !(ignore && ignore.test(l)))
+    .map((l) => l.replace(/ \[ref=\w+\]/g, '').replace(/ \[(cursor=pointer|active)\]/g, '').trim())
+
+/** O que entrou e o que saiu entre dois snapshots, em poucas linhas. */
+function diff(before, after) {
+  const a = new Set(before)
+  const b = new Set(after)
+  const added = after.filter((l) => !a.has(l)).map((l) => l.trim())
+  const removed = before.filter((l) => !b.has(l)).map((l) => l.trim())
+  return { added, removed }
+}
+
+/**
+ * options: scope (locator da região), limit, skip (RegExp a mais), ignore (RegExp de linhas a ignorar no diff),
+ * reset (função que volta a tela ao ponto de partida), externalCount (função: quantos links externos o app abriu).
+ */
+export async function sweep(page, session, options) {
+  const scopeSnapshot = () => (options.scope ?? page).ariaSnapshot({ mode: 'ai', timeout: 5000 })
+  const full = async () => stable(await page.ariaSnapshot({ mode: 'ai' }), options.ignore)
+  const first = controlsOf(await scopeSnapshot())
+  const plan = first.slice(0, options.limit)
+  const results = []
+  for (const target of plan) {
+    const label = { role: target.role, name: target.name, ...(target.nth && { nth: target.nth }) }
+    if (DESTRUCTIVE.test(target.name) || options.skip?.test(target.name)) {
+      results.push({ ...label, effect: 'skipped', why: 'destrutivo ou pedido para pular' })
+      continue
+    }
+    const find = async () => controlsOf(await scopeSnapshot().catch(() => '')).find((c) => c.role === target.role && c.name === target.name && c.nth === target.nth)
+    let now = await find()
+    if (!now) {
+      // Um clique anterior abriu algo por cima ou trocou a tela: Escape e, se preciso, a volta pedida pelo agente.
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(150)
+      now = await find()
+      if (!now && options.reset) {
+        await options.reset().catch(() => {})
+        await page.waitForTimeout(250)
+        now = await find()
+      }
+    }
+    if (!now) {
+      results.push({ ...label, effect: 'gone', why: 'sumiu depois de um clique anterior (passe reset para voltar a tela)' })
+      continue
+    }
+    if (now.disabled) {
+      results.push({ ...label, effect: 'disabled' })
+      continue
+    }
+    let before = await full()
+    const logs = session.logs.length
+    const windows = session.app.windows().length
+    const external = await options.externalCount()
+    const click = async () => {
+      const fresh = await find()
+      if (!fresh) return 'sumiu antes do clique'
+      try {
+        await page.locator(`aria-ref=${fresh.ref}`).click({ timeout: 2000 })
+        return null
+      } catch (err) {
+        // O registro do Playwright diz quem ficou por cima ("... intercepts pointer events").
+        const log = String(err?.message ?? err).replace(/\u001b\[[0-9;]*m/g, '')
+        return (/- (<[^\n]*intercepts pointer events)/.exec(log)?.[1] ?? log.split('\n')[0]).slice(0, 240)
+      }
+    }
+    let failure = await click()
+    if (failure) {
+      // Algo de um clique anterior ficou por cima: fecha, volta a tela e tenta uma vez mais.
+      await page.keyboard.press('Escape')
+      if (options.reset) await options.reset().catch(() => {})
+      await page.waitForTimeout(250)
+      before = await full()
+      failure = await click()
+    }
+    await page.waitForTimeout(options.settleMs)
+    const after = await full()
+    const { added, removed } = diff(before, after)
+    const errors = session.logs.slice(logs).filter((l) => l.kind === 'pageerror' || l.kind === 'crash' || l.kind === 'error')
+    const opened = [session.app.windows().length > windows && 'janela nova', (await options.externalCount()) > external && 'link externo'].filter(Boolean)
+    const effect = failure ? 'failed' : errors.some((l) => l.kind !== 'error') ? 'error' : added.length || removed.length || opened.length ? 'changed' : 'none'
+    results.push({
+      ...label,
+      effect,
+      ...(failure && { why: failure }),
+      ...(opened.length && { opened }),
+      ...(added.length && { added: added.slice(0, 4), ...(added.length > 4 && { addedMore: added.length - 4 }) }),
+      ...(removed.length && !added.length && { removed: removed.slice(0, 3) }),
+      ...(errors.length && { errors: errors.map((l) => `[${l.kind}] ${l.text}`.slice(0, 300)).slice(0, 3) })
+    })
+  }
+  const count = (effect) => results.filter((r) => r.effect === effect).length
+  return {
+    controls: first.length,
+    swept: plan.length,
+    ...(first.length > plan.length && { note: `há ${first.length - plan.length} controle(s) além do limit` }),
+    summary: { changed: count('changed'), none: count('none'), error: count('error'), failed: count('failed'), disabled: count('disabled'), skipped: count('skipped'), gone: count('gone') },
+    dead: results.filter((r) => r.effect === 'none').map((r) => `${r.role} "${r.name}"`),
+    results
+  }
+}

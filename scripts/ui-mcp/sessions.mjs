@@ -76,6 +76,25 @@ function installPlugins(plugins, userData) {
   return ids
 }
 
+const pendingServers = []
+
+/** A API de mentira do projeto de demonstração numa porta livre, com os ambientes da cópia apontados para ela. */
+async function startDemoApi(asked, workspace) {
+  if (asked !== 'demo') throw new UiError('demoApi só vale com workspace "demo"')
+  const { demoServer } = await import('../demo-server.mjs')
+  const server = demoServer()
+  pendingServers.push(server)
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  for (const env of ['dev', 'staging']) {
+    const file = join(workspace, 'environments', `${env}.env.obk`)
+    if (existsSync(file)) writeFileSync(file, readFileSync(file, 'utf8').replaceAll('http://127.0.0.1:4010', origin))
+  }
+  mkdirSync(join(workspace, '.vvpost'), { recursive: true })
+  writeFileSync(join(workspace, '.vvpost', 'secrets.local.json'), JSON.stringify({ 'env.dev': { CLIENT_SECRET: 'demo-secret' } }))
+  return { server, origin }
+}
+
 function watchPage(session, page) {
   if (session.watched.has(page)) return
   session.watched.add(page)
@@ -107,6 +126,7 @@ export async function openSession(options = {}) {
     const workspace = prepareWorkspace(options.workspace, options.copy === true, locale, temp)
     if (workspace) writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
     const plugins = installPlugins(options.plugins, userData)
+    const demoApi = options.demoApi ? await startDemoApi(options.workspace, workspace) : null
     const xDisplay = await ensureDisplay()
     const env = {
       ...process.env,
@@ -123,7 +143,7 @@ export async function openSession(options = {}) {
       args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root]
     })
     const id = `s${++counter}`
-    const session = { id, app, temp, userData, workspace, plugins, locale, logs: [], watched: new WeakSet(), queue: Promise.resolve(), openedAt: Date.now(), out: join(OUT_DIR, `${process.pid}-${id}`) }
+    const session = { id, app, temp, userData, workspace, plugins, locale, demoApi, external: [], logs: [], watched: new WeakSet(), queue: Promise.resolve(), openedAt: Date.now(), out: join(OUT_DIR, `${process.pid}-${id}`) }
     mkdirSync(session.out, { recursive: true })
     app.process().stderr?.on('data', (chunk) => {
       for (const line of String(chunk).split('\n')) if (line.includes('VVPOST_')) session.logs.push({ at: Date.now(), kind: 'main', text: line.trim() })
@@ -138,11 +158,21 @@ export async function openSession(options = {}) {
         height: Math.round(options.height || 800)
       })
     }
-    app.once('close', () => sessions.delete(id))
+    // Link externo não abre navegador nenhum na máquina: fica anotado na sessão (ui_sweep e ui_logs o mostram).
+    await app.evaluate(({ shell }) => {
+      globalThis.__uiExternal = []
+      shell.openExternal = async (url) => void globalThis.__uiExternal.push(String(url))
+    })
+    app.once('close', () => {
+      sessions.delete(id)
+      demoApi?.server.close()
+    })
+    pendingServers.length = 0
     sessions.set(id, session)
     return session
   } catch (err) {
     await app?.close().catch(() => {})
+    for (const s of pendingServers.splice(0)) s.close()
     rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
     throw err
   }
@@ -175,6 +205,7 @@ export async function closeSession(id) {
   const session = getSession(id)
   sessions.delete(session.id)
   await session.app.close().catch(() => {})
+  session.demoApi?.server.close()
   rmSync(session.temp, { recursive: true, force: true, maxRetries: 3 })
 }
 
