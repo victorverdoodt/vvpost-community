@@ -248,7 +248,7 @@ describe('commits', () => {
     })
     expect(literalFlowSecrets(flow({ Authorization: 'Bearer invalido' }, 401) as never)).toEqual([])
     expect(literalFlowSecrets(flow({ 'X-Api-Key': 'chave-errada' }, 403) as never)).toEqual([])
-    expect(literalFlowSecrets(flow({ Authorization: 'Bearer sk_live_9f8e7d6c5b4a' }, 401) as never)).toEqual(['header Authorization do cenário Token errado'])
+    expect(literalFlowSecrets(flow({ Authorization: 'Bearer abc123def456' }, 401) as never)).toEqual(['header Authorization do cenário Token errado'])
     expect(literalFlowSecrets(flow({ Authorization: 'Bearer invalido' }, 200) as never)).toEqual(['header Authorization do cenário Token errado'])
   })
 
