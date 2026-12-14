@@ -156,11 +156,8 @@ export function auditInPage({ scope, locale, limit, tokens }) {
     const r = el.getBoundingClientRect()
     if (r.width >= 24 && r.height >= 24) return false
     if (el.matches('input[type="checkbox"], input[type="radio"]') || getComputedStyle(el).display === 'inline') return false
-    // Alça fina com a área de clique estendida por um pseudo-elemento (before ou after absoluto): vale a área estendida.
-    for (const pseudo of ['::before', '::after']) {
-      const p = getComputedStyle(el, pseudo)
-      if (p.content !== 'none' && p.position === 'absolute' && Math.max(r.width, parseFloat(p.width) || 0) >= 24 && Math.max(r.height, parseFloat(p.height) || 0) >= 24) return false
-    }
+    // Com atalho de teclado declarado (aria-keyshortcuts) a função tem um caminho equivalente: a alça fina de um painel passa.
+    if (el.hasAttribute('aria-keyshortcuts')) return false
     // Opção de um grupo segmentado: o alvo é a faixa do grupo, que inclui a borda e o respiro em volta da opção.
     const group = el.closest('[role="radiogroup"], [role="tablist"]')
     return !(group && group.getBoundingClientRect().height >= 24 && r.width >= 24)

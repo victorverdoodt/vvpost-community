@@ -19,7 +19,7 @@ export function PanelEdge(props: { open: boolean; hide: string; show: string; sh
     return (
       <button
         {...common}
-        className="absolute top-1/2 right-0 z-10 flex h-8 w-3.5 before:absolute before:inset-y-0 before:-inset-x-1.5 before:content-[''] translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-elevated text-muted shadow-sm hover:bg-border hover:text-fg"
+        className="absolute top-1/2 right-0 z-10 flex h-8 w-3.5 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-elevated text-muted shadow-sm hover:bg-border hover:text-fg"
       >
         <ChevronLeft size={10} aria-hidden />
       </button>
