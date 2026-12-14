@@ -97,6 +97,57 @@ export const MCP_TOOL_PROFILES = {
 
 export type McpToolProfile = keyof typeof MCP_TOOL_PROFILES
 
+/** Ferramentas que só o servidor do app (barra de status) anuncia, porque dependem dele: fora da lista do mcp.js. */
+export const MCP_APP_ONLY_TOOLS: readonly (readonly [string, string])[] = [
+  ['app_settings', 'Configurações do app (histórico, servidores de mock e de webhooks): lê e muda']
+]
+
+/**
+ * Os perfis de agente do MCP (--profile, ou --orchestrator, --worker e --full), pelo papel de quem conecta (plano do chat
+ * central): o orquestrador (a central) fica com a gestão do projeto, do VVPost e do VVBuilder (as ferramentas dos
+ * plugins entram), com as definições adiadas; o worker fica com a tarefa: até 10 ferramentas e instruções operacionais
+ * curtas; o full é o servidor inteiro, como sem perfil. `alwaysLoad` carrega todas as do perfil de início: no worker,
+ * medido em 14/12, o prefixo ia de 8.217 para 18.187 caracteres (o servidor inteiro tem 9.948), então fica desligado até
+ * o benchmark dizer que as buscas economizadas pagam o prefixo. Um perfil por sessão: trocar no meio invalida o cache do prompt.
+ */
+export const MCP_AGENT_PROFILES = {
+  orchestrator: {
+    tools: [
+      'list_projects',
+      'create_project',
+      'project_git',
+      'check_readiness',
+      'get_api_catalog',
+      'get_source',
+      'search_docs',
+      'get_docs_project',
+      'save_docs_project',
+      'write_docs_page',
+      'edit_project',
+      'lint_project',
+      'export_docs',
+      'search_plugins',
+      'app_settings',
+      'plugins'
+    ],
+    alwaysLoad: false
+  },
+  worker: {
+    tools: ['get_api_catalog', 'get_source', 'search_docs', 'check_readiness', 'edit_project', 'execute_dry_run', 'execute_flow', 'lint_project', 'backend_contract', 'sync_code'],
+    alwaysLoad: false
+  },
+  full: { tools: null, alwaysLoad: false }
+} as const satisfies Record<string, { tools: readonly string[] | null; alwaysLoad: boolean }>
+
+export type McpAgentProfile = keyof typeof MCP_AGENT_PROFILES
+
+/** O nome do perfil, em inglês ou em português (orquestrador, completo, tudo); null quando não é um perfil. */
+export function agentProfileName(name: string | null | undefined): McpAgentProfile | null {
+  const n = (name ?? '').trim().toLowerCase()
+  const alias: Record<string, McpAgentProfile> = { orquestrador: 'orchestrator', orchestrator: 'orchestrator', central: 'orchestrator', worker: 'worker', full: 'full', completo: 'full', tudo: 'full' }
+  return alias[n] ?? null
+}
+
 /**
  * O que o --tools pede: perfis e nomes de ferramentas, separados por vírgula (`contrato,get_brand`).
  * `tudo` vale todas (null). Um nome que não é perfil nem ferramenta volta em `unknown`.

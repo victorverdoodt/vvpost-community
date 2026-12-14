@@ -223,7 +223,9 @@ export class CentralWorkspace {
     mkdirSync(this.dir, { recursive: true })
     const mcpConfigFile = join(this.dir, 'mcp.json')
     const instructionsFile = join(this.dir, 'instrucoes.md')
-    writeFileSync(mcpConfigFile, claudeMcpConfig(`${mcp.url}/mcp`, mcp.token))
+    // O perfil orquestrador: as ferramentas de gestão (e as dos plugins, como as do VVBuilder), sem as de trabalho no código.
+    const mcpUrl = `${mcp.url}/mcp?profile=orchestrator`
+    writeFileSync(mcpConfigFile, claudeMcpConfig(mcpUrl, mcp.token))
     writeFileSync(instructionsFile, centralInstructions(this.workspace))
     const resume = th.session?.cli === cli ? th.session.id : undefined
     const args = cliArgs({
@@ -232,7 +234,7 @@ export class CentralWorkspace {
       ...(th.effort && { effort: th.effort }),
       ...(resume && { resume }),
       mcpConfigFile,
-      mcpUrl: `${mcp.url}/mcp`,
+      mcpUrl,
       ...(mcp.token && { mcpToken: mcp.token }),
       instructionsFile
     })

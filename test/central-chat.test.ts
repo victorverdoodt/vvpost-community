@@ -159,7 +159,7 @@ describe('central: o chat do balão', () => {
     expect(child.args).toEqual(expect.arrayContaining(['--model', 'sonnet', '--effort', 'high']))
     expect(JSON.parse(child.written.trim()).message.content[0].text).toBe('preciso de uma API de salas')
     expect(readFileSync(arg(child.args, '--append-system-prompt-file'), 'utf8')).toContain(ws)
-    expect(JSON.parse(readFileSync(arg(child.args, '--mcp-config'), 'utf8')).mcpServers.vvpost.url).toBe('http://127.0.0.1:4470/mcp')
+    expect(JSON.parse(readFileSync(arg(child.args, '--mcp-config'), 'utf8')).mcpServers.vvpost.url).toBe('http://127.0.0.1:4470/mcp?profile=orchestrator')
 
     child.say({ type: 'system', subtype: 'init', session_id: 's-1' })
     child.say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'mcp__vvpost__create_project', input: { name: 'salas' } }] } })

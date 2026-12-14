@@ -3,6 +3,7 @@ import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import type { CentralAgentPolicy } from './central'
 import { createActivityWriter } from './activity'
 import type { AgentHistory } from './agent-runs'
+import { agentProfileName, type McpAgentProfile } from '@shared/mcp-tools'
 import { createMcpServer } from './server'
 import type { McpDatabases, McpPlugins, McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp } from './transports'
@@ -32,6 +33,8 @@ export interface AppMcpOptions {
   plugins?: McpPlugins
   /** Os comandos dos plugins ligados, como ferramentas <namespace>_<comando>: o mesmo gerenciador da janela. */
   pluginCommands?: import('./plugin-command-tools').McpPluginCommands
+  /** As configurações do app que a central (ou outro agente) muda por app_settings. */
+  settings?: import('./settings-tool').McpAppSettings
   log?: (line: string) => void
 }
 
@@ -45,24 +48,39 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
   // Proxy e TLS das configurações do app, mas sem o cookie jar: a sessão do usuário não vai para a IA.
   const client = await (await import('../http-settings')).httpClientConfig()
   const http = createHttpDispatcher({}, { ...client, cookies: null })
-  const server = createMcpServer({
+  const serverOptions = {
     workspaceDir,
     http,
     auth: createAuthEngine(),
     ...(options.webhooks && { webhooks: options.webhooks }),
     ...(options.piiPolicy && { piiPolicy: options.piiPolicy }),
     ...(options.central && { central: options.central }),
-    surface: 'app',
+    surface: 'app' as const,
     // O mesmo arquivo do stdio: o app mostra as chamadas do agente seja qual for o transporte.
     activity: createActivityWriter(workspaceDir),
     ...(options.history && { history: options.history }),
     ...(options.databases && { databases: options.databases }),
     ...(options.plugins && { plugins: options.plugins }),
     ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
+    ...(options.settings && { settings: options.settings }),
     ...(options.log && { log: options.log })
-  })
+  }
+  const server = createMcpServer(serverOptions)
+  // Um servidor por perfil de agente (?profile= na URL), criado no primeiro pedido e com a mesma pasta do padrão.
+  const byProfile = new Map<McpAgentProfile, ReturnType<typeof createMcpServer>>()
+  let dir = workspaceDir
+  const profiles = (name: string) => {
+    const profile = agentProfileName(name)
+    if (!profile) return null
+    let s = byProfile.get(profile)
+    if (!s) {
+      byProfile.set(profile, (s = createMcpServer({ ...serverOptions, workspaceDir: dir, profile })))
+    }
+    return s
+  }
   try {
     const running = await serveHttp(server, {
+      profiles,
       port: options.port ?? DEFAULT_MCP_PORT,
       ...(options.token && { token: options.token }),
       ...(options.log && { log: options.log })
@@ -70,7 +88,11 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     return {
       url: running.url,
       port: running.port,
-      setWorkspaceDir: (dir) => server.setWorkspaceDir(dir),
+      setWorkspaceDir: (next) => {
+        dir = next
+        server.setWorkspaceDir(next)
+        for (const s of byProfile.values()) s.setWorkspaceDir(next)
+      },
       close: () => running.close().then(() => http.close())
     }
   } catch (err) {

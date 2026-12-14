@@ -4088,6 +4088,31 @@ export async function rebuildSearchIndex(): Promise<SearchIndexState> {
   return rebuildSearchIndex(await currentWorkspaceDir())
 }
 
+/**
+ * As configurações do app que o agente muda por app_settings (a central opera o VVPost por você): o mesmo caminho da
+ * tela. O cliente HTTP (proxy com senha, TLS) e as credenciais ficam de fora, só com a pessoa.
+ */
+function agentSettings(): import('./mcp/settings-tool').McpAppSettings {
+  const onOff = (v: unknown) => {
+    const on = typeof v === 'object' && v ? (v as { enabled?: unknown }).enabled : v
+    if (typeof on !== 'boolean') throw new Error(t('Use true ou false.'))
+    return on
+  }
+  return {
+    list: async () => [
+      { key: 'history', description: t('Histórico de execuções: nível por origem (off, metadata, headers, full), quantas guardar, idade, corpo e tamanho máximos.'), value: await getHistorySettings() },
+      { key: 'mock_server', description: t('Servidor de mock com os exemplos de resposta (true liga, false desliga).'), value: getMockServerState() },
+      { key: 'webhook_server', description: t('Servidor que recebe webhooks (true liga, false desliga).'), value: getWebhookServerState() }
+    ],
+    set: async (key, value) => {
+      if (key === 'history') return setHistorySettings(value)
+      if (key === 'mock_server') return setMockServer(onOff(value))
+      if (key === 'webhook_server') return setWebhookServer(onOff(value))
+      throw new Error(t('Configuração desconhecida: {key}', { key }))
+    }
+  }
+}
+
 export async function setMcpServer(enabled: boolean): Promise<McpServerState> {
   await switchMcpServer(enabled)
   return getMcpServerState()
@@ -4145,6 +4170,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         }
       },
       databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
+      settings: agentSettings(),
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })
