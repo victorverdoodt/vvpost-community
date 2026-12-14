@@ -1757,7 +1757,13 @@ const messages: Catalog = {
   "Ajustar tetos": "Adjust caps",
   "A central não tem travas neste workspace.": "The central has no guardrails in this workspace.",
   "Tetos: {message}. Ex.: \"frentes 3, disjuntor 5, total 30\" ou \"padrão\".": "Caps: {message}. E.g. \"frentes 3, disjuntor 5, total 30\" or \"padrão\".",
-  "Tetos da central: {starts} frentes por pedido seu; pausa com {streak} recusas seguidas ou {total} no mesmo pedido.": "Central caps: {starts} fronts per request of yours; it pauses after {streak} refusals in a row or {total} in the same request."
+  "Tetos da central: {starts} frentes por pedido seu; pausa com {streak} recusas seguidas ou {total} no mesmo pedido.": "Central caps: {starts} fronts per request of yours; it pauses after {streak} refusals in a row or {total} in the same request.",
+  "{id} depende de {dep} {range}: {reason}": "{id} depends on {dep} {range}: {reason}",
+  "{id} pede {dep} {range}, e a fonte {source} só tem a {version}": "{id} asks for {dep} {range}, and the source {source} only has {version}",
+  "dependência de {id}": "dependency of {id}",
+  "Depende de": "Depends on",
+  "Estende": "Extends",
+  "Pontos de extensão": "Extension points"
 }
 
 export default messages

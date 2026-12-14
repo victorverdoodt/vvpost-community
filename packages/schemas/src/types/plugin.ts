@@ -1,6 +1,11 @@
 /* Arquivo gerado por scripts/generate-types.mjs. Não edite à mão: altere o schema e rode npm run generate. */
 
 /**
+ * Pontos que este plugin abre para outros o estenderem (contributes.extends de quem o tem em requires). O VVPost entrega a ele, por ponto, o que os plugins ligados contribuíram. Ex.: a ferramenta de engenharia reversa abre emuladores, e o kit de PS1 traz o dele.
+ */
+export type PluginExtensionPoints = PluginExtensionPoint[]
+
+/**
  * Manifesto de um plugin do VVPost (vvpost-plugin.json na raiz da pasta do plugin). Declara o que o plugin contribui (tipos de nó do Flow Studio e adapters de protocolo) e os campos de configuração de cada um; o código fica no arquivo de main e roda num processo próprio, com as permissões que o manifesto declara (docs/plugins.md).
  */
 export interface PluginManifest {
@@ -29,6 +34,7 @@ export interface PluginManifest {
    */
   apiVersion: 1
   engines?: PluginEngines
+  requires?: PluginRequires
   /**
    * Como o VVPost monta o plugin a partir do repositório (catálogo de plugins). none: os arquivos como estão, sem node_modules. npm: as dependências do package-lock.json por npm ci --omit=dev --ignore-scripts. bundle: as dependências como no npm e o entry (TypeScript ou JavaScript) num main só, pelo bundler do kit de build. Sem o campo: npm se houver package-lock.json, senão none.
    */
@@ -48,6 +54,12 @@ export interface PluginEngines {
    * Faixa de versão do VVPost: exata (0.9.0), compatível (^0.9.0), da mesma menor (~0.9.0), mínima (>=0.9.0) ou qualquer (*).
    */
   vvpost?: string
+}
+/**
+ * Plugins de que este depende, com a faixa de versão de cada um (como engines.vvpost). Instalar este pelo catálogo instala antes os que faltam (da fonte dele ou da única fonte ligada que os tem); sem um deles ligado na faixa, o VVPost avisa. Ex.: um kit de domínio que estende uma ferramenta.
+ */
+export interface PluginRequires {
+  [k: string]: string
 }
 /**
  * O que o processo do plugin pode fazer além de ler a própria pasta. Sem permissions, o plugin não abre conexões: as requisições dele saem só por ctx.http, pelo host. O Extensions Hub mostra as permissões antes de instalar.
@@ -77,6 +89,8 @@ export interface PluginContributions {
   pages?: PluginPageContribution[]
   kits?: PluginContributesKits
   commands?: PluginCommandsContribution
+  extensionPoints?: PluginExtensionPoints
+  extends?: PluginExtends
 }
 /**
  * Tipo de nó do Flow Studio. O plugin exporta nodes[type].run(ctx), e o valor devolvido vira $nodes.<nome>.data.
@@ -1261,4 +1275,14 @@ export interface PluginCommandArg {
    * @maxItems 50
    */
   enum?: [string | number | number, ...(string | number | number)[]]
+}
+export interface PluginExtensionPoint {
+  id: string
+  description: string
+}
+/**
+ * O que este plugin contribui nos pontos que outros abrem (contributes.extensionPoints): id do plugin, id do ponto e o valor. Todo plugin estendido precisa estar em requires, e todo ponto precisa existir nele.
+ */
+export interface PluginExtends {
+  [k: string]: {}
 }

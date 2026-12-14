@@ -619,10 +619,33 @@ Validated by the [`plugin.json`](../packages/schemas/schemas/plugin.json) schema
 | `contributes.diagrams` | icons and blocks for the diagram editor ([below](#diagram-editor-icons-and-blocks)) |
 | `contributes.exporters[].id` | a documentation exporter, the `provider` of a `vvpost.publish.json` target ([below](#documentation-exporters)); `html` and `confluence-cloud` are reserved |
 | `contributes.publishers[]` | a remote documentation publisher, with `hosts` and `auth` ([below](#documentation-publishers)); its `id` can't repeat an exporter's |
+| `requires` | plugins this one depends on, with a version range (`{"vvpost-ferramenta-re": "^1.0.0"}`); [below](#tools-and-the-kits-that-extend-them) |
+| `contributes.extensionPoints[]` | points the plugin opens for others to extend, with `id` and `description`; up to 20 |
+| `contributes.extends` | what the plugin contributes to another's points: plugin id, point id and the value; every extended plugin is in `requires` |
 | `contributes.pages[]` | a plugin page, with `id`, `title`, the HTML in `file` (inside the folder, up to 2 MB) and the `connector` it talks to ([below](#plugin-pages)); up to 10 per plugin |
 | `fields[].type` | `text`, `textarea`, `code`, `json`, `number`, `boolean`, `select` (with `options`) |
 | `fields[].templates` | `false` delivers the text without resolving `{{ $nodes... }}` |
 | `fields[].language` | only for `code`; `javascript` with `templates: false` makes the Data Picker write `nodes.X` |
+
+### Tools and the kits that extend them
+
+A **tool** brings a program and what the agent needs to operate it, with no domain knowledge (reverse engineering,
+Blender, OpenSCAD, Remotion). A **domain kit** depends on the tools it uses and extends them with its own rules (the PS1
+kit extends the reverse engineering tool with the console's emulator and loader).
+
+```json
+{ "id": "vvpost-ferramenta-re", "contributes": { "extensionPoints": [{ "id": "emuladores", "description": "Emuladores do oráculo." }] } }
+{ "id": "kit-ps1", "requires": { "vvpost-ferramenta-re": "^1.0.0" },
+  "contributes": { "extends": { "vvpost-ferramenta-re": { "emuladores": { "ps1": "pcsx-redux" } } } } }
+```
+
+- Installing from the catalog with `vvpost plugin install` or the MCP's `install_plugins` first installs the
+  dependencies missing in range, from the plugin's source or from the only enabled source that has them: a private kit can
+  depend on a Community tool. The preview lists each one with the plugin that asked for it; with a dependency missing from
+  every source, or out of range, nothing is installed.
+- An enabled plugin without an enabled dependency in range shows the warning in the Hub (`missingRequires` in the catalog).
+- VVPost hands the tool, per point, what the enabled plugins contributed (the manager's `extensionsFor`). Only the points
+  it declares count.
 
 ### Diagram editor icons and blocks
 

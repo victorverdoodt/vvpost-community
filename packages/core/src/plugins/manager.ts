@@ -253,6 +253,32 @@ function pageInfo(manifest: PluginManifest): NonNullable<PluginInfo['pages']> {
   return (manifest.contributes.pages ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: true }), ...(p.secrets?.seal && { secrets: true }), ...(p.explorer && { explorer: true }), ...(p.chat && { chat: true }), ...(p.docs && { docs: true }), ...(p.menu && { menu: true }), ...(p.history && { history: true }) }))
 }
 
+/** requires, extensionPoints e extends do manifesto, como o PluginInfo mostra. */
+function graphInfo(manifest: PluginManifest): Pick<PluginInfo, 'requires' | 'extensionPoints' | 'extends'> {
+  const points = manifest.contributes.extensionPoints ?? []
+  const extended = Object.keys(manifest.contributes.extends ?? {})
+  return {
+    ...(manifest.requires && Object.keys(manifest.requires).length && { requires: { ...manifest.requires } }),
+    ...(points.length && { extensionPoints: points.map((p) => ({ id: p.id, description: p.description })) }),
+    ...(extended.length && { extends: extended })
+  }
+}
+
+/**
+ * Os de requires que não estão ligados na faixa, para cada plugin ligado do catálogo ("id faixa"). Um plugin desligado
+ * ou com erro não conta como presente.
+ */
+export function missingRequires(plugins: readonly PluginInfo[]): Map<string, string[]> {
+  const on = new Map(plugins.filter((p) => p.enabled && !p.error).map((p) => [p.id, p.version]))
+  const out = new Map<string, string[]>()
+  for (const p of plugins) {
+    if (!p.enabled || !p.requires) continue
+    const missing = Object.entries(p.requires).filter(([id, range]) => !on.has(id) || !satisfiesVersion(on.get(id)!, range)).map(([id, range]) => `${id} ${range}`)
+    if (missing.length) out.set(p.id, missing)
+  }
+  return out
+}
+
 function publisherInfo(manifest: PluginManifest): NonNullable<PluginInfo['publishers']> {
   return (manifest.contributes.publishers ?? []).map((p) => ({ id: p.id, title: p.title, ...(p.description && { description: p.description }), hosts: p.hosts }))
 }
@@ -393,6 +419,8 @@ export class PluginManager {
   private pageSources: (PluginPageEntry & { dir: string; file: string })[] = []
   /** Os kits que os plugins ligados trazem para a imagem de outro plugin (contributes.kits). */
   private kitSources: { pluginId: string; pluginName: string; target: string; dir: string; folder: string }[] = []
+  /** O que os plugins ligados contribuem nos pontos de outros (contributes.extends). */
+  private extendSources: { pluginId: string; target: string; point: string; value: unknown }[] = []
   private commandSources: PluginCommandEntry[] = []
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
@@ -972,6 +1000,7 @@ export class PluginManager {
           exporters: manifest.contributes.exporters.map((e) => ({ id: e.id, title: e.title, ...(e.description && { description: e.description }) }))
         }),
         ...(manifest.contributes.publishers?.length && { publishers: publisherInfo(manifest) }),
+        ...graphInfo(manifest),
         permissions: toPermissions(manifest)
       },
       ...(installed && { replaces: installed.version }),
@@ -1130,6 +1159,21 @@ export class PluginManager {
    * As pastas de kits que os plugins ligados trazem para a imagem do plugin target (contributes.kits), com o caminho real
    * dentro da pasta de cada plugin; a que sai dela fica de fora.
    */
+  /**
+   * O que os plugins ligados contribuem nos pontos de extensão de target, por ponto. Só os pontos que target declara
+   * (contributes.extensionPoints); o que outro plugin manda para um ponto que não existe fica de fora.
+   */
+  async extensionsFor(target: string): Promise<Record<string, { pluginId: string; value: unknown }[]>> {
+    const catalog = await this.catalog()
+    const points = new Set((catalog.plugins.find((p) => p.id === target && p.enabled && !p.error)?.extensionPoints ?? []).map((p) => p.id))
+    const out: Record<string, { pluginId: string; value: unknown }[]> = {}
+    for (const e of this.extendSources) {
+      if (e.target !== target || !points.has(e.point)) continue
+      ;(out[e.point] ??= []).push({ pluginId: e.pluginId, value: structuredClone(e.value) })
+    }
+    return out
+  }
+
   async kitsFor(target: string): Promise<{ pluginId: string; pluginName: string; root: string }[]> {
     await this.scan()
     const out: { pluginId: string; pluginName: string; root: string }[] = []
@@ -1298,6 +1342,7 @@ export class PluginManager {
     const publisherSources: typeof this.publisherSources = []
     const pageSources: typeof this.pageSources = []
     const kitSources: typeof this.kitSources = []
+    const extendSources: typeof this.extendSources = []
     const extractorSources: typeof this.extractorSources = []
     const commandSources: PluginCommandEntry[] = []
     const namespaces = new Map<string, string>()
@@ -1377,6 +1422,9 @@ export class PluginManager {
           exporterIds.set(e.id, manifest.name)
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
         }
+        for (const [target, points] of Object.entries(manifest.contributes.extends ?? {})) {
+          for (const [point, value] of Object.entries(points as Record<string, unknown>)) extendSources.push({ pluginId: manifest.id, target, point, value: structuredClone(value) })
+        }
         const kits = manifest.contributes.kits
         if (kits) kitSources.push({ pluginId: manifest.id, pluginName: manifest.name, target: kits.plugin, dir: s.dir, folder: kits.folder ?? 'kits' })
         for (const p of manifest.contributes.pages ?? []) {
@@ -1436,6 +1484,7 @@ export class PluginManager {
             items: manifest.contributes.commands.items.map((c) => ({ name: c.name, description: c.description, access: c.access }))
           }
         }),
+        ...graphInfo(manifest),
         permissions: toPermissions(manifest),
         ...(s.source === 'user' && {
           signature: describeSignature(record?.signature ?? { status: 'unsigned' }, state.trustedKeys),
@@ -1447,6 +1496,11 @@ export class PluginManager {
     this.exporterSources = exporterSources
     this.publisherSources = publisherSources
     this.pageSources = pageSources
+    for (const [id, missing] of missingRequires(catalog.plugins)) {
+      const p = catalog.plugins.find((x) => x.id === id)
+      if (p) p.missingRequires = missing
+    }
+    this.extendSources = extendSources
     this.kitSources = kitSources
     this.commandSources = commandSources
     this.extractorSources = extractorSources
