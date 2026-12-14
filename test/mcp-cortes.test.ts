@@ -19,7 +19,7 @@ const dir = mkdtempSync(join(tmpdir(), 'vvpost-mcp-cortes-'))
 const http = createHttpDispatcher()
 afterAll(async () => {
   await http.close()
-  rmSync(dir, { recursive: true, force: true })
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const cuts = () => (JSON.parse(readFileSync(join(__dirname, '..', 'perf-budgets.json'), 'utf8')) as Record<string, any>)['mcpClientCutChars'] as { upfront: number; search: number }
