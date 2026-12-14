@@ -58,7 +58,8 @@ Commands:
              (directives and sections pointing at things that don't exist, default body outside the bodySchema,
              response examples outside their schema, plugins in vvpost.plugins.json); exits with 2
              if anything is wrong. With --strict, scenario bodies outside the schema and warnings count too;
-             with --lint, lint errors fail it as well (and its warnings are shown)
+             with --lint, lint errors fail it as well (and its warnings are shown); --lint --strict also fails on
+             lint warnings, and --fail-on <level> (error, warn, info or hint) picks the level
   lint       Check the project's style rules and common mistakes (descriptions, examples, scenarios, response
              schemas, secrets, paths), the team ruleset in .vvpost/ruleset.yaml (Spectral format, JSONPath
              rules) and the OpenAPI rules on the exported spec; text, JSON, JUnit and SARIF; exits with 2 on errors

@@ -192,4 +192,7 @@ when the ruleset is invalid. SARIF carries paths relative to the folder the CLI 
 CI is the repository root, and GitHub annotates the lines in the pull request with
 `github/codeql-action/upload-sarif`. JUnit has one case per finding at the `--fail-on` level or
 above. `vvpost validate --lint` combines both checks in one step: lint errors fail and warnings
-are shown.
+are shown. For the CI gate to also stop documentation that fell behind (the drift rules, such as
+`doc-code-pending` and `code-error-uncataloged`, are warnings), use `--strict` or `--fail-on warn`:
+with `--strict`, lint warnings fail as well; `--fail-on <level>` picks the level (`error`, `warn`,
+`info` or `hint`) and only applies with `--lint`.

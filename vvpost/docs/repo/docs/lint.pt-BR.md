@@ -188,4 +188,7 @@ o ruleset é inválido. O SARIF leva os caminhos relativos à pasta de onde o CL
 raiz do repositório, e o GitHub marca as linhas no pull request com o
 `github/codeql-action/upload-sarif`. O JUnit tem um caso por achado do nível do `--fail-on` para
 cima. `vvpost validate --lint` junta as duas conferências num passo: os erros do lint reprovam e os
-avisos aparecem.
+avisos aparecem. Para o portão do CI barrar também a documentação que ficou para trás (as regras de
+deriva, como `doc-code-pending` e `code-error-uncataloged`, são avisos), use `--strict` ou
+`--fail-on warn`: com `--strict`, os avisos do lint também reprovam; `--fail-on <nível>` escolhe o
+nível (`error`, `warn`, `info` ou `hint`) e vale só com `--lint`.
