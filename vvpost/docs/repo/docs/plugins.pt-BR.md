@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 45146583dc2c -->
+<!-- vvpost:translation-of 62fe88e6f986 -->
 [English](plugins.md) · **Português**
 
 # Plugin SDK e a aba Extensões e Plugins
@@ -971,7 +971,10 @@ arquivo: só as imagens do manifesto, sem `build`, sem `privileged`, sem a rede,
 `env_file`, `extends`, `include`, `configs` ou `secrets`, e o único caminho da máquina montado é
 `/var/run/docker.sock`. Os arquivos ficam na pasta de dados do VVPost (`containers/<projeto>/`): o `compose.yml`
 copiado do plugin a cada subida e o `.env`, só legível pelo usuário, com os segredos gerados uma vez (32 bytes em
-hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta as 20 seguintes.
+hexadecimal) e nunca trocados. Com a porta ocupada por outro programa, ele tenta as 20 seguintes. Um VVPost com pasta de dados própria (`--user-data-dir`, como nos
+testes ou numa segunda instalação) tem pilhas próprias: o nome do projeto Compose ganha um sufixo dessa pasta
+(`vvbuilder-local-1a2b3c`), e o Subir de lá nunca mexe na pilha da instalação padrão. O compose que dá nome aos próprios
+volumes ou contêineres usa `${COMPOSE_PROJECT_NAME}` para isso.
 
 | Chamada | O que faz |
 | --- | --- |

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -3556,8 +3557,12 @@ async function containerTools() {
         return out.code === 0 ? out.stdout : null
       }
     })
+  // Uma pasta de dados própria (--user-data-dir: testes, uma segunda instalação) ganha pilhas próprias: o projeto
+  // Compose leva um sufixo da pasta, e o Subir de lá nunca mexe na pilha da instalação padrão.
+  const own = app.commandLine.hasSwitch('user-data-dir')
   containerSetup ??= new setup.ContainerSetup({
     stateDir: join(app.getPath('userData'), 'containers'),
+    ...(own && { suffix: createHash('sha256').update(app.getPath('userData')).digest('hex').slice(0, 6) }),
     detect,
     home: app.getPath('home'),
     exists: (path) => access(path).then(() => true, () => false)
