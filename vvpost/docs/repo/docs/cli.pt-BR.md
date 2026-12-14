@@ -95,6 +95,7 @@ uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
 | `--port <n>` | Porta do servidor de webhooks, que o `run` liga só quando um fluxo tem nó webhook (padrão: a de `.vvpost/webhooks.json`, `$VVPOST_WEBHOOK_PORT` ou `4480`). A URL sai no stderr. |
 | `--proxy <url ou off>` | Proxy de todas as requisições (HTTP, HTTPS ou SOCKS5, com usuário e senha na URL se precisar). Sem a opção, vale o que `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` e `NO_PROXY` dizem, como no curl; `off` desliga. Loopback nunca passa pelo proxy. |
 | `--insecure` | Não verifica o certificado TLS dos servidores (autoassinado, expirado, de outro host). |
+| `--require-pq-tls` | https só com troca de chaves pós-quântica (X25519MLKEM768, TLS 1.3) e http só ao próprio computador; também com `VVPOST_REQUIRE_PQ_TLS=1`. |
 | `--ca <arquivo>` | CA extra em PEM, somada às do sistema (repetível). |
 | `--cookie-jar <arquivo>` | Lê os cookies do arquivo e grava os da execução nele no fim (JSON, permissão 600). Sem a opção, o cookie jar vale só durante a execução: um login que devolve `Set-Cookie` serve aos cenários e fluxos seguintes. |
 

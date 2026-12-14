@@ -175,6 +175,14 @@ do app, e ficam em `userData`, fora do projeto):
   servidor** no Inspector da aba
   ([packages/schemas](../packages/schemas/README.pt-BR.md#ignorar-erros-de-certificado-do-servidor)); a
   resposta mostra **TLS não verificado**.
+- **Troca de chaves**: toda resposta https diz a conexão (protocolo, grupo da troca de chaves e cifra,
+  na Timeline). Com o grupo híbrido pós-quântico (X25519MLKEM768), o topo da resposta mostra **PQ**;
+  com um grupo clássico (X25519, P-256), só a versão do TLS, porque o tráfego gravado hoje pode ser
+  decifrado por um computador quântico depois. **Exigir TLS pós-quântico** faz o handshake só fechar
+  com X25519MLKEM768 em TLS 1.3 (o servidor só clássico vira `TLS_FAILURE` com o motivo) e recusa
+  http sem TLS fora do próprio computador (`POLICY_DENIED`). No CLI é `--require-pq-tls`, em qualquer
+  lugar a variável `VVPOST_REQUIRE_PQ_TLS=1`, e a organização pode exigir pela política do Control
+  Plane (`network.requirePostQuantumTls`); quem exige aparece na mensagem e a caixa fica marcada.
 - **Atrás de proxy corporativo**: as CAs do sistema (o repositório do Windows, o Keychain do macOS ou o
   do Linux) entram sempre, então a CA de um proxy que inspeciona HTTPS já vale sem exportar nada. Os
   downloads do próprio app (catálogo e pacotes de plugins, drivers de banco, spec importada por URL)
