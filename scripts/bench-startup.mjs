@@ -144,6 +144,7 @@ const result = {
   electron: samples[0].electron,
   platform: samples[0].platform,
   idleByProcessType: samples.at(-1).idleByProcessType,
+  mainHeapMB: median(samples.map((s) => s.mainHeapMB ?? 0)),
   runs
 }
 writeFileSync(join(root, 'bench-results.json'), JSON.stringify({ result, samples }, null, 2))
@@ -161,7 +162,7 @@ const rows = [
 const status = (r) => (r.ok ? '✅' : r.enforce ? '❌' : '⚠️ só reportado')
 console.log(`\nVVPost ${result.platform} · Electron ${result.electron} · mediana de ${runs} execuções`)
 console.table(Object.fromEntries(rows.map((r) => [r.name, { valor: r.value, meta: r.budget, status: status(r) }])))
-console.log('RAM por processo (MB):', result.idleByProcessType)
+console.log('RAM por processo (MB):', result.idleByProcessType, `· heap do V8 no main: ${result.mainHeapMB} MB`)
 if (result.idlePssMB != null) console.log(`PSS somado, com as páginas do binário do Electron (só reportado): ${result.idlePssMB} MB`)
 
 if (process.env.GITHUB_STEP_SUMMARY) {

@@ -214,7 +214,7 @@ push. A budget with `enforce: true` fails the build when it's exceeded.
 | Metric | Budget | Measured (Linux, xvfb) | In CI |
 | --- | --- | --- | --- |
 | Cold start (spawn to first paint) | < {{> value perf-budgets.json#coldStartMs.max}} ms | ~410 ms | fails |
-| Idle RAM (sum of all processes) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~92 MB (private memory) | fails |
+| Idle RAM (sum of all processes) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~84 MB (private memory; ~130 MB on the Windows runner) | fails |
 | Dispatch overhead (Quick Request on top of direct Undici) | < {{> value perf-budgets.json#dispatchOverheadMs.max}} ms | ~2.4 ms | fails |
 
 RAM is the app's private memory: private bytes on Windows (the same number as Task Manager) and,
@@ -228,3 +228,9 @@ The app uses software compositing, with the GPU process inside the main process,
 without the utility process, which takes ~20 MB off; `VVPOST_NETWORK_PROCESS=1` brings the separate
 process back. An empty Electron {{> value package.json#devDependencies.electron major}} page with the same configuration takes ~158 MB of PSS on
 Linux, ~120 MB of it pages of the Electron binary.
+
+Without acceleration, the app also turns off DirectComposition and SwiftShader, and the main process
+runs one full V8 collection 1.5 s after the window loads (`src/main/boot-gc.ts`): the young space that
+grew during boot goes back to the system instead of staying reserved. On the Windows runner the two
+took idle RAM from ~148 to ~130 MB and, on Linux, from ~95 to ~84 MB; the main V8 heap at rest shows
+in the benchmark as `mainHeapMB` (~14 MB). `VVPOST_BOOT_GC=0` turns the collection off.
