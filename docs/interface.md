@@ -93,6 +93,12 @@ three emoji becomes a reaction. What a VVBuilder run writes to the hub (a produc
 another project, a setting) reaches the hub on its own every 30 seconds, as a message from that run, and wakes it; the
 hub reads it as agent data, never as your order, and answers in the run's channel. Without a working folder, the hub asks for one, like VS Code's Open Folder.
 
+When it accepts a request that goes beyond an answer, the hub writes the done condition in its reply ("Pronto quando:
+..."). After each turn, a separate checker (Haiku through this machine's Claude Code, with no tools) reads only the
+conversation and judges the condition: **met** and **impossible** show up as a message from the checker, and **not yet**
+goes to the hub with the reason, along with the next message, as in Claude Code's `/goal`. The conversation header
+shows the condition and the latest verdict.
+
 ### Panel size and position
 
 As in VS Code, every border between panels can be dragged: the explorer's, the inspector's, the
