@@ -130,8 +130,8 @@ nome estável:
 | `column` | Coluna do banco, `<tabela>.<coluna>`, com o tipo | O schema guardado em `databases/` |
 | `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
 | `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` e `env.X`, `ENV['X']` e `ENV.fetch` do Ruby, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
-| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila ou com o tipo (`IConsumer<PedidoCriado>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `publish` | Fila, tópico ou exchange em que o código publica, com a tecnologia e o tipo da mensagem | A constante do consumidor (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit e NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS e SNS (pelo `QueueUrl`/`TopicArn`: a URL, a variável de ambiente ou a chave de configuração), EventBridge (o `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` e o `publish` do Redis e do NATS |
+| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila ou com o tipo (`IConsumer<PedidoCriado>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus, DotNetCore.CAP (`[CapSubscribe]`) e o worker que lê o outbox em tabela e despacha (a leitura `Where`/`find`/`SELECT` com uma publicação no mesmo arquivo) |
+| `publish` | Fila, tópico ou exchange em que o código publica, com a tecnologia e o tipo da mensagem | A constante do consumidor (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit e NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS e SNS (pelo `QueueUrl`/`TopicArn`: a URL, a variável de ambiente ou a chave de configuração), EventBridge (o `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` e o `publish` do Redis e do NATS; DotNetCore.CAP (`ICapPublisher`); e o outbox em tabela (transactional outbox): a gravação do evento na tabela (`db.OutboxMessages.Add`, `Set<OutboxMessage>().Add`, `outboxRepository.save`, `prisma.outbox.create`, `OutboxMessage.objects.create`, `INSERT INTO outbox...`) publica no outbox, com o tipo do evento (`nameof(X)`, `typeof(X).Name`, `Type = "x.y"`, `new X(...)`, a coluna `type` do `INSERT`) como mensagem; o canal junta a gravação e o worker mesmo com os nomes diferentes (`OutboxMessages`, `OutboxMessage`, `outboxRepository`) |
 | `message` | Tipo de mensagem: o que é publicado, consumido ou levantado como evento de domínio | O `new` da publicação, o `IConsumer<T>`, o `INotificationHandler<T>` do MediatR, `AddDomainEvent(new X())`, `publishEvent` e `@EventListener` do Spring |
 | `webhook` | Webhook que o sistema dispara, pelo nome do evento | `EnviarWebhook("pedido.criado", ...)`, `webhooks.dispatch('pedido.pago', x)`, `new XWebhook("evento")` |
 | `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
@@ -432,9 +432,21 @@ Micrometer, `prometheus_client`, client_golang, OpenTelemetry), `span` (`Activit
 `tracer.startActiveSpan`, `@WithSpan`), `log-event` (`[LoggerMessage(EventId = 3, ...)]`), `alert` (as regras do
 Prometheus, também num `PrometheusRule`), `dashboard` (o dashboard do Grafana versionado em JSON numa pasta
 `dashboards/` ou `grafana/`, pelo uid, com as métricas que os painéis consultam) e `slo` (OpenSLO `kind: SLO`, Sloth).
-O `{{> observability [metrics|spans|logs|alerts|dashboards|slos]}}` mostra uma tabela por seção. O lint
+O `{{> observability [metrics|spans|logs|alerts|vvcloud|dashboards|slos]}}` mostra uma tabela por seção. O lint
 `code-metric-missing` (aviso) aponta o alerta ou dashboard que consulta uma métrica do serviço (o mesmo prefixo de uma
 métrica do código) que o código não emite mais.
+
+Os sinais do VVCloud também são alertas citáveis (`alert:vvcloud.route_latency`): o app que roda no VVCloud (o
+`resource "vvcloud_app"` do Terraform, ou o código que lê o cofre dele, `AddVVCloud` e `VVCLOUD_CONFIG_FILE`) é
+vigiado pelas regras fixas da plataforma, e cada uma vira um fato na linha da ligação: `health`, `latency`, `memory`,
+`cpu`, `route_latency` e `route_errors` (o p95 e os 5xx de cada rota pelo OpenTelemetry, ligados à métrica
+`http_server_request_duration_seconds`), os do Postgres quando o app tem banco (`connections`, `locks`, `long_query`,
+`slow_query`), `incident`, `log_error` e `deploy_guard`. O detalhe traz o limite (o padrão do VVCloud, ou o
+`VVCLOUD_TELEMETRY_*` escrito no mesmo arquivo, como no `extra_env` do Terraform) e onde ver ao vivo: a ferramenta do
+MCP do VVCloud (`telemetry_alerts`, `incidents`, `log_errors`) e o evento do webhook. Sem seção, o
+`{{> observability}}` mostra os sinais numa tabela própria; `{{> observability vvcloud}}` mostra só eles. O lint
+`code-vvcloud-no-otel` (aviso) aponta o app no VVCloud sem o SDK do OpenTelemetry com o exportador OTLP: o VVCloud já
+põe o endereço do coletor no serviço, mas sem o SDK os sinais das rotas nunca abrem e valem só as sondas.
 
 ### Erros e estados do domínio
 
@@ -931,6 +943,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `code-integration-uncataloged` | info | Integração HTTP do código (cliente tipado ou host escrito) que nenhum conector do catálogo descreve ([integrações externas](#integrações-externas)). |
 | `code-flag-unread` | aviso | Feature flag que a configuração define e o código não lê mais ([feature flags](#feature-flags)). |
 | `code-metric-missing` | aviso | Alerta ou dashboard que consulta uma métrica do serviço que o código não emite mais ([observabilidade](#observabilidade)). |
+| `code-vvcloud-no-otel` | aviso | App no VVCloud sem o SDK do OpenTelemetry com o exportador OTLP: os sinais das rotas não abrem ([observabilidade](#observabilidade)). |
 | `backend-invalid` | error | Contrato do backend inválido: JSON, esquema ou attributes do tipo ([contrato do backend](#contrato-do-backend)). |
 | `backend-stale` | error | Objeto do contrato gravado do código (`origin: extracted`) que o código não tem mais. |
 | `backend-drift` | warn | Atributo extraído do contrato que difere do código. |
