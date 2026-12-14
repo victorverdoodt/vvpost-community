@@ -416,6 +416,9 @@ and the trust model are in [plugins.md](plugins.md).
 
 ## On the canvas
 
+- **On opening:** the flow fits the screen at up to 100% zoom. A flow too wide or too tall to fit
+  legibly opens at 60%, at its start (the first node on the left); **Fit to screen**, in the canvas
+  right-click menu or in the controls, shows the whole flow.
 - **+ Request / + Condition / + Wait / + Python**
   and the **+ Plugin…** picker create the node; with a node selected, the new one comes out already
   connected to it. Drag from a node's right handle to another's left handle to connect them;

@@ -12,7 +12,7 @@ the payment callback.
 
 | Where | How |
 | --- | --- |
-| App | **Webhooks** on the status bar, or the **Webhooks** panel (`Ctrl+0`). It starts on its own when a flow with a webhook node runs. |
+| App | **Webhooks** on the status bar, or the **Webhooks** panel (`Ctrl+0`). It starts on its own when a flow with a webhook node runs. With no workspace open the panel asks you to open one, since the hooks come from `.vvpost/webhooks.json`. |
 | Terminal | `vvpost webhooks` (until `Ctrl+C`), or `vvpost run`, which starts the server only if a flow in the batch has a webhook node. |
 | MCP | `node out/main/mcp.js --webhooks`: the AI reads the events, and flows with a webhook node wait for them. |
 
