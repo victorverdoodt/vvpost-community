@@ -366,6 +366,18 @@ export interface PluginChatCreate {
   detail?: string
   /** Os botões de enviar (até 3): o id volta em params.action. Sem nenhum, um botão Enviar. */
   actions?: { id: string; label: string; primary?: boolean }[]
+  /** Arquivos junto do pedido: a caixa ganha o clipe, e eles vão em params.attachments. */
+  attachments?: PluginChatAttachSpec
+}
+
+/** O que a caixa do chat aceita anexar (o clipe, colar e soltar uma imagem): vai em params.attachments como { name, type, size, data em base64 }. */
+export interface PluginChatAttachSpec {
+  /** O accept do seletor de arquivos ("image/*,.log,.txt"); sem ele, qualquer arquivo. */
+  accept?: string
+  /** Quantos por mensagem (até 10). */
+  max: number
+  /** O tamanho máximo de cada um, em bytes (até 25 MB). */
+  maxBytes: number
 }
 
 /** Uma conversa aberta (method "chat.thread"). */
@@ -375,7 +387,7 @@ export interface PluginChatView {
   route?: string
   messages: PluginChatMessage[]
   actions: PluginChatAction[]
-  compose?: { placeholder?: string; to?: { value: string; label: string }[] }
+  compose?: { placeholder?: string; to?: { value: string; label: string }[]; attachments?: PluginChatAttachSpec }
   steps?: PluginChatStep[]
   /** O que a conversa está fazendo agora (o agente trabalhando): uma linha que o balão mostra fixa acima da caixa. */
   live?: PluginChatLive

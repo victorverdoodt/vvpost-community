@@ -314,6 +314,40 @@ export function normalizeChatThreads(raw: unknown): import('../types').PluginCha
  * O pedido novo que a resposta de "chat.threads" pode oferecer (`create`): a caixa do balão vazio e o botão "Novo
  * pedido", que mandam method "chat.create". Sem `create`, o balão não oferece pedir nada.
  */
+/** Anexos na caixa do chat: até 10 por mensagem e 25 MB cada (padrão 5 e 10 MB). */
+export const CHAT_ATTACH_MAX = 10
+export const CHAT_ATTACH_MAX_BYTES = 25 * 1024 * 1024
+
+/** O que a caixa aceita anexar: true vale o padrão; { accept?, max?, maxBytes? } com os tetos. */
+export function normalizeAttachSpec(raw: unknown): import('../types').PluginChatAttachSpec | undefined {
+  if (raw !== true && (!raw || typeof raw !== 'object' || Array.isArray(raw))) return undefined
+  const o = raw === true ? {} : (raw as Record<string, unknown>)
+  const num = (v: unknown, def: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), max) : def)
+  const accept = text(o['accept'], 200)
+  return { ...(accept && { accept }), max: num(o['max'], 5, CHAT_ATTACH_MAX), maxBytes: num(o['maxBytes'], 10 * 1024 * 1024, CHAT_ATTACH_MAX_BYTES) }
+}
+
+/**
+ * Os anexos que a tela manda em chat.send e chat.create ({ name, type, data em base64 }): só o nome do arquivo, até
+ * CHAT_ATTACH_MAX e CHAT_ATTACH_MAX_BYTES cada (o teto que a página pediu é da tela; este é o do app). Vão ao plugin
+ * com o size. Levanta Error (no idioma do app) no que não entra.
+ */
+export function chatAttachments(raw: unknown): { name: string; type: string; size: number; data: string }[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) throw new Error(t('Anexos inválidos.'))
+  if (raw.length > CHAT_ATTACH_MAX) throw new Error(t('Até {n} anexos por mensagem.', { n: CHAT_ATTACH_MAX }))
+  return raw.map((v) => {
+    const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+    const name = typeof o['name'] === 'string' ? (o['name'].split(/[\\/]/).pop() ?? '').trim().slice(0, 120) : ''
+    const data = typeof o['data'] === 'string' ? o['data'] : ''
+    if (!name || !data || data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) throw new Error(t('Anexo inválido: {name}', { name: name || '?' }))
+    const size = (data.length / 4) * 3 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
+    if (size > CHAT_ATTACH_MAX_BYTES) throw new Error(t('{name} passa de {mb} MB.', { name, mb: CHAT_ATTACH_MAX_BYTES / (1024 * 1024) }))
+    const type = typeof o['type'] === 'string' ? o['type'].slice(0, 100) : ''
+    return { name, type, size, data }
+  })
+}
+
 export function normalizeChatCreate(raw: unknown): import('../types').PluginChatCreate | undefined {
   const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { create?: unknown }).create : undefined
   if (root === true) return {}
@@ -333,7 +367,8 @@ export function normalizeChatCreate(raw: unknown): import('../types').PluginChat
     seen.add(id)
     actions.push({ id, label, ...(a['primary'] === true && { primary: true }) })
   }
-  return { ...(placeholder && { placeholder }), ...(detail && { detail }), ...(actions.length && { actions }) }
+  const attachments = normalizeAttachSpec(o['attachments'])
+  return { ...(placeholder && { placeholder }), ...(detail && { detail }), ...(actions.length && { actions }), ...(attachments && { attachments }) }
 }
 
 /** O texto para copiar: até 2.000 caracteres, sem caractere de controle além da quebra de linha. */
@@ -463,7 +498,8 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
       .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
       .map((x) => ({ value: text(x['value'], 60), label: text(x['label'], 60) }))
       .filter((x): x is { value: string; label: string } => !!x.value && !!x.label)
-    compose = { ...(placeholder && { placeholder }), ...(to.length && { to }) }
+    const attachments = normalizeAttachSpec(cc['attachments'])
+    compose = { ...(placeholder && { placeholder }), ...(to.length && { to }), ...(attachments && { attachments }) }
   }
   const steps: import('../types').PluginChatStep[] = []
   for (const v of Array.isArray(o['steps']) ? (o['steps'] as unknown[]).slice(0, CHAT_MAX_STEPS) : []) {

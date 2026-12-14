@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeChatCreate, normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeOutcome, normalizeReviewNotes, normalizeStatus, PLUGIN_METHOD, repoDirective, REVIEW_MAX_NOTES } from '@vvpost/core/plugins/pages'
+import { chatAttachments, normalizeChatCreate, normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeOutcome, normalizeReviewNotes, normalizeStatus, PLUGIN_METHOD, repoDirective, REVIEW_MAX_NOTES } from '@vvpost/core/plugins/pages'
 
 describe('contratos de página de plugin: chat, docs, menu, status, ação e repo', () => {
   it('ação de item do Explorador só com rótulo e method válido', () => {
@@ -115,6 +115,19 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     expect(normalizeChatCreate({ threads: [], create: true })).toEqual({})
     expect(normalizeChatCreate({ threads: [] })).toBeUndefined()
     expect(normalizeChatCreate([{ id: 't', title: 'T' }])).toBeUndefined()
+  })
+
+  it('a caixa do chat aceita anexos quando a página pede, com os tetos do app', () => {
+    expect(normalizeChatCreate({ create: { attachments: true } })).toEqual({ attachments: { max: 5, maxBytes: 10 * 1024 * 1024 } })
+    const view = normalizeChatView({ title: 'T', compose: { attachments: { accept: 'image/*,.log', max: 50, maxBytes: 1e12 } } })
+    expect(view.compose).toEqual({ attachments: { accept: 'image/*,.log', max: 10, maxBytes: 25 * 1024 * 1024 } })
+    expect(normalizeChatView({ title: 'T', compose: { attachments: 'sim' } }).compose).toEqual({})
+    const data = Buffer.from('erro na linha 3').toString('base64')
+    expect(chatAttachments([{ name: 'C:\\logs\\app.log', type: 'text/plain', data }])).toEqual([{ name: 'app.log', type: 'text/plain', size: 15, data }])
+    expect(chatAttachments(undefined)).toEqual([])
+    expect(() => chatAttachments([{ name: 'x', data: 'não é base64' }])).toThrow('Anexo inválido: x')
+    expect(() => chatAttachments(Array.from({ length: 11 }, () => ({ name: 'a', data })))).toThrow('Até 10 anexos por mensagem.')
+    expect(() => chatAttachments([{ name: 'grande.bin', data: 'A'.repeat(34 * 1024 * 1024) }])).toThrow('grande.bin passa de 25 MB.')
   })
 
   it('regressão V2, V5 e V7: a resposta traz tom, texto para copiar, conversa para abrir e pedido sugerido', () => {

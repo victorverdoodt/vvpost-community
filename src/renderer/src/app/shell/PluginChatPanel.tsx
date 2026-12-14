@@ -11,6 +11,7 @@ import { PluginChatSteps } from './PluginChatSteps'
 import { ChatText } from './chat-text'
 import { noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
+import { AttachButton, AttachChips, useChatAttachments } from './chat-attach'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
   success: 'text-success',
@@ -219,6 +220,9 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
   const [request, setRequest] = useState<{ text: string; target?: unknown; focus?: boolean } | null>(null)
   // A mensagem mandada aparece na hora, até a conversa relida trazer a do plugin.
   const [echo, setEcho] = useState<PluginChatMessage[]>([])
+  // Os arquivos da caixa da conversa aberta e da caixa de pedido novo, quando a página os aceita (compose/create.attachments).
+  const attach = useChatAttachments(view?.compose?.attachments)
+  const attachNew = useChatAttachments(props.create?.attachments)
   // Mensagens que chegaram com a lista rolada para cima.
   const [unseen, setUnseen] = useState(0)
   const confirmClick = useConfirmClick()
@@ -323,15 +327,28 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     if (!text || !openId || busy) return
     setBusy(true)
     setNotice(null)
-    setEcho([{ id: `eco-${Date.now()}`, from: t('Você'), me: true, text, ...(replyTo && { quote: `${replyTo.from}: ${replyTo.text.slice(0, 160)}` }), kind: t('enviando') }])
+    const files = attach.files
+    setEcho([
+      {
+        id: `eco-${Date.now()}`,
+        from: t('Você'),
+        me: true,
+        text,
+        ...(replyTo && { quote: `${replyTo.from}: ${replyTo.text.slice(0, 160)}` }),
+        ...(files.length && { attachments: files.map((f) => ({ name: f.name, size: f.size })) }),
+        kind: t('enviando')
+      }
+    ])
     atEnd.current = true
     // A caixa esvazia na hora, com a mensagem no eco; se o plugin recusar, o texto volta para a caixa.
     setDraft('')
     void window.vvpost
-      .pluginChat({ ...base, op: 'send', params: { id: openId, text, ...(to && { to }), ...(replyTo && { replyTo: replyTo.id }) } })
+      .pluginChat({ ...base, op: 'send', params: { id: openId, text, ...(to && { to }), ...(replyTo && { replyTo: replyTo.id }), ...(files.length && { attachments: files }) } })
       .then((r) => {
-        if (r.ok) setReplyTo(null)
-        else setDraft((d) => d || text)
+        if (r.ok) {
+          setReplyTo(null)
+          attach.clear()
+        } else setDraft((d) => d || text)
         after(r)
       })
   }
@@ -350,9 +367,16 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
     setBusy(true)
     setNotice(null)
     void window.vvpost
-      .pluginChat({ ...base, op: 'create', params: { text, ...(action && { action }), ...(request?.target !== undefined && { target: request.target }) } })
+      .pluginChat({
+        ...base,
+        op: 'create',
+        params: { text, ...(action && { action }), ...(request?.target !== undefined && { target: request.target }), ...(attachNew.files.length && { attachments: attachNew.files }) }
+      })
       .then((r) => {
-        if (r.ok) setRequest(null)
+        if (r.ok) {
+          setRequest(null)
+          attachNew.clear()
+        }
         after(r)
       })
   }
@@ -375,6 +399,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
               // O pedido sugerido pelo menu de contexto chega com o foco, para a pessoa ajustar e mandar.
               autoFocus={request?.focus}
               onChange={(e) => setRequest((r) => ({ ...r, text: e.target.value, focus: false }))}
+              onPaste={attachNew.onPaste}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault()
@@ -386,7 +411,9 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
               placeholder={offer.placeholder ?? t('Descreva o que você quer')}
               className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
             />
+            <AttachChips state={attachNew} />
             <div className="flex flex-wrap items-center gap-1">
+              <AttachButton state={attachNew} disabled={busy} />
               {!!props.threads.length && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRequest(null)}>
                   {t('Cancelar')}
@@ -488,6 +515,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onPaste={attach.onPaste}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault()
@@ -499,6 +527,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
             placeholder={view.compose?.placeholder ?? t('Escreva uma mensagem')}
             className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
           />
+          <AttachChips state={attach} />
           <div className="flex flex-wrap items-center gap-1">
             {view.actions.map((a) => {
               const armed = confirmClick.armed === a.id && !!a.confirm
@@ -509,6 +538,7 @@ export function PluginChatPanel(props: { chat: PluginChatInfo; environmentId: st
               )
             })}
             <span className="flex-1" />
+            {view.compose && <AttachButton state={attach} disabled={busy} />}
             {view.compose?.to && !replyTo && (
               <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('Para quem')} className="h-6 rounded border border-border bg-surface px-1 text-[12px] text-fg">
                 {view.compose.to.map((o) => (

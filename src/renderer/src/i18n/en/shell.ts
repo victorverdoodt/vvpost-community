@@ -1101,7 +1101,13 @@ const messages: Catalog = {
   'Entregar um segredo cifrado à página {title}?': 'Give an encrypted secret to the {title} page?',
   'O plugin {plugin} pede o segredo {name} do ambiente {environment}, cifrado como {as} para:\n{recipients}\n\nSó quem tem a chave privada de cada destinatário abre o envelope; a página não vê o valor. Confirme só se reconhece os destinatários.': 'The {plugin} plugin asks for the {name} secret of the {environment} environment, encrypted as {as} for:\n{recipients}\n\nOnly whoever holds each recipient\'s private key opens the envelope; the page doesn\'t see the value. Confirm only if you recognize the recipients.',
   'Cifrar e entregar': 'Encrypt and give',
-  'A pessoa não confirmou o envio do segredo.': 'The person didn\'t confirm sending the secret.'
+  'A pessoa não confirmou o envio do segredo.': 'The person didn\'t confirm sending the secret.',
+  'Até {n} anexos por mensagem.': 'Up to {n} attachments per message.',
+  '{name} passa de {size}.': '{name} is larger than {size}.',
+  'Anexar arquivo': 'Attach file',
+  'Arquivos para anexar': 'Files to attach',
+  'Anexos': 'Attachments',
+  'Tirar {name}': 'Remove {name}'
 }
 
 export default messages
