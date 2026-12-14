@@ -89,6 +89,13 @@ pergunta de produto, de outro projeto, de configuração) chega sozinho a cada 3
 execução, e acorda a central; ela lê como dado de agente, nunca como ordem sua, e responde no canal da execução. Sem pasta de trabalho, a central pede uma, como
 o Abrir pasta do VS Code.
 
+A central não depende do histórico da conversa para saber onde as coisas estão: o estado das execuções ela relê pelas
+ferramentas do VVBuilder, e o que você prefere na gestão do workspace ("PRs pequenos", "Postgres por padrão") fica numa
+memória de gestão, uma linha por preferência (até 200), que entra em toda sessão. Cada linha gravada aparece na
+conversa, e **Esquecer da memória** tira uma pelo número ou pelo texto; aprovação e permissão nunca vão para a memória.
+A sessão da CLI recomeça sozinha depois de um dia ou com mais de 120 mil tokens de contexto, levando a memória, as
+regras e as últimas mensagens, e a conversa avisa quando isso acontece.
+
 ### Tamanho e posição dos painéis
 
 Como no VS Code, toda borda entre painéis arrasta: a do explorador, a do inspector, a divisão
