@@ -319,10 +319,6 @@ export async function checkout(dir: string, branch: GitBranch): Promise<void> {
   await git(dir, ['switch', '--track', '-c', local, branch.name])
 }
 
-/**
- * Junta `branch` na atual: fast-forward quando dá; senão, commit de merge. Com conflito, desfaz o merge e lança, para a
- * branch atual ficar como estava (quem quiser resolver usa o painel Git). Nunca mexe em mudança local que o merge tocaria.
- */
 /** A branch atual já tem commit (false num repositório recém-iniciado, com HEAD apontando para branch ainda sem commit). */
 async function hasHead(dir: string): Promise<boolean> {
   try {
@@ -333,6 +329,10 @@ async function hasHead(dir: string): Promise<boolean> {
   }
 }
 
+/**
+ * Junta `branch` na atual: fast-forward quando dá; senão, commit de merge. Com conflito, o merge fica em andamento (o
+ * painel Git resolve) e lança. Nunca mexe em mudança local que o merge tocaria: o Git recusa antes de começar.
+ */
 export async function fastForward(dir: string, branch: string): Promise<void> {
   // A branch atual ainda sem commit (o projeto novo com git init, os arquivos do modelo sem commit): ela passa a
   // começar na outra e o index segue a nova ponta, sem tocar a árvore de trabalho. O que já estava na pasta fica como
@@ -342,6 +342,16 @@ export async function fastForward(dir: string, branch: string): Promise<void> {
     const target = (await git(dir, ['rev-parse', '--verify', `refs/heads/${branch}^{commit}`])).trim()
     await git(dir, ['update-ref', current, target, ''])
     await git(dir, ['reset', '-q'])
+    // O que estava na pasta entra num commit sobre a principal: sem ele o VVBuilder nunca vê o modelo do projeto, a
+    // entrega cria os mesmos arquivos e o próximo Juntar recusa (arquivo sem commit seria sobrescrito) ou conflita.
+    if ((await git(dir, ['status', '--porcelain'])).trim()) {
+      try {
+        await git(dir, ['add', '-A'])
+        await git(dir, ['commit', '-q', '-m', t('Arquivos da pasta sobre {branch}', { branch })])
+      } catch {
+        await git(dir, ['reset', '-q']) // sem identidade do Git, por exemplo: ficam como mudança, como antes
+      }
+    }
     return
   }
   try {
@@ -350,12 +360,9 @@ export async function fastForward(dir: string, branch: string): Promise<void> {
   } catch {
     // a branch atual tem commits que a outra não tem: merge de verdade
   }
-  try {
-    await git(dir, ['merge', '--no-ff', '--no-edit', branch])
-  } catch (err) {
-    if ((await operation(dir)) === 'merge') await git(dir, ['merge', '--abort'])
-    throw err
-  }
+  // Com conflito, o merge fica em andamento para o painel Git resolver arquivo por arquivo, como no pull; quem chama
+  // sabe pelo operation() se foi conflito ou se o Git recusou antes de começar (mudança local que seria sobrescrita).
+  await git(dir, ['merge', '--no-ff', '--no-edit', branch])
 }
 
 export async function createBranch(dir: string, name: string): Promise<void> {
