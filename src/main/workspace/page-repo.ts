@@ -109,9 +109,10 @@ async function branchName(top: string, name: unknown, label: string): Promise<st
 /**
  * Manda o histórico da branch local `ref` (padrão: a principal) ao conector, em partes de PART_BYTES:
  * `POST url` com `{ ref, head, since, part, parts, data }` (data em base64). Com `since` ancestral do head, só o que
- * veio depois; igual ao head, nada sai. Devolve o que mandou.
+ * veio depois; igual ao head, nada sai. Com `onlyNew`, o since que não está na história do head (o serviço tem commits que
+ * a branch local não tem) não manda nada e devolve `missing: true`, em vez de mandar tudo. Devolve o que mandou.
  */
-export async function repoSend(dir: string, url: string, opts: { ref?: unknown; since?: unknown }, send: PageSend) {
+export async function repoSend(dir: string, url: string, opts: { ref?: unknown; since?: unknown; onlyNew?: unknown }, send: PageSend) {
   const top = await root(dir)
   const info = await repoInfo(top)
   const ref = await branchName(top, opts.ref ?? info.defaultBranch, 'vvpost.repo.send')
@@ -119,8 +120,11 @@ export async function repoSend(dir: string, url: string, opts: { ref?: unknown; 
   if (!head) throw new Error(t('vvpost.repo.send: a branch local {ref} não existe', { ref }))
   let since = typeof opts.since === 'string' && /^[0-9a-f]{40,64}$/.test(opts.since) ? opts.since : null
   if (since === head) return { ref, head, since, parts: 0, bytes: 0 }
-  // O since que não é ancestral do head (ou que não existe aqui: outra história, rebase) manda tudo.
-  if (since && !(await isAncestor(top, since, head))) since = null
+  // O since que não é ancestral do head (ou que não existe aqui: outra história, rebase) manda tudo, ou nada com onlyNew.
+  if (since && !(await isAncestor(top, since, head))) {
+    if (opts.onlyNew === true) return { ref, head, since, parts: 0, bytes: 0, missing: true as const }
+    since = null
+  }
   const tmp = await mkdtemp(join(tmpdir(), 'vvpost-repo-'))
   try {
     const file = join(tmp, 'repo.bundle')

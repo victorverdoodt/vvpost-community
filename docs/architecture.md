@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-b7151c4d6c.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-cc0100f242.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -38,62 +38,74 @@ C4Component
   title VVPost components (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 file(s)")
-    Component(a1, "cli", "", "44 file(s)")
-    Component(a2, "containers", "", "4 file(s)")
-    Component(a3, "demo", "", "2 file(s); 5 route(s)")
-    Component(a4, "docs", "", "9 file(s)")
-    Component(a5, "enterprise", "", "5 file(s)")
-    Component(a6, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
-    Component(a7, "i18n", "", "2 file(s); used by 15 areas")
-    Component(a8, "importers", "", "23 file(s)")
-    Component(a9, "lint", "", "3 file(s)")
-    Component(a10, "mcp", "", "42 file(s); 4 route(s)")
-    Component(a11, "project", "", "11 file(s)")
-    Component(a12, "search", "", "2 file(s)")
-    Component(a13, "secret-engine", "", "7 file(s); 6 route(s)")
-    Component(a14, "webhooks", "", "7 file(s)")
-    Component(a15, "workspace", "", "21 file(s); used by 10 areas")
+    Component(a1, "central", "", "5 file(s)")
+    Component(a2, "cli", "", "44 file(s)")
+    Component(a3, "containers", "", "4 file(s)")
+    Component(a4, "demo", "", "2 file(s); 5 route(s)")
+    Component(a5, "docs", "", "9 file(s)")
+    Component(a6, "enterprise", "", "5 file(s)")
+    Component(a7, "history", "", "4 file(s); tables: request_history, history_run, history_exchange +2")
+    Component(a8, "i18n", "", "2 file(s); used by 16 areas")
+    Component(a9, "importers", "", "23 file(s)")
+    Component(a10, "lint", "", "3 file(s)")
+    Component(a11, "mcp", "", "42 file(s); 4 route(s)")
+    Component(a12, "project", "", "11 file(s)")
+    Component(a13, "search", "", "2 file(s)")
+    Component(a14, "secret-engine", "", "7 file(s); 6 route(s)")
+    Component(a15, "webhooks", "", "7 file(s)")
+    Component(a16, "workspace", "", "21 file(s)")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
-  Rel(a0, a8, "Uses")
-  Rel(a0, a11, "Uses")
-  Rel(a1, a0, "Uses")
-  Rel(a1, a2, "Uses")
-  Rel(a1, a4, "Uses")
-  Rel(a1, a5, "Uses")
-  Rel(a1, a6, "Uses")
-  Rel(a1, a8, "Uses")
-  Rel(a1, a9, "Uses")
-  Rel(a1, a10, "Uses")
-  Rel(a1, a11, "Uses")
-  Rel(a1, a12, "Uses")
-  Rel(a1, a13, "Uses")
-  Rel(a1, a14, "Uses")
-  Rel(a4, a5, "Uses")
-  Rel(a5, a4, "Uses")
-  Rel(a5, a13, "Uses")
-  Rel(a8, a0, "Uses")
-  Rel(a8, a4, "Uses")
-  Rel(a8, a11, "Uses")
-  Rel(a9, a1, "Uses")
-  Rel(a9, a4, "Uses")
-  Rel(a10, a0, "Uses")
-  Rel(a10, a1, "Uses")
+  Rel(a0, a9, "Uses")
+  Rel(a0, a12, "Uses")
+  Rel(a0, a16, "Uses")
+  Rel(a2, a0, "Uses")
+  Rel(a2, a3, "Uses")
+  Rel(a2, a5, "Uses")
+  Rel(a2, a6, "Uses")
+  Rel(a2, a7, "Uses")
+  Rel(a2, a9, "Uses")
+  Rel(a2, a10, "Uses")
+  Rel(a2, a11, "Uses")
+  Rel(a2, a12, "Uses")
+  Rel(a2, a13, "Uses")
+  Rel(a2, a14, "Uses")
+  Rel(a2, a15, "Uses")
+  Rel(a2, a16, "Uses")
+  Rel(a5, a6, "Uses")
+  Rel(a5, a16, "Uses")
+  Rel(a6, a5, "Uses")
+  Rel(a6, a14, "Uses")
+  Rel(a6, a16, "Uses")
+  Rel(a9, a0, "Uses")
+  Rel(a9, a5, "Uses")
+  Rel(a9, a12, "Uses")
+  Rel(a9, a16, "Uses")
   Rel(a10, a2, "Uses")
-  Rel(a10, a4, "Uses")
   Rel(a10, a5, "Uses")
-  Rel(a10, a6, "Uses")
-  Rel(a10, a8, "Uses")
-  Rel(a10, a9, "Uses")
-  Rel(a10, a11, "Uses")
-  Rel(a10, a13, "Uses")
-  Rel(a10, a14, "Uses")
-  Rel(a11, a4, "Uses")
-  Rel(a11, a8, "Uses")
-  Rel(a13, a5, "Uses")
-  Rel(a14, a11, "Uses")
-  Rel(a15, a8, "Uses")
-  Rel(a6, d5, "Reads and writes")
+  Rel(a10, a16, "Uses")
+  Rel(a11, a0, "Uses")
+  Rel(a11, a1, "Uses")
+  Rel(a11, a2, "Uses")
+  Rel(a11, a3, "Uses")
+  Rel(a11, a5, "Uses")
+  Rel(a11, a6, "Uses")
+  Rel(a11, a7, "Uses")
+  Rel(a11, a9, "Uses")
+  Rel(a11, a10, "Uses")
+  Rel(a11, a12, "Uses")
+  Rel(a11, a14, "Uses")
+  Rel(a11, a15, "Uses")
+  Rel(a11, a16, "Uses")
+  Rel(a12, a5, "Uses")
+  Rel(a12, a9, "Uses")
+  Rel(a12, a16, "Uses")
+  Rel(a14, a6, "Uses")
+  Rel(a14, a16, "Uses")
+  Rel(a15, a12, "Uses")
+  Rel(a15, a16, "Uses")
+  Rel(a16, a9, "Uses")
+  Rel(a7, d5, "Reads and writes")
 ```
 
 </details>
@@ -207,6 +219,7 @@ Environment variables:
 | `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:97` |
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:96` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:93` |
+| `CODEX_HOME` |  | `src/main/central/clis.ts:48` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:112` |
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
@@ -214,30 +227,29 @@ Environment variables:
 | `NO_PROXY` |  | `packages/core/src/plugins/source-build.ts:293` |
 | `VVPOST_BENCH` | With 1, the app measures cold start and idle RAM (the benchmark) | `src/main/bench.ts:14` |
 | `VVPOST_BENCH_IDLE_MS` | Wait after the first paint before measuring idle RAM (default 3000) | `src/main/bench.ts:17` |
-| `VVPOST_BOOT_GC` | With 0, skips the full V8 collection when the boot ends | `src/main/boot-gc.ts:18` |
 | `VVPOST_ELECTRON` | Electron binary used to print PDFs and draw diagrams from the CLI | `src/main/docs/print-spawn.ts:22` |
 | `VVPOST_ENTERPRISE_DIR` | Enterprise module folder bundled into the build | `electron-builder.config.cjs:24` |
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |
 | `VVPOST_GITHUB_API` |  | `src/main/workspace/git-connector.ts:85` |
-| `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:31` |
+| `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:30` |
 | `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:339` |
 | `VVPOST_LEGACY_JSON` |  | `packages/core/src/open-backend/files.ts:38` |
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:336` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:338` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4076` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4120` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:386` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4209` |
-| `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:25` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4253` |
+| `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:24` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:316` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:287` |
 | `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:99` |
 | `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:154` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
-| `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:46` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4268` |
+| `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:41` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4312` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:148` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

@@ -662,6 +662,7 @@ app.on('second-instance', () => {
 
 let shuttingDown = false
 app.on('will-quit', (event) => {
+  services.closeCentral()
   // Fecha o pool de sockets e faz checkpoint do WAL antes de sair.
   if (!services.hasOpenResources() || shuttingDown) return
   event.preventDefault()

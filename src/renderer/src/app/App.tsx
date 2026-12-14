@@ -3,6 +3,7 @@ import { listenDiskChanges } from '../lib/disk-changes'
 import { WriteProblems } from './shell/WriteProblems'
 import { ExternalEdits } from './shell/ExternalEdits'
 import { AgentActivity } from './shell/AgentActivity'
+import { OPEN_WORKSPACE } from './shell/PluginChatSetup'
 import { PluginStatusItems } from './shell/PluginChatPanel'
 import {
   ArrowLeftRight,
@@ -394,6 +395,11 @@ export function App() {
       window.dispatchEvent(new Event(WORKSPACE_CHANGED))
     })
   }, [services])
+  // O preparo da central (e de qualquer chat) pede a pasta de trabalho pelo mesmo seletor.
+  useEffect(() => {
+    window.addEventListener(OPEN_WORKSPACE, switchWorkspace)
+    return () => window.removeEventListener(OPEN_WORKSPACE, switchWorkspace)
+  }, [switchWorkspace])
 
   /** Ctrl+L: o campo de URL da aba ativa do Quick Request (o módulo foca quando montar). */
   const focusUrl = useCallback(() => {

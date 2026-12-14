@@ -248,6 +248,31 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     expect(state.branch).toBe('main')
   })
 
+  it('regressão: a principal recebida num Git sem commit vira a branch atual, sem mexer nos arquivos da pasta', async () => {
+    // O projeto novo do VVPost começa com git init e os arquivos do modelo ainda sem commit; o VVBuilder começa a
+    // principal dele (README e .gitignore) e o Preparo a traz. O merge recusava (o arquivo sem commit seria sobrescrito).
+    const remote = remoteWithWorkspace()
+    const dir = tmp('vvpost-nascendo-')
+    execFileSync('git', ['init', '-q', '-b', 'master', dir])
+    sh(dir, 'fetch', '-q', remote, 'main:vvbuilder/principal')
+    const principal = sh(dir, 'rev-parse', 'vvbuilder/principal').trim()
+    const tracked = sh(dir, 'ls-tree', '-r', '--name-only', 'vvbuilder/principal').trim().split('\n')
+    const mine = tracked[0]!
+    mkdirSync(join(dir, mine, '..'), { recursive: true })
+    writeFileSync(join(dir, mine), 'o meu, ainda sem commit\n')
+    write(dir, 'environments/dev.env.obk', { id: 'dev' })
+    sh(dir, 'add', 'environments')
+    const state = await ws.fastForward(dir, 'vvbuilder/principal')
+    expect(state.branch).toBe('master')
+    expect(sh(dir, 'rev-parse', 'HEAD').trim()).toBe(principal)
+    // Nada da pasta se perdeu: o arquivo de mesmo nome fica como mudança sobre a principal e o resto como novo.
+    expect(readFileSync(join(dir, mine), 'utf8')).toBe('o meu, ainda sem commit\n')
+    expect(existsSync(join(dir, 'environments/dev.env.obk'))).toBe(true)
+    const status = sh(dir, 'status', '--porcelain')
+    expect(status).toContain(` M ${mine}`)
+    expect(status).toContain('?? environments/')
+  })
+
   it('pull com branch divergente faz merge; conflitos se resolvem no app', async () => {
     const remote = remoteWithWorkspace()
     const a = await ws.cloneInto(tmp('vvpost-a-'), remote)

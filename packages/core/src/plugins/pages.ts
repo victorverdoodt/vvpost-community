@@ -189,7 +189,8 @@ export interface PluginReviewDirective {
 /** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
 export interface PluginRepoDirective {
   /** project: o Git do projeto do workspace (git do vvpost.project.json), em vez do da raiz. */
-  sync?: { url: string; ref?: string; since?: string; project?: string }
+  /** onlyNew: sem o since na história da branch local, não manda nada (o serviço tem commits que ela não tem). */
+  sync?: { url: string; ref?: string; since?: string; project?: string; onlyNew?: true }
   receive?: { url: string; branch: string; project?: string }
   review?: PluginReviewDirective
 }
@@ -274,7 +275,7 @@ export function repoDirective(raw: unknown): PluginRepoDirective {
     const ref = text(sync!['ref'], 200)
     const since = text(sync!['since'], 64)
     const project = text(sync!['project'], 100)
-    out.sync = { url, ...(ref && { ref }), ...(since && { since }), ...(project && { project }) }
+    out.sync = { url, ...(ref && { ref }), ...(since && { since }), ...(project && { project }), ...(sync!['onlyNew'] === true && { onlyNew: true as const }) }
   }
   const receive = o['receive'] as Record<string, unknown> | undefined
   const rurl = receive && text(receive['url'], 500)
@@ -367,9 +368,51 @@ export function normalizeChatCreate(raw: unknown): import('../types').PluginChat
     seen.add(id)
     actions.push({ id, label, ...(a['primary'] === true && { primary: true }) })
   }
+  const options = normalizeChatOptions(o['options'])
   const attachments = normalizeAttachSpec(o['attachments'])
-  return { ...(placeholder && { placeholder }), ...(detail && { detail }), ...(actions.length && { actions }), ...(attachments && { attachments }) }
+  return {
+    ...(placeholder && { placeholder }),
+    ...(detail && { detail }),
+    ...(actions.length && { actions }),
+    ...(options.length && { options }),
+    ...(attachments && { attachments })
+  }
 }
+
+const OPTIONS_MAX = 4
+const OPTION_CHOICES_MAX = 40
+
+/** Os seletores do chat (`options`): até 4, cada um com até 160 escolhas só de texto (40 por valor de `when`); o valor tem que ser uma delas. */
+export function normalizeChatOptions(raw: unknown): import('../types').PluginChatOption[] {
+  const out: import('../types').PluginChatOption[] = []
+  const seen = new Set<string>()
+  for (const v of Array.isArray(raw) ? raw : []) {
+    if (out.length >= OPTIONS_MAX) break
+    if (!v || typeof v !== 'object') continue
+    const o = v as Record<string, unknown>
+    const id = text(o['id'], 40)
+    const label = text(o['label'], 40)
+    if (!id || !label || seen.has(id)) continue
+    const choices: import('../types').PluginChatOption['choices'] = []
+    for (const c of Array.isArray(o['choices']) ? (o['choices'] as unknown[]).slice(0, OPTION_CHOICES_MAX * 4) : []) {
+      if (choices.length >= OPTION_CHOICES_MAX * 4) break
+      if (!c || typeof c !== 'object') continue
+      const cc = c as Record<string, unknown>
+      const value = typeof cc['value'] === 'string' ? cc['value'].slice(0, 80) : undefined
+      const clabel = text(cc['label'], 60)
+      if (value === undefined || !clabel) continue
+      const w = cc['when'] && typeof cc['when'] === 'object' && !Array.isArray(cc['when']) ? (cc['when'] as Record<string, unknown>) : null
+      const when = w ? Object.fromEntries(Object.entries(w).filter(([k, x]) => typeof x === 'string' && k.length <= 40).slice(0, 4).map(([k, x]) => [k, (x as string).slice(0, 80)])) : null
+      choices.push({ value, label: clabel, ...(when && Object.keys(when).length && { when }) })
+    }
+    if (!choices.length) continue
+    const value = typeof o['value'] === 'string' && choices.some((c) => c.value === o['value']) ? o['value'] : choices[0]!.value
+    seen.add(id)
+    out.push({ id, label, value, choices })
+  }
+  return out
+}
+
 
 /** O texto para copiar: até 2.000 caracteres, sem caractere de controle além da quebra de linha. */
 const copyText = (v: unknown): string | undefined => {
@@ -402,7 +445,7 @@ const SETUP_MAX_STEPS = 8
 /**
  * O `setup` que chat.threads pode devolver ao lado de `threads`: os passos para a integração funcionar (até 8, só texto).
  * A ação abre uma página do plugin em Documentos (`doc`), a página do plugin numa rota (`route`) ou a importação de
- * contrato (`import`); a primeira que vier vale.
+ * contrato (`import`) ou o seletor da pasta de trabalho (`workspace`); a primeira que vier vale.
  */
 export function normalizeChatSetup(raw: unknown): import('../types').PluginChatSetupStep[] {
   const root = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { setup?: unknown }).setup : undefined
@@ -421,7 +464,17 @@ export function normalizeChatSetup(raw: unknown): import('../types').PluginChatS
     const alabel = a && text(a['label'], 40)
     const doc = a && text(a['doc'], 128)
     const route = a && text(a['route'], 500)
-    const action = alabel && (doc ? { label: alabel, doc } : route ? { label: alabel, route } : a!['import'] === true ? { label: alabel, import: true as const } : undefined)
+    const action =
+      alabel &&
+      (doc
+        ? { label: alabel, doc }
+        : route
+          ? { label: alabel, route }
+          : a!['import'] === true
+            ? { label: alabel, import: true as const }
+            : a!['workspace'] === true
+              ? { label: alabel, workspace: true as const }
+              : undefined)
     out.push({ id, label, done: o['done'] === true, ...(detail && { detail }), ...(action && { action }) })
   }
   return out
@@ -514,7 +567,8 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
   const detail = text(o['detail'], 200)
   const route = text(o['route'], 500)
   const live = chatLive(o['live'])
-  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }), ...(steps.length && { steps }), ...(live && { live }) }
+  const options = normalizeChatOptions(o['options'])
+  return { title, ...(detail && { detail }), ...(route && { route }), messages, actions, ...(compose && { compose }), ...(steps.length && { steps }), ...(live && { live }), ...(options.length && { options }) }
 }
 
 /** O agora da conversa (PluginChatView.live): texto curto, data válida e até 30 arquivos com caminho de verdade. */

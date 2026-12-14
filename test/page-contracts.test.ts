@@ -22,6 +22,8 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     expect(repoDirective({ sync: { url: 'http://o/api/repos/x', ref: 'main', since: 'abc', token: 's' }, receive: { url: 'http://o/r' } })).toEqual({
       sync: { url: 'http://o/api/repos/x', ref: 'main', since: 'abc' }
     })
+    expect(repoDirective({ sync: { url: 'http://o/x', since: 'abc', onlyNew: true } })).toEqual({ sync: { url: 'http://o/x', since: 'abc', onlyNew: true } })
+    expect(repoDirective({ sync: { url: 'http://o/x', onlyNew: 'sim' } })).toEqual({ sync: { url: 'http://o/x' } })
     expect(repoDirective({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })).toEqual({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })
     expect(repoDirective([])).toEqual({})
     // review: url obrigatória, até 6 ações com id e label, sem campo desconhecido.

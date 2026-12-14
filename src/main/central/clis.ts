@@ -1,0 +1,95 @@
+import { spawn } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { t } from '../i18n'
+
+/**
+ * As CLIs que podem ser a central (docs/central.md): as instaladas nesta máquina, cada uma com o login dela. A central
+ * roda a CLI aqui, na pasta do workspace, com o MCP do app; não usa o VVBuilder para isso. Com uma CLI só, ela é a
+ * central; com várias, a pessoa escolhe no seletor do chat.
+ */
+
+export type CentralCliId = 'claude-code' | 'codex'
+
+export interface CentralCli {
+  id: CentralCliId
+  label: string
+  /** O executável no PATH. */
+  bin: string
+  /** Os modelos do seletor; '' é o padrão da CLI. */
+  models: { value: string; label: string }[]
+  /** Os esforços do seletor; '' é o padrão da CLI. */
+  efforts: string[]
+}
+
+const DEFAULT = (): { value: string; label: string } => ({ value: '', label: t('Padrão da CLI') })
+
+export const CENTRAL_CLIS: readonly CentralCli[] = [
+  {
+    id: 'claude-code',
+    label: 'Claude Code', // i18n-ignore
+    bin: 'claude',
+    models: [
+      { value: 'fable', label: 'Fable' }, // i18n-ignore
+      { value: 'opus', label: 'Opus' }, // i18n-ignore
+      { value: 'sonnet', label: 'Sonnet' }, // i18n-ignore
+      { value: 'haiku', label: 'Haiku' } // i18n-ignore
+    ],
+    efforts: ['low', 'medium', 'high', 'xhigh', 'max']
+  },
+  { id: 'codex', label: 'Codex', bin: 'codex', models: [], efforts: ['low', 'medium', 'high', 'xhigh'] } // i18n-ignore
+]
+
+export const cliById = (id: string | undefined): CentralCli | undefined => CENTRAL_CLIS.find((c) => c.id === id)
+
+/** O modelo do config.toml do Codex, para o seletor mostrar o que a pessoa já usa. */
+export function codexConfiguredModel(home = homedir()): string | null {
+  const file = join(process.env['CODEX_HOME'] || join(home, '.codex'), 'config.toml')
+  if (!existsSync(file)) return null
+  const m = /^\s*model\s*=\s*"([^"]{1,80})"/m.exec(readFileSync(file, 'utf8'))
+  return m ? m[1]! : null
+}
+
+/** Os modelos do seletor de uma CLI: o padrão primeiro, depois os conhecidos. */
+export function modelChoices(cli: CentralCli): { value: string; label: string }[] {
+  const extra = cli.id === 'codex' ? codexConfiguredModel() : null
+  return [DEFAULT(), ...cli.models, ...(extra ? [{ value: extra, label: extra }] : [])]
+}
+
+export type RunVersion = (bin: string) => Promise<boolean>
+
+/** A CLI responde ao --version? No Windows as CLIs do npm são .cmd e precisam do shell. */
+export const runVersion: RunVersion = (bin) =>
+  new Promise((resolve) => {
+    const child = spawn(bin, ['--version'], { shell: process.platform === 'win32', stdio: 'ignore', windowsHide: true })
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve(false)
+    }, 8000)
+    child.on('error', () => {
+      clearTimeout(timer)
+      resolve(false)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve(code === 0)
+    })
+  })
+
+let cache: { at: number; found: CentralCli[] } | null = null
+const CACHE_MS = 60_000
+
+/** As CLIs instaladas, relidas a cada minuto (instalar uma com o app aberto aparece sem reiniciar). */
+export async function detectCentralClis(run: RunVersion = runVersion, now = Date.now()): Promise<CentralCli[]> {
+  if (cache && run === runVersion && now - cache.at < CACHE_MS) return cache.found
+  const ok = await Promise.all(CENTRAL_CLIS.map((c) => run(c.bin)))
+  const found = CENTRAL_CLIS.filter((_, i) => ok[i])
+  if (run === runVersion) cache = { at: now, found }
+  return found
+}
+
+/** A CLI da central: a escolhida, se ainda está instalada; senão a primeira achada (com uma só, sempre ela). */
+export function pickCli(found: readonly CentralCli[], chosen: string | undefined): CentralCli | undefined {
+  return found.find((c) => c.id === chosen) ?? found[0]
+}

@@ -78,6 +78,15 @@ ready, its tab shows what is missing, one step per line with a button to fix it;
 top of the conversation and how long the current one has been running. While the plugin's own page is open, the bubble
 stays collapsed into the corner button so it does not cover the page; opening it from there lasts while the page is in view.
 
+The **Hub** tab (also opened by the **Hub** item in the status bar) is a workspace chat run by an agent CLI on this machine (Claude Code or Codex). With only
+one installed, the hub uses it; with both, the selectors above the box pick the CLI, the model and the effort (low to
+max, like in Claude Code), and each conversation keeps its own. The hub runs VVPost and VVBuilder for you through the
+app's own MCP server: it creates projects, writes the contract and the docs, opens VVBuilder runs and conversations,
+answers them, retries what failed and approves deliveries whose gates and review pass. It does not edit code or run
+commands: code becomes a VVBuilder run. You can write at any time: in Claude Code the message joins the session that
+is working, like typing while it works; in Codex it waits for the turn to end. **Stop** ends the turn, and the next
+message continues the same session. Without a working folder, the hub asks for one, like VS Code's Open Folder.
+
 ### Panel size and position
 
 As in VS Code, every border between panels can be dragged: the explorer's, the inspector's, the
