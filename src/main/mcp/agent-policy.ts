@@ -7,13 +7,15 @@ import { sharedConnectors, type AgentSession, type FeaturePolicySession } from '
 import { safeOpen } from '../enterprise/identity'
 import { applyFeaturePolicy, openFeaturePolicy } from '../enterprise/features'
 import { readOrganization } from '../enterprise/organization'
-import { loadEnterpriseModule } from '../secret-engine/backend'
+import { loadEnterpriseModule, type OrganizationRef } from '../secret-engine/backend'
 import { centralAgentPolicy, openAgentSession, unavailableSession, type CentralAgentPolicy } from './central'
 
 export interface AgentPolicy {
   session: AgentSession | null
   central: CentralAgentPolicy | null
   features: FeaturePolicySession | null
+  /** A organização que o workspace declara (.vvpost/organization.json), para o MCP com OAuth. */
+  declared: OrganizationRef | null
   close(): Promise<void>
 }
 
@@ -23,17 +25,22 @@ export interface AgentPolicy {
  * (módulo Enterprise, com o login corporativo) e os recursos que a organização desligou. Um caminho só, para
  * o terminal não virar uma porta com menos travas que o MCP.
  */
-export async function openAgentPolicy(workspaceDir: string, options: { catalog?: readonly string[]; log: (line: string) => void; cwd?: string }): Promise<AgentPolicy> {
+export async function openAgentPolicy(
+  workspaceDir: string,
+  options: { catalog?: readonly string[]; log: (line: string) => void; cwd?: string; /** false: sem a sessão do agente do processo (o MCP com OAuth abre uma por chamador). */ agent?: boolean }
+): Promise<AgentPolicy> {
   const fromFiles: SharedConnector[] = []
   for (const path of options.catalog ?? []) fromFiles.push(...(await readCatalogFile(resolve(options.cwd ?? process.cwd(), path))))
   setSharedConnectors(async () => [...fromFiles, ...(await sharedConnectors().catch(() => []))])
   // A organização que o workspace declara (.vvpost/organization.json): o projeto vence a raiz.
   const declared = await readOrganization([...new Set([workspaceDir, enclosingProjectDir(workspaceDir) === workspaceDir ? dirname(workspaceDir) : workspaceDir])])
-  let session: AgentSession | null
-  try {
-    session = await openAgentSession({ surface: 'stdio', openExternal: safeOpen(openInBrowser(options.log)) }, loadEnterpriseModule, declared)
-  } catch (err) {
-    session = unavailableSession(`módulo Enterprise: ${(err as Error).message}`)
+  let session: AgentSession | null = null
+  if (options.agent !== false) {
+    try {
+      session = await openAgentSession({ surface: 'stdio', openExternal: safeOpen(openInBrowser(options.log)) }, loadEnterpriseModule, declared)
+    } catch (err) {
+      session = unavailableSession(`módulo Enterprise: ${(err as Error).message}`)
+    }
   }
   const central = session ? centralAgentPolicy(session, options.log) : null
   // Recursos desligados pela organização (o próprio MCP, webhooks, nó Python...): segue o login acima.
@@ -44,6 +51,7 @@ export async function openAgentPolicy(workspaceDir: string, options: { catalog?:
     session,
     central,
     features,
+    declared,
     close: async () => {
       await Promise.all([session?.close(), features?.close()])
     }

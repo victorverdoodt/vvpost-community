@@ -89,8 +89,11 @@ export interface AgentToolCallEvent {
   kind: 'mcpToolCall'
   /** Nome da ferramenta (o Control Plane grava como action). */
   action: string
-  /** stdio: o out/main/mcp.js iniciado pelo cliente de IA; app: o servidor ligado pela barra de status. */
-  surface: 'stdio' | 'app'
+  /**
+   * stdio: o out/main/mcp.js iniciado pelo cliente de IA; app: o servidor ligado pela barra de status;
+   * http: o mcp.js por HTTP com OAuth, cada chamada com o token de quem chamou.
+   */
+  surface: 'stdio' | 'app' | 'http'
   /** Projeto do workspace (o argumento project), quando a chamada escolheu um. */
   workspaceProject?: string
   connectorId?: string
@@ -178,7 +181,44 @@ export interface AgentPolicyExtension {
    * login no navegador com openExternal.
    */
   open(context: { surface: 'stdio' | 'app'; openExternal?: (url: string) => Promise<void> }): Promise<AgentSession | null>
+  /**
+   * MCP por HTTP com OAuth (mcp.js --oauth): o recurso protegido que o servidor anuncia e a sessão
+   * de cada chamador, pelo token que o cliente MCP trouxe. null quando a organização não usa
+   * Control Plane com OIDC. Ausente em módulo anterior.
+   */
+  oauth?(): Promise<AgentOAuthResource | null>
 }
+
+/** O que o MCP por HTTP com OAuth precisa do módulo Enterprise. */
+export interface AgentOAuthResource {
+  /** Emissores (authorization servers) do IdP da organização, para o /.well-known/oauth-protected-resource. */
+  authorizationServers: string[]
+  /** Escopos que o cliente MCP pede (o da API do Control Plane). */
+  scopes: string[]
+  /** Control Plane e projeto, para as mensagens (cp.contoso.com/payments). */
+  source: string
+  /**
+   * Confere o token no Control Plane (emissor, assinatura, validade e papel no projeto) e abre a
+   * sessão do agente de quem chamou: política dele e trilha com o usuário do token. Lança
+   * AgentOAuthError (um Error com status) 401 (token ausente, vencido ou de outro emissor) ou 403 (sem papel).
+   */
+  caller(token: string): Promise<AgentCaller>
+}
+
+export interface AgentCaller {
+  /** Nome do usuário para o log (o Control Plane carimba a trilha pelo token, não por isto). */
+  user: string
+  /** Sessão já lida: state() não é unavailable por falta de leitura. */
+  session: AgentSession
+  /** Até quando o token vale (ms desde a época), quando o módulo sabe. */
+  expiresAt?: number
+}
+
+/**
+ * Recusa do token do chamador (o módulo lança um Error com status): 401 pede outro token ao
+ * cliente MCP; 403 é falta de papel no projeto.
+ */
+export type AgentOAuthError = Error & { status: 401 | 403 }
 
 /**
  * Recursos que a organização desligou (FEATURES em @vvpost/core/policy/features). none: a

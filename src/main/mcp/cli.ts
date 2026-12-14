@@ -11,6 +11,7 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { clearReviewMarks, markUnreviewedFlows } from '../project/review'
 import { effectiveAgentPolicy } from './central'
 import { openAgentPolicy, type AgentPolicy } from './agent-policy'
+import { createOAuthGate, openOAuthResource, type OAuthGate } from './oauth'
 import { createMcpServer } from './server'
 import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
@@ -38,6 +39,10 @@ Uso: node out/main/mcp.js [opções]
   --sse                 O mesmo que --transport http
   --port <n>            Porta do transporte http (padrão: ${DEFAULT_MCP_PORT})
   --token <valor>       Exige "Authorization: Bearer <valor>" no http (ou $VVPOST_MCP_TOKEN)
+  --oauth               No http, com o VVPost Enterprise: sem token compartilhado, cada cliente MCP traz o
+                        próprio access token do IdP da organização (OAuth, descoberto em
+                        /.well-known/oauth-protected-resource). O Control Plane confere o token e o papel,
+                        e cada chamada vale com a política e a trilha de quem chamou
   --read-only           Nada é enviado para as APIs nem gravado no projeto: execute_dry_run só monta as requisições
   --no-write            A IA não edita o projeto (edit_project e import_postman com apply recusam)
   --approve-review      Confirma as alterações de auth, destino e código que a IA fez e sai. Com a política
@@ -93,6 +98,7 @@ async function main(): Promise<void> {
       sse: { type: 'boolean' },
       port: { type: 'string' },
       token: { type: 'string' },
+      oauth: { type: 'boolean' },
       'read-only': { type: 'boolean' },
       'no-write': { type: 'boolean' },
       'approve-review': { type: 'boolean' },
@@ -154,16 +160,44 @@ async function main(): Promise<void> {
     process.exitCode = 2
     return
   }
+  const oauth = values.oauth === true
+  if (oauth) {
+    const problem = !(values.sse || values.transport === 'http' || values.transport === 'sse')
+      ? '--oauth é do transporte http (use --transport http)'
+      : values.token !== undefined
+        ? '--oauth e --token não combinam: com OAuth, cada cliente traz o próprio token'
+        : values['approve-review']
+          ? '--approve-review é da pessoa, no terminal dela: rode sem --oauth'
+          : null
+    if (problem) {
+      log(problem)
+      process.exitCode = 2
+      return
+    }
+  }
   // Conectores compartilhados, política do agente do Control Plane e recursos desligados: o mesmo do vvpost call.
+  // Com OAuth não há login do processo: a política é a de cada chamador.
   let policy: AgentPolicy
   try {
-    policy = await openAgentPolicy(workspaceDir, { ...(values.catalog && { catalog: values.catalog }), log })
+    policy = await openAgentPolicy(workspaceDir, { ...(values.catalog && { catalog: values.catalog }), log, ...(oauth && { agent: false }) })
   } catch (err) {
     log((err as Error).message)
     process.exitCode = 2
     return
   }
-  const { session, central, features } = policy
+  let gate: OAuthGate | null = null
+  if (oauth) {
+    try {
+      gate = createOAuthGate(await openOAuthResource(policy.declared), { log })
+    } catch (err) {
+      log((err as Error).message)
+      await policy.close()
+      process.exitCode = 2
+      return
+    }
+  }
+  const { session, features } = policy
+  const central = gate?.central ?? policy.central
   if (values['approve-review']) {
     // Comando do usuário, não da IA: confirma as alterações de auth, destino e código que a IA fez.
     // Inclui os fluxos com código ainda não revisado (migração das marcas de fluxo).
@@ -319,7 +353,7 @@ async function main(): Promise<void> {
       }
     }),
     databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env), () => driverPlaces(userData)),
-    surface: 'stdio',
+    surface: gate ? 'http' : 'stdio',
     log
   })
   const mcpOff = featureDenial('mcp')
@@ -349,11 +383,15 @@ async function main(): Promise<void> {
     process.exitCode = 2
     return
   }
-  const token = values.token ?? process.env['VVPOST_MCP_TOKEN']
-  const running = await serveHttp(server, { port, ...(token && { token }), log })
+  const token = gate ? undefined : (values.token ?? process.env['VVPOST_MCP_TOKEN'])
+  const running = await serveHttp(server, { port, ...(token && { token }), ...(gate && { oauth: gate }), log })
   log(`workspace ${workspaceDir}`)
-  log(`Streamable HTTP em ${running.url}/mcp e SSE em ${running.url}/sse${token ? ' (com token)' : ''}`)
-  const stop = () => void running.close().then(() => Promise.all([http.close(), closeWebhooks(), session?.close(), features?.close()])).finally(() => process.exit(0))
+  log(`Streamable HTTP em ${running.url}/mcp e SSE em ${running.url}/sse${token ? ' (com token)' : gate ? ` (OAuth pelo Control Plane ${gate.source})` : ''}`)
+  const stop = () =>
+    void running
+      .close()
+      .then(() => Promise.all([http.close(), closeWebhooks(), session?.close(), features?.close(), gate?.close()]))
+      .finally(() => process.exit(0))
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
 }
