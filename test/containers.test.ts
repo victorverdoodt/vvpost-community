@@ -329,7 +329,7 @@ describe('ContainerSetup', () => {
     const make = () =>
       new ContainerSetup({ stateDir: dir, detect: async () => report, exec: fake().exec, portFree: async () => true, env: {}, home, exists: async (p) => found.has(p) })
 
-    it('mostra o que achou na home e grava a escolha no .env, com a home como o Docker lê e os segredos', async () => {
+    it('mostra o que achou na home e grava a escolha no .env, com a home como o Docker lê e sem os segredos', async () => {
       const setup = make()
       expect((await setup.status(LOGIN)).login).toEqual([
         { id: 'claude-code', label: 'Claude Code', found: true, chosen: false },
@@ -341,15 +341,30 @@ describe('ContainerSetup', () => {
       const env = parseEnv(await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8'))
       expect(env.get('WORKER_LOGIN_HOME')).toBe('C:/Users/ana')
       expect(env.get('WORKER_LOGIN_CLI')).toBe('claude-code,opencode')
-      expect(env.get('POSTGRES_PASSWORD')).toMatch(/^[0-9a-f]{64}$/)
+      // Os segredos nascem no primeiro up, depois de conferir os volumes de outra instalação.
+      expect(env.has('POSTGRES_PASSWORD')).toBe(false)
+    })
+
+    it('regressão: o login escolhido antes do primeiro up não esconde os volumes de outra instalação', async () => {
+      const { calls, exec } = fake({ volumes: 'vvbuilder-local_pgdata\n' })
+      const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => true, env: {}, home, exists: async (p) => found.has(p) })
+      await setup.login(LOGIN, ['claude-code'])
+      await setup.up(LOGIN, COMPOSE)
+      const op = await setup.settle('vvbuilder-local')
+      expect(op?.code).toBe('stale-volumes')
+      expect(op?.error).toContain('vvbuilder-local_pgdata')
+      expect(calls.some((c) => c.includes('pull'))).toBe(false)
     })
 
     it('recusa CLI sem login na máquina ou fora do manifesto, e a lista vazia desliga sem perder os segredos', async () => {
       const setup = make()
       await expect(setup.login(LOGIN, ['codex'])).rejects.toThrow(/Codex/)
       await expect(setup.login(LOGIN, ['gemini'])).rejects.toThrow(/gemini/)
+      await setup.up(LOGIN, COMPOSE)
+      expect((await setup.settle('vvbuilder-local'))?.error).toBeUndefined()
       await setup.login(LOGIN, ['claude-code'])
       const senha = parseEnv(await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8')).get('POSTGRES_PASSWORD')
+      expect(senha).toMatch(/^[0-9a-f]{64}$/)
       const status = await setup.login(LOGIN, [])
       expect(status.login?.some((o) => o.chosen)).toBe(false)
       const env = parseEnv(await readFile(join(dir, 'vvbuilder-local', '.env'), 'utf8'))

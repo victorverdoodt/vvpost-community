@@ -438,7 +438,8 @@ export class ContainerSetup {
     }
     const dir = this.dir(spec)
     await mkdir(dir, { recursive: true })
-    const env = parseEnv(buildEnv((await this.readEnv(spec)) ?? '', spec, {}).text)
+    // Só o login: os segredos nascem no primeiro up, que antes confere se há volumes de outra instalação.
+    const env = parseEnv((await this.readEnv(spec)) ?? '')
     if (wanted.length) {
       env.set(login.home, dockerHome(home))
       env.set(login.agents, wanted.join(','))
@@ -566,8 +567,10 @@ export class ContainerSetup {
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, 'compose.yml'), compose, 'utf8')
     const existing = await this.readEnv(spec)
-    if (existing === null && spec.secrets?.length) {
-      // Sem o .env, as senhas novas não abrem o banco que ficou no volume: melhor parar aqui do que subir quebrado.
+    const saved = parseEnv(existing ?? '')
+    if (spec.secrets?.length && spec.secrets.every((name) => !saved.get(name))) {
+      // Sem os segredos no .env (nem o arquivo, ou só o login escolhido antes de subir), as senhas novas não abrem o
+      // banco que ficou no volume de outra instalação: melhor parar aqui do que subir quebrado.
       const left = await this.volumes(spec, cli, env)
       if (left.length) {
         throw Object.assign(new Error(t('Há dados de uma instalação anterior ({volumes}), mas as senhas dela não estão mais aqui. Apague os dados antigos para começar do zero, ou ponha de volta o .env em {dir}.', { volumes: left.join(', '), dir })), { code: 'stale-volumes' })
