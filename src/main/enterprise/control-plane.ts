@@ -198,6 +198,8 @@ export type FeaturePolicyState =
       database?: Omit<DatabasePolicy, 'source'>
       /** Política de plugins (fontes impostas, permitidos e proibidos, teto de permissões), resolvida para a conta. */
       plugins?: Omit<PluginPolicy, 'source'>
+      /** Rede: true exige TLS pós-quântico (X25519MLKEM768) em toda requisição https (policy/tls.ts). */
+      network?: { requirePostQuantumTls?: boolean }
     }
   | { status: 'unavailable'; reason: string }
 
