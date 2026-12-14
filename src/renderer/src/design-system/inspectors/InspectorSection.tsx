@@ -22,7 +22,7 @@ export function InspectorSection(props: {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-fg"
+          className="flex h-full min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-fg"
         >
           {open ? <ChevronDown size={14} className="text-muted" /> : <ChevronRight size={14} className="text-muted" />}
           <span className="truncate">{props.title}</span>

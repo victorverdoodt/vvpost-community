@@ -146,8 +146,11 @@ instalador. O `.mcp.json` do repositório o registra como `vvpost-ui` para o Cla
 | `ui_sweep` | Clica os controles de uma região, um a um, e diz o que cada clique mudou; controle que não muda nada é candidato a botão morto, e os destrutivos são pulados |
 | `ui_logs` | Erros e avisos do console, exceções da página, quedas e os links externos que o app pediu para abrir (nenhum navegador abre) |
 
-Os refs valem até o próximo `ui_snapshot`. O `node scripts/e2e-ui-mcp.mjs` é o teste: três sessões ao mesmo tempo, uma
-delas com uma página de plugin.
+Os refs valem até o próximo `ui_snapshot`. Diálogo nativo sem resposta combinada pelo `ui_dialog` volta cancelado e fica
+anotado no `ui_logs`, então nenhuma janela do sistema fica aberta. O `node scripts/e2e-ui-mcp.mjs` é o teste: três
+sessões ao mesmo tempo, uma delas com uma página de plugin. O `node scripts/e2e-ui-audit.mjs` roda o `ui_audit` em todos
+os módulos, na janela padrão e na mínima, e falha com qualquer desvio do padrão: tela nova entra na conferência
+sozinha.
 
 ## Idioma da interface
 

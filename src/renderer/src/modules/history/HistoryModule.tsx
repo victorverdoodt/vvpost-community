@@ -322,7 +322,7 @@ export default function HistoryModule() {
   return (
     <div ref={root} className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
+        <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border px-3 py-1.5">
           <SegmentedControl<SourceFilter>
             label={t('Origem')}
             value={source}
@@ -342,7 +342,7 @@ export default function HistoryModule() {
             aria-label={t('Resultado')}
             value={outcome}
             onChange={(e) => setOutcome(e.target.value as HistoryOutcome | '')}
-            className={controlClass}
+            className={cx(controlClass, 'shrink-0')}
           >
             <option value="">{t('Qualquer resultado')}</option>
             <option value="passed">{t('Ok')}</option>

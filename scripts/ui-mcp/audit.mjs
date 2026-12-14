@@ -3,10 +3,15 @@
 // frentes de QA medirem igual. Roda na página (ou num iframe de plugin): a função abaixo é serializada.
 
 /** Roda na página. scope: seletor CSS da região (padrão: o painel visível do módulo, ou o documento). */
-export function auditInPage({ scope, locale, limit }) {
-  const root = (scope && document.querySelector(scope)) || document.querySelector('main > div:not([hidden])') || document.body
+export function auditInPage({ scope, locale, limit, tokens }) {
+  const root = (scope && scope !== ':tokens' && document.querySelector(scope)) || document.querySelector('main > div:not([hidden])') || document.body
   const all = [...root.querySelectorAll('*')]
-  const visible = (el) => el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0
+  // Texto só para leitor de tela (sr-only: 1 px recortado) não é tela: fica fora das medidas.
+  const visible = (el) => {
+    if (!el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return false
+    const r = el.getBoundingClientRect()
+    return r.width > 1 && r.height > 1
+  }
   const shown = all.filter(visible)
   const name = (el) => (el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 60)
   const where = (el) => {
@@ -57,10 +62,22 @@ export function auditInPage({ scope, locale, limit }) {
     }
   }
   probe.style.fontFamily = 'var(--font-sans)'
-  const sans = getComputedStyle(probe).fontFamily
+  let sans = getComputedStyle(probe).fontFamily
   probe.style.fontFamily = 'var(--font-mono)'
-  const mono = getComputedStyle(probe).fontFamily
+  let mono = getComputedStyle(probe).fontFamily
   probe.remove()
+  // Num iframe de plugin os tokens não estão no CSS da página: valem os do app, lidos na janela de fora.
+  if (tokens) {
+    for (const c of tokens.palette) palette.add(c)
+    for (const r of tokens.radii) radii.add(r)
+    sans = tokens.sans
+    mono = tokens.mono
+  }
+  if (scope === ':tokens') return { palette: [...palette], radii: [...radii], sans, mono }
+  // Raio de dentro de uma caixa com borda é o do token menos a borda e o respiro (1 ou 2 px): também é do sistema.
+  for (const r of [...radii]) for (const less of [1, 2]) if (parseFloat(r) - less > 0) radii.add(`${parseFloat(r) - less}px`)
+  const family = (value) => value.split(',')[0].trim().replace(/["']/g, '').toLowerCase()
+  const fonts = new Set([family(sans), family(mono)])
 
   // Editores e canvas de terceiros (Monaco, React Flow, Mermaid) têm o próprio desenho: fora da conferência de tokens.
   const foreign = (el) => !!el.closest('.monaco-editor, .react-flow__renderer, svg, .mermaid, [data-audit-skip]')
@@ -90,7 +107,7 @@ export function auditInPage({ scope, locale, limit }) {
     // Pílulas e círculos (raio de metade ou "cheio") fazem parte do sistema.
     const pill = parseFloat(radius) >= Math.min(el.offsetWidth, el.offsetHeight) / 2 - 1 || radius.includes('%') || parseFloat(radius) > 999
     if (boxed && !radii.has(radius) && !pill) offRadius.push([el, radius])
-    if (hasText(el) && s.fontFamily !== sans && s.fontFamily !== mono) offFont.push([el, s.fontFamily.slice(0, 60)])
+    if (hasText(el) && !fonts.has(family(s.fontFamily))) offFont.push([el, s.fontFamily.slice(0, 60)])
   }
   const tagged = (pairs, label) => ({ count: pairs.length, examples: pairs.slice(0, limit).map(([el, v]) => ({ ...where(el), [label]: v })) })
 
@@ -126,14 +143,22 @@ export function auditInPage({ scope, locale, limit }) {
   }
   const outside = interactive.filter((el) => {
     const r = el.getBoundingClientRect()
-    return (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) && !scrollable(el)
+    // A página inteira rola na vertical (comum numa página de plugin): abaixo ou acima da dobra também se alcança.
+    const pageScrolls = document.scrollingElement.scrollHeight > innerHeight + 1
+    const sideways = r.right > innerWidth + 1 || r.left < -1
+    const vertical = r.bottom > innerHeight + 1 || r.top < -1
+    return (sideways || (vertical && !pageScrolls)) && !scrollable(el)
   })
 
   // Acessibilidade: nome, tamanho do alvo e contraste do texto.
   const unnamed = interactive.filter((el) => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !el.labels?.length && !el.textContent.trim() && !el.getAttribute('title') && !el.getAttribute('placeholder'))
   const small = interactive.filter((el) => {
     const r = el.getBoundingClientRect()
-    return (r.width < 24 || r.height < 24) && !el.matches('input[type="checkbox"], input[type="radio"]') && getComputedStyle(el).display !== 'inline'
+    if (r.width >= 24 && r.height >= 24) return false
+    if (el.matches('input[type="checkbox"], input[type="radio"]') || getComputedStyle(el).display === 'inline') return false
+    // Opção de um grupo segmentado: o alvo é a faixa do grupo, que inclui a borda e o respiro em volta da opção.
+    const group = el.closest('[role="radiogroup"], [role="tablist"]')
+    return !(group && group.getBoundingClientRect().height >= 24 && r.width >= 24)
   })
   const lum = (c) => {
     const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)

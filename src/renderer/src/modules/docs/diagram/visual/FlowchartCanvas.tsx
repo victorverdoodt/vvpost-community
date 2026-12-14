@@ -23,6 +23,7 @@ import { Button, controlClass, cx, usePromptDialog } from '../../../../design-sy
 import { HandleBoundsGuard } from '../../../flow-studio/HandleBoundsGuard'
 import { InlineText, SHAPE_MIME, VisualBar } from './VisualBar'
 import { t } from '../../../../i18n'
+import { canvasAriaLabels } from '../../../../design-system/layout/canvasLabels'
 
 /** Formas que o visual oferece, com o nome que aparece na paleta e no seletor. */
 export const shapes = (): { shape: FlowShape; title: string }[] => [
@@ -425,6 +426,7 @@ function Canvas(props: FlowchartCanvasProps) {
           onPaneClick={() => setSelection(null)}
           deleteKeyCode={null}
           colorMode="dark"
+          ariaLabelConfig={canvasAriaLabels()}
           fitView
           fitViewOptions={{ maxZoom: 1 }}
           proOptions={{ hideAttribution: true }}

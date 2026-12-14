@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PluginCatalogItem, PluginCatalogListing, PluginCatalogReadme, PluginCatalogSource, PluginCatalogStep, PluginRegistryListing } from '@shared/ipc'
 import { ArrowLeft, ExternalLink, Lock, Search } from 'lucide-react'
-import { Badge, buttonClass as buttonClassFor, EmptyState, formatDateTime, type Tone } from '../../design-system'
+import { Badge, buttonClass as buttonClassFor, controlClass, EmptyState, formatDateTime, type Tone } from '../../design-system'
 import { Markdown } from '../../design-system/content/Markdown'
 import { t } from '../../i18n'
 
@@ -112,7 +112,7 @@ export function PluginDetail({ item, busy, onInstall, onBack }: { item: PluginCa
           <p className="mt-1 text-xs">{item.summary}</p>
         </div>
         {item.versions.length > 1 && (
-          <select aria-label={t('Versão de {name}', { name: item.name })} className="rounded border border-border bg-surface px-1 py-0.5 text-xs" value={version} onChange={(e) => setVersion(e.target.value)}>
+          <select aria-label={t('Versão de {name}', { name: item.name })} className={`w-auto ${controlClass}`} value={version} onChange={(e) => setVersion(e.target.value)}>
             <option value="">{t('Versão recomendada')}</option>
             {item.versions.map((v) => (
               <option key={v} value={v}>
@@ -297,7 +297,7 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold">
-              <button type="button" className="hover:underline" aria-label={t('Detalhes de {name}', { name: item.name })} onClick={onDetail}>
+              <button type="button" className="min-h-6 hover:underline" aria-label={t('Detalhes de {name}', { name: item.name })} onClick={onDetail}>
                 {item.name}
               </button>
             </h3>
@@ -345,15 +345,15 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
         {item.categories.map((c) => (
           <span key={c}>{CATEGORY_LABEL[c] ?? c}</span>
         ))}
-        <button type="button" className="text-accent hover:underline" onClick={onDetail}>
+        <button type="button" className="min-h-6 text-accent hover:underline" onClick={onDetail}>
           {t('README e detalhes')}
         </button>
-        <a href={item.homepage ?? item.repository} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
+        <a href={item.homepage ?? item.repository} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center gap-1 text-accent hover:underline">
           <ExternalLink size={12} aria-hidden />
           {t('Repositório')}
         </a>
         {item.versions.length > 1 && (
-          <select aria-label={t('Versão de {name}', { name: item.name })} className="ml-auto rounded border border-border bg-surface px-1 py-0.5" value={version} onChange={(e) => setVersion(e.target.value)}>
+          <select aria-label={t('Versão de {name}', { name: item.name })} className={`ml-auto w-auto ${controlClass}`} value={version} onChange={(e) => setVersion(e.target.value)}>
             <option value="">{t('Versão recomendada')}</option>
             {item.versions.map((v) => (
               <option key={v} value={v}>

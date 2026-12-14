@@ -501,7 +501,7 @@ export default function SecretsModule() {
                         <td className={table.td}>
                           <button
                             type="button"
-                            className="font-mono text-fg"
+                            className="min-h-6 font-mono text-fg"
                             aria-pressed={selected === s.variable}
                             onClick={(e) => {
                               e.stopPropagation()
@@ -604,7 +604,7 @@ export default function SecretsModule() {
                         <span className="flex gap-1">
                           <button
                             type="button"
-                            className="rounded p-1 text-muted hover:text-fg disabled:opacity-40"
+                            className="rounded p-1.5 text-muted hover:text-fg disabled:opacity-40"
                             disabled={!!env.problem || !!v.shared}
                             title={v.shared ? SHARED_HINT : undefined}
                             aria-label={t('Editar {name}', { name: v.name })}
@@ -614,7 +614,7 @@ export default function SecretsModule() {
                           </button>
                           <button
                             type="button"
-                            className="rounded p-1 text-muted hover:text-danger disabled:opacity-40"
+                            className="rounded p-1.5 text-muted hover:text-danger disabled:opacity-40"
                             disabled={!!env.problem || !!v.shared}
                             title={v.shared ? SHARED_HINT : undefined}
                             aria-label={t('Excluir {name}', { name: v.name })}

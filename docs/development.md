@@ -150,8 +150,11 @@ client, the command is `node scripts/ui-mcp.mjs`, run from the repository after 
 | `ui_sweep` | Clicks the controls of a region one by one and says what each click changed; a control that changes nothing is a dead-button candidate, and the destructive ones are skipped |
 | `ui_logs` | Console errors and warnings, page exceptions, crashes and the external links the app asked to open (no browser opens) |
 
-The refs are valid until the next `ui_snapshot`. `node scripts/e2e-ui-mcp.mjs` is the test: three sessions at the same
-time, one of them with a plugin page.
+The refs are valid until the next `ui_snapshot`. A native dialog with no answer arranged through `ui_dialog` comes back
+cancelled and is noted in `ui_logs`, so no system window is left open. `node scripts/e2e-ui-mcp.mjs` is the test: three
+sessions at the same time, one of them with a plugin page. `node scripts/e2e-ui-audit.mjs` runs `ui_audit` on every
+module, at the default window and at the minimum one, and fails on any deviation from the standard: a new screen
+enters the check by itself.
 
 ## Interface language
 
