@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 50054e744b9e -->
+<!-- vvpost:translation-of 6f2c979815ef -->
 [English](mcp.md) · **Português**
 
 # Servidor MCP do VVPost
