@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { validateProject } from '@vvpost/schemas'
 import { isProjectDir, PROJECT_FILE, projectGitFolder, projectLayout, type ProjectGit, type WorkspaceProject } from '@vvpost/core/projects'
-import { git, GitError, isRepository, repoNameFromUrl, repositoryRoot } from './git'
+import { fastForward, git, GitError, isRepository, operation, repoNameFromUrl, repositoryRoot } from './git'
 import { cleanRemote } from './page-repo'
 import { t } from '../i18n'
 
@@ -194,6 +194,57 @@ export async function commitProjectGit(dir: string, id: string | undefined, mess
   if (!staged.length) return { ...base, committed: false, head: await quiet(target, ['rev-parse', '-q', '--verify', 'HEAD']), files: 0 }
   await git(target, [...(await identity(target)), 'commit', '-q', '-m', text.slice(0, 2000)])
   return { ...base, committed: true, head: await quiet(target, ['rev-parse', 'HEAD']), files: staged.length }
+}
+
+export interface MergeResult {
+  project: string
+  dir: string
+  branch: string
+  /** A branch atual, que recebeu a outra. */
+  into: string
+  /** Já estava junto: nada mudou. */
+  merged: boolean
+  head: string | null
+}
+
+/**
+ * Junta `branch` na branch atual do Git do projeto (a entrega que o VVBuilder deixou em vvbuilder/principal, por
+ * exemplo): fast-forward quando dá, commit de merge quando a atual andou. Com conflito, o merge fica em andamento para
+ * resolver nos arquivos (ou no painel Git) e lança; com mudança local que o merge sobrescreveria, o Git recusa antes.
+ */
+export async function mergeProjectGit(dir: string, id: string | undefined, branch: string): Promise<MergeResult> {
+  const name = branch.trim()
+  if (!name) throw new Error(t('Diga a branch a juntar.'))
+  const root = projectLayout(dir).root
+  const project = findProject(root, id)
+  const target = projectGitDir(root, project?.id)
+  if (!(await isRepository(target))) throw new Error(t('O projeto não tem Git: project_git {op} inicia.', { op: '{ op: "init" }' }))
+  const tip = await quiet(target, ['rev-parse', '-q', '--verify', `refs/heads/${name}^{commit}`])
+  if (!tip) throw new Error(t('Branch {name} não encontrada.', { name }))
+  const into = (await quiet(target, ['symbolic-ref', '--short', '-q', 'HEAD'])) ?? 'HEAD'
+  const base = { project: project?.id ?? SHARED, dir: target, branch: name, into }
+  const before = await quiet(target, ['rev-parse', '-q', '--verify', 'HEAD^{commit}'])
+  if (into === name || (before && (await isAncestor(target, tip, before)))) return { ...base, merged: false, head: before }
+  try {
+    await fastForward(target, name)
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err)
+    if ((await operation(target)) === 'merge') {
+      throw new Error(t('{name} entrou em {current} com conflito: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá).', { current: into, name }))
+    }
+    throw new Error(t('{name} não entrou em {current}: há mudanças na pasta que o merge sobrescreveria. Commite-as pelo painel Git e junte de novo. ({error})', { current: into, name, error }))
+  }
+  return { ...base, merged: true, head: await quiet(target, ['rev-parse', '-q', '--verify', 'HEAD']) }
+}
+
+async function isAncestor(dir: string, a: string, b: string): Promise<boolean> {
+  try {
+    await git(dir, ['merge-base', '--is-ancestor', a, b])
+    return true
+  } catch (err) {
+    if (err instanceof GitError && err.code === 'NOT_INSTALLED') throw err
+    return false
+  }
 }
 
 export interface InitResult {
