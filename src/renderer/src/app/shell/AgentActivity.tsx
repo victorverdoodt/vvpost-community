@@ -7,7 +7,7 @@ import { callLine, subscribeAgentCalls, type AgentCall } from '../../lib/mcp-act
 import { navigate } from '../../lib/navigate'
 import { PendingReviews, reviewTitle, useAiReviews } from './AiReviewNotice'
 import { t } from '../../i18n'
-import { OPEN_PLUGIN_CHAT, openPluginChat, PluginChatPanel, useChatThreads, usePluginChats } from './PluginChatPanel'
+import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, useChatThreads, usePluginChats } from './PluginChatPanel'
 import { PluginChatSetup } from './PluginChatSetup'
 import { chatKey, setupPending } from './plugin-chat-view'
 
@@ -343,6 +343,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
           </IconButton>
         </header>
         {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
+        {chat && chatState && setupPending(chatState.setup) && <PendingChatNotice key={chatKey(chat)} chat={chat} />}
         {chat && chatState && setupPending(chatState.setup) && <PluginChatSetup chat={chat} setup={chatState.setup!} onRetry={chatState.reload} />}
         {chat && chatState && !setupPending(chatState.setup) && (
           <PluginChatPanel key={chatKey(chat)} chat={chat} environmentId={environmentId} threads={chatState.threads} create={chatState.create} error={chatState.error} reloadThreads={chatState.reload} />

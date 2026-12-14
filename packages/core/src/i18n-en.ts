@@ -1207,5 +1207,9 @@ const messages: Catalog = {
   "Chave pública ML-KEM-768 de {id}": "ML-KEM-768 public key of {id}",
   'a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar': 'the page {title} can build kits on top of {image}: it builds the Dockerfiles of the folder you choose on this machine, after you confirm',
   'traz kits para a imagem do plugin {plugin}: com ele instalado, a próxima subida constrói nesta máquina os Dockerfiles de {folder} (com rede, como qualquer build)': 'brings kits for the image of the {plugin} plugin: while it is installed, the next start builds the Dockerfiles in {folder} on this machine (with network access, like any build)',
+  'Anexos inválidos.': 'Invalid attachments.',
+  'Até {n} anexos por mensagem.': 'Up to {n} attachments per message.',
+  'Anexo inválido: {name}': 'Invalid attachment: {name}',
+  '{name} passa de {mb} MB.': '{name} is over {mb} MB.',
 }
 export default messages

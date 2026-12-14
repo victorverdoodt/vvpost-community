@@ -3117,7 +3117,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
     // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
     const syncDir = directive.sync && gitOf(directive.sync.project)
-    if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
+    if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since, onlyNew: directive.sync.onlyNew }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     const receiveDir = directive.receive && gitOf(directive.receive.project)
     if (directive.receive && receiveDir) {
       const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
@@ -3177,7 +3177,7 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : op === 'create' ? 'chat.create' : null
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
-    const params = op === 'create' ? createParams(raw) : raw
+    const params = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
     const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
@@ -3197,7 +3197,7 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
 async function centralOp(central: typeof import('./central/chat'), op: PluginChatInput['op'], raw: unknown): Promise<unknown> {
   const pages = await import('@vvpost/core/plugins/pages')
   const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const params = op === 'create' ? createParams(input) : input
+  const params = op === 'create' ? createParams(input, pages) : input
   const host = {
     userData: app.getPath('userData'),
     workspace: () => currentWorkspaceDir(),
@@ -3239,15 +3239,26 @@ function optionValues(raw: unknown): Record<string, string> | undefined {
   return Object.keys(out).length ? out : undefined
 }
 
-/** chat.create: o texto do pedido, o botão escolhido e o alvo do menu de contexto, se o pedido veio de lá. */
-function createParams(raw: Record<string, unknown>): Record<string, unknown> {
+/** chat.create: o texto do pedido, o botão escolhido, o alvo do menu de contexto, se o pedido veio de lá, e os anexos. */
+function createParams(raw: Record<string, unknown>, pages: PagesModule): Record<string, unknown> {
   const text = typeof raw['text'] === 'string' ? raw['text'].trim().slice(0, 20_000) : ''
   if (!text) throw new Error(t('O pedido está vazio.'))
   const action = typeof raw['action'] === 'string' ? raw['action'].slice(0, 64) : undefined
   const target = menuTarget(raw['target'])
   const options = optionValues(raw['options'])
-  return { text, ...(action && { action }), ...(target && { target }), ...(options && { options }) }
+  const attachments = pages.chatAttachments(raw['attachments'])
+  return { text, ...(action && { action }), ...(target && { target }), ...(options && { options }), ...(attachments.length && { attachments }) }
 }
+
+type PagesModule = typeof import('@vvpost/core/plugins/pages')
+
+/** chat.send: o que a tela mandou, com os anexos conferidos. */
+function sendParams(raw: Record<string, unknown>, pages: PagesModule): Record<string, unknown> {
+  const { attachments: _, ...rest } = raw
+  const attachments = pages.chatAttachments(raw['attachments'])
+  return { ...rest, ...(attachments.length && { attachments }) }
+}
+
 
 /** Um botão de item do Explorador (action.method): roda no processo do plugin e volta com a mensagem dele. */
 export async function pluginExplorerAction(input: { pluginId: string; pageId: string; method: string; params?: unknown; environmentId?: string }): Promise<WorkspaceResult<PluginNativeOutcome>> {

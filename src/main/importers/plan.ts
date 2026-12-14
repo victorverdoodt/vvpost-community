@@ -484,6 +484,18 @@ export function matchPath(template: string, path: string): Record<string, string
   return params
 }
 
+/**
+ * O caminho da variação com os {parâmetros} trocados pelo valor que os cenários dela guardam: o
+ * import troca /users/999 por /users/{id} e põe o 999 no cenário, e a mescla precisa do 999 de volta.
+ */
+function concretePath(source: Endpoint): string {
+  const values = source.scenarios?.find((s) => s.overrides?.pathParams)?.overrides?.pathParams ?? {}
+  return source.path.replace(/\{([^{}]+)\}/g, (m, name: string) => {
+    const v = values[name]
+    return typeof v === 'string' && v && !v.includes('/') ? v : m
+  })
+}
+
 /** Diferença entre dois mapas de headers/query como override de cenário (null tira o herdado). */
 function mapDiff(
   base: Record<string, string> | undefined,
@@ -524,7 +536,7 @@ export function scenarioFromVariant(
   if (source.method !== target.method) {
     throw new AdjustError(t('métodos diferentes ({method} e {method2}); só dá para mesclar variações do mesmo endpoint', { method: source.method, method2: target.method }))
   }
-  const pathParams = matchPath(target.path, source.path)
+  const pathParams = matchPath(target.path, concretePath(source))
   if (!pathParams) throw new AdjustError(t('o caminho {path} não corresponde a {path2}', { path: source.path, path2: target.path }))
 
   const overrides: NonNullable<Scenario['overrides']> = {}
@@ -544,7 +556,11 @@ export function scenarioFromVariant(
 
   const assertions: Assertion[] = []
   for (const s of source.scenarios ?? []) {
-    for (const a of s.assertions) if (!assertions.some((x) => deepEqual(x, a))) assertions.push(clone(a))
+    for (const a of s.assertions) {
+      // O status < 500 do cenário de exemplo do import é o padrão: a mescla avisa que o usou.
+      if (deepEqual(a, DEFAULT_ASSERTION)) continue
+      if (!assertions.some((x) => deepEqual(x, a))) assertions.push(clone(a))
+    }
   }
   const usedDefault = assertions.length === 0
   const finalName = name?.trim() || scenarioName(target.name, source.name)

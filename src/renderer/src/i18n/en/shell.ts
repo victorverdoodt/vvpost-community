@@ -1104,6 +1104,12 @@ const messages: Catalog = {
   'A pessoa não confirmou o envio do segredo.': 'The person didn\'t confirm sending the secret.',
   'Central': 'Hub',
   'Abrir a central: um chat que opera o VVPost e o VVBuilder por você': 'Open the hub: a chat that runs VVPost and VVBuilder for you',
+  'Até {n} anexos por mensagem.': 'Up to {n} attachments per message.',
+  '{name} passa de {size}.': '{name} is larger than {size}.',
+  'Anexar arquivo': 'Attach file',
+  'Arquivos para anexar': 'Files to attach',
+  'Anexos': 'Attachments',
+  'Tirar {name}': 'Remove {name}'
 }
 
 export default messages
