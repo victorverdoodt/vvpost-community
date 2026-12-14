@@ -1190,7 +1190,8 @@ export class PluginManager {
     name: string,
     args: Record<string, unknown>,
     onHttp: (request: PluginHttpRequest, signal: AbortSignal) => Promise<PluginHttpResult>,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    origin?: 'central'
   ): Promise<unknown> {
     await this.scan()
     const entry = this.commandSources.find((c) => c.pluginId === pluginId && c.command.name === name)
@@ -1205,7 +1206,8 @@ export class PluginManager {
         node: { id: `${entry.namespace} ${name}`, name: entry.command.title ?? name },
         timeoutMs: COMMAND_TIMEOUT_MS,
         args,
-        ...(entry.connector && { connector: entry.connector })
+        ...(entry.connector && { connector: entry.connector }),
+        ...(origin && { origin })
       },
       ...(signal && { signal }),
       onHttp

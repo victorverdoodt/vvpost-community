@@ -1078,6 +1078,11 @@ server (`<namespace>_<command>`), so the person in a terminal and a connected ag
 - `access`, per command: `read` (CLI and MCP, read only), `write` (CLI and MCP; left out of MCP with `--read-only` or
   `--no-write`), `destructive` (like `write`, with `destructiveHint`: the agent's client asks for confirmation first; in
   the CLI, VVPost asks, and `--yes` skips) and `person` (CLI only, never an MCP tool).
+- `effect`, optional, for the hub's guardrails ([MCP](mcp.md#hub-guardrails)): `start` (opens work, like a run or a
+  conversation: counts toward the hub's caps and stops under the person's "don't open" rule), `approve` (lets a
+  delivery through: stops under "don't merge until I see it") and `reserved` (stays with the person, like a spending cap
+  or releasing permissions: the hub never calls it). When the hub calls a command, `ctx.origin` is `"central"`, so the
+  plugin can pass it on to its service, which applies its own caps.
 - `args`: `string`, `integer`, `number` or `boolean`, with `required`, `enum` and `positional` (in the CLI, without
   `--name`, in order). `--env`, `--workspace`, `--project`, `--json` and `--yes` belong to VVPost in every plugin command.
 

@@ -1076,6 +1076,11 @@ Um plugin acrescenta comandos à CLI (`vvpost <namespace> <comando>`) e as mesma
 - `access`, por comando: `read` (CLI e MCP, só leitura), `write` (CLI e MCP; some do MCP com `--read-only` ou
   `--no-write`), `destructive` (como `write`, com `destructiveHint`: o cliente do agente pede confirmação antes; na CLI,
   o VVPost pergunta, e `--yes` pula) e `person` (só na CLI, nunca vira ferramenta do MCP).
+- `effect`, opcional, para as travas da central ([MCP](mcp.pt-BR.md#travas-da-central)): `start` (abre trabalho, como
+  uma execução ou uma conversa: conta nos tetos da central e para com a regra "não abra frente" da pessoa), `approve`
+  (deixa uma entrega seguir: para com "não junte até eu ver") e `reserved` (fica com a pessoa, como um teto de gasto ou
+  liberar permissões: a central nunca chama). Quando a central chama um comando, `ctx.origin` é `"central"`, e o plugin
+  pode repassar ao serviço dele, que aplica os tetos próprios.
 - `args`: `string`, `integer`, `number` ou `boolean`, com `required`, `enum` e `positional` (na CLI, sem `--nome`, na
   ordem). `--env`, `--workspace`, `--project`, `--json` e `--yes` são do VVPost em todo comando de plugin.
 
