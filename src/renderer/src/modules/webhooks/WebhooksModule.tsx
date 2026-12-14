@@ -232,7 +232,7 @@ export default function WebhooksModule() {
             placeholder={t('Procurar por caminho ou método')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cx(controlClass, 'w-60 shrink-0 font-mono')}
+            className={cx(controlClass, 'w-64 shrink-0 font-mono')}
           />
           <span className="flex-1" />
           <IconButton label={t('Recarregar')} onClick={reload}>

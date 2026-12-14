@@ -164,8 +164,9 @@ export function auditInPage({ scope, locale, limit, tokens }) {
     // Com reticências o corte é de propósito (o seletor de contexto compacto, com o nome inteiro no title).
     if (!text.trim() || s.textOverflow === 'ellipsis') continue
     measure.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
-    // O select nativo guarda uns 16 px para a seta; o vestido (appearance: none) já a tem no padding.
-    const arrow = el.tagName === 'SELECT' && s.appearance !== 'none' ? 16 : 0
+    // O select nativo guarda uns 16 px para a seta (o vestido, com appearance: none, já a tem no padding).
+    // O campo de busca do Chromium reserva o lugar do botão de limpar mesmo vazio.
+    const arrow = (el.tagName === 'SELECT' && s.appearance !== 'none') || el.type === 'search' ? 16 : 0
     const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - arrow
     const need = measure.measureText(text).width
     if (need > room + 1) clippedControl.push([el, `${Math.round(need)} > ${Math.round(room)} px`])
