@@ -55,19 +55,30 @@ export async function docsAsyncApiCommand(argv: string[], io: Io): Promise<numbe
     io.stderr(`vvpost docs asyncapi: ${(err as Error).message}\n`)
     return 2
   }
-  const [{ workspaceMessaging }, { buildAsyncApi }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/channels')])
-  const { model, schemas, root } = await workspaceMessaging({ dir })
-  if (!model.channels.some((c) => c.producers.length || c.consumers.length)) {
+  const asJson = values.json === '-' || /\.json$/i.test(values.out ?? '')
+  const built = await asyncApiText(dir, { ...(values.title && { title: values.title }), ...(values.version && { version: values.version }), json: asJson })
+  if (!built) {
     io.stderr(`vvpost docs asyncapi: ${t('nenhuma fila ou tópico no código do repositório')}\n`)
     return 1
   }
-  const doc = buildAsyncApi(model, schemas, { title: values.title ?? basename(root), ...(values.version && { version: values.version }) })
-  const asJson = values.json === '-' || /\.json$/i.test(values.out ?? '')
-  const text = asJson ? `${JSON.stringify(doc, null, 2)}\n` : toYaml(doc, { lineWidth: 0 })
+  const { doc, text } = built
   if (values.out && values.out !== '-') {
     const path = resolve(io.cwd, values.out)
     await writeFile(path, text, 'utf8')
     io.stdout(`${t('AsyncAPI gravado em {path}: {n} canais', { path, n: Object.keys(doc['channels'] as object).length })}\n`)
   } else io.stdout(text)
   return 0
+}
+
+/**
+ * O AsyncAPI da mensageria do código, em YAML ou JSON: o mesmo do terminal e do botão Exportar AsyncAPI da aba Backend.
+ * null quando o código não tem fila nem tópico.
+ */
+export async function asyncApiText(dir: string, options: { title?: string; version?: string; json?: boolean } = {}): Promise<{ doc: Record<string, unknown>; text: string; channels: number } | null> {
+  const [{ workspaceMessaging }, { buildAsyncApi }] = await Promise.all([import('@vvpost/core/docs/facts/docs'), import('@vvpost/core/docs/facts/channels')])
+  const { model, schemas, root } = await workspaceMessaging({ dir })
+  if (!model.channels.some((c) => c.producers.length || c.consumers.length)) return null
+  const doc = buildAsyncApi(model, schemas, { title: options.title ?? basename(root), ...(options.version && { version: options.version }) })
+  const text = options.json ? `${JSON.stringify(doc, null, 2)}\n` : toYaml(doc, { lineWidth: 0 })
+  return { doc, text, channels: Object.keys(doc['channels'] as object).length }
 }
