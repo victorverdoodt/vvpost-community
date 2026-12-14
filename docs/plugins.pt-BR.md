@@ -187,9 +187,8 @@ exige pela chave fixada no código) vem com o app e só desliga. Você acrescent
   lado se for assinado;
 - o **repositório Git de um índice** (`https://…` ou `git@…`), com o layout do `vvpost-plugins`
   (`plugins/<id>.json`, `revoked.json`, `signatures/<id>/<versão>.sig.json`). O app clona com as
-  credenciais do seu `git` e, se você entrou com o GitHub no VVPost (Explorador ou `vvpost git login`),
-  com essa conta, então um índice e plugins privados funcionam como qualquer repositório privado seu,
-  mesmo sem credencial do GitHub na máquina.
+  credenciais do seu `git`, então um índice e plugins privados funcionam como qualquer repositório
+  privado seu.
 
 As fontes ficam em `<userData>/plugins.json`, as mesmas do CLI. `VVPOST_PLUGIN_INDEX_URL` troca a URL
 da Comunidade (um espelho, por exemplo).
@@ -202,8 +201,7 @@ reutilizável `indice-privado.yml` do `vvpost-plugins`. Suba para um repositóri
 
 - **Plugins da própria organização:** no repositório do plugin, `vvpost plugin submit --index-dir <checkout do índice>
   --key <arquivo.key>` escreve a entrada, os donos e a assinatura; abra o pull request no índice. Plugins em
-  repositórios privados são buscados com o segredo `PLUGINS_TOKEN` do CI (leitura nesses repositórios); com os plugins
-  no próprio repositório do índice (monorepo, `path` em cada versão), passe `${{ secrets.PLUGINS_TOKEN || github.token }}`.
+  repositórios privados são buscados com o segredo `PLUGINS_TOKEN` do CI (leitura nesses repositórios).
 - **Cada pull request:** `vvpost plugin index check . --base origin/main` confere as entradas e o `revoked.json`, recusa
   versão publicada que mudou de commit ou hash e monta do commit cada versão nova, com o hash e a assinatura do autor
   da entrada. `--all` monta todas as versões que não foram retiradas.
