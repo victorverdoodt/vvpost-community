@@ -70,7 +70,7 @@ plugin, e as asserções leem o `data` dele como corpo ([plugins.md](plugins.pt-
 
 Cada asserção tem `target`, `operator` e, menos em `exists`, `notExists` e `matchesExample`, `expected`.
 
-- **`target`**: `status`, `responseTimeMs`, `body`, `body.<caminho>` (com `[0]` para listas) ou
+- **`target`**: `status`, `responseTimeMs`, `body`, `body.<caminho>` (com `[0]` para listas e `.length` para o tamanho) ou
   `headers.<nome>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
   `greaterThanOrEqual`, `contains`, `matches` (expressão regular), `exists`, `notExists` e

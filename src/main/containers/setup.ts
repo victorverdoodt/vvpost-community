@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:net'
+import { connect, createServer } from 'node:net'
 import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
@@ -163,12 +163,32 @@ export const execFile: Exec = (file, args, env, onLine) =>
     })
   })
 
-export const portFree = (port: number): Promise<boolean> =>
+const binds = (port: number, host: string): Promise<boolean> =>
   new Promise((resolve) => {
     const server = createServer()
     server.once('error', () => resolve(false))
-    server.listen(port, '0.0.0.0', () => server.close(() => resolve(true)))
+    server.listen({ port, host, exclusive: true }, () => server.close(() => resolve(true)))
   })
+
+/** Alguém atende em 127.0.0.1:port (o Docker Desktop no Windows prende só o 127.0.0.1, e o bind em 0.0.0.0 passa). */
+const answers = (port: number, timeoutMs = 400): Promise<boolean> =>
+  new Promise((resolve) => {
+    const socket = connect({ port, host: '127.0.0.1' })
+    const done = (v: boolean) => {
+      socket.destroy()
+      resolve(v)
+    }
+    socket.setTimeout(timeoutMs, () => done(false))
+    socket.once('connect', () => done(true))
+    socket.once('error', () => done(false))
+  })
+
+/**
+ * A porta está livre para o compose publicar em 127.0.0.1. No terceiro aceite da central, a 8090 de outra pilha passou
+ * por livre no Windows (o bind em 0.0.0.0 não colide com o 127.0.0.1 do Docker Desktop) e o `up` falhou.
+ */
+export const portFree = async (port: number): Promise<boolean> =>
+  (await binds(port, '127.0.0.1')) && (await binds(port, '0.0.0.0')) && !(await answers(port))
 
 /** Os serviços que rodam uma imagem fora do manifesto atual (o plugin mudou as imagens e a pilha não subiu de novo). */
 export function marcarAntigas(services: ContainerService[], images: readonly string[]): ContainerService[] {

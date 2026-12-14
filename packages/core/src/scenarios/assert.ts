@@ -173,6 +173,8 @@ export function readTarget(target: string, s: AssertionSubject): { value: unknow
     for (const part of target.slice('body'.length).match(/[^.[\]]+/g) ?? []) {
       const key = part.replace(/^(["'])(.*)\1$/, '$2')
       if (Array.isArray(current) && /^\d+$/.test(key)) current = current[Number(key)]
+      // body.itens.length: o tamanho da lista (os agentes escrevem assim; antes caía em "sem valor").
+      else if (Array.isArray(current) && key === 'length') current = current.length
       else if (isRecord(current) && Object.hasOwn(current, key)) current = current[key]
       else return { value: undefined }
     }
