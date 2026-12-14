@@ -116,6 +116,8 @@ export type Exec = (file: string, args: string[], env: NodeJS.ProcessEnv, onLine
 
 export interface SetupDeps {
   stateDir: string
+  /** Sufixo do projeto Compose numa pasta de dados própria (--user-data-dir); vazio na instalação padrão. */
+  suffix?: string
   detect: () => Promise<RuntimeReport>
   exec?: Exec
   portFree?: (port: number) => Promise<boolean>
@@ -212,8 +214,16 @@ export class ContainerSetup {
     this.env = deps.env ?? process.env
   }
 
+  /**
+   * O nome do projeto Compose nesta instalação: o do manifesto, ou com o sufixo de uma pasta de dados própria
+   * (--user-data-dir), para a segunda instalação não subir nem derrubar a pilha da primeira.
+   */
+  name(spec: PluginPageContainers): string {
+    return this.deps.suffix ? `${spec.project}-${this.deps.suffix}` : spec.project
+  }
+
   private dir(spec: PluginPageContainers) {
-    return join(this.deps.stateDir, spec.project)
+    return join(this.deps.stateDir, this.name(spec))
   }
 
   private async readEnv(spec: PluginPageContainers): Promise<string | null> {
@@ -293,7 +303,7 @@ export class ContainerSetup {
   /** Grava a pasta dos kits (a pessoa a escolheu num diálogo do VVPost); os ids que não estão nela saem da escolha. */
   async kitsSource(spec: PluginPageContainers, folder: string | null, plugins: PluginKitSource[] = []): Promise<ContainerKits> {
     if (!spec.kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
-    if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
+    if (this.ops.get(this.name(spec))?.running) throw new Error(t('Espere a operação em andamento terminar.'))
     const saved = await this.readChoice(spec)
     const deles = (await this.collectKits({ ...saved, source: null }, plugins)).kits.map((k) => k.id)
     if (!folder) {
@@ -309,7 +319,7 @@ export class ContainerSetup {
   /** Grava os kits escolhidos (só os da pasta); lista vazia volta à imagem como veio. Vale na próxima subida. */
   async kitsChoose(spec: PluginPageContainers, ids: string[], plugins: PluginKitSource[] = []): Promise<ContainerKits> {
     if (!spec.kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
-    if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
+    if (this.ops.get(this.name(spec))?.running) throw new Error(t('Espere a operação em andamento terminar.'))
     const saved = await this.readChoice(spec)
     const wanted = [...new Set(ids.map(String))]
     const found = await this.collectKits(saved, plugins)
@@ -349,7 +359,7 @@ export class ContainerSetup {
         return { kit, root: kit.root, hash: await hashKit(kit.root, kit.id, fs), contextHashes }
       })
     )
-    const plan = planKits(spec.project, kits.base, entries)
+    const plan = planKits(this.name(spec), kits.base, entries)
     for (const step of plan.steps) {
       const have = await this.exec(cli, ['image', 'inspect', '--format', '{{.Id}}', step.tag], env)
       if (have.code === 0) {
@@ -375,7 +385,7 @@ export class ContainerSetup {
 
   private composeArgs(spec: PluginPageContainers): string[] {
     const dir = this.dir(spec)
-    return ['compose', '-p', spec.project, '-f', join(dir, 'compose.yml'), '--env-file', join(dir, '.env')]
+    return ['compose', '-p', this.name(spec), '-f', join(dir, 'compose.yml'), '--env-file', join(dir, '.env')]
   }
 
   async status(spec: PluginPageContainers, report?: RuntimeReport): Promise<ContainerStatus> {
@@ -393,12 +403,12 @@ export class ContainerSetup {
       }
     }
     return {
-      project: spec.project,
+      project: this.name(spec),
       configured: envText !== null,
       port,
       url: port ? `http://127.0.0.1:${port}` : null,
       services,
-      op: this.ops.get(spec.project) ?? null,
+      op: this.ops.get(this.name(spec)) ?? null,
       login: await this.loginOptions(spec, env),
       kitImage
     }
@@ -428,7 +438,7 @@ export class ContainerSetup {
   async login(spec: PluginPageContainers, ids: string[]): Promise<ContainerStatus> {
     const login = spec.login
     if (!login) throw new Error(t('O manifesto não declara login: as CLIs da máquina ficam de fora.'))
-    if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
+    if (this.ops.get(this.name(spec))?.running) throw new Error(t('Espere a operação em andamento terminar.'))
     const home = this.deps.home
     if (!home) throw new Error(t('A home desta máquina não foi encontrada.'))
     const options = await this.loginOptions(spec, new Map())
@@ -490,7 +500,7 @@ export class ContainerSetup {
 
   /** Os volumes que o Compose criou para o projeto (pela etiqueta, com ou sem o .env). */
   private async volumes(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv): Promise<string[]> {
-    const out = await this.exec(cli, ['volume', 'ls', '-q', '--filter', `label=com.docker.compose.project=${spec.project}`], env)
+    const out = await this.exec(cli, ['volume', 'ls', '-q', '--filter', `label=com.docker.compose.project=${this.name(spec)}`], env)
     return out.code === 0 ? out.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : []
   }
 
@@ -505,10 +515,10 @@ export class ContainerSetup {
   }
 
   private start(spec: PluginPageContainers, kind: ContainerOpKind, task: (op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void) => Promise<void>) {
-    const current = this.ops.get(spec.project)
-    if (current?.running) throw new Error(t('O projeto {project} já está em andamento ({step}).', { project: spec.project, step: current.step }))
+    const current = this.ops.get(this.name(spec))
+    if (current?.running) throw new Error(t('O projeto {project} já está em andamento ({step}).', { project: this.name(spec), step: current.step }))
     const op: ContainerOp = { kind, running: true, startedAt: Date.now(), step: t('detectar'), lines: [] }
-    this.ops.set(spec.project, op)
+    this.ops.set(this.name(spec), op)
     const secrets = new Set<string>()
     const log = (raw: string) => {
       let line = raw.replace(ANSI, '').trimEnd()
@@ -546,7 +556,7 @@ export class ContainerSetup {
 
   private async runCompose(spec: PluginPageContainers, args: string[], step: string, op: ContainerOp, log: (line: string) => void) {
     const { cli, env } = await this.ready()
-    if ((await this.readEnv(spec)) === null) throw new Error(t('O projeto {project} ainda não foi subido.', { project: spec.project }))
+    if ((await this.readEnv(spec)) === null) throw new Error(t('O projeto {project} ainda não foi subido.', { project: this.name(spec) }))
     op.step = step
     const out = await this.exec(cli, [...this.composeArgs(spec), ...args], env, log)
     if (out.code !== 0) throw new Error(t('docker compose {args} falhou (código {code}).', { args: args[0] ?? '', code: out.code }))

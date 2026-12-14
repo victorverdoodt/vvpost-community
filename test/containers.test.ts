@@ -256,6 +256,18 @@ describe('ContainerSetup', () => {
     expect(status).toMatchObject({ configured: true, port: 8091, url: 'http://127.0.0.1:8091' })
   })
 
+  it('numa pasta de dados própria, o projeto Compose leva o sufixo e não toca a pilha da instalação padrão', async () => {
+    const { calls, exec } = fake()
+    const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, env: {}, suffix: 'abc123' })
+    expect(setup.name(SPEC)).toBe('vvbuilder-local-abc123')
+    await mkdir(join(dir, 'vvbuilder-local-abc123'), { recursive: true })
+    await writeFile(join(dir, 'vvbuilder-local-abc123', '.env'), 'VVBUILDER_PORT=8096\n')
+    const status = await setup.status(SPEC, report)
+    expect(status.project).toBe('vvbuilder-local-abc123')
+    expect(calls.find((c) => c.includes('ps'))?.slice(0, 3)).toEqual(['compose', '-p', 'vvbuilder-local-abc123'])
+    expect(new ContainerSetup({ stateDir: dir, detect: async () => report, exec, env: {} }).name(SPEC)).toBe('vvbuilder-local')
+  })
+
   it('subir de novo mantém os segredos e a porta do projeto que já roda', async () => {
     const { exec } = fake({ ps: '{"Service":"orchestrator","State":"running"}' })
     const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => false, env: {} })
