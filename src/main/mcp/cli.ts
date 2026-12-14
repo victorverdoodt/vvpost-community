@@ -15,7 +15,7 @@ import { createOAuthGate, openOAuthResource, type OAuthGate } from './oauth'
 import { createMcpServer } from './server'
 import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
-import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection } from '@shared/mcp-tools'
+import { agentProfileName, MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection } from '@shared/mcp-tools'
 import { readStats, usageReport } from './usage'
 import { createActivityWriter, registerPresence } from './activity'
 import { historyFile } from './agent-runs'
@@ -67,6 +67,10 @@ Uso: node out/main/mcp.js [opções]
   --tools <lista>       Anuncia só estas ferramentas: perfis (${Object.keys(MCP_TOOL_PROFILES).join(', ')}, plugins, tudo) e
                         nomes, separados por vírgula (ex.: contrato,get_brand). Padrão: tudo. Cada ferramenta
                         anunciada vai em todo turno do agente
+  --profile <papel>     O perfil do agente, pelo papel: orchestrator (a central: gestão do projeto, do VVPost e
+                        dos plugins, definições adiadas), worker (até 10 ferramentas da tarefa, todas
+                        carregadas, instruções operacionais) ou full (tudo). Atalhos: --orchestrator,
+                        --worker, --full. --tools, quando vem, troca as ferramentas do perfil
   --enxuto             O tools/list traz só a primeira frase e os tipos dos argumentos de cada ferramenta, e
                         describe_tool devolve o resto quando a IA vai usar uma (menos tokens em todo turno)
   --nucleo             Anuncia inteiras só get_api_catalog, execute_dry_run e edit_project; as outras
@@ -113,6 +117,11 @@ async function main(): Promise<void> {
       stats: { type: 'string' },
       catalog: { type: 'string', multiple: true },
       tools: { type: 'string' },
+      profile: { type: 'string' },
+      perfil: { type: 'string' },
+      orchestrator: { type: 'boolean' },
+      worker: { type: 'boolean' },
+      full: { type: 'boolean' },
       enxuto: { type: 'boolean' },
       nucleo: { type: 'boolean' },
       usage: { type: 'string', multiple: true },
@@ -133,6 +142,14 @@ async function main(): Promise<void> {
       log((err as Error).message)
       process.exitCode = 2
     }
+    return
+  }
+  const profileFlags = (['orchestrator', 'worker', 'full'] as const).filter((p) => values[p])
+  const profileArg = values.profile ?? values.perfil
+  const profile = agentProfileName(profileArg ?? profileFlags[0])
+  if ((profileArg !== undefined && !profile) || profileFlags.length > 1 || (profileArg !== undefined && profileFlags.length)) {
+    log(`--profile: escolha um só: orchestrator (orquestrador), worker ou full (completo)${profileArg !== undefined && !profile ? `; desconhecido: ${profileArg}` : ''}`)
+    process.exitCode = 2
     return
   }
   let toolNames: Set<string> | null = null
@@ -341,6 +358,7 @@ async function main(): Promise<void> {
     ...(statsFile && { stats: (entry) => appendFileSync(statsFile, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`) }),
     ...(central && { central }),
     ...(toolNames && { toolNames }),
+    ...(profile && { profile }),
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
     plugins: {

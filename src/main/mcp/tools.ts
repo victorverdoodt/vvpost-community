@@ -107,6 +107,8 @@ export interface ToolContext {
   databases?: McpDatabases
   /** O catálogo de plugins (search_plugins), pelas fontes ligadas da pessoa; ausente: a ferramenta responde UNAVAILABLE. */
   plugins?: McpPlugins
+  /** As configurações do app (app_settings), só no servidor do app. */
+  settings?: import('./settings-tool').McpAppSettings
 }
 
 export interface McpPlugins {

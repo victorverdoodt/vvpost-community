@@ -157,9 +157,14 @@ async function conversation(request, label) {
   assert.deepEqual(
     tools.result.tools.map((t) => t.name),
     ['list_projects', 'create_project', 'get_api_catalog', 'execute_dry_run', 'execute_flow', 'validate_body', 'install_agent_rules', 'check_readiness', 'get_schema', 'get_source', 'edit_project', 'import_postman', 'export_project', 'import_bundle', 'import_openapi',
-    'sync_openapi', 'sync_code', 'import_collection', 'generate_docs', 'get_docs_project', 'save_docs_project', 'write_docs_page', 'fix_diagrams', 'save_docs_template', 'search_docs', 'find_references', 'replace_references', 'export_docs', 'backend_contract', 'vvpost_cli', 'generate_data', 'lint_project', 'get_brand', 'query_database', 'search_plugins', 'install_plugins', 'list_webhook_events', 'get_webhook_event', 'project_git'],
+    'sync_openapi', 'sync_code', 'import_collection', 'generate_docs', 'get_docs_project', 'save_docs_project', 'write_docs_page', 'fix_diagrams', 'save_docs_template', 'search_docs', 'find_references', 'replace_references', 'export_docs', 'backend_contract', 'vvpost_cli', 'generate_data', 'lint_project', 'get_brand', 'query_database', 'search_plugins', 'install_plugins', ...(label === 'app' ? ['app_settings'] : []), 'list_webhook_events', 'get_webhook_event', 'project_git'],
     label
   )
+  // As configurações do app (app_settings) só existem no servidor do app: a central lê e muda por ali.
+  if (label === 'app') {
+    const settings = await request('tools/call', { name: 'app_settings', arguments: {} })
+    assert.deepEqual(JSON.parse(settings.result.content[0].text).settings.map((s) => s.key), ['history', 'mock_server', 'webhook_server'], label)
+  }
   const catalog = await request('tools/call', { name: 'get_api_catalog', arguments: { connectorId: 'billing' } })
   assert.equal(catalog.result.isError, false, label)
   const detail = JSON.parse(catalog.result.content[0].text)

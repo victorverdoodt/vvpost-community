@@ -59,6 +59,11 @@ export interface HttpTransportOptions {
    * Plane e a chamada roda com a política de quem chamou. Não combina com token.
    */
   oauth?: OAuthGate
+  /**
+   * O servidor de um perfil de agente (`?profile=worker` na URL do /mcp ou do /sse, MCP_AGENT_PROFILES): cada papel com
+   * as ferramentas e as instruções dele no mesmo endereço. Sem `profile`, ou com um desconhecido, o servidor padrão.
+   */
+  profiles?: (profile: string) => McpServer | null
   log?: (line: string) => void
 }
 
@@ -77,7 +82,8 @@ export interface RunningHttpTransport {
  *   onde o cliente faz POST; as respostas voltam pelo stream.
  * Só escuta em loopback e recusa Host e Origin que não sejam locais (DNS rebinding).
  */
-export async function serveHttp(server: McpServer, options: HttpTransportOptions = {}): Promise<RunningHttpTransport> {
+export async function serveHttp(defaultServer: McpServer, options: HttpTransportOptions = {}): Promise<RunningHttpTransport> {
+  const server = defaultServer
   const host = options.host ?? '127.0.0.1'
   const log = options.log ?? (() => {})
   const sessions = new Map<string, ServerResponse>()
@@ -121,6 +127,8 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse, url: URL, caller: GateCaller | null) {
+    const profile = url.searchParams.get('profile')
+    const server = (profile && options.profiles?.(profile)) || defaultServer
 
     if (url.pathname === '/mcp') {
       if (req.method === 'POST') {
@@ -158,7 +166,7 @@ export async function serveHttp(server: McpServer, options: HttpTransportOptions
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive'
       })
-      res.write(`event: endpoint\ndata: /messages?sessionId=${id}\n\n`)
+      res.write(`event: endpoint\ndata: /messages?sessionId=${id}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}\n\n`)
       sessions.set(id, res)
       if (caller) owners.set(id, caller.key)
       const keepalive = setInterval(() => res.write(': keepalive\n\n'), KEEPALIVE_MS)

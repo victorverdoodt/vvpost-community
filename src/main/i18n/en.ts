@@ -1731,7 +1731,12 @@ const messages: Catalog = {
   "O agente pediu para o worker usar o login desta máquina das CLIs de agente. Ligar?": "The agent asked for the worker to use this machine's login of the agent CLIs. Turn it on?",
   "Depois, o worker passa a usar o login desta máquina das CLIs de agente que eles trazem.": "Then the worker uses this machine's login of the agent CLIs they bring.",
   "Só confirme se você confia nestes plugins.": "Only confirm if you trust these plugins.",
-  "A pasta de login de cada CLI na sua home é montada no worker na próxima subida.": "Each CLI's login folder in your home is mounted in the worker on the next start."
+  "A pasta de login de cada CLI na sua home é montada no worker na próxima subida.": "Each CLI's login folder in your home is mounted in the worker on the next start.",
+  "Use true ou false.": "Use true or false.",
+  "Histórico de execuções: nível por origem (off, metadata, headers, full), quantas guardar, idade, corpo e tamanho máximos.": "Run history: level per source (off, metadata, headers, full), how many to keep, max age, body and size.",
+  "Servidor de mock com os exemplos de resposta (true liga, false desliga).": "Mock server with the response examples (true turns it on, false off).",
+  "Servidor que recebe webhooks (true liga, false desliga).": "Server that receives webhooks (true turns it on, false off).",
+  "Configuração desconhecida: {key}": "Unknown setting: {key}"
 }
 
 export default messages
