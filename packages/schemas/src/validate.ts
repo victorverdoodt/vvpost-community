@@ -445,8 +445,9 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const pages = manifest.contributes.pages ?? []
   const commands = manifest.contributes.commands?.items ?? []
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
-  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones nem bloco de diagrama' })
+  const kits = manifest.contributes.kits ? 1 : 0
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama nem kit' })
   }
   const pageIds = new Set<string>()
   pages.forEach((page, i) => {
