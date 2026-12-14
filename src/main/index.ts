@@ -333,6 +333,11 @@ function registerIpc(): void {
     trackUx('workspace-created', { ok: result.ok, template: String(v['template']) })
     return result
   })
+  ipcMain.handle(IpcChannel.WorkspaceDemo, async () => {
+    const result = await services.openDemoProject()
+    trackUx('workspace-demo', { ok: result.ok, ...(result.ok && { created: result.value.created, api: result.value.api }) })
+    return result
+  })
   ipcMain.handle(IpcChannel.WorkspaceDiff, (_e, path: string) => services.diffWorkspaceFile(String(path)))
   ipcMain.handle(IpcChannel.WorkspaceSaveSecrets, (_e, values) =>
     services.saveWorkspaceSecrets(Array.isArray(values) ? values : [])
@@ -429,6 +434,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.PublishPlan, (_e, id: unknown, images: unknown) => services.publishPlan(id, images))
   ipcMain.handle(IpcChannel.PublishApply, (_e, id: unknown, approval: unknown) => services.publishApply(id, approval))
   ipcMain.handle(IpcChannel.DocsReadMarkdownFile, (_e, file: unknown) => services.readMarkdownFile(file))
+  ipcMain.handle(IpcChannel.DocsCertification, (_e, ref: unknown) => services.certification(ref))
+  ipcMain.handle(IpcChannel.DocsCertify, (_e, input: unknown) => services.certify(input))
   ipcMain.handle(IpcChannel.DocsSaveMarkdownFile, (_e, input: unknown) => services.saveMarkdownFile(input))
   ipcMain.handle(IpcChannel.DocsRenameFile, (_e, input: unknown) => services.renameDocsFile(input))
   ipcMain.handle(IpcChannel.DocsDeleteFile, (_e, file: unknown) => services.deleteDocsFile(file))

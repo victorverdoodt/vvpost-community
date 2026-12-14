@@ -7,7 +7,8 @@ a documentação do projeto montada com o modelo C4, um dos modelos disponíveis
 `docs/guia-de-integracao.md` e o diagrama `docs/diagramas/cobranca.mmd`). As capturas da
 documentação saem deste projeto (`node scripts/docs-screenshots.mjs`).
 
-A API de mentira roda com `node scripts/demo-server.mjs` (porta 4010) e responde ao que os
+No app, a porta **Projeto de demonstração** da tela inicial faz tudo isto sozinha: copia esta pasta para
+`Documentos/VVPost`, preenche o segredo e sobe a API de mentira. Pelo código, a API de mentira roda com `node scripts/demo-server.mjs` (porta 4010) e responde ao que os
 endpoints, os cenários e os fluxos chamam. Para usar, copie esta pasta para fora do repositório e
 abra a cópia no VVPost: o app grava `.vvpost/` e segredos locais dentro do projeto.
 

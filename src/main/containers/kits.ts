@@ -186,12 +186,13 @@ export const kitRepo = (project: string) => `vvpost-kits/${project.toLowerCase()
  * Os builds, em ordem, para montar os kits escolhidos por cima da base. Cada etiqueta encadeia o hash da anterior: a
  * mesma base e os mesmos arquivos dão a mesma imagem.
  */
-export function planKits(project: string, base: string, root: string, kits: Array<{ kit: Kit; hash: string; contextHashes?: Record<string, string> }>): KitPlan {
+export function planKits(project: string, base: string, kits: Array<{ kit: Kit; root: string; hash: string; contextHashes?: Record<string, string> }>): KitPlan {
   const repo = kitRepo(project)
   const steps: KitBuildStep[] = []
   let below = base
   let chain = createHash('sha256').update(base).digest('hex')
-  for (const { kit, hash, contextHashes } of [...kits].sort((a, b) => a.kit.id.localeCompare(b.kit.id))) {
+  // Cada kit tem a pasta dele (a escolhida ou a de um plugin instalado), que é o contexto de build da camada.
+  for (const { kit, root, hash, contextHashes } of [...kits].sort((a, b) => a.kit.id.localeCompare(b.kit.id))) {
     const contexts: string[] = []
     for (const c of kit.contexts) {
       // O contexto (o ferramental compilado, que pode levar horas) só muda com o próprio Dockerfile, não com o resto do kit.

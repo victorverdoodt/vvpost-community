@@ -17,6 +17,7 @@ import { filesChanged, openDoc, REVEAL_SECTION, takeSection, type DocTab } from 
 import { sameText, useDiskChange } from '../../../lib/disk-changes'
 import { useInlinePreviews, usePreviewSync, type SyncedPreview } from '../../../modules/docs/usePreviewSync'
 import { t } from '../../../i18n'
+import { CertificationControl } from './Certification'
 
 const DiagramStudio = lazy(() => import('../../../modules/docs/diagram/DiagramStudio'))
 
@@ -314,6 +315,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
             {t('Editor com PDF')}
           </Button>
         )}
+        <CertificationControl refId={props.file} dirty={dirty} version={saved} />
         <Button size="sm" variant="primary" icon={<Save size={14} aria-hidden />} disabled={busy || !dirty} onClick={() => void save()} title="Ctrl+S">
           {busy ? t('Salvando…') : t('Salvar')}
         </Button>

@@ -127,6 +127,7 @@ import {
   type WebhookEventSummary,
   type WebhookServerState,
   type WebhookTunnelState,
+  type DemoProjectOpened,
   type WorkspaceInfo,
   type WorkspaceResult,
   type WorkspaceFilesChange,
@@ -143,7 +144,8 @@ import {
   type PublishPrepared,
   type PublisherSession,
   type PublishTargetsState,
-  type McpActivityEvent
+  type McpActivityEvent,
+  type CertificationView
 } from '@shared/ipc'
 import type { AuthEngine, LoadedWorkspace } from '@vvpost/core/connectors'
 import { pluginLocations } from '@vvpost/core/paths'
@@ -166,7 +168,7 @@ import type { ExecutionProfile, SecretsEngineMode } from '@vvpost/schemas'
 import type { ProjectOp } from './project/ops'
 import { watchWorkspace, type WorkspaceWatcher } from './workspace/watch'
 import type { ExternalEdit } from './workspace/external-edits'
-import { t } from './i18n'
+import { locale, t } from './i18n'
 
 /** OAuth2 authorization_code: o login do provedor abre no navegador do sistema (o motor só aceita http e https). */
 const AUTH_HOOKS = { openBrowser: (url: string) => shell.openExternal(url) }
@@ -1162,6 +1164,37 @@ async function setWorkspaceDir(dir: string, content: string | null = null): Prom
   )
   void ensureWatcher()
   void ensureActivityWatcher()
+  if (rootChanged) followDemoApi(dir)
+}
+
+/** A API de mentira acompanha o workspace: sobe com o projeto de demonstração, desce com qualquer outro. */
+let demoApi: Promise<typeof import('./demo/demo-project')> | null = null
+function followDemoApi(dir: string | null): void {
+  if (!demoApi && !(dir && existsSync(join(dir, '.vvpost', 'demo.json')))) return
+  demoApi ??= import('./demo/demo-project')
+  void demoApi.then((m) => m.followWorkspace(dir)).catch((err) => console.error('API de demonstração:', err))
+}
+
+/**
+ * A quarta porta da tela inicial: copia o projeto de demonstração que vem com o app para
+ * Documentos/VVPost (ou reabre a cópia que já está lá), abre como workspace, preenche o segredo de
+ * Development e sobe a API de mentira. `api` diz se a porta 4010 ficou com ela.
+ */
+export function openDemoProject(): Promise<WorkspaceResult<DemoProjectOpened>> {
+  return attempt(async () => {
+    demoApi ??= import('./demo/demo-project')
+    const demo = await demoApi
+    const lang = locale() === 'en' ? 'en' : 'pt-BR'
+    const source = demo.demoSource(lang, { packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() })
+    const { dir, created } = await demo.ensureDemoCopy(source, join(app.getPath('documents'), 'VVPost'), lang)
+    const ws = await getWorkspace()
+    if (created && !(await ws.readState(dir)).isRepo) await ws.initRepository(dir).catch(() => undefined)
+    await setWorkspaceDir(dir)
+    // Só enche o que está vazio: o segredo que a pessoa trocou na cópia fica.
+    await ws.saveSecrets(dir, [demo.DEMO_SECRET], dir)
+    const api = await demo.startDemoApi()
+    return { dir, created, api, state: await ws.readState(dir) }
+  })
 }
 
 /**
@@ -1301,6 +1334,8 @@ async function currentRootDir(): Promise<string | null> {
         // Um projeto que sumiu (apagado, outra branch) volta para a pasta do workspace.
         if (typeof saved.content === 'string' && saved.content !== saved.dir && existsSync(saved.content)) contentDir = saved.content
       }
+      // Reaberto o app com o projeto de demonstração, a API de mentira volta com ele.
+      followDemoApi(workspaceDir)
       return workspaceDir
     })
     // Primeiro uso, ou arquivo ilegível: começa sem workspace.
@@ -2474,6 +2509,36 @@ export function readMarkdownFile(file: unknown): Promise<WorkspaceResult<string>
   })
 }
 
+async function certificationRef(ref: unknown) {
+  const m = await import('@vvpost/core/docs/certified')
+  const parsed = typeof ref === 'string' ? m.parseCertifiedRef(ref) : null
+  if (!parsed) throw new Error(t('item inválido para certificar'))
+  return { m, ref: parsed }
+}
+
+/** Quem certificou a página, o endpoint ou o cenário e se ele mudou depois (a aba mostra o selo). */
+export function certification(ref: unknown): Promise<WorkspaceResult<CertificationView>> {
+  return attempt(async () => {
+    const [{ m, ref: parsed }, ws] = await Promise.all([certificationRef(ref), loadCatalog({ fresh: true })])
+    const s = await m.certifiedStatus(ws, parsed)
+    return s ? { state: s.state === 'certified' ? 'certified' : 'changed', by: s.certification.by, at: s.certification.at } : { state: 'none' }
+  })
+}
+
+/** Certifica (ou tira a certificação) pela aba: a pessoa no app, com o user.name do Git. */
+export function certify(input: unknown): Promise<WorkspaceResult<CertificationView>> {
+  return attempt(async () => {
+    const i = (input ?? {}) as { ref?: unknown; remove?: unknown }
+    const [{ m, ref: parsed }, ws] = await Promise.all([certificationRef(i.ref), loadCatalog({ fresh: true })])
+    if (i.remove === true) {
+      await m.uncertify(ws.dir, [parsed])
+      return { state: 'none' }
+    }
+    const [s] = await m.certify(ws, { refs: [parsed], by: m.certifierName(ws.dir) })
+    return { state: 'certified', by: s!.certification.by, at: s!.certification.at }
+  })
+}
+
 /** Grava um .md da aba de documento. Recusa segredo, caminho fora do workspace e mudança feita fora. */
 export function saveMarkdownFile(input: unknown): Promise<WorkspaceResult<{ file: string }>> {
   return attempt(async () => {
@@ -3434,6 +3499,8 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
     const spec = page.containers
     if (!spec) throw new Error(t('A página {pageId} não declara containers no manifesto: vvpost.containers fica fechado.', { pageId: page.id }))
     const { detect, setup } = await containerTools()
+    // Os kits que plugins instalados trazem para esta imagem (contributes.kits), como as CLIs do VVBuilder.
+    const pluginKits = spec.kits ? await plugins.kitsFor(page.pluginId) : []
     switch (input.op) {
       case 'detect':
         return detect()
@@ -3448,7 +3515,7 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         }
       }
       case 'up':
-        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose)
+        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose, pluginKits)
       case 'stop':
         return setup.stop(spec)
       case 'down':
@@ -3458,35 +3525,37 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
       case 'login':
         return setup.login(spec, Array.isArray(input.agents) ? input.agents.map(String) : [])
       case 'kits':
-        return setup.kits(spec)
+        return setup.kits(spec, pluginKits)
       case 'kitsSource': {
         // A pasta vem de um diálogo do VVPost, nunca da página: ela só escolhe ids depois.
-        if (input.clear === true) return setup.kitsSource(spec, null)
+        if (input.clear === true) return setup.kitsSource(spec, null, pluginKits)
         const win = (await import('electron')).BrowserWindow.getFocusedWindow()
         const options: OpenDialogOptions = { title: t('Pasta dos kits de {title}', { title: page.title }), properties: ['openDirectory'] }
         const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-        if (picked.canceled || !picked.filePaths[0]) return setup.kits(spec)
-        return setup.kitsSource(spec, picked.filePaths[0])
+        if (picked.canceled || !picked.filePaths[0]) return setup.kits(spec, pluginKits)
+        return setup.kitsSource(spec, picked.filePaths[0], pluginKits)
       }
       case 'kitsChoose': {
         const ids = Array.isArray(input.kits) ? input.kits.map(String) : []
-        if (ids.length) {
-          const current = await setup.kits(spec)
-          const names = current.available.filter((k) => ids.includes(k.id)).map((k) => `${k.name}${k.version ? ` ${k.version}` : ''}`)
+        // Só os kits novos da pasta pedem a confirmação: os de plugin já foram aceitos na instalação do plugin.
+        const current = ids.length ? await setup.kits(spec, pluginKits) : null
+        const novos = current ? ids.filter((id) => !current.chosen.includes(id) && !current.available.find((k) => k.id === id)?.plugin) : []
+        if (current && novos.length) {
+          const names = current.available.filter((k) => novos.includes(k.id)).map((k) => `${k.name}${k.version ? ` ${k.version}` : ''}`)
           const options = {
             type: 'question' as const,
             buttons: [t('Montar na próxima subida'), t('Cancelar')],
             defaultId: 0,
             cancelId: 1,
             title: page.title,
-            message: t('Montar {kits} por cima de {image}?', { kits: names.join(', ') || ids.join(', '), image: spec.kits?.base ?? '' }),
+            message: t('Montar {kits} por cima de {image}?', { kits: names.join(', ') || novos.join(', '), image: spec.kits?.base ?? '' }),
             detail: t('Na próxima subida, o VVPost roda o docker build dos Dockerfiles de {folder} nesta máquina (com rede, como qualquer build) e sobe os contêineres com a imagem montada. Só confirme se você confia nessa pasta.', { folder: current.source ?? '' })
           }
           const win = (await import('electron')).BrowserWindow.getFocusedWindow()
           const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
           if (answer.response !== 0) return current
         }
-        return setup.kitsChoose(spec, ids)
+        return setup.kitsChoose(spec, ids, pluginKits)
       }
       case 'connect': {
         if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
@@ -4371,7 +4440,7 @@ export function replayWebhookEvent(id: unknown): Promise<WorkspaceResult<{ id: n
 }
 
 export function hasOpenResources(): boolean {
-  return !!(http || history || engine || mcp || pluginManager || webhooks || mock || realtime.size)
+  return !!(http || history || engine || mcp || pluginManager || webhooks || mock || realtime.size || demoApi)
 }
 
 /** Fecha o pool de sockets, o banco (checkpoint do WAL), o Secret Engine e o servidor MCP. */
@@ -4388,7 +4457,8 @@ export async function shutdown(): Promise<void> {
     // O devtunnel é um processo filho: não pode sobreviver ao app.
     appTunnel?.close(),
     webhooks?.then((w) => w.close()),
-    mock?.then((m) => m.close())
+    mock?.then((m) => m.close()),
+    demoApi?.then((m) => m.stopDemoApi())
   ])
 }
 

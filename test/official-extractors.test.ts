@@ -53,7 +53,12 @@ const REPO: Record<string, string> = {
   'php/src/Rotas.php': "<?php\n$url = getenv('ESTOQUE_URL');\n",
   'db/migrations/001_pedidos.sql': 'CREATE TABLE pedidos (id int);\n',
   'prisma/schema.prisma': 'model Cliente {\n  id Int @id\n}\n',
-  '.env.example': 'FRETE_URL=\nSMTP_SENHA=\n'
+  '.env.example': 'FRETE_URL=\nSMTP_SENHA=\n',
+  // Desde a 2.4.0: o outbox em tabela (gravação e worker), o DotNetCore.CAP e o app ligado ao VVCloud pelo código.
+  'api/Pedidos/Criar.cs': 'public class CriarPedido(Db db)\n{\n  void X() { db.OutboxMessages.Add(new OutboxMessage { Type = nameof(PedidoCriado) }); }\n}\n',
+  'api/Outbox/Processar.cs': 'public class ProcessarOutbox(Db db, IBus bus)\n{\n  async Task X() { var m = await db.Set<OutboxMessage>().Where(x => x.ProcessedAt == null).ToListAsync(); await bus.Publish(m); }\n}\n',
+  'api/Cap.cs': 'public class Avisos(ICapPublisher cap)\n{\n  Task X() => cap.PublishAsync("pedido.pago", 1);\n  [CapSubscribe("pedido.pago")]\n  public void Pago(int id) { }\n}\n',
+  'api/Nuvem.cs': 'builder.Configuration.AddVVCloud();\n'
 }
 
 describe('extratores oficiais por ecossistema (official/<id> do vvpost-plugins)', () => {
@@ -117,6 +122,11 @@ describe('extratores oficiais por ecossistema (official/<id> do vvpost-plugins)'
       expect(plugAll.facts.some((f) => f.kind === 'route')).toBe(true)
       expect(viaPlugin.facts.map((f) => `${f.kind}:${f.name}`).sort()).toEqual(
         expect.arrayContaining(['integration:ViaCep', 'integration:enrichment', 'integration:s3', 'integration:cep', 'integration:client', 'integration:correio', 'schedule:LimpezaAnexos', 'schedule:aws_scheduler_schedule.noturno', 'route:GET /pedidos/{}', 'route:GET /status', 'error:PEDIDO_DUPLICADO', 'infra:aws_sqs_queue.pedidos', 'config:FRETE_URL'])
+      )
+      // Os fatos do código que entraram depois da 2.3.0 chegam pelo plugin (o alert do VVCloud lido num .cs só passa com
+      // alert nos kinds do extrator de .NET).
+      expect(viaPlugin.facts.map((f) => `${f.kind}:${f.name}`)).toEqual(
+        expect.arrayContaining(['publish:OutboxMessages', 'publish:pedido.pago', 'queue:pedido.pago', 'alert:vvcloud.route_latency'])
       )
     } finally {
       await manager.shutdown()

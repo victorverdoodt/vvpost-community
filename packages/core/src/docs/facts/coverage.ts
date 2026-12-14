@@ -109,7 +109,9 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
         for (const k of arg ? [arg] : ['rate-limit', 'cache']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
       } else if (kind === 'observability') {
         const sections: Record<string, string> = { metrics: 'metric', spans: 'span', logs: 'log-event', alerts: 'alert', dashboards: 'dashboard', slos: 'slo' }
-        for (const k of arg ? [sections[arg] ?? ''] : Object.values(sections)) if (k) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+        // `vvcloud` lista só os sinais do VVCloud (alert:vvcloud.*): cobre os alertas com esse prefixo.
+        if (arg === 'vvcloud') out.lists.set('alert', [...(out.lists.get('alert') ?? []), 'vvcloud.'])
+        else for (const k of arg ? [sections[arg] ?? ''] : Object.values(sections)) if (k) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
       } else if (kind === 'access' && !arg) {
         // A matriz cita os esquemas de autenticação e os papéis.
         for (const k of ['auth', 'role']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])

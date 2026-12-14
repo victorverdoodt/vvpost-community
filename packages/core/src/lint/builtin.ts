@@ -178,6 +178,7 @@ const vvpostRules = () => ({
   ...drift('code-integration-uncataloged', t('Integração HTTP do código (cliente tipado ou host escrito) com um conector no catálogo'), 'info'),
   ...drift('code-flag-unread', t('Feature flag da configuração que o código ainda lê'), 'warn'),
   ...drift('code-metric-missing', t('Métrica do serviço consultada por um alerta ou dashboard que o código emite'), 'warn'),
+  ...drift('code-vvcloud-no-otel', t('App no VVCloud com o SDK do OpenTelemetry para os sinais das rotas'), 'warn'),
   ...drift('code-queue-unpaired', t('Fila com quem publica e quem consome no código (e a da IaC usada)'), 'warn'),
   ...drift('code-publish-unconsumed', t('Canal em que o código publica com consumidor ou recurso da IaC no repositório'), 'info'),
   ...drift('code-route-unprotected', t('Rota que exige login ou política, ou descrita como pública (requiresAuth: false)'), 'warn'),
@@ -205,6 +206,8 @@ const vvpostRules = () => ({
   ...drift('doc-translation-stale', t('Tradução (pagina.<idioma>.md) em dia com a página nativa'), 'warn'),
   ...drift('doc-translation-orphan', t('Tradução com a página nativa ao lado'), 'warn'),
   ...drift('doc-page-outside', t('Página de docs/ que entra no documento do projeto ou no vvpost.publish.json'), 'warn'),
+  ...drift('doc-certified-changed', t('Página, endpoint ou cenário certificado por uma pessoa (vvpost certify) igual ao que ela revisou'), 'warn'),
+  ...drift('doc-certified-missing', t('Item certificado (vvpost.certified.json) que ainda existe no projeto'), 'warn'),
   ...drift('doc-stale-since-change', t('Página de arquitetura revisada depois da última mudança estrutural do que ela mostra'), 'info'),
   ...drift('doc-code-pending', t('Documentação em dia com o que mudou no código desde o último sync (vvpost sync)'), 'warn'),
   // --- Perfis de execução (.vvpost/profiles.json, docs/tests.md) ---

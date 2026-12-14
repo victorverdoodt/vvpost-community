@@ -33,6 +33,7 @@ export const CLI_APP_PARITY: Record<string, { app: readonly (keyof VvpostApi)[] 
   sync: { app: ['previewSpecReimport', 'syncCode', 'markCodeSynced'] },
   call: { app: ['sendRequest'] },
   search: { app: ['searchDocs'] },
+  certify: { app: ['certification', 'certify'] },
   db: { app: ['exportDatabaseQuery', 'refreshDatabaseSchema'] },
   backend: { app: ['backendOverview', 'backendApply', 'backendImportAsyncApi'] },
   guard: { app: ['installCommitHook'] },

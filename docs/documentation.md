@@ -131,8 +131,8 @@ stable name:
 | `column` | Database column, `<table>.<column>`, with its type | The schema saved in `databases/` |
 | `migration` | Migration, with the tables it creates | Files in migrations folders (EF Core, Alembic, Knex, Rails, Flyway) |
 | `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` and `env.X`, Ruby's `ENV['X']` and `ENV.fetch`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
-| `queue` | Queue or topic, with its consumer | .NET consumer with the queue name or the type (`IConsumer<OrderCreated>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `publish` | Queue, topic or exchange the code publishes to, with the technology and the message type | The consumer's constant (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit and NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS and SNS (by `QueueUrl`/`TopicArn`: the URL, the environment variable or the configuration key), EventBridge (the `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` and Redis/NATS `publish` |
+| `queue` | Queue or topic, with its consumer | .NET consumer with the queue name or the type (`IConsumer<OrderCreated>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus, DotNetCore.CAP (`[CapSubscribe]`) and the worker that reads the table outbox and dispatches it (a `Where`/`find`/`SELECT` read with a publish in the same file) |
+| `publish` | Queue, topic or exchange the code publishes to, with the technology and the message type | The consumer's constant (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit and NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS and SNS (by `QueueUrl`/`TopicArn`: the URL, the environment variable or the configuration key), EventBridge (the `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` and Redis/NATS `publish`; DotNetCore.CAP (`ICapPublisher`); and the table outbox (transactional outbox): writing the event to the table (`db.OutboxMessages.Add`, `Set<OutboxMessage>().Add`, `outboxRepository.save`, `prisma.outbox.create`, `OutboxMessage.objects.create`, `INSERT INTO outbox...`) publishes to the outbox, with the event type (`nameof(X)`, `typeof(X).Name`, `Type = "x.y"`, `new X(...)`, the `INSERT` `type` column) as the message; the channel joins the write and the worker even when the names differ (`OutboxMessages`, `OutboxMessage`, `outboxRepository`) |
 | `message` | Message type: what is published, consumed or raised as a domain event | The `new` in the publish call, `IConsumer<T>`, MediatR `INotificationHandler<T>`, `AddDomainEvent(new X())`, Spring `publishEvent` and `@EventListener` |
 | `webhook` | Webhook the system fires, by event name | `SendWebhook("order.created", ...)`, `webhooks.dispatch('order.paid', x)`, `new XWebhook("event")` |
 | `job` | Background or scheduled job | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
@@ -434,9 +434,22 @@ Micrometer, `prometheus_client`, client_golang, OpenTelemetry), `span` (`Activit
 `tracer.startActiveSpan`, `@WithSpan`), `log-event` (`[LoggerMessage(EventId = 3, ...)]`), `alert` (Prometheus rules,
 also in a `PrometheusRule`), `dashboard` (a Grafana dashboard versioned as JSON in a `dashboards/` or `grafana/` folder,
 by its uid, with the metrics its panels query) and `slo` (OpenSLO `kind: SLO`, Sloth).
-`{{> observability [metrics|spans|logs|alerts|dashboards|slos]}}` shows one table per section. The `code-metric-missing`
+`{{> observability [metrics|spans|logs|alerts|vvcloud|dashboards|slos]}}` shows one table per section. The `code-metric-missing`
 lint (warning) points at the alert or dashboard that queries a metric of the service (same prefix as a code metric)
 that the code no longer emits.
+
+VVCloud signals are citable alerts too (`alert:vvcloud.route_latency`): an app that runs on VVCloud (the Terraform
+`resource "vvcloud_app"`, or code that reads its vault, `AddVVCloud` and `VVCLOUD_CONFIG_FILE`) is watched by the
+platform's fixed rules, and each one becomes a fact on the line that links it: `health`, `latency`, `memory`, `cpu`,
+`route_latency` and `route_errors` (each route's p95 and 5xx through OpenTelemetry, linked to the
+`http_server_request_duration_seconds` metric), the Postgres ones when the app has a database (`connections`, `locks`,
+`long_query`, `slow_query`), `incident`, `log_error` and `deploy_guard`. The detail carries the threshold (VVCloud's
+default, or the `VVCLOUD_TELEMETRY_*` written in the same file, as in the Terraform `extra_env`) and where to see it
+live: the VVCloud MCP tool (`telemetry_alerts`, `incidents`, `log_errors`) and the webhook event. With no section,
+`{{> observability}}` shows the signals in their own table; `{{> observability vvcloud}}` shows only them. The
+`code-vvcloud-no-otel` lint (warning) points at an app on VVCloud without the OpenTelemetry SDK and the OTLP exporter:
+VVCloud already sets the collector address on the service, but without the SDK the route signals never open and only
+the probes count.
 
 ### Errors and domain states
 
@@ -569,6 +582,32 @@ and the list of proofs comes from the catalog. The lint flags a requirement no t
 id that doesn't exist, in a page's `{{> req}}` or in a test's `requirements`, or that two pages use
 (`doc-req-missing`, with the similar id in the hint). A requirement is a page, not a separate format: it is versioned,
 reviewed and inherited like the others, and the requirements of a project are just the pages of that type.
+
+### Certification: what a person reviewed
+
+The agent writes fast; a person needs to know what they already read and approved. Certifying says "I reviewed it and
+it is right" for a page (any `.md` in the project), an endpoint (`<connector>/<endpoint>`, without its scenarios) or a
+scenario (`<connector>/<endpoint>/<scenario>`). Whatever isn't certified is a draft.
+
+```bash
+vvpost certify docs/payments.md shop/create-order   # certifies them as they are now
+vvpost certify                                      # the state of each certified item
+vvpost certify --changed                            # only what changed or is gone (exits with 1)
+vvpost certify --remove docs/payments.md            # back to draft
+```
+
+The certification keeps the item's hash, who certified it (Git's `user.name` or `--by`) and the day in
+`vvpost.certified.json`, in the project, and goes into Git with everything else: the PR shows who certified what. Any
+later change (by the agent, another person, a sync) shows up in lint as `doc-certified-changed`, with the item's file
+and line, until someone reviews it and certifies again; an item that no longer exists is `doc-certified-missing`. Line
+endings and key order don't count: the same endpoint in `.obk` or in JSON has the same hash.
+
+In the app, the page, endpoint and scenario tabs have **Certify** (an endpoint stored as a request flow, which
+opens in the Simple view, has the same button next to Simple/Canvas); once certified, they show who and when, with
+**Remove**; after a change, the warning and **Certify again** (with unsaved changes, Save first). Through MCP,
+`get_source` returns `certified` (`by`, `at` and `changed` when it changed) on the page and on the connector's
+endpoints and scenarios, and `lint_project` returns the findings. The agent never certifies: `vvpost_cli` refuses
+`certify`.
 
 ### Listing pages by header
 
@@ -753,11 +792,28 @@ were (a warning names the lines that stay code-only). The choice of view is reme
   and with a state selected **Link to start** and **Link to end** add the transition. Pulling from a
   handle creates a transition, its text goes through the bar, renaming writes `state "Name" as Id`
   (or the description that was already there) and the selector changes the kind. Composite states
-  (`state X { }`) show as frames, with their own start and end; what lives inside them is edited in
-  the code.
+  (`state X { }`) show as frames, with their own start and end. **Composite state** creates one,
+  dropping a palette shape on a frame creates the state inside it, dragging a state into or out of a
+  frame (or the **Composite state of the state** selector) moves it, and with the frame selected the
+  bar renames it or **Ungroups** it (the states inside move up one level; its own start and end go
+  away, and a state that only appeared in them stays declared). Moving a state takes every line that
+  names it: the declaration goes into the block, a transition with a state outside goes after the
+  block (so Mermaid still places the state inside it), and a transition with the start or end of the
+  composite it leaves is removed.
+- **Architecture diagrams** (`architecture-beta`): the same canvas, with the icon and title of each
+  service. The palette creates a server, database, disk, cloud, internet or junction (dropped on a
+  group frame, it is created in that group), and the selector changes the icon (a pack icon such as
+  `logos:aws-s3` stays as written). Every service has a handle on each side: pulling from the right of
+  one to the left of another writes `a:R -- L:b`, and moving the end of a link changes the side. With
+  a link selected the bar changes the text (`-[text]-`) and the arrows (none, at the end, at the start
+  or both). Groups (`group x(cloud)[Title]` with `in`) show as frames: **Group** creates one, the
+  selector or dragging moves a service, junction or group into another, and **Ungroup** moves what was
+  in it to the outer group. Mermaid wants a group declared before what is `in` it and both ends of a
+  link declared before the link: when an edit breaks that order the line moves down, and a `{group}`
+  modifier that no longer holds (both ends in the same group, or a service with no group) is dropped;
+  deleting a service also takes it out of the `align` lines.
 
-Other diagram types (C4, architecture, class, ER, Gantt...) keep the code, the palette and the
-preview.
+Other diagram types (C4, class, ER, Gantt...) keep the code, the palette and the preview.
 
 The palette has two tabs:
 
@@ -899,6 +955,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `code-integration-uncataloged` | info | HTTP integration in the code (typed client or written host) that no catalog connector describes ([external integrations](#external-integrations)). |
 | `code-flag-unread` | warning | Feature flag the configuration sets and the code no longer reads ([feature flags](#feature-flags)). |
 | `code-metric-missing` | warning | Alert or dashboard that queries a service metric the code no longer emits ([observability](#observability)). |
+| `code-vvcloud-no-otel` | warning | App on VVCloud without the OpenTelemetry SDK and the OTLP exporter: the route signals never open ([observability](#observability)). |
 | `backend-invalid` | error | Invalid backend contract: JSON, schema or a kind's attributes ([backend contract](#backend-contract)). |
 | `backend-stale` | error | Contract object recorded from the code (`origin: extracted`) that the code no longer has. |
 | `backend-drift` | warn | Extracted contract attribute that differs from the code. |
@@ -925,6 +982,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-affects-missing` | error | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
+| `doc-certified-changed` | warning | A [certified](#certification-what-a-person-reviewed) page, endpoint or scenario that changed afterwards: review it and certify again (`vvpost certify <item>`). |
+| `doc-certified-missing` | warning | A certified item in `vvpost.certified.json` that no longer exists in the project. |
 | `hint-doc-missing` | error | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |

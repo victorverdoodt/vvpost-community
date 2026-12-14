@@ -85,6 +85,17 @@
         "publishers": { "type": "array", "items": { "$ref": "#/$defs/publisherContribution" } },
         "extractors": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/extractorContribution" } },
         "pages": { "type": "array", "items": { "$ref": "#/$defs/pageContribution" } },
+        "kits": {
+          "title": "PluginContributesKits",
+          "type": "object",
+          "description": "Kits que este plugin traz para a imagem de outro (containers.kits de uma página do plugin plugin): uma pasta dentro deste plugin com kits/<id>/kit.json e kits/<id>/Dockerfile, como a que a pessoa escolhe. Com o plugin instalado e ligado, os kits aparecem na instalação do outro já escolhidos (instalar foi a confirmação) e são montados na próxima subida, com esta pasta como contexto de build; a pessoa pode tirar cada um. Ex.: as CLIs de agente do VVBuilder, uma por plugin.",
+          "required": ["plugin"],
+          "additionalProperties": false,
+          "properties": {
+            "plugin": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "O id do plugin cuja página declara containers.kits." },
+            "folder": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", "description": "A pasta, relativa à do plugin, que é kits/ ou que contém kits/. Padrão: kits." }
+          }
+        },
         "commands": { "$ref": "#/$defs/commandsContribution" }
       }
     }
@@ -203,7 +214,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
         "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "kinds": { "type": "array", "minItems": 1, "maxItems": 30, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "description": "Os tipos de fato que o extrator preenche." },
+        "kinds": { "type": "array", "minItems": 1, "maxItems": 40, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "description": "Os tipos de fato que o extrator preenche." },
         "files": {
           "oneOf": [
             { "type": "string", "minLength": 1, "maxLength": 300 },

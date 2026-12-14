@@ -50,6 +50,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # O Electron 44 não baixa o binário no npm ci, e o vvpost docs files não o baixa sozinho (o require baixaria
+      # escrevendo no stdout): sem ele, um diagrama novo não vira imagem e o job falha.
+      - run: node node_modules/electron/install.js
       # O contrato do backend acompanha o código (backend sync) e o diagrama novo vira imagem pelo Electron do
       # código-fonte, no display virtual. O objeto que sumiu do código não sai sozinho: a conferência acusa.
       - run: xvfb-run -a npm run docs

@@ -9,6 +9,7 @@ import bundleSchema from '@vvpost/schemas/schemas/bundle.json' with { type: 'jso
 import docsSchema from '@vvpost/schemas/schemas/docs.json' with { type: 'json' }
 import profilesSchema from '@vvpost/schemas/schemas/profiles.json' with { type: 'json' }
 import type { Connector } from '@vvpost/schemas'
+import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { buildRegistry } from '@vvpost/core/connectors/registry'
 import type { DocScope, ImportConflictMode, ImportPlanInput } from '@shared/ipc'
@@ -269,7 +270,11 @@ const getSource: McpTool = {
     const id = typeof args['id'] === 'string' ? args['id'] : undefined
     // load antes de tudo: ele põe os segredos do workspace no sanitizer, que mascara a página lida.
     const ws = await load(ctx)
-    if (kind === 'page') return readPage(ctx, id, Number(args['offset'] ?? 0))
+    if (kind === 'page') {
+      const page = await readPage(ctx, id, Number(args['offset'] ?? 0))
+      const certified = await certifiedOf(ws, [page.file])
+      return certified ? { ...page, certified: certified[page.file] } : page
+    }
     if (kind === 'schema') {
       const usesOf = (name: string) => ws.schemaUses?.get(name) ?? []
       if (!id) {
@@ -334,7 +339,8 @@ const getSource: McpTool = {
       const endpointFiles = Object.fromEntries(shown.map((e) => [e, ws.flowSources?.get(`${id}/${e}`)]))
       const flows = ws.flowSources?.get(id) === file && { flows: { base: file, endpoints: endpointFiles } }
       const files = [file, ...(flows ? Object.values(endpointFiles).filter((f): f is string => !!f) : [])]
-      return { file, ...(await versionsOf(ctx, files)), connector, ...flows, ...(marks[id] && { review: reviewNote }) }
+      const certified = await certifiedOf(ws, shown.flatMap((e) => [`${id}/${e}`, ...((whole.endpoints!.find((x) => x.id === e)?.scenarios ?? []).map((s) => `${id}/${e}/${s.id}`))]))
+      return { file, ...(await versionsOf(ctx, files)), connector, ...flows, ...(marks[id] && { review: reviewNote }), ...(certified && { certified }) }
     }
     const docs = docsFileOf(file)
     const text = await readFile(join(ctx.workspaceDir, docs), 'utf8').catch(() => undefined)
@@ -346,6 +352,23 @@ const getSource: McpTool = {
         : (({ text: markdown, truncated }) => ({ markdown, ...(truncated && { truncated }) }))(sliceText(text, Number(args['offset'] ?? 0))))
     }
   }
+}
+
+/**
+ * Quem certificou cada item (vvpost certify) e se ele mudou depois: o agente sabe o que uma pessoa já revisou, e que
+ * mexer ali tira a certificação até ela revisar de novo. Só vem quando algum item está certificado.
+ */
+async function certifiedOf(ws: LoadedWorkspace, ids: readonly string[]): Promise<Record<string, { by: string; at: string; changed?: true }> | undefined> {
+  const m = await import('@vvpost/core/docs/certified')
+  const loaded = await m.loadCertified(ws.dir)
+  if (!Object.keys(loaded.items).length) return undefined
+  const out: Record<string, { by: string; at: string; changed?: true }> = {}
+  for (const id of ids) {
+    const ref = m.parseCertifiedRef(id)
+    const s = ref && (await m.certifiedStatus(ws, ref, loaded))
+    if (s) out[id] = { by: s.certification.by, at: s.certification.at, ...(s.state !== 'certified' && { changed: true as const }) }
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 /**

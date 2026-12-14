@@ -73,7 +73,8 @@ describe.skipIf(!existsSync(CLI) && !process.env['CI'])('braço disco', () => {
     expect(existsSync(join(repo, '.claude', 'skills'))).toBe(false)
     expect(git(repo, 'status', '--short').stdout).toBe('')
     expect(portao(repo).status).toBe(0)
-  })
+    // Monta o repositório com git e roda o portão: no runner do Windows passa dos 30 s padrão.
+  }, 90_000)
 
   it('o portão não trata a contagem nova do "Workspace ok" como lint novo', () => {
     const fluxo = join(repo, 'api', 'flows', 'loja-api', 'obterPedido.flow.vvpost.json')

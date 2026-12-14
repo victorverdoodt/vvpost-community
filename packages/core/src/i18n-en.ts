@@ -413,6 +413,7 @@ const messages: Catalog = {
   'Integração HTTP do código (cliente tipado ou host escrito) com um conector no catálogo': 'HTTP integration in the code (typed client or written host) with a catalog connector',
   'Feature flag da configuração que o código ainda lê': 'Feature flag in the configuration that the code still reads',
   'Métrica do serviço consultada por um alerta ou dashboard que o código emite': 'Service metric queried by an alert or dashboard that the code emits',
+  'App no VVCloud com o SDK do OpenTelemetry para os sinais das rotas': 'App on VVCloud with the OpenTelemetry SDK for the route signals',
   'Fila com quem publica e quem consome no código (e a da IaC usada)': 'Queue with a producer and a consumer in the code (and the IaC queue in use)',
   'Canal em que o código publica com consumidor ou recurso da IaC no repositório': 'Channel the code publishes to with a consumer or IaC resource in the repository',
   'Rota que exige login ou política, ou descrita como pública (requiresAuth: false)': 'Route that requires login or a policy, or is described as public (requiresAuth: false)',
@@ -431,6 +432,8 @@ const messages: Catalog = {
   'Página-base (extends:) que existe e não fecha um ciclo': 'Base page (extends:) that exists and does not close a cycle',
   'O que a página diz afetar (`affects:` no cabeçalho) existe no catálogo e no código': 'What the page says it affects (`affects:` in the header) exists in the catalog and in the code',
   'Seção que a página-base exige (`requires:` no cabeçalho dela) reescrita na página que herda': 'Section the base page requires (`requires:` in its header) rewritten in the page that extends it',
+  'Página, endpoint ou cenário certificado por uma pessoa (vvpost certify) igual ao que ela revisou': 'Page, endpoint or scenario certified by a person (vvpost certify) unchanged since they reviewed it',
+  'Item certificado (vvpost.certified.json) que ainda existe no projeto': 'Certified item (vvpost.certified.json) that still exists in the project',
   'Requisito (página com `type: requirement`) provado por um cenário ou fluxo (`requirements: [id]`)': 'Requirement (page with `type: requirement`) proven by a scenario or flow (`requirements: [id]`)',
   'Citação de requisito ({{> req id}} ou `requirements` de um teste) com um id que existe e é único': 'Requirement citation ({{> req id}} or a test\'s `requirements`) with an id that exists and is unique',
   'Dica (hints) que aponta para uma página e uma seção que existem em docs/': 'Hint pointing to a page and a section that exist in docs/',
@@ -1202,7 +1205,7 @@ const messages: Catalog = {
   "{what} inválida: precisa de {bytes} bytes em base64.": "Invalid {what}: it needs {bytes} bytes in base64.",
   "Chave pública X25519 de {id}": "X25519 public key of {id}",
   "Chave pública ML-KEM-768 de {id}": "ML-KEM-768 public key of {id}",
-  'a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar': 'the page {title} can build kits on top of {image}: it builds the Dockerfiles of the folder you choose on this machine, after you confirm'
+  'a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar': 'the page {title} can build kits on top of {image}: it builds the Dockerfiles of the folder you choose on this machine, after you confirm',
+  'traz kits para a imagem do plugin {plugin}: com ele instalado, a próxima subida constrói nesta máquina os Dockerfiles de {folder} (com rede, como qualquer build)': 'brings kits for the image of the {plugin} plugin: while it is installed, the next start builds the Dockerfiles in {folder} on this machine (with network access, like any build)',
 }
-
 export default messages

@@ -56,7 +56,7 @@ try {
   await doors.getByRole('heading', { name: 'Comece por um projeto' }).waitFor()
   assert.deepEqual(
     await doors.locator('[data-start-door]').evaluateAll((els) => els.map((e) => e.getAttribute('data-start-door'))),
-    ['new-project', 'open-folder', 'import']
+    ['new-project', 'open-folder', 'import', 'demo']
   )
   assert.equal(await doors.locator('button:disabled').count(), 0)
   const steps = win.getByRole('dialog', { name: 'Primeiros passos' })
@@ -75,6 +75,13 @@ try {
   await win.keyboard.press('Escape')
   await steps.waitFor({ state: 'hidden' })
   assert.equal(await win.evaluate(() => document.activeElement?.getAttribute('aria-controls')), 'onboarding-panel')
+
+  // Webhooks sem projeto diz de cara que falta o workspace, como os outros módulos (achado do QA de UI):
+  // o Ligar fica desabilitado em vez de explicar só depois do clique.
+  await win.keyboard.press('Control+0')
+  await win.getByText('Nenhum workspace aberto', { exact: true }).waitFor()
+  assert.equal(await win.getByRole('button', { name: 'Ligar o servidor', exact: true }).isDisabled(), true)
+  await win.getByRole('button', { name: 'Abrir workspace…' }).waitFor()
 
   await trigger.click()
   await steps.getByRole('button', { name: 'Abrir pasta…' }).click()

@@ -210,8 +210,11 @@ export interface McpServerOptions {
    * evento por chamada e aprova revisões pelo console. Ausente: só as flags locais valem.
    */
   central?: CentralAgentPolicy
-  /** De onde o servidor roda, para a trilha: stdio (mcp.js) ou app (barra de status). */
-  surface?: 'stdio' | 'app'
+  /**
+   * De onde o servidor roda, para a trilha: stdio (mcp.js), app (barra de status) ou http (mcp.js
+   * com OAuth, um token por cliente). Na atividade do app, http aparece como o mcp.js.
+   */
+  surface?: 'stdio' | 'app' | 'http'
   /**
    * Repositório de código em que o cliente iniciou o servidor (--repo ou a pasta atual do stdio). Sem a
    * regra do VVPost nele, as instruções e a primeira resposta de ferramenta pedem para oferecer install_agent_rules.
@@ -411,24 +414,25 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     ...(options.allowEnvironments && { allowEnvironments: options.allowEnvironments }),
     ...(options.limits && { limits: options.limits })
   }
-  // Um guard para o servidor inteiro: o limite de taxa vale entre chamadas, não por chamada.
-  // Só é recriado quando a política central muda os limites.
-  let guard: { key: string; guard: RequestGuard } | null = null
+  // O guard vale entre chamadas, não por chamada: o limite de taxa é do servidor.
+  // Um por conjunto de limites: a política central que muda cria outro, e no MCP com OAuth chamadores
+  // com políticas diferentes não zeram a janela um do outro. Poucos guardados; o mais antigo sai.
+  const guards = new Map<string, RequestGuard>()
   const guardFor = (policy: ReturnType<typeof effectiveAgentPolicy>): RequestGuard => {
-    if (guard?.key !== policy.key) {
-      guard = {
-        key: policy.key,
-        guard: createRequestGuard({
-          actor: 'a IA (MCP)',
-          // A concorrência é por ambiente (cada um é outra API); a taxa e o orçamento, do servidor.
-          concurrencyPerEnvironment: MCP_POLICY_DEFAULTS.concurrencyPerEnvironment,
-          ...policy.limits,
-          ...(policy.allowMethods && { allowMethods: policy.allowMethods }),
-          ...(policy.allowEnvironments && { allowEnvironments: policy.allowEnvironments })
-        })
-      }
+    let guard = guards.get(policy.key)
+    if (!guard) {
+      guard = createRequestGuard({
+        actor: 'a IA (MCP)',
+        // A concorrência é por ambiente (cada um é outra API); a taxa e o orçamento, do servidor.
+        concurrencyPerEnvironment: MCP_POLICY_DEFAULTS.concurrencyPerEnvironment,
+        ...policy.limits,
+        ...(policy.allowMethods && { allowMethods: policy.allowMethods }),
+        ...(policy.allowEnvironments && { allowEnvironments: policy.allowEnvironments })
+      })
+      if (guards.size >= 16) guards.delete(guards.keys().next().value!)
+      guards.set(policy.key, guard)
     }
-    return guard.guard
+    return guard
   }
 
   const skills = options.skills ?? createSkillCatalog()
@@ -465,7 +469,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
     const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
-    const surface = options.surface ?? 'stdio'
+    const surface = options.surface === 'app' ? 'app' : 'stdio'
     options.activity?.({
       call,
       phase: 'start',
@@ -693,7 +697,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
    */
   function logRead(method: string, params: Record<string, unknown>, reply: JsonRpcResponse, started: number): void {
     const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
-    const surface = options.surface ?? 'stdio'
+    const surface = options.surface === 'app' ? 'app' : 'stdio'
     const target = params['uri'] ?? params['name']
     const args = typeof target === 'string' ? pii.text(sanitizer.text(summarizeArgs(params['uri'] !== undefined ? { uri: target } : { name: target }))) : undefined
     const error = reply.error ? String(reply.error.code) : undefined

@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
+import { settleInPage } from './ui-mcp/audit.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -64,9 +65,11 @@ function lowContrastTexts() {
     }
     return layers.reduceRight((acc, layer) => over(layer, acc), [11, 12, 15, 1])
   }
+  // Em transição (o foco do Tab troca o fundo do controle), a cor é a de um quadro: o settleInPage esperou antes.
+  const changing = (node) => node.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
   const dimmed = (el) => {
     for (let node = el; node; node = node.parentElement) {
-      if (Number(getComputedStyle(node).opacity) < 1) return true
+      if (Number(getComputedStyle(node).opacity) < 1 || changing(node)) return true
       if (node.matches?.(':disabled, [aria-disabled="true"]')) return true
     }
     return false
@@ -202,6 +205,7 @@ try {
     assert.ok(seen.size >= 5, `${label}: o Tab alcançou só ${[...seen]}`)
     assert.deepEqual([...noRing], [], `${label}: controles sem foco visível`)
 
+    await win.evaluate(settleInPage, 1500)
     const contrast = await win.evaluate(lowContrastTexts)
     assert.deepEqual(contrast, [], `${label}: texto abaixo de 4,5:1`)
     report.push(`${label} (${seen.size} paradas de Tab)`)
@@ -209,6 +213,7 @@ try {
       // A paleta também passa no contraste.
       await win.keyboard.press('Control+k')
       await palette.waitFor()
+      await win.evaluate(settleInPage, 1500)
       assert.deepEqual(await win.evaluate(lowContrastTexts), [], 'paleta: texto abaixo de 4,5:1')
       await win.keyboard.press('Escape')
     }

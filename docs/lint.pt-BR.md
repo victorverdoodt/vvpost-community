@@ -59,6 +59,8 @@ reprova) é aviso.
 | `doc-translation-stale` | aviso | Tradução (`pagina.<idioma>.md`, `diagrama.<idioma>.mmd`) cuja página nativa mudou depois da tradução. Veja [documentation.pt-BR.md](documentation.pt-BR.md#documentação-em-mais-de-um-idioma). |
 | `doc-translation-orphan` | aviso | Tradução sem a página nativa. |
 | `doc-page-outside` | aviso | Página de `docs/` que nada inclui no documento do projeto e que o `vvpost.publish.json` não publica: não sai no PDF nem no site. |
+| `doc-certified-changed` | aviso | Página, endpoint ou cenário que uma pessoa certificou (`vvpost certify`) e que mudou depois. Veja [documentation.pt-BR.md](documentation.pt-BR.md#certificação-o-que-uma-pessoa-revisou). |
+| `doc-certified-missing` | aviso | Item certificado que não existe mais no projeto. |
 | `doc-unknown-reference` | erro | Página que cita em código inline um endpoint, cenário, conector ou fluxo que não existe mais. |
 | `profile-stale-reference` | erro | [Perfil de execução](tests.pt-BR.md#perfis-de-execução) que cita ambiente, conector, fluxo, tag ou `skip` que não existe mais, ou que põe variável secreta em `vars`. |
 | `profile-selects-nothing` | aviso | Perfil de execução cuja seleção não escolhe nenhum teste. |

@@ -70,7 +70,9 @@ describe('itens de menu', () => {
   })
 
   it('acha o item pelo atalho, sem os desabilitados', () => {
-    expect(itemForShortcut(entries, key('d', { ctrlKey: true }))?.id).toBe('d')
+    // Mod é Cmd no macOS e Ctrl nos outros, pelo navigator.platform de quem roda o teste.
+    const mod = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }
+    expect(itemForShortcut(entries, key('d', mod))?.id).toBe('d')
     expect(itemForShortcut(entries, key('Delete'))).toBeUndefined()
   })
 })

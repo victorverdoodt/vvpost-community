@@ -127,7 +127,8 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
     ...(await extendsDrift(ws.dir, docs)),
     ...docs.flatMap((p) => syntaxDrift(p.file, p.text)),
-    ...(await requirementsDrift(ws, docs, flowEntries, connectorFile))
+    ...(await requirementsDrift(ws, docs, flowEntries, connectorFile)),
+    ...(await (await import('../docs/certified')).certifiedDrift(ws))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
@@ -304,7 +305,7 @@ async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: 
  */
 async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: string) => string | undefined): Promise<DriftItem[]> {
   if (root === ws.dir) return []
-  const [{ workspaceFacts, workspaceAccess, workspaceIntegrations }, { channelsDrift }, { accessDrift }, { catalogEndpoints }, { integrationsDrift }, { flagsDrift, flagsModel }, { observabilityDrift }] = await Promise.all([
+  const [{ workspaceFacts, workspaceAccess, workspaceIntegrations }, { channelsDrift }, { accessDrift }, { catalogEndpoints }, { integrationsDrift }, { flagsDrift, flagsModel }, { observabilityDrift, vvcloudDrift }] = await Promise.all([
     import('../docs/facts/docs'),
     import('../docs/facts/channels'),
     import('../docs/facts/access'),
@@ -321,7 +322,8 @@ async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connec
     ...accessDrift(await workspaceAccess(ws, facts), catalog, fromWs),
     ...integrationsDrift((await workspaceIntegrations(ws, facts)).model, fromWs),
     ...flagsDrift(flagsModel((await workspaceFacts(ws, { kinds: ['flag-value'] })).facts), fromWs),
-    ...observabilityDrift(facts.facts, fromWs)
+    ...observabilityDrift(facts.facts, fromWs),
+    ...vvcloudDrift(facts.facts, fromWs)
   ]
 }
 

@@ -842,6 +842,9 @@ const messages: Catalog = {
   'Procurar por caminho ou método': 'Search by path or method',
   'O servidor de webhooks não ligou': 'The webhook server didn\'t start',
   'Servidor de webhooks desligado': 'Webhook server is off',
+  'Abra um workspace para ligar o servidor de webhooks.': 'Open a workspace to start the webhook server.',
+  'Abra o workspace para ligar o servidor de webhooks: os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.':
+    'Open the workspace to start the webhook server: the hooks in .vvpost/webhooks.json respond, check the signature and trigger flows and scenarios.',
   'Ligue o servidor para receber eventos em http://127.0.0.1:4480 (callbacks, notificações, webhooks de provedores). Cada evento fica aqui, só em memória, e os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.': 'Start the server to receive events at http://127.0.0.1:4480 (callbacks, notifications, provider webhooks). Each event shows up here, in memory only, and the hooks in .vvpost/webhooks.json respond, check the signature and trigger flows and scenarios.',
   'Nenhum evento ainda': 'No events yet',
   'Mande qualquer requisição para {span}; ela aparece aqui na hora. Para receber de um serviço na internet, use Expor na internet (Dev Tunnel da Microsoft, sem configurar nada) ou outro túnel com o host em allowHosts.': 'Send any request to {span}; it shows up here right away. To receive from a service on the internet, use Expose to the internet (Microsoft Dev Tunnel, no setup needed) or another tunnel with its host in allowHosts.',
@@ -1231,6 +1234,10 @@ const messages: Catalog = {
   "Uma pasta de projeto VVPost, como um clone do repositório da equipe.": "A VVPost project folder, like a clone of your team's repository.",
   "Uma coleção do Postman, uma spec OpenAPI ou um pacote do VVPost, com a prévia antes de gravar.": "A Postman collection, an OpenAPI spec or a VVPost package, with a preview before writing.",
   "Ou faça uma requisição avulsa": "Or send a one-off request",
+  "Projeto de demonstração": "Demo project",
+  "Uma API de pagamentos com auth, cenários, fluxos e documentação, já rodando para explorar.": "A payments API with auth, scenarios, flows and documentation, already running to explore.",
+  "Outro programa usa a porta 4010: as requisições do projeto de demonstração só respondem quando ela ficar livre.": "Another program is using port 4010: the demo project's requests only answer once it is free.",
+  "Projeto de demonstração em {path}, com a API de mentira rodando.": "Demo project in {path}, with the mock API running.",
   'Os endpoints do conector {name}': 'The endpoints of the {name} connector',
   "{repo} clonado em {name}.": "{repo} cloned into {name}.",
   "Repositório {name} criado no GitHub e ligado a {project}. O push fica no painel Git.": "Repository {name} created on GitHub and linked to {project}. Push it from the Git panel.",
@@ -1333,7 +1340,21 @@ const messages: Catalog = {
   "(sem ambiente)": "(no environment)",
   "Não conferido: {list}.": "Not checked: {list}.",
   "Abrir {name}": "Open {name}",
-  "Conferir": "Check"
+  "Conferir": "Check",
+  "Não foi possível certificar: {message}": "Couldn't certify: {message}",
+  "{ref} voltou a ser rascunho": "{ref} is a draft again",
+  "{ref} certificado": "{ref} certified",
+  "Salve antes: a certificação vale para o que está no disco": "Save first: the certification is for what is on disk",
+  "Uma pessoa revisou e disse que está certo. Se mudar, o lint avisa (doc-certified-changed).": "A person reviewed it and said it is right. If it changes, lint warns (doc-certified-changed).",
+  "Certificado por {by} em {at}": "Certified by {by} on {at}",
+  "Tira a certificação: o item volta a ser rascunho": "Removes the certification: the item goes back to draft",
+  "Tirar": "Remove",
+  "O item mudou depois da certificação. Revise a mudança (Git) e certifique de novo.": "The item changed after it was certified. Review the change (Git) and certify again.",
+  "Mudou depois da certificação de {by} em {at}": "Changed after {by} certified it on {at}",
+  "Revisou a mudança: certifica como está agora": "Reviewed the change: certifies it as it is now",
+  "Certificar de novo": "Certify again",
+  "Diz que você revisou e que está certo (vvpost.certified.json, no Git). Se mudar depois, o lint avisa.": "Says you reviewed it and it is right (vvpost.certified.json, in Git). If it changes later, lint warns.",
+  "Certificar": "Certify"
 }
 
 export default messages

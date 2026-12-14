@@ -85,6 +85,92 @@ class Notificar : INotificationHandler<PedidoPago> { }`
     expect(facts('src/Pedido.cs', dominio, 'message').map((f) => [f.name, f.detail])).toEqual([['PedidoPago', 'evento de domínio']])
   })
 
+  it('outbox em tabela: a gravação publica no outbox com o tipo do evento, e o worker que lê e despacha o consome', () => {
+    const ef = `public class Pedidos(Db db) {
+  public async Task Criar(Pedido p) {
+    db.Pedidos.Add(p);
+    db.OutboxMessages.Add(new OutboxMessage { Id = Guid.NewGuid(), Type = nameof(PedidoCriado), Payload = JsonSerializer.Serialize(new PedidoCriado(p.Id)) });
+    await db.SaveChangesAsync();
+  }
+  public void Pagar(Pedido p) => db.OutboxMessages.Add(OutboxMessage.De(new PedidoPago(p.Id, p.Total)));
+}`
+    expect(facts('src/Pedidos.cs', ef).filter((f) => f.kind !== 'table').map((f) => [f.kind, f.name, f.detail])).toEqual([
+      ['publish', 'OutboxMessages', 'outbox, mensagem PedidoCriado'],
+      ['message', 'PedidoCriado', 'publicada em OutboxMessages'],
+      ['message', 'PedidoPago', 'publicada em OutboxMessages']
+    ])
+    const worker = `public class DespachanteOutbox(IServiceScopeFactory f, IPublishEndpoint bus) : BackgroundService {
+  protected override async Task ExecuteAsync(CancellationToken ct) {
+    var pendentes = await db.Set<OutboxMessage>().Where(m => m.EnviadoEm == null).Take(50).ToListAsync(ct);
+    foreach (var m in pendentes) await bus.Publish(Desserializar(m), ct);
+  }
+}`
+    expect(facts('src/Infra/DespachanteOutbox.cs', worker, 'queue').map((f) => [f.name, f.id, f.detail])).toEqual([['OutboxMessage', 'DespachanteOutbox', 'consumida por DespachanteOutbox, despacha o outbox']])
+
+    const java = `class PedidoService {
+  void criar(Pedido p) { outboxRepository.save(new OutboxEvent("Pedido", p.getId(), "PedidoCriado", json(p))); }
+}
+class OutboxRelay {
+  @Scheduled(fixedDelay = 500)
+  void enviar() { for (var e : outboxRepository.findTop100ByEnviadoFalse()) kafkaTemplate.send("pedidos", e.getPayload()); }
+}`
+    expect(facts('src/Pedido.java', java).filter((f) => /outbox/i.test(f.name) || f.kind === 'message').map((f) => [f.kind, f.name, f.detail])).toEqual([
+      ['queue', 'outboxRepository', 'consumida por OutboxRelay, despacha o outbox'],
+      ['publish', 'outboxRepository', 'outbox, mensagem PedidoCriado'],
+      ['message', 'PedidoCriado', 'publicada em outboxRepository']
+    ])
+    expect(facts('src/pedidos.ts', `await prisma.$transaction(async (tx) => {
+  await tx.pedido.create({ data: p })
+  await tx.outboxEvent.create({ data: { type: 'pedido.criado', payload: p } })
+})`, 'publish').map((f) => [f.name, f.detail])).toEqual([['outboxEvent', 'outbox, mensagem pedido.criado']])
+    expect(facts('app/pedidos.py', `def criar(p):
+    OutboxMessage.objects.create(event_type="pedido.criado", payload=p)
+`, 'publish').map((f) => [f.name, f.detail])).toEqual([['OutboxMessage', 'outbox, mensagem pedido.criado']])
+    expect(facts('src/Repo.cs', `await conn.ExecuteAsync("INSERT INTO outbox_messages (id, type, payload) VALUES (@id, 'pedido.criado', @p)", x);`, 'publish').map((f) => [f.name, f.detail])).toEqual([['outbox_messages', 'outbox, mensagem pedido.criado']])
+    // O argumento é a variável: o tipo vem da declaração dela; e o INSERT em pedaços concatenados (modular-monolith-with-ddd).
+    const variavel = `void Pagar(Pedido p) {\n  var evento = new PedidoPago(p.Id);\n  _outbox.Add(evento);\n}\nvoid Cancelar(Pedido p) {\n  var msg = new OutboxMessage { Type = nameof(PedidoCancelado), Data = p.Id };\n  outboxStore.Save(msg);\n}`
+    expect(facts('src/Fluxo.cs', variavel, 'message').map((f) => [f.name, f.detail])).toEqual([
+      ['PedidoPago', 'publicada em outbox'],
+      ['PedidoCancelado', 'publicada em outboxStore']
+    ])
+    const concatenado = `const string sql = "INSERT INTO [payments].[OutboxMessages] " +\n  "([Id], [Type], [Data]) VALUES " +\n  "(@Id, 'pagamento.recebido', @Data)";`
+    expect(facts('src/SqlOutbox.cs', concatenado, 'publish').map((f) => [f.name, f.detail])).toEqual([['OutboxMessages', 'outbox, mensagem pagamento.recebido']])
+    // Configurar o outbox (MassTransit, um serviço próprio) não grava nada.
+    expect(facts('src/Program.cs', `services.AddMassTransit(x => x.AddEntityFrameworkOutbox<Db>(o => o.UsePostgres()));\n_outboxPublisher.Publish(evento);`, 'publish')).toEqual([])
+
+    const cap = `public class Pedidos(ICapPublisher capBus) {
+  public Task Criar() => capBus.PublishAsync("pedido.criado", new PedidoCriado(1));
+}
+public class Baixa : ICapSubscribe { [CapSubscribe("pedido.criado")] public void Tratar(PedidoCriado p) { } }`
+    expect(facts('src/Cap.cs', cap).filter((f) => f.kind !== 'table').map((f) => [f.kind, f.name, f.detail])).toEqual(
+      expect.arrayContaining([
+        ['publish', 'pedido.criado', 'CAP, mensagem PedidoCriado'],
+        ['queue', 'pedido.criado', undefined]
+      ])
+    )
+  })
+
+  it('o outbox vira um canal no {{> eventos}} e no AsyncAPI, sem acusar o outbox sem consumidor', async () => {
+    const dir = repo({
+      'src/Pedidos.cs': `public class Pedidos(Db db) {\n  public void Criar(Pedido p) {\n    db.OutboxMessages.Add(new OutboxMessage { Type = nameof(PedidoCriado) });\n  }\n}`,
+      'src/DespachanteOutbox.cs': `public class DespachanteOutbox(IPublishEndpoint bus) : BackgroundService {\n  async Task Rodar() {\n    var m = await db.Set<OutboxMessage>().Where(x => x.EnviadoEm == null).ToListAsync();\n    await bus.Publish(m);\n  }\n}`,
+      'src/Fila.cs': FILA,
+      'vvpost/docs/projeto.md': '# Projeto\n\n{{> eventos}}\n'
+    })
+    const ws = await loadWorkspace(join(dir, 'vvpost'))
+    const model = messagingModel((await workspaceFacts(ws)).facts)
+    expect(model.channels.find((c) => c.name === 'OutboxMessage')).toMatchObject({
+      messages: ['PedidoCriado'],
+      producers: [{ by: 'outbox', file: 'src/Pedidos.cs', line: 3 }],
+      consumers: [{ by: 'DespachanteOutbox', file: 'src/DespachanteOutbox.cs', line: 3 }]
+    })
+    expect(model.channels.some((c) => c.name === 'OutboxMessages')).toBe(false)
+    const composed = await composeDocumentation(ws, await loadFlows(ws.dir), { projectName: 'P', source: '# P\n\n{{> eventos}}\n' })
+    expect(composed.markdown).toContain('| `OutboxMessage` | `PedidoCriado` | outbox, `src/Pedidos.cs:3` | `DespachanteOutbox` `src/DespachanteOutbox.cs:3` | — |')
+    const lint = await lintWorkspace(join(dir, 'vvpost'))
+    expect(lint.findings.filter((f) => /^code-(queue|publish)/.test(f.code) && /outbox/i.test(f.message))).toEqual([])
+  })
+
   it('a declaração da mensagem dá os campos (record posicional, propriedades, interface)', () => {
     expect(messageSchemaInText('a.cs', FILA, 'Email')?.fields).toEqual([
       { name: 'Para', type: 'string' },

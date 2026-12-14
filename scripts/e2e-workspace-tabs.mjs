@@ -62,6 +62,18 @@ try {
   await panel.getByText('não salvo').waitFor({ state: 'detached' })
   assert.match(readFileSync(join(workspace, 'docs/guia.md'), 'utf8'), /Texto novo\./)
 
+  // Certificar: a pessoa diz que revisou; mudar depois troca o selo pelo aviso, e Certificar de novo volta.
+  await panel.getByRole('button', { name: 'Certificar', exact: true }).click()
+  await panel.getByText(/^Certificado por .+ em \d{4}-\d{2}-\d{2}$/).waitFor()
+  assert.ok(JSON.parse(readFileSync(join(workspace, 'vvpost.certified.json'), 'utf8')).items['page:docs/guia.md'])
+  await panel.locator('.monaco-editor textarea').focus()
+  await win.keyboard.press('Control+End')
+  await win.keyboard.type('Mais uma linha.\n')
+  await win.keyboard.press('Control+s')
+  await panel.getByText(/^Mudou depois da certificação de /).waitFor()
+  await panel.getByRole('button', { name: 'Certificar de novo' }).click()
+  await panel.getByText(/^Certificado por /).waitFor()
+
   // O mesmo arquivo volta à mesma aba; um conector, um endpoint e um diagrama abrem cada um a sua.
   await tree.getByRole('button', { name: 'guia.md' }).click()
   assert.equal(await bar.getByRole('tab', { name: 'guia.md' }).count(), 1)
@@ -72,6 +84,10 @@ try {
   await tree.getByRole('button', { name: 'Criar cobrança' }).click()
   await tab('Criar cobrança').waitFor()
   await panel.getByRole('button', { name: /^Enviar/ }).first().waitFor()
+  // Na visão Simples o endpoint se certifica como na aba dele: o selo vale para <conector>/<endpoint>.
+  await panel.getByRole('button', { name: 'Certificar', exact: true }).click()
+  await panel.getByText(/^Certificado por .+ em \d{4}-\d{2}-\d{2}$/).waitFor()
+  assert.ok(JSON.parse(readFileSync(join(workspace, 'vvpost.certified.json'), 'utf8')).items['endpoint:connector.payments.v1/create_charge'])
   await tree.getByRole('button', { name: 'fila.mmd' }).click()
   await panel.getByText('Prévia ao vivo').waitFor()
   assert.equal(await tab('fila.mmd').getAttribute('aria-selected'), 'true')

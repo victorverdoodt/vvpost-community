@@ -64,7 +64,14 @@ export function messagingModel(facts: readonly Fact[]): MessagingModel {
     if (by) byConsumer.set(by, f.name)
   }
   // Quem publica pela constante da classe consumidora (`Enfileirar(TrabalhoEmail.Nome, ...)`) publica na fila dela.
-  const resolve = (dest: string) => byConsumer.get(dest) ?? dest
+  // O outbox em tabela tem nomes diferentes nas duas pontas (`OutboxMessages` no Add, `Set<OutboxMessage>()` e
+  // `outboxRepository` no worker): junta pelo nome com `outbox` que um contém o outro.
+  const outboxes = [...channels.keys()].filter((n) => norm(n).includes('outbox'))
+  const resolve = (dest: string) => {
+    const known = byConsumer.get(dest) ?? (channels.has(dest) ? dest : undefined)
+    if (known) return known
+    return norm(dest).includes('outbox') ? (outboxes.find((n) => sameChannel(n, dest.replace(/(?:Repository|Repo|Store|Table|Set|Dao|Collection)$/, ''))) ?? dest) : dest
+  }
   for (const f of facts) {
     if (f.kind !== 'publish') continue
     const c = channel(resolve(f.name))

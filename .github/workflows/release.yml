@@ -52,7 +52,14 @@ jobs:
         run: npx playwright-core install --only-shell chromium
       - run: npm test
       # Sem os segredos o build sai sem assinatura; com eles, assina (e notariza no macOS).
-      - run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target }}
+      # Segredo ausente chega como texto vazio, e o electron-builder no macOS lê CSC_LINK vazio como o caminho
+      # do certificado ("<projeto> not a file"). Sem certificado, tira as variáveis e não procura identidade no
+      # chaveiro: o build sai sem assinatura, como no Windows e no Linux.
+      - shell: bash
+        run: |
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; export CSC_IDENTITY_AUTO_DISCOVERY=false; fi
+          if [ -z "$WIN_CSC_LINK" ]; then unset WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; fi
+          npx electron-builder --config electron-builder.config.cjs ${{ matrix.target }}
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}

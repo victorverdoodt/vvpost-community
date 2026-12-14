@@ -130,8 +130,8 @@ nome estável:
 | `column` | Coluna do banco, `<tabela>.<coluna>`, com o tipo | O schema guardado em `databases/` |
 | `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
 | `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` e `env.X`, `ENV['X']` e `ENV.fetch` do Ruby, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
-| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila ou com o tipo (`IConsumer<PedidoCriado>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `publish` | Fila, tópico ou exchange em que o código publica, com a tecnologia e o tipo da mensagem | A constante do consumidor (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit e NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS e SNS (pelo `QueueUrl`/`TopicArn`: a URL, a variável de ambiente ou a chave de configuração), EventBridge (o `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` e o `publish` do Redis e do NATS |
+| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila ou com o tipo (`IConsumer<PedidoCriado>`), RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus, DotNetCore.CAP (`[CapSubscribe]`) e o worker que lê o outbox em tabela e despacha (a leitura `Where`/`find`/`SELECT` com uma publicação no mesmo arquivo) |
+| `publish` | Fila, tópico ou exchange em que o código publica, com a tecnologia e o tipo da mensagem | A constante do consumidor (`db.Enfileirar(TrabalhoEmail.Nome, new Email(...))`), MassTransit e NServiceBus (`Publish<T>`), RabbitMQ (`BasicPublish`, `sendToQueue`, `basic_publish`), Kafka (Confluent, kafkajs, `KafkaTemplate`, `ProducerRecord`), SQS e SNS (pelo `QueueUrl`/`TopicArn`: a URL, a variável de ambiente ou a chave de configuração), EventBridge (o `DetailType`), Azure Service Bus, Pub/Sub, Celery, `StreamBridge` e o `publish` do Redis e do NATS; DotNetCore.CAP (`ICapPublisher`); e o outbox em tabela (transactional outbox): a gravação do evento na tabela (`db.OutboxMessages.Add`, `Set<OutboxMessage>().Add`, `outboxRepository.save`, `prisma.outbox.create`, `OutboxMessage.objects.create`, `INSERT INTO outbox...`) publica no outbox, com o tipo do evento (`nameof(X)`, `typeof(X).Name`, `Type = "x.y"`, `new X(...)`, a coluna `type` do `INSERT`) como mensagem; o canal junta a gravação e o worker mesmo com os nomes diferentes (`OutboxMessages`, `OutboxMessage`, `outboxRepository`) |
 | `message` | Tipo de mensagem: o que é publicado, consumido ou levantado como evento de domínio | O `new` da publicação, o `IConsumer<T>`, o `INotificationHandler<T>` do MediatR, `AddDomainEvent(new X())`, `publishEvent` e `@EventListener` do Spring |
 | `webhook` | Webhook que o sistema dispara, pelo nome do evento | `EnviarWebhook("pedido.criado", ...)`, `webhooks.dispatch('pedido.pago', x)`, `new XWebhook("evento")` |
 | `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
@@ -432,9 +432,21 @@ Micrometer, `prometheus_client`, client_golang, OpenTelemetry), `span` (`Activit
 `tracer.startActiveSpan`, `@WithSpan`), `log-event` (`[LoggerMessage(EventId = 3, ...)]`), `alert` (as regras do
 Prometheus, também num `PrometheusRule`), `dashboard` (o dashboard do Grafana versionado em JSON numa pasta
 `dashboards/` ou `grafana/`, pelo uid, com as métricas que os painéis consultam) e `slo` (OpenSLO `kind: SLO`, Sloth).
-O `{{> observability [metrics|spans|logs|alerts|dashboards|slos]}}` mostra uma tabela por seção. O lint
+O `{{> observability [metrics|spans|logs|alerts|vvcloud|dashboards|slos]}}` mostra uma tabela por seção. O lint
 `code-metric-missing` (aviso) aponta o alerta ou dashboard que consulta uma métrica do serviço (o mesmo prefixo de uma
 métrica do código) que o código não emite mais.
+
+Os sinais do VVCloud também são alertas citáveis (`alert:vvcloud.route_latency`): o app que roda no VVCloud (o
+`resource "vvcloud_app"` do Terraform, ou o código que lê o cofre dele, `AddVVCloud` e `VVCLOUD_CONFIG_FILE`) é
+vigiado pelas regras fixas da plataforma, e cada uma vira um fato na linha da ligação: `health`, `latency`, `memory`,
+`cpu`, `route_latency` e `route_errors` (o p95 e os 5xx de cada rota pelo OpenTelemetry, ligados à métrica
+`http_server_request_duration_seconds`), os do Postgres quando o app tem banco (`connections`, `locks`, `long_query`,
+`slow_query`), `incident`, `log_error` e `deploy_guard`. O detalhe traz o limite (o padrão do VVCloud, ou o
+`VVCLOUD_TELEMETRY_*` escrito no mesmo arquivo, como no `extra_env` do Terraform) e onde ver ao vivo: a ferramenta do
+MCP do VVCloud (`telemetry_alerts`, `incidents`, `log_errors`) e o evento do webhook. Sem seção, o
+`{{> observability}}` mostra os sinais numa tabela própria; `{{> observability vvcloud}}` mostra só eles. O lint
+`code-vvcloud-no-otel` (aviso) aponta o app no VVCloud sem o SDK do OpenTelemetry com o exportador OTLP: o VVCloud já
+põe o endereço do coletor no serviço, mas sem o SDK os sinais das rotas nunca abrem e valem só as sondas.
 
 ### Erros e estados do domínio
 
@@ -566,6 +578,31 @@ provas vem do catálogo. O lint acusa o requisito que nenhum teste prova (`doc-r
 `{{> req}}` de uma página ou no `requirements` de um teste, ou que duas páginas usam (`doc-req-missing`, com o id
 parecido no hint). O requisito é uma página, não um formato à parte: versiona, passa por revisão e herda como as
 outras, e os requisitos do projeto são só as páginas desse tipo.
+
+### Certificação: o que uma pessoa revisou
+
+O agente escreve depressa; a pessoa precisa saber o que já leu e aprovou. Certificar diz "revisei e está certo" para
+uma página (qualquer `.md` do projeto), um endpoint (`<conector>/<endpoint>`, sem os cenários) ou um cenário
+(`<conector>/<endpoint>/<cenário>`). O que não foi certificado é rascunho.
+
+```bash
+vvpost certify docs/pagamentos.md loja/criar-pedido   # certifica como estão agora
+vvpost certify                                        # o estado de cada item certificado
+vvpost certify --changed                              # só o que mudou ou sumiu (sai com 1)
+vvpost certify --remove docs/pagamentos.md            # volta a ser rascunho
+```
+
+A certificação guarda o hash do item, quem certificou (o `user.name` do Git ou `--by`) e o dia em
+`vvpost.certified.json`, no projeto, e entra no Git junto com o resto: o PR mostra quem certificou o quê. Qualquer
+mudança depois (do agente, de outra pessoa, de um sync) aparece no lint como `doc-certified-changed`, com o arquivo e
+a linha do item, até alguém revisar e certificar de novo; o item que não existe mais é `doc-certified-missing`. Fim de
+linha e ordem das chaves não contam: o mesmo endpoint em `.obk` ou em JSON tem o mesmo hash.
+
+No app, a aba da página, do endpoint e do cenário tem **Certificar** (o endpoint guardado como fluxo de requisição,
+que abre na visão Simples, tem o mesmo botão ao lado de Simples/Canvas); certificado, mostra quem e quando, e
+**Tirar**; mudou depois, mostra o aviso e **Certificar de novo** (com mudança não salva, primeiro Salvar). Pelo MCP,
+o `get_source` traz `certified` (`by`, `at` e `changed` quando mudou) na página e nos endpoints e cenários do
+conector, e o `lint_project` traz os achados. O agente nunca certifica: o `vvpost_cli` recusa o `certify`.
 
 ### Listar páginas pelo cabeçalho
 
@@ -751,9 +788,28 @@ escolhida fica lembrada.
   estado escolhido **Ligar ao início** e **Ligar ao fim** criam a transição. Puxar da alça cria a
   transição, o texto dela vai pela barra, renomear grava `state "Nome" as Id` (ou a descrição que já
   existia) e o seletor muda o tipo. Estados compostos (`state X { }`) aparecem como quadros, com o
-  início e o fim de cada um; o que fica dentro deles se edita no código.
+  início e o fim de cada um. **Estado composto** cria um, soltar uma forma da paleta num quadro cria
+  o estado dentro dele, arrastar um estado para dentro ou para fora do quadro (ou o seletor **Estado
+  composto do estado**) muda o lugar dele, e com o quadro escolhido a barra muda o título ou **Desfaz
+  o estado composto** (os estados de dentro sobem um nível; o início e o fim dele saem, e o estado
+  que só aparecia neles fica declarado). Mover um estado leva todas as linhas que o citam: a
+  declaração entra no bloco, a transição com um estado de fora vai para depois do bloco (assim o
+  Mermaid continua pondo o estado dentro dele) e a transição com o início ou o fim do composto que ele
+  deixa sai.
+- **Diagramas de arquitetura** (`architecture-beta`): o mesmo canvas, com o ícone e o título de cada
+  serviço. A paleta cria servidor, banco de dados, disco, nuvem, internet ou junção (solta num quadro
+  de grupo, nasce no grupo), e o seletor troca o ícone (ícone de pacote, como `logos:aws-s3`, fica
+  como está). Cada serviço tem uma alça em cada lado: puxar da direita de um até a esquerda de outro
+  grava `a:R -- L:b`, e mudar a ponta da ligação troca o lado. Com a ligação escolhida, a barra muda o
+  texto (`-[texto]-`) e as setas (sem, no fim, no começo ou nas duas pontas). Os grupos (`group
+  x(cloud)[Título]` com `in`) aparecem como quadros: **Grupo** cria um, o seletor ou o arrastar põe
+  serviço, junção ou grupo dentro de outro, e **Desfazer grupo** passa o que estava nele para o grupo
+  de fora. O Mermaid quer o grupo declarado antes do que está `in` nele e as duas pontas antes da
+  ligação: quando uma edição quebra essa ordem, a linha desce, e o `{group}` que não vale mais (as
+  duas pontas no mesmo grupo, ou serviço sem grupo) sai; excluir um serviço tira ele das linhas
+  `align`.
 
-Os outros tipos (C4, arquitetura, classes, ER, Gantt...) seguem com o código, a paleta e a prévia.
+Os outros tipos (C4, classes, ER, Gantt...) seguem com o código, a paleta e a prévia.
 
 A paleta tem duas abas:
 
@@ -888,6 +944,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `code-integration-uncataloged` | info | Integração HTTP do código (cliente tipado ou host escrito) que nenhum conector do catálogo descreve ([integrações externas](#integrações-externas)). |
 | `code-flag-unread` | aviso | Feature flag que a configuração define e o código não lê mais ([feature flags](#feature-flags)). |
 | `code-metric-missing` | aviso | Alerta ou dashboard que consulta uma métrica do serviço que o código não emite mais ([observabilidade](#observabilidade)). |
+| `code-vvcloud-no-otel` | aviso | App no VVCloud sem o SDK do OpenTelemetry com o exportador OTLP: os sinais das rotas não abrem ([observabilidade](#observabilidade)). |
 | `backend-invalid` | error | Contrato do backend inválido: JSON, esquema ou attributes do tipo ([contrato do backend](#contrato-do-backend)). |
 | `backend-stale` | error | Objeto do contrato gravado do código (`origin: extracted`) que o código não tem mais. |
 | `backend-drift` | warn | Atributo extraído do contrato que difere do código. |
@@ -914,6 +971,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-affects-missing` | erro | Um item do `affects:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `type: requirement`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
+| `doc-certified-changed` | aviso | Página, endpoint ou cenário [certificado](#certificação-o-que-uma-pessoa-revisou) que mudou depois: revise e certifique de novo (`vvpost certify <item>`). |
+| `doc-certified-missing` | aviso | Item certificado em `vvpost.certified.json` que não existe mais no projeto. |
 | `hint-doc-missing` | erro | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |

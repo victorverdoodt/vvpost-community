@@ -276,6 +276,7 @@ export const IpcChannel = {
   WorkspaceInit: 'workspace:init',
   WorkspaceTemplates: 'workspace:templates',
   WorkspaceCreate: 'workspace:create',
+  WorkspaceDemo: 'workspace:demo',
   WorkspaceDiff: 'workspace:diff',
   WorkspaceSaveSecrets: 'workspace:save-secrets',
   WorkspaceReplaceSecret: 'workspace:replace-secret',
@@ -335,6 +336,8 @@ export const IpcChannel = {
   BrandFindings: 'brand:findings',
   BrandSave: 'brand:save',
   DocsReadMarkdownFile: 'docs:read-markdown-file',
+  DocsCertification: 'docs:certification',
+  DocsCertify: 'docs:certify',
   DocsSaveMarkdownFile: 'docs:save-markdown-file',
   DocsRenameFile: 'docs:rename-file',
   DocsDeleteFile: 'docs:delete-file',
@@ -648,6 +651,16 @@ export interface DocsFileList {
 }
 
 /** O que a aba de documento grava. */
+/**
+ * Certificação de uma página (docs/x.md), endpoint (<conector>/<endpoint>) ou cenário (<conector>/<endpoint>/<cenário>):
+ * uma pessoa revisou e disse que está certo (vvpost.certified.json). changed: o item mudou depois e espera revisão.
+ */
+export interface CertificationView {
+  state: 'none' | 'certified' | 'changed'
+  by?: string
+  at?: string
+}
+
 export interface MarkdownSaveInput {
   file: string
   text: string
@@ -1728,6 +1741,16 @@ export interface ProjectTemplate {
   files: string[]
 }
 
+/** O projeto de demonstração aberto pela tela inicial. */
+export interface DemoProjectOpened {
+  dir: string
+  /** false: a cópia de antes foi reaberta como estava. */
+  created: boolean
+  /** started/running: a API de mentira responde na 4010; busy: outra coisa ocupa a porta. */
+  api: 'started' | 'running' | 'busy'
+  state: WorkspaceState
+}
+
 export interface WorkspaceState {
   /** Pasta do workspace: a raiz do repositório quando há um. */
   dir: string
@@ -2009,6 +2032,11 @@ export interface VvpostApi {
     /** estender (padrão): o clone vira o Compartilhado e os projetos herdam; editar: só o clone. */
     baseMode?: 'estender' | 'editar'
   }): Promise<WorkspaceResult<WorkspaceState | null>>
+  /**
+   * Abre o projeto de demonstração que vem com o app (cópia em Documentos/VVPost, reaberta se já
+   * existe), com o segredo de Development preenchido e a API de mentira na porta 4010.
+   */
+  openDemoProject(): Promise<WorkspaceResult<DemoProjectOpened>>
   /** Diff do arquivo entre o HEAD e o que vai para o commit. */
   diffFile(path: string): Promise<WorkspaceResult<FileDiff>>
   /** Grava valores de segredo no arquivo local (fora do Git). Os valores nunca voltam ao renderer. */
@@ -2159,6 +2187,10 @@ export interface VvpostApi {
   saveBrandFile(input: { file: string; text: string; previous?: string }): Promise<WorkspaceResult<{ file: string }>>
   /** Um documento .md do workspace, para a aba de documento. */
   readMarkdownFile(file: string): Promise<WorkspaceResult<string>>
+  /** Quem certificou a página, o endpoint ou o cenário (vvpost certify) e se mudou depois. */
+  certification(ref: string): Promise<WorkspaceResult<CertificationView>>
+  /** Certifica como está agora, em nome do user.name do Git (remove: volta a ser rascunho). */
+  certify(input: { ref: string; remove?: boolean }): Promise<WorkspaceResult<CertificationView>>
   /** Grava um .md do workspace (sem segredo, sem sobrescrever mudança feita fora desde `previous`). */
   saveMarkdownFile(input: MarkdownSaveInput): Promise<WorkspaceResult<{ file: string }>>
   /** Renomeia ou move um documento .md ou diagrama .mmd do workspace (explorador). */

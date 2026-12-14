@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Copy, History, Power, RefreshCw, RotateCcw, Terminal, Trash2, Webhook, Workflow, FlaskConical } from 'lucide-react'
+import { Copy, FolderOpen, History, Power, RefreshCw, RotateCcw, Terminal, Trash2, Webhook, Workflow, FlaskConical } from 'lucide-react'
 import type { HttpResult, WebhookEvent, WebhookEventSummary, WebhookHookInfo, WebhookServerState } from '@shared/ipc'
 import {
   Badge,
@@ -30,6 +30,7 @@ import {
   type Tone
 } from '../../design-system'
 import { useServices } from '../../app/shell/useAppServices'
+import { useWorkspace } from '../../panels/useWorkspace'
 import { copyText } from '../../lib/clipboard'
 import { navigate, useNavigation } from '../../lib/navigate'
 import { toCode } from '../../lib/request-code'
@@ -97,6 +98,10 @@ export default function WebhooksModule() {
   const notify = useToast()
   const ctx = useContextMenu()
   const tunnel = useWebhookTunnel(services.refresh)
+  const ws = useWorkspace()
+  // Sem workspace o servidor não liga (os hooks vêm de .vvpost/webhooks.json): a tela diz isso de
+  // cara, como os outros módulos, em vez de oferecer o Ligar e só explicar depois do clique.
+  const noWorkspace = ws.result?.ok === true && ws.result.value === null && !running
 
   const reload = useCallback(() => void window.vvpost.listWebhookEvents().then(setEvents), [])
 
@@ -176,7 +181,7 @@ export default function WebhooksModule() {
   useMenuCommands(
     'Webhooks',
     [
-      { id: 'toggle', label: running ? t('Desligar o servidor de webhooks') : t('Ligar o servidor de webhooks'), icon: <Power size={14} aria-hidden />, run: services.toggleWebhooks },
+      { id: 'toggle', label: running ? t('Desligar o servidor de webhooks') : t('Ligar o servidor de webhooks'), icon: <Power size={14} aria-hidden />, disabled: noWorkspace, run: services.toggleWebhooks },
       { id: 'copy-base', label: t('Copiar a URL do servidor'), icon: <Copy size={14} aria-hidden />, disabled: !running, run: () => copy(base, t('URL copiada')) },
       { id: 'clear', label: t('Limpar os eventos'), icon: <Trash2 size={14} aria-hidden />, disabled: !events.length, run: () => void clear() },
       ...(selected ? eventEntries(selected).filter((e) => e && 'id' in e && e.id !== 'open') : [])
@@ -192,7 +197,8 @@ export default function WebhooksModule() {
             size="sm"
             variant={running ? 'secondary' : 'primary'}
             icon={<Power size={14} aria-hidden />}
-            disabled={services.busy !== null || state?.status === 'starting'}
+            disabled={services.busy !== null || state?.status === 'starting' || noWorkspace}
+            title={noWorkspace ? t('Abra um workspace para ligar o servidor de webhooks.') : undefined}
             onClick={services.toggleWebhooks}
           >
             {running ? t('Desligar') : state?.status === 'starting' ? t('Ligando…') : t('Ligar o servidor')}
@@ -236,7 +242,17 @@ export default function WebhooksModule() {
           </Button>
         </div>
 
-        {!running && !events.length ? (
+        {noWorkspace && !events.length ? (
+          <EmptyState
+            icon={<Webhook size={20} aria-hidden />}
+            title={t('Nenhum workspace aberto')}
+            description={t('Abra o workspace para ligar o servidor de webhooks: os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.')}
+          >
+            <Button size="sm" variant="primary" icon={<FolderOpen size={14} aria-hidden />} onClick={ws.open}>
+              {t('Abrir workspace…')}
+            </Button>
+          </EmptyState>
+        ) : !running && !events.length ? (
           <EmptyState
             icon={<Webhook size={20} aria-hidden />}
             title={state?.status === 'error' ? t('O servidor de webhooks não ligou') : t('Servidor de webhooks desligado')}
