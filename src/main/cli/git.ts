@@ -19,6 +19,7 @@ botões do Explorador e a ferramenta project_git do MCP.
   whoami                       a conta do GitHub em uso: a do VVPost ou a da máquina
   status                       o Git do Compartilhado e de cada projeto (da raiz, próprio ou do conector)
   init [--project id]          inicia o Git (o da raiz, sem --project) com o commit inicial do que já está na pasta
+  commit -m <mensagem> [--project id]  commita tudo o que mudou no Git do projeto (o push fica com você)
        [--pasta p]             num projeto, a pasta do Git próprio (padrão "." a pasta do projeto)
   repos [--query texto]        os repositórios do GitHub da credencial desta máquina
   create [nome] [--project id] cria um repositório no GitHub (privado; --public para público, --owner org) e liga
@@ -49,6 +50,7 @@ Explorer buttons and the project_git MCP tool.
   whoami                       the GitHub account in use: VVPost's or the machine's
   status                       the Git of Shared and of each project (root, own or from the connector)
   init [--project id]          starts Git (the root's, without --project) with an initial commit of what is there
+  commit -m <message> [--project id]  commits everything that changed in the project's Git (pushing stays with you)
        [--pasta p]             in a project, the folder of its own Git (default "." the project folder)
   repos [--query text]         the GitHub repositories of this machine's credential
   create [name] [--project id] creates a GitHub repository (private; --public for public, --owner org) and links it
@@ -93,6 +95,7 @@ const OPTIONS = {
   project: { type: 'string' },
   pasta: { type: 'string' },
   query: { type: 'string' },
+  message: { type: 'string', short: 'm' },
   limit: { type: 'string' },
   owner: { type: 'string' },
   public: { type: 'boolean' },
@@ -190,7 +193,7 @@ export async function gitCommand(argv: string[], io: Io): Promise<number> {
       result = await setupWorkspace(root, { format: format as (typeof WORKSPACE_FORMATS)[number], ...(projects && { projects }), ...(str('base') && { base: str('base') }) }, await provider(io))
     } else {
       const name = op === 'repos' ? 'list' : op
-      if (!isProjectGitOp(name)) throw new Error(t('operação desconhecida "{op}" (status, init, repos, create, clone, link, unlink ou setup)', { op }))
+      if (!isProjectGitOp(name)) throw new Error(t('operação desconhecida "{op}" (status, init, commit, repos, create, clone, link, unlink ou setup)', { op }))
       const repo = name === 'clone' || name === 'link' ? positionals[1] : undefined
       const limit = str('limit') ? Number(str('limit')) : undefined
       result = await runProjectGit(
@@ -205,6 +208,7 @@ export async function gitCommand(argv: string[], io: Io): Promise<number> {
           ...(values['public'] === true && { private: false }),
           ...(str('description') && { description: str('description') }),
           ...(str('query') && { query: str('query') }),
+          ...(str('message') && { message: str('message') }),
           ...(limit && Number.isInteger(limit) && { limit })
         },
         await provider(io)

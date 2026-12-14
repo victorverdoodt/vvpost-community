@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of 0d8c9ab58369 -->
+<!-- vvpost:translation-of 46223057931b -->
 [English](git-workspace.md) · **Português**
 
 # Git Workspace
@@ -228,6 +228,7 @@ mudar a documentação dele. Um front ou app que só consulta o catálogo de out
 | --- | --- | --- | --- |
 | Ver o estado | árvore Workspace | `vvpost git status`, `vvpost projects` | `project_git { op: "status" }`, `list_projects` (campo `git`) |
 | Iniciar Git | Iniciar Git / Git próprio | `vvpost git init [--project id] [--pasta p]` | `project_git { op: "init", project, pasta }` |
+| Commitar tudo o que mudou | Painel Git | `vvpost git commit -m <mensagem> [--project id]` | `project_git { op: "commit", message, project }` |
 | Repositório do conector | Escolher do conector / Criar no GitHub | `vvpost git repos`, `vvpost git create`, `vvpost git clone dono/nome --project id` | `project_git { op: "list" \| "create" \| "clone" }` |
 | Ligar um Git que já está na pasta | Ligar ao GitHub | `vvpost git link [dono/nome] --project id --pasta p` | `project_git { op: "link" }` |
 | Projeto novo | Criar projeto novo… | `vvpost projects new <nome> --git raiz\|novo\|dono/nome` | `create_project { name, git }` |

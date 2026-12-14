@@ -56,6 +56,13 @@ export function normalizeFieldOp(path: unknown, field: unknown): { path: string;
     if (Array.isArray(examples) && examples.length && f['example'] === undefined) f['example'] = examples[0]
     if (isRecord(inner['items']) && typeof inner['items']['type'] === 'string') f['items'] = inner['items']['type']
   }
+  // `examples: [...]` direto no campo, como no JSON Schema (teste de aceite da central: o exemplo sumia do schema e o
+  // fillExamples punha "" nos exemplos): o primeiro vira o example.
+  if (Array.isArray(f['examples'])) {
+    const list = f['examples'] as unknown[]
+    if (list.length && f['example'] === undefined) f['example'] = list[0]
+    delete f['examples']
+  }
   // `type: ["string", "null"]`, como no JSON Schema: o tipo e nullable.
   if (Array.isArray(f['type'])) {
     const types = (f['type'] as unknown[]).filter((x) => x !== 'null')

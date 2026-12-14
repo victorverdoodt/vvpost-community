@@ -10,21 +10,22 @@ const projectGit: McpTool = {
   name: 'project_git',
   title: 'Git dos projetos e conector Git',
   description:
-    'Git de cada projeto (campo git do vvpost.project.json) e conector GitHub; o projeto é o project da chamada ("/": a raiz). ' +
-    'op: status; account; init {pasta}; list {query}; create {name, owner, private}; clone {repo, pasta}; link {repo, pasta}; unlink; ' +
+    'Git de cada projeto (campo git do vvpost.project.json) e conector GitHub; project é o projeto ("/": a raiz). ' +
+    'op: status; account; init {pasta}; commit {message}; list {query}; create {name, owner, private}; clone {repo, pasta}; link {repo, pasta}; unlink; ' +
     'setup {format: unico|central|separados|hibrido, projects, base} monta o workspace numa chamada. Push fica com a pessoa.',
   inputSchema: {
     type: 'object',
     required: ['op'],
     additionalProperties: false,
     properties: {
-      op: { enum: ['status', 'account', 'init', 'list', 'create', 'clone', 'link', 'unlink', 'setup'] },
+      op: { enum: ['status', 'account', 'init', 'commit', 'list', 'create', 'clone', 'link', 'unlink', 'setup'] },
       pasta: { type: 'string', description: 'Pasta do Git, relativa ao projeto ("." padrão).' },
       repo: { type: 'string', description: 'dono/nome' },
       name: { type: 'string' },
       owner: { type: 'string' },
       private: { type: 'boolean' },
       query: { type: 'string' },
+      message: { type: 'string' },
       format: { enum: ['unico', 'central', 'separados', 'hibrido'] },
       projects: { type: 'array', items: { type: 'string' } },
       base: { type: 'string', description: 'Repo VVPost (dono/nome) clonado como base.' }
@@ -59,7 +60,8 @@ const projectGit: McpTool = {
         ...(str('name') && { name: str('name') }),
         ...(str('owner') && { owner: str('owner') }),
         ...(typeof args['private'] === 'boolean' && { private: args['private'] }),
-        ...(str('query') && { query: str('query') })
+        ...(str('query') && { query: str('query') }),
+        ...(str('message') && { message: str('message') })
       })
     } catch (err) {
       if (err instanceof ToolError) throw err

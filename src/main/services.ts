@@ -1548,7 +1548,8 @@ export function projectGit(input: unknown): Promise<WorkspaceResult<unknown>> {
       ...(str('name') && { name: str('name') }),
       ...(str('owner') && { owner: str('owner') }),
       ...(typeof req['private'] === 'boolean' && { private: req['private'] }),
-      ...(str('query') && { query: str('query') })
+      ...(str('query') && { query: str('query') }),
+      ...(str('message') && { message: str('message') })
     })
     if (req['op'] !== 'status' && req['op'] !== 'list') invalidateCatalog()
     return result

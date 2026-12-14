@@ -169,6 +169,7 @@ const messages: Catalog = {
   'AWS SigV4 ({service} em {region})': 'AWS SigV4 ({service} in {region})',
   'OAuth 1.0 ({x1})': 'OAuth 1.0 ({x1})',
   'variável {ref} não definida no ambiente ativo': 'variable {ref} isn\'t defined in the active environment',
+  'variável {ref} cita a si mesma: {chain}': 'variable {ref} refers to itself: {chain}',
   'variável {ref} sem ambiente ativo: escolha um ambiente do projeto que a define ({list})': 'variable {ref} with no active environment: pick a project environment that defines it ({list})',
   'variável {ref} sem ambiente ativo, e nenhum ambiente do projeto a define': 'variable {ref} with no active environment, and no project environment defines it',
   'variável {ref} não definida no ambiente "{env}" (definida em {list})': 'variable {ref} isn\'t defined in environment "{env}" (defined in {list})',

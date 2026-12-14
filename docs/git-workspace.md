@@ -237,6 +237,7 @@ documentation. A front end or app that only reads another repository's catalog u
 | --- | --- | --- | --- |
 | See the state | Workspace tree | `vvpost git status`, `vvpost projects` | `project_git { op: "status" }`, `list_projects` (`git` field) |
 | Start Git | Start Git / Own Git | `vvpost git init [--project id] [--pasta p]` | `project_git { op: "init", project, pasta }` |
+| Commit everything that changed | Git panel | `vvpost git commit -m <message> [--project id]` | `project_git { op: "commit", message, project }` |
 | Connector repository | Pick from the connector / Create on GitHub | `vvpost git repos`, `vvpost git create`, `vvpost git clone owner/name --project id` | `project_git { op: "list" \| "create" \| "clone" }` |
 | Link a Git already in the folder | Link to GitHub | `vvpost git link [owner/name] --project id --pasta p` | `project_git { op: "link" }` |
 | New project | Create a new project… | `vvpost projects new <name> --git raiz\|novo\|owner/name` | `create_project { name, git }` |
