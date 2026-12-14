@@ -184,12 +184,6 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   servidor do app atende cada um no mesmo endereço com `?profile=` na URL (`http://127.0.0.1:4470/mcp?profile=worker`).
   O prefixo da sessão de cada perfil tem teto em `perf-budgets.json` (`mcpProfilePrefixChars`), conferido por
   `test/mcp-perfis.test.ts`.
-- **Dentro do corte do cliente.** O Claude Code corta as instruções do servidor e a descrição de ferramenta carregada de
-  início em 4.096 caracteres, e a de ferramenta achada pela busca em 16.384, e a busca só compara a parte dentro do
-  corte menor; o que passa some sem aviso. O `test/mcp-cortes.test.ts` confere as instruções e cada descrição de cada
-  perfil (servidor inteiro, enxuto, núcleo, orchestrator, worker e os do `--tools`) contra 4.096 (`mcpClientCutChars`
-  no `perf-budgets.json`), e o comando de plugin com descrição maior encurta com `…`, mantendo o plugin e o comando do
-  terminal no fim.
 
 #### Travas da central
 

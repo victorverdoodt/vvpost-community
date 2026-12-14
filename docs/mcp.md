@@ -183,12 +183,6 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   serves each one at the same address with `?profile=` in the URL (`http://127.0.0.1:4470/mcp?profile=worker`). The
   session prefix of each profile has a cap in `perf-budgets.json` (`mcpProfilePrefixChars`), checked by
   `test/mcp-perfis.test.ts`.
-- **Within the client's cut.** Claude Code cuts the server instructions and the description of a tool loaded upfront at
-  4,096 characters, and one found through tool search at 16,384, and the search only matches the part within the
-  shorter cut; whatever goes past is dropped without a warning. `test/mcp-cortes.test.ts` checks the instructions and
-  every description of every profile (whole server, lean, core, orchestrator, worker and the `--tools` ones) against
-  4,096 (`mcpClientCutChars` in `perf-budgets.json`), and a plugin command with a longer description is shortened with
-  `…`, keeping the plugin and the terminal command at the end.
 
 #### Hub guardrails
 
