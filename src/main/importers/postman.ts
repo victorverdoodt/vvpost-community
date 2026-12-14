@@ -14,6 +14,7 @@ import type {
 } from '@vvpost/schemas'
 import { SECRET_PLACEHOLDER, SENSITIVE_HEADERS } from '@vvpost/core/secrets'
 import { translatePmScript } from './pm-scripts'
+import { templateConcretePath } from './concrete-path'
 import { t } from '../i18n'
 
 /**
@@ -467,6 +468,7 @@ class CollectionConverter {
   private statusAssertions = 0
 
   private examples = 0
+  private concretePaths = 0
 
   constructor(
     private readonly vars: Variables,
@@ -515,6 +517,12 @@ class CollectionConverter {
       this.warn(name, t('{examples} resposta(s) salva(s) viraram exemplos dos endpoints, para a documentação e o mock server.', { examples: this.examples }))
     }
 
+    if (this.concretePaths > 0) {
+      this.warn(name, t('{concretePaths} caminho(s) com um id concreto (como /pedidos/ped-1001) viraram rotas com parâmetro ({id}); o valor foi para os cenários do endpoint.', { concretePaths: this.concretePaths, id: '{id}' }))
+    }
+
+    this.promoteCommonCredential(root, name)
+
     const origins = this.collectOrigins(root)
     root.baseUrl = mostCommon(origins)
     if (!root.baseUrl && countDrafts(root) > 0) {
@@ -523,6 +531,38 @@ class CollectionConverter {
     const connectors: Connector[] = []
     this.emit(root, undefined, root.baseUrl, connectors)
     return connectors
+  }
+
+  /**
+   * A mesma chave em header comum em todas as requisições da coleção (sem auth na coleção) vira a
+   * auth do conector raiz: API key quando o header é de chave, header do conector no Authorization.
+   * Assim a chave fica num lugar só, a spec exportada diz onde ela vai e o `$sem-credencial` a tira.
+   */
+  private promoteCommonCredential(root: Node, name: string): void {
+    if (hasCredentials(root.credentials)) return
+    const drafts = allDrafts(root)
+    if (drafts.length < 2 || drafts.some((d) => d.auth)) return
+    const lower = (h: Record<string, string> | undefined) =>
+      new Map(Object.entries(h ?? {}).map(([k, v]) => [k.toLowerCase(), { key: k, value: v }]))
+    const first = lower(drafts[0]!.endpoint.headers)
+    for (const [header, { key, value }] of first) {
+      if (!value.trim() || !isCredentialHeader(key) || header === 'cookie') continue
+      if (!drafts.every((d) => lower(d.endpoint.headers).get(header)?.value === value)) continue
+      for (const d of drafts) {
+        const headers = d.endpoint.headers!
+        for (const k of Object.keys(headers)) if (k.toLowerCase() === header) delete headers[k]
+        if (!Object.keys(headers).length) delete d.endpoint.headers
+      }
+      if (header === 'authorization' || header === 'proxy-authorization') {
+        root.credentials.headers[key] = value
+        this.warn(name, t('o header {key}, igual nas {count} requisições, foi para o conector da coleção.', { key, count: drafts.length }))
+      } else {
+        root.credentials.auth = { type: 'apiKey', name: key, value, in: 'header' }
+        this.warn(name, t('o header {key}, igual nas {count} requisições, virou a auth de API key do conector da coleção.', { key, count: drafts.length }))
+      }
+      root.hasAuth = true
+      return
+    }
   }
 
   private countScripts(events: PmEvent[] | undefined): PmEvent[] {
@@ -627,11 +667,13 @@ class CollectionConverter {
     const url = this.url(req.url, trail)
     if (!url) return undefined
 
+    // /pedidos/ped-1001 vira /pedidos/{id}: o id salvo na coleção é um exemplo, não a rota.
+    const templated = templateConcretePath(url.path)
     const endpoint: Endpoint = {
       id: ids.take(slug(name, '_') || `${method.toLowerCase()}_request`, '_'),
       name,
       method,
-      path: url.path
+      path: templated.path
     }
     const description = text(req.description) ?? text(item.description)
     if (description) endpoint.description = description
@@ -666,6 +708,8 @@ class CollectionConverter {
     // Com auth herdada da coleção ou da pasta, ou própria: o endpoint exige credencial (o vvpost run confere
     // o 401/403 sem ela, como num endpoint importado de uma spec com security).
     if (own ? hasCredentials(own) : inheritsAuth) endpoint.requiresAuth = true
+    // A chave mandada como header ou query comum (sem a aba Auth da ferramenta) também é credencial.
+    else if (carriesCredential(headers, query)) endpoint.requiresAuth = true
 
     const body = this.body(req.body, trail)
     if (body.value !== undefined) endpoint.body = body.value
@@ -686,6 +730,7 @@ class CollectionConverter {
     const scripts = this.scriptsOf(events, trail)
     if (scripts) endpoint.scripts = scripts
     const scenarios = this.scenarios(events)
+    this.concretePath(endpoint, templated.params, scenarios, url.path, trail)
     if (scenarios.length) endpoint.scenarios = scenarios
     const examples = this.responseExamples(item.response, trail)
     if (examples.length) endpoint.examples = examples
@@ -1049,6 +1094,37 @@ class CollectionConverter {
   }
 
   /** Testes do Postman que só checam o status viram um cenário com asserção de status. */
+  /**
+   * O valor concreto de cada parâmetro de rota vai para os cenários do endpoint. Sem cenário, uma
+   * leitura (GET, HEAD, OPTIONS) ganha o cenário de exemplo com o valor; uma escrita não, para o
+   * `vvpost run` não cancelar ou apagar o registro da coleção sozinho, e o valor fica no aviso.
+   */
+  private concretePath(endpoint: Endpoint, params: Record<string, string>, scenarios: Scenario[], concrete: string, trail: string): void {
+    const names = Object.keys(params)
+    if (!names.length) return
+    this.concretePaths++
+    for (const s of scenarios) s.overrides = { ...s.overrides, pathParams: { ...params } }
+    if (scenarios.length) return
+    if (SAFE_METHODS.has(endpoint.method)) {
+      scenarios.push({
+        id: 'exemplo',
+        name: t('Exemplo do {tool}', { tool: this.tool }),
+        overrides: { pathParams: { ...params } },
+        assertions: [{ target: 'status', operator: 'lessThan', expected: 500 }]
+      })
+      return
+    }
+    this.warn(
+      trail,
+      t('o caminho {concrete} virou {path}; o valor de exemplo ({values}) não virou cenário porque {method} muda dados: crie um cenário com ele se quiser rodar no vvpost run.', {
+        concrete,
+        path: endpoint.path,
+        values: names.map((n) => `${n} = ${params[n]}`).join(', '),
+        method: endpoint.method
+      })
+    )
+  }
+
   private scenarios(events: PmEvent[]): Scenario[] {
     const statuses = new Set<number>()
     for (const e of events) {
@@ -1154,6 +1230,8 @@ class CollectionConverter {
   }
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 const CONNECTOR_SCHEMA = 'https://vvpost.dev/schemas/v1/connector.json'
 const ENVIRONMENT_SCHEMA = 'https://vvpost.dev/schemas/v1/environment.json'
 
@@ -1248,6 +1326,24 @@ function mostCommon(values: string[], preferred?: string): string | undefined {
 
 function hasCredentials(c: Credentials): boolean {
   return Object.keys(c.headers).length > 0 || Object.keys(c.query).length > 0 || !!c.auth
+}
+
+function allDrafts(node: Node): Draft[] {
+  return [...node.drafts, ...node.children.flatMap(allDrafts)]
+}
+
+/** Header que leva credencial: os sensíveis conhecidos (menos cookies e o token de sessão da AWS) e os com nome de segredo. */
+function isCredentialHeader(name: string): boolean {
+  const lower = name.toLowerCase()
+  if (lower === 'set-cookie' || lower === 'x-amz-security-token') return false
+  return SENSITIVE_HEADERS.has(lower) || isSecretName(name)
+}
+
+function carriesCredential(headers: Record<string, string>, query: Record<string, string>): boolean {
+  return (
+    Object.entries(headers).some(([k, v]) => v.trim() && k.toLowerCase() !== 'cookie' && isCredentialHeader(k)) ||
+    Object.entries(query).some(([k, v]) => v.trim() && isSecretName(k))
+  )
 }
 
 function countDrafts(node: Node): number {

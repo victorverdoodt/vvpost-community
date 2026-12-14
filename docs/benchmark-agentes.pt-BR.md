@@ -529,7 +529,8 @@ que se paga em tokens.
   que não existe e um `{{nome}}` que é nome de uma `capture` (que se lê com `{{$capture.nome}}`) só
   falhavam no `vvpost run`. Agora a escrita e o `validate` acusam.
 - *A coleção do Postman entra com os caminhos concretos* (`/pedidos/ped-1001`, sem `{id}`). O agente
-  corrigiu os caminhos em todas as rodadas; a importação ainda não infere isso. A chave, que entrava num
+  corrigiu os caminhos em todas as rodadas. Agora a importação infere (`/pedidos/{id}`, com o
+  `ped-1001` nos cenários) e marca `requiresAuth` também na chave mandada num header comum. A chave, que entrava num
   header comum, agora é a auth do conector (acima).
 
 O baseline de todas as tabelas é o de

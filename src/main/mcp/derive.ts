@@ -82,6 +82,15 @@ function bodyAssertion(e: Endpoint, status: number): Assertion[] {
   return isObj(body) || (Array.isArray(body) && body.length) ? [{ target: 'body', operator: 'matchesSchema', expected: shapeOf(body) }] : []
 }
 
+/** O valor literal de um parâmetro de rota que um cenário do endpoint já usa. */
+function knownPathValue(e: Endpoint, param: string): string | undefined {
+  for (const s of e.scenarios ?? []) {
+    const v = s.overrides?.pathParams?.[param]
+    if (typeof v === 'string' && v && !v.includes('{{')) return v
+  }
+  return undefined
+}
+
 export function deriveCandidates(endpoints: readonly Endpoint[], only: ReadonlySet<string>): Candidate[] {
   const out: Candidate[] = []
   const creators = new Map<string, { endpoint: Endpoint; field: string; capture: string }>()
@@ -99,8 +108,14 @@ export function deriveCandidates(endpoints: readonly Endpoint[], only: ReadonlyS
       const base = e.path.slice(0, e.path.indexOf(`{${param}}`)).replace(/\/$/, '')
       const creator = endpoints.find((c) => c.method === 'POST' && c.path.replace(/\/$/, '') === base && idField(c, param))
       if (!creator || !successOf(creator)) {
-        pathValues = undefined
-        break
+        // Sem criador, o valor que um cenário do endpoint já guarda (o id concreto da coleção importada).
+        const known = knownPathValue(e, param)
+        if (known === undefined) {
+          pathValues = undefined
+          break
+        }
+        pathValues[param] = known
+        continue
       }
       const field = idField(creator, param)!
       const capture = `${creator.id}_${field}`.replace(/[^A-Za-z0-9_]/g, '_')

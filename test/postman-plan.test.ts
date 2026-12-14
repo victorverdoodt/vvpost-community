@@ -238,8 +238,12 @@ describe('planImport: importar num projeto existente', () => {
     expect(cad.endpoints[0]).toMatchObject({ id: 'get_user', status: 'existing' })
     expect(cad.endpoints[0]!.scenarios).toEqual([
       { id: 'ok', name: 'ok', isNew: false },
-      { id: 'postman_status_200', name: 'Status 200 (teste do Postman)', isNew: true }
+      { id: 'postman_status_200', name: 'Status 200 (teste do Postman)', isNew: true },
+      // "Buscar usuário - não encontrado" (/users/999) virou /users/{id} no import: o cenário dele entra
+      // no mesmo endpoint, com o 999 nos pathParams, em vez de virar um endpoint de um id só.
+      { id: 'postman_status_404', name: 'Status 404 (teste do Postman)', isNew: true }
     ])
+    expect(endpoints).not.toContain('buscar_usuario_nao_encontrado')
   })
 
   it('rename importa com outro id e os filhos herdam do novo; replace regrava', () => {

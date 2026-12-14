@@ -536,7 +536,8 @@ in tokens.
   or scenario that doesn't exist, and a `{{name}}` that is the name of a `capture` (read with
   `{{$capture.name}}`), only failed at `vvpost run`. Now writes and `validate` flag them.
 - *The Postman collection comes in with concrete paths* (`/pedidos/ped-1001`, no `{id}`). The agent
-  fixed the paths in every run; the import doesn't infer this yet. The key, which came in as a plain
+  fixed the paths in every run. The import now infers them (`/pedidos/{id}`, with `ped-1001` in the
+  scenarios) and also sets `requiresAuth` for a key sent in a plain header. The key, which came in as a plain
   header, is now the connector's auth (above).
 
 The baseline of every table is the one from
