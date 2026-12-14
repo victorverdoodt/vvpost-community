@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Confere o tamanho dos instaladores em dist/ contra installerMB de perf-budgets.json (meta:
-// < 85 MB; o .exe do Windows tem meta própria, exeMax). MB aqui é MiB (1024 × 1024 bytes), como o Explorer, o Finder em modo binário e o
+// < 95 MB; o .exe do Windows tem meta própria, exeMax, e o .dmg do Mac Intel, dmgX64Max). MB aqui é MiB (1024 × 1024 bytes), como o Explorer, o Finder em modo binário e o
 // `du -h` mostram. Também confere que um build Community não leva o módulo Enterprise.
 // Uso: npm run dist && npm run check:installer
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -28,7 +28,12 @@ let over = false
 for (const name of found) {
   const bytes = statSync(join(dist, name)).size
   const mb = bytes / 1024 / 1024
-  const max = name.endsWith('.exe') ? (installerMB.exeMax ?? installerMB.max) : installerMB.max
+  // Metas próprias onde o piso é o Electron daquela plataforma: o .exe (NSIS) e o .dmg do Mac Intel (x64).
+  const max = name.endsWith('.exe')
+    ? (installerMB.exeMax ?? installerMB.max)
+    : name.endsWith('-x64.dmg')
+      ? (installerMB.dmgX64Max ?? installerMB.max)
+      : installerMB.max
   const ok = mb < max
   over ||= !ok
   console.log(`${ok ? 'ok  ' : 'ACIMA'} ${name}: ${mb.toFixed(1)} MB (${bytes} bytes; meta < ${max} MB)`)

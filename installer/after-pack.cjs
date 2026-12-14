@@ -18,12 +18,20 @@ const UNUSED = {
     'dxcompiler.dll',
     'dxil.dll'
   ],
-  // No macOS ficam dentro do Electron Framework, que é assinado como um todo: não mexer.
-  darwin: []
+  // No macOS ficam dentro do Electron Framework. O afterPack roda antes da assinatura (o electron-builder
+  // assina o .app inteiro depois), então tirar daqui não quebra a assinatura nem a notarização.
+  darwin: ['libvk_swiftshader.dylib', 'vk_swiftshader_icd.json']
 }
 
+const MAC_LIBRARIES = ['Contents', 'Frameworks', 'Electron Framework.framework', 'Versions', 'A', 'Libraries']
+
 exports.default = async function afterPack(context) {
-  for (const name of UNUSED[context.electronPlatformName] ?? []) {
-    rmSync(join(context.appOutDir, name), { force: true })
+  const platform = context.electronPlatformName
+  const dir =
+    platform === 'darwin'
+      ? join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, ...MAC_LIBRARIES)
+      : context.appOutDir
+  for (const name of UNUSED[platform] ?? []) {
+    rmSync(join(dir, name), { force: true })
   }
 }
