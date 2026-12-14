@@ -142,7 +142,7 @@ function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; e
  * altura máxima com rolagem, se arrasta para outro canto e recolhe num botão em vez de sumir. Os avisos
  * pendentes ficam no topo até serem resolvidos; o log guarda como cada um saiu.
  */
-export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: boolean; environmentId?: string }) {
+export function AgentActivity({ quiet = false, environmentId = '', panel: visiblePanel = null }: { quiet?: boolean; environmentId?: string; panel?: string | null }) {
   const [calls, setCalls] = useState<readonly AgentCall[]>([])
   // Cada página de plugin com chat (contributes.pages[].chat, como o do VVBuilder) vira uma aba do balão; o log do MCP, a última.
   const chats = usePluginChats()
@@ -160,6 +160,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<{ pluginId: string; pageId: string }>).detail
       setTab(d?.pluginId ? chatKey(d) : 'chat')
+      setOpenedOnPage(true)
       setCollapsed(false)
       setIdle(false)
     }
@@ -175,6 +176,11 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
   // Recolhido pela pessoa: fica assim até ela abrir. Recolhido sozinho: abre na próxima chamada.
   // Sem escolha gravada, o balão abre; numa janela estreita ele cobriria metade do trabalho, então começa recolhido.
   const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED_KEY, isFlag, window.innerWidth < NARROW_WINDOW ? '1' : '0') === '1')
+  // Na página do próprio plugin as conversas já estão na tela e o balão cobriria o formulário dela: fica recolhido
+  // enquanto a página está aberta, até a pessoa abrir (pelo botão, pela barra de status ou por uma notificação).
+  const onOwnPage = !!chat && visiblePanel === `plugin:${chat.pluginId}:${chat.pageId}`
+  const [openedOnPage, setOpenedOnPage] = useState(false)
+  useEffect(() => setOpenedOnPage(false), [visiblePanel])
   const [idle, setIdle] = useState(false)
   const [hover, setHover] = useState(false)
   const [drag, setDrag] = useState<{
@@ -209,8 +215,10 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
   }, [lines.length, signature, collapsed, idle])
 
   const setCollapsedBy = (v: boolean) => {
-    setCollapsed(v)
     setIdle(false)
+    // Abrir ou recolher na página do plugin vale só para esta visita: a escolha gravada é a do resto do app.
+    if (onOwnPage) return setOpenedOnPage(!v)
+    setCollapsed(v)
     store(COLLAPSED_KEY, v ? '1' : '0')
   }
   const moveTo = (c: Corner) => {
@@ -241,7 +249,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
   // Os chats são lidos com o balão aberto ou recolhido: a contagem e o aviso do sistema não dependem dele estar à vista.
   const watchers = chats.map((c) => <ChatWatcher key={chatKey(c)} chat={c} environmentId={environmentId} onState={onState} />)
 
-  if (collapsed || (idle && !shownPending.length)) {
+  if ((onOwnPage ? !openedOnPage : collapsed) || (idle && !shownPending.length)) {
     return (
       <>
         {watchers}

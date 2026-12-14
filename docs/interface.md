@@ -75,7 +75,8 @@ its status badge gets a half-second ring in its own color (none with reduced mot
 
 The corner bubble has one tab per plugin with a chat and one for the agent's MCP log. While an integration is not
 ready, its tab shows what is missing, one step per line with a button to fix it; an open run shows its steps at the
-top of the conversation and how long the current one has been running.
+top of the conversation and how long the current one has been running. While the plugin's own page is open, the bubble
+stays collapsed into the corner button so it does not cover the page; opening it from there lasts while the page is in view.
 
 ### Panel size and position
 
