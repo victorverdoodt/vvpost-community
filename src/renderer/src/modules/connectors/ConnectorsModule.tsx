@@ -370,7 +370,7 @@ function ConnectorInspector(props: {
               <button
                 key={id}
                 type="button"
-                className="truncate text-left text-cyan hover:underline"
+                className="min-h-6 truncate text-left text-cyan hover:underline"
                 onClick={() => props.onSelect(id)}
               >
                 {byId.get(id)?.name ?? id}

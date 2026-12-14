@@ -15,6 +15,8 @@ import { chatKey, setupPending } from './plugin-chat-view'
 const LINGER_MS = 10_000
 const CORNER_KEY = 'vvpost.agentLog.corner'
 const COLLAPSED_KEY = 'vvpost.agentLog.collapsed'
+/** Abaixo desta largura (px) o balão aberto (440 px) toma metade da área de trabalho. */
+const NARROW_WINDOW = 1100
 const TAB_KEY = 'vvpost.agentLog.tab'
 
 const PLACE: Record<Corner, string> = {
@@ -171,7 +173,8 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
   const reviews = useAiReviews()
   const [corner, setCorner] = useState<Corner>(() => stored(CORNER_KEY, isCorner, 'bottom-right'))
   // Recolhido pela pessoa: fica assim até ela abrir. Recolhido sozinho: abre na próxima chamada.
-  const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED_KEY, isFlag, '0') === '1')
+  // Sem escolha gravada, o balão abre; numa janela estreita ele cobriria metade do trabalho, então começa recolhido.
+  const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED_KEY, isFlag, window.innerWidth < NARROW_WINDOW ? '1' : '0') === '1')
   const [idle, setIdle] = useState(false)
   const [hover, setHover] = useState(false)
   const [drag, setDrag] = useState<{
@@ -247,7 +250,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
           aria-label={chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
           title={chats.length > 1 ? chats.map((c) => c.title).join(' · ') : chat ? t('Abrir o chat de {name}', { name: chat.title }) : t('Mostrar o log do agente')}
           onClick={() => setCollapsedBy(false)}
-          className={`fixed ${PLACE[corner]} z-50 flex items-center gap-1.5 rounded-full border ${pending.length || waiting ? 'border-warning' : 'border-accent'} bg-elevated/95 px-3 py-1 text-[12px] text-fg shadow-lg hover:bg-surface`}
+          className={`fixed ${PLACE[corner]} z-50 flex items-center gap-1.5 rounded-full border ${pending.length || waiting ? 'border-warning' : 'border-accent'} bg-elevated px-3 py-1 text-[12px] text-fg shadow-lg hover:bg-surface`}
         >
           {running ? (
             <Loader2 size={13} className="animate-spin text-accent" aria-hidden />
@@ -275,7 +278,7 @@ export function AgentActivity({ quiet = false, environmentId = '' }: { quiet?: b
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
-        className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated/95 px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
+        className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
       >
         <header className="flex shrink-0 items-center gap-1.5">
           <button

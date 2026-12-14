@@ -993,7 +993,7 @@ function PairsEditor({
         <span className="text-muted">{title}</span>
         <button
           type="button"
-          className="text-accent hover:underline"
+          className="min-h-6 text-accent hover:underline"
           disabled={entries.some(([k]) => k === '')}
           onClick={() => commit([...entries, ['', '']])}
         >

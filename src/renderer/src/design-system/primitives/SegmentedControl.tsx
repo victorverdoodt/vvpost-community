@@ -19,7 +19,8 @@ export function SegmentedControl<T extends string>(props: {
   options: SegmentOption<T>[]
   label: string
   disabled?: boolean
-  size?: 'xs' | 'sm'
+  /** xs: nas barras de ferramentas e no inspector (24 px de altura, o alvo mínimo); bar: só na barra de status, que tem 24 px ao todo. */
+  size?: 'bar' | 'xs' | 'sm'
   className?: string
 }) {
   const group = useRef<HTMLDivElement>(null)
@@ -35,7 +36,7 @@ export function SegmentedControl<T extends string>(props: {
     props.onChange(next.value)
     group.current?.querySelector<HTMLElement>(`[data-value="${next.value}"]`)?.focus()
   }
-  const xs = props.size === 'xs'
+  const size = props.size ?? 'sm'
   return (
     <div
       ref={group}
@@ -60,7 +61,7 @@ export function SegmentedControl<T extends string>(props: {
             onClick={() => !selected && props.onChange(o.value)}
             className={cx(
               'rounded-[calc(var(--radius-control)-1px)] font-medium whitespace-nowrap transition-colors disabled:opacity-50',
-              xs ? 'px-1.5 text-[10px] leading-4' : 'h-6 px-2 text-xs',
+              size === 'bar' ? 'px-1.5 text-[10px] leading-4' : size === 'xs' ? 'h-5 px-2 text-[11px]' : 'h-6 px-2 text-xs',
               selected ? 'bg-border text-fg shadow-sm' : 'text-muted hover:text-fg'
             )}
           >
