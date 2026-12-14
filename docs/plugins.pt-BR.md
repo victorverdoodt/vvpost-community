@@ -1459,7 +1459,14 @@ Na primeira vez ele escreve a entrada (`plugins/<id>.json`, com o nome, a `descr
 `license` do `package.json` ou `--license`, as categorias pelo que o plugin traz, a chave pública e o
 repositório do remoto `origin`), o `owners/<id>.json` com o seu login do GitHub e a assinatura. Nas
 versões seguintes, põe a versão no fim da entrada. Versão já publicada, outra chave ou outro repositório
-são recusados: esses são pull requests à mão, revisados pela curadoria. `--index <dono/repo>` aponta para
+são recusados: esses são pull requests à mão, revisados pela curadoria.
+
+As categorias da loja (`categories` da entrada, até 5): `protocolo`, `no`, `documentacao`, `diagramas`,
+`banco-de-dados`, `ferramenta` (um programa que o agente opera: Ghidra, Blender, OpenSCAD, Remotion, OpenFOAM), `kit`
+(compõe ferramentas para um fluxo de trabalho, ou traz kits para a imagem de outro plugin), `midia` (áudio, vídeo e
+imagem), `agente` (CLI de agente para o VVBuilder) e `outro`. O `submit` propõe pelo manifesto: `extensionPoints` dá
+`ferramenta`, `extends` e `contributes.kits` dão `kit`. Outro nome em minúsculas com hífens também é aceito e aparece
+como veio. `--index <dono/repo>` aponta para
 um índice privado com o mesmo layout.
 
 ### Testar o plugin

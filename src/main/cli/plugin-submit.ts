@@ -38,13 +38,17 @@ const ID_CATEGORY: Record<string, Category> = {
   exporters: 'documentacao',
   publishers: 'documentacao',
   extractors: 'documentacao',
-  iconPacks: 'diagramas'
+  iconPacks: 'diagramas',
+  kits: 'kit'
 }
 
 /** As categorias do índice pelo que o plugin contribui (o autor ajusta na entrada, se quiser). */
 export function categoriesOf(manifest: PluginManifest): Category[] {
-  const found = new Set<Category>(Object.keys(contributesSummary(manifest)).map((k) => ID_CATEGORY[k] ?? 'outro'))
-  return [...found].slice(0, 5)
+  // A ferramenta abre pontos para outros (extensionPoints); o kit compõe ferramentas (extends) ou só traz kits.
+  const c = manifest.contributes
+  const graph: Category[] = [...(c.extensionPoints?.length ? ['ferramenta'] : []), ...(c.extends && Object.keys(c.extends).length ? ['kit'] : [])]
+  const found = new Set<Category>([...graph, ...Object.keys(contributesSummary(manifest)).map((k) => ID_CATEGORY[k] ?? (graph.length ? '' : 'outro'))].filter(Boolean))
+  return [...(found.size ? found : new Set<Category>(['outro']))].slice(0, 5)
 }
 
 /** https:// do repositório pelo remoto do Git (git@github.com:a/b.git vira https://github.com/a/b). */
