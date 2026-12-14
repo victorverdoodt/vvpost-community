@@ -315,6 +315,8 @@ const messages: Catalog = {
   'Recolher tudo': 'Collapse all',
   'Novo ambiente': 'New environment',
   'Diagrama Mermaid inválido: {error}': 'Invalid Mermaid diagram: {error}',
+  'Bloco interativo {n}': 'Interactive block {n}',
+  '{title}: bloco interativo, aberto na documentação do app ou do site.': '{title}: interactive block, open it in the app or site documentation.',
   'Etapa {x1} de {length} · {title}': 'Step {x1} of {length} · {title}',
   'Abrir no editor de diagramas': 'Open in diagram editor',
   'Desenhando {label}…': 'Drawing {label}…',

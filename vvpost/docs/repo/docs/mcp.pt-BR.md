@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of c40fa3c0e620 -->
+<!-- vvpost:translation-of 8674289a3a4f -->
 [English](mcp.md) · **Português**
 
 # Servidor MCP do VVPost
@@ -404,7 +404,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--read-only` | Nada é enviado para as APIs nem gravado no projeto: `execute_dry_run` vira `plan` e a edição é recusada. |
 | `--no-write` | A IA não edita o projeto (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` e `import_collection` com `apply` recusam), mas ainda dispara. |
 | `--approve-review` | Comando do usuário: confirma as alterações de auth, destino e código que a IA fez e sai (veja abaixo). Com a [política central](#política-central-módulo-enterprise) mandando aprovar no console, recusa com `POLICY_DENIED` (código de saída 3). |
-| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. Com um só, o `execute_dry_run` e o `execute_flow` sem ambiente rodam nele. |
+| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. Com um só, o `execute_dry_run` e o `execute_flow` sem ambiente rodam nele. Quando o ambiente liberado não existe no workspace, a recusa diz isso e traz no `hint` o `upsertEnvironment` que o cria. |
 | `--allow-methods <m>` | Métodos HTTP que a IA pode disparar, separados por vírgula (ex.: `GET,HEAD`). Padrão: todos. |
 | `--rate <n>` | Requisições por minuto que a IA pode disparar. Padrão `60`. Quem passa espera a janela abrir. |
 | `--max-requests <n>` | Requisições por chamada de `execute_dry_run` ou `execute_flow`, tentativas de polling incluídas. Padrão `200`. |

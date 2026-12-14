@@ -53,6 +53,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> value <file.json>#<path> [format]}}` | A value from a JSON file in the repository (relative to its root), mid-line, in a table or in a heading: the budget in `perf-budgets.json`, the Node version in `engines`. The path uses dots (`installerMB.exeMax`, a key with a dot or slash in brackets: `devDependencies["@vvpost/core"]`); the format is `raw` (default), `major` (`^44.9.0` → 44), `version` (`>=22.19` → 22.19), `number` or `pt` (a number formatted in English or Portuguese). A missing file or key is an error with the line. |
 | `{{> table <file.json>#<path>}}` | A table from a JSON file in the repository, on its own line: a list of lists (the first is the header) or a list of objects (the keys are the header). Each cell goes in as text, with `\|` escaped. For a table a script computes, such as the agent benchmark numbers (`bench/agentes/numeros.tabela.json`). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
+| `{{> widget <docs/widgets/file.html> [key=value ...] [data=<file.json>#<path>]}}` | A [live block](#live-blocks): HTML and JavaScript from an extension in `docs/widgets/`, running isolated on the page, with the parameters and a JSON file from the repository. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases, dependencies, error codes or a kind the project declared, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
 | `{{> events [channels\|messages\|events\|webhooks]}}` | The [messaging](#messaging-and-asyncapi) read from the code and the IaC: each channel with who publishes, who consumes, the messages and the resource that creates it; each message's fields, the domain events and the webhooks fired. |
@@ -741,6 +742,62 @@ on its line, suggesting it be split.
 Any other diagram that would only fit on a page shrunk below 60% of its size comes out in page-high
 bands, cut in the gap between nodes (nothing gets cut off or leaves a blank page).
 
+## Live blocks
+
+A live block is HTML and JavaScript inside the documentation: a calculator, a business-rule simulator, a chart of the
+repository numbers, the panel a customer asked for. It runs in the viewer and in the editor's **Page** preview, and the
+AI creates one on request (from the central chat or over MCP, with `write_docs_page`).
+
+Written on the page itself, in a `widget` code block:
+
+````markdown
+```widget
+<title>Installment simulator</title>
+<label>Amount <input id="v" type="number" value="1000"></label>
+<output id="o"></output>
+<script>
+  const calc = () => (o.textContent = (v.value / 12).toFixed(2) + ' per month')
+  v.oninput = calc
+  calc()
+</script>
+```
+````
+
+Or as a reusable extension, in a `docs/widgets/<name>.html` file cited with the directive, which passes parameters and
+a JSON file from the repository:
+
+```markdown
+{{> widget docs/widgets/costs.html title="Cost per model" data=bench/agentes/numeros.json#linhas}}
+```
+
+`/docs/widgets/...` belongs to Shared: the same extension works in every project of the workspace (a project with a
+file at the same path uses its own).
+
+Inside the block, `window.vvpost` has:
+
+| Field | What it is |
+| --- | --- |
+| `vvpost.params` | The directive's `key=value` pairs, as text. |
+| `vvpost.data` | The JSON from `data=` (the whole file or the path after `#`), built with the document and already without the vault's secret values; `null` without `data=`. |
+| `vvpost.theme`, `vvpost.colorScheme` | The app colors. They also become CSS variables: `var(--vvpost-fg)`, `var(--vvpost-surface)`, `var(--vvpost-panel)`, `var(--vvpost-accent)`, `var(--vvpost-border)`, `var(--vvpost-muted)`, `var(--vvpost-font-sans)`, `var(--vvpost-radius-card)`... |
+
+The HTML `<title>` becomes the block name (for screen readers and in the PDF), and the height follows the content.
+
+Security: the block runs in a `sandbox="allow-scripts"` iframe, with an opaque origin and this CSP:
+`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'`.
+It cannot see the app, the preload, Node, cookies or storage; it cannot reach the network (no CDN, no `fetch`, no
+outside images) and cannot navigate the app or itself away. Nothing goes from the block back to the app except its
+height. New data only comes in when the document is built (`data=`), which goes through the Secret Sanitizer like the
+rest of the document. Everything the block uses goes inside the HTML (inline scripts and styles, `data:` images), up to
+256 KB per block and 256 KB of data; the `doc-widget-network` lint points out anything that tries to reach the network.
+Blocks only run in the workspace documentation: in a catalog plugin README or a connector description, the block shows
+as code.
+
+In the exported HTML site (`vvpost docs export`, `export_docs` and Send to… a folder), each block becomes a file in
+`assets/widgets/` opened in the same kind of isolated iframe, with the same CSP, the parameters, the data and the site
+colors (light or dark, following the reader's system). In the PDF, the block becomes a box with the title and a note
+that it is interactive; in the exported Markdown and in plugin publishers, it stays as the ` ```widget ` block.
+
 ## Diagrams
 
 ![Live Mermaid diagram editor](assets/screenshots/en/diagrama.png)
@@ -963,6 +1020,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `db-column-drift` | warning | A column of the EF Core model (the migrations' snapshot) that the database doesn't have, or has with another type. |
 | `db-snapshot-stale` | warning | The saved schema of a database is older than the newest migration in the code (by the database's migrations table): apply it and refresh the schema. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
+| `doc-widget-network` | warning | Live block (` ```widget ` or `docs/widgets/*.html`) that fetches something from the network (CDN, `fetch`, outside image): the block CSP blocks it, and it would break silently ([live blocks](#live-blocks)). |
 | `doc-syntax-deprecated` | warning | Old Portuguese syntax (`{{> eventos}}`, `{{> acesso}}`, `{{> c4 conteineres}}`, `tipo:`, `herda:`, `ordem=`...) with the English line ready; `vvpost lint --fix` rewrites it ([English syntax](#english-syntax)). |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has. |
 | `doc-extends-broken` | error | A base (`extends:`) that doesn't exist or closes a cycle. |

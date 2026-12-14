@@ -76,6 +76,18 @@ export async function readValue(root: string, ref: ValueRef, cache = new Map<str
   return formatValue(String(value), ref.format, `${ref.file}#${ref.path.join('.')}`)
 }
 
+/**
+ * O dado de `<arquivo.json>#<caminho>` (ou o arquivo inteiro, sem #) como está no JSON: o `data=` do {{> widget}}, que o
+ * bloco vivo recebe em vvpost.data.
+ */
+export async function readJsonData(root: string, arg: string, cache = new Map<string, Promise<unknown>>()): Promise<unknown> {
+  const m = /^(\S+?)(?:#(\S+))?$/.exec(arg.trim())
+  if (!m) throw new ValueError('use data=<arquivo.json>#<caminho>')
+  const path: string[] = []
+  for (const p of (m[2] ?? '').matchAll(/\[\s*"([^"]+)"\s*\]|\[(\d+)\]|([^.[\]]+)/g)) path.push(p[1] ?? p[2] ?? p[3]!)
+  return readJsonAt(root, m[1]!, path, cache, 'widget')
+}
+
 export const TABLE_USAGE = '{{> table <arquivo.json>#<caminho>}}'
 
 /**

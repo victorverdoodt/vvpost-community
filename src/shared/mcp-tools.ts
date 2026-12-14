@@ -24,7 +24,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['generate_docs', 'Documentação rica em Markdown do projeto, conector, endpoint ou request'],
   ['get_docs_project', 'O documento do projeto, o modelo e as páginas em docs/'],
   ['save_docs_project', 'Grava o documento do projeto e o modelo (vvpost.docs.json)'],
-  ['write_docs_page', 'Grava uma página .md ou um diagrama .mmd em docs/'],
+  ['write_docs_page', 'Grava uma página .md, um diagrama .mmd ou um bloco vivo .html em docs/'],
   ['fix_diagrams', 'Corrige os diagramas de arquitetura que divergem do catálogo (elemento que falta, que sobrou, relações)'],
   ['save_docs_template', 'Salva um modelo de documentação do projeto'],
   ['search_docs', 'Busca por relevância nas seções das páginas e nos objetos do catálogo, com o mapa do que está ligado'],

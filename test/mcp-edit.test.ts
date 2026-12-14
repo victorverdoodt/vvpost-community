@@ -359,6 +359,18 @@ describe('MCP: documento do projeto (editor estilo Overleaf)', () => {
     expect(withDiagram.data.markdown).not.toContain('vvpost:origem')
     expect((await call(server, 'get_docs_project', {})).data.diagrams).toEqual(['docs/diagramas/contexto.mmd'])
     expect((await call(server, 'write_docs_page', { file: 'docs/diagramas/vaza.mmd', markdown: `graph TD\n a[${VAULT_TOKEN}]` })).isError).toBe(true)
+
+    // Bloco vivo: uma extensão em docs/widgets/, citada com {{> widget}}, lida de volta pelo get_source.
+    const widget = await call(server, 'write_docs_page', { file: 'docs/widgets/contador.html', markdown: '<title>Contador</title><p id="n"></p><script>n.textContent = vvpost.params.inicio</script>' })
+    expect(widget.data).toMatchObject({ ok: true, file: 'docs/widgets/contador.html' })
+    expect(widget.data.note).toBeUndefined()
+    await call(server, 'save_docs_project', { source: '## Painel\n\n{{> widget docs/widgets/contador.html inicio=5}}' })
+    const withWidget = await call(server, 'generate_docs', {})
+    expect(withWidget.data.markdown).toContain('```widget\n<script type="application/json" id="vvpost-input">{"params":{"inicio":"5"}}</script>\n<title>Contador</title>')
+    const read = await call(server, 'get_source', { kind: 'page', id: 'docs/widgets/contador.html' })
+    expect(read.data.markdown).toContain('<title>Contador</title>')
+    expect((await call(server, 'get_source', { kind: 'page', id: 'docs/widgets/contador.html#x' })).isError).toBe(true)
+    expect((await call(server, 'write_docs_page', { file: 'docs/solto.html', markdown: '<p>x</p>' })).isError).toBe(true)
   })
 })
 
