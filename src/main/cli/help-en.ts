@@ -149,6 +149,8 @@ run options:
                         (default: the one in .vvpost/webhooks.json, $VVPOST_WEBHOOK_PORT or 4480)
   --proxy <url|off>     Proxy for every request (default: HTTPS_PROXY, HTTP_PROXY and NO_PROXY)
   --insecure            Don't verify the servers' TLS certificates
+  --require-pq-tls      https only with post-quantum key exchange (X25519MLKEM768, TLS 1.3) and http only
+                        to this computer (also with $VVPOST_REQUIRE_PQ_TLS=1)
   --ca <file>           Extra CA in PEM, on top of the system ones (repeatable)
   --cookie-jar <file>   Read and write cookies in this file (without it, cookies last only for this run)
 

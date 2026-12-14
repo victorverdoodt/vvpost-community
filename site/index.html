@@ -45,6 +45,7 @@
           <a href="#product">Demo</a>
           <a href="#pieces">Capabilities</a>
           <a href="#agents">Agents</a>
+          <a href="#vvbuilder">VVBuilder</a>
           <a href="#get-started">Get started</a>
           <a href="#open-source">Open source</a>
         </nav>
@@ -249,7 +250,7 @@
               <span class="tag">Pages, templates and diagrams</span>
               <h3>What isn't an endpoint</h3>
               <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service.</p>
-              <details><summary>More</summary><p>The editor shows each block drawn before you insert it, exports PNG or SVG and has a pen to mark up the diagram in a meeting. A deprecated endpoint carries the day it goes away, and <code>{{&gt; changes v1.4.0}}</code> writes the contract breaks since a tag.</p></details>
+              <details><summary>More</summary><p>Flowcharts, sequence diagrams and state diagrams can also be edited in the Visual view by dragging on a canvas: subgraphs become frames, <code>loop</code>, <code>alt</code> and <code>par</code> become boxes with one lane per branch, and every change rewrites only the Mermaid line it touched. The editor shows each block drawn before you insert it, exports PNG or SVG and has a pen to mark up the diagram in a meeting. A deprecated endpoint carries the day it goes away, and <code>{{&gt; changes v1.4.0}}</code> writes the contract breaks since a tag.</p></details>
             </article>
             <article class="card">
               <span class="tag">Client and protocols</span>
@@ -412,6 +413,61 @@
               <p>An agent with access to the folder finds no credentials at all: the values are in an encrypted local vault outside the project, with the key in the Keychain, DPAPI or Secret Service, and the pre-commit hook refuses a commit that would carry one.</p>
             </article>
           </div>
+        </div>
+      </section>
+
+      <section id="vvbuilder">
+        <div class="wrap">
+          <span class="kicker">Official plugin</span>
+          <h2>VVBuilder: from request to PR, without leaving VVPost</h2>
+          <p class="sub">VVBuilder is a VVPost plugin that puts agent CLIs (Claude Code, Codex, Gemini CLI, OpenCode, Copilot) on a delivery pipeline. You ask in the app's chat bubble; the agents plan, write the spec in the workspace, implement, go through VVPost's gates and a reviewer that didn't write the code, and the delivery comes back as a branch for you to read in the Git panel. The pipeline runs on your machine, in Docker, and the engine is open source (Apache 2.0).</p>
+          <ol class="steps pipeline">
+            <li><b>Planner</b> reads the repository and the contract, and asks when a decision is missing</li>
+            <li><b>Spec</b> writes requirements, contract and scenarios in VVPost, still failing</li>
+            <li><b>Coder</b> implements until the scenarios pass</li>
+            <li><b>Gates and Fixer</b> lint, tests and scenarios; the Fixer fixes what failed without weakening the tests</li>
+            <li><b>Reviewer</b> a different CLI reads the diff against the request</li>
+            <li><b>You</b> approve, request changes or take over in the terminal, and the branch comes back to the workspace</li>
+          </ol>
+          <div class="grid cols3">
+            <article class="card">
+              <span class="tag">Review</span>
+              <h3>You read the diff, not a summary</h3>
+              <p><b>Review in the Git panel</b> opens the commits and a side-by-side diff against the main branch, and an approval only counts for the preview you read.</p>
+              <details><summary>More</summary><p>A note pinned to a line reaches the Fixer as a change request, with the file and the snippet, and the next review checks each one. <b>Take over in the terminal</b> opens your own CLI with what the agents did; what you hand back goes through the gates again.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Chat</span>
+              <h3>One conversation per run</h3>
+              <p>In the corner bubble, what waits for you comes first. Planner, Coder, Reviewer and Fixer talk on a channel you follow live.</p>
+              <details><summary>More</summary><p>The Planner's question arrives with one button per option, and you can message everyone or a single role mid-run. The Explorer and the status bar show what waits for you, what is running and what was delivered, and <b>Ask VVBuilder</b> sits in the right-click menu of a file, endpoint, scenario or flow. The gate scenarios land in the History with the VVBuilder badge.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Accounts and quotas</span>
+              <h3>Several accounts per CLI, with quotas</h3>
+              <p>One card per account, grouped by CLI, with how it signs in, the plan windows and what is missing. A "60%" quota leaves the rest of the window to you.</p>
+              <details><summary>More</summary><p><b>New account</b> is a wizard with the sign-in methods the CLI accepts: subscription, token, API key, gateway, Bedrock or Vertex. Rules pick the model by stage, level or repository, with <b>Simulate</b> before saving. Keys leave VVPost's vault encrypted for each worker; neither the page nor the orchestrator sees them.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Setup and kits</span>
+              <h3>Up with one click</h3>
+              <p>The Setup tab finds Docker or Rancher Desktop, starts the orchestrator, worker and database on <code>127.0.0.1</code> only, and uses the CLI logins already on your machine, with no API key.</p>
+              <details><summary>More</summary><p>Each agent CLI, and the tooling a kind of work needs (a video renderer, an emulator), comes in as a kit: a folder with a manifest and a <code>Dockerfile</code> layered on top of the worker. A new CLI is just a kit, and its tools reach the agent over MCP.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Usage and cost</span>
+              <h3>What it costs and how often it gets it right</h3>
+              <p>Success rate, cost and hours per run, compared with the previous window, and cost per day, agent, repository and step.</p>
+              <details><summary>More</summary><p>A webhook of yours (Discord, Slack, ntfy, Telegram or other) tells you when a run is waiting for you, with a link to it. The URL and headers are stored encrypted.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">CLI and MCP</span>
+              <h3>From the terminal and from your agent</h3>
+              <p><code>vvpost vvbuilder status</code>, <code>pedir</code>, <code>responder</code>, <code>aprovar</code>, <code>contas</code> and <code>simular</code>, and the same actions as <code>vvbuilder_*</code> tools on the MCP server.</p>
+              <details><summary>More</summary><p>The credential stays in VVPost. Approving and rejecting ask for confirmation in the agent's client, and nothing runs in a protected environment.</p></details>
+            </article>
+          </div>
+          <p class="fine">Needs Docker or Rancher Desktop and a login for at least one agent CLI, or an API key; model usage is billed by each CLI's provider. Install it from <b>Extensions and Plugins</b> in the app, or see the <a href="https://victorverdoodt.github.io/vvpost-plugins/">plugin catalog</a>. The plugin's interface is in Portuguese for now.</p>
         </div>
       </section>
 

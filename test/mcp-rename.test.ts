@@ -234,6 +234,8 @@ describe('consulta curta', () => {
       result: { instructions: string }
     }
     expect(init.result.instructions).not.toContain('list_projects')
+    // O initialize deixa o aquecimento da busca em segundo plano; no Windows ele prende a pasta do afterEach.
+    await s.settled()
   })
 })
 

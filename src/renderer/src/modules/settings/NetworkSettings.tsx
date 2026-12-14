@@ -24,7 +24,8 @@ const toInput = (s: HttpSettings): HttpSettingsInput => ({
   proxy: { mode: s.proxy.mode, url: s.proxy.url, bypass: s.proxy.bypass, username: s.proxy.username },
   verifyTls: s.verifyTls,
   caFiles: s.caFiles,
-  cookies: s.cookies
+  cookies: s.cookies,
+  requirePostQuantumTls: s.requirePostQuantumTls
 })
 
 const expiry = (c: CookieEntry) => (c.expires === undefined ? t('sessão') : new Date(c.expires).toLocaleString())
@@ -140,6 +141,21 @@ export function NetworkSettings() {
           {t('Verificar o certificado TLS dos servidores')}
         </label>
         {!form.verifyTls && <Badge tone="warning">{t('Inseguro: aceita qualquer certificado')}</Badge>}
+      </Row>
+      <Row label={t('Troca de chaves')}>
+        <label
+          className="flex items-center gap-2"
+          title={t('O handshake só fecha com X25519MLKEM768 em TLS 1.3: quem grava o tráfego hoje não o decifra com um computador quântico depois. http sem TLS só ao próprio computador.')}
+        >
+          <input
+            type="checkbox"
+            checked={!!form.requirePostQuantumTls || !!saved.postQuantumRequiredBy}
+            disabled={!!saved.postQuantumRequiredBy}
+            onChange={(e) => setForm({ ...form, requirePostQuantumTls: e.target.checked })}
+          />
+          {t('Exigir TLS pós-quântico (X25519MLKEM768)')}
+        </label>
+        {saved.postQuantumRequiredBy && <span className="text-muted">{t('Exigido pela {source}', { source: saved.postQuantumRequiredBy })}</span>}
       </Row>
       <Row label={t('CAs extras (PEM)')}>
         {form.caFiles.map((file) => (

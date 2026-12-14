@@ -27,6 +27,38 @@ export function InsecureTlsBadge() {
   )
 }
 
+type TlsDetails = NonNullable<Extract<HttpResult, { ok: true }>['response']['tls']>
+
+const tlsVersion = (protocol: string | undefined) => protocol?.replace(/^TLSv/, 'TLS ') ?? 'TLS'
+
+/** O que a conexão TLS foi, numa linha: protocolo, grupo da troca de chaves e cifra. */
+export function tlsSummary(tls: TlsDetails): string {
+  return [tlsVersion(tls.protocol), tls.group, tls.cipher].filter(Boolean).join(' · ')
+}
+
+/**
+ * A troca de chaves da conexão: "PQ" em verde quando o grupo usa ML-KEM (o tráfego gravado hoje não
+ * se decifra com um computador quântico), só a versão do TLS quando é clássica.
+ */
+export function TlsBadge(props: { tls: TlsDetails }) {
+  const { tls } = props
+  if (tls.postQuantum) {
+    return (
+      <Badge tone="success" mono title={t('{summary}: troca de chaves pós-quântica', { summary: tlsSummary(tls) })}>
+        {t('PQ')}
+      </Badge>
+    )
+  }
+  return (
+    <span
+      className="whitespace-nowrap font-mono text-xs text-muted"
+      title={t('{summary}: troca de chaves clássica; quem gravar o tráfego hoje pode decifrá-lo com um computador quântico', { summary: tlsSummary(tls) })}
+    >
+      {tlsVersion(tls.protocol)}
+    </span>
+  )
+}
+
 /**
  * Resposta de uma execução HTTP (Quick Request, cenários): status, duração e tamanho no topo, abas
  * de body, cookies, headers e timeline. O body tem os modos do Postman (Pretty com seleção de
@@ -187,6 +219,7 @@ export function ResponseViewer(props: {
               {formatMs(timing.totalMs)}
             </span>
             <span className="whitespace-nowrap font-mono text-xs text-muted">{formatBytes(response.sizeBytes)}</span>
+            {response.tls && <TlsBadge tls={response.tls} />}
             {result.insecureTls && <InsecureTlsBadge />}
             {props.meta && <span className="truncate text-xs">{props.meta}</span>}
           </>
@@ -261,6 +294,15 @@ export function ResponseViewer(props: {
               <span className="text-right font-mono">{formatMs(s.ms)}</span>
             </li>
           ))}
+          {response.tls && (
+            <li className="grid grid-cols-[10rem_1fr] items-center gap-3 pt-2">
+              <span className="truncate text-muted">{t('Conexão')}</span>
+              <span className="font-mono">
+                {tlsSummary(response.tls)}
+                {response.tls.postQuantum ? ` (${t('pós-quântico')})` : ''}
+              </span>
+            </li>
+          )}
         </ol>
       )}
     </section>

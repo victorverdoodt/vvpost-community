@@ -287,6 +287,16 @@ off until it arrives, as with [MCP](mcp.md#central-policy-enterprise-module).
 This shrinks the surface of the installed VVPost; it doesn't stop whoever controls the machine from running another
 binary.
 
+## Post-quantum TLS
+
+Every https response states its key-exchange group. The app (Electron 44) and Node 22.20+ already
+offer the X25519MLKEM768 hybrid, so a server that accepts it too completes the connection without the
+traffic recorded today being decryptable by a quantum computer later ("harvest now, decrypt later").
+Requiring post-quantum TLS (Settings › Network, `--require-pq-tls`, `VVPOST_REQUIRE_PQ_TLS=1` or the
+organization policy `network.requirePostQuantumTls`) only lets the handshake complete with
+X25519MLKEM768 over TLS 1.3 and refuses http without TLS outside this computer, WebSocket and SSE over
+wss/https included. The sources only add up: none turns off what another required.
+
 ## What isn't guaranteed
 
 The guarantees above are about **reading** a secret: the value doesn't leave the vault for the AI, the terminal,
