@@ -1637,7 +1637,9 @@ const messages: Catalog = {
   '{tag} já montada': '{tag} already built',
   "Exportar o AsyncAPI da mensageria do código": "Export the AsyncAPI of the code's messaging",
   "Nenhuma fila ou tópico no código do repositório.": "No queue or topic in the repository's code.",
-  "Marcar em dia precisa de um repositório Git com ao menos um commit.": "Marking up to date needs a Git repository with at least one commit."
+  "Marcar em dia precisa de um repositório Git com ao menos um commit.": "Marking up to date needs a Git repository with at least one commit.",
+  "O projeto de demonstração não está em {path}: reinstale o VVPost.": "The demo project is not in {path}: reinstall VVPost.",
+  "Não há pasta livre para o projeto de demonstração em {path}.": "There is no free folder for the demo project in {path}."
 }
 
 export default messages

@@ -56,7 +56,7 @@ try {
   await doors.getByRole('heading', { name: 'Comece por um projeto' }).waitFor()
   assert.deepEqual(
     await doors.locator('[data-start-door]').evaluateAll((els) => els.map((e) => e.getAttribute('data-start-door'))),
-    ['new-project', 'open-folder', 'import']
+    ['new-project', 'open-folder', 'import', 'demo']
   )
   assert.equal(await doors.locator('button:disabled').count(), 0)
   const steps = win.getByRole('dialog', { name: 'Primeiros passos' })
