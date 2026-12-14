@@ -363,6 +363,59 @@ describe('vvpost <namespace> containers na CLI', () => {
     return { code: await main(args, io), out, err }
   }
 
+  it('o status vira a ferramenta <namespace>_containers_status no MCP, só leitura e sem as linhas do Compose', async () => {
+    const made = appWithPage()
+    const manager = new PluginManager(pluginLocations(made.appDir, made.userData))
+    const docker = fakeDocker()
+    const mcp = (readOnly: boolean) =>
+      createMcpServer({
+        workspaceDir: workspace(),
+        http: fakeApi(),
+        auth: createAuthEngine(),
+        readOnly,
+        pluginCommands: {
+          list: () => manager.commands(),
+          invoker: manager,
+          pages: () => manager.pages(),
+          containerStatus: async (page) => {
+            const runtime = (await docker.containers.detect()) as never
+            return { runtime, status: (await (docker.containers.setup as unknown as { status(s: unknown): Promise<never> }).status(page.containers)) }
+          }
+        },
+        trackExternalEdits: false
+      })
+    const call = async (server: ReturnType<typeof mcp>, method: string, params: Record<string, unknown> = {}) =>
+      ((await server.handle({ jsonrpc: '2.0', id: 1, method, params })) as { result: Record<string, unknown> }).result
+    try {
+      const ro = mcp(true)
+      const tools = (await call(ro, 'tools/list'))['tools'] as { name: string; annotations?: Record<string, unknown>; description: string }[]
+      const tool = tools.find((t) => t.name === 'teste_containers_status')
+      expect(tool?.annotations).toMatchObject({ readOnlyHint: true })
+      expect(tool?.description).toContain('vvpost teste containers up|stop|down')
+      const antes = await call(ro, 'tools/call', { name: 'teste_containers_status', arguments: {} })
+      expect(antes['isError']).toBe(false)
+      expect(antes['structuredContent']).toMatchObject({ project: 'teste-local', configured: false, url: null, runtime: { name: 'Docker Engine', version: '28.0.0' }, problem: null, lastOperation: null })
+      // Subido pela pessoa (no app ou na CLI): o agente vê o endereço e os serviços, sem a saída do docker nem o socket.
+      await run(['teste', 'containers', 'up'], made, workspace(), docker)
+      const depois = await call(mcp(false), 'tools/call', { name: 'teste_containers_status', arguments: {} })
+      expect(depois['structuredContent']).toMatchObject({ configured: true, url: 'http://127.0.0.1:8090', services: [{ name: 'api', state: 'running', health: 'healthy' }], lastOperation: { kind: 'up', running: false, step: 'subir' }, outdated: false })
+      expect(JSON.stringify(depois)).not.toContain('api pronto')
+      expect(JSON.stringify(depois)).not.toContain('docker.sock')
+      // Sem página com containers, não há a ferramenta.
+      const plain = app()
+      const outro = new PluginManager(pluginLocations(plain.appDir, plain.userData))
+      try {
+        const server = createMcpServer({ workspaceDir: workspace(), http: fakeApi(), auth: createAuthEngine(), pluginCommands: { list: () => outro.commands(), invoker: outro, pages: () => outro.pages(), containerStatus: async () => { throw new Error('não deveria ler') } }, trackExternalEdits: false })
+        const names = ((await call(server, 'tools/list'))['tools'] as { name: string }[]).map((t) => t.name)
+        expect(names).not.toContain('teste_containers_status')
+      } finally {
+        await outro.shutdown()
+      }
+    } finally {
+      await manager.shutdown()
+    }
+  })
+
   it('aparece na ajuda do namespace; containers é nome reservado no manifesto', async () => {
     const made = appWithPage()
     const r = await run(['teste'], made, workspace(), fakeDocker())

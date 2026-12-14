@@ -1082,7 +1082,9 @@ it in the CLI and opening the app show the same installation):
 | `down` | Removes the containers and the network; the volumes stay. Asks first (`--yes` skips). |
 | `connect [--url <u>]` | Creates the page's connector in the workspace, pointing to this installation or to the given address. Leaves an existing connector alone. |
 
-That is why `containers` can't be a plugin command name. It is CLI only: the agent doesn't start or remove containers.
+That is why `containers` can't be a plugin command name. In MCP only `status` comes in, as the read-only tool
+`<namespace>_containers_status` (the runtime, the services with state, health and outdated image, the address and the
+last operation, without the docker output): the agent checks the installation, but doesn't start, stop or remove containers.
 
 ### Backend fact extractors
 
