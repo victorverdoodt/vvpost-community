@@ -92,8 +92,9 @@ function vvpost([command, ...prefix], args, env = {}) {
       cwd: tmp,
       // O vvpost.cmd do instalador no Windows só roda por um shell.
       shell: /\.cmd$/i.test(command),
-      // Sem o modo legado da suíte: o CLI como sai para quem usa, que só abre o projeto em .obk.
-      env: { ...process.env, VVPOST_USER_DATA: join(tmp, 'user-data'), NO_COLOR: '1', VVPOST_LEGACY_JSON: '0', ...env }
+      // Sem o modo legado da suíte: o CLI como sai para quem usa, que só abre o projeto em .obk. As asserções
+      // leem a saída em português; sem VVPOST_LOCALE o runner (LANG=C.UTF-8) a dava em inglês.
+      env: { ...process.env, VVPOST_USER_DATA: join(tmp, 'user-data'), NO_COLOR: '1', VVPOST_LEGACY_JSON: '0', VVPOST_LOCALE: 'pt-BR', ...env }
     })
     let stdout = ''
     let stderr = ''
