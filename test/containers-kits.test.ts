@@ -136,9 +136,9 @@ describe('ContainerSetup com kits', () => {
         return { code: 0, stdout: '' }
       }
       if (args.includes('ps')) {
-        // O worker roda a imagem que a cópia do Compose manda.
+        // O worker roda a imagem que a cópia do Compose manda (o arquivo pode estar no meio da gravação da subida).
         const compose = parse(await readFile(args[args.indexOf('-f') + 1]!, 'utf8').catch(() => 'services: {}'))
-        return { code: 0, stdout: JSON.stringify({ Service: 'worker', State: 'running', Image: compose.services?.worker?.image ?? WORKER }) }
+        return { code: 0, stdout: JSON.stringify({ Service: 'worker', State: 'running', Image: compose?.services?.worker?.image ?? WORKER }) }
       }
       return { code: 0, stdout: '' }
     }

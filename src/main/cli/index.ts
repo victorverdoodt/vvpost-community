@@ -49,7 +49,7 @@ import { callCommand, workspaceFor } from './call'
 import { dbCommand } from './db'
 import { docsExportCommand, DOCS_EXPORT_HELP_OPTIONS } from './docs-export'
 import { docsFilesCommand, docsTranslatedCommand } from './docs-files'
-import { lintCommand, LINT_HELP_OPTIONS } from './lint'
+import { lintCommand, LINT_HELP_OPTIONS, LINT_LEVELS, type LintLevel } from './lint'
 import { applyCiValues, readSecretsFile, secretsFromProcessEnv, SECRET_ENV_PREFIX, type CiValues } from './secrets'
 import { guardRepository, installPreCommitHook } from '../workspace/commit-guard'
 import { describeLeaks } from '../workspace/leak-guard'
@@ -95,7 +95,8 @@ Comandos:
              (diretivas e seções que apontam para o que não existe, corpo padrão fora do bodySchema, exemplo de
              resposta fora do schema dele, plugins de vvpost.plugins.json); sai com 2
              se algum tiver problema. Com --strict, corpo de cenário fora do schema e avisos também contam;
-             com --lint, os erros do lint também reprovam (e os avisos dele aparecem)
+             com --lint, os erros do lint também reprovam (e os avisos dele aparecem); --lint --strict reprova
+             também nos avisos do lint, e --fail-on <nível> (error, warn, info ou hint) escolhe o nível
   lint       Confere as regras de estilo e os erros comuns do projeto (descrição, exemplo, cenário, schema das
              respostas, segredos, caminhos), as do ruleset do time em .vvpost/ruleset.yaml (formato do Spectral,
              regras por JSONPath) e as de OpenAPI na spec exportada; texto, JSON, JUnit e SARIF; sai com 2 em erro
@@ -707,7 +708,19 @@ async function cli(argv: string[], io: Io): Promise<number> {
           ...(client.proxy && { proxy: client.proxy })
         })
       }
-      if (command === 'validate') return await validate(core, io, values.strict === true, values.lint === true ? { ...(values.ruleset && { ruleset: resolve(io.cwd, values.ruleset) }) } : undefined)
+      if (command === 'validate') {
+        const failOn = values['fail-on']
+        if (failOn !== undefined && values.lint !== true) throw new UsageError(t('--fail-on no validate vale para o lint: use com --lint'))
+        if (failOn !== undefined && !LINT_LEVELS.includes(failOn as LintLevel)) throw new UsageError(t('--fail-on {value}: use error, warn, info ou hint', { value: failOn }))
+        return await validate(
+          core,
+          io,
+          values.strict === true,
+          values.lint === true
+            ? { ...(values.ruleset && { ruleset: resolve(io.cwd, values.ruleset) }), failOn: (failOn as LintLevel | undefined) ?? (values.strict === true ? 'warn' : 'error') }
+            : undefined
+        )
+      }
       if (command === 'webhooks') {
         const env = splitList(values.env)
         if (env.length > 1) throw new UsageError(t('--env: o servidor de webhooks usa um ambiente só'))
@@ -1215,7 +1228,7 @@ async function guardCommand(workspaceDir: string, io: Io, values: Values): Promi
   }
 }
 
-async function validate(core: CoreSession, io: Io, strict = false, lint?: { ruleset?: string }): Promise<number> {
+async function validate(core: CoreSession, io: Io, strict = false, lint?: { ruleset?: string; failOn: LintLevel }): Promise<number> {
   const ws = await core.load()
   const flows = await core.loadFlows()
   const { problems, warnings } = await workspaceProblems(ws, flows, strict)
@@ -1234,12 +1247,17 @@ async function validate(core: CoreSession, io: Io, strict = false, lint?: { rule
     // O lint lê os arquivos como estão (sem os valores do CI), como o vvpost lint.
     const [{ lintWorkspace }, { RulesetError }] = await Promise.all([import('../lint'), import('@vvpost/core/lint')])
     try {
-      const result = await lintWorkspace(ws.dir, lint)
+      const result = await lintWorkspace(ws.dir, { ...(lint.ruleset && { ruleset: lint.ruleset }) })
       for (const issue of result.issues) warnings.push({ file: result.ruleset ?? 'lint', message: issue })
+      // Reprova o achado do nível de --fail-on para cima (error; com --strict, warn); o aviso abaixo dele só aparece.
+      const fails = (sev: string) => {
+        const i = LINT_LEVELS.indexOf(sev as LintLevel)
+        return i >= 0 && i <= LINT_LEVELS.indexOf(lint.failOn)
+      }
       for (const f of result.findings) {
-        if (f.severity !== 'error' && f.severity !== 'warn') continue
+        if (!fails(f.severity) && f.severity !== 'warn') continue
         const issue = { file: `${f.file}${f.line !== undefined ? `:${f.line}` : ''}`, message: `[${f.code}] ${f.label ? `${f.label}: ` : ''}${f.message}` }
-        ;(f.severity === 'error' ? problems : warnings).push(issue)
+        ;(fails(f.severity) ? problems : warnings).push(issue)
       }
     } catch (err) {
       if (!(err instanceof RulesetError)) throw err

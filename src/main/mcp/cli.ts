@@ -313,7 +313,9 @@ async function main(): Promise<void> {
     ...(process.env['VVPOST_NO_PLUGINS'] !== '1' && {
       pluginCommands: {
         list: async () => (await managerFor()).commands(),
-        invoker: { invokeCommand: async (...args) => (await managerFor()).invokeCommand(...args) }
+        invoker: { invokeCommand: async (...args) => (await managerFor()).invokeCommand(...args) },
+        pages: async () => (await managerFor()).pages(),
+        containerStatus: async (page) => (await import('../cli/plugin-containers')).containersStatus(page, { userData, env: process.env })
       }
     }),
     databases: agentDatabases(managerFor, join(userData, 'drivers.staging'), driversBaseUrl(process.env), () => driverPlaces(userData)),

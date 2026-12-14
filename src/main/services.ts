@@ -3944,7 +3944,14 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
       plugins: { browse: async () => (await getPlugins()).browseCatalog() },
       pluginCommands: {
         list: async () => (await getPlugins()).commands(),
-        invoker: { invokeCommand: async (...args) => (await getPlugins()).invokeCommand(...args) }
+        invoker: { invokeCommand: async (...args) => (await getPlugins()).invokeCommand(...args) },
+        pages: async () => (await getPlugins()).pages(),
+        // O mesmo setup da aba Instalação: o agente vê o que a pessoa vê, sem subir nem parar nada.
+        containerStatus: async (page) => {
+          const { detect, setup } = await containerTools()
+          const runtime = await detect()
+          return { runtime, status: await setup.status(page.containers!, runtime) }
+        }
       },
       databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
       ...(token && { token }),

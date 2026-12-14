@@ -1109,7 +1109,9 @@ abrir o app mostram a mesma instalação):
 | `down` | Remove os contêineres e a rede; os volumes ficam. Pergunta antes (`--yes` pula). |
 | `connect [--url <u>]` | Cria o conector da página no workspace, apontando para esta instalação ou para o endereço dado. Não mexe num conector que já existe. |
 
-Por isso `containers` não pode ser nome de comando de plugin. Fica só na CLI: o agente não sobe nem remove contêineres.
+Por isso `containers` não pode ser nome de comando de plugin. No MCP, só o `status` entra, como a ferramenta de leitura
+`<namespace>_containers_status` (o runtime, os serviços com estado, saúde e imagem antiga, o endereço e a última
+operação, sem a saída do docker): o agente confere a instalação, mas não sobe, para nem remove contêineres.
 
 ### Extratores de fatos do backend
 

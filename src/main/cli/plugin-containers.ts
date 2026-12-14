@@ -106,6 +106,13 @@ export async function kitsCommand(
   return { code: 0, kits }
 }
 
+/** O runtime e a instalação da página agora: o status da CLI e da ferramenta <namespace>_containers_status do MCP. */
+export async function containersStatus(page: PluginPageEntry, deps: ContainerCliDeps): Promise<{ runtime: RuntimeReport; status: ContainerStatus }> {
+  const { setup, detect } = await tools(deps)
+  const runtime = await detect()
+  return { runtime, status: await setup.status(page.containers!, runtime) }
+}
+
 /** Roda a operação; up, stop e down esperam o fim mostrando o progresso no stderr. */
 export async function containersCommand(
   page: PluginPageEntry,
@@ -120,14 +127,13 @@ export async function containersCommand(
     io.stderr(t('operação desconhecida "{op}" (use {ops})', { op, ops: CONTAINER_OPS.join(', ') }) + '\n')
     return { code: 2 }
   }
-  const { setup, detect } = await tools(deps)
   if (op === 'status') {
-    const report = await detect()
-    const status = await setup.status(spec, report)
+    const { runtime: report, status } = await containersStatus(page, deps)
     io.stdout(json ? `${JSON.stringify({ runtime: report, status }, null, 2)}\n` : statusText(status, report))
     return { code: 0, status }
   }
   if (op === 'kits') return kitsCommand(page, {}, io, deps, json)
+  const { setup, detect } = await tools(deps)
   // connect só pergunta o endereço: quem grava o conector é o plugin-commands.ts, que carrega o workspace.
   if (op === 'connect') return { code: 0, status: await setup.status(spec) }
   const report = await detect()
