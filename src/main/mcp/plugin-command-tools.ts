@@ -1,4 +1,7 @@
 import { argsFromTool, commandInMcp, commandInputSchema, commandToolName, type PluginCommandEntry } from '@vvpost/core/plugins/commands'
+import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
+import type { RuntimeReport } from '../containers/runtime'
+import type { ContainerStatus } from '../containers/setup'
 import { CommandError, runPluginCommand, type CommandInvoker } from '../plugin-commands'
 import { load, ToolError, type McpTool } from './tools'
 
@@ -11,6 +14,51 @@ import { load, ToolError, type McpTool } from './tools'
 export interface McpPluginCommands {
   list(): Promise<PluginCommandEntry[]>
   invoker: CommandInvoker
+  /** As páginas dos plugins ligados: a que declara containers dá <namespace>_containers_status. */
+  pages?(): Promise<PluginPageEntry[]>
+  /** O runtime e a instalação da página agora, pelo mesmo src/main/containers do app e da CLI. */
+  containerStatus?(page: PluginPageEntry): Promise<{ runtime: RuntimeReport; status: ContainerStatus }>
+}
+
+/** O status da instalação para o agente: sem as linhas do Compose (a saída do docker) nem o caminho do runtime. */
+export function agentContainerStatus(namespace: string, runtime: RuntimeReport, status: ContainerStatus): Record<string, unknown> {
+  const op = status.op
+  return {
+    project: status.project,
+    runtime: runtime.runtime ? { name: runtime.runtime.name, version: runtime.runtime.version } : null,
+    problem: runtime.problem ? { code: runtime.problem.code, message: runtime.problem.message, ...(runtime.problem.hint && { hint: runtime.problem.hint }) } : null,
+    configured: status.configured,
+    url: status.url,
+    port: status.port,
+    services: status.services,
+    lastOperation: op ? { kind: op.kind, running: op.running, step: op.step, ...(op.error && { error: op.error }), ...(op.code && { code: op.code }) } : null,
+    ...(status.login && { login: status.login }),
+    outdated: status.services.some((s) => s.outdated),
+    // Subir, parar e remover mexem na máquina da pessoa: ficam com ela, no app ou no terminal.
+    hint: `subir, parar e remover ficam com a pessoa: vvpost ${namespace} containers up|stop|down, ou a aba Instalação no app`
+  }
+}
+
+/** <namespace>_containers_status: a instalação da página com containers, só leitura (a ajuda da CLI tem as outras operações). */
+export function containerStatusTool(namespace: string, page: PluginPageEntry, read: NonNullable<McpPluginCommands['containerStatus']>): McpTool {
+  const spec = page.containers!
+  return {
+    name: commandToolName(namespace, 'containers_status'),
+    title: `${page.title}: instalação`,
+    description:
+      `A instalação de ${page.title} no Docker desta máquina (projeto ${spec.project}): o runtime, cada serviço com o estado, a saúde e se roda uma imagem antiga, o endereço e a última operação. ` +
+      `Só leitura: subir, parar e remover ficam com a pessoa (no terminal: vvpost ${namespace} containers up|stop|down).`,
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    async call() {
+      try {
+        const { runtime, status } = await read(page)
+        return agentContainerStatus(namespace, runtime, status)
+      } catch (err) {
+        throw new ToolError((err as Error).message, { code: 'CONTAINERS_ERROR' })
+      }
+    }
+  }
 }
 
 export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInvoker): McpTool {
@@ -57,5 +105,17 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
 /** As ferramentas de agora: a lista dos plugins ligados, filtrada pelo modo do servidor. */
 export async function pluginCommandTools(source: McpPluginCommands, readOnly: boolean): Promise<McpTool[]> {
   const entries = await source.list()
-  return entries.filter((e) => commandInMcp(e.command, readOnly)).map((e) => pluginCommandTool(e, source.invoker))
+  const tools = entries.filter((e) => commandInMcp(e.command, readOnly)).map((e) => pluginCommandTool(e, source.invoker))
+  // Como na CLI: a página com containers de um plugin que tem comandos ganha o status no namespace dele.
+  if (source.pages && source.containerStatus && entries.length) {
+    const pages = await source.pages()
+    const namespaces = new Map(entries.map((e) => [e.pluginId, e.namespace]))
+    for (const [pluginId, namespace] of namespaces) {
+      const page = pages.find((p) => p.pluginId === pluginId && p.containers)
+      if (!page) continue
+      const tool = containerStatusTool(namespace, page, source.containerStatus)
+      if (!tools.some((t) => t.name === tool.name)) tools.push(tool)
+    }
+  }
+  return tools
 }
