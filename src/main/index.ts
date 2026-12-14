@@ -6,6 +6,7 @@ import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type Edit
 import type { ExecutionProfile } from '@vvpost/schemas'
 import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
+import { compactAfterBoot } from './boot-gc'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
 import { setMainLocale, t } from './i18n'
@@ -16,21 +17,7 @@ import { startUxStudy, trackFlow, trackRequest, trackScenarios, trackUx, uxStudy
 import * as services from './services'
 
 // Recursos do Chromium que o VVPost não usa. Desligá-los reduz RAM e tempo de boot.
-const EXP = new Set((process.env['VVPOST_EXP'] ?? '').split(',').filter(Boolean))
-const has = (k: string) => EXP.has(k) || EXP.has('combo')
-const disabled = ['SpareRendererForSitePerProcess', 'MediaRouter']
-if (has('noocc')) disabled.push('CalculateNativeWinOcclusion')
-if (has('nospell')) disabled.push('WinUseBrowserSpellChecker')
-if (EXP.has('nopa')) disabled.push('PartitionAllocBackupRefPtr')
-app.commandLine.appendSwitch('disable-features', disabled.join(','))
-if (has('nossr')) app.commandLine.appendSwitch('disable-software-rasterizer')
-if (has('nod3d11')) app.commandLine.appendSwitch('disable-d3d11')
-if (has('nodc')) app.commandLine.appendSwitch('disable-direct-composition')
-if (EXP.has('gpucomp')) app.commandLine.appendSwitch('disable-gpu-compositing')
-if (EXP.has('semi1')) app.commandLine.appendSwitch('js-flags', '--max-semi-space-size=1')
-if (EXP.has('nogpuinfo')) app.commandLine.appendSwitch('disable-gpu-driver-bug-workarounds')
-if (EXP.has('procgpu')) process.env['VVPOST_EXP_PROCGPU'] = '1'
-export const expCache = EXP.has('cachecode') ? 'code' : EXP.has('cachenone') ? 'none' : null
+app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,MediaRouter')
 // Network service dentro do main, sem o processo utilitário próprio: no Linux o processo custava
 // ~31 MB de PSS e o main cresce ~9 MB com ele dentro (piso do Electron 44 de 176 para 158 MB).
 // O nome certo é NetworkServiceInProcess2; o NetworkServiceInProcess não muda nada.
@@ -43,7 +30,11 @@ if (process.env['VVPOST_NETWORK_PROCESS'] !== '1') app.commandLine.appendSwitch(
 // Linux). VVPOST_GPU=1 volta à aceleração por hardware.
 if (process.env['VVPOST_GPU'] !== '1') {
   app.disableHardwareAcceleration()
-  if (!EXP.has('procgpu')) app.commandLine.appendSwitch('in-process-gpu')
+  app.commandLine.appendSwitch('in-process-gpu')
+  // Sem aceleração, o DirectComposition do Windows e o SwiftShader (WebGL por software, que o app não usa e
+  // o instalador nem leva) só ocupam memória: no runner Windows os dois juntos eram ~7 MB do main.
+  app.commandLine.appendSwitch('disable-direct-composition')
+  app.commandLine.appendSwitch('disable-software-rasterizer')
 }
 
 // O instalador grava productName ("VVPost") no package.json, e o Electron tiraria a pasta userData
@@ -97,7 +88,7 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
-      v8CacheOptions: (expCache ?? 'bypassHeatCheck') as 'code',
+      v8CacheOptions: 'bypassHeatCheck',
       additionalArguments: [`${LOCALE_ARG}${currentLocale()}`]
     }
   })
@@ -614,8 +605,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.LocaleSet, async (_e, pref: unknown) => {
     if (!isLocalePreference(pref)) throw new Error(t('idioma inválido'))
     await writeLocalePreference(pref)
-    if (has('nospell')) (require('electron') as typeof import('electron')).session.defaultSession.setSpellCheckerEnabled(false)
-  setMainLocale(currentLocale())
+    setMainLocale(currentLocale())
     const old = mainWindow
     createWindow()
     if (old) {
@@ -650,6 +640,7 @@ void app.whenReady().then(() => {
   startUxStudy()
   registerIpc()
   createWindow()
+  if (mainWindow) compactAfterBoot(mainWindow.webContents)
   // Depois da primeira pintura: o módulo Enterprise não entra no cold start.
   // A organização que o workspace declara vem antes: a conta corporativa depende dela.
   mainWindow?.webContents.once('did-finish-load', () => void services.applyWorkspaceOrganization().finally(() => {
