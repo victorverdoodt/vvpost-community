@@ -127,6 +127,7 @@ import {
   type WebhookEventSummary,
   type WebhookServerState,
   type WebhookTunnelState,
+  type DemoProjectOpened,
   type WorkspaceInfo,
   type WorkspaceResult,
   type WorkspaceFilesChange,
@@ -166,7 +167,7 @@ import type { ExecutionProfile, SecretsEngineMode } from '@vvpost/schemas'
 import type { ProjectOp } from './project/ops'
 import { watchWorkspace, type WorkspaceWatcher } from './workspace/watch'
 import type { ExternalEdit } from './workspace/external-edits'
-import { t } from './i18n'
+import { locale, t } from './i18n'
 
 /** OAuth2 authorization_code: o login do provedor abre no navegador do sistema (o motor só aceita http e https). */
 const AUTH_HOOKS = { openBrowser: (url: string) => shell.openExternal(url) }
@@ -1162,6 +1163,37 @@ async function setWorkspaceDir(dir: string, content: string | null = null): Prom
   )
   void ensureWatcher()
   void ensureActivityWatcher()
+  if (rootChanged) followDemoApi(dir)
+}
+
+/** A API de mentira acompanha o workspace: sobe com o projeto de demonstração, desce com qualquer outro. */
+let demoApi: Promise<typeof import('./demo/demo-project')> | null = null
+function followDemoApi(dir: string | null): void {
+  if (!demoApi && !(dir && existsSync(join(dir, '.vvpost', 'demo.json')))) return
+  demoApi ??= import('./demo/demo-project')
+  void demoApi.then((m) => m.followWorkspace(dir)).catch((err) => console.error('API de demonstração:', err))
+}
+
+/**
+ * A quarta porta da tela inicial: copia o projeto de demonstração que vem com o app para
+ * Documentos/VVPost (ou reabre a cópia que já está lá), abre como workspace, preenche o segredo de
+ * Development e sobe a API de mentira. `api` diz se a porta 4010 ficou com ela.
+ */
+export function openDemoProject(): Promise<WorkspaceResult<DemoProjectOpened>> {
+  return attempt(async () => {
+    demoApi ??= import('./demo/demo-project')
+    const demo = await demoApi
+    const lang = locale() === 'en' ? 'en' : 'pt-BR'
+    const source = demo.demoSource(lang, { packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() })
+    const { dir, created } = await demo.ensureDemoCopy(source, join(app.getPath('documents'), 'VVPost'), lang)
+    const ws = await getWorkspace()
+    if (created && !(await ws.readState(dir)).isRepo) await ws.initRepository(dir).catch(() => undefined)
+    await setWorkspaceDir(dir)
+    // Só enche o que está vazio: o segredo que a pessoa trocou na cópia fica.
+    await ws.saveSecrets(dir, [demo.DEMO_SECRET], dir)
+    const api = await demo.startDemoApi()
+    return { dir, created, api, state: await ws.readState(dir) }
+  })
 }
 
 /**
@@ -1301,6 +1333,8 @@ async function currentRootDir(): Promise<string | null> {
         // Um projeto que sumiu (apagado, outra branch) volta para a pasta do workspace.
         if (typeof saved.content === 'string' && saved.content !== saved.dir && existsSync(saved.content)) contentDir = saved.content
       }
+      // Reaberto o app com o projeto de demonstração, a API de mentira volta com ele.
+      followDemoApi(workspaceDir)
       return workspaceDir
     })
     // Primeiro uso, ou arquivo ilegível: começa sem workspace.
@@ -4371,7 +4405,7 @@ export function replayWebhookEvent(id: unknown): Promise<WorkspaceResult<{ id: n
 }
 
 export function hasOpenResources(): boolean {
-  return !!(http || history || engine || mcp || pluginManager || webhooks || mock || realtime.size)
+  return !!(http || history || engine || mcp || pluginManager || webhooks || mock || realtime.size || demoApi)
 }
 
 /** Fecha o pool de sockets, o banco (checkpoint do WAL), o Secret Engine e o servidor MCP. */
@@ -4388,7 +4422,8 @@ export async function shutdown(): Promise<void> {
     // O devtunnel é um processo filho: não pode sobreviver ao app.
     appTunnel?.close(),
     webhooks?.then((w) => w.close()),
-    mock?.then((m) => m.close())
+    mock?.then((m) => m.close()),
+    demoApi?.then((m) => m.stopDemoApi())
   ])
 }
 

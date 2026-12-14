@@ -46,6 +46,10 @@ module.exports = {
     { from: 'plugins', to: 'plugins' },
     // Licença e avisos de terceiros junto do app instalado.
     { from: '.', to: '.', filter: ['LICENSE', 'NOTICE'] },
+    // O projeto de demonstração da tela inicial (src/main/demo/demo-project.ts), copiado para
+    // Documentos/VVPost quando a pessoa abre; a API de mentira entra no bundle do main.
+    { from: 'examples/demo-workspace', to: 'demo/pt-BR' },
+    { from: 'examples/demo-workspace-en', to: 'demo/en' },
     { from: 'installer/bin', to: 'bin', filter: process.platform === 'win32' ? ['vvpost.cmd'] : ['vvpost'] },
     // Cofre do sistema no Windows sem PowerShell (packages/core/src/native-keyring.ts): o binário
     // do @napi-rs/keyring vai solto em resources/native, fora do app.asar, que não abre um .node.

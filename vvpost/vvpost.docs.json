@@ -24,6 +24,9 @@
         "files": "examples/**"
       },
       {
+        "files": "src/main/demo/demo-api.mjs"
+      },
+      {
         "kind": "config",
         "name": "PATH|SYSTEMROOT|HTTPS_PROXY|NODE_EXTRA_CA_CERTS|X_URL"
       },

@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
-import { FileInput, FolderOpen, FolderPlus, History } from 'lucide-react'
-import { Button, cx, formatShortcut, Shortcut } from '../../design-system'
-import { useWorkspace } from '../../panels/useWorkspace'
+import { useState, type ReactNode } from 'react'
+import { FileInput, FolderOpen, FolderPlus, History, Sparkles } from 'lucide-react'
+import { Button, cx, formatShortcut, Shortcut, useToast } from '../../design-system'
+import { useWorkspace, WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { navigate } from '../../lib/navigate'
 import { showNewProject } from '../shell/NewProject'
 import { showNewItemStep } from './NewItem'
@@ -10,7 +10,7 @@ import { t } from '../../i18n'
 
 /**
  * A área de trabalho sem nenhuma aba aberta. Sem workspace, o centro da tela diz o que o VVPost faz
- * e aponta as três portas de entrada (projeto novo, pasta, importação), com a requisição avulsa
+ * e aponta as quatro portas de entrada (projeto novo, pasta, importação e o projeto de demonstração), com a requisição avulsa
  * logo abaixo: quase tudo do modal Novo pede um projeto. Com workspace, os atalhos do modal Novo;
  * o que pede um nome ou um conector abre o modal já no passo do tipo.
  */
@@ -19,7 +19,7 @@ export function StartScreen(props: { onNewRequest: () => void; onReopen?: () => 
   const noWorkspace = !ws.workspace
   // O workspace é lido depois do primeiro paint: até lá, nada no centro (sem piscar uma tela e trocar pela outra).
   if (!ws.result) return <div className="h-full" data-start-screen="loading" />
-  if (noWorkspace) return <Doors onNewRequest={props.onNewRequest} onOpenFolder={ws.open} />
+  if (noWorkspace) return <Doors onNewRequest={props.onNewRequest} onOpenFolder={ws.open} onOpened={ws.reload} />
   return (
     <div className="flex h-full items-center justify-center overflow-auto p-8" data-start-screen>
       <div className="flex w-[min(40rem,100%)] flex-col gap-4">
@@ -68,7 +68,26 @@ export function StartScreen(props: { onNewRequest: () => void; onReopen?: () => 
   )
 }
 
-function Doors(props: { onNewRequest: () => void; onOpenFolder: () => void }) {
+function Doors(props: { onNewRequest: () => void; onOpenFolder: () => void; onOpened: () => void }) {
+  const toast = useToast()
+  const [opening, setOpening] = useState(false)
+  // A quarta porta: o projeto que vem com o app, copiado para Documentos/VVPost, com o segredo de
+  // Development preenchido e a API de mentira rodando, para a primeira requisição sair sem configurar nada.
+  const openDemo = () => {
+    if (opening) return
+    setOpening(true)
+    void window.vvpost
+      .openDemoProject()
+      .then((r) => {
+        if (!r.ok) return toast(r.message, 'danger')
+        props.onOpened()
+        window.dispatchEvent(new Event(WORKSPACE_CHANGED))
+        if (r.value.api === 'busy')
+          toast(t('Outro programa usa a porta 4010: as requisições do projeto de demonstração só respondem quando ela ficar livre.'), 'warning', { keep: true })
+        else toast(t('Projeto de demonstração em {path}, com a API de mentira rodando.', { path: r.value.dir }), 'success', { copy: r.value.dir })
+      })
+      .finally(() => setOpening(false))
+  }
   const doors: { id: string; icon: ReactNode; label: string; description: string; run: () => void }[] = [
     {
       id: 'new-project',
@@ -90,6 +109,13 @@ function Doors(props: { onNewRequest: () => void; onOpenFolder: () => void }) {
       label: t('Importar'),
       description: t('Uma coleção do Postman, uma spec OpenAPI ou um pacote do VVPost, com a prévia antes de gravar.'),
       run: () => navigate({ module: 'import-export' })
+    },
+    {
+      id: 'demo',
+      icon: <Sparkles size={22} aria-hidden />,
+      label: t('Projeto de demonstração'),
+      description: t('Uma API de pagamentos com auth, cenários, fluxos e documentação, já rodando para explorar.'),
+      run: openDemo
     }
   ]
   return (
@@ -101,16 +127,18 @@ function Doors(props: { onNewRequest: () => void; onOpenFolder: () => void }) {
             {t('Um projeto guarda conectores, ambientes, cenários, fluxos e documentação numa pasta versionada no Git.')}
           </p>
         </div>
-        <div role="list" aria-label={t('Como começar')} className="grid gap-3 sm:grid-cols-3">
+        <div role="list" aria-label={t('Como começar')} className="grid gap-3 sm:grid-cols-2">
           {doors.map((d) => (
             <div role="listitem" key={d.id} className="flex">
               <button
                 type="button"
                 data-start-door={d.id}
                 onClick={d.run}
+                disabled={opening}
+                aria-busy={d.id === 'demo' && opening ? true : undefined}
                 className={cx(
                   'flex flex-1 flex-col items-start gap-2 rounded-[var(--radius-card)] border border-border bg-panel p-4 text-left text-xs',
-                  'hover:border-accent/60 hover:bg-elevated focus-visible:border-accent focus-visible:outline-none'
+                  'hover:border-accent/60 hover:bg-elevated focus-visible:border-accent focus-visible:outline-none disabled:opacity-60'
                 )}
               >
                 <span className="text-accent">{d.icon}</span>
