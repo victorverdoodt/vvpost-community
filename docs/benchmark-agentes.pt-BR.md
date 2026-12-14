@@ -1145,7 +1145,9 @@ sem spec. Nesta rodada, nenhum spec-driven ficou igual ou abaixo do braço sem s
 erro (`CONSULTA_JA_CANCELADA` numa, `CONSULTA_NAO_ENCONTRADA` na outra) ficou fora da documentação desde a criação
 e continuou fora até o fim. O lint não o apontou em nenhuma das 12 etapas, porque nada confere se cada código de
 erro que o código devolve aparece no catálogo. Na criação, ele acusou outra coisa: um `doc-code-pending` sobre o
-campo `test` de um cenário, um alarme falso.
+`test` novo, um alarme falso. Era o script `"test"` do `package.json`, ao lado do `"type": "module"`: o `type` de
+cada propriedade dos schemas do catálogo contava como nome citado. Corrigido depois: as palavras-chave do JSON Schema
+(`type`, `format`, `items`...) não contam como nomes, só o nome de cada propriedade.
 
 **A deriva provocada só foi pega pelo VVPost.** O `vvpost sync --code` citou `HORARIO_OCUPADO → CONFLITO_DE_HORARIO`
 com arquivo e linha nas 2 séries (3 de 3 nas séries de 03/12). O `openspec validate --strict` não compara a spec

@@ -76,6 +76,36 @@ describe('nomes citados, em qualquer linguagem', () => {
     expect(p).toContain('name renamed CEP_INVALIDO → CEP_FORA_DO_PADRAO')
   })
 
+  it('regressão: palavra-chave do JSON Schema do catálogo (type, format) não é nome citado', async () => {
+    // Benchmark spec-driven (04/12): o `"test"` novo do package.json, ao lado do `"type": "module"`, saía como
+    // "novo ao lado de type, que a documentação cita", porque o `type` de cada propriedade do bodySchema contava como
+    // campo da API. O nome da propriedade segue citado.
+    const cadastro = {
+      id: 'cadastro',
+      name: 'Cadastro',
+      version: '1.0.0',
+      config: { baseUrl: 'http://localhost:3000' },
+      endpoints: [
+        {
+          id: 'criar',
+          name: 'Criar',
+          method: 'POST',
+          path: '/clientes',
+          bodySchema: { type: 'object', required: ['nome'], properties: { nome: { type: 'string', format: 'email' }, nascimento: { type: 'string', format: 'date' } } }
+        }
+      ]
+    }
+    const pacote = '{\n  "name": "agenda",\n  "type": "module",\n  "main": "src/server.js"\n}\n'
+    const dir = repo({ 'api/connectors/cadastro.connector.vvpost.json': JSON.stringify(cadastro, null, 2), 'package.json': pacote, 'src/clientes.js': 'export const campos = {\n  nome: "texto",\n  idade: "numero",\n}\n' })
+    write(dir, {
+      'package.json': pacote.replace('  "type": "module",\n', '  "type": "module",\n  "test": "node --test",\n'),
+      'src/clientes.js': 'export const campos = {\n  nome: "texto",\n  apelido: "texto",\n  idade: "numero",\n}\n'
+    })
+    const p = await pendentes(dir)
+    expect(p.filter((x) => x.includes('test') || x.includes('format'))).toEqual([])
+    expect(p).toContain('name added apelido')
+  })
+
   it('mudança neutra não acusa: variável local, comentário e mensagem', async () => {
     const antes = 'export function criar(entrada) {\n  const cep = entrada.cep\n  if (!cep) throw erro(400, "CEP_INVALIDO", "CEP deve ter 8 dígitos")\n  return { id: "p1", cep, total: 10 }\n}\n'
     const dir = repo({ 'src/pedidos.js': antes })
