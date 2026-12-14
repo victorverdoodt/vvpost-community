@@ -1115,7 +1115,9 @@ Um plugin acrescenta comandos à CLI (`vvpost <namespace> <comando>`) e as mesma
 - `effect`, opcional, para as travas da central ([MCP](mcp.pt-BR.md#travas-da-central)): `start` (abre trabalho, como
   uma execução ou uma conversa: conta nos tetos da central e para com a regra "não abra frente" da pessoa), `approve`
   (deixa uma entrega seguir: para com "não junte até eu ver") e `reserved` (fica com a pessoa, como um teto de gasto ou
-  liberar permissões: a central nunca chama). Quando a central chama um comando, `ctx.origin` é `"central"`, e o plugin
+  liberar permissões: a central nunca chama, e a ferramenta vai com `_meta` `anthropic/requiresUserInteraction`, então
+  o Claude Code pergunta à pessoa em toda chamada, mesmo no modo auto ou `bypassPermissions`, e nega num `-p` sem quem
+  responda). Quando a central chama um comando, `ctx.origin` é `"central"`, e o plugin
   pode repassar ao serviço dele, que aplica os tetos próprios.
 - `args`: `string`, `integer`, `number` ou `boolean`, com `required`, `enum` e `positional` (na CLI, sem `--nome`, na
   ordem). `--env`, `--workspace`, `--project`, `--json` e `--yes` são do VVPost em todo comando de plugin.

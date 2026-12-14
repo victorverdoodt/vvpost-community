@@ -4,12 +4,14 @@ import type { RuntimeReport } from '../containers/runtime'
 import type { ContainerStatus } from '../containers/setup'
 import { CommandError, runPluginCommand, type CommandInvoker } from '../plugin-commands'
 import { load, ToolError, type McpTool } from './tools'
+import { MCP_UPFRONT_CUT } from '@shared/mcp-tools'
 
 /**
  * As ferramentas que os plugins ligados acrescentam ao MCP (contributes.commands): <namespace>_<comando>, lidas dos
  * manifestos na listagem (nenhum processo sobe para isso) e rodadas no processo do plugin na chamada. Comando "person"
  * nunca vira ferramenta; num servidor somente leitura ou sem escrita, só os "read" entram. Os "destructive" vão com
- * destructiveHint, para o cliente do agente pedir confirmação.
+ * destructiveHint, para o cliente do agente pedir confirmação; os de efeito "reserved" (teto de gasto, liberar
+ * permissões) vão marcados para só a pessoa responder (anthropic/requiresUserInteraction), mesmo num agente em modo auto.
  */
 export interface McpPluginCommands {
   list(): Promise<PluginCommandEntry[]>
@@ -61,16 +63,29 @@ export function containerStatusTool(namespace: string, page: PluginPageEntry, re
   }
 }
 
+/**
+ * A descrição do comando com a origem no fim, dentro do corte do cliente para ferramenta carregada de início
+ * (Claude Code: 4.096 caracteres; o que passa some sem aviso): o texto do plugin encurta, a origem fica.
+ */
+export function pluginCommandDescription(entry: PluginCommandEntry): string {
+  const { command } = entry
+  const origin = `\n(Plugin ${entry.pluginName} ${entry.version}; no terminal: vvpost ${entry.namespace} ${command.name}.${entry.connector ? ` Fala com o conector ${entry.connector} do workspace.` : ''})`
+  const room = MCP_UPFRONT_CUT - origin.length
+  const text = command.description.length > room ? `${command.description.slice(0, Math.max(0, room - 1)).trimEnd()}…` : command.description
+  return `${text}${origin}`
+}
+
 export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInvoker): McpTool {
   const { command } = entry
   const write = command.access !== 'read'
   return {
     name: commandToolName(entry.namespace, command.name),
     title: command.title ?? `${entry.pluginName}: ${command.name}`,
-    description: `${command.description}\n(Plugin ${entry.pluginName} ${entry.version}; no terminal: vvpost ${entry.namespace} ${command.name}.${entry.connector ? ` Fala com o conector ${entry.connector} do workspace.` : ''})`,
+    description: pluginCommandDescription(entry),
     inputSchema: commandInputSchema(entry),
     fromPlugin: true,
     ...(command.effect && { effect: command.effect }),
+    ...(command.effect === 'reserved' && { requiresPerson: true }),
     annotations: {
       readOnlyHint: !write,
       ...(write && { destructiveHint: command.access === 'destructive' }),
