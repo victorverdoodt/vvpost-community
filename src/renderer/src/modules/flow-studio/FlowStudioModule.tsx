@@ -31,6 +31,7 @@ import { useWorkspace } from '../../panels/useWorkspace'
 import { DataPicker } from './DataPicker'
 import { EndpointPalette } from './EndpointPalette'
 import { HandleBoundsGuard } from './HandleBoundsGuard'
+import { OpeningViewport } from './OpeningViewport'
 import { BaseSettings, Inspector } from './Inspector'
 import {
   ancestorsOf,
@@ -1138,8 +1139,6 @@ export default function FlowStudioModule() {
                   }}
                   colorMode="dark"
                   ariaLabelConfig={canvasAriaLabels()}
-                  fitView
-                  fitViewOptions={{ maxZoom: 1 }}
                   minZoom={0.2}
                   deleteKeyCode={['Delete', 'Backspace']}
                   proOptions={{ hideAttribution: true }}
@@ -1147,6 +1146,7 @@ export default function FlowStudioModule() {
                   <Background gap={24} />
                   <Controls showInteractive={false} />
                   <HandleBoundsGuard />
+                  <OpeningViewport flowId={flow.id} />
                 </ReactFlow>
               ) : (
                 <EmptyState
