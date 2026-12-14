@@ -276,6 +276,7 @@ export const IpcChannel = {
   WorkspaceInit: 'workspace:init',
   WorkspaceTemplates: 'workspace:templates',
   WorkspaceCreate: 'workspace:create',
+  WorkspaceDemo: 'workspace:demo',
   WorkspaceDiff: 'workspace:diff',
   WorkspaceSaveSecrets: 'workspace:save-secrets',
   WorkspaceReplaceSecret: 'workspace:replace-secret',
@@ -1740,6 +1741,16 @@ export interface ProjectTemplate {
   files: string[]
 }
 
+/** O projeto de demonstração aberto pela tela inicial. */
+export interface DemoProjectOpened {
+  dir: string
+  /** false: a cópia de antes foi reaberta como estava. */
+  created: boolean
+  /** started/running: a API de mentira responde na 4010; busy: outra coisa ocupa a porta. */
+  api: 'started' | 'running' | 'busy'
+  state: WorkspaceState
+}
+
 export interface WorkspaceState {
   /** Pasta do workspace: a raiz do repositório quando há um. */
   dir: string
@@ -2021,6 +2032,11 @@ export interface VvpostApi {
     /** estender (padrão): o clone vira o Compartilhado e os projetos herdam; editar: só o clone. */
     baseMode?: 'estender' | 'editar'
   }): Promise<WorkspaceResult<WorkspaceState | null>>
+  /**
+   * Abre o projeto de demonstração que vem com o app (cópia em Documentos/VVPost, reaberta se já
+   * existe), com o segredo de Development preenchido e a API de mentira na porta 4010.
+   */
+  openDemoProject(): Promise<WorkspaceResult<DemoProjectOpened>>
   /** Diff do arquivo entre o HEAD e o que vai para o commit. */
   diffFile(path: string): Promise<WorkspaceResult<FileDiff>>
   /** Grava valores de segredo no arquivo local (fora do Git). Os valores nunca voltam ao renderer. */

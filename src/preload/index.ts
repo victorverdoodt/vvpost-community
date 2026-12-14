@@ -70,6 +70,7 @@ const api: VvpostApi = {
   initWorkspace: () => ipcRenderer.invoke(IpcChannel.WorkspaceInit),
   listProjectTemplates: () => ipcRenderer.invoke(IpcChannel.WorkspaceTemplates),
   createProject: (input) => ipcRenderer.invoke(IpcChannel.WorkspaceCreate, input),
+  openDemoProject: () => ipcRenderer.invoke(IpcChannel.WorkspaceDemo),
   diffFile: (path) => ipcRenderer.invoke(IpcChannel.WorkspaceDiff, path),
   saveSecrets: (values) => ipcRenderer.invoke(IpcChannel.WorkspaceSaveSecrets, values),
   replaceSecret: (value) => ipcRenderer.invoke(IpcChannel.WorkspaceReplaceSecret, value),

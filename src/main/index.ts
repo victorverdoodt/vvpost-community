@@ -333,6 +333,11 @@ function registerIpc(): void {
     trackUx('workspace-created', { ok: result.ok, template: String(v['template']) })
     return result
   })
+  ipcMain.handle(IpcChannel.WorkspaceDemo, async () => {
+    const result = await services.openDemoProject()
+    trackUx('workspace-demo', { ok: result.ok, ...(result.ok && { created: result.value.created, api: result.value.api }) })
+    return result
+  })
   ipcMain.handle(IpcChannel.WorkspaceDiff, (_e, path: string) => services.diffWorkspaceFile(String(path)))
   ipcMain.handle(IpcChannel.WorkspaceSaveSecrets, (_e, values) =>
     services.saveWorkspaceSecrets(Array.isArray(values) ? values : [])
