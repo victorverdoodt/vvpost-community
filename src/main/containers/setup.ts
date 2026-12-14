@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
 import { buildEnv, checkCompose, DOCKER_SOCKET, emitEnv, parseEnv } from './compose'
+import { hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, type KitChoice, type KitFs } from './kits'
 import { dockerEnv, type RuntimeReport } from './runtime'
 
 /**
@@ -21,7 +22,7 @@ export interface ContainerOp {
   running: boolean
   startedAt: number
   finishedAt?: number
-  /** O passo de agora: detectar, conferir, baixar, grupo, subir, parar, remover. */
+  /** O passo de agora: detectar, conferir, baixar, montar os kits, grupo, subir, parar, remover. */
   step: string
   error?: string
   /** stale-volumes: há volumes de uma instalação anterior, mas o .env com as senhas dela sumiu (reset() recomeça). */
@@ -49,6 +50,31 @@ export interface ContainerLoginOption {
   chosen: boolean
 }
 
+/** Um kit achado na pasta escolhida (kits/<id>/kit.json), com a escolha da pessoa. */
+export interface ContainerKit {
+  id: string
+  name: string
+  version: string
+  description: string
+  tools: string[]
+  chosen: boolean
+}
+
+/** Os kits da imagem base do manifesto (containers.kits): a pasta escolhida, o que ela tem e a imagem montada. */
+export interface ContainerKits {
+  base: string
+  /** A pasta que a pessoa escolheu; null antes da escolha. */
+  source: string | null
+  available: ContainerKit[]
+  /** Os ids escolhidos que estão na pasta (montados na próxima subida). */
+  chosen: string[]
+  /** A imagem montada na última subida com kits; null sem kits. */
+  image: string | null
+  /** Os kits montados nessa imagem. */
+  built: string[]
+  problems: string[]
+}
+
 export interface ContainerStatus {
   project: string
   /** O .env já existe (o projeto foi subido alguma vez). */
@@ -59,6 +85,8 @@ export interface ContainerStatus {
   op: ContainerOp | null
   /** O login das CLIs da máquina (manifesto com login); null sem ele. */
   login: ContainerLoginOption[] | null
+  /** A imagem montada com os kits (manifesto com kits), que conta como uma das do manifesto; null sem ela. */
+  kitImage: string | null
 }
 
 export interface ExecResult {
@@ -77,6 +105,8 @@ export interface SetupDeps {
   /** A home de quem usa o VVPost e o teste de existência de uma pasta, para o login das CLIs. */
   home?: string
   exists?: (path: string) => Promise<boolean>
+  /** Para os testes: o disco de onde os kits são lidos. */
+  kitFs?: KitFs
 }
 
 const MAX_LOGIN_OPTIONS = 10
@@ -172,6 +202,117 @@ export class ContainerSetup {
     return readFile(join(this.dir(spec), '.env'), 'utf8').catch(() => null)
   }
 
+  private async readChoice(spec: PluginPageContainers): Promise<KitChoice & { image: string | null; built: string[] }> {
+    const raw = await readFile(join(this.dir(spec), 'kits.json'), 'utf8').catch(() => null)
+    const choice = parseChoice(raw)
+    let image: string | null = null
+    let built: string[] = []
+    try {
+      const o = JSON.parse(raw ?? '{}') as Record<string, unknown>
+      if (typeof o['image'] === 'string' && /^vvpost-kits\/[a-z0-9._-]+:[a-f0-9]{16}$/.test(o['image'])) image = o['image']
+      if (Array.isArray(o['built'])) built = o['built'].map(String)
+    } catch {
+      // escolha ilegível: sem kits
+    }
+    return { ...choice, image, built }
+  }
+
+  private async writeChoice(spec: PluginPageContainers, value: KitChoice & { image: string | null; built: string[] }) {
+    await mkdir(this.dir(spec), { recursive: true })
+    await writeFile(join(this.dir(spec), 'kits.json'), JSON.stringify(value, null, 2) + '\n', 'utf8')
+  }
+
+  /** Os kits da pasta escolhida e a escolha (manifesto com kits). */
+  async kits(spec: PluginPageContainers): Promise<ContainerKits> {
+    const kits = spec.kits
+    if (!kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
+    const saved = await this.readChoice(spec)
+    const scan = saved.source ? await scanKits(saved.source, this.deps.kitFs ?? nodeFs) : { root: null, kits: [], problems: [] }
+    const ids = new Set(saved.ids)
+    const chosen = scan.kits.filter((k) => ids.has(k.id)).map((k) => k.id)
+    const missing = saved.ids.filter((id) => !scan.kits.some((k) => k.id === id))
+    return {
+      base: kits.base,
+      source: saved.source,
+      available: scan.kits.map((k) => ({ id: k.id, name: k.name, version: k.version, description: k.description, tools: k.tools, chosen: ids.has(k.id) })),
+      chosen,
+      image: saved.image,
+      built: saved.built,
+      problems: [...scan.problems, ...missing.map((id) => t('{id} foi escolhido, mas não está mais na pasta.', { id }))]
+    }
+  }
+
+  /** Grava a pasta dos kits (a pessoa a escolheu num diálogo do VVPost); os ids que não estão nela saem da escolha. */
+  async kitsSource(spec: PluginPageContainers, folder: string | null): Promise<ContainerKits> {
+    if (!spec.kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
+    if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
+    const saved = await this.readChoice(spec)
+    if (!folder) {
+      await this.writeChoice(spec, { ...saved, source: null, ids: [] })
+      return this.kits(spec)
+    }
+    const scan = await scanKits(folder, this.deps.kitFs ?? nodeFs)
+    if (!scan.root) throw new Error(scan.problems.join(' '))
+    await this.writeChoice(spec, { ...saved, source: folder, ids: saved.ids.filter((id) => scan.kits.some((k) => k.id === id)) })
+    return this.kits(spec)
+  }
+
+  /** Grava os kits escolhidos (só os da pasta); lista vazia volta à imagem como veio. Vale na próxima subida. */
+  async kitsChoose(spec: PluginPageContainers, ids: string[]): Promise<ContainerKits> {
+    if (!spec.kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
+    if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
+    const saved = await this.readChoice(spec)
+    const wanted = [...new Set(ids.map(String))]
+    if (wanted.length) {
+      if (!saved.source) throw new Error(t('Escolha antes a pasta dos kits.'))
+      const scan = await scanKits(saved.source, this.deps.kitFs ?? nodeFs)
+      for (const id of wanted) if (!scan.kits.some((k) => k.id === id)) throw new Error(t('{id} não é um kit da pasta {folder}.', { id, folder: saved.source }))
+    }
+    await this.writeChoice(spec, { ...saved, ids: wanted.sort() })
+    return this.kits(spec)
+  }
+
+  /**
+   * Monta a imagem com os kits escolhidos (o que já foi construído com os mesmos arquivos fica) e devolve a etiqueta, ou
+   * null sem kits.
+   */
+  private async buildKits(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv, op: ContainerOp, log: (line: string) => void): Promise<string | null> {
+    const kits = spec.kits
+    if (!kits) return null
+    const saved = await this.readChoice(spec)
+    if (!saved.ids.length || !saved.source) {
+      if (saved.image) await this.writeChoice(spec, { ...saved, image: null, built: [] })
+      return null
+    }
+    const fs = this.deps.kitFs ?? nodeFs
+    const scan = await scanKits(saved.source, fs)
+    if (!scan.root) throw new Error(t('A pasta dos kits ({folder}) não serve mais: {problems}', { folder: saved.source, problems: scan.problems.join(' ') }))
+    const root = scan.root
+    const chosen = scan.kits.filter((k) => saved.ids.includes(k.id))
+    const missing = saved.ids.filter((id) => !chosen.some((k) => k.id === id))
+    if (missing.length) throw new Error(t('Os kits {ids} não estão mais em {folder}: escolha de novo na aba de instalação.', { ids: missing.join(', '), folder: saved.source }))
+    const entries = await Promise.all(
+      chosen.map(async (kit) => {
+        const contextHashes: Record<string, string> = {}
+        for (const c of kit.contexts) contextHashes[c.name] = await hashContext(root, kit.id, c, fs)
+        return { kit, hash: await hashKit(root, kit.id, fs), contextHashes }
+      })
+    )
+    const plan = planKits(spec.project, kits.base, root, entries)
+    for (const step of plan.steps) {
+      const have = await this.exec(cli, ['image', 'inspect', '--format', '{{.Id}}', step.tag], env)
+      if (have.code === 0) {
+        log(t('{tag} já montada', { tag: step.tag }))
+        continue
+      }
+      op.step = step.context ? t('montar o kit {id} ({context})', { id: step.kit, context: step.context }) : t('montar o kit {id}', { id: step.kit })
+      const out = await this.exec(cli, step.args, { ...env, DOCKER_BUILDKIT: '1' }, log)
+      if (out.code !== 0) throw new Error(t('A montagem do kit {id} falhou (código {code}); a imagem sem kits segue disponível ao tirar a escolha.', { id: step.kit, code: out.code }))
+    }
+    await this.writeChoice(spec, { ...saved, image: plan.image, built: chosen.map((k) => k.id) })
+    return plan.image
+  }
+
   private composeArgs(spec: PluginPageContainers): string[] {
     const dir = this.dir(spec)
     return ['compose', '-p', spec.project, '-f', join(dir, 'compose.yml'), '--env-file', join(dir, '.env')]
@@ -183,11 +324,12 @@ export class ContainerSetup {
     const portText = spec.port ? env.get(spec.port.variable) : undefined
     const port = portText && /^\d+$/.test(portText) ? Number(portText) : null
     let services: ContainerService[] = []
+    const kitImage = spec.kits ? (await this.readChoice(spec)).image : null
     if (envText) {
       const r = report ?? (await this.deps.detect())
       if (r.runtime && r.cli?.compose) {
         const out = await this.exec(r.cli.path, [...this.composeArgs(spec), 'ps', '--all', '--format', 'json'], dockerEnv(this.env, r.runtime.host))
-        if (out.code === 0) services = marcarAntigas(parsePs(out.stdout), spec.images)
+        if (out.code === 0) services = marcarAntigas(parsePs(out.stdout), kitImage ? [...spec.images, kitImage] : spec.images)
       }
     }
     return {
@@ -197,7 +339,8 @@ export class ContainerSetup {
       url: port ? `http://127.0.0.1:${port}` : null,
       services,
       op: this.ops.get(spec.project) ?? null,
-      login: await this.loginOptions(spec, env)
+      login: await this.loginOptions(spec, env),
+      kitImage
     }
   }
 
@@ -382,6 +525,10 @@ export class ContainerSetup {
     op.step = t('baixar as imagens')
     const pull = await this.exec(cli, [...this.composeArgs(spec), 'pull'], env, log)
     if (pull.code !== 0) throw new Error(t('Não foi possível baixar as imagens (código {code}).', { code: pull.code }))
+    // Os kits sobre a base baixada: a cópia do Compose passa a usar a imagem montada, que não está em registro nenhum
+    // (por isso o pull vem antes, com o arquivo como o plugin o mandou).
+    const kitImage = await this.buildKits(spec, cli, env, op, log)
+    if (kitImage && spec.kits) await writeFile(join(dir, 'compose.yml'), swapImage(compose, spec.kits.base, kitImage), 'utf8')
     if (spec.socketGroup) {
       op.step = t('ler o grupo do socket')
       const out = await this.exec(cli, ['run', '--rm', '--entrypoint', 'stat', '-v', `${DOCKER_SOCKET}:/vvpost.sock`, spec.socketGroup.image, '-c', '%g', '/vvpost.sock'], env, log)

@@ -3457,6 +3457,37 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         return setup.reset(spec)
       case 'login':
         return setup.login(spec, Array.isArray(input.agents) ? input.agents.map(String) : [])
+      case 'kits':
+        return setup.kits(spec)
+      case 'kitsSource': {
+        // A pasta vem de um diálogo do VVPost, nunca da página: ela só escolhe ids depois.
+        if (input.clear === true) return setup.kitsSource(spec, null)
+        const win = (await import('electron')).BrowserWindow.getFocusedWindow()
+        const options: OpenDialogOptions = { title: t('Pasta dos kits de {title}', { title: page.title }), properties: ['openDirectory'] }
+        const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+        if (picked.canceled || !picked.filePaths[0]) return setup.kits(spec)
+        return setup.kitsSource(spec, picked.filePaths[0])
+      }
+      case 'kitsChoose': {
+        const ids = Array.isArray(input.kits) ? input.kits.map(String) : []
+        if (ids.length) {
+          const current = await setup.kits(spec)
+          const names = current.available.filter((k) => ids.includes(k.id)).map((k) => `${k.name}${k.version ? ` ${k.version}` : ''}`)
+          const options = {
+            type: 'question' as const,
+            buttons: [t('Montar na próxima subida'), t('Cancelar')],
+            defaultId: 0,
+            cancelId: 1,
+            title: page.title,
+            message: t('Montar {kits} por cima de {image}?', { kits: names.join(', ') || ids.join(', '), image: spec.kits?.base ?? '' }),
+            detail: t('Na próxima subida, o VVPost roda o docker build dos Dockerfiles de {folder} nesta máquina (com rede, como qualquer build) e sobe os contêineres com a imagem montada. Só confirme se você confia nessa pasta.', { folder: current.source ?? '' })
+          }
+          const win = (await import('electron')).BrowserWindow.getFocusedWindow()
+          const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+          if (answer.response !== 0) return current
+        }
+        return setup.kitsChoose(spec, ids)
+      }
       case 'connect': {
         if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
         const given = typeof input.url === 'string' && input.url.trim() ? input.url.trim().replace(/\/+$/, '') : null

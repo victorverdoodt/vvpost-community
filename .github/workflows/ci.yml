@@ -69,6 +69,10 @@ jobs:
         run: node scripts/build-driver.mjs --check
       # O vvpost plugin dev abre as páginas de plugin num Chromium sem janela (test/plugin-dev.test.ts): o do Playwright,
       # na mesma versão do playwright-core. O Chrome do runner abre, mas cai ao desenhar no Ubuntu 24.04.
+      # O Docker do runner Linux: os kits de uma página com containers montados de verdade (test/containers-kits-docker.test.ts).
+      - name: Docker para os kits (Linux)
+        if: runner.os == 'Linux'
+        run: echo "VVPOST_E2E_DOCKER_KITS=1" >> "$GITHUB_ENV"
       - name: Chromium do Playwright para o plugin dev
         run: npx playwright-core install --only-shell chromium
       - run: npm test

@@ -121,17 +121,47 @@ export function documentedNames(pages: readonly string[], catalog: readonly unkn
     if (Array.isArray(node)) return node.forEach((n) => walk(n, inData, key))
     if (node && typeof node === 'object') {
       for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
-        const data = inData || k === 'body' || k === 'headers' || k === 'properties' || k === 'enum' || k === 'required' || k === 'query' || k === 'queryParams'
-        if (inData || k === 'properties') add(k, true)
+        if (!inData && k === 'properties' && isRecord(v)) {
+          schemaProperties(v)
+          continue
+        }
+        const data = inData || k === 'body' || k === 'headers' || k === 'enum' || k === 'required' || k === 'query' || k === 'queryParams'
+        if (inData) add(k, true)
         walk(v, data, k)
       }
       return
     }
     if (inData && typeof node === 'string' && (key === 'enum' || key === 'required' || /^[A-Za-z_][\w.:-]*$/.test(node))) add(node, true)
   }
+  // Num JSON Schema, o nome da propriedade é campo da API; `type`, `format`, `items` e companhia são palavras-chave do
+  // schema, não nomes do sistema. Contavam como citados e o `"test"` novo ao lado do `"type": "module"` de um
+  // package.json virava "novo ao lado de type" (benchmark spec-driven de 04/12).
+  const schemaProperties = (props: Record<string, unknown>): void => {
+    for (const [name, sub] of Object.entries(props)) {
+      add(name, true)
+      schema(sub)
+    }
+  }
+  const schema = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(schema)
+    if (!isRecord(node)) return
+    for (const [k, v] of Object.entries(node)) {
+      if ((k === 'properties' || k === 'patternProperties') && isRecord(v)) {
+        if (k === 'properties') schemaProperties(v)
+        else Object.values(v).forEach(schema)
+      } else if (SCHEMA_NESTED.has(k)) {
+        if (k === '$defs' || k === 'definitions' || k === 'dependentSchemas') Object.values(isRecord(v) ? v : {}).forEach(schema)
+        else schema(v)
+      } else if (k === 'enum' || k === 'required' || k === 'const' || k === 'default' || k === 'example' || k === 'examples') walk(v, true, k)
+    }
+  }
   for (const c of catalog) walk(c, false)
   return out
 }
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+/** Palavras-chave do JSON Schema que levam a outro schema (ou a uma lista, ou a um mapa de schemas). */
+const SCHEMA_NESTED = new Set(['items', 'prefixItems', 'additionalProperties', 'unevaluatedProperties', 'allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'contains', 'propertyNames', '$defs', 'definitions', 'dependentSchemas'])
 
 /** As linhas que saíram e as que entraram, em blocos (o diff de linhas, com o meio pelo LCS). */
 function hunks(before: string[], after: string[]): { removed: number[]; added: number[] }[] {

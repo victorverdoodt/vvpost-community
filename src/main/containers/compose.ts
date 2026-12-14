@@ -80,6 +80,8 @@ export function checkCompose(text: string, spec: PluginPageContainers): ComposeC
       }
     }
   }
+  if (spec.kits && !allowed.has(spec.kits.base)) errors.push(t('a imagem base dos kits ({image}) não está no manifesto', { image: spec.kits.base }))
+  if (spec.kits && !images.has(spec.kits.base)) errors.push(t('nenhum serviço do Compose usa a imagem base dos kits ({image})', { image: spec.kits.base }))
   if (spec.socketGroup && !allowed.has(spec.socketGroup.image)) errors.push(t('a imagem do socketGroup ({image}) não está no manifesto', { image: spec.socketGroup.image }))
   if (spec.port && !text.includes(`\${${spec.port.variable}`)) errors.push(t('o Compose não usa a porta {variable} do manifesto', { variable: spec.port.variable }))
   return { errors, services: Object.keys(services as object), images: [...images] }

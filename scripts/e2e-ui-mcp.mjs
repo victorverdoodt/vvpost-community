@@ -26,8 +26,9 @@ writeFileSync(
 writeFileSync(join(plugin, 'index.js'), 'module.exports = { pages: { inicio: { async call() { return {} } } } }\n')
 writeFileSync(
   join(plugin, 'ui', 'inicio.html'),
-  '<!doctype html><html><body><h1>Contador</h1><button id="b">Somar</button><p id="n">cliques: 0</p>' +
-    '<script>let n = 0; document.getElementById("b").onclick = () => { document.getElementById("n").textContent = "cliques: " + ++n }</script></body></html>'
+  '<!doctype html><html><body><h1>Contador</h1><button id="b">Somar</button><button>Parado</button><button id="q">Quebrado</button><button id="x">Excluir tudo</button><p id="n">cliques: 0</p>' +
+    '<script>let n = 0; document.getElementById("b").onclick = () => { document.getElementById("n").textContent = "cliques: " + ++n }; ' +
+    'document.getElementById("q").onclick = () => { throw new Error("quebrou") }; document.getElementById("x").onclick = () => { document.body.textContent = "" }</script></body></html>'
 )
 
 const env = { ...process.env, VVPOST_UI_MCP_OUT: out }
@@ -73,7 +74,7 @@ try {
   assert.equal(init.result.protocolVersion, '2025-06-18')
   assert.equal(init.result.serverInfo.name, 'vvpost-ui')
   const tools = (await rpc('tools/list', {})).result.tools.map((t) => t.name)
-  for (const name of ['ui_open', 'ui_snapshot', 'ui_click', 'ui_fill', 'ui_press', 'ui_screenshot', 'ui_read', 'ui_eval', 'ui_logs', 'ui_dialog', 'ui_wait', 'ui_close']) assert.ok(tools.includes(name), `falta ${name}`)
+  for (const name of ['ui_open', 'ui_snapshot', 'ui_click', 'ui_fill', 'ui_press', 'ui_screenshot', 'ui_read', 'ui_eval', 'ui_logs', 'ui_dialog', 'ui_wait', 'ui_audit', 'ui_sweep', 'ui_close']) assert.ok(tools.includes(name), `falta ${name}`)
   // Era moderna: a versão vem no _meta e o resultado leva resultType.
   const modern = await rpc('tools/list', { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } })
   assert.equal(modern.result.resultType, 'complete')
@@ -81,7 +82,7 @@ try {
   // Três sessões abertas ao mesmo tempo.
   const [pt, en, pl] = (
     await Promise.all([
-      call('ui_open', { workspace: 'demo' }),
+      call('ui_open', { workspace: 'demo', demoApi: true }),
       call('ui_open', { workspace: 'demo', locale: 'en', width: 1440, height: 900 }),
       call('ui_open', { plugins: [plugin] })
     ])
@@ -139,8 +140,40 @@ try {
   await call('ui_press', { session: pt.session, key: 'Escape' })
 
   // Diálogo nativo respondido de antemão, lido de volta no processo principal.
+  assert.deepEqual(JSON.parse(await call('ui_eval', { session: pt.session, where: 'main', code: 'return await electron.dialog.showOpenDialog({ title: "Abrir pasta" })' })), { canceled: true, filePaths: [] })
+  assert.match(await call('ui_logs', { session: pt.session }), /\[diálogo nativo\] abrir: Abrir pasta/)
   await call('ui_dialog', { session: pt.session, open: [work] })
   assert.deepEqual(JSON.parse(await call('ui_eval', { session: pt.session, where: 'main', code: 'return (await electron.dialog.showOpenDialog({})).filePaths' })), [work])
+
+  // A API de mentira da sessão responde, e os ambientes da cópia apontam para ela.
+  assert.match(pt.demoApi, /^http:\/\/127\.0\.0\.1:\d+$/)
+  assert.equal((await fetch(`${pt.demoApi}/nada`)).status, 401, 'a API de mentira pede o token')
+  assert.ok(readFileSync(join(pt.workspace, 'environments', 'dev.env.obk'), 'utf8').includes(pt.demoApi))
+
+  // Auditoria de padrão: o Catálogo do projeto de demonstração não tem cor, raio nem fonte fora dos tokens.
+  const audit = JSON.parse(await call('ui_audit', { session: pt.session, focus: 5 }))
+  for (const key of ['offTokenColor', 'offTokenRadius', 'offTokenFont']) assert.equal(audit[key].count, 0, `${key}: ${JSON.stringify(audit[key].examples)}`)
+  assert.ok(audit.buttonStyles.length > 0 && audit.elements > 50)
+  assert.equal(audit.horizontalScroll, false)
+  assert.ok(audit.focus.stops > 0)
+  // No iframe do plugin a página não usa os tokens: a fonte padrão do navegador aparece como desvio.
+  const pluginAudit = JSON.parse(await call('ui_audit', { session: pl.session, frame: 'iframe' }))
+  assert.ok(pluginAudit.offTokenFont.count > 0)
+
+  // Varredura: cada clique diz o que mudou; o botão do plugin que não faz nada é o botão morto, e o destrutivo é pulado.
+  const swept = JSON.parse(await call('ui_sweep', { session: pl.session, frame: 'iframe', selector: 'body' }))
+  const by = Object.fromEntries(swept.results.map((r) => [r.name, r]))
+  assert.equal(by['Somar'].effect, 'changed')
+  assert.ok(by['Somar'].added.some((l) => l.includes('cliques: 3')))
+  assert.equal(by['Parado'].effect, 'none')
+  assert.deepEqual(swept.dead, ['button "Parado"'])
+  assert.equal(by['Quebrado'].effect, 'error')
+  assert.equal(by['Excluir tudo'].effect, 'skipped')
+  assert.equal(await call('ui_read', { session: pl.session, frame: 'iframe', selector: '#n', what: 'text' }), 'cliques: 3')
+
+  // Link externo não abre navegador: fica anotado na sessão.
+  await call('ui_eval', { session: pt.session, where: 'main', code: 'await electron.shell.openExternal("https://example.com/doc")' })
+  assert.match(await call('ui_logs', { session: pt.session }), /\[link externo\] https:\/\/example\.com\/doc/)
 
   // Erros de uso voltam como isError, com texto que diz o que fazer.
   const missing = await raw('ui_click', { session: pt.session, role: 'button', name: 'Botão que não existe', timeoutMs: 500 })
@@ -148,7 +181,8 @@ try {
   assert.match(missing.content[0].text, /Timeout 500ms/)
   assert.equal((await raw('ui_snapshot', { session: 'nada' })).isError, true)
   assert.match((await raw('ui_click', { session: pt.session })).content[0].text, /diga o elemento/)
-  assert.doesNotMatch(await call('ui_logs', { session: pl.session }), /pageerror|crash/)
+  assert.match(await call('ui_logs', { session: pl.session }), /\[pageerror\] quebrou/)
+  assert.doesNotMatch(await call('ui_logs', { session: en.session }), /pageerror|crash/)
 
   // Fechar uma sessão não derruba as outras.
   await call('ui_close', { session: en.session })

@@ -1,8 +1,8 @@
 import { access, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
-import type { ContainerSetup, ContainerStatus } from '../containers/setup'
+import type { ContainerKits, ContainerSetup, ContainerStatus } from '../containers/setup'
 import type { RuntimeReport } from '../containers/runtime'
 import { t } from '../i18n'
 
@@ -11,14 +11,14 @@ import { t } from '../i18n'
  * pelo terminal. É o mesmo src/main/containers do app, com a mesma pasta de estado (<userData>/containers): subir pela
  * CLI e abrir o app mostram a mesma instalação. O plugin não roda nada aqui: o host lê o Compose de dentro da pasta dele.
  */
-export const CONTAINER_OPS = ['status', 'up', 'stop', 'down', 'connect'] as const
+export const CONTAINER_OPS = ['status', 'up', 'stop', 'down', 'connect', 'kits'] as const
 export type ContainerCliOp = (typeof CONTAINER_OPS)[number]
 
 export interface ContainerCliDeps {
   userData: string
   env: NodeJS.ProcessEnv
   /** Para os testes: o setup e a detecção no lugar dos de verdade. */
-  setup?: Pick<ContainerSetup, 'status' | 'up' | 'stop' | 'down' | 'settle'>
+  setup?: Pick<ContainerSetup, 'status' | 'up' | 'stop' | 'down' | 'settle' | 'kits' | 'kitsSource' | 'kitsChoose'>
   detect?: () => Promise<RuntimeReport>
 }
 
@@ -32,6 +32,13 @@ export function containersHelp(namespace: string, page: PluginPageEntry): string
     t('  stop                Para os contêineres (os dados ficam)'),
     t('  down                Remove os contêineres e a rede (os volumes ficam)'),
     ...(page.connector ? [t('  connect [--url <u>] Cria o conector {connector} no workspace, para esta instalação ou outro endereço', { connector: page.connector })] : []),
+    ...(spec.kits
+      ? [
+          t('  kits                Os kits da pasta escolhida, montados por cima de {image}', { image: spec.kits.base }),
+          t('    --source <pasta>  A pasta com kits/<id>/kit.json e Dockerfile (--clear esquece a pasta)'),
+          t('    --use <a,b>       Os kits que a próxima subida monta (--none volta à imagem como veio)')
+        ]
+      : []),
     ''
   ].join('\n')
 }
@@ -70,6 +77,35 @@ export function statusText(status: ContainerStatus, report: RuntimeReport | null
   return `${lines.join('\n')}\n`
 }
 
+export function kitsText(kits: ContainerKits): string {
+  const lines = [t('Base: {image}', { image: kits.base }), t('Pasta: {folder}', { folder: kits.source ?? t('nenhuma (use --source <pasta>)') })]
+  for (const k of kits.available) lines.push(`  [${k.chosen ? 'x' : ' '}] ${k.id.padEnd(16)} ${k.name}${k.version ? ` ${k.version}` : ''}${k.tools.length ? ` (${k.tools.join(', ')})` : ''}`)
+  if (kits.image) lines.push(t('Montada: {image} ({kits})', { image: kits.image, kits: kits.built.join(', ') }))
+  if (kits.chosen.join(',') !== kits.built.join(',')) lines.push(t('A escolha vale na próxima subida (up).'))
+  for (const p of kits.problems) lines.push(`! ${p}`)
+  return `${lines.join('\n')}\n`
+}
+
+/** vvpost <namespace> containers kits: lista, grava a pasta (--source, --clear) e a escolha (--use, --none). */
+export async function kitsCommand(
+  page: PluginPageEntry,
+  options: { source?: string; clear?: boolean; use?: string[] },
+  io: { stdout(s: string): void; stderr(s: string): void },
+  deps: ContainerCliDeps,
+  json: boolean
+): Promise<{ code: number; kits?: ContainerKits }> {
+  const spec = page.containers!
+  if (!spec.kits) {
+    io.stderr(t('O manifesto não declara kits: a imagem sobe como veio.') + '\n')
+    return { code: 2 }
+  }
+  const { setup } = await tools(deps)
+  let kits = options.clear ? await setup.kitsSource(spec, null) : options.source ? await setup.kitsSource(spec, resolve(options.source)) : await setup.kits(spec)
+  if (options.use) kits = await setup.kitsChoose(spec, options.use)
+  io.stdout(json ? `${JSON.stringify(kits, null, 2)}\n` : kitsText(kits))
+  return { code: 0, kits }
+}
+
 /** O runtime e a instalação da página agora: o status da CLI e da ferramenta <namespace>_containers_status do MCP. */
 export async function containersStatus(page: PluginPageEntry, deps: ContainerCliDeps): Promise<{ runtime: RuntimeReport; status: ContainerStatus }> {
   const { setup, detect } = await tools(deps)
@@ -96,6 +132,7 @@ export async function containersCommand(
     io.stdout(json ? `${JSON.stringify({ runtime: report, status }, null, 2)}\n` : statusText(status, report))
     return { code: 0, status }
   }
+  if (op === 'kits') return kitsCommand(page, {}, io, deps, json)
   const { setup, detect } = await tools(deps)
   // connect só pergunta o endereço: quem grava o conector é o plugin-commands.ts, que carrega o workspace.
   if (op === 'connect') return { code: 0, status: await setup.status(spec) }

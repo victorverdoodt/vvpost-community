@@ -225,6 +225,7 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
     if (p.findings?.length) summary.push(t('a página {title} lê os achados do workspace: {kinds}', { title: p.title, kinds: p.findings.map((k) => ({ history: t('testes vermelhos e instáveis do Histórico, com o relatório'), contract: t('o lint do contrato'), docs: t('o lint da documentação') })[k]).join(', ') }))
     if (p.secrets?.seal) summary.push(t('a página {title} pede segredos do cofre local cifrados para as chaves públicas que ela indica (só com a sua confirmação a cada envio; ela nunca vê o valor)', { title: p.title }))
     if (p.containers) summary.push(t('a página {title} sobe contêineres no Docker desta máquina (projeto {project}, com acesso ao Docker): {images}', { title: p.title, project: p.containers.project, images: p.containers.images.join(', ') }))
+    if (p.containers?.kits) summary.push(t('a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar', { title: p.title, image: p.containers.kits.base }))
     if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
   }
   const commands = manifest.contributes.commands
