@@ -35,6 +35,8 @@ export interface AppMcpOptions {
   pluginCommands?: import('./plugin-command-tools').McpPluginCommands
   /** As configurações do app que a central (ou outro agente) muda por app_settings. */
   settings?: import('./settings-tool').McpAppSettings
+  /** As travas da central (central/guard.ts): valem no servidor do perfil orchestrator, o que a central usa. */
+  centralGuard?: () => import('./server').McpToolGuard | null
   log?: (line: string) => void
 }
 
@@ -74,7 +76,9 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     if (!profile) return null
     let s = byProfile.get(profile)
     if (!s) {
-      byProfile.set(profile, (s = createMcpServer({ ...serverOptions, workspaceDir: dir, profile })))
+      // A central conecta no perfil orchestrator: ali valem as travas dela (regras da pessoa, tetos, disjuntor).
+      const guard = profile === 'orchestrator' ? options.centralGuard : undefined
+      byProfile.set(profile, (s = createMcpServer({ ...serverOptions, workspaceDir: dir, profile, ...(guard && { guard }) })))
     }
     return s
   }

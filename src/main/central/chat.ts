@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { t } from '../i18n'
 import { CENTRAL_CLIS, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
+import { centralGuardFor, limitText } from './guard'
 import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralThread } from './session'
 
 /**
@@ -24,7 +25,9 @@ let current: CentralWorkspace | null = null
 function workspaceOf(host: CentralHost, dir: string): CentralWorkspace {
   if (current?.workspace !== dir) {
     current?.dispose()
-    current = new CentralWorkspace(dir, { dataDir: join(host.userData, 'central'), mcp: host.mcp, ...(host.spawn && { spawn: host.spawn }) })
+    const dataDir = join(host.userData, 'central')
+    // A mesma trava que o servidor MCP do app usa para as chamadas da central (services.ts, centralGuard).
+    current = new CentralWorkspace(dir, { dataDir, mcp: host.mcp, guard: centralGuardFor(dataDir, dir), ...(host.spawn && { spawn: host.spawn }) })
   }
   return current
 }
@@ -118,11 +121,23 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   if (op === 'thread') {
     const running = ws.running(id)
     const live = ws.live(id)
+    const guard = ws.guard
+    const limits = guard?.limits() ?? []
+    const paused = guard?.paused()
     return {
       title: th.title,
-      detail: summary(th) + (th.costUsd ? ` · US$ ${th.costUsd.toFixed(2)}` : ''),
+      detail:
+        summary(th) +
+        (th.costUsd ? ` · US$ ${th.costUsd.toFixed(2)}` : '') +
+        (limits.length ? ` · ${t('{n} regra: {rules}', { n: limits.length, plural: '{n} regras: {rules}', rules: limits.map(limitText).join('; ') })}` : '') +
+        (paused ? ` · ${t('pausada')}` : ''),
       messages: th.messages,
-      actions: running ? [{ id: 'parar', label: t('Parar') }] : [],
+      actions: [
+        ...(running ? [{ id: 'parar', label: t('Parar') }] : []),
+        ...(paused ? [{ id: 'retomar', label: t('Retomar a central') }] : []),
+        // Tirar uma regra é só da pessoa: a central não tem ferramenta para isso.
+        ...limits.map((l) => ({ id: `tirar:${l.id}`, label: t('Tirar regra: {rule}', { rule: limitText(l) }), confirm: true }))
+      ],
       compose: { placeholder: running ? t('Escreva a qualquer momento: a central lê no meio do trabalho') : t('Escreva para a central') },
       options: centralOptions(found, { ...th, cli: pickCli(found, th.cli)!.id }),
       ...(live && { live })
@@ -137,6 +152,17 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   }
   if (op === 'action') {
     if (params['action'] === 'parar') return ws.stop(id) ? { message: t('Central parada.') } : { message: t('A central não estava agindo.') }
+    if (params['action'] === 'retomar') {
+      if (ws.guard?.resume()) ws.noteGuard(id, [{ kind: 'resumed', text: '' }])
+      return { message: t('Central retomada.') }
+    }
+    const tirar = typeof params['action'] === 'string' && params['action'].startsWith('tirar:') ? params['action'].slice(6) : null
+    if (tirar !== null) {
+      const removed = ws.guard?.removeLimit(tirar, false)
+      if (!removed) return { message: t('Essa regra já não vale.') }
+      ws.noteGuard(id, [removed])
+      return { message: t('Regra tirada.') }
+    }
     if (params['action'] === 'options') {
       ws.choose(id, choiceOf(params['options'], found))
       return {}
