@@ -451,7 +451,7 @@
               <span class="tag">Instalação e kits</span>
               <h3>Sobe com um clique</h3>
               <p>A aba Instalação acha o Docker ou o Rancher Desktop, sobe orquestrador, worker e banco só em <code>127.0.0.1</code> e usa o login das CLIs da sua máquina, sem chave de API.</p>
-              <details><summary>Mais detalhes</summary><p>Cada CLI de agente, e o ferramental que um tipo de trabalho pede (um render de vídeo, um emulador), entra como kit: uma pasta com manifesto e <code>Dockerfile</code> montada por cima do worker. Uma CLI nova é só um kit, e as ferramentas chegam ao agente pelo MCP.</p></details>
+              <details><summary>Mais detalhes</summary><p>Cada CLI de agente (Claude Code, Codex, Gemini CLI, OpenCode, Copilot) é um plugin do catálogo do VVPost: instale as que você usa e a próxima subida as monta no worker. O ferramental que um tipo de trabalho pede (um render de vídeo, um emulador) entra do mesmo jeito, como kit: uma pasta com manifesto e <code>Dockerfile</code> montada por cima do worker. Uma CLI nova é só um plugin, e as ferramentas chegam ao agente pelo MCP.</p></details>
             </article>
             <article class="card">
               <span class="tag">Uso e custo</span>
