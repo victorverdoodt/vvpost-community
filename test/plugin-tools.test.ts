@@ -158,3 +158,23 @@ describe('ctx.tools.run no processo do plugin', () => {
     expect(info.permissions.summary).toEqual(expect.arrayContaining([expect.stringMatching(/ferramenta scad no Docker.*sem rede/)]))
   })
 })
+
+describe('arquivos de entrada (input)', () => {
+  it('monta /in só leitura com os textos e recusa nome com pasta', async () => {
+    const ws = join(root, 'ws')
+    mkdirSync(ws)
+    let seen = ''
+    const exec: ToolExec = async (_f, args) => {
+      if (args[0] === 'image') return { code: 0, stdout: '', stderr: '' }
+      const mount = args.find((a) => a.endsWith(',target=/in,readonly'))!
+      const { readFileSync } = await import('node:fs')
+      seen = readFileSync(join(mount.slice('type=bind,source='.length, -',target=/in,readonly'.length), 'peca.scad'), 'utf8')
+      return { code: 0, stdout: '', stderr: '' }
+    }
+    const runner = new PluginToolRunner({ exec })
+    const signal = new AbortController().signal
+    expect(await runner.run({ pluginId: 'p', pluginDir: pluginDir(), tool, request: { tool: 'scad', args: [], input: { 'peca.scad': 'cube(3);' } }, workspaceDir: ws, signal })).toMatchObject({ ok: true })
+    expect(seen).toBe('cube(3);')
+    expect(await runner.run({ pluginId: 'p', pluginDir: pluginDir(), tool, request: { tool: 'scad', args: [], input: { '../x': 'a' } }, workspaceDir: ws, signal })).toMatchObject({ ok: false, error: { code: 'INVALID_ARGS' } })
+  })
+})

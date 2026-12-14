@@ -383,6 +383,7 @@ function makeTools(call) {
       if (!Array.isArray(list) || list.some((a) => typeof a !== 'string')) return Promise.reject(new TypeError('ctx.tools.run: args é uma lista de textos'))
       const request = { tool, args: list.slice() }
       if (options && typeof options.timeoutMs === 'number' && options.timeoutMs > 0) request.timeoutMs = Math.floor(options.timeoutMs)
+      if (options && options.input && typeof options.input === 'object') request.input = Object.assign({}, options.input)
       const callId = nextTool++
       return new Promise((resolve) => {
         pendingTools.set(callId, { resolve })

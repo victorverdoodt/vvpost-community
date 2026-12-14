@@ -1185,6 +1185,8 @@ const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/peca.stl', 'm
   - A pasta do workspace aberto fica só leitura em `/work`, que é a pasta atual.
   - Uma pasta vazia é montada em `/out`, e o que o comando grava nela volta em `files`, com até 64 arquivos e 32 MB.
   - Os argumentos são uma lista de textos (até 64, com 4 KB cada) e vão direto ao `docker run`, sem shell.
+  - Com `{ input: { 'peca.scad': texto } }`, os textos que o plugin manda (até 16 arquivos e 4 MB, nomes sem pasta)
+    ficam só leitura em `/in`. Serve, por exemplo, para renderizar o texto que a pessoa ainda não salvou.
 - **Tempo.** Vale o `timeoutMs` da ferramenta, com padrão de 2 minutos e teto de 10. Enquanto a ferramenta roda, o
   tempo da chamada do plugin fica parado.
 - **Onde vale.** Em páginas (`vvpost.call`) e em comandos (CLI e MCP), com o workspace aberto. Sem workspace, a chamada

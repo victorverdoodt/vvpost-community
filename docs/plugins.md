@@ -1190,7 +1190,8 @@ const r = await ctx.tools.run('openscad', ['openscad', '-o', '/out/part.stl', 'm
   - The open workspace folder is mounted read-only at `/work`, which is the working directory.
   - An empty folder is mounted at `/out`. What the command writes there comes back in `files`, up to 64 files and
     32 MB.
-  - Arguments are a list of strings (up to 64, 4 KB each) passed straight to `docker run`, with no shell.
+  - With `{ input: { 'part.scad': text } }`, the texts the plugin sends (up to 16 files and 4 MB, names without
+    folders) are mounted read-only at `/in`. This lets a plugin render, for example, text the person has not saved yet.
 - **Time.** The tool's `timeoutMs` applies: 2 minutes by default, 10 at most. The plugin call's own timer is paused while
   a tool runs.
 - **Where it works.** In pages (`vvpost.call`) and commands (CLI and MCP), with a workspace open. The call fails with:

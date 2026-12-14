@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmod, mkdtemp, readdir, readFile, realpath, rm, stat } from 'node:fs/promises'
+import { chmod, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { t } from '../i18n'
@@ -35,7 +35,13 @@ export interface PluginToolRequest {
   tool: string
   args: string[]
   timeoutMs?: number
+  /** Arquivos de entrada que o plugin manda (nome → texto), montados só leitura em /in: ex. o texto ainda não salvo. */
+  input?: Record<string, string>
 }
+
+export const TOOL_MAX_INPUT_FILES = 16
+export const TOOL_MAX_INPUT_BYTES = 4 * 1024 * 1024
+const INPUT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 
 export interface PluginToolFile {
   path: string
@@ -114,6 +120,22 @@ export function checkToolArgs(args: unknown): string | null {
   return null
 }
 
+/** Confere os arquivos de entrada: nomes simples (sem pasta), texto, com teto de quantidade e de bytes. */
+export function checkToolInput(input: unknown): string | null {
+  if (input === undefined) return null
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return t('input é um objeto nome → texto')
+  const entries = Object.entries(input as Record<string, unknown>)
+  if (entries.length > TOOL_MAX_INPUT_FILES) return t('no máximo {max} arquivos de entrada', { max: TOOL_MAX_INPUT_FILES })
+  let total = 0
+  for (const [name, text] of entries) {
+    if (!INPUT_NAME.test(name) || name.includes('..')) return t('nome de arquivo de entrada inválido: {name}', { name })
+    if (typeof text !== 'string') return t('o arquivo de entrada {name} não é texto', { name })
+    total += Buffer.byteLength(text)
+  }
+  if (total > TOOL_MAX_INPUT_BYTES) return t('os arquivos de entrada passam de 4 MB')
+  return null
+}
+
 /** A pasta do Dockerfile, que precisa ficar dentro da pasta do plugin (o caminho real). */
 export async function toolContext(pluginDir: string, dockerfile: string): Promise<{ dir: string; file: string } | null> {
   const root = await realpath(pluginDir).catch(() => null)
@@ -177,12 +199,13 @@ async function collectOut(dir: string): Promise<{ files: PluginToolFile[]; trunc
 }
 
 /** Os argumentos do docker run: sem rede, raiz só leitura, sem privilégios, /work só leitura e /out gravável. */
-export function dockerRunArgs(image: string, workspaceDir: string, outDir: string, args: string[]): string[] {
+export function dockerRunArgs(image: string, workspaceDir: string, outDir: string, args: string[], inDir?: string): string[] {
   return [
     'run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
     '--pids-limit', '512', '--memory', '4g', '--cpus', '2',
     '--mount', `type=bind,source=${workspaceDir},target=/work,readonly`,
     '--mount', `type=bind,source=${outDir},target=/out`,
+    ...(inDir ? ['--mount', `type=bind,source=${inDir},target=/in,readonly`] : []),
     '-w', '/work', image, ...args
   ]
 }
@@ -200,7 +223,7 @@ export class PluginToolRunner {
 
   async run(input: ToolRunInput): Promise<PluginToolResult> {
     const { tool, request, signal } = input
-    const bad = checkToolArgs(request.args)
+    const bad = checkToolArgs(request.args) ?? checkToolInput(request.input)
     if (bad) return fail('INVALID_ARGS', bad)
     if (!input.workspaceDir) return fail('NO_WORKSPACE', t('a ferramenta {tool} precisa de um workspace aberto (a pasta vai só leitura em /work)', { tool: tool.id }))
     const context = await toolContext(input.pluginDir, tool.dockerfile)
@@ -220,11 +243,16 @@ export class PluginToolRunner {
     const onAbort = () => timer.abort()
     signal.addEventListener('abort', onAbort, { once: true })
     const outDir = await mkdtemp(join(this.options.scratchDir ?? tmpdir(), 'vvpost-tool-'))
+    const inDir = request.input && Object.keys(request.input).length ? await mkdtemp(join(this.options.scratchDir ?? tmpdir(), 'vvpost-tool-in-')) : undefined
     try {
+      if (inDir) {
+        for (const [name, text] of Object.entries(request.input!)) await writeFile(join(inDir, name), text)
+        await chmod(inDir, 0o755)
+      }
       // O usuário da imagem pode não ser o desta máquina: /out é uma pasta nova e só desta execução.
       await chmod(outDir, 0o777)
       const workspace = await realpath(input.workspaceDir)
-      const res = await this.exec(this.docker, dockerRunArgs(image, workspace, outDir, request.args), timer.signal)
+      const res = await this.exec(this.docker, dockerRunArgs(image, workspace, outDir, request.args, inDir), timer.signal)
       if (timer.signal.aborted) return signal.aborted ? fail('ABORTED', t('chamada cancelada')) : fail('TIMEOUT', t('a ferramenta {tool} passou de {ms} ms', { tool: tool.id, ms: limit }))
       const { files, truncated } = await collectOut(outDir)
       return { ok: true, result: { code: res.code, stdout: res.stdout, stderr: res.stderr, files, truncated, durationMs: Date.now() - started } }
@@ -234,6 +262,7 @@ export class PluginToolRunner {
       clearTimeout(timeout)
       signal.removeEventListener('abort', onAbort)
       await rm(outDir, { recursive: true, force: true }).catch(() => undefined)
+      if (inDir) await rm(inDir, { recursive: true, force: true }).catch(() => undefined)
     }
   }
 

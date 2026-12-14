@@ -87,7 +87,8 @@ export interface PluginToolRun {
 
 /** contributes.tools: roda a ferramenta no Docker da máquina, sem rede, com o workspace só leitura em /work e a saída em /out. */
 export interface PluginTools {
-  run(tool: string, args?: string[], options?: { timeoutMs?: number }): Promise<PluginToolRun>
+  /** input: arquivos (nome → texto) montados só leitura em /in, como o texto ainda não salvo; até 16 e 4 MB. */
+  run(tool: string, args?: string[], options?: { timeoutMs?: number; input?: Record<string, string> }): Promise<PluginToolRun>
 }
 
 export interface PluginHttp {

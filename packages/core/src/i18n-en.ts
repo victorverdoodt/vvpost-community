@@ -1231,5 +1231,10 @@ const messages: Catalog = {
   'a ferramenta {tool} passou de {ms} ms': 'the tool {tool} took longer than {ms} ms',
   'o build da imagem {image} falhou: {log}': 'building the image {image} failed: {log}',
   'a página {title} abre e grava os arquivos {extensions} do projeto, um por aba': 'the page {title} opens and saves the project\'s {extensions} files, one per tab',
+  'input é um objeto nome → texto': 'input is a name → text object',
+  'no máximo {max} arquivos de entrada': 'at most {max} input files',
+  'nome de arquivo de entrada inválido: {name}': 'invalid input file name: {name}',
+  'o arquivo de entrada {name} não é texto': 'the input file {name} is not text',
+  'os arquivos de entrada passam de 4 MB': 'the input files are over 4 MB',
 }
 export default messages
