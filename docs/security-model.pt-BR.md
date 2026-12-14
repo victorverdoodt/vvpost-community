@@ -287,6 +287,16 @@ desligados até ela chegar, como no [MCP](mcp.pt-BR.md#política-central-módulo
 Isso reduz a superfície do VVPost instalado; não impede quem controla a máquina de rodar outro
 binário.
 
+## TLS pós-quântico
+
+Toda resposta https diz o grupo da troca de chaves. O app (Electron 44) e o Node 22.20+ já oferecem
+o híbrido X25519MLKEM768, então um servidor que também o aceita fecha a conexão sem que o tráfego
+gravado hoje possa ser decifrado por um computador quântico depois ("guardar agora, decifrar
+depois"). Exigir TLS pós-quântico (Configurações › Rede, `--require-pq-tls`,
+`VVPOST_REQUIRE_PQ_TLS=1` ou a política da organização `network.requirePostQuantumTls`) só deixa o
+handshake fechar com X25519MLKEM768 em TLS 1.3 e recusa http sem TLS fora do próprio computador,
+inclusive em WebSocket e SSE por wss/https. As fontes só somam: nenhuma desliga o que outra exigiu.
+
 ## O que não é garantido
 
 As garantias acima são sobre **ler** um segredo: o valor não sai do cofre para a IA, o terminal, os

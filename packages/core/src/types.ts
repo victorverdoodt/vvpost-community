@@ -573,6 +573,23 @@ export interface HttpResponseData {
   sizeBytes: number
   truncated: boolean
   timings: HttpTimings
+  /** A conexão TLS que levou a requisição (https); ausente em http e quando o undici não disse o socket. */
+  tls?: TlsInfo
+}
+
+/**
+ * Protocolo, cifra e o grupo da troca de chaves de uma conexão TLS. `postQuantum`: o grupo usa
+ * ML-KEM (X25519MLKEM768 e afins), e o tráfego gravado hoje não se decifra com um computador
+ * quântico amanhã.
+ */
+export interface TlsInfo {
+  /** "TLSv1.3", "TLSv1.2". */
+  protocol?: string
+  /** Nome padrão da cifra, ex.: TLS_AES_128_GCM_SHA256. */
+  cipher?: string
+  /** Grupo da troca de chaves, ex.: X25519MLKEM768, X25519, prime256v1. */
+  group?: string
+  postQuantum: boolean
 }
 
 export type HttpErrorCode =

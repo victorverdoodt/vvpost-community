@@ -186,6 +186,8 @@ Opções de run:
                         (padrão: a de .vvpost/webhooks.json, $VVPOST_WEBHOOK_PORT ou 4480)
   --proxy <url|off>     Proxy de todas as requisições (padrão: HTTPS_PROXY, HTTP_PROXY e NO_PROXY)
   --insecure            Não verifica o certificado TLS dos servidores
+  --require-pq-tls      https só com troca de chaves pós-quântica (X25519MLKEM768, TLS 1.3) e http só
+                        ao próprio computador (também com $VVPOST_REQUIRE_PQ_TLS=1)
   --ca <arquivo>        CA extra em PEM, além das do sistema (repetível)
   --cookie-jar <arquivo> Lê e grava os cookies neste arquivo (sem ela, os cookies valem só nesta execução)
 
@@ -411,6 +413,7 @@ const OPTIONS = {
   yes: { type: 'boolean', short: 'y' },
   proxy: { type: 'string' },
   insecure: { type: 'boolean' },
+  'require-pq-tls': { type: 'boolean' },
   ca: { type: 'string', multiple: true },
   'cookie-jar': { type: 'string' },
   set: { type: 'string' },
@@ -1788,7 +1791,7 @@ async function cliClientConfig(values: Values, io: Io): Promise<{ client: HttpCl
   }
   const cookies = new CookieJar(stored)
   return {
-    client: { proxy, ...(values.insecure && { verifyTls: false }), ...(ca.length && { ca }), cookies },
+    client: { proxy, ...(values.insecure && { verifyTls: false }), ...(ca.length && { ca }), cookies, ...(values['require-pq-tls'] && { requirePostQuantumTls: true }) },
     saveCookies: async () => {
       if (jarFile) await writeFile(jarFile, JSON.stringify(cookies.toJSON(), null, 2), { mode: 0o600 })
     }

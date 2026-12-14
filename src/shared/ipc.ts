@@ -885,6 +885,10 @@ export interface HttpSettings {
   caFiles: string[]
   /** Guardar e reenviar cookies (cookie jar). */
   cookies: boolean
+  /** https só com troca de chaves pós-quântica (X25519MLKEM768) e http só ao próprio computador. */
+  requirePostQuantumTls: boolean
+  /** Quem já exige TLS pós-quântico fora desta configuração (a política da organização, a variável). */
+  postQuantumRequiredBy?: string
   /** O cofre do sistema está disponível para guardar a senha do proxy. */
   vault: boolean
 }
@@ -895,6 +899,7 @@ export interface HttpSettingsInput {
   verifyTls: boolean
   caFiles: string[]
   cookies: boolean
+  requirePostQuantumTls?: boolean
 }
 
 /** Cookie do cookie jar, como a tela de cookies mostra e edita. */

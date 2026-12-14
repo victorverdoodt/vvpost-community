@@ -73,7 +73,7 @@ error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugi
 error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
 error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
 error INVALID_RULESET detail=ToolError origin=extracted @src/main/mcp/lint-tools.ts:69
-error INVALID_URL origin=extracted @packages/core/src/http/dispatcher.ts:97
+error INVALID_URL origin=extracted @packages/core/src/http/dispatcher.ts:109
 error INVALID_VARIABLES detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:34
 error KAFKA_COMPRESSION detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/compression.js:20
 error KAFKA_DECODE detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/index.js:90
