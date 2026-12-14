@@ -83,6 +83,20 @@ describe('vvpost.repo (page-repo.ts)', () => {
     await expect(repoSend(repo, '/x', { ref: '--upload-pack=x' }, fakeConnector().send)).rejects.toThrow(/inválido/)
   })
 
+  it('regressão: send com onlyNew manda só o que veio depois do since e, sem o since na história, não manda nada', async () => {
+    // O VVBuilder juntou algo na principal (o since dele) que o workspace não trouxe: mandar tudo seria recusado (409).
+    // Com o workspace à frente da principal do VVBuilder (já a tem), vai só o que veio depois.
+    const base = run(repo, 'rev-parse', 'HEAD')
+    writeFileSync(join(repo, 'a.txt'), 'dois\n')
+    run(repo, 'commit', '-q', '-am', 'dois')
+    const ahead = fakeConnector()
+    expect(await repoSend(repo, '/x', { since: base, onlyNew: true }, ahead.send)).toMatchObject({ since: base, parts: 1 })
+    expect(ahead.received).toHaveLength(1)
+    const missing = fakeConnector()
+    expect(await repoSend(repo, '/x', { since: 'f'.repeat(40), onlyNew: true }, missing.send)).toMatchObject({ since: 'f'.repeat(40), parts: 0, bytes: 0, missing: true })
+    expect(missing.urls).toEqual([])
+  })
+
   it('receive: a branch volta em partes, com o prefixo do manifesto, sem mexer na árvore nem na branch atual', async () => {
     run(tmp, 'clone', '-q', repo, 'job')
     const job = join(tmp, 'job')

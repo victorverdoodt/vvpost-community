@@ -3117,7 +3117,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
     // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
     const syncDir = directive.sync && gitOf(directive.sync.project)
-    if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
+    if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since, onlyNew: directive.sync.onlyNew }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     const receiveDir = directive.receive && gitOf(directive.receive.project)
     if (directive.receive && receiveDir) {
       const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)

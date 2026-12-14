@@ -323,7 +323,27 @@ export async function checkout(dir: string, branch: GitBranch): Promise<void> {
  * Junta `branch` na atual: fast-forward quando dá; senão, commit de merge. Com conflito, desfaz o merge e lança, para a
  * branch atual ficar como estava (quem quiser resolver usa o painel Git). Nunca mexe em mudança local que o merge tocaria.
  */
+/** A branch atual já tem commit (false num repositório recém-iniciado, com HEAD apontando para branch ainda sem commit). */
+async function hasHead(dir: string): Promise<boolean> {
+  try {
+    await git(dir, ['rev-parse', '-q', '--verify', 'HEAD^{commit}'])
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function fastForward(dir: string, branch: string): Promise<void> {
+  // A branch atual ainda sem commit (o projeto novo com git init, os arquivos do modelo sem commit): ela passa a
+  // começar na outra e o index segue a nova ponta, sem tocar a árvore de trabalho. O que já estava na pasta fica como
+  // mudança sobre ela (o arquivo de mesmo nome) ou como novo; o merge recusaria por sobrescrever arquivo sem commit.
+  if (!(await hasHead(dir))) {
+    const current = (await git(dir, ['symbolic-ref', '-q', 'HEAD'])).trim()
+    const target = (await git(dir, ['rev-parse', '--verify', `refs/heads/${branch}^{commit}`])).trim()
+    await git(dir, ['update-ref', current, target, ''])
+    await git(dir, ['reset', '-q'])
+    return
+  }
   try {
     await git(dir, ['merge', '--ff-only', '--no-edit', branch])
     return

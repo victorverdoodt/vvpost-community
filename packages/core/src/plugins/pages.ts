@@ -189,7 +189,8 @@ export interface PluginReviewDirective {
 /** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
 export interface PluginRepoDirective {
   /** project: o Git do projeto do workspace (git do vvpost.project.json), em vez do da raiz. */
-  sync?: { url: string; ref?: string; since?: string; project?: string }
+  /** onlyNew: sem o since na história da branch local, não manda nada (o serviço tem commits que ela não tem). */
+  sync?: { url: string; ref?: string; since?: string; project?: string; onlyNew?: true }
   receive?: { url: string; branch: string; project?: string }
   review?: PluginReviewDirective
 }
@@ -274,7 +275,7 @@ export function repoDirective(raw: unknown): PluginRepoDirective {
     const ref = text(sync!['ref'], 200)
     const since = text(sync!['since'], 64)
     const project = text(sync!['project'], 100)
-    out.sync = { url, ...(ref && { ref }), ...(since && { since }), ...(project && { project }) }
+    out.sync = { url, ...(ref && { ref }), ...(since && { since }), ...(project && { project }), ...(sync!['onlyNew'] === true && { onlyNew: true as const }) }
   }
   const receive = o['receive'] as Record<string, unknown> | undefined
   const rurl = receive && text(receive['url'], 500)

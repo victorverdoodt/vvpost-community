@@ -1602,6 +1602,7 @@ const messages: Catalog = {
   'A escolha vale na próxima subida (up).': 'The choice applies on the next start (up).',
   'A instalação de {title} no Docker desta máquina (status, up, stop, down, connect, kits)': 'The {title} installation in this machine\'s Docker (status, up, stop, down, connect, kits)',
   'A montagem do kit {id} falhou (código {code}); a imagem sem kits segue disponível ao tirar a escolha.': 'Building the {id} kit failed (code {code}); the image without kits is still available if you clear the choice.',
+  'Causa: {cause}': 'Cause: {cause}',
   'A pasta {folder} não tem kits/<id>/kit.json.': 'The folder {folder} has no kits/<id>/kit.json.',
   'Base: {image}': 'Base: {image}',
   'Cancelar': 'Cancel',
