@@ -91,7 +91,7 @@ function Findings(props: { title?: string; findings: Finding[]; environmentId?: 
               <Badge tone={SEVERITY[f.severity].tone}>{SEVERITY[f.severity].label}</Badge>
               <span>{f.message}</span>
               {f.variable && props.environmentId && (
-                <button type="button" className="text-accent hover:underline" onClick={() => navigate({ module: 'secrets', environmentId: props.environmentId, variable: f.variable })}>
+                <button type="button" className="min-h-6 text-accent hover:underline" onClick={() => navigate({ module: 'secrets', environmentId: props.environmentId, variable: f.variable })}>
                   {t('Abrir {name}', { name: f.variable })}
                 </button>
               )}

@@ -88,9 +88,11 @@ export function auditInPage({ scope, locale, limit, tokens }) {
   const offColor = []
   const offRadius = []
   const offFont = []
+  // Cor no meio de uma transição (o hover que chegou junto com o clique) ainda não é a do token: confere depois.
+  const moving = (el) => !!el.getAnimations?.().some((a) => a.playState === 'running')
   for (const el of own) {
     const s = getComputedStyle(el)
-    const uses = [
+    const uses = moving(el) ? [] : [
       hasText(el) ? ['color', s.color] : null,
       ['background', s.backgroundColor],
       s.borderTopWidth !== '0px' ? ['border', s.borderTopColor] : null
