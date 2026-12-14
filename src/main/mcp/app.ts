@@ -33,6 +33,8 @@ export interface AppMcpOptions {
   plugins?: McpPlugins
   /** Os comandos dos plugins ligados, como ferramentas <namespace>_<comando>: o mesmo gerenciador da janela. */
   pluginCommands?: import('./plugin-command-tools').McpPluginCommands
+  /** As configurações do app que a central (ou outro agente) muda por app_settings. */
+  settings?: import('./settings-tool').McpAppSettings
   log?: (line: string) => void
 }
 
@@ -60,6 +62,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.databases && { databases: options.databases }),
     ...(options.plugins && { plugins: options.plugins }),
     ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
+    ...(options.settings && { settings: options.settings }),
     ...(options.log && { log: options.log })
   }
   const server = createMcpServer(serverOptions)

@@ -1693,7 +1693,12 @@ const messages: Catalog = {
   "ferramentas": "tools",
   "parada": "stopped",
   "Você parou a central. A próxima mensagem continua de onde ela estava.": "You stopped the hub. The next message continues where it was.",
-  "o servidor MCP não está no ar": "the MCP server is not running"
+  "o servidor MCP não está no ar": "the MCP server is not running",
+  "Use true ou false.": "Use true or false.",
+  "Histórico de execuções: nível por origem (off, metadata, headers, full), quantas guardar, idade, corpo e tamanho máximos.": "Run history: level per source (off, metadata, headers, full), how many to keep, max age, body and size.",
+  "Servidor de mock com os exemplos de resposta (true liga, false desliga).": "Mock server with the response examples (true turns it on, false off).",
+  "Servidor que recebe webhooks (true liga, false desliga).": "Server that receives webhooks (true turns it on, false off).",
+  "Configuração desconhecida: {key}": "Unknown setting: {key}"
 }
 
 export default messages

@@ -6,7 +6,7 @@ import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { createMcpServer, serverInstructions, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
 import { serveHttp } from '../src/main/mcp/transports'
-import { agentProfileName, MCP_AGENT_PROFILES, MCP_TOOL_SUMMARIES, type McpAgentProfile } from '../src/shared/mcp-tools'
+import { agentProfileName, MCP_AGENT_PROFILES, MCP_APP_ONLY_TOOLS, MCP_TOOL_SUMMARIES, type McpAgentProfile } from '../src/shared/mcp-tools'
 
 /**
  * Os perfis de agente (--profile orchestrator | worker | full, plano do chat central): cada papel recebe as ferramentas
@@ -39,7 +39,7 @@ const budgets = () => (JSON.parse(readFileSync(join(__dirname, '..', 'perf-budge
 
 describe('perfis de agente do MCP (--profile)', () => {
   it('todo nome de ferramenta de um perfil existe no servidor; o worker tem até 10', () => {
-    const all = MCP_TOOL_SUMMARIES.map(([name]) => name)
+    const all = [...MCP_TOOL_SUMMARIES, ...MCP_APP_ONLY_TOOLS].map(([name]) => name)
     for (const p of Object.values(MCP_AGENT_PROFILES)) for (const name of p.tools ?? []) if (name !== 'plugins') expect(all).toContain(name)
     expect(MCP_AGENT_PROFILES.worker.tools.length).toBeLessThanOrEqual(10)
   })

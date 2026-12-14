@@ -20,6 +20,7 @@ import { PROJECT_GIT_TOOLS } from './project-git-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { DATABASE_TOOLS } from './database-tools'
 import { PLUGIN_TOOLS } from './plugin-tools'
+import { SETTINGS_TOOLS, type McpAppSettings } from './settings-tool'
 import { pluginCommandTools, type McpPluginCommands } from './plugin-command-tools'
 import { LINT_TOOLS } from './lint-tools'
 import { READINESS_TOOLS } from './readiness-tools'
@@ -258,6 +259,8 @@ export interface McpServerOptions {
    * tools/list, para um plugin ligado ou desligado no app aparecer sem reiniciar o servidor.
    */
   pluginCommands?: McpPluginCommands
+  /** As configurações do app que o agente lê e muda (app_settings); ausente: a ferramenta responde UNAVAILABLE. */
+  settings?: McpAppSettings
 }
 
 export interface McpCallStats {
@@ -326,7 +329,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]
+  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
   const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set(profile.tools) : undefined
   const toolNames = options.toolNames ?? profileTools
@@ -644,6 +647,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(options.webhooks && { webhooks: options.webhooks }),
       ...(options.databases && { databases: options.databases }),
       ...(options.plugins && { plugins: options.plugins }),
+      ...(options.settings && { settings: options.settings }),
       ...(signal && { signal }),
       ...((options.activity || options.history) && {
         runs: createAgentRunSink({

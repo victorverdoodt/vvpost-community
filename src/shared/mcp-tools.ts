@@ -97,6 +97,11 @@ export const MCP_TOOL_PROFILES = {
 
 export type McpToolProfile = keyof typeof MCP_TOOL_PROFILES
 
+/** Ferramentas que só o servidor do app (barra de status) anuncia, porque dependem dele: fora da lista do mcp.js. */
+export const MCP_APP_ONLY_TOOLS: readonly (readonly [string, string])[] = [
+  ['app_settings', 'Configurações do app (histórico, servidores de mock e de webhooks): lê e muda']
+]
+
 /**
  * Os perfis de agente do MCP (--profile, ou --orchestrator, --worker e --full), pelo papel de quem conecta (plano do chat
  * central): o orquestrador (a central) fica com a gestão do projeto, do VVPost e do VVBuilder (as ferramentas dos
@@ -122,6 +127,7 @@ export const MCP_AGENT_PROFILES = {
       'lint_project',
       'export_docs',
       'search_plugins',
+      'app_settings',
       'plugins'
     ],
     alwaysLoad: false
