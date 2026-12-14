@@ -974,7 +974,10 @@ checks the file: only the manifest images, no `build`, no `privileged`, no host 
 `extends`, `include`, `configs` or `secrets`, and the only machine path mounted is `/var/run/docker.sock`. The files
 live in the VVPost data folder (`containers/<project>/`): the `compose.yml` copied from the plugin on every start and
 the `.env`, readable only by the user, with the secrets generated once (32 bytes in hex) and never changed. When the
-port is taken by another program, it tries the next 20.
+port is taken by another program, it tries the next 20. A VVPost with its own data folder (`--user-data-dir`, as in tests or
+a second install) gets its own stacks: the Compose project name gains a suffix from that folder (`vvbuilder-local-1a2b3c`),
+so its Start never touches the default install's stack. A compose file that names its own volumes or containers uses
+`${COMPOSE_PROJECT_NAME}` for that.
 
 | Call | What it does |
 | --- | --- |
