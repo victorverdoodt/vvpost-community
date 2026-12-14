@@ -75,6 +75,7 @@ export interface PluginContributions {
    */
   extractors?: PluginExtractorContribution[]
   pages?: PluginPageContribution[]
+  kits?: PluginContributesKits
   commands?: PluginCommandsContribution
 }
 /**
@@ -1188,6 +1189,19 @@ export interface PluginPageHistory {
    * De quanto em quanto tempo, no mínimo, o VVPost busca execuções novas com o Histórico aberto (padrão 60).
    */
   refreshSeconds?: number
+}
+/**
+ * Kits que este plugin traz para a imagem de outro (containers.kits de uma página do plugin plugin): uma pasta dentro deste plugin com kits/<id>/kit.json e kits/<id>/Dockerfile, como a que a pessoa escolhe. Com o plugin instalado e ligado, os kits aparecem na instalação do outro já escolhidos (instalar foi a confirmação) e são montados na próxima subida, com esta pasta como contexto de build; a pessoa pode tirar cada um. Ex.: as CLIs de agente do VVBuilder, uma por plugin.
+ */
+export interface PluginContributesKits {
+  /**
+   * O id do plugin cuja página declara containers.kits.
+   */
+  plugin: string
+  /**
+   * A pasta, relativa à do plugin, que é kits/ ou que contém kits/. Padrão: kits.
+   */
+  folder?: string
 }
 /**
  * Comandos na CLI (vvpost <namespace> <comando>) e ferramentas no MCP do VVPost (<namespace>_<comando>). Cada comando roda commands[nome].run(ctx) no processo do plugin, com ctx.args e, com connector, ctx.http preso ao conector do workspace (URL relativa, a auth no host, como uma página).

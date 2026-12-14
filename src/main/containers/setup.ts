@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
 import { buildEnv, checkCompose, DOCKER_SOCKET, emitEnv, parseEnv } from './compose'
-import { hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, type KitChoice, type KitFs } from './kits'
+import { hashContext, hashKit, nodeFs, parseChoice, planKits, scanKits, swapImage, type Kit, type KitChoice, type KitFs } from './kits'
 import { dockerEnv, type RuntimeReport } from './runtime'
 
 /**
@@ -50,7 +50,7 @@ export interface ContainerLoginOption {
   chosen: boolean
 }
 
-/** Um kit achado na pasta escolhida (kits/<id>/kit.json), com a escolha da pessoa. */
+/** Um kit achado na pasta escolhida ou num plugin instalado (kits/<id>/kit.json), com a escolha da pessoa. */
 export interface ContainerKit {
   id: string
   name: string
@@ -58,7 +58,23 @@ export interface ContainerKit {
   description: string
   tools: string[]
   chosen: boolean
+  /** O plugin que trouxe o kit (contributes.kits); sem ele, o kit é da pasta escolhida. */
+  plugin?: { id: string; name: string }
 }
+
+/**
+ * Os kits que um plugin instalado e ligado traz para a imagem de outro (contributes.kits do plugin, com o id do plugin da
+ * página): root é a pasta que contém kits/, dentro da pasta do plugin. Instalar o plugin já foi a confirmação da pessoa:
+ * o kit novo entra escolhido, e ela pode tirar depois.
+ */
+export interface PluginKitSource {
+  pluginId: string
+  pluginName: string
+  root: string
+}
+
+type KitFound = Kit & { root: string; plugin?: { id: string; name: string } }
+type SavedChoice = KitChoice & { image: string | null; built: string[]; seen: string[] }
 
 /** Os kits da imagem base do manifesto (containers.kits): a pasta escolhida, o que ela tem e a imagem montada. */
 export interface ContainerKits {
@@ -202,103 +218,136 @@ export class ContainerSetup {
     return readFile(join(this.dir(spec), '.env'), 'utf8').catch(() => null)
   }
 
-  private async readChoice(spec: PluginPageContainers): Promise<KitChoice & { image: string | null; built: string[] }> {
+  private async readChoice(spec: PluginPageContainers): Promise<SavedChoice> {
     const raw = await readFile(join(this.dir(spec), 'kits.json'), 'utf8').catch(() => null)
     const choice = parseChoice(raw)
     let image: string | null = null
     let built: string[] = []
+    let seen: string[] = []
     try {
       const o = JSON.parse(raw ?? '{}') as Record<string, unknown>
       if (typeof o['image'] === 'string' && /^vvpost-kits\/[a-z0-9._-]+:[a-f0-9]{16}$/.test(o['image'])) image = o['image']
       if (Array.isArray(o['built'])) built = o['built'].map(String)
+      if (Array.isArray(o['seen'])) seen = o['seen'].map(String)
     } catch {
       // escolha ilegível: sem kits
     }
-    return { ...choice, image, built }
+    return { ...choice, image, built, seen }
   }
 
-  private async writeChoice(spec: PluginPageContainers, value: KitChoice & { image: string | null; built: string[] }) {
+  /**
+   * Os kits da pasta escolhida e os dos plugins instalados, com os ids que valem: os escolhidos mais os dos plugins que a
+   * pessoa ainda não viu (instalar o plugin escolhe o kit dele). Um id repetido fica com o do plugin.
+   */
+  private async collectKits(saved: SavedChoice, plugins: PluginKitSource[]): Promise<{ kits: KitFound[]; problems: string[]; ids: string[] }> {
+    const fs = this.deps.kitFs ?? nodeFs
+    const kits: KitFound[] = []
+    const problems: string[] = []
+    for (const p of plugins) {
+      const scan = await scanKits(p.root, fs)
+      for (const k of scan.kits) {
+        if (kits.some((x) => x.id === k.id)) problems.push(t('{id}: o plugin {plugin} traz um kit com o id de outro; fica o primeiro.', { id: k.id, plugin: p.pluginName }))
+        else kits.push({ ...k, root: scan.root!, plugin: { id: p.pluginId, name: p.pluginName } })
+      }
+      problems.push(...scan.problems.map((x) => `${p.pluginName}: ${x}`))
+    }
+    if (saved.source) {
+      const scan = await scanKits(saved.source, fs)
+      for (const k of scan.kits) {
+        if (kits.some((x) => x.id === k.id)) problems.push(t('{id}: a pasta tem um kit com o id do de um plugin; fica o do plugin.', { id: k.id }))
+        else kits.push({ ...k, root: scan.root! })
+      }
+      problems.push(...scan.problems)
+    }
+    const fresh = kits.filter((k) => k.plugin && !saved.seen.includes(k.id)).map((k) => k.id)
+    return { kits, problems, ids: [...new Set([...saved.ids, ...fresh])].sort() }
+  }
+
+  private async writeChoice(spec: PluginPageContainers, value: SavedChoice) {
     await mkdir(this.dir(spec), { recursive: true })
     await writeFile(join(this.dir(spec), 'kits.json'), JSON.stringify(value, null, 2) + '\n', 'utf8')
   }
 
   /** Os kits da pasta escolhida e a escolha (manifesto com kits). */
-  async kits(spec: PluginPageContainers): Promise<ContainerKits> {
+  async kits(spec: PluginPageContainers, plugins: PluginKitSource[] = []): Promise<ContainerKits> {
     const kits = spec.kits
     if (!kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
     const saved = await this.readChoice(spec)
-    const scan = saved.source ? await scanKits(saved.source, this.deps.kitFs ?? nodeFs) : { root: null, kits: [], problems: [] }
-    const ids = new Set(saved.ids)
-    const chosen = scan.kits.filter((k) => ids.has(k.id)).map((k) => k.id)
-    const missing = saved.ids.filter((id) => !scan.kits.some((k) => k.id === id))
+    const found = await this.collectKits(saved, plugins)
+    const ids = new Set(found.ids)
+    const chosen = found.kits.filter((k) => ids.has(k.id)).map((k) => k.id).sort()
+    const missing = saved.ids.filter((id) => !found.kits.some((k) => k.id === id))
     return {
       base: kits.base,
       source: saved.source,
-      available: scan.kits.map((k) => ({ id: k.id, name: k.name, version: k.version, description: k.description, tools: k.tools, chosen: ids.has(k.id) })),
+      available: found.kits.map((k) => ({ id: k.id, name: k.name, version: k.version, description: k.description, tools: k.tools, chosen: ids.has(k.id), ...(k.plugin && { plugin: k.plugin }) })),
       chosen,
       image: saved.image,
       built: saved.built,
-      problems: [...scan.problems, ...missing.map((id) => t('{id} foi escolhido, mas não está mais na pasta.', { id }))]
+      problems: [...found.problems, ...missing.map((id) => t('{id} foi escolhido, mas não está mais na pasta nem num plugin instalado.', { id }))]
     }
   }
 
   /** Grava a pasta dos kits (a pessoa a escolheu num diálogo do VVPost); os ids que não estão nela saem da escolha. */
-  async kitsSource(spec: PluginPageContainers, folder: string | null): Promise<ContainerKits> {
+  async kitsSource(spec: PluginPageContainers, folder: string | null, plugins: PluginKitSource[] = []): Promise<ContainerKits> {
     if (!spec.kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
     if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
     const saved = await this.readChoice(spec)
+    const deles = (await this.collectKits({ ...saved, source: null }, plugins)).kits.map((k) => k.id)
     if (!folder) {
-      await this.writeChoice(spec, { ...saved, source: null, ids: [] })
-      return this.kits(spec)
+      await this.writeChoice(spec, { ...saved, source: null, ids: saved.ids.filter((id) => deles.includes(id)) })
+      return this.kits(spec, plugins)
     }
     const scan = await scanKits(folder, this.deps.kitFs ?? nodeFs)
     if (!scan.root) throw new Error(scan.problems.join(' '))
-    await this.writeChoice(spec, { ...saved, source: folder, ids: saved.ids.filter((id) => scan.kits.some((k) => k.id === id)) })
-    return this.kits(spec)
+    await this.writeChoice(spec, { ...saved, source: folder, ids: saved.ids.filter((id) => deles.includes(id) || scan.kits.some((k) => k.id === id)) })
+    return this.kits(spec, plugins)
   }
 
   /** Grava os kits escolhidos (só os da pasta); lista vazia volta à imagem como veio. Vale na próxima subida. */
-  async kitsChoose(spec: PluginPageContainers, ids: string[]): Promise<ContainerKits> {
+  async kitsChoose(spec: PluginPageContainers, ids: string[], plugins: PluginKitSource[] = []): Promise<ContainerKits> {
     if (!spec.kits) throw new Error(t('O manifesto não declara kits: a imagem sobe como veio.'))
     if (this.ops.get(spec.project)?.running) throw new Error(t('Espere a operação em andamento terminar.'))
     const saved = await this.readChoice(spec)
     const wanted = [...new Set(ids.map(String))]
-    if (wanted.length) {
-      if (!saved.source) throw new Error(t('Escolha antes a pasta dos kits.'))
-      const scan = await scanKits(saved.source, this.deps.kitFs ?? nodeFs)
-      for (const id of wanted) if (!scan.kits.some((k) => k.id === id)) throw new Error(t('{id} não é um kit da pasta {folder}.', { id, folder: saved.source }))
+    const found = await this.collectKits(saved, plugins)
+    for (const id of wanted) {
+      if (found.kits.some((k) => k.id === id)) continue
+      if (!saved.source && !found.kits.length) throw new Error(t('Escolha antes a pasta dos kits.'))
+      throw new Error(t('{id} não é um kit da pasta {folder}.', { id, folder: saved.source ?? '' }))
     }
-    await this.writeChoice(spec, { ...saved, ids: wanted.sort() })
-    return this.kits(spec)
+    // Os kits dos plugins que estão aqui ficam vistos: o que a pessoa tirou não volta sozinho.
+    const seen = [...new Set([...saved.seen, ...found.kits.filter((k) => k.plugin).map((k) => k.id)])].sort()
+    await this.writeChoice(spec, { ...saved, ids: wanted.sort(), seen })
+    return this.kits(spec, plugins)
   }
 
   /**
    * Monta a imagem com os kits escolhidos (o que já foi construído com os mesmos arquivos fica) e devolve a etiqueta, ou
    * null sem kits.
    */
-  private async buildKits(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv, op: ContainerOp, log: (line: string) => void): Promise<string | null> {
+  private async buildKits(spec: PluginPageContainers, cli: string, env: NodeJS.ProcessEnv, op: ContainerOp, log: (line: string) => void, plugins: PluginKitSource[]): Promise<string | null> {
     const kits = spec.kits
     if (!kits) return null
     const saved = await this.readChoice(spec)
-    if (!saved.ids.length || !saved.source) {
-      if (saved.image) await this.writeChoice(spec, { ...saved, image: null, built: [] })
+    const found = await this.collectKits(saved, plugins)
+    const seen = [...new Set([...saved.seen, ...found.kits.filter((k) => k.plugin).map((k) => k.id)])].sort()
+    if (!found.ids.length) {
+      if (saved.image || seen.join() !== saved.seen.join()) await this.writeChoice(spec, { ...saved, image: null, built: [], seen })
       return null
     }
     const fs = this.deps.kitFs ?? nodeFs
-    const scan = await scanKits(saved.source, fs)
-    if (!scan.root) throw new Error(t('A pasta dos kits ({folder}) não serve mais: {problems}', { folder: saved.source, problems: scan.problems.join(' ') }))
-    const root = scan.root
-    const chosen = scan.kits.filter((k) => saved.ids.includes(k.id))
-    const missing = saved.ids.filter((id) => !chosen.some((k) => k.id === id))
-    if (missing.length) throw new Error(t('Os kits {ids} não estão mais em {folder}: escolha de novo na aba de instalação.', { ids: missing.join(', '), folder: saved.source }))
+    const chosen = found.kits.filter((k) => found.ids.includes(k.id))
+    const missing = found.ids.filter((id) => !chosen.some((k) => k.id === id))
+    if (missing.length) throw new Error(t('Os kits {ids} não estão mais na pasta nem num plugin instalado: escolha de novo na aba de instalação.', { ids: missing.join(', ') }))
     const entries = await Promise.all(
       chosen.map(async (kit) => {
         const contextHashes: Record<string, string> = {}
-        for (const c of kit.contexts) contextHashes[c.name] = await hashContext(root, kit.id, c, fs)
-        return { kit, hash: await hashKit(root, kit.id, fs), contextHashes }
+        for (const c of kit.contexts) contextHashes[c.name] = await hashContext(kit.root, kit.id, c, fs)
+        return { kit, root: kit.root, hash: await hashKit(kit.root, kit.id, fs), contextHashes }
       })
     )
-    const plan = planKits(spec.project, kits.base, root, entries)
+    const plan = planKits(spec.project, kits.base, entries)
     for (const step of plan.steps) {
       const have = await this.exec(cli, ['image', 'inspect', '--format', '{{.Id}}', step.tag], env)
       if (have.code === 0) {
@@ -309,7 +358,7 @@ export class ContainerSetup {
       const out = await this.exec(cli, step.args, { ...env, DOCKER_BUILDKIT: '1' }, log)
       if (out.code !== 0) throw new Error(t('A montagem do kit {id} falhou (código {code}); a imagem sem kits segue disponível ao tirar a escolha.', { id: step.kit, code: out.code }))
     }
-    await this.writeChoice(spec, { ...saved, image: plan.image, built: chosen.map((k) => k.id) })
+    await this.writeChoice(spec, { ...saved, ids: found.ids, seen, image: plan.image, built: chosen.map((k) => k.id).sort() })
     return plan.image
   }
 
@@ -393,8 +442,8 @@ export class ContainerSetup {
   }
 
   /** Começa a subir em segundo plano e devolve o estado; a página acompanha por status(). */
-  async up(spec: PluginPageContainers, compose: string): Promise<ContainerStatus> {
-    this.start(spec, 'up', (op, log, hide) => this.runUp(spec, compose, op, log, hide))
+  async up(spec: PluginPageContainers, compose: string, plugins: PluginKitSource[] = []): Promise<ContainerStatus> {
+    this.start(spec, 'up', (op, log, hide) => this.runUp(spec, compose, op, log, hide, plugins))
     return this.status(spec)
   }
 
@@ -499,7 +548,7 @@ export class ContainerSetup {
     throw new Error(t('As portas {from} a {to} estão ocupadas.', { from: first, to: first + PORT_TRIES - 1 }))
   }
 
-  private async runUp(spec: PluginPageContainers, compose: string, op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void) {
+  private async runUp(spec: PluginPageContainers, compose: string, op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void, plugins: PluginKitSource[] = []) {
     const { cli, env } = await this.ready()
     op.step = t('conferir')
     const check = checkCompose(compose, spec)
@@ -527,7 +576,7 @@ export class ContainerSetup {
     if (pull.code !== 0) throw new Error(t('Não foi possível baixar as imagens (código {code}).', { code: pull.code }))
     // Os kits sobre a base baixada: a cópia do Compose passa a usar a imagem montada, que não está em registro nenhum
     // (por isso o pull vem antes, com o arquivo como o plugin o mandou).
-    const kitImage = await this.buildKits(spec, cli, env, op, log)
+    const kitImage = await this.buildKits(spec, cli, env, op, log, plugins)
     if (kitImage && spec.kits) await writeFile(join(dir, 'compose.yml'), swapImage(compose, spec.kits.base, kitImage), 'utf8')
     if (spec.socketGroup) {
       op.step = t('ler o grupo do socket')

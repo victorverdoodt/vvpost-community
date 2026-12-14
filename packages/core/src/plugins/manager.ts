@@ -228,6 +228,8 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
     if (p.containers?.kits) summary.push(t('a página {title} pode montar kits por cima de {image}: constrói na máquina os Dockerfiles da pasta que você escolher, depois de confirmar', { title: p.title, image: p.containers.kits.base }))
     if (p.repo && p.connector) summary.push(t('a página {title} lê o Git do workspace aberto, manda o histórico commitado ao conector {connector} e cria branches {branches}* com o que volta', { title: p.title, connector: p.connector, branches: p.repo.branches }))
   }
+  const kits = manifest.contributes.kits
+  if (kits) summary.push(t('traz kits para a imagem do plugin {plugin}: com ele instalado, a próxima subida constrói nesta máquina os Dockerfiles de {folder} (com rede, como qualquer build)', { plugin: kits.plugin, folder: kits.folder ?? 'kits' }))
   const commands = manifest.contributes.commands
   if (commands) {
     const tools = commands.items.filter((c) => c.access !== 'person')
@@ -389,6 +391,8 @@ export class PluginManager {
   private extractorSources: Omit<PluginExtractorEntry, 'invoke'>[] = []
   private publisherSources: Omit<PluginPublisherEntry, 'invoke'>[] = []
   private pageSources: (PluginPageEntry & { dir: string; file: string })[] = []
+  /** Os kits que os plugins ligados trazem para a imagem de outro plugin (contributes.kits). */
+  private kitSources: { pluginId: string; pluginName: string; target: string; dir: string; folder: string }[] = []
   private commandSources: PluginCommandEntry[] = []
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
@@ -1123,6 +1127,21 @@ export class PluginManager {
   }
 
   /**
+   * As pastas de kits que os plugins ligados trazem para a imagem do plugin target (contributes.kits), com o caminho real
+   * dentro da pasta de cada plugin; a que sai dela fica de fora.
+   */
+  async kitsFor(target: string): Promise<{ pluginId: string; pluginName: string; root: string }[]> {
+    await this.scan()
+    const out: { pluginId: string; pluginName: string; root: string }[] = []
+    for (const k of this.kitSources.filter((s) => s.target === target)) {
+      const root = await realpath(k.dir)
+      const folder = await realpath(resolve(k.dir, k.folder)).catch(() => null)
+      if (folder && (folder === root || folder.startsWith(root + sep))) out.push({ pluginId: k.pluginId, pluginName: k.pluginName, root: folder })
+    }
+    return out
+  }
+
+  /**
    * vvpost.call de uma página: roda pages[id].call(ctx) no processo do plugin com ctx.method e ctx.params. As
    * requisições de ctx.http vão a onHttp, que quem chama prende ao conector da página.
    */
@@ -1276,6 +1295,7 @@ export class PluginManager {
     const exporterIds = new Map<string, string>()
     const publisherSources: typeof this.publisherSources = []
     const pageSources: typeof this.pageSources = []
+    const kitSources: typeof this.kitSources = []
     const extractorSources: typeof this.extractorSources = []
     const commandSources: PluginCommandEntry[] = []
     const namespaces = new Map<string, string>()
@@ -1355,6 +1375,8 @@ export class PluginManager {
           exporterIds.set(e.id, manifest.name)
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
         }
+        const kits = manifest.contributes.kits
+        if (kits) kitSources.push({ pluginId: manifest.id, pluginName: manifest.name, target: kits.plugin, dir: s.dir, folder: kits.folder ?? 'kits' })
         for (const p of manifest.contributes.pages ?? []) {
           pageSources.push({ pluginId: manifest.id, pluginName: manifest.name, pluginVersion: manifest.version, id: p.id, title: p.title, ...(p.description && { description: p.description }), ...(p.connector && { connector: p.connector }), ...(p.repo && { repo: { branches: p.repo.branches } }), ...(p.findings?.length && { findings: [...p.findings] }), ...(p.containers && { containers: structuredClone(p.containers) }), ...(p.secrets?.seal && { secrets: { seal: true as const } }), ...(p.icon && { icon: p.icon }), ...(p.explorer && { explorer: { ...(p.explorer.title && { title: p.explorer.title }), ...(p.explorer.refreshSeconds && { refreshSeconds: p.explorer.refreshSeconds }) } }), ...(p.chat && { chat: { ...(p.chat.title && { title: p.chat.title }), ...(p.chat.refreshSeconds && { refreshSeconds: p.chat.refreshSeconds }) } }), ...(p.docs && { docs: { ...(p.docs.title && { title: p.docs.title }) } }), ...(p.menu && { menu: { label: p.menu.label, ...(p.menu.targets?.length && { targets: [...p.menu.targets] }) } }), ...(p.status && { status: { ...(p.status.refreshSeconds && { refreshSeconds: p.status.refreshSeconds }) } }), ...(p.history && { history: { label: p.history.label, ...(p.history.refreshSeconds && { refreshSeconds: p.history.refreshSeconds }) } }), dir: s.dir, file: p.file })
         }
@@ -1423,6 +1445,7 @@ export class PluginManager {
     this.exporterSources = exporterSources
     this.publisherSources = publisherSources
     this.pageSources = pageSources
+    this.kitSources = kitSources
     this.commandSources = commandSources
     this.extractorSources = extractorSources
     return { catalog, available }
