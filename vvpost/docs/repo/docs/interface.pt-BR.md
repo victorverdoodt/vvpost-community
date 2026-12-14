@@ -181,6 +181,10 @@ o atalho de cada comando; nada roda só por receber foco.
 
 `Ctrl+Shift+F` procura no projeto: conectores, endpoints, cenários e fluxos.
 
+Na **Documentação**, a caixa **Buscar na documentação** é o `vvpost search` (e o `search_docs` do MCP): seções das
+páginas, catálogo e fatos do código por relevância, tudo local. O resultado abre onde se edita (a página na seção, o
+endpoint e o conector no Catálogo, o fluxo no Flow Studio); um fato do código copia a citação.
+
 ## Menus de contexto
 
 O botão direito (ou `Shift+F10`, ou a tecla de menu) abre o menu do item em todos os módulos:

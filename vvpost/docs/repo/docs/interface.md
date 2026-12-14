@@ -186,6 +186,10 @@ shows each command's shortcut; nothing runs just by getting focus.
 
 `Ctrl+Shift+F` searches the project: connectors, endpoints, scenarios and flows.
 
+In **Documentation**, the **Search the documentation** box is `vvpost search` (and the MCP's `search_docs`): page
+sections, the catalog and code facts by relevance, all local. A result opens where it is edited (the page at the
+section, the endpoint and the connector in the Catalog, the flow in the Flow Studio); a code fact copies the citation.
+
 ## Context menus
 
 Right-click (or `Shift+F10`, or the menu key) opens the item's menu in every module: the explorer,

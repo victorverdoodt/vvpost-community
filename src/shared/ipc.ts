@@ -95,6 +95,9 @@ import type { ApiDocument, DocScope } from '@vvpost/core/docs/model'
 import type { DocDiagnostic, DocsMarkdownFile } from '@vvpost/core/docs/compose'
 import type { DocTemplateOrigin } from '@vvpost/core/docs/templates'
 import type { WorkspaceCoverage } from '@vvpost/core/docs/facts/workspace-coverage'
+import type { DiffSyncResult } from '@vvpost/core/docs/diff-sync'
+import type { ReadinessReport } from '@vvpost/core/readiness'
+import type { UnitKind } from '@vvpost/core/search'
 import type { ContractSyncChange } from '@vvpost/core/docs/facts/contract-sync'
 import type { BrandFileView, BrandItem } from '@vvpost/core/brand'
 import type { DocsConfig } from '@vvpost/schemas'
@@ -396,6 +399,11 @@ export const IpcChannel = {
   McpServerGet: 'mcp-server:get',
   SearchIndexGet: 'search-index:get',
   SearchIndexRebuild: 'search-index:rebuild',
+  SearchDocs: 'search:docs',
+  ReadinessCheck: 'readiness:check',
+  DocsSyncCode: 'docs:sync-code',
+  DocsSyncDone: 'docs:sync-done',
+  BackendExportAsyncApi: 'backend:export-asyncapi',
   McpServerSet: 'mcp-server:set',
   McpConnectRepo: 'mcp-server:connect-repo',
   RealtimeOpen: 'realtime:open',
@@ -2116,6 +2124,12 @@ export interface VvpostApi {
   backendApply(action: 'init' | 'sync' | 'migrate'): Promise<WorkspaceResult<BackendApplyResult>>
   /** Escolhe uma AsyncAPI e a põe no contrato como objetos declared; null quando a pessoa cancela. */
   backendImportAsyncApi(): Promise<WorkspaceResult<ContractImportResult | null>>
+  /** O `vvpost docs asyncapi`: grava o AsyncAPI da mensageria do código onde a pessoa escolher; null quando cancela. */
+  backendExportAsyncApi(): Promise<WorkspaceResult<{ file: string; channels: number } | null>>
+  /** O `vvpost sync --code`: o que o código mudou desde o último sync; com apply, troca nas páginas o nome que mudou. */
+  syncCode(apply: boolean): Promise<WorkspaceResult<CodeSyncResult>>
+  /** O `vvpost sync --done`: a documentação em dia; a próxima comparação parte do commit de agora. */
+  markCodeSynced(): Promise<WorkspaceResult<{ commit: string; file: string }>>
   /** Grava o vvpost.docs.json e o documento-fonte (recusa valor de segredo e caminho fora do workspace). */
   saveDocsProject(draft: DocsDraft): Promise<WorkspaceResult<{ files: string[] }>>
   /** Monta o documento do projeto a partir do rascunho do editor, sem gravar nada. */
@@ -2280,6 +2294,10 @@ export interface VvpostApi {
   getSearchIndex(): Promise<SearchIndexState>
   /** Monta de novo (depois de instalar a busca por sentido, por exemplo). */
   rebuildSearchIndex(): Promise<SearchIndexState>
+  /** O `vvpost search` / `search_docs`: páginas, catálogo e fatos do código, por relevância. */
+  searchDocs(query: string): Promise<WorkspaceResult<AppSearchResult>>
+  /** O `vvpost doctor` / `check_readiness`: o que impede cada ambiente de rodar; probe abre a conexão com cada origem. */
+  checkReadiness(probe: boolean): Promise<WorkspaceResult<ReadinessReport>>
   getMcpServer(): Promise<McpServerState>
   /** Liga ou desliga o servidor MCP do workspace aberto. */
   setMcpServer(enabled: boolean): Promise<McpServerState>
@@ -2508,6 +2526,39 @@ export interface McpServerState {
 }
 
 /** O índice da busca do workspace aberto, montado em segundo plano ao abrir (barra de status). */
+export type { ReadinessReport }
+
+type CodeCitation = NonNullable<DiffSyncResult['pending'][number]['cites']>[number] & {
+  /** A página relativa ao projeto aberto (a aba abre por ela); sem ela, a citação está fora do projeto. */
+  page?: string
+}
+
+/** O diff do código contra as páginas (`vvpost sync --code --json -`), com a página de cada citação no projeto. */
+export type CodeSyncResult = Omit<DiffSyncResult, 'pending'> & {
+  pending: (Omit<DiffSyncResult['pending'][number], 'cites' | 'beside'> & { cites?: CodeCitation[]; beside?: CodeCitation })[]
+}
+
+/** Um resultado da busca da Documentação (o mesmo do `search_docs`). */
+export interface AppSearchHit {
+  id: string
+  kind: UnitKind
+  title: string
+  /** A página (relativa ao projeto) ou o arquivo do código do fato. */
+  file: string
+  line?: number
+  snippet: string
+  supersededBy?: string
+  successorOf?: string
+}
+
+export interface AppSearchResult {
+  hits: AppSearchHit[]
+  matched: number
+  units: number
+  /** A busca por sentido ainda montando: este resultado é só por palavra. */
+  semantic?: { phase: string; done: number; total: number }
+}
+
 export interface SearchIndexState {
   /** reading: lendo páginas, catálogo e código; model: carregando o modelo; indexing: calculando os vetores. */
   status: 'idle' | 'reading' | 'model' | 'indexing' | 'ready' | 'error'

@@ -1311,7 +1311,21 @@ const messages: Catalog = {
   "Criar um token": "Create a token",
   "Entrar com GitHub": "Sign in with GitHub",
   "Usar um token": "Use a token",
-  "Entre com a conta do GitHub logo acima e a lista lê de novo.": "Sign in with the GitHub account above and the list reloads."
+  "Entre com a conta do GitHub logo acima e a lista lê de novo.": "Sign in with the GitHub account above and the list reloads.",
+  "bloqueia": "blocks",
+  "só a IA": "AI only",
+  "Prontidão": "Readiness",
+  "O que impede cada ambiente de rodar: segredo sem valor, variável não definida, URL inválida, API sem conexão. É o vvpost doctor.": "What keeps each environment from running: a secret with no value, an undefined variable, an invalid URL, an unreachable API. Same as vvpost doctor.",
+  "Sem abrir conexão com as APIs": "Without opening a connection to the APIs",
+  "Sem sondar": "Without probing",
+  "Com bloqueio: os cenários desses ambientes falhariam pelo ambiente, não pelo código.": "Blocked: the scenarios in these environments would fail because of the environment, not the code.",
+  "Pronto para rodar.": "Ready to run.",
+  "bloqueado": "blocked",
+  "roda": "runs",
+  "(sem ambiente)": "(no environment)",
+  "Não conferido: {list}.": "Not checked: {list}.",
+  "Abrir {name}": "Open {name}",
+  "Conferir": "Check"
 }
 
 export default messages

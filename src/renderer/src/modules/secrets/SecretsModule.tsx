@@ -40,6 +40,7 @@ import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { VariableForm } from './VariableForm'
 import { SensitiveFields } from './SensitiveFields'
 import { GenerateSecret } from './GenerateSecret'
+import { Readiness } from './Readiness'
 import { EnvironmentSettings } from './EnvironmentSettings'
 import { t } from '../../i18n'
 
@@ -637,6 +638,7 @@ export default function SecretsModule() {
               readOnly={env.shared ? SHARED_HINT : env.problem ? t('Corrija o arquivo para editar este ambiente no app.') : undefined}
               onSave={(op, done) => edit([op], done)}
             />
+            <Readiness environmentId={env.id} />
             <SensitiveFields />
           </div>
         )}

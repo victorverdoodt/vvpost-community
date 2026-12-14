@@ -1596,7 +1596,10 @@ const messages: Catalog = {
   'O ambiente {environmentId} não existe neste workspace.': 'The {environmentId} environment doesn\'t exist in this workspace.',
   'vvpost.secrets: operação desconhecida': 'vvpost.secrets: unknown operation',
   'Nome inválido para o valor no envelope: {as}.': 'Invalid name for the value in the envelope: {as}.',
-  'Destinatário inválido ou repetido: {id}.': 'Invalid or repeated recipient: {id}.'
+  'Destinatário inválido ou repetido: {id}.': 'Invalid or repeated recipient: {id}.',
+  "Exportar o AsyncAPI da mensageria do código": "Export the AsyncAPI of the code's messaging",
+  "Nenhuma fila ou tópico no código do repositório.": "No queue or topic in the repository's code.",
+  "Marcar em dia precisa de um repositório Git com ao menos um commit.": "Marking up to date needs a Git repository with at least one commit."
 }
 
 export default messages

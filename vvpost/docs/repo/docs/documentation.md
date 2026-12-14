@@ -353,6 +353,12 @@ the tab with "Backend coverage and contract". **Import AsyncAPI…** picks the s
 the objects marked "from AsyncAPI". A kind declared only in the `facts.patterns` of `vvpost.docs.json`
 counts as read by the sync: its object that leaves the code is reported as gone, like the extractors' ones.
 
+The **Code and pages** section is `vvpost sync --code` in the tab: when it opens, it compares the code with the pages
+since the last finished sync, lists the names that changed in the code (**Replace in the pages** replaces them, after a
+confirmation) and the pending items with the page line that cites them (a click opens the page); **Mark up to date** is
+`vvpost sync --done`. **Export AsyncAPI…** saves the AsyncAPI of the code's messaging (`vvpost docs asyncapi`) as
+YAML or JSON.
+
 ### External integrations
 
 An outbound call only becomes a `call` fact with a literal URL. The rest of what the backend talks to becomes an
@@ -1036,7 +1042,7 @@ system) and decisions (ADRs, which record what held at the time).
 
 It's the same list in three places: `vvpost sync` in the terminal (no options; `--code` for only this),
 `sync_code` over MCP (one call after changing the code) and the `doc-code-pending` finding in the lint, which the
-app shows in the lint panel without changing anything. With the pending items resolved and the code
+app shows in the lint panel without changing anything; the Code and pages section of the Backend tab replaces and marks up to date. With the pending items resolved and the code
 committed, `vvpost sync --done` (or `sync_code { done: true }`) marks the docs up to date, and the next comparison
 starts from there; committing `.vvpost/docs-base` shares that base with the team.
 
