@@ -211,7 +211,7 @@ Windows a cada push. Uma meta com `enforce: true` reprova o build quando é esto
 | Métrica | Meta | Medido (Linux, xvfb) | No CI |
 | --- | --- | --- | --- |
 | Cold start (spawn até o primeiro paint) | < {{> value perf-budgets.json#coldStartMs.max}} ms | ~410 ms | reprova |
-| RAM em repouso (soma de todos os processos) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~92 MB (memória privada) | reprova |
+| RAM em repouso (soma de todos os processos) | < {{> value perf-budgets.json#idleMemoryMB.max}} MB | ~84 MB (memória privada; ~130 MB no runner Windows) | reprova |
 | Overhead de disparo (Quick Request além do Undici direto) | < {{> value perf-budgets.json#dispatchOverheadMs.max}} ms | ~2,4 ms | reprova |
 
 A RAM é a memória privada do app: private bytes no Windows (o mesmo número do
@@ -226,3 +226,9 @@ O app usa composição por software, com o processo de GPU dentro do main, o que
 processo utilitário, o que tira ~20 MB; `VVPOST_NETWORK_PROCESS=1` volta ao processo à parte. Uma
 página vazia do Electron {{> value package.json#devDependencies.electron major}} com a mesma configuração ocupa ~158 MB de PSS no Linux,
 ~120 MB deles páginas do binário do Electron.
+
+Sem aceleração, o app também desliga o DirectComposition e o SwiftShader, e o main faz uma coleta
+completa do V8 1,5 s depois do load da janela (`src/main/boot-gc.ts`): o espaço jovem que cresceu
+no boot volta ao sistema em vez de ficar reservado. No runner Windows os dois levaram a RAM em
+repouso de ~148 para ~130 MB e, no Linux, de ~95 para ~84 MB; o heap do V8 no main em repouso sai
+no benchmark como `mainHeapMB` (~14 MB). `VVPOST_BOOT_GC=0` desliga a coleta.

@@ -6,6 +6,7 @@ import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type Edit
 import type { ExecutionProfile } from '@vvpost/schemas'
 import { setNetworkFetch } from '@vvpost/core/net'
 import { benchEnabled, finishBench } from './bench'
+import { compactAfterBoot } from './boot-gc'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
 import { setMainLocale, t } from './i18n'
@@ -30,6 +31,10 @@ if (process.env['VVPOST_NETWORK_PROCESS'] !== '1') app.commandLine.appendSwitch(
 if (process.env['VVPOST_GPU'] !== '1') {
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('in-process-gpu')
+  // Sem aceleração, o DirectComposition do Windows e o SwiftShader (WebGL por software, que o app não usa e
+  // o instalador nem leva) só ocupam memória: no runner Windows os dois juntos eram ~7 MB do main.
+  app.commandLine.appendSwitch('disable-direct-composition')
+  app.commandLine.appendSwitch('disable-software-rasterizer')
 }
 
 // O instalador grava productName ("VVPost") no package.json, e o Electron tiraria a pasta userData
@@ -635,6 +640,7 @@ void app.whenReady().then(() => {
   startUxStudy()
   registerIpc()
   createWindow()
+  if (mainWindow) compactAfterBoot(mainWindow.webContents)
   // Depois da primeira pintura: o módulo Enterprise não entra no cold start.
   // A organização que o workspace declara vem antes: a conta corporativa depende dela.
   mainWindow?.webContents.once('did-finish-load', () => void services.applyWorkspaceOrganization().finally(() => {

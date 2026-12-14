@@ -29,6 +29,8 @@ export function finishBench(sample: () => Promise<ResourceUsage>, renderer: WebC
 
   setTimeout(async () => {
     const idle = await sample()
+    // O heap do V8 no main em repouso (reservado), para separar o que é JS do que é do Chromium.
+    const mainHeapMB = Math.round((process.memoryUsage().heapTotal / 1048576) * 10) / 10
     const secretEngine = await measureSecretEngine(idle, sample).catch((err) => {
       process.stderr.write(t('Falha ao medir o Secret Engine: {stack}\n', { stack: (err as Error).stack }))
       return null
@@ -47,6 +49,7 @@ export function finishBench(sample: () => Promise<ResourceUsage>, renderer: WebC
       secretEngineMB: secretEngine,
       memoryMetric: idle.metric,
       idleByProcessType: idle.byProcessType,
+      mainHeapMB,
       electron: process.versions.electron,
       platform: `${process.platform}-${process.arch}`
     }
