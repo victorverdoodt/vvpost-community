@@ -1632,7 +1632,10 @@ const messages: Catalog = {
   '{id}: o kit.json não é um JSON válido': '{id}: kit.json is not valid JSON',
   '{id}: o kit.json não é um objeto': '{id}: kit.json is not an object',
   '{id}: target inválido no contexto {name}': '{id}: invalid target in the {name} context',
-  '{tag} já montada': '{tag} already built'
+  '{tag} já montada': '{tag} already built',
+  "Exportar o AsyncAPI da mensageria do código": "Export the AsyncAPI of the code's messaging",
+  "Nenhuma fila ou tópico no código do repositório.": "No queue or topic in the repository's code.",
+  "Marcar em dia precisa de um repositório Git com ao menos um commit.": "Marking up to date needs a Git repository with at least one commit."
 }
 
 export default messages

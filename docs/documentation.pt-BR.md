@@ -354,6 +354,11 @@ contrato do backend". **Importar AsyncAPI…** escolhe o arquivo da spec e faz o
 objetos marcados "da AsyncAPI". O tipo declarado só nos `facts.patterns` do `vvpost.docs.json` conta como lido no sync: o objeto
 dele que sai do código é apontado como sumido, como os dos extratores.
 
+A seção **Código e páginas** é o `vvpost sync --code` na aba: ao abrir, compara o código com as páginas desde o último
+sync concluído, lista os nomes que mudaram no código (**Trocar nas páginas** troca, com confirmação) e as pendências
+com a linha da página que cita (o clique abre a página); **Marcar em dia** é o `vvpost sync --done`. **Exportar
+AsyncAPI…** grava o AsyncAPI da mensageria do código (o `vvpost docs asyncapi`) em YAML ou JSON.
+
 ### Integrações externas
 
 A chamada de saída só vira fato `call` com a URL escrita. O resto do que o backend chama vira fato `integration`: o
@@ -1041,7 +1046,7 @@ de código, não o sistema) e as decisões (ADRs, que registram o que valia na �
 
 É a mesma lista nos três lugares: `vvpost sync` no terminal (sem opção; `--code` só isso), `sync_code` pelo MCP
 (uma chamada depois de mudar o código) e o achado `doc-code-pending` no lint, que o app mostra no painel do
-lint sem trocar nada. Com o pendente resolvido e o código commitado, `vvpost sync --done` (ou
+lint sem trocar nada; a seção Código e páginas da aba Backend troca e marca em dia. Com o pendente resolvido e o código commitado, `vvpost sync --done` (ou
 `sync_code { done: true }`) marca a documentação em dia, e a próxima comparação parte dali; versionar
 `.vvpost/docs-base` divide essa base com o time.
 

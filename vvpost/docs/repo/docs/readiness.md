@@ -17,6 +17,7 @@ catalog loads" from "something can actually run".
 | Where | How |
 | --- | --- |
 | Terminal and CI | `vvpost doctor` (`--env dev`, `--no-probe`, `--json -`). Exits with 0 when ready and 2 when something blocks. CI secrets (`VVPOST_SECRET_*`, `--secrets`, `--var`) are loaded before the check, as in `vvpost run`. |
+| App | **Secrets** module, **Readiness** section: **Check** (with the probe) or **Without probing**, every environment at once with the one on screen highlighted, each finding with its next step and, when it is a variable, a shortcut to it. Uses the app's proxy settings. |
 | Agent (MCP) | `check_readiness` (`environmentIds`, `probe`, and `flowId` or `connectorId`/`endpointId` for a single test). The server instructions ask the agent to call it before the first `execute_dry_run` and whenever a dispatch fails for no clear reason. It's in the `contrato` and `tudo` profiles. |
 
 ## One test only

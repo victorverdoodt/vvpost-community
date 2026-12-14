@@ -5,6 +5,7 @@
 // extraído e deixa o escrito à mão como estava. Também abre pela paleta de comandos.
 // Uso: npm run build && node scripts/e2e-docs-backend.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -22,10 +23,14 @@ const put = (path, text) => {
   writeFileSync(join(workspace, path), text)
 }
 const jobs = (names) => names.map((n) => `agendar('${n}')`).join('\n') + '\n'
-mkdirSync(join(workspace, '.git'))
 put('vvpost.docs.json', JSON.stringify({ facts: { patterns: [{ kind: 'tarefa', regex: "agendar\\('([\\w-]+)'\\)", files: 'src/**/*.js' }] } }))
 put('src/tarefas.js', jobs(['limpeza', 'relatorio', 'backup']))
 put('docs/projeto.md', '# Projeto\n\nA `tarefa:limpeza` roda à noite. O relatorio sai de manhã.\n')
+// Um Git de verdade: a seção Código e páginas compara o código com as páginas desde o commit.
+const git = (...a) => execFileSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', ...a], { cwd: workspace })
+git('init', '-q')
+git('add', '-A')
+git('commit', '-qm', 'inicio')
 
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
@@ -54,6 +59,10 @@ try {
   await coverage.getByTestId('backend-coverage-total').getByText('1 de 3 fatos citados (33.3%)', { exact: false }).waitFor({ timeout: 60_000 }).catch(async (e) => {
     throw new Error(`${e.message}\n${await view.textContent()}`)
   })
+  // Código e páginas (vvpost sync --code): sem mudança desde o commit, nada pendente.
+  await view.getByRole('region', { name: 'Código e páginas' }).getByText('Nada pendente na documentação.').waitFor({ timeout: 30_000 })
+  assert.ok(await view.getByRole('button', { name: 'Exportar AsyncAPI…' }).isVisible())
+
   await coverage.getByRole('button', { name: 'tarefa' }).click()
   const uncovered = coverage.getByRole('list', { name: 'Fatos de tarefa sem citação' })
   await uncovered.getByText('backup').waitFor()
@@ -93,6 +102,18 @@ try {
   assert.match(after, /tarefa arquivo/)
   assert.match(after, /fila-pagamentos "A fila do time de pagamentos"/)
 
+  // Depois do código mudar (tarefa arquivo), a seção relida aponta o fato novo que nenhuma página cita.
+  const pendings = view.getByRole('list', { name: 'Pendências da documentação' })
+  await pendings.getByText('arquivo', { exact: false }).first().waitFor({ timeout: 30_000 })
+  assert.match((await pendings.textContent()) ?? '', /novo no código\s*tarefa arquivo/)
+
+  // A busca da Documentação (vvpost search): a seção da página por relevância, e o clique abre a página.
+  await panel.getByRole('searchbox', { name: 'Buscar na documentação' }).fill('relatorio de manhã')
+  const results = panel.getByRole('listbox', { name: 'Resultados da busca' })
+  await results.getByRole('option').first().waitFor({ timeout: 30_000 })
+  assert.match((await results.textContent()) ?? '', /Projeto.*docs\/projeto\.md/s)
+  if (process.env.E2E_SEARCH_SHOT) await win.screenshot({ path: process.env.E2E_SEARCH_SHOT })
+
   // A paleta abre a aba Backend de outro módulo.
   await nav.getByRole('button', { name: 'Quick Request', exact: true }).click()
   await win.keyboard.press('Control+k')
@@ -103,7 +124,7 @@ try {
   assert.equal(await panel.getByRole('radio', { name: 'Backend' }).getAttribute('aria-checked'), 'true')
 
   assert.deepEqual(errors, [])
-  console.log('ok: aba Backend com a cobertura, o contrato criado com o código e o sync com confirmação')
+  console.log('ok: aba Backend com a cobertura, o contrato criado com o código, o sync com confirmação, Código e páginas e a busca')
 } finally {
   await app.close()
   for (const d of [workspace, userData]) rmSync(d, { recursive: true, force: true })

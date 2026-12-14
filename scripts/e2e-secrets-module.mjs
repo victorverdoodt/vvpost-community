@@ -78,6 +78,13 @@ try {
   assert.equal(await state('CLIENT_SECRET'), 'Pendente')
   assert.equal(await state('STRIPE_KEY'), 'Texto puro')
   assert.equal(await state('API_KEY'), 'Sem isSecret')
+
+  // Prontidão (vvpost doctor), sem abrir conexão com as APIs: este workspace não tem conector, e o ambiente com o
+  // texto puro fica fora do catálogo (o aviso diz qual arquivo e o que fazer).
+  const readiness = panel.getByRole('region', { name: 'Prontidão' })
+  await readiness.getByRole('button', { name: 'Sem sondar' }).click()
+  await readiness.getByText('Com bloqueio', { exact: false }).waitFor({ timeout: 30_000 })
+  assert.match((await readiness.textContent()) ?? '', /aviso.*dev\.env\.json.*bloqueia.*o projeto não tem conectores/s)
   assert.equal(await rows.getByRole('button', { name: 'BASE_URL', exact: true }).count(), 0)
 
   // O pendente recebe valor pelo campo só de escrita, sem o valor voltar para a tela.

@@ -408,6 +408,9 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.BackendOverview, () => services.backendOverview())
   ipcMain.handle(IpcChannel.BackendApply, (_e, action: unknown) => services.backendApply(action))
   ipcMain.handle(IpcChannel.BackendImportAsyncApi, (e) => services.backendImportAsyncApi(BrowserWindow.fromWebContents(e.sender)))
+  ipcMain.handle(IpcChannel.BackendExportAsyncApi, (e) => services.backendExportAsyncApi(BrowserWindow.fromWebContents(e.sender)))
+  ipcMain.handle(IpcChannel.DocsSyncCode, (_e, apply: unknown) => services.syncCode(apply === true))
+  ipcMain.handle(IpcChannel.DocsSyncDone, () => services.markCodeSynced())
   ipcMain.handle(IpcChannel.DocsSaveProject, (_e, draft: unknown) => services.saveDocsProject(draft))
   ipcMain.handle(IpcChannel.DocsCompile, (_e, draft: unknown) => services.compileDocs(draft))
   ipcMain.handle(IpcChannel.DocsApplyTemplate, (_e, id: unknown, current: unknown) => services.applyDocsTemplate(String(id), current))
@@ -514,6 +517,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.McpServerGet, () => services.getMcpServerState())
   ipcMain.handle(IpcChannel.SearchIndexGet, () => services.getSearchIndexState())
   ipcMain.handle(IpcChannel.SearchIndexRebuild, () => services.rebuildSearchIndex())
+  ipcMain.handle(IpcChannel.SearchDocs, (_e, query: unknown) => services.searchDocs(query))
+  ipcMain.handle(IpcChannel.ReadinessCheck, (_e, probe: unknown) => services.checkReadiness(probe !== false))
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.RealtimeOpen, async (_e, input: RealtimeOpenInput) => {

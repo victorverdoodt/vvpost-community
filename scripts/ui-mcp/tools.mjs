@@ -394,7 +394,7 @@ export const TOOLS = [
       'Clica, um a um, os controles de uma região (botões, abas, links, itens de menu, chaves) e diz o que cada clique mudou: ' +
       'changed (o que entrou na tela), none (nada mudou: candidato a botão morto), error (exceção de página), failed (o clique não completou), ' +
       'selected (aba ou opção já escolhida), disabled, gone (sumiu depois de outro clique) e skipped. Os destrutivos (excluir, remover, limpar, sair, trocar de pasta...) são pulados. ' +
-      'Sem região, varre a janela inteira. reset é o elemento a clicar para voltar a tela quando um clique a trocou (por exemplo o botão do módulo).',
+      'Sem região, varre a janela inteira. Com audit, confere também o padrão do que cada clique abriu. reset é o elemento a clicar para voltar a tela quando um clique a trocou (por exemplo o botão do módulo).',
     inputSchema: schema({
       ...SESSION,
       ...WINDOW,
@@ -404,7 +404,8 @@ export const TOOLS = [
       exclude: { type: 'array', items: { type: 'string' }, description: 'Chaves (key de um resultado anterior) a pular: para continuar numa sessão nova os que deram gone.' },
       ignore: { type: 'string', description: 'Expressão regular de linhas do snapshot que mudam sozinhas e não contam como efeito.' },
       reset: { type: 'object', properties: TARGET, additionalProperties: false, description: 'Elemento a clicar para voltar a tela ao ponto de partida.' },
-      settleMs: { type: 'integer', description: 'Espera depois de cada clique, em ms (padrão 300).' }
+      settleMs: { type: 'integer', description: 'Espera depois de cada clique, em ms (padrão 300).' },
+      audit: { type: 'boolean', description: 'Auditar o padrão (como o ui_audit, na janela inteira) depois de cada clique que muda a tela: cada resultado traz em deviations só o desvio que aquele clique trouxe (menu, diálogo, aba, estado de erro).' }
     }),
     run: (a, s) =>
       inSession(s, async () => {
@@ -418,6 +419,7 @@ export const TOOLS = [
             settleMs: a.settleMs ?? 300,
             reset: a.reset ? () => locate(page, a.reset).click({ timeout: 3000 }) : null,
             exclude: new Set(a.exclude ?? []),
+            audit: a.audit ? () => page.evaluate(auditInPage, { scope: null, locale: s.locale, limit: 200 }) : null,
             outsideCount: () => s.app.evaluate(() => [globalThis.__uiExternal?.length ?? 0, globalThis.__uiDialogs?.length ?? 0])
           })
         )

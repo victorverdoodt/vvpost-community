@@ -70,7 +70,8 @@ o selo de status ganha um anel de meio segundo na cor dele (nenhum com "reduzir 
 
 O balão do canto tem uma aba para cada plugin com chat e uma para o log do agente pelo MCP. Enquanto uma integração
 não está pronta, a aba dela mostra o que falta, um passo por linha com o botão para resolver; uma execução aberta
-mostra as etapas no topo da conversa e há quanto tempo a atual roda.
+mostra as etapas no topo da conversa e há quanto tempo a atual roda. Com a página do próprio plugin aberta, o balão
+fica recolhido no botão do canto, para não cobrir a página; abrir por ele vale enquanto a página está à vista.
 
 ### Tamanho e posição dos painéis
 
@@ -180,6 +181,10 @@ contexto). Ela entende sinônimos ("rodar teste", "executar cenário", "testar e
 o atalho de cada comando; nada roda só por receber foco.
 
 `Ctrl+Shift+F` procura no projeto: conectores, endpoints, cenários e fluxos.
+
+Na **Documentação**, a caixa **Buscar na documentação** é o `vvpost search` (e o `search_docs` do MCP): seções das
+páginas, catálogo e fatos do código por relevância, tudo local. O resultado abre onde se edita (a página na seção, o
+endpoint e o conector no Catálogo, o fluxo no Flow Studio); um fato do código copia a citação.
 
 ## Menus de contexto
 

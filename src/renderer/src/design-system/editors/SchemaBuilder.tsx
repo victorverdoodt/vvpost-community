@@ -149,7 +149,7 @@ function Properties(props: { schema: Schema; onChange: (next: Schema) => void; d
         type="button"
         aria-label={props.prefix ? t('Adicionar campo em {x1}', { x1: props.prefix.replace(/\.$/, '') }) : t('Adicionar campo')}
         onClick={add}
-        className="flex items-center gap-1 self-start rounded px-1 py-0.5 text-muted hover:bg-elevated hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+        className="flex min-h-6 items-center gap-1 self-start rounded px-1 py-0.5 text-muted hover:bg-elevated hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
       >
         <Plus {...icon} /> {t('campo')}
       </button>
