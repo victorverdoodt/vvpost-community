@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { GitBranch, GitChange, GitChangeKind, GitOperation } from '@shared/ipc'
+import { setPluginGitAuth } from '@vvpost/core/plugins/git-auth'
 import { t } from '../i18n'
 
 /**
@@ -32,6 +33,15 @@ let githubAuth: { token: string; web: string; expiresAt?: number; refresh?: () =
  */
 export function setGitHubAuth(auth: { token: string; web: string; expiresAt?: number; refresh?: () => Promise<void> } | null): void {
   githubAuth = auth
+  // O Git dos plugins (índice de fonte Git e commit do plugin) usa a mesma conta: índice privado sem credencial na máquina.
+  setPluginGitAuth(
+    auth
+      ? async () => {
+          await freshAuth()
+          return gitAuthEnv()
+        }
+      : null
+  )
 }
 
 /** Renova o token da conta antes de rodar o Git, se ele expira em menos de 5 minutos. */

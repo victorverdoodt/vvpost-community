@@ -9,6 +9,7 @@ import { t } from '../i18n'
 import type { PluginCatalogSource } from '../types'
 import { asConditional, checkRegistryUrl, compareVersions, defaultConditionalFetcher, defaultFetcher, RegistryError, type ConditionalFetcher, type Fetcher } from './registry'
 import { satisfiesVersion } from './requirements'
+import { pluginGitEnv } from './git-auth'
 import { publicKeyObject } from './signature'
 import { PQ_ALGORITHM, pqVerify } from './pq'
 import { pluginPolicy, sourcePolicyDenial } from '../policy/plugins'
@@ -226,9 +227,11 @@ function parseIndex(bytes: Buffer, where: string): PluginIndex {
   return result.value
 }
 
-function git(args: string[], cwd?: string): Promise<string> {
+async function git(args: string[], cwd?: string): Promise<string> {
+  // A conta do GitHub entrada no VVPost, quando há (git-auth.ts); senão, as credenciais da máquina.
+  const auth = await pluginGitEnv()
   return new Promise((resolvePromise, reject) => {
-    execFile('git', args, { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) =>
+    execFile('git', args, { cwd, env: { ...process.env, ...auth, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) =>
       err ? reject(new RegistryError(t('git: {message}', { message: (stderr || err.message).trim().split('\n').slice(-2).join(' ') }))) : resolvePromise(stdout)
     )
   })

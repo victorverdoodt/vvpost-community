@@ -6,6 +6,7 @@ import type { PluginManifest } from '@vvpost/schemas'
 import { t } from '../i18n'
 import { writeZip } from './archive'
 import { ensureBuildKit } from './buildkit'
+import { pluginGitEnv } from './git-auth'
 import { runBundle } from './bundle'
 import { readManifest } from './manager'
 import type { Fetcher } from './registry'
@@ -126,7 +127,8 @@ export async function fetchPluginSource(ref: PluginSourceRef, dest: string, opti
   const sub = ref.path ?? '.'
   if (!SUBPATH.test(sub) || sub.split('/').some((p) => p === '..' || p === '.git')) throw new SourceBuildError(t('pasta do plugin inválida: {path}', { path: sub }))
   checkRepository(ref.repository, allowLocal)
-  const env: NodeJS.ProcessEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1', GIT_ASKPASS: '', SSH_ASKPASS: '' }
+  // A conta do GitHub entrada no VVPost, quando há (git-auth.ts): plugin em repositório privado instala com ela.
+  const env: NodeJS.ProcessEnv = { ...process.env, ...(await pluginGitEnv()), GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1', GIT_ASKPASS: '', SSH_ASKPASS: '' }
   const base = hardenedGit(allowLocal)
   await mkdir(dest, { recursive: true })
   await run(git, [...base, 'init', '-q', dest], { env, signal: options.signal })

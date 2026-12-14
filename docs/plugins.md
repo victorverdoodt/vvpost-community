@@ -187,8 +187,9 @@ requires through the key pinned in its code) ships with the app and can only be 
   it when signed;
 - the **Git repository of an index** (`https://…` or `git@…`), with the `vvpost-plugins` layout
   (`plugins/<id>.json`, `revoked.json`, `signatures/<id>/<version>.sig.json`). The app clones it with
-  your `git` credentials, so a private index and private plugins work like any private repository of
-  yours.
+  your `git` credentials and, if you signed in with GitHub in VVPost (Explorer or `vvpost git login`), with
+  that account, so a private index and private plugins work like any private repository of yours, even
+  with no GitHub credential on the machine.
 
 Sources live in `<userData>/plugins.json`, shared with the CLI. `VVPOST_PLUGIN_INDEX_URL` replaces the
 Community URL (a mirror, for example).
@@ -201,7 +202,8 @@ Community URL (a mirror, for example).
 
 - **The organization's own plugins:** in the plugin's repository, `vvpost plugin submit --index-dir <index checkout>
   --key <file.key>` writes the entry, owners and signature; open the pull request in the index. Plugins in private
-  repositories are fetched with the CI's `PLUGINS_TOKEN` secret (read access to those repositories).
+  repositories are fetched with the CI's `PLUGINS_TOKEN` secret (read access to those repositories); with the plugins
+  in the index's own repository (monorepo, `path` in each version), pass `${{ secrets.PLUGINS_TOKEN || github.token }}`.
 - **Every pull request:** `vvpost plugin index check . --base origin/main` checks entries and `revoked.json`, refuses a
   published version whose commit or hash changed and builds from the commit every new version, with the hash and the
   author's signature from the entry. `--all` builds every version that isn't yanked.
