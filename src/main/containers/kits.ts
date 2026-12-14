@@ -40,6 +40,8 @@ export interface Kit {
   description: string
   tools: string[]
   contexts: KitContext[]
+  /** As CLIs de agente que o kit instala (chaves de clis no kit.json), com o id do login da máquina de cada uma. */
+  clis?: string[]
 }
 
 export interface KitScan {
@@ -90,13 +92,15 @@ export function parseKit(folder: string, raw: string): Kit | string {
     if (target && !TARGET.test(target)) return t('{id}: target inválido no contexto {name}', { id, name })
     contexts.push({ name, dockerfile: dockerfile.replace(/\\/g, '/'), ...(target && { target }) })
   }
+  const clis = o['clis'] && typeof o['clis'] === 'object' && !Array.isArray(o['clis']) ? Object.keys(o['clis'] as object).filter((n) => ID.test(n)) : []
   return {
     id,
     name: text(o['nome'], 80) || id,
     version: text(o['versao'], 40),
     description: text(o['descricao'], 400),
     tools,
-    contexts
+    contexts,
+    ...(clis.length && { clis })
   }
 }
 

@@ -22,6 +22,8 @@ interface CatalogValues {
   detect?: boolean
   workspace?: string
   'from-lock'?: boolean
+  file?: string
+  login?: boolean
 }
 
 const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'vendor', 'dist', 'build', 'out', 'target', '__pycache__', 'coverage'])
@@ -201,6 +203,8 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
       else if (!values.yes) io.stdout(`\n${t('Nada foi instalado. Os extratores oficiais leem só os arquivos do repositório, sem rede; rode de novo com --yes.')}\n`)
       return failed ? 1 : 0
     }
+    // install <id>[@versão]... [--file <lista>] [--login]: a lista inteira, com a prévia de todos antes de instalar.
+    if (args.length > 1 || values.file || values.login) return await installList(io, manager, args, values, json)
     // install <id>[@versão] [--source <nome>] [--yes]
     const spec = args[0]
     if (!spec) throw new Error(`install: ${t('informe o id do plugin, ou --detect')}`)
@@ -220,6 +224,53 @@ export async function pluginCatalogCommand(io: Io, sub: string, args: string[], 
   } finally {
     await manager.shutdown()
   }
+}
+
+/**
+ * `vvpost plugin install a b c [--file <lista>] [--yes] [--login]`: a prévia de todos (o que pedem de rede e quem
+ * assinou) e, com --yes e todos prontos, a instalação de cada um; com algum falho, nada é instalado. --login liga o
+ * login desta máquina das CLIs de agente que os plugins instalados trazem (kits com clis), para a próxima subida.
+ */
+async function installList(io: Io, manager: PluginManager, args: string[], values: CatalogValues, json: boolean): Promise<number> {
+  const { parsePluginList, previewPluginList, installPluginList, listItemSummary } = await import('../plugin-install-list')
+  const { readFile } = await import('node:fs/promises')
+  const specs = [...args, ...(values.file ? parsePluginList(await readFile(resolve(io.cwd, values.file), 'utf8')) : [])]
+  if (!specs.length) throw new Error(`install: ${t('informe os ids dos plugins, ou --file <lista>')}`)
+  const onStep = (id: string, step: PluginCatalogStep) => {
+    if (!json) io.stderr(`… ${id}: ${STEP_TEXT[step]()}\n`)
+  }
+  const options = { ...(values.source && { source: values.source }), onStep }
+  let items = await previewPluginList(manager, specs, options)
+  const failed = items.some((i) => i.status === 'failed')
+  if (values.yes && !failed) items = await installPluginList(manager, items, options)
+  const installed = items.filter((i) => i.status === 'installed').map((i) => i.id)
+  const ok = items.every((i) => i.status !== 'failed')
+  // --login: as CLIs dos plugins da lista (instalados agora ou já antes) usam o login que já têm nesta máquina.
+  let login: import('../containers/agents').AgentLoginResult[] = []
+  if (values.login && values.yes && ok) {
+    const [{ agentLogins }, { containerTools }] = await Promise.all([import('../containers/agents'), import('./plugin-containers')])
+    const { setup } = await containerTools({ userData: defaultUserDataDir(io.env), env: io.env, ...io.containers })
+    login = await agentLogins({ pages: () => manager.pages(), kitsFor: (id) => manager.kitsFor(id), setup }, { apply: true, only: items.map((i) => i.id) })
+  }
+  if (json) {
+    io.stdout(`${JSON.stringify({ plugins: items.map(listItemSummary), ...(values.login && { login }) }, null, 2)}\n`)
+  } else {
+    const label: Record<string, string> = { ok: t('já instalado'), ready: t('pronto para instalar'), installed: t('instalado'), failed: t('falhou') }
+    for (const i of items) {
+      if (i.preview && !values.yes) io.stdout(`\n${previewText(i.preview)}`)
+      io.stdout(`${`${i.id}${i.version ? `@${i.version}` : ''}`.padEnd(36)} ${label[i.status]}${i.reason ? `: ${i.reason}` : ''}\n`)
+    }
+    if (failed) io.stdout(`\n${t('Nada foi instalado: corrija a lista (ou tire o que falhou) e rode de novo.')}\n`)
+    else if (!values.yes && items.some((i) => i.status === 'ready')) io.stdout(`\n${t('Nada foi instalado. Confira as permissões e rode de novo com --yes.')}\n`)
+    if (values.login && !values.yes && ok) io.stdout(`${t('O login das CLIs de agente é ligado depois da instalação, com --yes.')}\n`)
+    if (login.length) {
+      const { agentLoginText } = await import('../containers/agents')
+      const namespaces = new Map((await manager.commands()).map((c) => [c.pluginId, c.namespace]))
+      io.stdout(`\n${agentLoginText(login, (id) => namespaces.get(id))}`)
+    } else if (values.login && values.yes && ok) io.stdout(`${t('Nenhum plugin da lista traz CLI de agente para uma página com login.')}\n`)
+    if (installed.length) io.stdout(`${t('Instalados: {list}', { list: installed.join(', ') })}\n`)
+  }
+  return ok ? 0 : 1
 }
 
 /** `vvpost plugin lock`: grava o vvpost.plugins.lock.json com o que está instalado para os plugins pedidos. */

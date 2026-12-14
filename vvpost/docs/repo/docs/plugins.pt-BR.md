@@ -995,6 +995,16 @@ confirmação), e o próximo `up()` monta cada um com a pasta do plugin como con
 ele não volta sozinho. Um plugin só com `contributes.kits` é válido (o `main` pode exportar `{}`). É assim que as CLIs de
 agente do VVBuilder chegam ao worker: uma por plugin.
 
+**Login das CLIs de agente** (`clis` no `kit.json`): o kit que instala uma CLI de agente diz quais, pelo id do login da
+máquina (`"clis": { "claude-code": {...} }`, o mesmo id de `containers.login.options`). Com isso, o setup inteiro sai do
+terminal, sem a aba Instalação: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code
+vvpost-vvbuilder-codex --login --yes` instala a lista e liga, para a próxima subida, o login que essas CLIs já têm nesta
+máquina (a pasta delas na home), somando às que já estavam ligadas; a CLI sem login aqui fica de fora, com o aviso para
+entrar uma vez nela ou criar a conta em Contas e regras. Depois, `vvpost vvbuilder containers up` monta os kits e sobe.
+`vvpost <namespace> containers login` lista as CLIs que a página oferece (achada na home, ligada), `--use a,b` (ou
+`--none`) grava a escolha e `--agents` liga a das CLIs de agente dos plugins instalados. Pelo MCP, o `install_plugins`
+faz o mesmo com a confirmação da pessoa num diálogo do app.
+
 #### Segredos do cofre local, cifrados (`secrets`)
 
 Uma página pode declarar `"secrets": { "seal": true }` para entregar a um servidor um segredo do cofre local sem ver o
@@ -1367,10 +1377,13 @@ vvpost plugin search greeter              # acme-greeter@1.2.0   [Acme] Saudaç�
 vvpost plugin info acme-greeter           # versões, permissões, repositório, assinatura
 vvpost plugin install acme-greeter        # monta, confere e mostra a prévia (não instala)
 vvpost plugin install acme-greeter --yes  # instala
+vvpost plugin install acme-greeter acme-kafka --yes   # uma lista: a prévia de todos antes; com um falho, nada entra
+vvpost plugin install --file plugins.txt --yes        # a lista num arquivo: um id (ou id@versão) por linha, ou JSON
 vvpost plugin sources disable Comunidade
 ```
 
-Com o mesmo id em duas fontes, `install` pede `--source <nome>`.
+Com o mesmo id em duas fontes, `install` pede `--source <nome>`. Numa lista, o que já está instalado na versão pedida
+fica, então o mesmo comando serve de script de setup.
 
 Para mandar uma versão ao índice num comando só, `submit` monta do commit, assina e abre o pull request no
 [vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) pelo seu `gh`, num fork:

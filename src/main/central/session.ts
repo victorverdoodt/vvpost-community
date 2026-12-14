@@ -265,7 +265,8 @@ export class CentralWorkspace {
     const mcpConfigFile = join(this.dir, 'mcp.json')
     const instructionsFile = join(this.dir, 'instrucoes.md')
     // O perfil orquestrador: as ferramentas de gestão (e as dos plugins, como as do VVBuilder), sem as de trabalho no código.
-    const mcpUrl = `${mcp.url}/mcp?profile=orchestrator`
+    // A conversa vai na URL: o que a pessoa liberar "nesta conversa" (install_plugins) vale só para ela.
+    const mcpUrl = `${mcp.url}/mcp?profile=orchestrator&conversa=${encodeURIComponent(th.id)}`
     writeFileSync(mcpConfigFile, claudeMcpConfig(mcpUrl, mcp.token))
     writeFileSync(instructionsFile, centralInstructions(this.workspace, this.deps.guard?.instructions()))
     const resume = th.session?.cli === cli ? th.session.id : undefined

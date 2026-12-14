@@ -1,4 +1,5 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
+import { conversationKey, inConversation } from './conversation'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Readable, Writable } from 'node:stream'
@@ -126,7 +127,12 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
     return gate.run(auth.caller, () => handle(req, res, url, auth.caller))
   }
 
-  async function handle(req: IncomingMessage, res: ServerResponse, url: URL, caller: GateCaller | null) {
+  // A conversa da chamada (conversation.ts) acompanha o atendimento: as liberações "nesta conversa" a leem.
+  function handle(req: IncomingMessage, res: ServerResponse, url: URL, caller: GateCaller | null) {
+    return inConversation(conversationKey(url, req.headers), () => handleIn(req, res, url, caller))
+  }
+
+  async function handleIn(req: IncomingMessage, res: ServerResponse, url: URL, caller: GateCaller | null) {
     const profile = url.searchParams.get('profile')
     const server = (profile && options.profiles?.(profile)) || defaultServer
 

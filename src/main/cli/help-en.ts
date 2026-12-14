@@ -378,6 +378,11 @@ Installing from the catalog (sources in userData/plugins.json, the same as the E
   install <id>[@version] [--source <name>] [--yes] [--json -]
                                       Fetch the pinned commit, build it, check the index hash and the author's
                                       signature and show the preview; installs only with --yes
+  install <id>[@version] <id>... [--file <list>] [--login] [--source <name>] [--yes] [--json -]
+                                      A list at once (the --file list: one id per line, or JSON): shows the
+                                      preview of all and installs only with --yes and all of them ready. --login
+                                      turns on, for the next start, this machine's login of the agent CLIs they
+                                      bring (e.g. vvpost-vvbuilder vvpost-vvbuilder-claude-code vvpost-vvbuilder-codex)
   install --from-lock [--workspace <folder>] [--yes] [--json -]
                                       Install exactly what vvpost.plugins.lock.json pins: the same source, version,
                                       commit and package SHA-256; what already matches stays

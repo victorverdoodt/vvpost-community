@@ -433,6 +433,7 @@ const OPTIONS = {
   install: { type: 'boolean' },
   detect: { type: 'boolean' },
   'from-lock': { type: 'boolean' },
+  login: { type: 'boolean' },
   base: { type: 'string' },
   channel: { type: 'string' },
   author: { type: 'string' },
