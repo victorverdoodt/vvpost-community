@@ -133,7 +133,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
       let sameOrigin = true
       for (let hop = 0; ; hop++) {
         if (pqSource && current.protocol === 'http:' && !isLoopbackHost(current.hostname)) {
-          return fail({ code: 'POLICY_DENIED', message: t('http sem TLS para {host}: a {source} exige TLS pós-quântico (use https)', { host: current.host, source: pqSource }) }, elapsed())
+          return fail({ code: 'POLICY_DENIED', message: t('http sem TLS para {host}: a {source} exige TLS pós-quântico (use https)', { host: current.host, source: pqSource }), fix: { kind: 'network' } }, elapsed())
         }
         const proxy = await proxyFor(current, config.proxy)
         const tracked = trackTls(() =>
@@ -196,7 +196,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
       const error = toHttpError(err)
       // Com a exigência, o servidor que não fala X25519MLKEM768 (ou TLS 1.3) recusa o handshake.
       if (pqSource && error.code === 'TLS_FAILURE' && /handshake|alert|protocol version|no shared|group|curve/i.test(error.message)) {
-        return fail({ code: 'TLS_FAILURE', message: t('O servidor não aceitou troca de chaves pós-quântica ({group} em TLS 1.3), exigida pela {source}: {message}', { group: POST_QUANTUM_GROUP, source: pqSource, message: error.message }) }, elapsed())
+        return fail({ code: 'TLS_FAILURE', message: t('O servidor não aceitou troca de chaves pós-quântica ({group} em TLS 1.3), exigida pela {source}: {message}', { group: POST_QUANTUM_GROUP, source: pqSource, message: error.message }), fix: { kind: 'network' } }, elapsed())
       }
       return fail(error, elapsed())
     } finally {

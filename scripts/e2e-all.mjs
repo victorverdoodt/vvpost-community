@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 const SCRIPTS = [
   'e2e-quick-request.mjs',
   'e2e-http-client.mjs',
+  'e2e-tls-pq.mjs',
   'e2e-auth-browser.mjs',
   'e2e-postman-import.mjs',
   'e2e-openapi-import.mjs',

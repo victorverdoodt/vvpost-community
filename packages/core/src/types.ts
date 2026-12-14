@@ -627,6 +627,7 @@ export type HttpErrorCode =
  * - connector: o conector (baseUrl, auth), no Catálogo.
  * - plugins: um plugin desligado, proibido ou que falta, em Extensões.
  * - policy: a política da organização (VVPost Enterprise), em Configurações.
+ * - network: a rede do cliente HTTP (exigir TLS pós-quântico, proxy, certificados), em Configurações › Rede.
  */
 export type ConfigFix =
   | { kind: 'environment'; environmentId: string; field?: string }
@@ -634,6 +635,7 @@ export type ConfigFix =
   | { kind: 'connector'; connectorId: string; field?: string }
   | { kind: 'plugins'; pluginId?: string }
   | { kind: 'policy' }
+  | { kind: 'network' }
 
 export interface HttpError {
   code: HttpErrorCode

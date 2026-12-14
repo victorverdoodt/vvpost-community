@@ -95,6 +95,7 @@ describe('exigir TLS pós-quântico', () => {
         expect(refused.error.code).toBe('TLS_FAILURE')
         expect(refused.error.message).toContain('X25519MLKEM768')
         expect(refused.error.message).toContain('configuração de rede')
+        expect(refused.error.fix).toEqual({ kind: 'network' })
       }
     } finally {
       await http.close()
