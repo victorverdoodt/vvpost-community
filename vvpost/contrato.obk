@@ -123,7 +123,7 @@ error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sq
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:775
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:361
-error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1241
+error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1285
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:635
