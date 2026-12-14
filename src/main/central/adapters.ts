@@ -18,7 +18,7 @@ export interface CentralTurnConfig {
   /** A URL do MCP do app (Codex) e o token, se o servidor pede. */
   mcpUrl: string
   mcpToken?: string
-  /** O arquivo com as instruções da central. */
+  /** O arquivo com o prompt de sistema da central (Claude Code: substitui o da CLI; plano aprendizados, C3). */
   instructionsFile: string
 }
 
@@ -46,7 +46,7 @@ export function cliArgs(c: CentralTurnConfig): string[] {
       '--strict-mcp-config',
       '--mcp-config',
       c.mcpConfigFile,
-      '--append-system-prompt-file',
+      '--system-prompt-file',
       c.instructionsFile,
       '--tools',
       CLAUDE_TOOLS,

@@ -158,7 +158,7 @@ describe('central: o chat do balão', () => {
     expect(child.bin).toBe('claude')
     expect(child.args).toEqual(expect.arrayContaining(['--model', 'sonnet', '--effort', 'high']))
     expect(JSON.parse(child.written.trim()).message.content[0].text).toBe('preciso de uma API de salas')
-    expect(readFileSync(arg(child.args, '--append-system-prompt-file'), 'utf8')).toContain(ws)
+    expect(readFileSync(arg(child.args, '--system-prompt-file'), 'utf8')).toContain(ws)
     expect(JSON.parse(readFileSync(arg(child.args, '--mcp-config'), 'utf8')).mcpServers.vvpost.url).toMatch(/^http:\/\/127\.0\.0\.1:4470\/mcp\?profile=orchestrator\&conversa=[\w-]+$/)
 
     child.say({ type: 'system', subtype: 'init', session_id: 's-1' })
@@ -194,12 +194,30 @@ describe('central: o chat do balão', () => {
     expect(children[1]!.args).toEqual(expect.arrayContaining(['--resume', 's-1', '--effort', 'max']))
   })
 
+  it('o Claude Code recebe o prompt de sistema próprio da central, no lugar do de código (C3): gestão, ferramentas, lembretes e ambiente', async () => {
+    const { h, children, ws } = host()
+    await centralChat(h, 'create', { text: 'crie a API de salas' })
+    await tick()
+    const args = children[0]!.args
+    expect(args).not.toContain('--append-system-prompt-file')
+    expect(args).not.toContain('--append-system-prompt')
+    const prompt = readFileSync(arg(args, '--system-prompt-file'), 'utf8')
+    expect(prompt.startsWith('# Você é a central do workspace do VVPost')).toBe(true)
+    expect(prompt).toContain('Você é a gestão; o código é das frentes')
+    expect(prompt).toContain('## Ferramentas')
+    expect(prompt).toMatch(/<system-reminder> e outros avisos do sistema[\s\S]*não mensagens da pessoa/)
+    expect(prompt).toContain(`Pasta do workspace (diretório de trabalho): ${ws}`)
+    expect(prompt).toMatch(/Hoje: \d{4}-\d{2}-\d{2}/)
+    // Sem a orientação de código do prompt do Claude Code, o prompt inteiro cabe com folga num prefixo pequeno.
+    expect(prompt.length).toBeLessThan(10_000)
+  })
+
   it('resposta que é só emoji vira reação na mensagem da pessoa, sem mensagem nova; o prompt ensina quando reagir', async () => {
     const { h, children } = host()
     const created = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
     await tick()
     const child = children[0]!
-    expect(readFileSync(arg(child.args, '--append-system-prompt-file'), 'utf8')).toContain('só com um\n  emoji')
+    expect(readFileSync(arg(child.args, '--system-prompt-file'), 'utf8')).toContain('só com um\n  emoji')
     await centralChat(h, 'send', { id: created.chat, text: 'pode seguir' })
     child.say({ type: 'assistant', message: { content: [{ type: 'text', text: ' 👍 ' }] } })
     child.say({ type: 'assistant', message: { content: [{ type: 'text', text: '👍' }] } })

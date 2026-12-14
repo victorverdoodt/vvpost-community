@@ -7,7 +7,7 @@ import { t } from '../i18n'
 import { claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
 import { cliById, type CentralCliId } from './clis'
 import type { CentralGuard, GuardChange } from './guard'
-import { centralInstructions } from './instructions'
+import { centralInstructions, centralSystemPrompt } from './instructions'
 
 /**
  * As conversas da central de um workspace e os processos das CLIs (docs/central.md). Cada conversa guarda a CLI, o
@@ -312,7 +312,8 @@ export class CentralWorkspace {
     // A conversa vai na URL: o que a pessoa liberar "nesta conversa" (install_plugins) vale só para ela.
     const mcpUrl = `${mcp.url}/mcp?profile=orchestrator&conversa=${encodeURIComponent(th.id)}`
     writeFileSync(mcpConfigFile, claudeMcpConfig(mcpUrl, mcp.token))
-    writeFileSync(instructionsFile, centralInstructions(this.workspace, this.deps.guard?.instructions()))
+    const today = this.now().slice(0, 10)
+    writeFileSync(instructionsFile, centralSystemPrompt(this.workspace, this.deps.guard?.instructions(), { today, platform: process.platform }))
     const resume = th.session?.cli === cli ? th.session.id : undefined
     const args = cliArgs({
       cli,

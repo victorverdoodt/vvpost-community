@@ -3,15 +3,15 @@ import { join } from 'node:path'
 import { projectLayout } from '@vvpost/core/projects'
 import { git, isRepository, repositoryRoot } from './git'
 import { FULL_NAME, githubProvider, type GitProvider } from './git-connector'
-import { cloneIntoProject, commitProjectGit, initProjectGit, linkProject, normalizePasta, projectGitDir, SHARED, unlinkProject, workspaceGit } from './project-git'
+import { cloneIntoProject, commitProjectGit, initProjectGit, mergeProjectGit, linkProject, normalizePasta, projectGitDir, SHARED, unlinkProject, workspaceGit } from './project-git'
 import { t } from '../i18n'
 
 /**
  * Uma operação de Git de projeto, igual para o Explorador, o `vvpost git`, o `project_git` do MCP e o vvpost.repo das
  * páginas de plugin (docs/git-workspace.md, O mesmo setup pela tela, pela CLI e pelo MCP).
  */
-export type ProjectGitOp = 'status' | 'init' | 'commit' | 'list' | 'create' | 'clone' | 'link' | 'unlink'
-export const PROJECT_GIT_OPS: readonly ProjectGitOp[] = ['status', 'init', 'commit', 'list', 'create', 'clone', 'link', 'unlink']
+export type ProjectGitOp = 'status' | 'init' | 'commit' | 'merge' | 'list' | 'create' | 'clone' | 'link' | 'unlink'
+export const PROJECT_GIT_OPS: readonly ProjectGitOp[] = ['status', 'init', 'commit', 'merge', 'list', 'create', 'clone', 'link', 'unlink']
 
 export interface ProjectGitInput {
   op: ProjectGitOp
@@ -30,6 +30,8 @@ export interface ProjectGitInput {
   description?: string
   /** commit: a mensagem. */
   message?: string
+  /** merge: a branch que entra na atual. */
+  branch?: string
   /** list: filtro por dono/nome e descrição. */
   query?: string
   limit?: number
@@ -51,6 +53,8 @@ export async function runProjectGit(dir: string, input: ProjectGitInput, provide
       return initProjectGit(root, project, { pasta: input.pasta })
     case 'commit':
       return commitProjectGit(root, project, input.message ?? '')
+    case 'merge':
+      return mergeProjectGit(root, project, input.branch ?? '')
     case 'list':
       return { provider: provider.id, repos: await provider.list({ ...(input.query && { query: input.query }), ...(input.limit && { limit: input.limit }) }) }
     case 'clone': {
