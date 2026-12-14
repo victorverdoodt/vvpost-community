@@ -375,7 +375,7 @@ export function ConnectorEditor(props: {
                 <div className="flex items-center gap-2 px-2 py-1.5">
                   <button
                     type="button"
-                    className="flex flex-1 items-center gap-2 text-left"
+                    className="flex min-h-6 flex-1 items-center gap-2 text-left"
                     onClick={() => setOpen(open === i ? null : i)}
                     aria-expanded={open === i}
                   >

@@ -3,7 +3,8 @@
 // (scripts/ui-mcp.mjs), na janela padrão (1280×800) e na mínima (900×560), e roda o ui_audit. Nenhum módulo pode ter
 // cor, raio ou fonte fora dos tokens, controle fora da janela, rolagem horizontal, controle sem nome, alvo de clique
 // menor que 24 px, contraste baixo, texto cortado ou rótulo no idioma errado. O canvas do Flow Studio entra na conta:
-// os botões de zoom saem dos tokens e falam o idioma da interface. É o teto da auditoria de QA (docs/development.md).
+// os botões de zoom saem dos tokens e falam o idioma da interface. Na janela padrão, o ui_sweep com audit clica os
+// controles de cada módulo e confere o padrão do que cada clique abre. É o teto da auditoria de QA (docs/development.md).
 // Uso: npm run build && node scripts/e2e-ui-audit.mjs
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -36,7 +37,7 @@ const call = (name, args) =>
   })
 
 const SIZES = [
-  { id: 'padrão', open: {} },
+  { id: 'padrão', open: {}, sweep: true },
   { id: 'mínima', open: { width: 900, height: 560 } }
 ]
 const COUNTED = ['offTokenColor', 'offTokenRadius', 'offTokenFont', 'clippedText', 'outsideWindow', 'unnamedControl', 'smallTarget', 'lowContrast', 'wrongLanguage']
@@ -57,6 +58,14 @@ async function audit(panel, size) {
     if (panel === 'flows') {
       const labels = JSON.parse(await call('ui_eval', { session, code: `[...document.querySelectorAll('.react-flow__controls button')].map((b) => b.getAttribute('aria-label'))` }))
       assert.deepEqual(labels, ['Aproximar', 'Afastar', 'Ajustar à tela'], 'os botões de zoom do canvas falam o idioma da interface')
+    }
+    if (size.sweep) {
+      // O que cada clique abre (aba, menu, diálogo, formulário) segue o mesmo padrão, e nenhum clique derruba a página.
+      const swept = JSON.parse(await call('ui_sweep', { session, selector: 'main > div:not([hidden])', limit: 40, audit: true, reset: { selector: button } }))
+      for (const r of swept.results) {
+        if (r.effect === 'error') found.push(`o clique em ${r.role} "${r.name}" deu exceção: ${r.errors?.[0] ?? ''}`)
+        for (const d of r.deviations ?? []) found.push(`depois de ${r.role} "${r.name}": ${d.kind} em ${d.el} "${d.name.slice(0, 40)}" ${JSON.stringify(d.value ?? d.ratio ?? d.box)}`)
+      }
     }
     return found.map((line) => `${panel} (${size.id}): ${line}`)
   } finally {

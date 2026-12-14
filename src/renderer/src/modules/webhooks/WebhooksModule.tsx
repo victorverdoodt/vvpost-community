@@ -200,7 +200,7 @@ export default function WebhooksModule() {
           {running && (
             <button
               type="button"
-              className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs text-muted hover:bg-border/60"
+              className="flex min-h-6 min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs text-muted hover:bg-border/60"
               title={t('Copiar a URL do servidor')}
               onClick={() => copy(base, t('URL copiada'))}
             >

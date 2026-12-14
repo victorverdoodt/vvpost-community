@@ -505,7 +505,7 @@ function Workspace(props: {
         <span className="truncate font-mono text-xs text-muted" title={state.dir}>
           {state.dir}
         </span>
-        <span className="mx-1 text-border">|</span>
+        <span className="mx-1 text-border" aria-hidden>|</span>
         {newBranch === null ? (
           <select
             aria-label="Branch"
@@ -659,7 +659,7 @@ function Workspace(props: {
       {state.missingSecrets.length > 0 && (
         <div className="flex items-center gap-3 border-b border-warning/40 bg-warning/10 px-4 py-2 text-xs text-warning">
           {t('{length} segredo(s) sem valor nesta máquina.', { length: state.missingSecrets.length })}
-          <button type="button" className="underline" onClick={props.onWizard}>
+          <button type="button" className="inline-flex min-h-6 items-center underline" onClick={props.onWizard}>
             {t('Preencher agora')}
           </button>
         </div>
@@ -700,7 +700,7 @@ function Workspace(props: {
                   />
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    className="flex min-h-6 min-w-0 flex-1 items-center gap-2 text-left"
                     onClick={() => void showDiff(c.path)}
                     title={c.origPath ? `${c.origPath} → ${c.path}` : c.path}
                   >
