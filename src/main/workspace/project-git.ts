@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { validateProject } from '@vvpost/schemas'
 import { isProjectDir, PROJECT_FILE, projectGitFolder, projectLayout, type ProjectGit, type WorkspaceProject } from '@vvpost/core/projects'
-import { fastForward, git, GitError, isRepository, operation, repoNameFromUrl, repositoryRoot } from './git'
+import { fastForward, git, isFatalGitError, isRepository, operation, repoNameFromUrl, repositoryRoot } from './git'
 import { cleanRemote } from './page-repo'
 import { t } from '../i18n'
 
@@ -24,7 +24,7 @@ const quiet = async (dir: string, args: string[]): Promise<string | null> => {
   try {
     return (await git(dir, args)).trim() || null
   } catch (err) {
-    if (err instanceof GitError && err.code === 'NOT_INSTALLED') throw err
+    if (isFatalGitError(err)) throw err
     return null
   }
 }
@@ -242,7 +242,7 @@ async function isAncestor(dir: string, a: string, b: string): Promise<boolean> {
     await git(dir, ['merge-base', '--is-ancestor', a, b])
     return true
   } catch (err) {
-    if (err instanceof GitError && err.code === 'NOT_INSTALLED') throw err
+    if (isFatalGitError(err)) throw err
     return false
   }
 }

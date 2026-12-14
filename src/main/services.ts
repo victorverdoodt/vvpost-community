@@ -1618,8 +1618,10 @@ export function getWorkspaceState(): Promise<WorkspaceResult<WorkspaceState | nu
     try {
       return await ws.withContentSecrets(await ws.readState(dir), contentDir ?? dir)
     } catch (err) {
-      // A pasta lembrada sumiu (apagada, disco removido): volta para a tela inicial.
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
+      // A pasta lembrada sumiu (apagada, disco removido): volta para a tela inicial. O Git dá NO_FOLDER (antes saía
+      // como "Git não encontrado", porque o ENOENT do processo é o mesmo para pasta e executável).
+      const code = (err as { code?: unknown }).code
+      if (code === 'ENOENT' || code === 'NO_FOLDER') return null
       throw err
     }
   })
