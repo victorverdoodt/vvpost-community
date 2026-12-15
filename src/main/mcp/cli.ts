@@ -363,7 +363,7 @@ async function main(): Promise<void> {
     ...(values.nucleo && { nucleo: true }),
     plugins: {
       browse: async () => (await managerFor()).browseCatalog(),
-      docFolders: async () => (await managerFor()).docFolders(),
+      designSources: async (dir) => (await import('../docs/design-sources')).designSources(await managerFor(), dir, defaultUserDataDir(process.env)),
       previewList: async (specs, source) => (await import('../plugin-install-list')).previewPluginList(await managerFor(), specs, { ...(source && { source }) })
     },
     ...(process.env['VVPOST_NO_PLUGINS'] !== '1' && {

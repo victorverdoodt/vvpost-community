@@ -116,8 +116,11 @@ export interface ToolContext {
 
 export interface McpPlugins {
   browse(): Promise<import('@vvpost/core/types').PluginCatalogListing[]>
-  /** As pastas de design de documentação dos plugins ligados (contributes.docFiles), por id: o design cita plugin:<id>/... */
-  docFolders?(): Promise<Record<string, string>>
+  /**
+   * De onde o design do documento lê além do workspace: as pastas de documentação dos plugins ligados
+   * (`plugin:<id>/...`) e os renderers de figura (`figuras:` no cabeçalho).
+   */
+  designSources?(workspaceDir: string): Promise<import('@vvpost/core/docs').DesignSources>
   /** A prévia de uma lista (install_plugins fora do app): monta e confere cada plugin, sem instalar. */
   previewList?(specs: string[], source?: string): Promise<import('../plugin-install-list').PluginListItem[]>
   /**

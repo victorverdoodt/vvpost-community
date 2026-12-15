@@ -447,10 +447,11 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
   const kits = manifest.contributes.kits ? 1 : 0
   const docFiles = manifest.contributes.docFiles ? 1 : 0
+  const renderers = manifest.contributes.renderers?.length ?? 0
   const points = manifest.contributes.extensionPoints ?? []
   const extended = Object.keys(manifest.contributes.extends ?? {})
-  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits + docFiles + points.length + extended.length === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama, kit, arquivos de documentação nem ponto de extensão' })
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits + docFiles + renderers + points.length + extended.length === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama, kit, arquivos de documentação, renderer nem ponto de extensão' })
   }
   // requires, extensionPoints e extends: o grafo entre plugins (uma ferramenta e os kits que a estendem).
   if (manifest.requires?.[manifest.id] !== undefined) issues.push({ path: '/requires', message: 'o plugin não pode depender dele mesmo' })

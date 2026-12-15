@@ -1027,6 +1027,16 @@ instalado e ligado, o `design` do `vvpost.docs.json` de qualquer workspace cita 
 `plugin:<id do plugin>/<caminho dentro da pasta>`, sem copiar ([documentation.pt-BR.md](documentation.pt-BR.md)). O
 que sai da pasta (por `..` ou por link) fica de fora. Um plugin só com `contributes.docFiles` é válido.
 
+**Renderers de figura** (`contributes.renderers`): `"renderers": [{ "id": "vista", "title": "Vista do modelo" }]` e
+`renderers.vista.render(ctx)` no `main`. O documento com design que tem `figuras: <id do plugin>/vista` no cabeçalho
+chama o renderer para cada `{{> figura ...}}` sem imagem pronta, com `ctx.params.attrs` (os atributos da diretiva) e
+`ctx.params.fields` (os campos do cabeçalho), e o renderer devolve `{ svg }` ou `{ png }` (base64) e `inputs`, os
+arquivos do workspace que leu. Sem rede (`ctx.http` é recusado); o programa externo roda por `ctx.tools.run`, com a pasta
+do workspace só leitura. O VVPost guarda a figura pelo hash do pedido e da versão do plugin e só chama de novo quando um
+dos `inputs` muda ([documentation.pt-BR.md](documentation.pt-BR.md)). Teto de 10 min por figura (`timeoutMs`). A
+ferramenta OpenSCAD traz o `vista`: o contorno do modelo em traço numa vista (`lado`, `frente`, `topo`, `iso`...), com as
+cotas do envelope.
+
 **Login das CLIs de agente** (`clis` no `kit.json`): o kit que instala uma CLI de agente diz quais, pelo id do login da
 máquina (`"clis": { "claude-code": {...} }`, o mesmo id de `containers.login.options`). Com isso, o setup inteiro sai do
 terminal, sem a aba Instalação: `vvpost plugin install vvpost-vvbuilder vvpost-vvbuilder-claude-code

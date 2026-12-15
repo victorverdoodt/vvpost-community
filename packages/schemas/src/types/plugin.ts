@@ -92,6 +92,56 @@ export interface PluginContributions {
   extractors?: PluginExtractorContribution[]
   pages?: PluginPageContribution[]
   kits?: PluginContributesKits
+  /**
+   * Figuras geradas na montagem do documento: o {{> figura ...}} do design (capa, moldura e páginas) chama renderers[id].render(ctx) no processo do plugin, com ctx.params.attrs (os atributos da diretiva) e ctx.params.fields (os campos do cabeçalho do documento), e o plugin devolve { svg } ou { png } (base64) e inputs, os arquivos do workspace que leu. O documento escolhe o renderer no cabeçalho (figuras: <id do plugin>/<id do renderer>). O VVPost guarda a figura pelo hash das entradas e só chama de novo quando uma delas muda. Ex.: a vista em traço de um modelo OpenSCAD, gerada pela ferramenta do plugin (contributes.tools).
+   *
+   * @maxItems 8
+   */
+  renderers?:
+    | []
+    | [PluginRendererContribution]
+    | [PluginRendererContribution, PluginRendererContribution]
+    | [PluginRendererContribution, PluginRendererContribution, PluginRendererContribution]
+    | [
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution
+      ]
+    | [
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution
+      ]
+    | [
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution
+      ]
+    | [
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution
+      ]
+    | [
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution,
+        PluginRendererContribution
+      ]
   docFiles?: PluginContributesDocFiles
   commands?: PluginCommandsContribution
   /**
@@ -1257,6 +1307,15 @@ export interface PluginContributesKits {
    * A pasta, relativa à do plugin, que é kits/ ou que contém kits/. Padrão: kits.
    */
   folder?: string
+}
+export interface PluginRendererContribution {
+  id: string
+  title: string
+  description?: string
+  /**
+   * Teto de cada figura (padrão 300000).
+   */
+  timeoutMs?: number
 }
 /**
  * Uma pasta deste plugin com arquivos de design de documentação (folha de estilo, fontes, capa, moldura, ícones) para o campo design do vvpost.docs.json de qualquer workspace, sem copiar: o design cita plugin:<id deste plugin>/<caminho dentro da pasta>. Só vale com o plugin instalado e ligado; o que sai da pasta fica de fora. Ex.: o modelo de manual de um kit de prototipagem.

@@ -1133,8 +1133,8 @@ Para um documento diagramado página a página (um manual de usuário, uma ficha
 - `fonts`: as fontes empacotadas (`.woff2`, `.woff`, `.ttf`, `.otf`, até 2 MB cada), embutidas na página.
 - `cover`: a capa em HTML, com `{{title}}`, `{{subtitle}}`, `{{version}}`, `{{date}}`, os campos do cabeçalho do
   documento (`capa-titulo: ...` entra em `{{capa.titulo}}`), `{{campo|padrão}}`, `{{#campo}}...{{/campo}}` (só com o
-  campo preenchido) e `{{> figura vista=lado cotas=...}}` (por enquanto a imagem do campo `figura-lado` e as cotas de
-  `figura-lado-cotas`).
+  campo preenchido) e `{{> figura vista=lado cotas=...}}` (a figura: a imagem pronta do campo `figura-lado`, com as
+  cotas de `figura-lado-cotas`, ou a gerada pelo renderer do documento; veja abaixo).
 - `frame`: a moldura de cada página, com `{{conteudo}}`, `{{secao}}` e `{{page}}`.
 - `icons`: a pasta de ícones `.svg`, usados no texto como `:icone[nome]`.
 
@@ -1142,6 +1142,14 @@ Os caminhos do design são relativos ao workspace; com `/` na frente, do Compart
 da pasta que um plugin traz em `contributes.docFiles` ([plugins.pt-BR.md](plugins.pt-BR.md)). Assim o mesmo modelo de
 manual vale em vários repositórios sem cópia: `"css": "plugin:meu-kit/tema.css"`. Só vale com o plugin instalado e
 ligado; sem ele, o editor mostra o erro no log e o PDF não sai.
+
+**Figuras geradas.** Com `figuras: <plugin>/<renderer>` no cabeçalho do documento, o `{{> figura ...}}` sem imagem
+pronta vem do renderer de um plugin ligado (`contributes.renderers`, [plugins.pt-BR.md](plugins.pt-BR.md)), que recebe os
+atributos da diretiva e os campos do cabeçalho. Com a ferramenta OpenSCAD, `modelo: montagem.scad` e
+`{{> figura vista=lado estilo=traco cotas=comprimento,altura}}` põem na capa o contorno do modelo em traço, vetorial,
+com as cotas do envelope. A figura fica guardada nos dados do app pelo hash do pedido e é refeita só quando um arquivo
+que o renderer leu (o `.scad` e os que ele inclui) ou a versão do plugin muda; a primeira vez pode levar o tempo de montar
+a imagem da ferramenta. O que falha aparece no log do editor, e a figura sai vazia.
 
 Com design, o documento-fonte é escrito em páginas e nos blocos do design:
 
