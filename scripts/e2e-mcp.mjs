@@ -163,7 +163,7 @@ async function conversation(request, label) {
   // As configurações do app (app_settings) só existem no servidor do app: a central lê e muda por ali.
   if (label === 'app') {
     const settings = await request('tools/call', { name: 'app_settings', arguments: {} })
-    assert.deepEqual(JSON.parse(settings.result.content[0].text).settings.map((s) => s.key), ['history', 'mock_server', 'webhook_server'], label)
+    assert.deepEqual(JSON.parse(settings.result.content[0].text).settings.map((s) => s.key), ['history', 'mock_server', 'webhook_server', 'central_memory'], label)
   }
   const catalog = await request('tools/call', { name: 'get_api_catalog', arguments: { connectorId: 'billing' } })
   assert.equal(catalog.result.isError, false, label)
