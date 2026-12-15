@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { t } from '../i18n'
-import { CENTRAL_CLIS, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
+import { CENTRAL_CLIS, cliById, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
 import { capsSaid, centralGuardFor, limitText } from './guard'
+import { centralMemoryFor } from './memory'
 import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralInboxItem, type CentralThread } from './session'
 
 /**
@@ -19,6 +20,7 @@ export interface CentralHost {
   mcp: CentralDeps['mcp']
   detect?: () => Promise<CentralCli[]>
   spawn?: CentralDeps['spawn']
+  interruptMs?: CentralDeps['interruptMs']
   /**
    * A caixa da central em cada plugin que a tem (method "central.inbox", como o do VVBuilder): o que as frentes
    * escreveram para a central depois do cursor de cada um.
@@ -82,7 +84,7 @@ function workspaceOf(host: CentralHost, dir: string): CentralWorkspace {
     current?.dispose()
     const dataDir = join(host.userData, 'central')
     // A mesma trava que o servidor MCP do app usa para as chamadas da central (services.ts, centralGuard).
-    current = new CentralWorkspace(dir, { dataDir, mcp: host.mcp, guard: centralGuardFor(dataDir, dir), ...(host.spawn && { spawn: host.spawn }) })
+    current = new CentralWorkspace(dir, { dataDir, mcp: host.mcp, guard: centralGuardFor(dataDir, dir), memory: centralMemoryFor(dataDir, dir), ...(host.spawn && { spawn: host.spawn }), ...(host.interruptMs !== undefined && { interruptMs: host.interruptMs }) })
   }
   return current
 }
@@ -191,12 +193,14 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
     const guard = ws.guard
     const limits = guard?.limits() ?? []
     const paused = guard?.paused()
+    const memory = ws.memory?.lines() ?? []
     return {
       title: th.title,
       detail:
         summary(th) +
         (th.costUsd ? ` · US$ ${th.costUsd.toFixed(2)}` : '') +
         (limits.length ? ` · ${t('{n} regra: {rules}', { n: limits.length, plural: '{n} regras: {rules}', rules: limits.map(limitText).join('; ') })}` : '') +
+        (memory.length ? ` · ${t('{n} linha na memória', { n: memory.length, plural: '{n} linhas na memória' })}` : '') +
         (paused ? ` · ${t('pausada')}` : ''),
       messages: th.messages,
       actions: [
@@ -204,9 +208,18 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         ...(paused ? [{ id: 'retomar', label: t('Retomar a central') }] : []),
         // Tirar uma regra e ajustar os tetos é só da pessoa: a central não tem ferramenta para isso.
         ...limits.map((l) => ({ id: `tirar:${l.id}`, label: t('Tirar regra: {rule}', { rule: limitText(l) }), confirm: true })),
-        ...(guard ? [{ id: 'tetos', label: t('Ajustar tetos'), text: 'required' }] : [])
+        ...(guard ? [{ id: 'tetos', label: t('Ajustar tetos'), text: 'required' }] : []),
+        // A memória de gestão (C8): a pessoa tira uma linha pelo número ou pelo texto.
+        ...(memory.length ? [{ id: 'esquecer', label: t('Esquecer da memória'), text: 'required' }] : [])
       ],
-      compose: { placeholder: running ? t('Escreva a qualquer momento: a central lê no meio do trabalho') : t('Escreva para a central') },
+      // Só a CLI que recebe no meio do turno lê a mensagem durante o trabalho; a outra lê quando o turno acaba (C2).
+      compose: {
+        placeholder: !running
+          ? t('Escreva para a central')
+          : cliById(th.cli)?.midTurn
+            ? t('Escreva a qualquer momento: a central lê no meio do trabalho')
+            : t('Escreva: a central lê quando o turno acabar')
+      },
       options: centralOptions(found, { ...th, cli: pickCli(found, th.cli)!.id }),
       ...(live && { live })
     }
@@ -239,6 +252,12 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       })
       ws.noteGuard(id, [{ kind: 'caps', text }])
       return { message: text }
+    }
+    if (params['action'] === 'esquecer') {
+      const said = String(params['text'] ?? '').trim()
+      const removed = said ? ws.memory?.remove(said) : null
+      if (!removed) return { message: t('Nada na memória com isso. Linhas: {lines}', { lines: (ws.memory?.lines() ?? []).map((l, i) => `${i + 1}. ${l}`).join('; ') || '-' }) }
+      return { message: t('Saiu da memória: {line}.', { line: removed.text }) }
     }
     const tirar = typeof params['action'] === 'string' && params['action'].startsWith('tirar:') ? params['action'].slice(6) : null
     if (tirar !== null) {

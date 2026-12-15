@@ -284,10 +284,87 @@ describe('central: o chat do balão', () => {
     expect(normalizeCentralInbox(null, 2)).toEqual({ cursor: 2, items: [] })
   })
 
-  it('Parar mata o turno sem virar erro, e a CLI que cai no meio do turno vira mensagem de erro', async () => {
+  it('Claude Code: Parar interrompe a resposta sem matar a sessão (C2), e mata só se o turno não acabar no prazo', async () => {
+    const { h, children } = host()
+    h.interruptMs = 60
+    const { chat } = (await centralChat(h, 'create', { text: 'oi' })) as { chat: string }
+    await tick()
+    const child = children[0]!
+    expect(await centralChat(h, 'action', { id: chat, action: 'parar' })).toEqual({ message: 'Central parada.' })
+    expect(child.killed).toBe(false)
+    const lines = child.written.trim().split('\n').map((l) => JSON.parse(l) as { type: string; request?: { subtype: string } })
+    expect(lines.at(-1)).toMatchObject({ type: 'control_request', request: { subtype: 'interrupt' } })
+    // O fim do turno interrompido não vira erro, e a próxima mensagem entra no mesmo processo.
+    child.say({ type: 'result', subtype: 'error_during_execution', is_error: true, result: 'interrupted' })
+    await tick()
+    let view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
+    expect(view.messages.map((m) => m.kind ?? '')).toEqual(['', 'parada'])
+    expect(view.live).toBeUndefined()
+    await tick()
+    await tick()
+    await tick()
+    expect(child.killed).toBe(false)
+    await centralChat(h, 'send', { id: chat, text: 'continue' })
+    expect(children).toHaveLength(1)
+
+    // O turno que não acaba depois do interrupt: o prazo mata o processo, e a sessão segue pelo --resume.
+    await centralChat(h, 'action', { id: chat, action: 'parar' })
+    await new Promise((r) => setTimeout(r, 120))
+    expect(child.killed).toBe(true)
+    view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
+    expect(view.messages.filter((m) => m.kind === 'erro')).toEqual([])
+  })
+
+  it('Claude Code: a mensagem do meio do turno é confirmada pela CLI (--replay-user-messages, C2)', async () => {
+    const { h, children } = host()
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API' })) as { chat: string }
+    await tick()
+    const child = children[0]!
+    expect(child.args).toContain('--replay-user-messages')
+    child.say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'mcp__vvpost__create_project', input: { name: 'salas' } }] } })
+    await centralChat(h, 'send', { id: chat, text: 'use Postgres' })
+    await tick()
+    // Antes da confirmação, segue mostrando a ferramenta em curso; depois, que a central recebeu.
+    expect(normalizeChatView(await centralChat(h, 'thread', { id: chat })).live?.text).toBe('create_project salas')
+    child.say({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: 'ok' }] } })
+    await tick()
+    expect(normalizeChatView(await centralChat(h, 'thread', { id: chat })).live?.text).toBe('create_project salas')
+    child.say({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'use Postgres' }] } })
+    await tick()
+    expect(normalizeChatView(await centralChat(h, 'thread', { id: chat })).live?.text).toBe('Mensagem recebida pela central')
+    expect(parseClaudeLine(JSON.stringify({ type: 'user', message: { content: 'oi' } }))).toEqual([{ kind: 'received' }])
+  })
+
+  it('o seletor no meio do turno vale no próximo (C7): a CLI que trabalha fecha no fim do turno e a conversa avisa que relê tudo', async () => {
     const { h, children } = host()
     const { chat } = (await centralChat(h, 'create', { text: 'oi' })) as { chat: string }
     await tick()
+    const child = children[0]!
+    child.say({ type: 'system', subtype: 'init', session_id: 's-9' })
+    await tick()
+    await centralChat(h, 'action', { id: chat, action: 'options', options: { model: 'opus' } })
+    expect(child.killed).toBe(false)
+    let view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
+    expect(view.messages.at(-1)).toMatchObject({ kind: 'seletor' })
+    expect(view.messages.at(-1)!.text).toMatch(/depois deste turno, e relê a conversa inteira uma vez/)
+    child.say({ type: 'result', subtype: 'success' })
+    await tick()
+    expect(child.killed).toBe(true)
+    await centralChat(h, 'send', { id: chat, text: 'e agora?' })
+    await tick()
+    expect(children[1]!.args).toEqual(expect.arrayContaining(['--model', 'opus', '--resume', 's-9']))
+    // Escolher o mesmo de novo não avisa nada.
+    const antes = normalizeChatView(await centralChat(h, 'thread', { id: chat })).messages.length
+    await centralChat(h, 'action', { id: chat, action: 'options', options: { model: 'opus' } })
+    view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
+    expect(view.messages).toHaveLength(antes)
+  })
+
+  it('Codex: Parar mata o turno sem virar erro, a tela diz que a mensagem espera o turno, e a CLI que cai vira erro', async () => {
+    const { h, children } = host([codex])
+    const { chat } = (await centralChat(h, 'create', { text: 'oi' })) as { chat: string }
+    await tick()
+    expect(normalizeChatView(await centralChat(h, 'thread', { id: chat })).compose?.placeholder).toBe('Escreva: a central lê quando o turno acabar')
     expect(await centralChat(h, 'action', { id: chat, action: 'parar' })).toEqual({ message: 'Central parada.' })
     expect(children[0]!.killed).toBe(true)
     let view = normalizeChatView(await centralChat(h, 'thread', { id: chat }))
