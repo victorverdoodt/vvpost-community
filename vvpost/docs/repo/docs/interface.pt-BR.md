@@ -92,6 +92,12 @@ pergunta de produto, de outro projeto, de configuração) chega sozinho a cada 3
 execução, e acorda a central; ela lê como dado de agente, nunca como ordem sua, e responde no canal da execução. Sem pasta de trabalho, a central pede uma, como
 o Abrir pasta do VS Code.
 
+Ao aceitar um pedido que vai além de uma resposta, a central escreve na resposta a condição de pronto ("Pronto quando:
+..."). Depois de cada turno, um avaliador separado (o Haiku pelo Claude Code desta máquina, sem ferramentas) lê só a
+conversa e julga a condição: **atingido** e **impossível** aparecem como mensagem do avaliador, e **ainda não** vai à
+central com o motivo, junto da próxima mensagem, como no `/goal` do Claude Code. O cabeçalho da conversa mostra a
+condição e o último veredito.
+
 A central não depende do histórico da conversa para saber onde as coisas estão: o estado das execuções ela relê pelas
 ferramentas do VVBuilder, e o que você prefere na gestão do workspace ("PRs pequenos", "Postgres por padrão") fica numa
 memória de gestão, uma linha por preferência (até 200), que entra em toda sessão. Cada linha gravada aparece na
