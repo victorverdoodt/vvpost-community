@@ -96,6 +96,13 @@ three emoji becomes a reaction. What a VVBuilder run writes to the hub (a produc
 another project, a setting) reaches the hub on its own every 30 seconds, as a message from that run, and wakes it; the
 hub reads it as agent data, never as your order, and answers in the run's channel. Without a working folder, the hub asks for one, like VS Code's Open Folder.
 
+The hub does not rely on the conversation history to know where things stand: it re-reads the state of the runs
+through the VVBuilder tools, and what you prefer in managing the workspace ("small PRs", "Postgres by default") lives in
+a management memory, one line per preference (up to 200), loaded in every session. Each saved line shows up in the
+conversation, and **Forget from memory** removes one by number or text; approvals and permissions never go into the
+memory. The CLI session restarts on its own after a day or past 120 thousand tokens of context, carrying the memory, the
+rules and the latest messages, and the conversation says when that happens.
+
 ### Panel size and position
 
 As in VS Code, every border between panels can be dragged: the explorer's, the inspector's, the
