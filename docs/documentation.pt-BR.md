@@ -1141,9 +1141,9 @@ Para um documento diagramado página a página (um manual de usuário, uma ficha
 Os caminhos do design são relativos ao workspace; com `/` na frente, do Compartilhado; com `plugin:<id>/` na frente,
 da pasta que um plugin traz em `contributes.docFiles` ([plugins.pt-BR.md](plugins.pt-BR.md)). Assim o mesmo modelo de
 manual vale em vários repositórios sem cópia: `"css": "plugin:meu-kit/tema.css"`. Só vale com o plugin instalado e
-ligado; sem ele, o editor mostra o erro no log e o PDF não sai. O mesmo prefixo vale na página: `extends:
-plugin:meu-kit/modelos/manual.md`, `{{> include plugin:meu-kit/trechos/garantia.md}}` e `{{> widget
-plugin:meu-kit/widgets/previa.html}}`; a Origem das seções mostra o que veio do plugin.
+ligado; sem ele, o editor mostra o erro no log e o PDF não sai. O mesmo prefixo vale na página:
+`extends: plugin:meu-kit/modelos/manual.md`, `{{> include plugin:meu-kit/trechos/garantia.md}}` e
+`{{> widget plugin:meu-kit/widgets/previa.html}}`; a Origem das seções mostra o que veio do plugin.
 
 **Figuras geradas.** Com `figuras: <plugin>/<renderer>` no cabeçalho do documento, o `{{> figura ...}}` sem imagem
 pronta vem do renderer de um plugin ligado (`contributes.renderers`, [plugins.pt-BR.md](plugins.pt-BR.md)), que recebe os
