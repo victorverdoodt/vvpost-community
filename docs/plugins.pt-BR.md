@@ -1027,6 +1027,13 @@ instalado e ligado, o `design` do `vvpost.docs.json` de qualquer workspace cita 
 `plugin:<id do plugin>/<caminho dentro da pasta>`, sem copiar ([documentation.pt-BR.md](documentation.pt-BR.md)). O
 que sai da pasta (por `..` ou por link) fica de fora. Um plugin só com `contributes.docFiles` é válido.
 
+A mesma pasta serve o resto do modelo de documento, sempre só leitura e por `plugin:<id>/<caminho>`: a página-base do
+`extends:` (o relativo dentro dela, como `./trechos/garantia.md`, fica no plugin), o trecho do `{{> include}}`, o bloco
+vivo do `{{> widget}}` (de uma pasta `widgets/`), o ruleset do `extends` do `.vvpost/ruleset.yaml` (que estende só os
+do próprio plugin ou os embutidos) e os modelos de documento em `templates/*.doc-template.vvpost.json`, que aparecem em
+"Dos plugins" no menu de modelos do editor. Assim um kit de domínio leva o manual, os blocos e as regras dele para
+qualquer workspace sem cópia.
+
 **Renderers de figura** (`contributes.renderers`): `"renderers": [{ "id": "vista", "title": "Vista do modelo" }]` e
 `renderers.vista.render(ctx)` no `main`. O documento com design que tem `figuras: <id do plugin>/vista` no cabeçalho
 chama o renderer para cada `{{> figura ...}}` sem imagem pronta, com `ctx.params.attrs` (os atributos da diretiva) e

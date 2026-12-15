@@ -407,6 +407,7 @@ const messages: Catalog = {
   'o fluxo {id} mudou depois do último commit desta página ({commit}, {date}): {changes}': 'flow {id} changed after this page\'s last commit ({commit}, {date}): {changes}',
   'Revise a página e os diagramas dela. Se ela já estiver em dia, registre a revisão (por exemplo <!-- vvpost:revisado AAAA-MM-DD -->) e faça o commit: o aviso some quando a página muda depois da mudança.': 'Review the page and its diagrams. If it\'s already up to date, record the review (for example <!-- vvpost:revisado YYYY-MM-DD -->) and commit: the warning goes away once the page changes after the change.',
   'não deu para ler o ruleset {path}: {message}': 'couldn\'t read the ruleset {path}: {message}',
+  '{origin}: um ruleset de plugin só estende os do próprio plugin ou os embutidos ({ref})': '{origin}: a plugin ruleset only extends rulesets from the same plugin or built-in ones ({ref})',
   '{path}: YAML/JSON inválido ({message})': '{path}: invalid YAML/JSON ({message})',
   'o histórico do Git não foi lido para doc-stale-since-change ({message})': 'Git history wasn\'t read for doc-stale-since-change ({message})',
   '--done precisa de um repositório Git com ao menos um commit': '--done needs a Git repository with at least one commit',

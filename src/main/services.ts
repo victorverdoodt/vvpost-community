@@ -151,6 +151,7 @@ import {
 } from '@shared/ipc'
 import type { AuthEngine, LoadedWorkspace } from '@vvpost/core/connectors'
 import { pluginLocations } from '@vvpost/core/paths'
+import { setPluginDocFolders } from '@vvpost/core/docs/plugin-folders'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import type { HistoryStore, NewHistoryRun } from './history/store'
 import type { ExchangeRecorder, RecordedExchange, RecorderLimits } from '@vvpost/core/recorder'
@@ -3004,6 +3005,10 @@ const getPlugins = () =>
     // No instalador os oficiais ficam fora do app.asar, em resources/plugins.
     (m) => new m.PluginManager(pluginLocations(app.isPackaged ? process.resourcesPath : app.getAppPath(), app.getPath('userData'), app.getVersion()))
   ))
+
+// As pastas de documentação dos plugins ligados (contributes.docFiles): `plugin:<id>/...` no extends, no include, no
+// widget, nos modelos e no ruleset. O gerenciador só sobe quando uma página cita um plugin.
+setPluginDocFolders(async () => (await getPlugins()).docFolders())
 
 export const listPlugins = (): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).catalog())
 

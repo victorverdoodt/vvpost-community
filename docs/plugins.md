@@ -1032,6 +1032,13 @@ enabled, the `design` in any workspace's `vvpost.docs.json` cites these files as
 `plugin:<plugin id>/<path inside the folder>`, without copying ([documentation.md](documentation.md)). Whatever leaves
 the folder (through `..` or a link) stays out. A plugin with only `contributes.docFiles` is valid.
 
+The same folder serves the rest of the document template, always read-only and as `plugin:<id>/<path>`: the base page
+of `extends:` (relative paths inside it, like `./trechos/garantia.md`, stay in the plugin), the excerpt of
+`{{> include}}`, the live block of `{{> widget}}` (from a `widgets/` folder), the ruleset in the `extends` of
+`.vvpost/ruleset.yaml` (which only extends rulesets from the same plugin or built-in ones) and the document templates in
+`templates/*.doc-template.vvpost.json`, listed under "From plugins" in the editor's template menu. This way a domain kit
+brings its manual, blocks and rules to any workspace without copying.
+
 **Figure renderers** (`contributes.renderers`): `"renderers": [{ "id": "vista", "title": "Model view" }]` and
 `renderers.vista.render(ctx)` in `main`. A designed document with `figuras: <plugin id>/vista` in its header calls the
 renderer for every `{{> figura ...}}` with no ready image, with `ctx.params.attrs` (the directive's attributes) and

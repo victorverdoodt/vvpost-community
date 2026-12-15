@@ -5,7 +5,8 @@ import { t } from '../i18n'
 
 /**
  * Rulesets no formato do Spectral (`extends`, `rules`, `overrides`, `aliases`, `formats`), lidos de
- * `.vvpost/ruleset.yaml` ou embutidos (`vvpost:recommended`, `vvpost:all`, `spectral:oas`). Quem
+ * `.vvpost/ruleset.yaml`, de um plugin ligado (`plugin:<id>/<arquivo>`, pelo loader) ou embutidos (`vvpost:recommended`,
+ * `vvpost:all`, `spectral:oas`). Quem
  * chama lê os arquivos (YAML ou JSON) e passa o objeto: o motor não toca no disco.
  */
 
@@ -113,7 +114,7 @@ async function build(data: unknown, origin: string, loader: RulesetLoader | unde
   if (visiting.has(origin)) throw new RulesetError(t('{origin}: extends em ciclo', { origin }))
   visiting = new Set([...visiting, origin])
   const layer = emptyLayer()
-  if (!origin.includes(':')) layer.files.push(origin)
+  if (!origin.includes(':') || origin.startsWith('plugin:')) layer.files.push(origin)
 
   for (const key of Object.keys(data)) {
     if (['extends', 'rules', 'overrides', 'aliases', 'formats', 'documentationUrl', 'description', 'parserOptions'].includes(key)) continue
@@ -143,7 +144,7 @@ async function build(data: unknown, origin: string, loader: RulesetLoader | unde
     else if (/^https?:\/\//.test(ref)) {
       layer.issues.push(t('{origin}: extends "{ref}" por URL não é suportado (o lint não acessa a rede); copie o ruleset para o workspace', { origin, ref }))
       continue
-    } else if (ref.includes(':') && !/^[A-Za-z]:[\\/]/.test(ref)) {
+    } else if (ref.includes(':') && !/^[A-Za-z]:[\\/]/.test(ref) && !ref.startsWith('plugin:')) {
       layer.issues.push(t('{origin}: ruleset embutido "{ref}" não existe (use {x3})', { origin, ref, x3: Object.keys(BUILTIN_RULESETS).join(', ') }))
       continue
     } else {

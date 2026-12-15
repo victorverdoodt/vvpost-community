@@ -1141,7 +1141,9 @@ For a document laid out page by page (a user manual, a data sheet), the template
 Design paths are relative to the workspace; with a leading `/`, to Shared; with a leading `plugin:<id>/`, to the folder
 a plugin brings in `contributes.docFiles` ([plugins.md](plugins.md)). This way the same manual template works in
 several repositories without a copy: `"css": "plugin:my-kit/theme.css"`. It only works with the plugin installed and
-enabled; without it, the editor shows the error in the log and the PDF is not produced.
+enabled; without it, the editor shows the error in the log and the PDF is not produced. The same prefix works in a page:
+`extends: plugin:my-kit/modelos/manual.md`, `{{> include plugin:my-kit/trechos/garantia.md}}` and `{{> widget
+plugin:my-kit/widgets/preview.html}}`; Section origins shows what came from the plugin.
 
 **Generated figures.** With `figuras: <plugin>/<renderer>` in the document header, a `{{> figura ...}}` with no ready
 image comes from the renderer of an enabled plugin (`contributes.renderers`, [plugins.md](plugins.md)), which receives

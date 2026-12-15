@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises'
-import { dirname, join, posix, resolve, sep } from 'node:path'
+import { dirname, join, posix, resolve } from 'node:path'
 import type { DocsConfig, DocsDesign } from '@vvpost/schemas'
 import { isProjectDir } from '../projects'
 import { DocsError } from './build'
 import { resolveWorkspaceFile } from './compose'
 import { figureAttrs, figureKey, type DesignMarkup } from './design-markdown'
 import { isSharedPath } from './extends'
+import { isPluginPath, pluginFilePath } from './plugin-files'
 import { pageHeader } from './page-header'
 
 // O design do documento (campo `design` do vvpost.docs.json) lido do workspace: a folha de estilo conferida, as fontes
@@ -44,28 +45,12 @@ export interface DesignFigures {
   cacheDir: string
 }
 
-const PLUGIN_REF = /^plugin:([a-z0-9]+(?:-[a-z0-9]+)*)\/(.+)$/
-
-/** O arquivo de um plugin: dentro da pasta que ele traz, pelo caminho real (link para fora não vale). */
-async function pluginFile(rel: string, sources: DesignSources): Promise<string> {
-  const [, id, inner] = PLUGIN_REF.exec(rel) ?? []
-  if (!id || !inner) throw new DocsError(`"${rel}": use plugin:<id do plugin>/<caminho>`)
-  const root = sources.plugins?.[id]
-  if (!root) throw new DocsError(`"${rel}": o plugin ${id} não está instalado e ligado, ou não traz arquivos de documentação (contributes.docFiles)`)
-  const parts = inner.split('/')
-  if (parts.some((p) => p === '' || p === '.' || p === '..')) throw new DocsError(`"${rel}": caminho inválido dentro do plugin`)
-  const path = await realpath(join(root, ...parts)).catch(() => null)
-  if (!path) throw new DocsError(`"${rel}" não existe no plugin ${id}`)
-  if (path !== root && !path.startsWith(root + sep)) throw new DocsError(`"${rel}" sai da pasta do plugin ${id}`)
-  return path
-}
-
 /**
  * O arquivo do design: relativo ao workspace, ao Compartilhado com / na frente (o design vale para todos os projetos) ou
  * à pasta de um plugin com plugin:<id>/ na frente.
  */
 async function designFile(dir: string, rel: string, sources: DesignSources = {}): Promise<string> {
-  if (rel.startsWith('plugin:')) return pluginFile(rel, sources)
+  if (isPluginPath(rel)) return pluginFilePath(rel, sources.plugins)
   if (!isSharedPath(rel)) return resolveWorkspaceFile(dir, rel)
   if (!isProjectDir(dir)) throw new DocsError(`"${rel}" é do Compartilhado, mas o documento não está num projeto; tire a / do começo`)
   return resolveWorkspaceFile(dirname(resolve(dir)), rel.slice(1))

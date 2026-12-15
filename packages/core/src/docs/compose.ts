@@ -14,7 +14,8 @@ import { DOC_HIDE_PARTS, HIDE_KINDS, splitDirectiveOptions } from './directive-o
 import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
-import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, type PageSection } from './extends'
+import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, PLUGIN_REF, type PageSection } from './extends'
+import { isPluginPath, readPluginText } from './plugin-files'
 import { blankHeader } from './page-header'
 import { canonicalDirective } from './syntax-aliases'
 import { MAX_WIDGET_BYTES, WIDGET_FILE, WIDGET_USAGE, WidgetError, parseWidgetArgs, widgetBlock } from './widgets'
@@ -205,6 +206,7 @@ const sharedRoot = (dir: string): string | null => (isProjectDir(dir) ? dirname(
  * o projeto sobrepõe o que é comum. Fora de um workspace com projetos, `/x` é `x` da raiz.
  */
 export async function locateDocFile(dir: string, rel: string): Promise<string> {
+  if (isPluginPath(rel)) return rel
   const shared = sharedRoot(dir)
   // Fora de um workspace com projetos, a raiz é a do workspace: `/x` é `x`, como sempre foi.
   if (!shared) return rel.replace(/^\/+/, '')
@@ -223,8 +225,12 @@ export async function locateDocFile(dir: string, rel: string): Promise<string> {
   }
 }
 
-/** O texto de um arquivo citado por uma página: o caminho com `/` na frente é do Compartilhado (locateDocFile). */
+/**
+ * O texto de um arquivo citado por uma página: o caminho com `/` na frente é do Compartilhado (locateDocFile), o com
+ * `plugin:<id>/` na frente é da pasta de documentação do plugin (plugin-files.ts).
+ */
 export async function readDocText(dir: string, rel: string): Promise<string> {
+  if (isPluginPath(rel)) return readPluginText(rel, MAX_SOURCE_BYTES)
   if (!isSharedPath(rel)) return readWorkspaceText(dir, rel)
   const shared = sharedRoot(dir)
   if (!shared) throw new DocsError(`"${rel}" é do Compartilhado, mas a página não está num projeto; tire a / do começo`)
@@ -729,7 +735,7 @@ export async function composeDocumentation(
             throw err
           }
           const rel = await citedPath(args.file, lf)
-          if (!WIDGET_FILE.test(rel.replace(/^\/+/, ''))) throw new DocsError(`widget lê arquivos de docs/widgets/ ("${args.file}")`)
+          if (!WIDGET_FILE.test(isPluginPath(rel) ? `docs/${PLUGIN_REF.exec(rel)?.[2] ?? ''}` : rel.replace(/^\/+/, ''))) throw new DocsError(`widget lê arquivos de docs/widgets/ ("${args.file}")`)
           const html = await readDiagramText(rel)
           if (Buffer.byteLength(html) > MAX_WIDGET_BYTES) throw new DocsError(`"${rel}" passa de ${MAX_WIDGET_BYTES / 1024} KB`)
           includes.add(rel)

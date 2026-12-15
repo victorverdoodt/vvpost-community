@@ -14,6 +14,9 @@ import { blankHeader, headerList, pageHeader } from './page-header'
  * Seção com `{#id}` que a base não tem é a sobrescrita de algo que saiu da base: o lint `doc-extends-orphan` avisa.
  */
 
+/** `plugin:<id>/<caminho>`: um arquivo da pasta de documentação de um plugin (contributes.docFiles). */
+export const PLUGIN_REF = /^plugin:([a-z0-9]+(?:-[a-z0-9]+)*)\/(.+)$/
+
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/
 const ANCHOR = /\s*\{#([A-Za-z0-9_][A-Za-z0-9_.-]*)\}\s*$/
@@ -64,6 +67,20 @@ export function extendsOf(text: string): { target: string; line: number } | null
 export function extendsPath(target: string, from: string): string {
   const t = target.replaceAll('\\', '/')
   const relative = t.startsWith('./') || t.startsWith('../')
+  // `plugin:<id>/x.md` é da pasta de documentação de um plugin (contributes.docFiles); os relativos a um arquivo de
+  // plugin ficam no plugin. Sair da pasta dele deixa `..` na frente, como sair do workspace.
+  if (t.startsWith('plugin:')) return t
+  const plugin = PLUGIN_REF.exec(from)
+  if (plugin && relative) {
+    const out = plugin[2]!.split('/').slice(0, -1)
+    for (const part of t.split('/')) {
+      if (!part || part === '.') continue
+      if (part !== '..') out.push(part)
+      else if (out.length) out.pop()
+      else return `../${t}`
+    }
+    return `plugin:${plugin[1]}/${out.join('/')}`
+  }
   const shared = t.startsWith('/') || (relative && from.startsWith('/'))
   const joined = relative ? `${from.replace(/^\//, '').split('/').slice(0, -1).join('/')}/${t}` : t.replace(/^\/+/, '')
   const out: string[] = []

@@ -6,6 +6,7 @@ import { isProjectDir } from '../projects'
 import { createSecretSanitizer } from '../sanitizer'
 import { DocsError } from './build'
 import { DOCS_STARTER_SOURCE, parseDocsConfig } from './compose'
+import { pluginDocFolders, pluginFilePath } from './plugin-files'
 
 /** Modelo próprio de documentação: um arquivo com este sufixo, no projeto ou na pasta do usuário. */
 export const DOC_TEMPLATE_SUFFIX = '.doc-template.vvpost.json'
@@ -13,17 +14,18 @@ const MAX_TEMPLATE_BYTES = 1024 * 1024
 
 /**
  * De onde o modelo vem: do VVPost, do projeto (vai para o Git), do Compartilhado do workspace
- * (docs/templates na raiz, vale para todos os projetos dele) ou do usuário (todos os projetos).
+ * (docs/templates na raiz, vale para todos os projetos dele), de um plugin ligado (a pasta templates/ dos arquivos de
+ * documentação dele, contributes.docFiles) ou do usuário (todos os projetos).
  */
-export type DocTemplateOrigin = 'builtin' | 'project' | 'shared' | 'user'
+export type DocTemplateOrigin = 'builtin' | 'project' | 'shared' | 'plugin' | 'user'
 
 export interface DocTemplate {
-  /** builtin:<id>, project:<arquivo> ou user:<arquivo>. */
+  /** builtin:<id>, project:<arquivo>, shared:<arquivo>, plugin:<id do plugin>/templates/<arquivo> ou user:<arquivo>. */
   id: string
   name: string
   description: string
   origin: DocTemplateOrigin
-  /** Arquivo do modelo (project: relativo ao workspace; user: o nome na pasta do usuário). */
+  /** Arquivo do modelo (project: relativo ao workspace; plugin: plugin:<id>/templates/<arquivo>; user: o nome na pasta do usuário). */
   file?: string
   /** Formato que o modelo traz (sem source: o documento-fonte do projeto fica onde está). */
   config: DocsConfig
@@ -282,7 +284,7 @@ async function readTemplate(path: string, where: string): Promise<Omit<DocTempla
 
 /**
  * Os modelos disponíveis: os do VVPost, os do projeto (*.doc-template.vvpost.json em qualquer
- * pasta do workspace, compartilhados pelo Git) e os do usuário (`userDir`, valem em todo
+ * pasta do workspace, compartilhados pelo Git), os do Compartilhado, os dos plugins ligados e os do usuário (`userDir`, valem em todo
  * projeto). Arquivo inválido vira problema e fica de fora.
  */
 export async function listDocTemplates(
@@ -310,6 +312,20 @@ export async function listDocTemplates(
         templates.push({ id: `shared:${file}`, origin: 'shared', file, ...(await readTemplate(join(sharedDir, name), file)) })
       } catch (err) {
         issues.push({ file: `../${file}`, message: (err as Error).message })
+      }
+    }
+  }
+  // Os dos plugins ligados: o kit de um domínio traz os modelos dele (o manual de usuário, a página do projeto).
+  const plugins = await pluginDocFolders()
+  for (const id of Object.keys(plugins).sort()) {
+    const dir = join(plugins[id]!, 'templates')
+    const names = await readdir(dir).catch(() => [] as string[])
+    for (const name of names.filter((n) => n.endsWith(DOC_TEMPLATE_SUFFIX)).sort()) {
+      const file = `plugin:${id}/templates/${name}`
+      try {
+        templates.push({ id: file, origin: 'plugin', file, ...(await readTemplate(await pluginFilePath(file, plugins), file)) })
+      } catch (err) {
+        issues.push({ file, message: (err as Error).message })
       }
     }
   }
