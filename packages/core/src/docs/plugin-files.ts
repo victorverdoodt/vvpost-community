@@ -19,7 +19,9 @@ export const isPluginPath = (rel: string): boolean => rel.startsWith('plugin:')
 export async function pluginFilePath(rel: string, folders?: Record<string, string>): Promise<string> {
   const [, id, inner] = PLUGIN_REF.exec(rel) ?? []
   if (!id || !inner) throw new DocsError(`"${rel}": use plugin:<id do plugin>/<caminho>`)
-  const root = (folders ?? (await pluginDocFolders()))[id]
+  const given = (folders ?? (await pluginDocFolders()))[id]
+  // O caminho real da pasta também: no Windows o nome curto (RUNNER~1) e o longo da mesma pasta não se comparam.
+  const root = given && (await realpath(given).catch(() => given))
   if (!root) throw new DocsError(`"${rel}": o plugin ${id} não está instalado e ligado, ou não traz arquivos de documentação (contributes.docFiles)`)
   const parts = inner.split('/')
   if (parts.some((p) => p === '' || p === '.' || p === '..')) throw new DocsError(`"${rel}": caminho inválido dentro do plugin`)
