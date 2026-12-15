@@ -18,7 +18,7 @@ import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, PLUGI
 import { isPluginPath, readPluginText } from './plugin-files'
 import { blankHeader } from './page-header'
 import { canonicalDirective } from './syntax-aliases'
-import { MAX_WIDGET_BYTES, WIDGET_FILE, WIDGET_USAGE, WidgetError, parseWidgetArgs, widgetBlock } from './widgets'
+import { MAX_WIDGET_ASSET_BYTES, MAX_WIDGET_BYTES, MAX_WIDGET_LIB_BYTES, WIDGET_FILE, WIDGET_LIB_FILE, WIDGET_USAGE, WidgetError, parseWidgetArgs, widgetBlock } from './widgets'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -539,7 +539,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `type: requirement` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
   { kind: 'pages', usage: '{{> pages type=<tipo> [chave=valor ...] [sort=<chave>] [columns=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (type=adr status=accepted, type=requirement proven=no, file=docs/services/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' },
-  { kind: 'widget', usage: WIDGET_USAGE, description: 'Bloco vivo: HTML e JavaScript de docs/widgets/<nome>.html rodando isolado na página (sem rede e sem acesso ao app), com os parâmetros em vvpost.params e um JSON do repositório em vvpost.data (data=<arquivo.json>#<caminho>); /docs/widgets/... vale para todos os projetos' }
+  { kind: 'widget', usage: WIDGET_USAGE, description: 'Bloco vivo: HTML e JavaScript de docs/widgets/<nome>.html rodando isolado na página (sem rede e sem acesso ao app), com os parâmetros em vvpost.params, um JSON do repositório em vvpost.data (data=<arquivo.json>#<caminho>), um arquivo do repositório em vvpost.asset (asset=<arquivo>, até 4 MB) e bibliotecas .js de uma pasta widgets/ embutidas antes do HTML (lib=<a.js>,<b.js>, até 2 MB); /docs/widgets/... vale para todos os projetos' }
 ]
 
 /**
@@ -752,7 +752,34 @@ export async function composeDocumentation(
             }
             if (Buffer.byteLength(JSON.stringify(data) ?? '') > MAX_WIDGET_BYTES) throw new DocsError(`data=${args.data} passa de ${MAX_WIDGET_BYTES / 1024} KB`)
           }
-          out.push(...widgetBlock(html, { params: args.params, ...(args.data !== null && { data }) }))
+          // lib=: bibliotecas de uma pasta widgets/ (projeto, Compartilhado ou plugin), embutidas antes do HTML, com teto
+          // próprio; asset=: um arquivo do repositório inteiro, em vvpost.asset (a malha leve de um modelo).
+          const libs: string[] = []
+          let libBytes = 0
+          for (const lib of args.libs) {
+            const at = await citedPath(lib, lf)
+            const inner = isPluginPath(at) ? (PLUGIN_REF.exec(at)?.[2] ?? '') : at.replace(/^\/+/, '')
+            if (!WIDGET_LIB_FILE.test(inner)) throw new DocsError(`lib= lê arquivos .js de uma pasta widgets/ ("${lib}")`)
+            const code = await readDiagramText(at)
+            libBytes += Buffer.byteLength(code)
+            if (libBytes > MAX_WIDGET_LIB_BYTES) throw new DocsError(`as bibliotecas do bloco (lib=) passam de ${MAX_WIDGET_LIB_BYTES / 1024 / 1024} MB`)
+            includes.add(at)
+            libs.push(code)
+          }
+          let asset: { name: string; base64: string } | undefined
+          if (args.asset !== null) {
+            const { ValueError, readAssetFile } = await import('./value')
+            const { codeRoot } = await import('./codemap')
+            const root = config.repository ? resolve(ws.dir, config.repository.root ?? '..') : codeRoot(ws.dir, ws.root)
+            try {
+              const bytes = await readAssetFile(root, args.asset, MAX_WIDGET_ASSET_BYTES)
+              asset = { name: args.asset.split('/').pop()!, base64: bytes.toString('base64') }
+            } catch (err) {
+              if (err instanceof ValueError) throw new DocsError(err.message)
+              throw err
+            }
+          }
+          out.push(...widgetBlock(html, { params: args.params, ...(args.data !== null && { data }) }, { libs, ...(asset && { asset }) }))
           continue
         }
         if (kind === 'changes') {

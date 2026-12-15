@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 
 /**
@@ -86,6 +86,27 @@ export async function readJsonData(root: string, arg: string, cache = new Map<st
   const path: string[] = []
   for (const p of (m[2] ?? '').matchAll(/\[\s*"([^"]+)"\s*\]|\[(\d+)\]|([^.[\]]+)/g)) path.push(p[1] ?? p[2] ?? p[3]!)
   return readJsonAt(root, m[1]!, path, cache, 'widget')
+}
+
+/**
+ * Os bytes de um arquivo do repositório (o asset= do {{> widget}}): dentro da raiz pelo caminho real (link para fora
+ * não vale), até `max` bytes.
+ */
+export async function readAssetFile(root: string, file: string, max: number): Promise<Buffer> {
+  const base = await realpath(root).catch(() => resolve(root))
+  const outside = (abs: string) => {
+    const rel = relative(base, abs)
+    return !rel || rel.startsWith('..') || isAbsolute(rel)
+  }
+  if (outside(resolve(base, file))) throw new ValueError(`"${file}" fica fora do repositório`)
+  const abs = await realpath(resolve(base, file)).catch((err: NodeJS.ErrnoException) => {
+    throw new ValueError(err.code === 'ENOENT' ? `"${file}" não existe no repositório` : err.message)
+  })
+  if (outside(abs)) throw new ValueError(`"${file}" aponta para fora do repositório`)
+  const info = await stat(abs)
+  if (!info.isFile()) throw new ValueError(`"${file}" não é um arquivo`)
+  if (info.size > max) throw new ValueError(`"${file}" passa de ${Math.round(max / 1024 / 1024)} MB (asset= é para a malha leve, não o modelo inteiro)`)
+  return readFile(abs)
 }
 
 export const TABLE_USAGE = '{{> table <arquivo.json>#<caminho>}}'

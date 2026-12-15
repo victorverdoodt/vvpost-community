@@ -70,6 +70,19 @@ put(
 </script>
 `
 )
+// A malha leve do modelo (asset=) e uma biblioteca embutida (lib=), sem rede: a L2 do kit de prototipagem.
+put('out/previa.stl', 'solid previa\nendsolid previa\n')
+put('docs/widgets/lib/malha.js', 'window.Malha = { nome: function (t) { return t.split("\\n")[0].replace("solid ", "") } }')
+put(
+  'docs/widgets/previa.html',
+  `<title>Prévia do modelo</title>
+<p id="asset"></p>
+<script>
+  const a = vvpost.asset
+  asset.textContent = a.name + ' ' + a.size + ' ' + Malha.nome(a.text()) + ' ' + new Uint8Array(a.arrayBuffer())[0]
+</script>
+`
+)
 put(
   'docs/projeto.md',
   [
@@ -84,6 +97,8 @@ put(
     '```',
     '',
     '{{> widget docs/widgets/painel.html titulo="Custos por modelo" data=dados.json}}',
+    '',
+    '{{> widget docs/widgets/previa.html asset=out/previa.stl lib=docs/widgets/lib/malha.js}}',
     '',
     'Texto depois.',
     ''
@@ -146,6 +161,11 @@ try {
   await win.waitForTimeout(300)
   const overflow = await painel.locator('html').evaluate((el) => el.scrollHeight - el.clientHeight)
   assert.ok(overflow <= 0, `o bloco ficou com barra de rolagem (${overflow} px a mais)`)
+
+  // asset= e lib=: o arquivo do repositório chega em vvpost.asset e a biblioteca roda antes do script do bloco.
+  const previa = viewer.frameLocator('iframe[title="Prévia do modelo"]')
+  await viewer.locator('iframe[title="Prévia do modelo"]').scrollIntoViewIfNeeded()
+  await previa.getByText('previa.stl 29 previa 115').waitFor()
 
   if (screenshot) await win.screenshot({ path: screenshot })
   // Nada saiu para a rede; a navegação do app e a do próprio iframe para fora são barradas e o app fica onde estava.

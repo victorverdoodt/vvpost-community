@@ -770,12 +770,23 @@ JSON do repositório:
 `/docs/widgets/...` é do Compartilhado: a mesma extensão vale em todos os projetos do workspace (o projeto que tem um
 arquivo com o mesmo caminho usa o dele).
 
+Para uma prévia 3D ou um gráfico que precisa de biblioteca e de um arquivo maior, sem rede:
+
+```markdown
+{{> widget /docs/widgets/previa.html asset=out/previa.stl lib=/docs/widgets/lib/three.min.js,/docs/widgets/lib/STLLoader.js}}
+```
+
+`lib=` embute arquivos `.js` de uma pasta `widgets/` (do projeto, do Compartilhado ou de um plugin, `plugin:<id>/widgets/...`)
+antes do HTML do bloco, na ordem, até 2 MB somados e fora do teto do bloco. `asset=` traz um arquivo do repositório
+inteiro (a malha leve de um modelo, uma imagem), até 4 MB.
+
 Dentro do bloco, `window.vvpost` traz:
 
 | Campo | O que é |
 | --- | --- |
 | `vvpost.params` | Os `chave=valor` da diretiva, como texto. |
 | `vvpost.data` | O JSON do `data=` (o arquivo inteiro ou o caminho depois de `#`), montado com o documento e já sem os valores de segredo do cofre; `null` sem `data=`. |
+| `vvpost.asset` | O arquivo do `asset=`, só leitura: `name`, `size`, `arrayBuffer()` (uma cópia dos bytes) e `text()`; `null` sem `asset=`. |
 | `vvpost.theme`, `vvpost.colorScheme` | As cores do app. Elas também viram variáveis CSS: `var(--vvpost-fg)`, `var(--vvpost-surface)`, `var(--vvpost-panel)`, `var(--vvpost-accent)`, `var(--vvpost-border)`, `var(--vvpost-muted)`, `var(--vvpost-font-sans)`, `var(--vvpost-radius-card)`... |
 
 O `<title>` do HTML vira o nome do bloco (para leitor de tela e no PDF), e a altura acompanha o conteúdo.
@@ -785,7 +796,7 @@ Segurança: o bloco roda num iframe `sandbox="allow-scripts"`, com origem opaca 
 Ele não vê o app, o preload, o Node, cookies nem storage; não chega na rede (nem CDN, nem `fetch`, nem imagem de fora)
 e não navega o app nem a si mesmo para fora. Nada volta do bloco para o app além da altura. Dado novo entra só pela
 montagem (`data=`), que passa pelo Secret Sanitizer como o resto do documento. Tudo o que o bloco usa vai dentro do
-HTML (scripts e estilos inline, imagens em `data:`), até 256 KB por bloco e 256 KB de dados; o lint
+HTML (scripts e estilos inline, imagens em `data:`), até 256 KB por bloco e 256 KB de dados, mais o `lib=` e o `asset=`; o lint
 `doc-widget-network` aponta o que tenta buscar na rede. Os blocos rodam só na documentação do workspace: no README de um
 plugin do catálogo ou na descrição de um conector, o bloco aparece como código.
 
