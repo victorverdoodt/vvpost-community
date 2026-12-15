@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { t } from '../i18n'
 import { CENTRAL_CLIS, cliById, detectCentralClis, modelChoices, pickCli, type CentralCli, type CentralCliId } from './clis'
 import { capsSaid, centralGuardFor, limitText } from './guard'
+import { claudeGoalEvaluator, type GoalEvaluator } from './goal'
 import { centralMemoryFor } from './memory'
 import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralInboxItem, type CentralThread } from './session'
 
@@ -20,6 +21,8 @@ export interface CentralHost {
   mcp: CentralDeps['mcp']
   detect?: () => Promise<CentralCli[]>
   spawn?: CentralDeps['spawn']
+  /** O avaliador do pronto (C9); padrão, o Haiku pelo Claude Code desta máquina. */
+  goalEvaluator?: GoalEvaluator
   interruptMs?: CentralDeps['interruptMs']
   /**
    * A caixa da central em cada plugin que a tem (method "central.inbox", como o do VVBuilder): o que as frentes
@@ -84,7 +87,7 @@ function workspaceOf(host: CentralHost, dir: string): CentralWorkspace {
     current?.dispose()
     const dataDir = join(host.userData, 'central')
     // A mesma trava que o servidor MCP do app usa para as chamadas da central (services.ts, centralGuard).
-    current = new CentralWorkspace(dir, { dataDir, mcp: host.mcp, guard: centralGuardFor(dataDir, dir), memory: centralMemoryFor(dataDir, dir), ...(host.spawn && { spawn: host.spawn }), ...(host.interruptMs !== undefined && { interruptMs: host.interruptMs }) })
+    current = new CentralWorkspace(dir, { dataDir, mcp: host.mcp, guard: centralGuardFor(dataDir, dir), memory: centralMemoryFor(dataDir, dir), goalEvaluator: host.goalEvaluator ?? claudeGoalEvaluator(host.spawn), ...(host.spawn && { spawn: host.spawn }), ...(host.interruptMs !== undefined && { interruptMs: host.interruptMs }) })
   }
   return current
 }
@@ -124,6 +127,8 @@ export function choiceOf(raw: unknown, found: readonly CentralCli[]): CentralCho
     ...(typeof o['effort'] === 'string' && { effort: o['effort'] })
   }
 }
+
+const goalLabel = (s: 'not-yet' | 'met' | 'impossible') => (s === 'met' ? t('atingido') : s === 'impossible' ? t('impossível') : t('ainda não'))
 
 const summary = (th: CentralThread) => {
   const cli = CENTRAL_CLIS.find((c) => c.id === th.cli)?.label ?? '?'
@@ -201,7 +206,8 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         (th.costUsd ? ` · US$ ${th.costUsd.toFixed(2)}` : '') +
         (limits.length ? ` · ${t('{n} regra: {rules}', { n: limits.length, plural: '{n} regras: {rules}', rules: limits.map(limitText).join('; ') })}` : '') +
         (memory.length ? ` · ${t('{n} linha na memória', { n: memory.length, plural: '{n} linhas na memória' })}` : '') +
-        (paused ? ` · ${t('pausada')}` : ''),
+        (paused ? ` · ${t('pausada')}` : '') +
+        (th.goal ? ` · ${t('pronto quando: {condition}', { condition: th.goal.condition })}${th.goal.verdict ? ` (${goalLabel(th.goal.verdict.state)})` : ''}` : ''),
       messages: th.messages,
       actions: [
         ...(running ? [{ id: 'parar', label: t('Parar') }] : []),
