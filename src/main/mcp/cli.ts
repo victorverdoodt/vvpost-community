@@ -15,7 +15,7 @@ import { createOAuthGate, openOAuthResource, type OAuthGate } from './oauth'
 import { createMcpServer } from './server'
 import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
-import { agentProfileName, MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection } from '@shared/mcp-tools'
+import { agentProfileName, MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection, type ToolRules } from '@shared/mcp-tools'
 import { readStats, usageReport } from './usage'
 import { createActivityWriter, registerPresence } from './activity'
 import { historyFile } from './agent-runs'
@@ -64,9 +64,10 @@ Uso: node out/main/mcp.js [opções]
                         Com o VVPost Enterprise, o catálogo central entra sozinho depois do login
   --stats <arquivo>     Acrescenta uma linha JSON por chamada de ferramenta (ferramenta, ms, caracteres
                         dos argumentos e da resposta), para medir chamadas e tokens por tarefa
-  --tools <lista>       Anuncia só estas ferramentas: perfis (${Object.keys(MCP_TOOL_PROFILES).join(', ')}, plugins, tudo) e
-                        nomes, separados por vírgula (ex.: contrato,get_brand). Padrão: tudo. Cada ferramenta
-                        anunciada vai em todo turno do agente
+  --tools <lista>       Anuncia só estas ferramentas, com curingas e negação: perfis (${Object.keys(MCP_TOOL_PROFILES).join(', ')}, plugins,
+                        tudo), nomes, curingas (*, vvbuilder_*), plugin:<id>/* ou plugin:<id>/<comando>, e -item para
+                        tirar (vence a permissão), separados por vírgula (ex.: contrato,get_brand,-install_plugins).
+                        Padrão: tudo. Cada ferramenta anunciada vai em todo turno do agente
   --profile <papel>     O perfil do agente, pelo papel: orchestrator (a central: gestão do projeto, do VVPost e
                         dos plugins, definições adiadas), worker (até 10 ferramentas da tarefa, todas
                         carregadas, instruções operacionais) ou full (tudo). Atalhos: --orchestrator,
@@ -153,14 +154,16 @@ async function main(): Promise<void> {
     return
   }
   let toolNames: Set<string> | null = null
+  let toolRules: ToolRules | undefined
   if (values.tools !== undefined) {
     const selection = resolveToolSelection(values.tools, MCP_TOOL_SUMMARIES.map(([name]) => name))
     if (selection.unknown.length) {
-      log(`--tools: desconhecido: ${selection.unknown.join(', ')} (perfis: ${Object.keys(MCP_TOOL_PROFILES).join(', ')}, tudo; ou nomes de ferramentas)`)
+      log(`--tools: desconhecido: ${selection.unknown.join(', ')} (perfis: ${Object.keys(MCP_TOOL_PROFILES).join(', ')}, tudo; nomes de ferramentas, curingas, plugin:<id>/* e -item)`)
       process.exitCode = 2
       return
     }
     toolNames = selection.tools
+    toolRules = selection.rules
   }
   const folder = resolve(values.workspace ?? process.env['VVPOST_WORKSPACE'] ?? process.cwd())
   if (!existsSync(folder) || !statSync(folder).isDirectory()) {
@@ -362,7 +365,7 @@ async function main(): Promise<void> {
     }),
     ...(statsFile && { stats: (entry) => appendFileSync(statsFile, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`) }),
     ...(central && { central }),
-    ...(toolNames && { toolNames }),
+    ...(toolRules ? { toolRules } : toolNames && { toolNames }),
     ...(profile && { profile }),
     ...(values.enxuto && { enxuto: true }),
     ...(values.nucleo && { nucleo: true }),
@@ -392,7 +395,7 @@ async function main(): Promise<void> {
   }
 
   if (transport === 'stdio') {
-    log(`workspace ${workspaceDir} (stdio${values['read-only'] ? ', somente leitura' : ''}${toolNames ? `, ${toolNames.size} ferramentas` : ''})`)
+    log(`workspace ${workspaceDir} (stdio${values['read-only'] ? ', somente leitura' : ''}${toolRules ? ', --tools com regras' : toolNames ? `, ${toolNames.size} ferramentas` : ''})`)
     // O app aberto neste workspace mostra o MCP ativo enquanto este processo roda.
     const leave = process.env['VVPOST_MCP_ACTIVITY'] !== '0' ? registerPresence(workspaceDir) : () => undefined
     try {

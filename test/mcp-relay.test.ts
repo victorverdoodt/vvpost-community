@@ -255,3 +255,239 @@ describe('transporte HTTP com o token no caminho', () => {
     }
   })
 })
+
+describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
+  // Como o secrets.token_urlsafe(24) do VVBuilder.
+  const TOKEN = 'Xk9_etapa-0123456789abcdefABCDEF'
+  type Arg = { name: string; type: 'string'; required?: boolean }
+  const token: Arg = { name: 'token', type: 'string', required: true }
+  const cmd = (name: string, access: 'read' | 'write', args: Arg[] = []) => ({
+    pluginId: 'vvpost-vvbuilder',
+    pluginName: 'VVBuilder',
+    version: '0.39.0',
+    namespace: 'vvbuilder',
+    command: { name, description: `${name}: comando de teste. Mais texto.`, access, args }
+  })
+  const entries = [
+    cmd('estado-da-esteira', 'read'),
+    cmd('pegar-tarefa', 'write'),
+    cmd('pedir', 'write', [{ name: 'texto', type: 'string', required: true }]),
+    cmd('iniciar-projeto', 'write', [{ name: 'projeto', type: 'string', required: true }, { name: 'texto', type: 'string', required: true }]),
+    cmd('instrucoes-da-etapa', 'read', [token]),
+    cmd('ler-arquivo', 'read', [token, { name: 'caminho', type: 'string', required: true }]),
+    cmd('escrever-arquivo', 'write', [token, { name: 'caminho', type: 'string', required: true }, { name: 'conteudo', type: 'string', required: true }]),
+    cmd('ferramentas-do-passo', 'read', [token]),
+    cmd('chamar-ferramenta-do-passo', 'write', [token, { name: 'ferramenta', type: 'string', required: true }]),
+    cmd('entregar', 'write', [token, { name: 'resumo', type: 'string', required: true }, { name: 'resultado', type: 'string' }])
+  ]
+  const STAGE = {
+    tarefa_id: 't-1',
+    passo: 'plan',
+    papel: 'Planner',
+    instrucoes_papel: 'Planeje; não escreva arquivos.',
+    acoes: { relay: ['listar', 'ler', 'buscar', 'mcp_listar', 'mcp_esquema', 'mcp_chamar'], ferramentas_do_passo: { permitir: ['leitura'], bloquear: [] } },
+    formato_entrega: {},
+    modelo_resposta: 'Mostre o resumo_md e, em até 3 linhas, o que fez.'
+  }
+
+  function setup() {
+    const c = clock()
+    const pairing = new McpPairing({ now: c.now, code: () => 'K7-42', waitMs: 10 })
+    const calls: string[] = []
+    const invoked: [string, Record<string, unknown>][] = []
+    const pluginCommands = {
+      list: async () => entries as never,
+      invoker: {
+        invokeCommand: async (_plugin: string, name: string, args: Record<string, unknown>) => {
+          invoked.push([name, args])
+          if (name === 'instrucoes-da-etapa') {
+            if (args['token'] !== TOKEN) throw Object.assign(new Error('token da etapa inválido (403)'), { code: 'RELAY_TOKEN' })
+            return { text: 'Etapa plan.', ...STAGE }
+          }
+          if (name === 'estado-da-esteira') return { text: '1 passo esperando.', esperando: 1 }
+          if (name === 'pegar-tarefa') return { text: 'Pegou.', token: TOKEN }
+          return { ok: true, args }
+        }
+      }
+    }
+    const server = createMcpServer({
+      workspaceDir: tmp(),
+      http,
+      auth: createAuthEngine(),
+      tools: [fakeTool('get_api_catalog', calls), fakeTool('get_source', calls), fakeTool('enviar_arquivo', calls), fakeTool('iniciar_projeto', calls)],
+      pluginCommands,
+      extraTools: [unlockTool(pairing)],
+      access: pairingGate(pairing),
+      instructionsPrefix: RELAY_INSTRUCTIONS,
+      relayGate: true,
+      trackExternalEdits: false
+    })
+    type R = { isError: boolean; content: { text: string }[]; structuredContent?: Record<string, any> }
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = ((await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name, arguments: args } })) as JsonRpcResponse).result as R
+      const text = r.content[0]!.text
+      return { ...r, data: (r.structuredContent ?? (text.startsWith('{') ? JSON.parse(text) : { text })) as Record<string, any> }
+    }
+    const unlock = async () => {
+      await call('unlock')
+      expect(pairing.decide('K7-42', true)).toBe(true)
+    }
+    return { server, call, unlock, calls, invoked, pairing }
+  }
+
+  it('tools/list é exatamente unlock e as quatro do gate; as instruções começam pela instrucoes', async () => {
+    const { server } = setup()
+    const list = (await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/list' })) as JsonRpcResponse
+    const tools = (list.result as { tools: { name: string; inputSchema: { properties: object } }[] }).tools
+    expect(tools.map((t) => t.name)).toEqual(['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar'])
+    // Sem o project que as do VVPost ganham: o gate não é de um projeto.
+    for (const t of tools) expect(t.inputSchema.properties).not.toHaveProperty('project')
+    const init = (await server.handle({ jsonrpc: '2.0', id: id++, method: 'initialize', params: { protocolVersion: '2025-06-18' } })) as JsonRpcResponse
+    const text = (init.result as { instructions: string }).instructions
+    expect(text.startsWith(RELAY_INSTRUCTIONS)).toBe(true)
+    expect(RELAY_INSTRUCTIONS).toMatch(/Comece por instrucoes/)
+    expect(text).toMatch(/executar \{ acao/)
+  })
+
+  it('travado: só unlock e instrucoes (que diz como parear e traz as contagens da esteira); o resto, RELAY_LOCKED', async () => {
+    const { call, calls, invoked, unlock } = setup()
+    const locked = await call('instrucoes')
+    expect(locked.isError).toBe(false)
+    expect(locked.data).toMatchObject({ modo: 'travado', esteira: { esperando: 1 } })
+    expect(locked.content[0]!.text).toMatch(/unlock/)
+    for (const name of ['listar_acoes', 'esquema', 'executar']) {
+      const r = await call(name, { acao: 'get_api_catalog' })
+      expect(r.isError, name).toBe(true)
+      expect(r.data['code'], name).toBe('RELAY_LOCKED')
+    }
+    expect((await call('get_api_catalog')).data['code']).toBe('RELAY_LOCKED')
+    expect((await call('vvbuilder_estado_da_esteira')).data['code']).toBe('RELAY_GATE')
+    expect(calls).toEqual([])
+    expect(invoked.map(([n]) => n)).toEqual(['estado-da-esteira'])
+    await unlock()
+    // Liberado, a chamada direta a uma ferramenta por baixo vai pelo gate.
+    const direct = await call('get_api_catalog')
+    expect(direct.data).toMatchObject({ code: 'RELAY_GATE' })
+    expect(direct.data['hint']).toMatch(/executar/)
+    expect(calls).toEqual([])
+  })
+
+  it('instrucoes sem token: o modo controller, com os passos e as ações (sem as de etapa nem as do gate)', async () => {
+    const { call, unlock } = setup()
+    await unlock()
+    const r = await call('instrucoes')
+    expect(r.isError).toBe(false)
+    expect(r.data['modo']).toBe('controller')
+    const names = (r.data['acoes'] as { nome: string }[]).map((a) => a.nome)
+    expect(names).toEqual(expect.arrayContaining(['get_api_catalog', 'enviar_arquivo', 'iniciar_projeto', 'vvbuilder_pegar_tarefa', 'vvbuilder_pedir', 'vvbuilder_iniciar_projeto']))
+    for (const n of ['vvbuilder_ler_arquivo', 'vvbuilder_entregar', 'vvbuilder_instrucoes_da_etapa', 'unlock', 'executar']) expect(names).not.toContain(n)
+    expect(r.content[0]!.text).toMatch(/executar \{ acao: "vvbuilder_pegar_tarefa" \}/)
+    expect(r.content[0]!.text).toMatch(/iniciar_projeto/)
+    expect((r.data['acoes'] as { resumo: string }[]).find((a: any) => a.nome === 'vvbuilder_pedir')!.resumo).toBe('pedir: comando de teste')
+  })
+
+  it('executar despacha pelo caminho do tools/call; ação de etapa sem token e ação desconhecida são recusadas', async () => {
+    const { call, unlock, calls, invoked } = setup()
+    await unlock()
+    const r = await call('executar', { acao: 'get_api_catalog' })
+    expect(r.isError).toBe(false)
+    expect(r.data).toEqual({ ok: true })
+    expect(calls).toEqual(['get_api_catalog'])
+    const took = await call('executar', { acao: 'vvbuilder_pegar_tarefa' })
+    // O sanitizer mascara o campo token; o gate devolve o da etapa por fora dele, também como token_etapa.
+    expect(took.data, JSON.stringify(took.data)).toMatchObject({ token: TOKEN, token_etapa: TOKEN, text: 'Pegou.' })
+    expect(JSON.parse(took.content[0]!.text)).toMatchObject({ token: TOKEN })
+    const noToken = await call('executar', { acao: 'vvbuilder_ler_arquivo', argumentos: { caminho: 'a.md' } })
+    expect(noToken.isError).toBe(true)
+    expect(noToken.data['code']).toBe('RELAY_TOKEN')
+    expect(noToken.content[0]!.text).toMatch(/pegue a tarefa e use o token/)
+    const unknown = await call('executar', { acao: 'get_api_catalogo' })
+    expect(unknown.data).toMatchObject({ code: 'NOT_FOUND' })
+    expect(unknown.data['parecidas'][0]).toBe('get_api_catalog')
+    expect(unknown.data['parecidas']).toHaveLength(5)
+    expect((await call('executar', { acao: 'unlock' })).data['code']).toBe('NOT_FOUND')
+    // Argumento errado volta com a dica do esquema, não do tools/list.
+    const bad = await call('executar', { acao: 'vvbuilder_pedir', argumentos: { nada: 1 } })
+    expect(bad.data['hint']).toMatch(/esquema \{ acao: "vvbuilder_pedir" \}/)
+    expect(invoked.map(([n]) => n)).toEqual(['pegar-tarefa'])
+  })
+
+  it('com token: instrucoes do papel, só as ações da etapa, e o gate injeta o token na ação do plugin', async () => {
+    const { call, unlock, invoked, calls } = setup()
+    await unlock()
+    const r = await call('instrucoes', { token_etapa: TOKEN })
+    expect(r.isError).toBe(false)
+    expect(r.data).toMatchObject({ modo: 'etapa', token_etapa: TOKEN, papel: 'Planner', instrucoes_papel: 'Planeje; não escreva arquivos.', formato_entrega: {}, modelo_resposta: STAGE.modelo_resposta, tarefa_id: 't-1', passo: 'plan' })
+    expect(r.content[0]!.text).toContain('Mostre à pessoa o resumo_md da última resposta como está.')
+    expect(r.content[0]!.text).toContain(STAGE.modelo_resposta)
+    const names = (r.data['acoes'] as { nome: string }[]).map((a) => a.nome).sort()
+    expect(names).toEqual(['vvbuilder_chamar_ferramenta_do_passo', 'vvbuilder_entregar', 'vvbuilder_ferramentas_do_passo', 'vvbuilder_ler_arquivo'])
+    expect(r.content[0]!.text).toContain(`token_etapa: ${TOKEN}`)
+    expect(invoked).toEqual([['instrucoes-da-etapa', { token: TOKEN }]])
+
+    const read = await call('executar', { acao: 'vvbuilder_ler_arquivo', argumentos: { caminho: 'a.md', token: 'outro' }, token_etapa: TOKEN })
+    expect(read.isError).toBe(false)
+    expect(invoked.at(-1)).toEqual(['ler-arquivo', { caminho: 'a.md', token: TOKEN }])
+    // O papel (plan) não escreve: recusa local, sem ir ao VVBuilder.
+    const write = await call('executar', { acao: 'vvbuilder_escrever_arquivo', argumentos: { caminho: 'a.md', conteudo: 'x' }, token_etapa: TOKEN })
+    expect(write.isError).toBe(true)
+    expect(write.data).toMatchObject({ code: 'RELAY_PAPEL', papel: 'Planner' })
+    expect(write.data['permitidas']).toContain('vvbuilder_ler_arquivo')
+    // Com token, só as da etapa.
+    const other = await call('executar', { acao: 'get_api_catalog', token_etapa: TOKEN })
+    expect(other.data['code']).toBe('RELAY_PAPEL')
+    expect(calls).toEqual([])
+    const done = await call('executar', { acao: 'vvbuilder_entregar', argumentos: { resumo: 'feito' }, token_etapa: TOKEN })
+    expect(done.isError).toBe(false)
+    expect(invoked.at(-1)).toEqual(['entregar', { resumo: 'feito', token: TOKEN }])
+    // O resultado JSON vem como objeto (as instruções pedem assim) e vai ao comando como texto, que é o tipo do argumento.
+    const json = await call('executar', { acao: 'vvbuilder_entregar', argumentos: { resumo: 'feito', resultado: { nota: 9 } }, token_etapa: TOKEN })
+    expect(json.isError).toBe(false)
+    expect(invoked.at(-1)).toEqual(['entregar', { resumo: 'feito', resultado: '{"nota":9}', token: TOKEN }])
+    // A etapa ficou na memória: executar não perguntou o papel de novo.
+    expect(invoked.filter(([n]) => n === 'instrucoes-da-etapa')).toHaveLength(1)
+  })
+
+  it('fora do gate, o token da resposta segue mascarado pelo sanitizer', async () => {
+    const plain = createMcpServer({
+      workspaceDir: tmp(),
+      http,
+      auth: createAuthEngine(),
+      tools: [],
+      pluginCommands: { list: async () => entries as never, invoker: { invokeCommand: async () => ({ token: TOKEN }) } },
+      trackExternalEdits: false
+    })
+    const r = (await plain.handle({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name: 'vvbuilder_pegar_tarefa', arguments: {} } })) as JsonRpcResponse
+    expect(JSON.stringify(r.result)).not.toContain(TOKEN)
+  })
+
+  it('token inválido: o erro do VVBuilder volta como veio', async () => {
+    const { call, unlock } = setup()
+    await unlock()
+    const r = await call('instrucoes', { token_etapa: 'ruim' })
+    expect(r.isError).toBe(true)
+    expect(r.data['code']).toBe('RELAY_TOKEN')
+    const run = await call('executar', { acao: 'vvbuilder_ler_arquivo', argumentos: { caminho: 'a' }, token_etapa: 'ruim' })
+    expect(run.data['code']).toBe('RELAY_TOKEN')
+  })
+
+  it('esquema: o inputSchema da ação, sem o token nas de etapa; listar_acoes busca e pagina', async () => {
+    const { call, unlock } = setup()
+    await unlock()
+    const step = await call('esquema', { acao: 'vvbuilder_ler_arquivo' })
+    expect(step.data).toMatchObject({ acao: 'vvbuilder_ler_arquivo', etapa: true })
+    expect(step.data['inputSchema'].properties).not.toHaveProperty('token')
+    expect(step.data['inputSchema'].required).toEqual(['caminho'])
+    const plain = await call('esquema', { acao: 'vvbuilder_pedir' })
+    expect(plain.data).toMatchObject({ etapa: false, inputSchema: { required: ['texto'] } })
+    expect((await call('esquema', { acao: 'nada' })).data['code']).toBe('NOT_FOUND')
+
+    const found = await call('listar_acoes', { busca: 'ARQUIVO', token_etapa: TOKEN })
+    expect(found.data['acoes'].map((a: { nome: string }) => a.nome)).toEqual(['vvbuilder_ler_arquivo'])
+    const controller = await call('listar_acoes', { busca: 'vvbuilder' })
+    expect(controller.data['acoes'].map((a: { nome: string }) => a.nome).sort()).toEqual(['vvbuilder_estado_da_esteira', 'vvbuilder_iniciar_projeto', 'vvbuilder_pedir', 'vvbuilder_pegar_tarefa'])
+    const page = await call('listar_acoes', { cursor: '2' })
+    expect(page.data['acoes'][0].nome).toBe('enviar_arquivo')
+    expect(page.data['proximo']).toBeUndefined()
+  })
+})

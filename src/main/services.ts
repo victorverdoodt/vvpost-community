@@ -4496,6 +4496,8 @@ async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
     },
     databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
     settings: agentSettings(),
+    // Os arquivos que o chat manda em partes (enviar_arquivo) ficam numa pasta de trabalho do app, fora do workspace.
+    uploadsDir: join(app.getPath('userData'), 'mcp-uploads'),
     centralGuard: () => {
       const ws = mcpState.workspace
       return ws ? centralGuards.centralGuardFor(join(app.getPath('userData'), 'central'), ws) : null

@@ -4,9 +4,9 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
-import { createMcpServer, serverInstructions, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
+import { createMcpServer, profileInstructions, serverInstructions, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
 import { serveHttp } from '../src/main/mcp/transports'
-import { agentProfileName, MCP_AGENT_PROFILES, MCP_APP_ONLY_TOOLS, MCP_TOOL_SUMMARIES, type McpAgentProfile } from '../src/shared/mcp-tools'
+import { agentProfileName, MCP_AGENT_PROFILES, MCP_APP_ONLY_TOOLS, MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection, type McpAgentProfile } from '../src/shared/mcp-tools'
 
 /**
  * Os perfis de agente (--profile orchestrator | worker | full, plano do chat central): cada papel recebe as ferramentas
@@ -43,6 +43,28 @@ describe('perfis de agente do MCP (--profile)', () => {
     const all = [...MCP_TOOL_SUMMARIES, ...MCP_APP_ONLY_TOOLS].map(([name]) => name)
     for (const p of Object.values(MCP_AGENT_PROFILES)) for (const name of p.tools ?? []) if (name !== 'plugins') expect(all).toContain(name)
     expect(MCP_AGENT_PROFILES.worker.tools.length).toBeLessThanOrEqual(10)
+  })
+
+  it('as instruções do papel só citam as ferramentas do conjunto efetivo da sessão', async () => {
+    // O worker com --tools leitura (o passo plan) não ouve falar de execute_flow, edit_project nem lint_project... que não tem.
+    const leitura = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), profile: 'worker', toolNames: new Set(MCP_TOOL_PROFILES.leitura) })
+    const init = (await rpc(leitura, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).result as { instructions: string }
+    expect(init.instructions).toContain('perfil worker')
+    expect(init.instructions).toContain('get_api_catalog')
+    for (const name of ['execute_flow', 'execute_dry_run', 'edit_project', 'sync_code', 'CONFLICT']) expect(init.instructions, name).not.toContain(name)
+    // Com as regras do esteira (curingas e negação) vale o mesmo: o que foi negado some do texto.
+    const { rules } = resolveToolSelection('*,-execute_flow', MCP_TOOL_SUMMARIES.map(([n]) => n))
+    const negado = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), profile: 'worker', toolRules: rules! })
+    const text = ((await rpc(negado, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).result as { instructions: string }).instructions
+    expect(text).toContain('execute_dry_run')
+    expect(text).not.toContain('execute_flow')
+    // O orquestrador sem plugins ligados não promete as vvbuilder_*; com o conjunto inteiro, o texto de sempre.
+    const orch = profileInstructions('orchestrator', { names: new Set(['list_projects', 'search_plugins']), plugins: [] })
+    expect(orch).toContain('projeto (list_projects)')
+    expect(orch).toContain('plugins (search_plugins)')
+    expect(orch).not.toMatch(/vvbuilder_|edit_project|CONFLICT/)
+    expect(profileInstructions('orchestrator', { names: new Set(), plugins: ['vvbuilder_jobs'] })).toContain('como vvbuilder_*')
+    expect(profileInstructions('worker')).toContain('cenários: execute_flow')
   })
 
   it('aceita o nome em inglês e em português', () => {

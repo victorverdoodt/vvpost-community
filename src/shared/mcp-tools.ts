@@ -41,7 +41,9 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['install_plugins', 'Instala uma lista de plugins (o VVBuilder e as CLIs de agente) com a confirmação da pessoa no app; fora dele, o comando'],
   ['list_webhook_events', 'Eventos recebidos pelo servidor de webhooks'],
   ['get_webhook_event', 'Um evento inteiro, sanitizado'],
-  ['project_git', 'O Git de cada projeto e o conector Git do GitHub: status, init, list, create, clone, link e setup do workspace num formato']
+  ['project_git', 'O Git de cada projeto e o conector Git do GitHub: status, init, list, create, clone, link e setup do workspace num formato'],
+  ['enviar_arquivo', 'Recebe um arquivo em partes base64 (até 50 MiB), para o iniciar_projeto'],
+  ['iniciar_projeto', 'Cria o projeto com Git e os arquivos de contexto em contexto/ (o .zip extraído) e faz o commit']
 ]
 
 /**
@@ -163,21 +165,89 @@ export function agentProfileName(name: string | null | undefined): McpAgentProfi
 }
 
 /**
- * O que o --tools pede: perfis e nomes de ferramentas, separados por vírgula (`contrato,get_brand`).
- * `tudo` vale todas (null). Um nome que não é perfil nem ferramenta volta em `unknown`.
+ * As regras do --tools com curingas e negação (o worker do VVBuilder manda as do esteira.yaml): nomes exatos (e os dos
+ * perfis), padrões que só se resolvem contra a lista de agora (as ferramentas dos plugins mudam com os plugins ligados)
+ * e o que sai. A negação vence a permissão.
  */
-export function resolveToolSelection(spec: string, known: readonly string[]): { tools: Set<string> | null; unknown: string[] } {
+export interface ToolRules {
+  /** Nomes exatos e os dos perfis; "plugins" vale todas as dos plugins. */
+  names: ReadonlySet<string>
+  /** `*` ou `tudo`: todas, menos as negadas. */
+  all: boolean
+  /** Curingas (`vvbuilder_*`, `*_docs*`) e `plugin:<id>/*` ou `plugin:<id>/<comando>`. */
+  allow: readonly string[]
+  /** O que vem com `-` na frente: nomes, curingas, `plugin:` e "plugins". */
+  deny: readonly string[]
+}
+
+/** O que o casamento precisa de uma ferramenta: o nome e, se ela vem de um plugin, o id dele e o comando. */
+export interface ToolIdentity {
+  name: string
+  plugin?: { id: string; command: string }
+}
+
+const TOOL_NAME = /^[a-z0-9_]+$/
+const TOOL_GLOB = /^[a-z0-9_*]+$/
+const PLUGIN_PATTERN = /^plugin:([a-z0-9-]+)\/([a-z0-9_*-]+)$/
+
+/** Curinga para expressão: só `*` é especial (qualquer trecho, inclusive vazio); o resto vale literal. */
+const escapeRegex = (text: string) => text.replace(/[.+?^$()|[\]{}\\]/g, '\\$&')
+const globRegex = (pattern: string) => new RegExp(`^${pattern.split('*').map(escapeRegex).join('.*')}$`)
+
+/**
+ * Um padrão do --tools casa com a ferramenta? `plugin:<id>/<comando>` olha o id do plugin que contribui a ferramenta e o
+ * comando (com - ou _, como no manifesto ou no nome da ferramenta), não o nome: o nome usa o namespace do plugin.
+ */
+export function toolPatternMatches(pattern: string, tool: ToolIdentity): boolean {
+  if (pattern === '*') return true
+  if (pattern === 'plugins') return !!tool.plugin
+  const plugin = PLUGIN_PATTERN.exec(pattern)
+  if (plugin) return !!tool.plugin && tool.plugin.id === plugin[1] && globRegex(plugin[2]!.replaceAll('-', '_')).test(tool.plugin.command.replaceAll('-', '_'))
+  return pattern.includes('*') ? globRegex(pattern).test(tool.name) : pattern === tool.name
+}
+
+/** A ferramenta entra pelas regras? Negada não entra, mesmo que um perfil, um nome ou um curinga a traga. */
+export function toolSelected(rules: ToolRules, tool: ToolIdentity): boolean {
+  if (rules.deny.some((p) => toolPatternMatches(p, tool))) return false
+  return rules.all || rules.names.has(tool.name) || (rules.names.has('plugins') && !!tool.plugin) || rules.allow.some((p) => toolPatternMatches(p, tool))
+}
+
+/**
+ * O que o --tools pede: perfis e nomes de ferramentas, separados por vírgula (`contrato,get_brand`), e também curingas
+ * (`*`, `vvbuilder_*`), `plugin:<id>/*` e `plugin:<id>/<comando>`, e itens com `-` na frente (`-install_plugins`), que
+ * tiram e vencem a permissão. `tudo` (ou `*`) vale todas. Um nome exato que não é perfil nem ferramenta volta em
+ * `unknown`; um curinga que não casa com nada não é erro, e negar um nome que não existe também não (o worker nega
+ * ferramentas do app, como app_settings, que o mcp.js não tem). Sem curinga nem negação, `tools` é o conjunto de
+ * sempre (null: todas) e `rules` não vem; com eles, o servidor confere cada ferramenta por `rules` (toolSelected).
+ */
+export function resolveToolSelection(spec: string, known: readonly string[]): { tools: Set<string> | null; unknown: string[]; rules?: ToolRules } {
   const tools = new Set<string>()
   const unknown: string[] = []
-  for (const item of spec.split(',').map((s) => s.trim()).filter(Boolean)) {
-    if (item === 'tudo') return { tools: null, unknown: [] }
-    if (item in MCP_TOOL_PROFILES) for (const name of MCP_TOOL_PROFILES[item as McpToolProfile]) tools.add(name)
+  const allow: string[] = []
+  const deny: string[] = []
+  let all = false
+  for (const raw of spec.split(',').map((s) => s.trim()).filter(Boolean)) {
+    const negated = raw.startsWith('-')
+    const item = negated ? raw.slice(1).trim() : raw
+    const take = (name: string) => {
+      if (negated) deny.push(name)
+      else tools.add(name)
+    }
+    if (item === 'tudo' || item === '*') {
+      if (negated) deny.push('*')
+      else all = true
+    } else if (item in MCP_TOOL_PROFILES) MCP_TOOL_PROFILES[item as McpToolProfile].forEach(take)
     // As ferramentas dos plugins ligados (contributes.commands) mudam com os plugins: o servidor resolve "plugins".
-    else if (item === 'plugins') tools.add('plugins')
-    else if (known.includes(item)) tools.add(item)
-    else unknown.push(item)
+    else if (item === 'plugins') take(item)
+    else if (PLUGIN_PATTERN.test(item) || (item.includes('*') && TOOL_GLOB.test(item))) (negated ? deny : allow).push(item)
+    else if (negated && TOOL_NAME.test(item)) deny.push(item)
+    else if (!negated && known.includes(item)) tools.add(item)
+    else unknown.push(raw)
   }
-  return { tools, unknown }
+  // Com tudo, um nome que o servidor não conhece não pede nada a mais (como antes: "tudo" ignorava o resto).
+  const missing = all ? unknown.filter((u) => u.startsWith('-') || !TOOL_NAME.test(u)) : unknown
+  if (!allow.length && !deny.length) return { tools: all ? null : tools, unknown: missing }
+  return { tools: all ? null : tools, unknown: missing, rules: { names: tools, all, allow, deny } }
 }
 
 /**
