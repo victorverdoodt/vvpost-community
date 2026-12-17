@@ -49,6 +49,8 @@ interface UploadSession {
   touched: number
   bytes: number
   files: Map<string, UploadFile>
+  /** A próxima subpasta de arquivo: só sobe, para um arquivo descartado não deixar a chave dele para outro. */
+  nextKey: number
   /** As chamadas de uma sessão em fila: duas partes que chegam juntas não montam o arquivo duas vezes. */
   queue: Promise<unknown>
 }
@@ -193,7 +195,7 @@ export const sendFile: McpTool = {
       session = found
     } else {
       const id = randomBytes(16).toString('hex')
-      session = { id, dir: join(root, id), touched: Date.now(), bytes: 0, files: new Map(), queue: Promise.resolve() }
+      session = { id, dir: join(root, id), touched: Date.now(), bytes: 0, files: new Map(), nextKey: 1, queue: Promise.resolve() }
       await mkdir(session.dir, { recursive: true })
       sessions.set(id, session)
     }
@@ -202,7 +204,7 @@ export const sendFile: McpTool = {
       let file = session.files.get(nome)
       if (!file) {
         if (session.files.size >= UPLOAD_SESSION_FILES) throw new ToolError(`a sessão de upload já tem ${UPLOAD_SESSION_FILES} arquivos`, { code: 'TOO_LARGE', hint: 'abra outra sessão (sem upload) para o resto' })
-        file = { nome, key: String(session.files.size + 1), total, parts: new Map(), bytes: 0, complete: false }
+        file = { nome, key: String(session.nextKey++), total, parts: new Map(), bytes: 0, complete: false }
         session.files.set(nome, file)
       }
       if (file.total !== total) {
@@ -251,8 +253,12 @@ export function contextPath(path: string, what: string): string {
     throw new ToolError(`${what}: ${(err as Error).message}`, { code: 'INVALID_ARGS', hint: 'um caminho relativo, como contexto ou docs/briefing.md' })
   }
   if (!safe) throw new ToolError(`${what} vazio`, { code: 'INVALID_ARGS' })
+  if (hasGitSegment(safe)) throw new ToolError(`${what}: ${path} passa por uma pasta .git`, { code: 'INVALID_ARGS', hint: 'o contexto não entra no Git do projeto nem cria outro Git dentro dele' })
   return safe
 }
+
+/** Um trecho .git (em qualquer caixa): gravar ali mexeria no Git do projeto ou criaria um repositório dentro dele. */
+export const hasGitSegment = (rel: string) => rel.split('/').some((part) => part.toLowerCase() === '.git')
 
 interface PlannedFile {
   /** Relativo à pasta de contexto, com "/". */
@@ -301,24 +307,44 @@ export const startProject: McpTool = {
 
     // O que vai ser gravado, conferido inteiro antes de tocar no disco: um arquivo ruim não deixa metade gravada.
     const plan: PlannedFile[] = []
+    // Um teto só para o pedido inteiro: vários .zip (ou o mesmo citado de novo) não somam mais que um.
+    const budget = { files: CONTEXT_ZIP_LIMITS.maxFiles, bytes: CONTEXT_ZIP_LIMITS.maxBytes }
+    const usedUploads = new Set<string>()
+    let skippedGit = 0
     for (const [i, item] of ((args['arquivos'] as Record<string, unknown>[] | undefined) ?? []).entries()) {
       const where = `arquivos[${i}]`
       if (typeof item['upload'] === 'string') {
         if (item['caminho'] !== undefined || item['texto'] !== undefined) throw new ToolError(`${where}: use {upload, nome?} ou {caminho, texto}, não os dois`, { code: 'INVALID_ARGS' })
         for (const f of uploadedFiles(item['upload'], typeof item['nome'] === 'string' ? item['nome'] : undefined)) {
+          if (usedUploads.has(f.path)) throw new ToolError(`${where}: ${f.nome} já está nos arquivos deste pedido`, { code: 'CONFLICT', hint: 'cite cada arquivo do upload uma vez' })
+          usedUploads.add(f.path)
           if (unzip && /\.zip$/i.test(f.nome)) {
             const buf = await readFile(f.path)
             if (!isZip(buf)) throw new ToolError(`${f.nome} não é um .zip (o conteúdo não começa como um)`, { code: 'INVALID_ARGS', hint: 'extrair_zip: false grava o arquivo como veio' })
             let entries
             try {
-              entries = readArchive(buf, CONTEXT_ZIP_LIMITS)
+              entries = readArchive(buf, { maxFiles: budget.files, maxBytes: budget.bytes })
             } catch (err) {
-              if (err instanceof ArchiveError) throw new ToolError(`${f.nome}: ${err.message}`, { code: 'UNSAFE_ARCHIVE', hint: 'nada foi gravado; extrair_zip: false grava o .zip sem extrair' })
+              if (err instanceof ArchiveError) {
+                throw new ToolError(`${f.nome}: ${err.message}`, {
+                  code: 'UNSAFE_ARCHIVE',
+                  hint: `nada foi gravado; os .zip de um pedido somam no máximo ${CONTEXT_ZIP_LIMITS.maxFiles} arquivos e ${CONTEXT_ZIP_LIMITS.maxBytes / 1024 / 1024} MiB extraídos; extrair_zip: false grava o .zip sem extrair`
+                })
+              }
               throw err
             }
             const folder = zipFolder(f.nome)
-            for (const e of entries) plan.push({ rel: `${folder}/${e.path}`, data: e.data })
-          } else plan.push({ rel: f.nome, from: f.path })
+            for (const e of entries) {
+              budget.files--
+              budget.bytes -= e.data.length
+              // A pasta .git de um projeto zipado fica de fora: viraria um repositório dentro do projeto, com a config dele.
+              if (hasGitSegment(e.path)) skippedGit++
+              else plan.push({ rel: `${folder}/${e.path}`, data: e.data })
+            }
+          } else {
+            if (hasGitSegment(f.nome)) throw new ToolError(`${where}: ${f.nome} não pode ser gravado no contexto`, { code: 'INVALID_ARGS' })
+            plan.push({ rel: f.nome, from: f.path })
+          }
         }
       } else if (typeof item['caminho'] === 'string' && typeof item['texto'] === 'string') {
         if (Buffer.byteLength(item['texto']) > TEXT_MAX) throw new ToolError(`${where}: o texto passa de 3 MiB`, { code: 'TOO_LARGE', hint: 'mande como arquivo, pelo enviar_arquivo' })
@@ -368,16 +394,32 @@ export const startProject: McpTool = {
       if (existsSync(t.target)) throw new ToolError(`${relPath(repo, t.target)} já existe: nada foi gravado`, { code: 'CONFLICT', hint: 'mande com outro nome ou outra pasta_contexto (nada sobrescreve)' })
     }
     const realBase = await realpath(base)
-    const written: string[] = []
+    const inside = (real: string) => real === realBase || real.startsWith(realBase + sep)
+    // Um link no caminho (contexto apontando para fora) não leva a gravação para fora do projeto: confere a pasta que já
+    // existe antes de criar as que faltam (o mkdir seguiria o link) e a pasta inteira depois, tudo antes do primeiro byte.
     for (const t of targets) {
+      let existing = dirname(t.target)
+      while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing)
+      if (!inside(await realpath(existing))) throw new ToolError(`caminho fora do projeto: ${t.rel}: nada foi gravado`, { code: 'INVALID_ARGS' })
       await mkdir(dirname(t.target), { recursive: true })
-      // Um link no caminho (contexto apontando para fora) não leva a gravação para fora do projeto.
-      const realDir = await realpath(dirname(t.target))
-      if (realDir !== realBase && !realDir.startsWith(realBase + sep)) throw new ToolError(`caminho fora do projeto: ${t.rel}`, { code: 'INVALID_ARGS' })
-      await writeFile(t.target, t.data ?? (await readFile(t.from!)), { flag: 'wx' })
-      written.push(relPath(repo, t.target))
+      if (!inside(await realpath(dirname(t.target)))) throw new ToolError(`caminho fora do projeto: ${t.rel}: nada foi gravado`, { code: 'INVALID_ARGS' })
     }
-    const arquivos = written.sort()
+    const written: string[] = []
+    try {
+      for (const t of targets) {
+        await writeFile(t.target, t.data ?? (await readFile(t.from!)), { flag: 'wx' })
+        written.push(t.target)
+      }
+    } catch (err) {
+      // Meio gravado não fica: o que entrou sai, e o erro diz que nada ficou.
+      await Promise.all(written.map((w) => rm(w, { force: true }).catch(() => undefined)))
+      const code = (err as NodeJS.ErrnoException).code
+      throw new ToolError(`não deu para gravar os arquivos de contexto (${code ?? (err as Error).message}): nada foi gravado`, {
+        code: code === 'EEXIST' ? 'CONFLICT' : 'INTERNAL',
+        hint: code === 'EEXIST' ? 'mande com outro nome ou outra pasta_contexto (nada sobrescreve)' : 'confira a pasta do projeto e tente de novo'
+      })
+    }
+    const arquivos = written.map((w) => relPath(repo, w)).sort()
     const pastaRel = relPath(repo, contextDir)
     let commit: string | null = null
     let note: string | undefined
@@ -394,6 +436,7 @@ export const startProject: McpTool = {
       arquivos,
       commit,
       ...(note && { nota: note }),
+      ...(skippedGit && { ignorados: `${skippedGit} arquivos de pastas .git dos .zip ficaram de fora` }),
       proximo: `abra o job principal com vvbuilder_iniciar_projeto ${JSON.stringify(call)} (pelo relay: executar { acao: "vvbuilder_iniciar_projeto", argumentos: ${JSON.stringify(call)} })`
     }
   }

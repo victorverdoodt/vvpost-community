@@ -189,7 +189,8 @@ export async function commitProjectGit(dir: string, id: string | undefined, mess
   const target = projectGitDir(root, project?.id)
   if (!(await isRepository(target))) throw new Error(t('O projeto não tem Git: project_git {op} inicia.', { op: '{ op: "init" }' }))
   // Com paths (os arquivos de contexto do iniciar_projeto), só eles entram: o que a pessoa deixou mudado na pasta fica.
-  const only = opts.paths?.length ? ['--', ...opts.paths] : []
+  // :(literal): o caminho vale como escrito, nunca como padrão do Git (um "c*" ou ":(exclude)" não pega outros arquivos).
+  const only = opts.paths?.length ? ['--', ...opts.paths.map((p) => `:(literal)${p}`)] : []
   await git(target, ['add', '-A', ...only])
   const staged = (await quiet(target, ['diff', '--cached', '--name-only', ...only]))?.split('\n').filter(Boolean) ?? []
   const base = { project: project?.id ?? SHARED, dir: target }

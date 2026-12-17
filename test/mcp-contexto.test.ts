@@ -82,6 +82,25 @@ describe('enviar_arquivo', () => {
     expect(r.data['code']).toBe('SHA_MISMATCH')
   })
 
+  it('um arquivo descartado não deixa a pasta dele para outro: cada um monta só com as próprias partes', async () => {
+    const server = serverIn(tmp())
+    const a1 = await call(server, 'enviar_arquivo', { nome: 'a.bin', base64: b64('aa'), parte: 1, total_partes: 2, sha256: sha('nao confere') })
+    const id = a1.data['upload']
+    await call(server, 'enviar_arquivo', { upload: id, nome: 'b.bin', base64: b64('b1'), parte: 1, total_partes: 2 })
+    const a2 = await call(server, 'enviar_arquivo', { upload: id, nome: 'a.bin', base64: b64('aa'), parte: 2, total_partes: 2, sha256: sha('nao confere') })
+    expect(a2.data['code']).toBe('SHA_MISMATCH')
+    await upload(server, 'c.bin', Buffer.from('c1'), 4, id)
+    const b2 = await call(server, 'enviar_arquivo', { upload: id, nome: 'b.bin', base64: b64('b2'), parte: 2, total_partes: 2 })
+    expect(b2.data).toMatchObject({ completo: true, bytes: 4 })
+    const ws = tmp()
+    const other = serverIn(ws)
+    // O mesmo processo guarda as sessões: o servidor de outro workspace lê o upload e grava o b.bin como montado.
+    const r = await other.handle({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name: 'iniciar_projeto', arguments: { nome: 'Partes', arquivos: [{ upload: id, nome: 'b.bin' }, { upload: id, nome: 'c.bin' }] } } })
+    expect((r as JsonRpcResponse & { result: Result }).result.isError).toBe(false)
+    expect(readFileSync(join(ws, 'partes', 'contexto', 'b.bin'), 'utf8')).toBe('b1b2')
+    expect(readFileSync(join(ws, 'partes', 'contexto', 'c.bin'), 'utf8')).toBe('c1')
+  })
+
   it('limites: parte acima de 3 MiB, base64 inválido, nome vazio e arquivos demais na sessão', async () => {
     const server = serverIn(tmp())
     const big = await call(server, 'enviar_arquivo', { nome: 'g.bin', base64: b64(Buffer.alloc(UPLOAD_PART_MAX + 3)), parte: 1, total_partes: 2 })
@@ -207,6 +226,43 @@ describe('iniciar_projeto', () => {
     const r = await call(server, 'iniciar_projeto', { nome: 'P', pasta_contexto: 'saida', arquivos: [{ caminho: 'a.md', texto: 'a' }] })
     expect(r.data['code']).toBe('INVALID_ARGS')
     expect(existsSync(join(outside, 'a.md'))).toBe(false)
+  })
+
+  it('a pasta .git de um .zip fica de fora; .git em caminho ou pasta_contexto é recusado', async () => {
+    const ws = tmp()
+    const server = serverIn(ws)
+    const zip = writeZip([
+      { path: 'app/.git/config', data: Buffer.from('[core]\n\tfsmonitor = x') },
+      { path: 'app/src/a.txt', data: Buffer.from('a') }
+    ])
+    const sent = await upload(server, 'app.zip', zip, 256)
+    const r = await call(server, 'iniciar_projeto', { nome: 'Zipado', arquivos: [{ upload: sent['upload'] }] })
+    expect(r.isError, JSON.stringify(r.data)).toBe(false)
+    expect(r.data['arquivos']).toEqual(['contexto/app/app/src/a.txt'])
+    expect(r.data['ignorados']).toMatch(/1 arquivos/)
+    expect(existsSync(join(ws, 'zipado', 'contexto', 'app', 'app', '.git'))).toBe(false)
+    expect((await call(server, 'iniciar_projeto', { nome: 'Zipado', pasta_contexto: '.git' })).data['code']).toBe('INVALID_ARGS')
+    expect((await call(server, 'iniciar_projeto', { nome: 'Zipado', arquivos: [{ caminho: 'a/.GIT/x', texto: 'x' }] })).data['code']).toBe('INVALID_ARGS')
+  })
+
+  it('o mesmo arquivo do upload citado duas vezes é recusado antes de extrair', async () => {
+    const server = serverIn(tmp())
+    const sent = await upload(server, 'z.zip', writeZip([{ path: 'a.md', data: Buffer.from('a') }]), 256)
+    const ref = { upload: sent['upload'], nome: 'z.zip' }
+    const r = await call(server, 'iniciar_projeto', { nome: 'Dup', arquivos: [ref, ref, ref] })
+    expect(r.data['code']).toBe('CONFLICT')
+  })
+
+  it('a pasta de contexto vai ao Git como escrita: um curinga não leva outros arquivos para o commit', async () => {
+    const ws = tmp()
+    const server = serverIn(ws)
+    expect((await call(server, 'iniciar_projeto', { nome: 'Lit' })).isError).toBe(false)
+    writeFileSync(join(ws, 'lit', 'cx.txt'), 'da pessoa')
+    const r = await call(server, 'iniciar_projeto', { nome: 'Lit', pasta_contexto: 'c*', arquivos: [{ caminho: 'a.md', texto: 'a' }] })
+    expect(r.isError, JSON.stringify(r.data)).toBe(false)
+    const status = execFileSync('git', ['status', '--porcelain'], { cwd: join(ws, 'lit'), encoding: 'utf8' })
+    expect(status).toContain('?? cx.txt')
+    expect(gitLog(join(ws, 'lit'))).toContain('c*/a.md')
   })
 
   it('upload que não terminou ou não existe: erro claro', async () => {
