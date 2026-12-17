@@ -8,7 +8,7 @@ import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { writeZip } from '@vvpost/core/plugins/archive'
 import { createMcpServer, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
-import { UPLOAD_PART_MAX, UPLOAD_SESSION_FILES } from '../src/main/mcp/context-tools'
+import { CONTEXT_ZIP_LIMITS, UPLOAD_PART_MAX, UPLOAD_SESSION_FILES } from '../src/main/mcp/context-tools'
 
 /**
  * Iniciar um projeto com arquivos de contexto pelo MCP (contrato do relay v2, 2.4): enviar_arquivo em partes e
@@ -251,6 +251,21 @@ describe('iniciar_projeto', () => {
     const ref = { upload: sent['upload'], nome: 'z.zip' }
     const r = await call(server, 'iniciar_projeto', { nome: 'Dup', arquivos: [ref, ref, ref] })
     expect(r.data['code']).toBe('CONFLICT')
+  })
+
+  it('os .zip de um pedido somam um teto só: dois que cabem cada um, juntos, passam e nada é gravado', async () => {
+    const ws = tmp()
+    const server = serverIn(ws)
+    const metade = Math.ceil(CONTEXT_ZIP_LIMITS.maxFiles * 0.6)
+    const zipDe = (prefixo: string) => writeZip(Array.from({ length: metade }, (_, i) => ({ path: `${prefixo}/${i}.txt`, data: Buffer.from('x') })))
+    const a = await upload(server, 'a.zip', zipDe('a'), 1024 * 1024)
+    await upload(server, 'b.zip', zipDe('b'), 1024 * 1024, a['upload'])
+    const um = await call(server, 'iniciar_projeto', { nome: 'Teto', arquivos: [{ upload: a['upload'], nome: 'a.zip' }] })
+    expect(um.isError, JSON.stringify(um.data)).toBe(false)
+    const dois = await call(server, 'iniciar_projeto', { nome: 'Teto2', arquivos: [{ upload: a['upload'] }] })
+    expect(dois.data['code']).toBe('UNSAFE_ARCHIVE')
+    expect(dois.data['hint']).toMatch(/somam no máximo/)
+    expect(existsSync(join(ws, 'teto2', 'contexto'))).toBe(false)
   })
 
   it('a pasta de contexto vai ao Git como escrita: um curinga não leva outros arquivos para o commit', async () => {
