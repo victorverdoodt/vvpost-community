@@ -60,6 +60,7 @@ const variants: Variant[] = [
   { name: 'orchestrator', options: { profile: 'orchestrator' } },
   { name: 'worker', options: { profile: 'worker' } },
   { name: 'full', options: { profile: 'full' } },
+  { name: 'worker com --tools leitura', options: { profile: 'worker', toolNames: new Set(MCP_TOOL_PROFILES.leitura) } },
   ...Object.entries(MCP_TOOL_PROFILES).map(([name, tools]) => ({ name: `--tools ${name}`, options: { toolNames: new Set([...tools, 'plugins']) } }))
 ]
 
@@ -82,7 +83,9 @@ describe('cortes do cliente (perf-budgets.json mcpClientCutChars)', () => {
       serverInstructions(undefined, false, true, 42),
       serverInstructions('/um/repositorio/de/codigo/com/um/caminho/comprido/o/bastante/para/contar', false, true, 42),
       profileInstructions('orchestrator'),
-      profileInstructions('worker')
+      profileInstructions('worker'),
+      profileInstructions('worker', { names: new Set(MCP_TOOL_PROFILES.leitura), plugins: [] }),
+      profileInstructions('orchestrator', { names: new Set(MCP_TOOL_PROFILES.contrato), plugins: ['vvbuilder_jobs'] })
     ]
     for (const text of texts) expect(text.length, text.slice(0, 60)).toBeLessThanOrEqual(cuts().upfront)
   })
