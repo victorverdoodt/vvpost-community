@@ -69,6 +69,8 @@ import {
   type PluginPageEntry,
   type PluginExplorerSection,
   type PluginChatInfo,
+  type PluginChatThread,
+  type PluginChatView,
   type PluginChatInput,
   type PluginDocsSection,
   type PluginMenuInfo,
@@ -1152,6 +1154,9 @@ async function setWorkspaceDir(dir: string, content: string | null = null): Prom
     void mcp.then((running) => running.setWorkspaceDir(now)).catch(() => undefined)
     if (mcpState.workspace) mcpState = { ...mcpState, workspace: now }
   }
+  // O MCP do modo relay acompanha do mesmo jeito: outra raiz religa o ouvinte na mesma porta (o túnel segue).
+  if (changed && relayMcp && rootChanged) void relayInstance?.relisten().catch(() => undefined)
+  else if (changed && relayMcp) relayMcp.setWorkspaceDir(contentDir ?? dir)
   if (changed && webhooks) void setWebhookServer(false).then(() => setWebhookServer(true))
   if (changed && mock) void setMockServer(false).then(() => setMockServer(true))
   // As conexões abertas usam o conector e os segredos da pasta anterior.
@@ -2017,6 +2022,7 @@ export function connectFeaturePolicy(): Promise<void> {
 /** O que estava ligado e a política acabou de desligar para (servidores locais e conexões realtime). */
 function enforceFeatures(): void {
   if (mcp && featureDenial('mcp')) void setMcpServer(false)
+  if (relayInstance?.active() && featureDenial('mcp')) void relayInstance.down()
   if (mock && featureDenial('mockServer')) void setMockServer(false)
   if (webhooks && featureDenial('webhooks')) void setWebhookServer(false)
   if (engine && engineState.mode !== 'enterpriseProxy' && featureDenial('secretEmulator')) void setSecretEngine(false)
@@ -3131,7 +3137,8 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
     throw Object.assign(new Error(t('O workspace não tem o conector {connector}.', { connector: page.connector })), { code: 'CONNECTOR_MISSING', connector: page.connector })
   }
   const dir = page.repo ? await currentRootDir() : null
-  const repo = dir ? await import('./workspace/page-repo') : null
+  // O repositório de um job (receive e review com path) não depende do workspace aberto: o módulo vem com o repo.
+  const repo = page.repo ? await import('./workspace/page-repo') : null
   const info = repo && dir ? await repo.repoInfo(dir).catch(() => null) : null
   // ctx.params.projects: o Git do Compartilhado e de cada projeto do workspace, para a seção montar a árvore por projeto.
   const projectGit = dir ? await import('./workspace/project-git') : null
@@ -3142,29 +3149,35 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   const directive = pages.repoDirective(value)
   let synced: Awaited<ReturnType<NonNullable<typeof repo>['repoSend']>> | undefined
   let syncError: string | undefined
-  let received: (Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> & { project?: string }) | undefined
+  let received: (Awaited<ReturnType<NonNullable<typeof repo>['repoReceive']>> & { project?: string; path?: string }) | undefined
   let review: PluginReview | undefined
-  // O Git de um projeto (directive.*.project) ou o da raiz: um projeto que não existe não manda nem traz nada.
-  const gitOf = (project?: string): string | null => {
-    if (!project || !projectGit || !wsRoot) return dir
+  // O Git de um projeto (directive.*.project) ou o da raiz: um projeto que não existe não manda nem traz nada. Com path
+  // (o repositório do job, contrato do relay), o Git dessa pasta e nunca o do workspace aberto; sem a pasta, ou com outro
+  // remoto, a chamada falha com a mensagem e nada é trazido.
+  const gitOf = async (target: { project?: string; path?: string; remote?: string }): Promise<string | null> => {
+    if (target.path) return (await import('./workspace/origin-repo')).originGitDir(target.path, target.remote)
+    if (!target.project || !projectGit || !wsRoot) return dir
     try {
-      return projectGit.projectGitDir(wsRoot, project)
+      return projectGit.projectGitDir(wsRoot, target.project)
     } catch {
       return null
     }
   }
-  if (repo && dir && page.repo && (info?.head || directive.sync?.project || directive.receive?.project || directive.review?.project)) {
+  if (repo && page.repo && (info?.head || directive.sync?.project || directive.receive?.project || directive.review?.project || directive.receive?.path || directive.review?.path)) {
     const via: import('./workspace/page-repo').PageSend = (request) => send(request, environmentId, ctx, signal)
     // O sync é o app que decide fazer: se falha, o que o plugin devolveu continua valendo (a seção não some por isso).
-    const syncDir = directive.sync && gitOf(directive.sync.project)
+    const syncDir = directive.sync && (await gitOf(directive.sync))
     if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since, onlyNew: directive.sync.onlyNew }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
-    const receiveDir = directive.receive && gitOf(directive.receive.project)
+    const receiveDir = directive.receive && (await gitOf(directive.receive))
     if (directive.receive && receiveDir) {
       const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
-      // O projeto vai junto: a tela só oferece trocar de branch no Git da raiz (o do painel Git).
-      received = directive.receive.project ? { ...got, project: directive.receive.project } : got
+      // O projeto (ou a pasta do job, quando não é a do workspace) vai junto: a tela só oferece trocar de branch no Git
+      // da raiz (o do painel Git).
+      const { sameDir } = await import('./workspace/origin-repo')
+      const elsewhere = directive.receive.path && !(dir && sameDir(directive.receive.path, dir)) ? directive.receive.path : undefined
+      received = elsewhere ? { ...got, path: elsewhere } : directive.receive.project && !directive.receive.path ? { ...got, project: directive.receive.project } : got
     }
-    const reviewDir = directive.review && gitOf(directive.review.project)
+    const reviewDir = directive.review && (await gitOf(directive.review))
     if (directive.review && reviewDir) {
       const reviews = await import('./workspace/page-review')
       review = await reviews.openReview(reviewDir, directive.review, { pluginId, pageId, ...(environmentId && { environmentId }) }, via)
@@ -3217,16 +3230,29 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : op === 'create' ? 'chat.create' : null
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
+    // O pedido de acesso do chat (relay) é do VVPost, não do plugin: a conversa dele responde daqui.
+    if ((op === 'thread' || op === 'action' || op === 'send') && (raw as { id?: unknown }).id === RELAY_PAIRING_THREAD) {
+      const relay = await relayService()
+      if (op === 'thread') return relayPairingView(await relay.pairing().catch(() => null))
+      if (op === 'send') throw new Error(t('Esta conversa só aprova ou recusa o pedido do chat.'))
+      const m = /^(aprovar|recusar)-([A-Z0-9]{2}-[0-9]{2})$/.exec(String((raw as { action?: unknown }).action ?? ''))
+      if (!m) throw new Error(t('Ação desconhecida.'))
+      await relay.decide(m[2]!, m[1] === 'aprovar')
+      return { ok: true, message: m[1] === 'aprovar' ? t('Aprovado: o chat pode usar o VVPost até ficar 30 minutos sem uso.') : t('Recusado: o chat não tem acesso.') }
+    }
+    const pairing = op === 'threads' ? relayPairingFor(pluginId) : null
     const params = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
     const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
-    if (typeof out === 'string') return { threads: [], setup: [pages.connectorSetupStep(out, false)] }
+    const asked = pairing ? await pairing : null
+    const extra = asked ? [relayPairingThread(asked)] : []
+    if (typeof out === 'string') return { threads: extra, setup: [pages.connectorSetupStep(out, false)] }
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') {
       const setup = pages.normalizeChatSetup(out.value)
       const create = pages.normalizeChatCreate(out.value)
-      return { threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }
+      return { threads: [...extra, ...pages.normalizeChatThreads(out.value)], ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }
     }
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }
@@ -3597,6 +3623,156 @@ async function containerTools() {
   return { detect, setup: containerSetup }
 }
 
+/** Cria o conector da página (contributes.pages[].connector) para o endereço dado; o que já existe fica como está. */
+async function connectPageConnector(page: PluginPageEntry, url: string | null) {
+  if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
+  if (url && !/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(url)) throw new Error(t('A URL precisa começar com http:// ou https://.'))
+  if (!url) throw new Error(t('Suba os contêineres antes de ligar o conector.'))
+  const catalog = await loadCatalog()
+  const existing = catalog.connectors.get(page.connector)
+  if (existing) return { connector: page.connector, created: false, baseUrl: existing.config?.baseUrl ?? null }
+  const saved = await saveConnector({ id: page.connector, name: page.title, version: '1.0.0', description: t('Criado pelo setup da página {title} (vvpost.containers).', { title: page.title }), config: { baseUrl: url }, endpoints: [] })
+  if (!saved.ok) throw new Error(saved.message)
+  return { connector: page.connector, created: true, baseUrl: url, file: saved.value.file }
+}
+
+let relayInstance: import('./containers/relay').Relay | undefined
+/** O servidor MCP do modo relay ligado agora (o ouvinte em 127.0.0.1:8190), para a troca de projeto alcançar. */
+let relayMcp: import('./mcp/app').RunningAppMcp | null = null
+const relayListeners = new Set<(state: import('./containers/relay').RelayState) => void>()
+/** O plugin do VVBuilder: o chat dele mostra o pedido de acesso do chat com Aprovar e Recusar. */
+const VVBUILDER_PLUGIN = 'vvpost-vvbuilder'
+
+/**
+ * O modo relay do MCP (src/main/containers/relay.ts): um só para o botão "Ativar túnel" da tela do MCP e o --relay da
+ * abertura. O ouvinte é o servidor MCP completo do app (as mesmas opções do da barra de status), com o pareamento.
+ */
+export async function relayService(onChange?: (state: import('./containers/relay').RelayState) => void) {
+  if (onChange) relayListeners.add(onChange)
+  if (relayInstance) return relayInstance
+  const [mod, { McpPairing }] = await Promise.all([import('./containers/relay'), import('./mcp/pairing')])
+  const { detect } = await containerTools()
+  const pairing = new McpPairing()
+  relayInstance = new mod.Relay({
+    userDataDir: app.getPath('userData'),
+    pairing,
+    detect,
+    listen: async ({ port, token, trustHost }) => {
+      const dir = await currentWorkspaceDir()
+      if (!dir) throw new Error(t('Abra um workspace no painel Git para ativar o túnel do MCP.'))
+      const off = featureDenial('mcp')
+      if (off) throw new Error(off)
+      const [m, options] = await Promise.all([import('./mcp/app'), appMcpOptions()])
+      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost } })
+      if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
+      relayMcp = running
+      return {
+        close: async () => {
+          if (relayMcp === running) relayMcp = null
+          await running.close()
+        }
+      }
+    },
+    onChange: (state) => {
+      for (const listener of relayListeners) listener(state)
+    }
+  })
+  watchRelayPairing(relayInstance)
+  return relayInstance
+}
+
+/** O estado do modo relay para a tela do MCP; sem nada ligado nesta sessão, desligado (sem carregar nada). */
+export async function getMcpRelayState(): Promise<import('./containers/relay').RelayState> {
+  if (relayInstance) return relayInstance.status()
+  const { join: joinPath } = await import('node:path')
+  return { status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, port: null, pairing: null, unlockedForS: 0, secretsFile: joinPath(app.getPath('userData'), 'relay', 'secrets.json') }
+}
+
+/** "Ativar túnel" / "Desligar túnel" da tela do MCP, e o --relay da abertura (que depois espera o fim com relayDone). */
+export async function setMcpRelay(enabled: boolean, tunnel: import('./containers/relay').RelayTunnelKind = 'auto'): Promise<import('./containers/relay').RelayState> {
+  const relay = await relayService()
+  if (!enabled) return relay.down()
+  return relay.start({ tunnel })
+}
+
+/** O fim da ativação em andamento (o --relay mostra o diálogo com o endereço). */
+export async function relayDone(): Promise<import('./containers/relay').RelayState> {
+  return (await relayService()).done()
+}
+
+export async function decideMcpRelay(code: string, approve: boolean): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    if (!relayInstance) throw new Error(t('O túnel do MCP não está ativo.'))
+    return relayInstance.decide(code, approve)
+  })
+}
+
+/**
+ * O pedido de acesso do chat (o unlock do relay) chega como aviso do sistema, além da tela do MCP e do cartão no chat
+ * do VVBuilder: quem pediu no chat pode estar com o VVPost minimizado.
+ */
+let relayWatch: ReturnType<typeof setInterval> | undefined
+function watchRelayPairing(relay: import('./containers/relay').Relay): void {
+  if (relayWatch) return
+  let told: string | null = null
+  relayWatch = setInterval(() => {
+    void relay
+      .poll()
+      .then(async (pairing) => {
+        if (!pairing || pairing.code === told) return
+        told = pairing.code
+        const { Notification, BrowserWindow: Windows } = await import('electron')
+        if (!Notification.isSupported()) return
+        const note = new Notification({ title: t('Um chat quer acessar o VVPost'), body: t('Código {code}. Confira na conversa do chat e aprove na tela do MCP do VVPost.', { code: pairing.code }) })
+        note.on('click', () => {
+          const win = Windows.getAllWindows()[0]
+          if (win) {
+            if (win.isMinimized()) win.restore()
+            win.focus()
+          }
+        })
+        note.show()
+      })
+      .catch(() => undefined)
+  }, 4000)
+  relayWatch.unref?.()
+}
+
+/** O cartão do pedido de acesso do chat no chat do VVBuilder: uma conversa a mais na lista, com Aprovar e Recusar. */
+const RELAY_PAIRING_THREAD = 'relay-pareamento'
+async function relayPairingFor(pluginId: string): Promise<import('./containers/relay').RelayPairing | null> {
+  if (pluginId !== VVBUILDER_PLUGIN || !relayInstance) return null
+  return relayInstance.pairing().catch(() => null)
+}
+
+function relayPairingThread(pairing: import('./containers/relay').RelayPairing): PluginChatThread {
+  return { id: RELAY_PAIRING_THREAD, title: t('Um chat quer acessar o VVPost'), detail: t('Código {code}: aprove se for o mesmo da conversa do chat.', { code: pairing.code }), badge: pairing.code, tone: 'warning', waiting: true }
+}
+
+function relayPairingView(pairing: import('./containers/relay').RelayPairing | null): PluginChatView {
+  if (!pairing) {
+    return { title: t('Acesso do chat'), messages: [{ id: 'relay-sem-pedido', from: 'VVPost', text: t('Nenhum pedido esperando: ele foi respondido ou expirou. Se o chat pedir de novo, um novo código aparece aqui.') }], actions: [] }
+  }
+  const minutes = Math.max(1, Math.ceil(pairing.expiresInS / 60))
+  return {
+    title: t('Um chat quer acessar o VVPost'),
+    detail: t('Código {code}', { code: pairing.code }),
+    messages: [
+      {
+        id: `relay-pedido-${pairing.code}`,
+        from: 'Relay',
+        kind: t('acesso'),
+        open: true,
+        text: t('O conector do chat pediu para usar o MCP do VVPost pelo túnel (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale até o chat ficar 30 minutos sem uso. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
+      }
+    ],
+    actions: [
+      { id: `aprovar-${pairing.code}`, label: t('Aprovar {code}', { code: pairing.code }), primary: true },
+      { id: `recusar-${pairing.code}`, label: t('Recusar') }
+    ]
+  }
+}
+
 /**
  * vvpost.containers de uma página que declara containers no manifesto: acha o runtime (Docker ou Rancher Desktop),
  * sobe, para e remove o Compose do plugin (src/main/containers) e cria o conector da página apontando para a porta
@@ -3669,17 +3845,8 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         return setup.kitsChoose(spec, ids, pluginKits)
       }
       case 'connect': {
-        if (!page.connector) throw new Error(t('A página {pageId} não declara connector: não há conector para criar.', { pageId: page.id }))
         const given = typeof input.url === 'string' && input.url.trim() ? input.url.trim().replace(/\/+$/, '') : null
-        if (given && !/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(given)) throw new Error(t('A URL precisa começar com http:// ou https://.'))
-        const status = given ? { url: given } : await setup.status(spec)
-        if (!status.url) throw new Error(t('Suba os contêineres antes de ligar o conector.'))
-        const catalog = await loadCatalog()
-        const existing = catalog.connectors.get(page.connector)
-        if (existing) return { connector: page.connector, created: false, baseUrl: existing.config?.baseUrl ?? null }
-        const saved = await saveConnector({ id: page.connector, name: page.title, version: '1.0.0', description: t('Criado pelo setup da página {title} (vvpost.containers).', { title: page.title }), config: { baseUrl: status.url }, endpoints: [] })
-        if (!saved.ok) throw new Error(saved.message)
-        return { connector: page.connector, created: true, baseUrl: status.url, file: saved.value.file }
+        return connectPageConnector(page, given ?? (await setup.status(spec)).url)
       }
       default:
         throw new Error(t('vvpost.containers: operação desconhecida'))
@@ -4218,11 +4385,12 @@ const STDIO_RECENT_MS = 2 * 60_000
  * o agente pode estar usando o MCP com o servidor do app desligado.
  */
 export async function getMcpServerState(): Promise<McpServerState> {
+  const relay = relayInstance?.active() ? { relay: true } : {}
   const root = await currentRootDir()
-  if (!root) return mcpState
+  if (!root) return { ...mcpState, ...relay }
   const { countPresence } = await import('./mcp/activity')
   const external = Math.max(countPresence(root), Date.now() - lastStdioCall < STDIO_RECENT_MS ? 1 : 0)
-  return external ? { ...mcpState, external } : mcpState
+  return external ? { ...mcpState, external, ...relay } : { ...mcpState, ...relay }
 }
 
 /** O índice da busca do workspace aberto, montado em segundo plano (src/main/search/warm.ts). */
@@ -4288,6 +4456,49 @@ export async function setMcpServer(enabled: boolean): Promise<McpServerState> {
   return getMcpServerState()
 }
 
+/**
+ * As opções do servidor MCP do app (src/main/mcp/app.ts), as mesmas para o da barra de status e para o do modo relay:
+ * a política do agente, o histórico, os plugins, os bancos e as configurações da janela.
+ */
+async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
+  const [central, centralGuards] = await Promise.all([appAgentPolicy(), import('./central/guard')])
+  return {
+    ...(central && { central }),
+    webhooks: () => (runningWebhooks ? { url: runningWebhooks.server.url, inbox: runningWebhooks.server.inbox } : null),
+    piiPolicy: () => enterprisePolicy()?.agentPiiDetection === true,
+    // O banco que o app já tem aberto: a execução do agente aparece no Histórico como as do app.
+    history: {
+      save: async (run, opts) => (await getHistory()).addRun(run, opts),
+      baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
+    },
+    // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
+    plugins: {
+      browse: async () => (await getPlugins()).browseCatalog(),
+      designSources: designSourcesFor,
+      previewList: async (specs, source) => (await import('./plugin-install-list')).previewPluginList(await getPlugins(), specs, { ...(source && { source }) }),
+      installList: (specs, options) => installPluginListConfirmed(specs, options)
+    },
+    pluginCommands: {
+      list: async () => (await getPlugins()).commands(),
+      invoker: { invokeCommand: async (...args) => (await getPlugins()).invokeCommand(...args) },
+      pages: async () => (await getPlugins()).pages(),
+      // O mesmo setup da aba Instalação: o agente vê o que a pessoa vê, sem subir nem parar nada.
+      containerStatus: async (page) => {
+        const { detect, setup } = await containerTools()
+        const runtime = await detect()
+        return { runtime, status: await setup.status(page.containers!, runtime) }
+      }
+    },
+    databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
+    settings: agentSettings(),
+    centralGuard: () => {
+      const ws = mcpState.workspace
+      return ws ? centralGuards.centralGuardFor(join(app.getPath('userData'), 'central'), ws) : null
+    },
+    log: (line) => console.error(`[vvpost-mcp] ${line}`)
+  }
+}
+
 async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
   const token = process.env['VVPOST_MCP_TOKEN'] || undefined
   if (!enabled) {
@@ -4315,43 +4526,11 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
   const envPort = process.env['VVPOST_MCP_PORT']
   const port = envPort ? Number(envPort) : undefined
   mcpState = { status: 'starting', url: null, workspace: dir, token: !!token }
-  const starting = Promise.all([import('./mcp/app'), appAgentPolicy(), import('./central/guard')]).then(([m, central, centralGuards]) =>
+  const starting = Promise.all([import('./mcp/app'), appMcpOptions()]).then(([m, options]) =>
     m.startAppMcp(dir, {
-      ...(central && { central }),
+      ...options,
       ...(port !== undefined && Number.isInteger(port) && { port }),
-      webhooks: () => (runningWebhooks ? { url: runningWebhooks.server.url, inbox: runningWebhooks.server.inbox } : null),
-      piiPolicy: () => enterprisePolicy()?.agentPiiDetection === true,
-      // O banco que o app já tem aberto: a execução do agente aparece no Histórico como as do app.
-      history: {
-        save: async (run, opts) => (await getHistory()).addRun(run, opts),
-        baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
-      },
-      // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
-      plugins: {
-        browse: async () => (await getPlugins()).browseCatalog(),
-        designSources: designSourcesFor,
-        previewList: async (specs, source) => (await import('./plugin-install-list')).previewPluginList(await getPlugins(), specs, { ...(source && { source }) }),
-        installList: (specs, options) => installPluginListConfirmed(specs, options)
-      },
-      pluginCommands: {
-        list: async () => (await getPlugins()).commands(),
-        invoker: { invokeCommand: async (...args) => (await getPlugins()).invokeCommand(...args) },
-        pages: async () => (await getPlugins()).pages(),
-        // O mesmo setup da aba Instalação: o agente vê o que a pessoa vê, sem subir nem parar nada.
-        containerStatus: async (page) => {
-          const { detect, setup } = await containerTools()
-          const runtime = await detect()
-          return { runtime, status: await setup.status(page.containers!, runtime) }
-        }
-      },
-      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
-      settings: agentSettings(),
-      centralGuard: () => {
-        const ws = mcpState.workspace
-        return ws ? centralGuards.centralGuardFor(join(app.getPath('userData'), 'central'), ws) : null
-      },
-      ...(token && { token }),
-      log: (line) => console.error(`[vvpost-mcp] ${line}`)
+      ...(token && { token })
     })
   )
   mcp = starting
@@ -4721,6 +4900,7 @@ export async function shutdown(): Promise<void> {
     mcp?.then((m) => m.close()),
     // O devtunnel é um processo filho: não pode sobreviver ao app.
     appTunnel?.close(),
+    (clearInterval(relayWatch), relayInstance?.close()),
     webhooks?.then((w) => w.close()),
     mock?.then((m) => m.close()),
     demoApi?.then((m) => m.stopDemoApi())

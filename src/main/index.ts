@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, net, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
 import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type PluginPageRequestInput, type PluginPageCallInput, type PluginPageRepoInput, type PluginChatInput, type PluginExplorerActionInput, type PluginMenuInput, type PluginReviewActionInput, type PluginPageFindingsInput, type PluginPageContainersInput, type PluginPageSecretsInput, type DatabaseExportInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import type { ExecutionProfile } from '@vvpost/schemas'
@@ -63,6 +63,69 @@ if (printJob === null && !app.requestSingleInstanceLock()) {
 }
 
 let mainWindow: BrowserWindow | null = null
+
+/**
+ * --relay (ou --relay=devtunnel|cloudflare; --gpt-relay, o nome antigo, ainda vale): ativa o túnel do MCP na abertura,
+ * o mesmo caminho do botão "Ativar túnel" da tela do MCP (services.setMcpRelay, src/main/containers/relay.ts): o MCP
+ * do VVPost em 127.0.0.1:8190, com o pareamento, publicado pelo Dev Tunnels ou pelo Cloudflare. Com o VVPost já aberto,
+ * a segunda abertura com a opção pede o túnel à janela que está aberta.
+ */
+type RelayKind = 'auto' | 'devtunnel' | 'cloudflare'
+function relayArg(argv: readonly string[]): RelayKind | null {
+  const arg = argv.find((a) => /^--(gpt-)?relay(=|$)/.test(a))
+  if (!arg) return null
+  const value = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : ''
+  return value === 'devtunnel' || value === 'cloudflare' ? value : 'auto'
+}
+
+let relayBusy = false
+async function runRelay(kind: RelayKind): Promise<void> {
+  if (relayBusy) return
+  relayBusy = true
+  try {
+    let shown = 0
+    await services.relayService((state) => {
+      if (state.lines.length < shown) shown = 0
+      for (const line of state.lines.slice(shown)) process.stdout.write(`vvpost relay: ${line}\n`)
+      shown = state.lines.length
+    })
+    await services.setMcpRelay(true, kind)
+    const state = await services.relayDone()
+    const win = mainWindow ?? undefined
+    if (state.status === 'ready' && state.url) {
+      process.stdout.write(`vvpost relay: ${t('pronto')}: ${state.url}\n`)
+      const options = {
+        type: 'info' as const,
+        title: t('Túnel do MCP'),
+        message: t('O MCP do VVPost está no ar pelo túnel.'),
+        detail: [
+          t('No chat (ChatGPT, Claude ou outro cliente MCP), crie um conector MCP sem autenticação com este endereço:'),
+          state.url,
+          '',
+          t('Quando o chat chamar unlock, ele mostra um código na conversa, e o VVPost mostra o mesmo código na tela do MCP (e num aviso) com Aprovar e Recusar. Confira o código e aprove: o acesso vale enquanto o chat trabalha e acaba depois de 30 minutos sem uso.'),
+          t('O token fica em {file}.', { file: state.secretsFile }),
+          state.tunnel === 'devtunnel'
+            ? t('Túnel: Dev Tunnels (o mesmo endereço nas próximas aberturas).')
+            : t('Túnel: Cloudflare quick tunnel (o endereço muda quando o contêiner do túnel é recriado; a tela do MCP mostra o atual).')
+        ].join('\n'),
+        buttons: [t('Copiar o endereço'), t('Fechar')],
+        defaultId: 0,
+        cancelId: 1
+      }
+      const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+      if (answer.response === 0) clipboard.writeText(state.url)
+    } else if (state.status === 'error') {
+      process.stderr.write(`vvpost relay: ${state.error ?? state.status}\n`)
+      const options = { type: 'error' as const, title: t('Túnel do MCP'), message: t('O túnel do MCP não abriu.'), detail: `${state.error ?? ''}\n\n${state.lines.slice(-12).join('\n')}` }
+      if (win) await dialog.showMessageBox(win, options)
+      else await dialog.showMessageBox(options)
+    }
+  } catch (err) {
+    process.stderr.write(`vvpost relay: ${(err as Error).message}\n`)
+  } finally {
+    relayBusy = false
+  }
+}
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -540,6 +603,9 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.SearchDocs, (_e, query: unknown) => services.searchDocs(query))
   ipcMain.handle(IpcChannel.ReadinessCheck, (_e, probe: unknown) => services.checkReadiness(probe !== false))
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
+  ipcMain.handle(IpcChannel.McpRelayGet, () => services.getMcpRelayState())
+  ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' ? tunnel : 'auto'))
+  ipcMain.handle(IpcChannel.McpRelayDecide, (_e, code: unknown, approve: unknown) => services.decideMcpRelay(String(code ?? ''), approve === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.McpAgentGrants, () => services.getAgentGrants())
   ipcMain.handle(IpcChannel.McpAgentGrantsReset, () => services.resetAgentGrants())
@@ -657,6 +723,8 @@ void app.whenReady().then(() => {
       void connectEnterpriseIdentity((url) => shell.openExternal(url))
       void services.connectFeaturePolicy()
       void services.refreshPluginExtractors()
+      const relay = relayArg(process.argv)
+      if (relay) void runRelay(relay)
     }))
 
   app.on('activate', () => {
@@ -664,7 +732,9 @@ void app.whenReady().then(() => {
   })
 })
 
-app.on('second-instance', () => {
+app.on('second-instance', (_event, argv) => {
+  const relay = relayArg(argv)
+  if (relay) void runRelay(relay)
   if (!mainWindow) return
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.focus()

@@ -798,7 +798,11 @@ aparece num aviso. `method` segue `^[a-z][A-Za-z0-9_.-]{0,63}$`.
 Com `repo` no manifesto, a resposta ao `explorer`, a uma ação, ao `menu` ou ao chat pode pedir que o VVPost faça o
 trabalho do Git sozinho, sem a pessoa apertar "enviar": `sync: { url, ref?, since? }` roda `vvpost.repo.send(url, …)`
 (a seção mostra então "Commits enviados até …", ou um aviso quando o envio falha, sem esconder os itens) e `receive: { url, branch }` roda `vvpost.repo.receive(url, …)`, com as
-mesmas regras das chamadas da página. `ctx.params.repo` traz o `vvpost.repo.info()` nessas chamadas.
+mesmas regras das chamadas da página. `ctx.params.repo` traz o `vvpost.repo.info()` nessas chamadas. `receive` e
+`review` podem levar `path` (a pasta absoluta do repositório em que o job foi criado) e `remote` (a URL do remoto dele):
+com `path`, o VVPost usa o Git dessa pasta e nunca o workspace aberto nem o `project`; a pasta tem de existir, ser um
+repositório Git e, com `remote`, ter esse remoto entre os dela (`.git` no fim e https ou ssh do mesmo
+host/dono/nome valem igual). Senão, a chamada falha com o motivo e nada é trazido.
 
 #### Nas partes do próprio app (`chat`, `docs`, `menu`, `status`)
 

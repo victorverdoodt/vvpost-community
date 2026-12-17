@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
-import type { McpServerState, MockServerState, ResourceUsage, SearchIndexState, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
+import type { McpRelayState, McpServerState, MockServerState, ResourceUsage, SearchIndexState, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
 import { t } from '../../i18n'
 
 const POLL_MS = 2000
@@ -9,16 +9,22 @@ export interface AppServices {
   usage: ResourceUsage | null
   engine: SecretEngineState | null
   mcp: McpServerState | null
+  /** O modo relay do MCP (o túnel e o pareamento): só a tela do MCP mostra; a barra lê mcp.relay. */
+  relay: McpRelayState | null
   webhooks: WebhookServerState | null
   search: SearchIndexState | null
   rebuildSearch: () => void
   mock: MockServerState | null
   workspace: WorkspaceInfo | null
-  busy: 'engine' | 'mcp' | 'webhooks' | 'mock' | null
+  busy: 'engine' | 'mcp' | 'relay' | 'webhooks' | 'mock' | null
   toggleEngine: () => void
   /** Troca entre Local Mock e Cloud Proxy; ligado, o engine reinicia no outro modo. */
   setEngineMode: (mode: 'localMock' | 'enterpriseProxy') => void
   toggleMcp: () => void
+  /** Ativa ou desliga o túnel do MCP. */
+  toggleRelay: () => void
+  /** Aprova ou recusa o pedido de acesso do chat; devolve a mensagem de erro, ou null. */
+  decideRelay: (code: string, approve: boolean) => Promise<string | null>
   toggleWebhooks: () => void
   toggleMock: () => void
   refresh: () => void
@@ -32,16 +38,18 @@ export function useAppServices(): AppServices {
   const [usage, setUsage] = useState<ResourceUsage | null>(null)
   const [engine, setEngine] = useState<SecretEngineState | null>(null)
   const [mcp, setMcp] = useState<McpServerState | null>(null)
+  const [relay, setRelay] = useState<McpRelayState | null>(null)
   const [webhooks, setWebhooks] = useState<WebhookServerState | null>(null)
   const [search, setSearch] = useState<SearchIndexState | null>(null)
   const [mock, setMock] = useState<MockServerState | null>(null)
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null)
-  const [busy, setBusy] = useState<'engine' | 'mcp' | 'webhooks' | 'mock' | null>(null)
+  const [busy, setBusy] = useState<'engine' | 'mcp' | 'relay' | 'webhooks' | 'mock' | null>(null)
 
   const refresh = useCallback(() => {
     void window.vvpost.getResourceUsage().then(setUsage)
     void window.vvpost.getSecretEngine().then(setEngine)
     void window.vvpost.getMcpServer().then(setMcp)
+    void window.vvpost.getMcpRelay().then(setRelay)
     void window.vvpost.getWebhookServer().then(setWebhooks)
     void window.vvpost.getSearchIndex().then(setSearch)
     void window.vvpost.getMockServer().then(setMock)
@@ -92,6 +100,25 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mcp])
 
+  const toggleRelay = useCallback(() => {
+    setBusy('relay')
+    const on = relay?.status === 'running' || relay?.status === 'ready'
+    void window.vvpost
+      .setMcpRelay(!on)
+      .then((state) => {
+        setRelay(state)
+        void window.vvpost.getMcpServer().then(setMcp)
+      })
+      .finally(() => setBusy(null))
+  }, [relay])
+
+  const decideRelay = useCallback(async (code: string, approve: boolean) => {
+    const r = await window.vvpost.decideMcpRelay(code, approve)
+    if (r.ok) setRelay(r.value)
+    else void window.vvpost.getMcpRelay().then(setRelay)
+    return r.ok ? null : r.message
+  }, [])
+
   const toggleWebhooks = useCallback(() => {
     setBusy('webhooks')
     void window.vvpost
@@ -110,7 +137,7 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mock])
 
-  return { usage, engine, mcp, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleWebhooks, toggleMock, refresh }
+  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, toggleWebhooks, toggleMock, refresh }
 }
 
 /** O mesmo estado do shell para os módulos (uma fonte de verdade: nada de polling próprio). */

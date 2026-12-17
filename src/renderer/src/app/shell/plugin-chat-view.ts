@@ -57,7 +57,8 @@ export interface ChatNotice {
   tone: NonNullable<PluginNativeOutcome["tone"]>;
   copy?: { label?: string; text: string };
   /** A branch que a resposta trouxe: o aviso oferece trocar para ela (só no Git da raiz, o do painel Git). */
-  branch?: { name: string; project?: string };
+  /** path: a branch veio para o repositório do job, fora do workspace aberto. */
+  branch?: { name: string; project?: string; path?: string };
 }
 
 /** O aviso de uma resposta de plugin (ação, chat, menu); null quando ela não diz nada. */
@@ -66,7 +67,7 @@ export function noticeOf(
   fallback?: string | null,
 ): ChatNotice | null {
   const received = v.received as
-    { branch?: string; project?: string } | undefined;
+    { branch?: string; project?: string; path?: string } | undefined;
   const branch = received?.branch;
   const text =
     v.message ??
@@ -84,6 +85,7 @@ export function noticeOf(
       branch: {
         name: branch,
         ...(received?.project && { project: received.project }),
+        ...(received?.path && { path: received.path }),
       },
     }),
   };

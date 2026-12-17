@@ -542,6 +542,29 @@ está nesta página: liga e desliga o servidor, **Copiar URL**, a configuração
 tabela das ferramentas do servidor, a **Atividade do agente** e as edições feitas pela IA que
 esperam revisão.
 
+### Túnel do MCP (modo relay)
+
+**Ativar túnel**, no módulo MCP & IA, publica este servidor MCP para um chat na nuvem (ChatGPT, Claude ou outro
+cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pelas ferramentas `vvbuilder_*`:
+
+- o VVPost liga um ouvinte próprio do MCP em `127.0.0.1:8190`, com o servidor completo (sem perfis) e um token no
+  caminho: o endereço do conector é `https://<túnel>/<token>/mcp` (o token fica em `<userData>/relay/secrets.json` e
+  não muda entre aberturas). Sem o token certo, o ouvinte responde 404; só o Host do túnel aberto é aceito além dos
+  locais;
+- o túnel é o Dev Tunnels quando o `devtunnel` está instalado e com login (um túnel persistente só do relay: o mesmo
+  endereço nas próximas aberturas); senão, um Cloudflare quick tunnel no contêiner `vvpost-relay-tunnel` (Docker ou
+  Rancher Desktop, sem conta; o endereço muda quando o contêiner é recriado, e a tela sempre mostra o atual);
+- o chat começa travado: toda chamada é recusada (`RELAY_LOCKED`), menos `unlock` e `vvbuilder_estado_da_esteira`. O
+  chat chama `unlock`, recebe um código curto (como `K7-42`) e o mostra na conversa; o VVPost mostra o mesmo código na
+  tela do MCP (e num aviso do sistema) com **Aprovar** e **Recusar**. Aprovado, o acesso vale até 30 minutos sem uso, e
+  cada chamada renova o prazo. O pedido expira em 5 minutos; depois de uma recusa, o `unlock` espera 15 s para pedir de
+  novo.
+
+Com o túnel ligado, a barra de status mostra **MCP (Relay)**. **Desligar túnel** fecha o ouvinte e o túnel, remove o
+contêiner do Cloudflare e trava o acesso de novo. Pela linha de comando, `VVPost --relay` (ou
+`--relay=devtunnel|cloudflare`; `--gpt-relay` ainda vale) faz o mesmo que o botão na abertura e mostra o endereço num
+diálogo. O túnel não depende do VVBuilder no ar.
+
 ### Atividade do agente ao vivo
 
 Enquanto um agente usa o MCP no workspace aberto, o painel **Agente · MCP do VVPost** abre no canto da

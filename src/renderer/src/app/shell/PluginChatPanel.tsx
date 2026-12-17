@@ -112,6 +112,7 @@ const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
  */
 function SwitchBranch({ branch }: { branch: NonNullable<ChatNotice['branch']> }) {
   const [state, setState] = useState<{ busy?: boolean; done?: string; error?: string }>({})
+  if (branch.path) return <p className="text-[11px] text-muted">{t('Ela está no repositório do job, em {path}: troque para ela no Git dessa pasta.', { path: branch.path })}</p>
   if (branch.project) return <p className="text-[11px] text-muted">{t('Para ver o que ela trouxe, troque para ela no painel Git do projeto {project}.', { project: branch.project })}</p>
   if (state.done) return <p className="text-[11px] text-success">{state.done}</p>
   const run = (call: () => ReturnType<typeof window.vvpost.checkoutBranch>, done: string) => {
