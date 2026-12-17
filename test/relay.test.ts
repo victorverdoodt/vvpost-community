@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPageContainers } from '@vvpost/schemas'
-import { GptRelay, parsePairing, parseQuickTunnel, relaySecrets, RELAY_KIT, RELAY_PLUGIN, type GptRelayDeps } from '../src/main/containers/gpt-relay'
+import { Relay, parsePairing, parseQuickTunnel, relaySecrets, RELAY_KIT, RELAY_PLUGIN, type RelayDeps } from '../src/main/containers/relay'
 import type { RuntimeReport } from '../src/main/containers/runtime'
 import type { ContainerKits, ContainerStatus } from '../src/main/containers/setup'
 
@@ -26,7 +26,7 @@ let dir: string
 let pluginDir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'vvpost-gpt-relay-'))
+  dir = await mkdtemp(join(tmpdir(), 'vvpost-relay-'))
   pluginDir = join(dir, 'plugin')
   await mkdir(join(pluginDir, 'hub'), { recursive: true })
   await writeFile(join(pluginDir, 'hub', 'Dockerfile'), 'FROM python:3.12-slim\n')
@@ -51,7 +51,7 @@ interface FakeHub {
   auth: string[]
 }
 
-function fakeDeps(overrides: Partial<GptRelayDeps> = {}, opts: { running?: boolean; devtunnel?: boolean } = {}): { deps: GptRelayDeps; fake: Fake; hub: FakeHub } {
+function fakeDeps(overrides: Partial<RelayDeps> = {}, opts: { running?: boolean; devtunnel?: boolean } = {}): { deps: RelayDeps; fake: Fake; hub: FakeHub } {
   const fake: Fake = { calls: [], ups: 0, chosen: [], built: opts.running ? [RELAY_KIT] : [], connected: [] }
   const hub: FakeHub = { pedido: null, liberado: 0, auth: [] }
   if (opts.running) fake.chosen = [RELAY_KIT]
@@ -67,7 +67,7 @@ function fakeDeps(overrides: Partial<GptRelayDeps> = {}, opts: { running?: boole
     login: null,
     kitImage: null
   })
-  const deps: GptRelayDeps = {
+  const deps: RelayDeps = {
     userDataDir: dir,
     env: {},
     detect: async () => REPORT,
@@ -130,7 +130,7 @@ function fakeDeps(overrides: Partial<GptRelayDeps> = {}, opts: { running?: boole
   return { deps, fake, hub }
 }
 
-describe('gpt-relay', () => {
+describe('relay', () => {
   it('lê o pedido de pareamento do hub e o quick tunnel só do trycloudflare', () => {
     expect(parsePairing('{"pedido":{"codigo":"K7-42","expira_em_s":299.6},"liberado_por_s":0}')).toEqual({ pairing: { code: 'K7-42', expiresInS: 300 }, unlockedForS: 0 })
     expect(parsePairing('{"pedido":null,"liberado_por_s":1800}')).toEqual({ pairing: null, unlockedForS: 1800 })
@@ -141,11 +141,12 @@ describe('gpt-relay', () => {
     expect(parseQuickTunnel('{"hostname":""}')).toBeNull()
   })
 
-  it('guarda os dois tokens uma vez, só para a pessoa (0600), e tira a senha antiga', async () => {
-    const file = join(dir, 'gpt-relay', 'secrets.json')
+  it('guarda os dois tokens uma vez, só para a pessoa (0600), tira a senha antiga e leva a pasta gpt-relay para relay', async () => {
+    const legacy = join(dir, 'gpt-relay', 'secrets.json')
+    const file = join(dir, 'relay', 'secrets.json')
     await mkdir(join(dir, 'gpt-relay'), { recursive: true })
     const old = 'a'.repeat(48)
-    await writeFile(file, JSON.stringify({ passphrase: 'abcd-efgh-jkmn', token: old }))
+    await writeFile(legacy, JSON.stringify({ passphrase: 'abcd-efgh-jkmn', token: old }))
     const a = await relaySecrets(dir)
     const b = await relaySecrets(dir)
     expect(b).toEqual(a)
@@ -158,7 +159,7 @@ describe('gpt-relay', () => {
 
   it('sobe tudo e cai no Cloudflare sem devtunnel com login', async () => {
     const { deps, fake } = fakeDeps()
-    const relay = new GptRelay(deps)
+    const relay = new Relay(deps)
     const state = await relay.up()
     expect(state.error).toBeUndefined()
     expect(state.status).toBe('ready')
@@ -187,7 +188,7 @@ describe('gpt-relay', () => {
 
   it('usa o Dev Tunnels quando ele tem login, e não sobe de novo o VVBuilder que já está no ar com o kit', async () => {
     const { deps, fake } = fakeDeps({}, { running: true, devtunnel: true })
-    const state = await new GptRelay(deps).up()
+    const state = await new Relay(deps).up()
     expect(state.status).toBe('ready')
     expect(fake.ups).toBe(0)
     const { token } = await relaySecrets(dir)
@@ -197,27 +198,27 @@ describe('gpt-relay', () => {
     expect(fake.calls.some((c) => c.args.includes('cloudflare/cloudflared:latest'))).toBe(false)
   })
 
-  it('--gpt-relay=devtunnel sem login explica em vez de cair no Cloudflare', async () => {
+  it('--relay=devtunnel sem login explica em vez de cair no Cloudflare', async () => {
     const { deps } = fakeDeps()
-    const state = await new GptRelay(deps).up({ tunnel: 'devtunnel' })
+    const state = await new Relay(deps).up({ tunnel: 'devtunnel' })
     expect(state.status).toBe('error')
     expect(state.error).toMatch(/devtunnel/)
   })
 
   it('para no runtime ausente e no plugin do relay que falta', async () => {
     const noRuntime = fakeDeps({ detect: async () => ({ runtime: null, cli: null, installed: [], problem: { code: 'no-runtime', message: 'Nenhum Docker.', hint: 'Instale o Rancher Desktop.' } }) })
-    const a = await new GptRelay(noRuntime.deps).up()
+    const a = await new Relay(noRuntime.deps).up()
     expect(a.status).toBe('error')
     expect(a.error).toBe('Nenhum Docker. Instale o Rancher Desktop.')
     const noPlugin = fakeDeps({ page: async () => ({ spec: SPEC, compose: async () => '', kits: [] }) })
-    const b = await new GptRelay(noPlugin.deps).up()
+    const b = await new Relay(noPlugin.deps).up()
     expect(b.status).toBe('error')
     expect(b.error).toContain(RELAY_PLUGIN)
   })
 
-  it('mostra o pedido do ChatGPT e aprova ou recusa pelo código, com o token de administração', async () => {
+  it('mostra o pedido do chat e aprova ou recusa pelo código, com o token de administração', async () => {
     const { deps, hub } = fakeDeps()
-    const relay = new GptRelay(deps)
+    const relay = new Relay(deps)
     await relay.up()
     expect(await relay.poll()).toBeNull()
     hub.pedido = { codigo: 'K7-42', expira_em_s: 290 }
@@ -237,9 +238,9 @@ describe('gpt-relay', () => {
 
   it('depois de reabrir o VVPost, acha o hub que segue no ar pelo docker port', async () => {
     const first = fakeDeps()
-    await new GptRelay(first.deps).up()
-    // Outro GptRelay (o VVPost reaberto), com o mesmo docker: sem Subir, o pedido aparece e a aprovação vale.
-    const relay = new GptRelay(first.deps)
+    await new Relay(first.deps).up()
+    // Outro Relay (o VVPost reaberto), com o mesmo docker: sem Subir, o pedido aparece e a aprovação vale.
+    const relay = new Relay(first.deps)
     expect(await relay.poll()).toBeNull()
     first.hub.pedido = { codigo: 'C3-77', expira_em_s: 100 }
     expect(await relay.pairing()).toEqual({ code: 'C3-77', expiresInS: 100 })
@@ -248,7 +249,7 @@ describe('gpt-relay', () => {
 
   it('down remove o túnel e o hub', async () => {
     const { deps, fake } = fakeDeps()
-    const relay = new GptRelay(deps)
+    const relay = new Relay(deps)
     await relay.up()
     fake.calls = []
     const state = await relay.down(SPEC)

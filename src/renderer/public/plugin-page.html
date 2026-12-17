@@ -171,11 +171,11 @@
               }
             }),
             /**
-             * O relay do ChatGPT, só na página do VVBuilder (o mesmo do vvpost --gpt-relay): up({ tunnel }) acha o runtime,
+             * O relay, só na página do VVBuilder (o mesmo do vvpost --relay): up({ tunnel }) acha o runtime,
              * sobe o VVBuilder com o kit do relay, o hub e o túnel ('auto': o Dev Tunnels com login, senão o Cloudflare;
              * ou 'devtunnel', 'cloudflare') em segundo plano; status() devolve { status, step, lines, url, tunnel,
              * persistent, hubLocal, pairing: { code, expiresInS } | null, unlockedForS, secretsFile, error }; down() fecha o
-             * túnel e remove o hub; decide(code, approve) aprova ou recusa o pedido de acesso do ChatGPT (o unlock) com o código.
+             * túnel e remove o hub; decide(code, approve) aprova ou recusa o pedido de acesso do chat (o unlock) com o código.
              */
             relay: Object.freeze({
               up: function (options) {

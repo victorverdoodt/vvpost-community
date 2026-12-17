@@ -503,9 +503,9 @@ export interface PluginPageContainersInput {
   pluginId: string
   pageId: string
   /**
-   * relayUp, relayStatus, relayDown: o relay do ChatGPT (só a página do VVBuilder): sobe o VVBuilder com o kit do relay,
-   * o hub e o túnel (src/main/containers/gpt-relay.ts, o mesmo do --gpt-relay); relayTunnel escolhe o túnel.
-   * relayDecide aprova (relayApprove) ou recusa o pedido de acesso do ChatGPT com o código relayCode.
+   * relayUp, relayStatus, relayDown: o relay do VVBuilder (só a página do VVBuilder): sobe o VVBuilder com o kit do relay,
+   * o hub e o túnel (src/main/containers/relay.ts, o mesmo do --relay); relayTunnel escolhe o túnel.
+   * relayDecide aprova (relayApprove) ou recusa o pedido de acesso do chat com o código relayCode.
    */
   op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login' | 'kits' | 'kitsSource' | 'kitsChoose' | 'relayUp' | 'relayStatus' | 'relayDown' | 'relayDecide'
   relayTunnel?: 'auto' | 'devtunnel' | 'cloudflare'

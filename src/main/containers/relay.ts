@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { request } from 'node:http'
-import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PluginPageContainers } from '@vvpost/schemas'
 import { t } from '../i18n'
@@ -8,10 +8,11 @@ import { dockerEnv, type RuntimeReport } from './runtime'
 import { execFile, portFree, type ContainerSetup, type Exec, type PluginKitSource } from './setup'
 
 /**
- * O relay do ChatGPT para o VVBuilder num passo só: a mesma rotina para o `--gpt-relay` na abertura do VVPost e para o
+ * O relay do VVBuilder num passo só: a mesma rotina para o `--relay` na abertura do VVPost e para o
  * botão "Subir com túnel" da página do VVBuilder (vvpost.containers.relay). Acha o runtime (Docker ou Rancher Desktop),
- * marca o kit do relay (plugin vvpost-vvbuilder-chatgpt-relay) e sobe o VVBuilder, cria o conector, sobe o hub (o MCP
- * que o ChatGPT acessa) na rede do Compose com o nome que o relay procura (astra-hub) e publica o hub por um túnel:
+ * marca o kit do relay (plugin vvpost-vvbuilder-relay) e sobe o VVBuilder, cria o conector, sobe o hub (o MCP que o
+ * chat acessa: ChatGPT, Claude ou outro cliente MCP) na rede do Compose com o nome que o relay procura (astra-hub) e
+ * publica o hub por um túnel:
  *
  * - Dev Tunnels, o túnel do VVPost (src/main/webhooks/tunnel.ts), quando o devtunnel está instalado e com login: um
  *   túnel persistente só do relay, com a mesma URL a cada abertura;
@@ -19,17 +20,17 @@ import { execFile, portFree, type ContainerSetup, type Exec, type PluginKitSourc
  *   do túnel é recriado, e o painel sempre mostra a atual.
  *
  * O túnel aponta para a porta pública do hub, que só serve o MCP (/<token>/mcp); a fila do relay (/relay/*) fica na
- * porta interna, só na rede do Compose. O token do MCP e o da administração ficam em <userData>/gpt-relay/secrets.json.
+ * porta interna, só na rede do Compose. O token do MCP e o da administração ficam em <userData>/relay/secrets.json.
  *
- * O unlock é um pareamento: o ChatGPT chama unlock, o hub cria um pedido com um código curto (K7-42) e o VVPost mostra
+ * O unlock é um pareamento: o chat chama unlock, o hub cria um pedido com um código curto (K7-42) e o VVPost mostra
  * o pedido no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. O VVPost fala com o hub pela porta de
  * administração, publicada só em 127.0.0.1 e fora do túnel, com o token de administração.
  */
 
 export const VVBUILDER_PLUGIN = 'vvpost-vvbuilder'
-export const RELAY_PLUGIN = 'vvpost-vvbuilder-chatgpt-relay'
-export const RELAY_KIT = 'cli-chatgpt-relay'
-/** O nome do hub na rede do Compose: o padrão do relay (CHATGPT_RELAY_URL vazio procura http://astra-hub:8080). */
+export const RELAY_PLUGIN = 'vvpost-vvbuilder-relay'
+export const RELAY_KIT = 'cli-relay'
+/** O nome do hub na rede do Compose: o padrão do relay (RELAY_URL vazio procura http://astra-hub:8080). */
 export const HUB_ALIAS = 'astra-hub'
 export const HUB_PORT = 8190
 export const CLOUDFLARED_IMAGE = 'cloudflare/cloudflared:latest'
@@ -42,18 +43,18 @@ const MAX_LINES = 200
 
 export type RelayTunnelKind = 'auto' | 'devtunnel' | 'cloudflare'
 
-export interface GptRelayState {
+export interface RelayState {
   status: 'off' | 'running' | 'ready' | 'error'
   step: string
   lines: string[]
-  /** O endereço para colar no conector do ChatGPT (com o token no caminho): null até o túnel abrir. */
+  /** O endereço para colar no conector do chat (com o token no caminho): null até o túnel abrir. */
   url: string | null
   tunnel: 'devtunnel' | 'cloudflare' | null
   /** Dev Tunnels persistente: a URL não muda entre aberturas. */
   persistent: boolean
   /** O hub nesta máquina (só a porta pública: o MCP). */
   hubLocal: string | null
-  /** O pedido de acesso do ChatGPT esperando a pessoa (o unlock): o código que o chat mostra e quanto falta para expirar. */
+  /** O pedido de acesso do chat esperando a pessoa (o unlock): o código que o chat mostra e quanto falta para expirar. */
   pairing: RelayPairing | null
   /** Por quanto tempo o hub segue liberado depois da aprovação (0: travado). */
   unlockedForS: number
@@ -80,7 +81,7 @@ export interface OpenedTunnel {
   exited?: Promise<unknown>
 }
 
-export interface GptRelayDeps {
+export interface RelayDeps {
   userDataDir: string
   detect: () => Promise<RuntimeReport>
   setup: Pick<ContainerSetup, 'name' | 'status' | 'up' | 'settle' | 'kits' | 'kitsChoose'>
@@ -96,7 +97,7 @@ export interface GptRelayDeps {
   /** Abre o Dev Tunnel persistente do relay; null quando o devtunnel não está instalado ou não tem login. */
   devtunnel?: (port: number, log: (line: string) => void) => Promise<OpenedTunnel | null>
   sleep?: (ms: number) => Promise<void>
-  onChange?: (state: GptRelayState) => void
+  onChange?: (state: RelayState) => void
 }
 
 export interface HttpOptions {
@@ -114,8 +115,20 @@ export interface RelaySecrets {
 
 const TOKEN = /^[A-Za-z0-9_-]{24,128}$/
 
+/**
+ * A pasta do relay em <userData>: relay/. A de antes do nome sem "gpt" (gpt-relay/) passa para cá na primeira leitura,
+ * para o token do conector e o túnel persistente não mudarem.
+ */
+export async function relayDir(userDataDir: string): Promise<string> {
+  const dir = join(userDataDir, 'relay')
+  const legacy = join(userDataDir, 'gpt-relay')
+  const exists = (path: string) => access(path).then(() => true, () => false)
+  if (!(await exists(dir)) && (await exists(legacy))) await rename(legacy, dir).catch(() => undefined)
+  return dir
+}
+
 export async function relaySecrets(userDataDir: string): Promise<RelaySecrets> {
-  const dir = join(userDataDir, 'gpt-relay')
+  const dir = await relayDir(userDataDir)
   const file = join(dir, 'secrets.json')
   let saved: Partial<RelaySecrets> = {}
   try {
@@ -137,20 +150,21 @@ export async function relaySecrets(userDataDir: string): Promise<RelaySecrets> {
 
 async function readState(userDataDir: string): Promise<{ tunnelId?: string }> {
   try {
-    return JSON.parse(await readFile(join(userDataDir, 'gpt-relay', 'state.json'), 'utf8')) as { tunnelId?: string }
+    return JSON.parse(await readFile(join(await relayDir(userDataDir), 'state.json'), 'utf8')) as { tunnelId?: string }
   } catch {
     return {}
   }
 }
 
-/** O túnel persistente do relay: um id próprio, lembrado em <userData>/gpt-relay/state.json (nunca no workspace). */
+/** O túnel persistente do relay: um id próprio, lembrado em <userData>/relay/state.json (nunca no workspace). */
 export async function relayTunnelId(userDataDir: string): Promise<string> {
   const { TUNNEL_ID } = await import('../webhooks/tunnel')
   const state = await readState(userDataDir)
   if (state.tunnelId && TUNNEL_ID.test(state.tunnelId)) return state.tunnelId
   const tunnelId = `vvpost-relay-${randomBytes(6).toString('hex')}`
-  await mkdir(join(userDataDir, 'gpt-relay'), { recursive: true })
-  await writeFile(join(userDataDir, 'gpt-relay', 'state.json'), `${JSON.stringify({ ...state, tunnelId }, null, 2)}\n`, 'utf8')
+  const dir = await relayDir(userDataDir)
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'state.json'), `${JSON.stringify({ ...state, tunnelId }, null, 2)}\n`, 'utf8')
   return tunnelId
 }
 
@@ -203,9 +217,9 @@ export function parseQuickTunnel(body: string): string | null {
   }
 }
 
-export class GptRelay {
-  private state: GptRelayState
-  private running: Promise<GptRelayState> | null = null
+export class Relay {
+  private state: RelayState
+  private running: Promise<RelayState> | null = null
   private devtunnel: OpenedTunnel | null = null
   private metricsPort: number | null = null
   private adminPort: number | null = null
@@ -218,21 +232,21 @@ export class GptRelay {
   private readonly sleep: (ms: number) => Promise<void>
   private hidden: string[] = []
 
-  constructor(private readonly deps: GptRelayDeps) {
+  constructor(private readonly deps: RelayDeps) {
     this.exec = deps.exec ?? execFile
     this.env = deps.env ?? process.env
     this.free = deps.portFree ?? portFree
     this.get = deps.get ?? httpGet
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
-    this.state = { status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, hubLocal: null, pairing: null, unlockedForS: 0, secretsFile: join(deps.userDataDir, 'gpt-relay', 'secrets.json') }
+    this.state = { status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, hubLocal: null, pairing: null, unlockedForS: 0, secretsFile: join(deps.userDataDir, 'relay', 'secrets.json') }
   }
 
-  private set(patch: Partial<GptRelayState>) {
+  private set(patch: Partial<RelayState>) {
     this.state = { ...this.state, ...patch }
     this.deps.onChange?.(this.snapshot())
   }
 
-  private snapshot(): GptRelayState {
+  private snapshot(): RelayState {
     return { ...this.state, lines: [...this.state.lines] }
   }
 
@@ -251,7 +265,7 @@ export class GptRelay {
   }
 
   /** O estado agora; com o Cloudflare, relê a URL do túnel (o contêiner pode ter sido recriado e ganhado outra). */
-  async status(): Promise<GptRelayState> {
+  async status(): Promise<RelayState> {
     if (this.state.status === 'ready' && this.state.tunnel === 'cloudflare' && this.metricsPort && Date.now() - this.refreshed > 10_000) {
       this.refreshed = Date.now()
       const r = await this.get(this.metricsPort, '/quicktunnel')
@@ -292,7 +306,7 @@ export class GptRelay {
     return r
   }
 
-  /** O pedido de acesso do ChatGPT esperando a pessoa, lido do hub agora; null quando não há pedido ou hub. */
+  /** O pedido de acesso do chat esperando a pessoa, lido do hub agora; null quando não há pedido ou hub. */
   async pairing(): Promise<RelayPairing | null> {
     const r = await this.adminCall('/admin/pareamento')
     const parsed = r && r.status === 200 ? parsePairing(r.body) : null
@@ -307,22 +321,22 @@ export class GptRelay {
   }
 
   /** Aprova ou recusa o pedido com este código (o botão do chat do VVBuilder ou da aba Instalação). */
-  async decide(code: string, approve: boolean): Promise<GptRelayState> {
+  async decide(code: string, approve: boolean): Promise<RelayState> {
     const r = await this.adminCall('/admin/pareamento', { codigo: code, aprovar: approve })
     if (!r) throw new Error(t('O hub do relay não está no ar nesta máquina.'))
     if (r.status === 409) {
       await this.pairing().catch(() => null)
-      throw new Error(t('Esse pedido do ChatGPT não está mais esperando (expirou ou já foi respondido).'))
+      throw new Error(t('Esse pedido do chat não está mais esperando (expirou ou já foi respondido).'))
     }
     if (r.status !== 200) throw new Error(t('O hub do relay respondeu {status}.', { status: r.status }))
     const parsed = parsePairing(r.body)
     if (parsed) this.set(parsed)
-    this.log(approve ? t('Acesso do ChatGPT aprovado (código {code}): liberado por 30 minutos.', { code }) : t('Acesso do ChatGPT recusado (código {code}).', { code }))
+    this.log(approve ? t('Acesso do chat aprovado (código {code}): liberado por 30 minutos.', { code }) : t('Acesso do chat recusado (código {code}).', { code }))
     return this.snapshot()
   }
 
   /** Começa (ou devolve a que já está em andamento) e responde logo; done() espera o fim. */
-  start(options: { tunnel?: RelayTunnelKind } = {}): GptRelayState {
+  start(options: { tunnel?: RelayTunnelKind } = {}): RelayState {
     if (!this.running) {
       this.running = this.run(options.tunnel ?? 'auto').finally(() => {
         this.running = null
@@ -331,16 +345,16 @@ export class GptRelay {
     return this.snapshot()
   }
 
-  done(): Promise<GptRelayState> {
+  done(): Promise<RelayState> {
     return this.running ?? Promise.resolve(this.snapshot())
   }
 
-  async up(options: { tunnel?: RelayTunnelKind } = {}): Promise<GptRelayState> {
+  async up(options: { tunnel?: RelayTunnelKind } = {}): Promise<RelayState> {
     this.start(options)
     return this.done()
   }
 
-  private async run(kind: RelayTunnelKind): Promise<GptRelayState> {
+  private async run(kind: RelayTunnelKind): Promise<RelayState> {
     this.state.lines = []
     this.set({ status: 'running', error: undefined, step: '' })
     try {
@@ -373,7 +387,7 @@ export class GptRelay {
     const page = await this.deps.page()
     if (!page) throw new Error(t('Instale o plugin VVBuilder (vvpost-vvbuilder) em Extensões e Plugins.'))
     const relayKit = page.kits.find((k) => k.pluginId === RELAY_PLUGIN)
-    if (!relayKit) throw new Error(t('Instale o plugin ChatGPT (relay) para o VVBuilder ({plugin}) em Extensões e Plugins.', { plugin: RELAY_PLUGIN }))
+    if (!relayKit) throw new Error(t('Instale o plugin Relay para o VVBuilder ({plugin}) em Extensões e Plugins.', { plugin: RELAY_PLUGIN }))
     const { spec } = page
     const secrets = await relaySecrets(this.deps.userDataDir)
     this.hidden = [secrets.token, secrets.admin]
@@ -445,7 +459,7 @@ export class GptRelay {
     } catch {
       throw new Error(t('O plugin {plugin} instalado não tem o hub (hub/Dockerfile e hub/hub.py): atualize o plugin.', { plugin: RELAY_PLUGIN }))
     }
-    const image = `vvpost-chatgpt-relay-hub:${createHash('sha256').update(files.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12)}`
+    const image = `vvpost-relay-hub:${createHash('sha256').update(files.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12)}`
     const key = createHash('sha256').update(`${secrets.token}\n${secrets.admin}`).digest('hex').slice(0, 12)
     const name = `${project}-relay-hub`
     if ((await this.exec(cli, ['image', 'inspect', image, '--format', '{{.Id}}'], env)).code !== 0) {
@@ -565,7 +579,7 @@ export class GptRelay {
   }
 
   /** Fecha o túnel e remove o hub (antes do docker compose down, que não remove a rede com o hub ligado nela). */
-  async down(spec?: PluginPageContainers): Promise<GptRelayState> {
+  async down(spec?: PluginPageContainers): Promise<RelayState> {
     await this.devtunnel?.close().catch(() => undefined)
     this.devtunnel = null
     this.metricsPort = null

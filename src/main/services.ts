@@ -3219,15 +3219,15 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : op === 'create' ? 'chat.create' : null
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
-    // O pedido de acesso do ChatGPT (relay) é do VVPost, não do plugin: a conversa dele responde daqui.
+    // O pedido de acesso do chat (relay) é do VVPost, não do plugin: a conversa dele responde daqui.
     if ((op === 'thread' || op === 'action' || op === 'send') && (raw as { id?: unknown }).id === RELAY_PAIRING_THREAD) {
-      const relay = await gptRelay()
+      const relay = await relayService()
       if (op === 'thread') return relayPairingView(await relay.pairing().catch(() => null))
-      if (op === 'send') throw new Error(t('Esta conversa só aprova ou recusa o pedido do ChatGPT.'))
+      if (op === 'send') throw new Error(t('Esta conversa só aprova ou recusa o pedido do chat.'))
       const m = /^(aprovar|recusar)-([A-Z0-9]{2}-[0-9]{2})$/.exec(String((raw as { action?: unknown }).action ?? ''))
       if (!m) throw new Error(t('Ação desconhecida.'))
       await relay.decide(m[2]!, m[1] === 'aprovar')
-      return { ok: true, message: m[1] === 'aprovar' ? t('Aprovado: o ChatGPT pode usar o VVBuilder por 30 minutos.') : t('Recusado: o ChatGPT não tem acesso.') }
+      return { ok: true, message: m[1] === 'aprovar' ? t('Aprovado: o chat pode usar o VVBuilder por 30 minutos.') : t('Recusado: o chat não tem acesso.') }
     }
     const pairing = op === 'threads' ? relayPairingFor(pluginId) : null
     const params = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
@@ -3625,15 +3625,15 @@ async function connectPageConnector(page: PluginPageEntry, url: string | null) {
   return { connector: page.connector, created: true, baseUrl: url, file: saved.value.file }
 }
 
-let gptRelayInstance: import('./containers/gpt-relay').GptRelay | undefined
+let relayInstance: import('./containers/relay').Relay | undefined
 
 /**
- * O relay do ChatGPT (src/main/containers/gpt-relay.ts): um só para o --gpt-relay da abertura e o "Subir com túnel" da
+ * O relay do VVBuilder (src/main/containers/relay.ts): um só para o --relay da abertura e o "Subir com túnel" da
  * página do VVBuilder, com o mesmo setup de contêineres da aba Instalação.
  */
-export async function gptRelay(onChange?: (state: import('./containers/gpt-relay').GptRelayState) => void) {
-  if (gptRelayInstance) return gptRelayInstance
-  const mod = await import('./containers/gpt-relay')
+export async function relayService(onChange?: (state: import('./containers/relay').RelayState) => void) {
+  if (relayInstance) return relayInstance
+  const mod = await import('./containers/relay')
   const { detect, setup } = await containerTools()
   const page = async () => {
     const plugins = await getPlugins()
@@ -3646,7 +3646,7 @@ export async function gptRelay(onChange?: (state: import('./containers/gpt-relay
       entry
     }
   }
-  gptRelayInstance = new mod.GptRelay({
+  relayInstance = new mod.Relay({
     userDataDir: app.getPath('userData'),
     detect,
     setup,
@@ -3658,16 +3658,16 @@ export async function gptRelay(onChange?: (state: import('./containers/gpt-relay
     },
     ...(onChange && { onChange })
   })
-  watchRelayPairing(gptRelayInstance)
-  return gptRelayInstance
+  watchRelayPairing(relayInstance)
+  return relayInstance
 }
 
 /**
- * O pedido de acesso do ChatGPT (o unlock do relay) chega como aviso do sistema, além do cartão no chat do VVBuilder:
- * quem pediu no ChatGPT pode estar com o VVPost minimizado. Só lê o hub que este VVPost já achou (nada de docker aqui).
+ * O pedido de acesso do chat (o unlock do relay) chega como aviso do sistema, além do cartão no chat do VVBuilder:
+ * quem pediu no chat pode estar com o VVPost minimizado. Só lê o hub que este VVPost já achou (nada de docker aqui).
  */
 let relayWatch: ReturnType<typeof setInterval> | undefined
-function watchRelayPairing(relay: import('./containers/gpt-relay').GptRelay): void {
+function watchRelayPairing(relay: import('./containers/relay').Relay): void {
   if (relayWatch) return
   let told: string | null = null
   relayWatch = setInterval(() => {
@@ -3678,7 +3678,7 @@ function watchRelayPairing(relay: import('./containers/gpt-relay').GptRelay): vo
         told = pairing.code
         const { Notification, BrowserWindow: Windows } = await import('electron')
         if (!Notification.isSupported()) return
-        const note = new Notification({ title: t('O ChatGPT quer acessar o VVBuilder'), body: t('Código {code}. Confira no chat do ChatGPT e aprove no chat do VVBuilder.', { code: pairing.code }) })
+        const note = new Notification({ title: t('Um chat quer acessar o VVBuilder'), body: t('Código {code}. Confira na conversa do chat e aprove no chat do VVBuilder.', { code: pairing.code }) })
         note.on('click', () => {
           const win = Windows.getAllWindows()[0]
           if (win) {
@@ -3693,14 +3693,14 @@ function watchRelayPairing(relay: import('./containers/gpt-relay').GptRelay): vo
   relayWatch.unref?.()
 }
 
-/** O cartão do pedido de acesso do ChatGPT no chat do VVBuilder: uma conversa a mais na lista, com Aprovar e Recusar. */
-const RELAY_PAIRING_THREAD = 'gpt-relay-pareamento'
+/** O cartão do pedido de acesso do chat no chat do VVBuilder: uma conversa a mais na lista, com Aprovar e Recusar. */
+const RELAY_PAIRING_THREAD = 'relay-pareamento'
 let relayInstalledAt = 0
 let relayInstalled = false
-async function relayPairingFor(pluginId: string): Promise<import('./containers/gpt-relay').RelayPairing | null> {
-  const mod = await import('./containers/gpt-relay')
+async function relayPairingFor(pluginId: string): Promise<import('./containers/relay').RelayPairing | null> {
+  const mod = await import('./containers/relay')
   if (pluginId !== mod.VVBUILDER_PLUGIN) return null
-  if (!gptRelayInstance) {
+  if (!relayInstance) {
     // Sem nada aberto nesta sessão, só procura o hub quando o plugin do relay está instalado (lido a cada minuto).
     if (Date.now() - relayInstalledAt > 60_000) {
       relayInstalledAt = Date.now()
@@ -3708,28 +3708,28 @@ async function relayPairingFor(pluginId: string): Promise<import('./containers/g
     }
     if (!relayInstalled) return null
   }
-  return (await gptRelay()).pairing().catch(() => null)
+  return (await relayService()).pairing().catch(() => null)
 }
 
-function relayPairingThread(pairing: import('./containers/gpt-relay').RelayPairing): PluginChatThread {
-  return { id: RELAY_PAIRING_THREAD, title: t('O ChatGPT quer acessar o VVBuilder'), detail: t('Código {code}: aprove se for o mesmo do chat do ChatGPT.', { code: pairing.code }), badge: pairing.code, tone: 'warning', waiting: true }
+function relayPairingThread(pairing: import('./containers/relay').RelayPairing): PluginChatThread {
+  return { id: RELAY_PAIRING_THREAD, title: t('Um chat quer acessar o VVBuilder'), detail: t('Código {code}: aprove se for o mesmo da conversa do chat.', { code: pairing.code }), badge: pairing.code, tone: 'warning', waiting: true }
 }
 
-function relayPairingView(pairing: import('./containers/gpt-relay').RelayPairing | null): PluginChatView {
+function relayPairingView(pairing: import('./containers/relay').RelayPairing | null): PluginChatView {
   if (!pairing) {
-    return { title: t('Acesso do ChatGPT'), messages: [{ id: 'relay-sem-pedido', from: 'VVPost', text: t('Nenhum pedido esperando: ele foi respondido ou expirou. Se o ChatGPT pedir de novo, um novo código aparece aqui.') }], actions: [] }
+    return { title: t('Acesso do chat'), messages: [{ id: 'relay-sem-pedido', from: 'VVPost', text: t('Nenhum pedido esperando: ele foi respondido ou expirou. Se o chat pedir de novo, um novo código aparece aqui.') }], actions: [] }
   }
   const minutes = Math.max(1, Math.ceil(pairing.expiresInS / 60))
   return {
-    title: t('O ChatGPT quer acessar o VVBuilder'),
+    title: t('Um chat quer acessar o VVBuilder'),
     detail: t('Código {code}', { code: pairing.code }),
     messages: [
       {
         id: `relay-pedido-${pairing.code}`,
-        from: 'ChatGPT (relay)',
+        from: 'Relay',
         kind: t('acesso'),
         open: true,
-        text: t('O conector do ChatGPT pediu para usar o VVBuilder (unlock) com o código {code}. Aprove só se o chat do ChatGPT mostrar o mesmo código: o acesso vale por 30 minutos. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
+        text: t('O conector do chat pediu para usar o VVBuilder (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale por 30 minutos. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
       }
     ],
     actions: [
@@ -3774,10 +3774,10 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
       case 'down':
       case 'reset': {
         // O hub e o túnel do relay ficam na rede do Compose: saem antes, ou o down não remove a rede.
-        if (gptRelayInstance) await gptRelayInstance.down(spec).catch(() => undefined)
+        if (relayInstance) await relayInstance.down(spec).catch(() => undefined)
         else {
-          const { VVBUILDER_PLUGIN } = await import('./containers/gpt-relay')
-          if (page.pluginId === VVBUILDER_PLUGIN) await (await gptRelay()).down(spec).catch(() => undefined)
+          const { VVBUILDER_PLUGIN } = await import('./containers/relay')
+          if (page.pluginId === VVBUILDER_PLUGIN) await (await relayService()).down(spec).catch(() => undefined)
         }
         return input.op === 'down' ? setup.down(spec) : setup.reset(spec)
       }
@@ -3824,9 +3824,9 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
       case 'relayStatus':
       case 'relayDown':
       case 'relayDecide': {
-        const { VVBUILDER_PLUGIN } = await import('./containers/gpt-relay')
+        const { VVBUILDER_PLUGIN } = await import('./containers/relay')
         if (page.pluginId !== VVBUILDER_PLUGIN) throw new Error(t('vvpost.containers.relay é só da página do VVBuilder.'))
-        const relay = await gptRelay()
+        const relay = await relayService()
         if (input.op === 'relayDown') return relay.down(spec)
         if (input.op === 'relayStatus') return relay.status()
         if (input.op === 'relayDecide') {
@@ -4876,7 +4876,7 @@ export async function shutdown(): Promise<void> {
     mcp?.then((m) => m.close()),
     // O devtunnel é um processo filho: não pode sobreviver ao app.
     appTunnel?.close(),
-    (clearInterval(relayWatch), gptRelayInstance?.close()),
+    (clearInterval(relayWatch), relayInstance?.close()),
     webhooks?.then((w) => w.close()),
     mock?.then((m) => m.close()),
     demoApi?.then((m) => m.stopDemoApi())

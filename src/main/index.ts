@@ -65,41 +65,41 @@ if (printJob === null && !app.requestSingleInstanceLock()) {
 let mainWindow: BrowserWindow | null = null
 
 /**
- * --gpt-relay (ou --gpt-relay=devtunnel|cloudflare): sobe o relay do ChatGPT para o VVBuilder na abertura, a mesma rotina
- * do "Subir com túnel" da página (src/main/containers/gpt-relay.ts): runtime, VVBuilder com o kit do relay, conector,
- * hub e túnel. Com o VVPost já aberto, a segunda abertura com a opção pede o relay à janela que está aberta.
+ * --relay (ou --relay=devtunnel|cloudflare; --gpt-relay, o nome antigo, ainda vale): sobe o relay do VVBuilder na
+ * abertura, a mesma rotina do "Subir com túnel" da página (src/main/containers/relay.ts): runtime, VVBuilder com o
+ * kit do relay, conector, hub e túnel. Com o VVPost já aberto, a segunda abertura com a opção pede o relay à janela que está aberta.
  */
 type RelayKind = 'auto' | 'devtunnel' | 'cloudflare'
-function gptRelayArg(argv: readonly string[]): RelayKind | null {
-  const arg = argv.find((a) => a === '--gpt-relay' || a.startsWith('--gpt-relay='))
+function relayArg(argv: readonly string[]): RelayKind | null {
+  const arg = argv.find((a) => /^--(gpt-)?relay(=|$)/.test(a))
   if (!arg) return null
-  const value = arg.slice('--gpt-relay='.length)
+  const value = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : ''
   return value === 'devtunnel' || value === 'cloudflare' ? value : 'auto'
 }
 
-let gptRelayBusy = false
-async function runGptRelay(kind: RelayKind): Promise<void> {
-  if (gptRelayBusy) return
-  gptRelayBusy = true
+let relayBusy = false
+async function runRelay(kind: RelayKind): Promise<void> {
+  if (relayBusy) return
+  relayBusy = true
   try {
     let shown = 0
-    const relay = await services.gptRelay((state) => {
-      for (const line of state.lines.slice(shown)) process.stdout.write(`vvpost gpt-relay: ${line}\n`)
+    const relay = await services.relayService((state) => {
+      for (const line of state.lines.slice(shown)) process.stdout.write(`vvpost relay: ${line}\n`)
       shown = state.lines.length
     })
     const state = await relay.up({ tunnel: kind })
     const win = mainWindow ?? undefined
     if (state.status === 'ready' && state.url) {
-      process.stdout.write(`vvpost gpt-relay: ${t('pronto')}: ${state.url}\n`)
+      process.stdout.write(`vvpost relay: ${t('pronto')}: ${state.url}\n`)
       const options = {
         type: 'info' as const,
-        title: t('Relay do ChatGPT'),
-        message: t('O relay do ChatGPT está no ar.'),
+        title: t('Relay do VVBuilder'),
+        message: t('O relay do VVBuilder está no ar.'),
         detail: [
-          t('No ChatGPT: Configurações > Conectores > Criar, com "Sem autenticação" e este endereço:'),
+          t('No chat (ChatGPT, Claude ou outro cliente MCP), crie um conector MCP sem autenticação com este endereço:'),
           state.url,
           '',
-          t('Quando o ChatGPT chamar unlock, ele mostra um código no chat, e o VVPost mostra o mesmo código no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. Confira o código e aprove: o acesso vale por 30 minutos.'),
+          t('Quando o chat chamar unlock, ele mostra um código na conversa, e o VVPost mostra o mesmo código no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. Confira o código e aprove: o acesso vale por 30 minutos.'),
           t('O token fica em {file}.', { file: state.secretsFile }),
           state.tunnel === 'devtunnel'
             ? t('Túnel: Dev Tunnels (o mesmo endereço nas próximas aberturas).')
@@ -112,15 +112,15 @@ async function runGptRelay(kind: RelayKind): Promise<void> {
       const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
       if (answer.response === 0) clipboard.writeText(state.url)
     } else {
-      process.stderr.write(`vvpost gpt-relay: ${state.error ?? state.status}\n`)
-      const options = { type: 'error' as const, title: t('Relay do ChatGPT'), message: t('O relay do ChatGPT não subiu.'), detail: `${state.error ?? ''}\n\n${state.lines.slice(-12).join('\n')}` }
+      process.stderr.write(`vvpost relay: ${state.error ?? state.status}\n`)
+      const options = { type: 'error' as const, title: t('Relay do VVBuilder'), message: t('O relay do VVBuilder não subiu.'), detail: `${state.error ?? ''}\n\n${state.lines.slice(-12).join('\n')}` }
       if (win) await dialog.showMessageBox(win, options)
       else await dialog.showMessageBox(options)
     }
   } catch (err) {
-    process.stderr.write(`vvpost gpt-relay: ${(err as Error).message}\n`)
+    process.stderr.write(`vvpost relay: ${(err as Error).message}\n`)
   } finally {
-    gptRelayBusy = false
+    relayBusy = false
   }
 }
 
@@ -717,8 +717,8 @@ void app.whenReady().then(() => {
       void connectEnterpriseIdentity((url) => shell.openExternal(url))
       void services.connectFeaturePolicy()
       void services.refreshPluginExtractors()
-      const relay = gptRelayArg(process.argv)
-      if (relay) void runGptRelay(relay)
+      const relay = relayArg(process.argv)
+      if (relay) void runRelay(relay)
     }))
 
   app.on('activate', () => {
@@ -727,8 +727,8 @@ void app.whenReady().then(() => {
 })
 
 app.on('second-instance', (_event, argv) => {
-  const relay = gptRelayArg(argv)
-  if (relay) void runGptRelay(relay)
+  const relay = relayArg(argv)
+  if (relay) void runRelay(relay)
   if (!mainWindow) return
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.focus()
