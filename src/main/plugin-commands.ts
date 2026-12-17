@@ -34,6 +34,18 @@ export class CommandError extends Error {
   }
 }
 
+/**
+ * A leitura do Git da página do plugin, a mesma que o Explorador faz a cada 30 s (pages[id].call com method "explorer"):
+ * o plugin cadastra o repositório e pede o envio dos commits (sync), e quem manda é o app. No app, ela roda no processo
+ * principal, sem a página aberta nem a janela visível; a CLI e o `vvpost mcp` não têm (o Git e o envio são do app).
+ */
+export type RepoPump = (entry: PluginCommandEntry, environmentId: string | undefined, workspaceDir: string) => Promise<unknown>
+
+/** De quanto em quanto tempo o app relê o Git do plugin enquanto um comando que abre trabalho roda. */
+export const REPO_PUMP_MS = 3_000
+/** Quanto o comando espera a primeira leitura (cadastro e commits): passou disso, o comando roda e a leitura segue. */
+export const REPO_PUMP_FIRST_MS = 15_000
+
 export interface CommandRun {
   invoker: CommandInvoker
   entry: PluginCommandEntry
@@ -45,6 +57,8 @@ export interface CommandRun {
   /** Chamada de um agente (MCP): --allow-env e ambientes protegidos valem; a pessoa (CLI) escolhe qualquer ambiente. */
   agent?: { allowEnvironments?: ReadonlySet<string>; protectedEnvironments?: ReadonlySet<string>; origin?: 'central' }
   signal?: AbortSignal
+  /** No app: a leitura do Git do plugin antes e durante um comando que abre trabalho (effect start). */
+  repoPump?: RepoPump
 }
 
 /** O ambiente da chamada: o pedido, o único liberado para o agente ou o único que não é protegido. */
@@ -87,5 +101,43 @@ export async function runPluginCommand(run: CommandRun): Promise<unknown> {
   const { createPageSender } = await import('@vvpost/core/plugins/pages')
   const send = createPageSender({ pluginId: entry.pluginId, id: `${entry.namespace} ${entry.command.name}`, ...(entry.connector && { connector: entry.connector }) }, `command:${entry.pluginId}:${entry.command.name}`)
   const ctx = { workspace, auth: run.auth, http: run.http }
-  return run.invoker.invokeCommand(entry.pluginId, entry.command.name, run.args, (request, signal) => send(request, environmentId, ctx, signal), run.signal, run.agent?.origin, workspace.dir)
+  const invoke = () => run.invoker.invokeCommand(entry.pluginId, entry.command.name, run.args, (request, signal) => send(request, environmentId, ctx, signal), run.signal, run.agent?.origin, workspace.dir)
+  if (!run.repoPump || entry.command.effect !== 'start') return invoke()
+  return withRepoPump(() => run.repoPump!(entry, environmentId, workspace.dir), invoke)
+}
+
+/**
+ * Um comando que abre trabalho (effect start: pedir, iniciar um projeto) num plugin com Git precisa do repositório no
+ * serviço: o plugin não tem o Git nem como mandar os commits, e antes contava com a página aberta (o Explorador visível
+ * ou a caixa da central) para isso. Aqui o app lê o Git do plugin antes de chamar (o cadastro e os commits que faltam,
+ * até REPO_PUMP_FIRST_MS) e de novo a cada REPO_PUMP_MS enquanto o comando roda (o projeto que o comando marca no meio
+ * da chamada). Uma leitura por vez; a que falha não derruba o comando, que diz o que faltou.
+ */
+export async function withRepoPump<T>(read: () => Promise<unknown>, invoke: () => Promise<T>, everyMs = REPO_PUMP_MS, firstMs = REPO_PUMP_FIRST_MS): Promise<T> {
+  let reading: Promise<unknown> = read().catch(() => undefined)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([reading, new Promise((resolve) => (timer = setTimeout(resolve, firstMs)))])
+  clearTimeout(timer)
+  let running = true
+  let wake: (() => void) | undefined
+  const loop = (async () => {
+    while (running) {
+      await new Promise<void>((resolve) => {
+        wake = resolve
+        timer = setTimeout(resolve, everyMs)
+      })
+      clearTimeout(timer)
+      if (!running) break
+      await reading
+      if (!running) break
+      reading = read().catch(() => undefined)
+    }
+  })()
+  try {
+    return await invoke()
+  } finally {
+    running = false
+    wake?.()
+    void loop
+  }
 }

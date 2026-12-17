@@ -1147,6 +1147,10 @@ server (`<namespace>_<command>`), so the person in a terminal and a connected ag
   delivery through: stops under "don't merge until I see it") and `reserved` (stays with the person, like a spending cap
   or releasing permissions: the hub never calls it). When the hub calls a command, `ctx.origin` is `"central"`, so the
   plugin can pass it on to its service, which applies its own caps.
+  In a plugin with a `repo` and `explorer` page, the app's MCP (the status bar one and the relay mode one) reads the
+  page's Git before a `start` command and again every 3 s while it runs: the same `explorer` call the Explorer makes, in
+  the main process, which registers the repository and sends the commits (`sync`) with no page open and no window
+  visible. The CLI and `vvpost mcp` don't do this read.
 - `args`: `string`, `integer`, `number` or `boolean`, with `required`, `enum` and `positional` (in the CLI, without
   `--name`, in order). `--env`, `--workspace`, `--project`, `--json` and `--yes` belong to VVPost in every plugin command.
 
