@@ -126,17 +126,17 @@ error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:11
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
 error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:190
 error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:177
-error SHA_MISMATCH origin=extracted @src/main/mcp/context-tools.ts:129
+error SHA_MISMATCH origin=extracted @src/main/mcp/context-tools.ts:131
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:789
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
-error TOO_LARGE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:184
+error TOO_LARGE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:186
 error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:363
 error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1379
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:801
-error UNSAFE_ARCHIVE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:316
+error UNSAFE_ARCHIVE origin=extracted @src/main/mcp/context-tools.ts:330
 route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:158
 route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:174
 route "GET /sse" origin=extracted @src/main/mcp/transports.ts:187
