@@ -46,6 +46,7 @@ export function containerStatusTool(namespace: string, page: PluginPageEntry, re
   const spec = page.containers!
   return {
     name: commandToolName(namespace, 'containers_status'),
+    plugin: { id: page.pluginId, command: 'containers_status' },
     title: `${page.title}: instalação`,
     description:
       `A instalação de ${page.title} no Docker desta máquina (projeto ${spec.project}): o runtime, cada serviço com o estado, a saúde e se roda uma imagem antiga, o endereço e a última operação. ` +
@@ -84,6 +85,7 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
     description: pluginCommandDescription(entry),
     inputSchema: commandInputSchema(entry),
     fromPlugin: true,
+    plugin: { id: entry.pluginId, command: command.name },
     ...(command.effect && { effect: command.effect }),
     ...(command.effect === 'reserved' && { requiresPerson: true }),
     annotations: {

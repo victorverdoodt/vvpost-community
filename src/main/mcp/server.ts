@@ -26,7 +26,7 @@ import { LINT_TOOLS } from './lint-tools'
 import { READINESS_TOOLS } from './readiness-tools'
 import { featureDenial } from '@vvpost/core/policy/features'
 import { fitPayload } from './budget'
-import { MCP_AGENT_PROFILES, MCP_SEARCH_TERMS, type McpAgentProfile } from '@shared/mcp-tools'
+import { MCP_AGENT_PROFILES, MCP_SEARCH_TERMS, toolSelected, type McpAgentProfile, type ToolRules } from '@shared/mcp-tools'
 import { isModernVersion, LEGACY_VERSIONS, META, ProtocolError, requestedVersion, SUPPORTED_VERSIONS } from './protocol'
 import { summarizeArgs, summarizeResult } from './activity'
 import { createAgentRunSink, type AgentHistory } from './agent-runs'
@@ -215,6 +215,11 @@ export interface McpServerOptions {
    */
   toolNames?: ReadonlySet<string>
   /**
+   * O --tools com curingas e negação (resolveToolSelection devolve rules): conferido em cada ferramenta, as dos plugins
+   * também, a cada tools/list. Vale por cima de toolNames e das ferramentas do perfil.
+   */
+  toolRules?: ToolRules
+  /**
    * O perfil de agente (--profile, MCP_AGENT_PROFILES): orchestrator (a central: gestão e ferramentas de plugin, adiadas,
    * com as instruções de gestão), worker (até 10 ferramentas da tarefa, todas carregadas, com as instruções operacionais)
    * ou full (tudo, como sem perfil). toolNames, quando vem, vale por cima das ferramentas do perfil.
@@ -373,9 +378,13 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // As do perfil que vão enxutas (a primeira frase e os tipos): no worker, o edit_project tinha 4.490 caracteres sempre
   // carregados; as instruções do perfil já trazem as ops comuns e o { help: ["<op>"] }.
   const leanNames: ReadonlySet<string> = new Set(profile?.lean ?? [])
-  const toolNames = options.toolNames ?? profileTools
+  const rules = options.toolRules
+  const toolNames = rules ? undefined : (options.toolNames ?? profileTools)
+  /** A ferramenta entra no conjunto da sessão: pelas regras do --tools, pelos nomes, ou todas. */
+  const wanted = (t: McpTool, plugin = false): boolean =>
+    rules ? toolSelected(rules, { name: t.name, ...(t.plugin && { plugin: t.plugin }) }) : !toolNames || toolNames.has(t.name) || (plugin && toolNames.has('plugins'))
   // O worker carrega todas de início: com poucas ferramentas, buscar a definição custa uma requisição a mais por busca.
-  const selected = (toolNames ? allTools.filter((t) => toolNames.has(t.name)) : [...allTools]).map((t) => (profile?.alwaysLoad && !t.alwaysLoad ? { ...t, alwaysLoad: true } : t))
+  const selected = allTools.filter((t) => wanted(t)).map((t) => (profile?.alwaysLoad && !t.alwaysLoad ? { ...t, alwaysLoad: true } : t))
   // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
   const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []
   const tools = options.nucleo ? [...selected.filter((t) => NUCLEO.includes(t.name)), ...gateTools(behindGates)] : selected
@@ -385,7 +394,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (!options.pluginCommands) return []
     try {
       const list = await pluginCommandTools(options.pluginCommands, !!(options.readOnly || options.noWrite))
-      return list.filter((t) => !builtinNames.has(t.name) && (!toolNames || toolNames.has(t.name) || toolNames.has('plugins')))
+      return list.filter((t) => !builtinNames.has(t.name) && wanted(t, true))
     } catch (err) {
       options.log?.(`as ferramentas dos plugins não carregaram: ${(err as Error).message}`)
       return []

@@ -156,6 +156,8 @@ export interface McpTool {
   alwaysLoad?: boolean
   /** Ferramenta de plugin: o que ela devolve vem de fora (uma frente, um serviço), e a central lê como dado (central/guard.ts). */
   fromPlugin?: boolean
+  /** De que plugin e comando ela vem (contributes.commands): o --tools casa plugin:<id>/<comando> por aqui, não pelo nome. */
+  plugin?: { id: string; command: string }
   /** O efeito declarado pelo comando do plugin (start, approve, reserved), para as travas da central. */
   effect?: 'start' | 'approve' | 'reserved'
   /**

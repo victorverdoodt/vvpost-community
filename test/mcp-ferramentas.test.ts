@@ -6,7 +6,8 @@ import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { createMcpServer, serverInstructions, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
 import { usageReport } from '../src/main/mcp/usage'
-import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection, type McpToolProfile } from '../src/shared/mcp-tools'
+import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection, toolPatternMatches, toolSelected, type McpToolProfile } from '../src/shared/mcp-tools'
+import type { PluginCommandEntry } from '@vvpost/core/plugins/commands'
 
 // O que chega ao modelo: o _meta (anthropic/alwaysLoad) é só para o cliente decidir se adia a definição.
 const modelChars = (tools: unknown[]) => JSON.stringify(tools, (k, v) => (k === '_meta' ? undefined : v)).length
@@ -59,6 +60,74 @@ describe('perfis de ferramentas (--tools)', () => {
       expect(chars, profile).toBeLessThanOrEqual(budget.profiles[profile])
       expect(chars, profile).toBeLessThan(all)
     }
+  })
+})
+
+describe('--tools com curingas e negação', () => {
+  const plugin = (id: string, command: string) => ({ id, command })
+
+  it('sem curinga nem negação, nada muda: o conjunto de sempre e sem rules', () => {
+    expect(resolveToolSelection('leitura,plugins', ALL)).toEqual({ tools: new Set([...MCP_TOOL_PROFILES.leitura, 'plugins']), unknown: [] })
+    expect(resolveToolSelection('tudo,nada', ALL)).toEqual({ tools: null, unknown: [] })
+  })
+
+  it('curingas, plugin:<id>/... e negação viram regras; a negação vence, inclusive a de um perfil', () => {
+    const { tools, unknown, rules } = resolveToolSelection('leitura, vvbuilder_estado_*, plugin:vvpost-prototipos/*, -get_brand, -app_settings', ALL)
+    expect(unknown).toEqual([])
+    expect(tools!.has('get_brand')).toBe(true)
+    expect(rules).toMatchObject({ all: false, allow: ['vvbuilder_estado_*', 'plugin:vvpost-prototipos/*'], deny: ['get_brand', 'app_settings'] })
+    expect(toolSelected(rules!, { name: 'get_brand' })).toBe(false)
+    expect(toolSelected(rules!, { name: 'get_source' })).toBe(true)
+    expect(toolSelected(rules!, { name: 'vvbuilder_estado_da_esteira', plugin: plugin('vvpost-vvbuilder', 'estado-da-esteira') })).toBe(true)
+    expect(toolSelected(rules!, { name: 'vvbuilder_jobs', plugin: plugin('vvpost-vvbuilder', 'jobs') })).toBe(false)
+    expect(toolSelected(rules!, { name: 'prototipos_gerar', plugin: plugin('vvpost-prototipos', 'gerar') })).toBe(true)
+    expect(toolSelected(rules!, { name: 'edit_project' })).toBe(false)
+  })
+
+  it('* vale todas menos as negadas; plugin:<id>/<comando> casa pelo comando com - ou _', () => {
+    const { tools, rules } = resolveToolSelection('*,-install_plugins,-plugin:vvpost-prototipos/*,-plugin:vvpost-vvbuilder/pegar-tarefa', ALL)
+    expect(tools).toBeNull()
+    expect(toolSelected(rules!, { name: 'edit_project' })).toBe(true)
+    expect(toolSelected(rules!, { name: 'install_plugins' })).toBe(false)
+    expect(toolSelected(rules!, { name: 'prototipos_gerar', plugin: plugin('vvpost-prototipos', 'gerar') })).toBe(false)
+    expect(toolSelected(rules!, { name: 'vvbuilder_pegar_tarefa', plugin: plugin('vvpost-vvbuilder', 'pegar-tarefa') })).toBe(false)
+    expect(toolSelected(rules!, { name: 'vvbuilder_jobs', plugin: plugin('vvpost-vvbuilder', 'jobs') })).toBe(true)
+    // O nome da ferramenta usa o namespace do plugin, não o id: plugin:<id> nunca casa só pelo nome.
+    expect(toolPatternMatches('plugin:vvbuilder/*', { name: 'vvbuilder_jobs' })).toBe(false)
+    expect(toolPatternMatches('plugin:vvpost-vvbuilder/pegar_tarefa', { name: 'x', plugin: plugin('vvpost-vvbuilder', 'pegar-tarefa') })).toBe(true)
+    expect(toolPatternMatches('*_docs*', { name: 'get_docs_project' })).toBe(true)
+    expect(toolPatternMatches('*_docs*', { name: 'get_source' })).toBe(false)
+  })
+
+  it('curinga que não casa com nada não é erro; nome exato desconhecido e formato inválido voltam em unknown', () => {
+    expect(resolveToolSelection('nada_*', ALL)).toMatchObject({ unknown: [], rules: { allow: ['nada_*'] } })
+    expect(resolveToolSelection('leitura,nada,-Ruim!,plugin:Id/x', ALL).unknown).toEqual(['nada', '-Ruim!', 'plugin:Id/x'])
+    expect(resolveToolSelection('tudo,nada,-Ruim!', ALL).unknown).toEqual(['-Ruim!'])
+  })
+
+  it('a ajuda do mcp cita "curingas" na linha do --tools: o worker do VVBuilder sonda por essa palavra', () => {
+    const help = readFileSync(join(__dirname, '..', 'src', 'main', 'mcp', 'cli.ts'), 'utf8')
+    expect(help.split('\n').find((l) => l.trimStart().startsWith('--tools <lista>'))).toMatch(/curingas/)
+  })
+
+  it('o servidor aplica as regras nas suas e nas dos plugins, no tools/list e no tools/call', async () => {
+    const entry = (pluginId: string, namespace: string, name: string): PluginCommandEntry => ({
+      pluginId,
+      pluginName: pluginId,
+      version: '1.0.0',
+      namespace,
+      command: { name, description: name, access: 'read' } as PluginCommandEntry['command']
+    })
+    const pluginCommands = {
+      list: async () => [entry('vvpost-vvbuilder', 'vvbuilder', 'estado-da-esteira'), entry('vvpost-vvbuilder', 'vvbuilder', 'jobs'), entry('vvpost-prototipos', 'prototipos', 'gerar')],
+      invoker: { invokeCommand: async () => null } as never
+    }
+    const { rules } = resolveToolSelection('leitura,vvbuilder_estado_*,plugin:vvpost-prototipos/*,-get_brand', ALL)
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), pluginCommands, toolRules: rules!, trackExternalEdits: false })
+    const names = (await listed(server)).tools.map((t) => t.name)
+    expect(names).toEqual([...ALL.filter((n) => (MCP_TOOL_PROFILES.leitura as readonly string[]).includes(n) && n !== 'get_brand'), 'vvbuilder_estado_da_esteira', 'prototipos_gerar'])
+    expect((await rpc(server, 'tools/call', { name: 'get_brand', arguments: {} })).error?.code).toBe(-32602)
+    expect((await rpc(server, 'tools/call', { name: 'vvbuilder_jobs', arguments: {} })).error?.code).toBe(-32602)
   })
 })
 
