@@ -331,7 +331,7 @@ export class Relay {
     if (r.status !== 200) throw new Error(t('O hub do relay respondeu {status}.', { status: r.status }))
     const parsed = parsePairing(r.body)
     if (parsed) this.set(parsed)
-    this.log(approve ? t('Acesso do chat aprovado (código {code}): liberado por 30 minutos.', { code }) : t('Acesso do chat recusado (código {code}).', { code }))
+    this.log(approve ? t('Acesso do chat aprovado (código {code}): liberado até 30 minutos sem uso.', { code }) : t('Acesso do chat recusado (código {code}).', { code }))
     return this.snapshot()
   }
 

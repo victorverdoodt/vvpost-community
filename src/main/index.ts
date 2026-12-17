@@ -99,7 +99,7 @@ async function runRelay(kind: RelayKind): Promise<void> {
           t('No chat (ChatGPT, Claude ou outro cliente MCP), crie um conector MCP sem autenticação com este endereço:'),
           state.url,
           '',
-          t('Quando o chat chamar unlock, ele mostra um código na conversa, e o VVPost mostra o mesmo código no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. Confira o código e aprove: o acesso vale por 30 minutos.'),
+          t('Quando o chat chamar unlock, ele mostra um código na conversa, e o VVPost mostra o mesmo código no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. Confira o código e aprove: o acesso vale enquanto o chat trabalha e acaba depois de 30 minutos sem uso.'),
           t('O token fica em {file}.', { file: state.secretsFile }),
           state.tunnel === 'devtunnel'
             ? t('Túnel: Dev Tunnels (o mesmo endereço nas próximas aberturas).')

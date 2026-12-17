@@ -3227,7 +3227,7 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
       const m = /^(aprovar|recusar)-([A-Z0-9]{2}-[0-9]{2})$/.exec(String((raw as { action?: unknown }).action ?? ''))
       if (!m) throw new Error(t('Ação desconhecida.'))
       await relay.decide(m[2]!, m[1] === 'aprovar')
-      return { ok: true, message: m[1] === 'aprovar' ? t('Aprovado: o chat pode usar o VVBuilder por 30 minutos.') : t('Recusado: o chat não tem acesso.') }
+      return { ok: true, message: m[1] === 'aprovar' ? t('Aprovado: o chat pode usar o VVBuilder até ficar 30 minutos sem uso.') : t('Recusado: o chat não tem acesso.') }
     }
     const pairing = op === 'threads' ? relayPairingFor(pluginId) : null
     const params = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
@@ -3729,7 +3729,7 @@ function relayPairingView(pairing: import('./containers/relay').RelayPairing | n
         from: 'Relay',
         kind: t('acesso'),
         open: true,
-        text: t('O conector do chat pediu para usar o VVBuilder (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale por 30 minutos. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
+        text: t('O conector do chat pediu para usar o VVBuilder (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale até o chat ficar 30 minutos sem uso. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
       }
     ],
     actions: [
