@@ -574,13 +574,7 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   aceita essas e põe o `token` nos argumentos da ação do plugin, e uma ação de etapa sem o token é recusada com a dica
   de pegar a tarefa. O VVBuilder confere o token e o papel de novo no servidor dele. `esquema { acao }` devolve o
   `inputSchema` da ação (sem o `token`, nas de etapa) e `listar_acoes { token_etapa?, busca?, cursor? }` pagina a
-  lista; ação desconhecida volta com as 5 mais parecidas. As ferramentas de plugin no worker que a esteira libera na
-  etapa (`acoes.ferramentas_do_passo.kits` do VVBuilder: o Blender de `vvpost-ferramenta-blender`, por exemplo) entram
-  no `instrucoes` da etapa, com o jeito de chamar pelo servidor `kit` do passo
-  (`vvbuilder_chamar_ferramenta_do_passo`, ferramenta `executar`).
-- um comando de plugin pode devolver imagens no campo `imagens` (`[{mimeType, data}]`, base64; png, jpeg, webp ou
-  gif, até 4 de cerca de 1,5 MB cada): elas saem do JSON e vão ao chat como conteúdo `image` do MCP, ao lado do
-  texto, com `imagens_anexadas` no JSON. O `ler_arquivo` do relay usa isso para o chat ver um render.
+  lista; ação desconhecida volta com as 5 mais parecidas.
 
 Com o túnel ligado, a barra de status mostra **MCP (Relay)**. **Desligar túnel** fecha o ouvinte e o túnel, remove o
 contêiner do Cloudflare e trava o acesso de novo. Pela linha de comando, `VVPost --relay` (ou
