@@ -132,6 +132,25 @@ describe('relay (o MCP do VVPost pelo túnel)', () => {
     expect(run.args).not.toContain('--add-host')
   })
 
+  it('reaberto, o VVPost reaproveita o cloudflared que ficou no ar (o mesmo endereço); fechar não o tira, outro destino o recria', async () => {
+    const { deps, fake } = fakeDeps()
+    // O contêiner de uma sessão anterior: rodando, para o mesmo destino, com a porta das métricas no rótulo.
+    fake.containers.set(RELAY_TUNNEL_CONTAINER, 'true http://host.docker.internal:8190 20241')
+    const relay = new Relay(deps)
+    const state = await relay.up()
+    expect(state.status).toBe('ready')
+    expect(state.url).toMatch(/^https:\/\/blue-cat-1\.trycloudflare\.com\/[^/]+\/mcp$/)
+    expect(fake.calls.some((c) => c.args[0] === 'run')).toBe(false)
+    await relay.close()
+    expect(fake.containers.has(RELAY_TUNNEL_CONTAINER)).toBe(true)
+
+    const other = fakeDeps()
+    other.fake.containers.set(RELAY_TUNNEL_CONTAINER, 'true http://127.0.0.1:8190 20241')
+    expect((await new Relay(other.deps).up()).status).toBe('ready')
+    expect(other.fake.calls.some((c) => c.args[0] === 'rm' && c.args[2] === RELAY_TUNNEL_CONTAINER)).toBe(true)
+    expect(other.fake.calls.some((c) => c.args[0] === 'run')).toBe(true)
+  })
+
   it('usa o Dev Tunnels quando ele tem login, sem Docker', async () => {
     const { deps, fake } = fakeDeps({ detect: async () => ({ runtime: null, cli: null, installed: [], problem: { code: 'no-runtime', message: 'Nenhum Docker.' } }) }, { devtunnel: true })
     const state = await new Relay(deps).up()
