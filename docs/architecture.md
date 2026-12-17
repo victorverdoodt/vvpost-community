@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-f36b787388.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-afae95a5bd.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -48,7 +48,7 @@ C4Component
     Component(a8, "i18n", "", "2 file(s); used by 16 areas")
     Component(a9, "importers", "", "23 file(s)")
     Component(a10, "lint", "", "3 file(s)")
-    Component(a11, "mcp", "", "46 file(s); 4 route(s)")
+    Component(a11, "mcp", "", "48 file(s); 4 route(s)")
     Component(a12, "project", "", "11 file(s)")
     Component(a13, "search", "", "2 file(s)")
     Component(a14, "secret-engine", "", "7 file(s); 6 route(s)")
@@ -234,26 +234,26 @@ Environment variables:
 | `VVPOST_FUSION` | Tuning of the search fusion (MCP search) | `src/main/mcp/search-tools.ts:13` |
 | `VVPOST_GITHUB_API` |  | `src/main/workspace/git-connector.ts:85` |
 | `VVPOST_GPU` | With 1, turns hardware acceleration back on | `src/main/index.ts:31` |
-| `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:361` |
+| `VVPOST_HISTORY_DB` | History database the MCP server writes to | `src/main/mcp/cli.ts:364` |
 | `VVPOST_LEGACY_JSON` |  | `packages/core/src/open-backend/files.ts:38` |
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
-| `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:358` |
-| `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:360` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4531` |
-| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:413` |
+| `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:361` |
+| `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:363` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4533` |
+| `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:416` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4642` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4644` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:25` |
-| `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:333` |
+| `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:336` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:289` |
 | `VVPOST_PLUGIN_SOURCE_LOCAL` | With 1, accepts a local plugin source URL | `packages/core/src/plugins/catalog.ts:100` |
-| `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:171` |
+| `VVPOST_PROJECT` | Default project of the CLI and MCP | `src/main/mcp/cli.ts:174` |
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:46` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4701` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4703` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
-| `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:165` |
+| `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:168` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
 | `XZ_DEFAULTS` | Set by the build to one xz thread, for reproducible .deb files | `electron-builder.config.cjs:22` |
 
