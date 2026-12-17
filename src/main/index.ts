@@ -65,9 +65,10 @@ if (printJob === null && !app.requestSingleInstanceLock()) {
 let mainWindow: BrowserWindow | null = null
 
 /**
- * --relay (ou --relay=devtunnel|cloudflare; --gpt-relay, o nome antigo, ainda vale): sobe o relay do VVBuilder na
- * abertura, a mesma rotina do "Subir com túnel" da página (src/main/containers/relay.ts): runtime, VVBuilder com o
- * kit do relay, conector, hub e túnel. Com o VVPost já aberto, a segunda abertura com a opção pede o relay à janela que está aberta.
+ * --relay (ou --relay=devtunnel|cloudflare; --gpt-relay, o nome antigo, ainda vale): ativa o túnel do MCP na abertura,
+ * o mesmo caminho do botão "Ativar túnel" da tela do MCP (services.setMcpRelay, src/main/containers/relay.ts): o MCP
+ * do VVPost em 127.0.0.1:8190, com o pareamento, publicado pelo Dev Tunnels ou pelo Cloudflare. Com o VVPost já aberto,
+ * a segunda abertura com a opção pede o túnel à janela que está aberta.
  */
 type RelayKind = 'auto' | 'devtunnel' | 'cloudflare'
 function relayArg(argv: readonly string[]): RelayKind | null {
@@ -83,27 +84,29 @@ async function runRelay(kind: RelayKind): Promise<void> {
   relayBusy = true
   try {
     let shown = 0
-    const relay = await services.relayService((state) => {
+    await services.relayService((state) => {
+      if (state.lines.length < shown) shown = 0
       for (const line of state.lines.slice(shown)) process.stdout.write(`vvpost relay: ${line}\n`)
       shown = state.lines.length
     })
-    const state = await relay.up({ tunnel: kind })
+    await services.setMcpRelay(true, kind)
+    const state = await services.relayDone()
     const win = mainWindow ?? undefined
     if (state.status === 'ready' && state.url) {
       process.stdout.write(`vvpost relay: ${t('pronto')}: ${state.url}\n`)
       const options = {
         type: 'info' as const,
-        title: t('Relay do VVBuilder'),
-        message: t('O relay do VVBuilder está no ar.'),
+        title: t('Túnel do MCP'),
+        message: t('O MCP do VVPost está no ar pelo túnel.'),
         detail: [
           t('No chat (ChatGPT, Claude ou outro cliente MCP), crie um conector MCP sem autenticação com este endereço:'),
           state.url,
           '',
-          t('Quando o chat chamar unlock, ele mostra um código na conversa, e o VVPost mostra o mesmo código no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. Confira o código e aprove: o acesso vale enquanto o chat trabalha e acaba depois de 30 minutos sem uso.'),
+          t('Quando o chat chamar unlock, ele mostra um código na conversa, e o VVPost mostra o mesmo código na tela do MCP (e num aviso) com Aprovar e Recusar. Confira o código e aprove: o acesso vale enquanto o chat trabalha e acaba depois de 30 minutos sem uso.'),
           t('O token fica em {file}.', { file: state.secretsFile }),
           state.tunnel === 'devtunnel'
             ? t('Túnel: Dev Tunnels (o mesmo endereço nas próximas aberturas).')
-            : t('Túnel: Cloudflare quick tunnel (o endereço muda quando o contêiner do túnel é recriado; a página do VVBuilder mostra o atual).')
+            : t('Túnel: Cloudflare quick tunnel (o endereço muda quando o contêiner do túnel é recriado; a tela do MCP mostra o atual).')
         ].join('\n'),
         buttons: [t('Copiar o endereço'), t('Fechar')],
         defaultId: 0,
@@ -111,9 +114,9 @@ async function runRelay(kind: RelayKind): Promise<void> {
       }
       const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
       if (answer.response === 0) clipboard.writeText(state.url)
-    } else {
+    } else if (state.status === 'error') {
       process.stderr.write(`vvpost relay: ${state.error ?? state.status}\n`)
-      const options = { type: 'error' as const, title: t('Relay do VVBuilder'), message: t('O relay do VVBuilder não subiu.'), detail: `${state.error ?? ''}\n\n${state.lines.slice(-12).join('\n')}` }
+      const options = { type: 'error' as const, title: t('Túnel do MCP'), message: t('O túnel do MCP não abriu.'), detail: `${state.error ?? ''}\n\n${state.lines.slice(-12).join('\n')}` }
       if (win) await dialog.showMessageBox(win, options)
       else await dialog.showMessageBox(options)
     }
@@ -600,6 +603,9 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.SearchDocs, (_e, query: unknown) => services.searchDocs(query))
   ipcMain.handle(IpcChannel.ReadinessCheck, (_e, probe: unknown) => services.checkReadiness(probe !== false))
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
+  ipcMain.handle(IpcChannel.McpRelayGet, () => services.getMcpRelayState())
+  ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' ? tunnel : 'auto'))
+  ipcMain.handle(IpcChannel.McpRelayDecide, (_e, code: unknown, approve: unknown) => services.decideMcpRelay(String(code ?? ''), approve === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.McpAgentGrants, () => services.getAgentGrants())
   ipcMain.handle(IpcChannel.McpAgentGrantsReset, () => services.resetAgentGrants())

@@ -502,15 +502,7 @@ export interface PluginPageContainersInput {
   session: string
   pluginId: string
   pageId: string
-  /**
-   * relayUp, relayStatus, relayDown: o relay do VVBuilder (só a página do VVBuilder): sobe o VVBuilder com o kit do relay,
-   * o hub e o túnel (src/main/containers/relay.ts, o mesmo do --relay); relayTunnel escolhe o túnel.
-   * relayDecide aprova (relayApprove) ou recusa o pedido de acesso do chat com o código relayCode.
-   */
-  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login' | 'kits' | 'kitsSource' | 'kitsChoose' | 'relayUp' | 'relayStatus' | 'relayDown' | 'relayDecide'
-  relayTunnel?: 'auto' | 'devtunnel' | 'cloudflare'
-  relayCode?: string
-  relayApprove?: boolean
+  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login' | 'kits' | 'kitsSource' | 'kitsChoose'
   /** connect: a URL de um orquestrador que já roda em outro lugar (http ou https), no lugar da porta local. */
   url?: string
   /** login: os ids das CLIs escolhidas (do login do manifesto); vazio desliga. */

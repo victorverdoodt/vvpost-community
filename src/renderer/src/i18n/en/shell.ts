@@ -1121,7 +1121,31 @@ const messages: Catalog = {
   'Anexar arquivo': 'Attach file',
   'Arquivos para anexar': 'Files to attach',
   'Anexos': 'Attachments',
-  'Tirar {name}': 'Remove {name}'
+  'Tirar {name}': 'Remove {name}',
+  "Ela está no repositório do job, em {path}: troque para ela no Git dessa pasta.": "It is in the job repository, at {path}: switch to it in that folder's Git.",
+  "MCP (Relay)": "MCP (Relay)",
+  "O túnel do MCP (modo relay) está ativo: um chat na nuvem usa este VVPost depois que você aprova o código dele. Desligue na tela MCP & IA.": "The MCP tunnel (relay mode) is on: a cloud chat uses this VVPost after you approve its code. Turn it off on the MCP & AI screen.",
+  "Dev Tunnels": "Dev Tunnels",
+  "Cloudflare quick tunnel": "Cloudflare quick tunnel",
+  "Túnel do MCP (modo relay)": "MCP tunnel (relay mode)",
+  "Ativo": "On",
+  "Ativando…": "Turning on…",
+  "Desligar túnel": "Turn off tunnel",
+  "Ativar túnel": "Turn on tunnel",
+  "Publica este servidor MCP por um túnel (Dev Tunnels com login, senão Cloudflare) para um chat na nuvem, como o ChatGPT ou o Claude, usar o VVPost e a esteira do VVBuilder. O endereço leva um token; o chat só usa as ferramentas depois que você aprova aqui o código que ele mostra, e o acesso acaba depois de 30 minutos sem uso.": "Publishes this MCP server through a tunnel (Dev Tunnels when signed in, otherwise Cloudflare) so a cloud chat, such as ChatGPT or Claude, can use VVPost and the VVBuilder pipeline. The address carries a token; the chat only uses the tools after you approve here the code it shows, and access ends after 30 minutes without use.",
+  "Passo: {step}": "Step: {step}",
+  "O túnel do MCP não abriu": "The MCP tunnel did not open",
+  "Endereço do conector": "Connector address",
+  "Endereço copiado": "Address copied",
+  "(o mesmo endereço nas próximas aberturas)": "(the same address next time)",
+  "(o endereço muda quando o túnel é recriado)": "(the address changes when the tunnel is recreated)",
+  "Acesso do chat": "Chat access",
+  "liberado por mais {n} min sem uso": "allowed for {n} more min without use",
+  "travado (o chat chama unlock e você aprova o código)": "locked (the chat calls unlock and you approve the code)",
+  "Um chat pediu acesso com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código (expira em {minutes} min).": "A chat asked for access with code {code}. Approve only if the chat conversation shows the same code (expires in {minutes} min).",
+  "Aprovar {code}": "Approve {code}",
+  "Recusar": "Decline",
+  "Não deu para responder ao pedido": "Could not answer the request"
 }
 
 export default messages

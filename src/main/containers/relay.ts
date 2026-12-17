@@ -1,78 +1,40 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { request } from 'node:http'
 import { access, chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { PluginPageContainers } from '@vvpost/schemas'
+import type { McpRelayState, McpRelayTunnel } from '@shared/ipc'
 import { t } from '../i18n'
 import { dockerEnv, type RuntimeReport } from './runtime'
-import { execFile, portFree, type ContainerSetup, type Exec, type PluginKitSource } from './setup'
+import { execFile, portFree, type Exec } from './setup'
 
 /**
- * O relay do VVBuilder num passo só: a mesma rotina para o `--relay` na abertura do VVPost e para o
- * botão "Subir com túnel" da página do VVBuilder (vvpost.containers.relay). Acha o runtime (Docker ou Rancher Desktop),
- * marca o kit do relay (plugin vvpost-vvbuilder-relay) e sobe o VVBuilder, cria o conector, sobe o hub (o MCP que o
- * chat acessa: ChatGPT, Claude ou outro cliente MCP) na rede do Compose com o nome que o relay procura (astra-hub) e
- * publica o hub por um túnel:
+ * O modo relay do MCP: o próprio servidor MCP do VVPost (o completo, o mesmo da barra de status) publicado por um
+ * túnel, para um chat na nuvem (ChatGPT, Claude ou outro cliente MCP) usar este VVPost. Um passo só para o botão
+ * "Ativar túnel" da tela do MCP e para o `--relay` na abertura:
  *
- * - Dev Tunnels, o túnel do VVPost (src/main/webhooks/tunnel.ts), quando o devtunnel está instalado e com login: um
- *   túnel persistente só do relay, com a mesma URL a cada abertura;
- * - senão, um Cloudflare quick tunnel (o contêiner cloudflare/cloudflared, sem conta): a URL muda quando o contêiner
- *   do túnel é recriado, e o painel sempre mostra a atual.
+ * - liga um ouvinte HTTP próprio do MCP em 127.0.0.1:8190, com o segredo no caminho (/<token>/mcp) e o pareamento
+ *   (src/main/mcp/pairing.ts): travado, só unlock e vvbuilder_estado_da_esteira respondem;
+ * - publica esse ouvinte pelo Dev Tunnels, o túnel do VVPost (src/main/webhooks/tunnel.ts), quando o devtunnel está
+ *   instalado e com login: um túnel persistente só do relay, com a mesma URL a cada abertura (a porta faz parte dela);
+ * - senão, por um Cloudflare quick tunnel (o contêiner cloudflare/cloudflared, sem conta): a URL muda quando o contêiner
+ *   do túnel é recriado, e a tela do MCP sempre mostra a atual.
  *
- * O túnel aponta para a porta pública do hub, que só serve o MCP (/<token>/mcp); a fila do relay (/relay/*) fica na
- * porta interna, só na rede do Compose. O token do MCP e o da administração ficam em <userData>/relay/secrets.json.
- *
- * O unlock é um pareamento: o chat chama unlock, o hub cria um pedido com um código curto (K7-42) e o VVPost mostra
- * o pedido no chat do VVBuilder (e na aba Instalação) com Aprovar e Recusar. O VVPost fala com o hub pela porta de
- * administração, publicada só em 127.0.0.1 e fora do túnel, com o token de administração.
+ * Não depende do VVBuilder no ar: as ferramentas vvbuilder_* são as do plugin vvpost-vvbuilder, como no MCP local.
+ * O token do caminho fica em <userData>/relay/secrets.json (o mesmo de antes: o endereço do conector não muda).
  */
 
-export const VVBUILDER_PLUGIN = 'vvpost-vvbuilder'
-export const RELAY_PLUGIN = 'vvpost-vvbuilder-relay'
-export const RELAY_KIT = 'cli-relay'
-/** O nome do hub na rede do Compose: o padrão do relay (RELAY_URL vazio procura http://astra-hub:8080). */
-export const HUB_ALIAS = 'astra-hub'
-export const HUB_PORT = 8190
+export const RELAY_PORT = 8190
 export const CLOUDFLARED_IMAGE = 'cloudflare/cloudflared:latest'
-const HUB_INTERNAL = 8080
-const HUB_PUBLIC = 8081
-const HUB_ADMIN = 8082
+/** O contêiner do Cloudflare quick tunnel (um só por máquina). */
+export const RELAY_TUNNEL_CONTAINER = 'vvpost-relay-tunnel'
 const METRICS_PORT = 20241
 const PORT_TRIES = 20
 const MAX_LINES = 200
 
-export type RelayTunnelKind = 'auto' | 'devtunnel' | 'cloudflare'
-
-export interface RelayState {
-  status: 'off' | 'running' | 'ready' | 'error'
-  step: string
-  lines: string[]
-  /** O endereço para colar no conector do chat (com o token no caminho): null até o túnel abrir. */
-  url: string | null
-  tunnel: 'devtunnel' | 'cloudflare' | null
-  /** Dev Tunnels persistente: a URL não muda entre aberturas. */
-  persistent: boolean
-  /** O hub nesta máquina (só a porta pública: o MCP). */
-  hubLocal: string | null
-  /** O pedido de acesso do chat esperando a pessoa (o unlock): o código que o chat mostra e quanto falta para expirar. */
-  pairing: RelayPairing | null
-  /** Por quanto tempo o hub segue liberado depois da aprovação (0: travado). */
-  unlockedForS: number
-  /** Onde os tokens ficam. */
-  secretsFile: string
-  error?: string
-}
-
-export interface RelayPairing {
-  code: string
-  expiresInS: number
-}
-
-export interface RelayPage {
-  spec: PluginPageContainers
-  compose: () => Promise<string>
-  kits: PluginKitSource[]
-}
+export type RelayTunnelKind = McpRelayTunnel
+/** O estado que a tela do MCP mostra (src/shared/ipc.ts). */
+export type RelayState = McpRelayState
+export type RelayPairing = NonNullable<McpRelayState['pairing']>
 
 export interface OpenedTunnel {
   url: string
@@ -81,36 +43,42 @@ export interface OpenedTunnel {
   exited?: Promise<unknown>
 }
 
+/** O pareamento do MCP do relay (src/main/mcp/pairing.ts, McpPairing), no que o relay usa dele. */
+export interface RelayPairingState {
+  snapshot(): { pairing: RelayPairing | null; unlockedForS: number }
+  decide(code: string, approve: boolean): boolean
+  lock(): void
+  onChange(listener: () => void): () => void
+}
+
+/** O ouvinte do MCP do relay (services: startAppMcp com relay). */
+export interface RelayListener {
+  close(): Promise<void>
+}
+
 export interface RelayDeps {
   userDataDir: string
+  /** O pareamento do MCP do relay: o unlock cria o pedido, a tela aprova. */
+  pairing: RelayPairingState
+  /** Liga o MCP do relay em 127.0.0.1:port, com o token no caminho e os hosts do túnel aceitos (trustHost). */
+  listen: (options: { port: number; token: string; trustHost: (host: string) => boolean }) => Promise<RelayListener>
+  /** O runtime de contêineres: só o Cloudflare usa (sem devtunnel com login). */
   detect: () => Promise<RuntimeReport>
-  setup: Pick<ContainerSetup, 'name' | 'status' | 'up' | 'settle' | 'kits' | 'kitsChoose'>
-  /** A página do VVBuilder com containers (plugin vvpost-vvbuilder); null quando o plugin não está instalado. */
-  page: () => Promise<RelayPage | null>
-  /** Cria o conector da página para o endereço do VVBuilder (o "Ligar o conector" da aba Instalação). */
-  connect: (url: string) => Promise<unknown>
   exec?: Exec
   env?: NodeJS.ProcessEnv
+  platform?: NodeJS.Platform
   portFree?: (port: number) => Promise<boolean>
-  /** GET (ou POST, com body) em http://127.0.0.1:<port><path>; null quando ninguém responde. */
-  get?: (port: number, path: string, options?: HttpOptions) => Promise<{ status: number; body: string } | null>
+  /** GET em http://127.0.0.1:<port><path> (as métricas do cloudflared); null quando ninguém responde. */
+  get?: (port: number, path: string) => Promise<{ status: number; body: string } | null>
   /** Abre o Dev Tunnel persistente do relay; null quando o devtunnel não está instalado ou não tem login. */
   devtunnel?: (port: number, log: (line: string) => void) => Promise<OpenedTunnel | null>
   sleep?: (ms: number) => Promise<void>
   onChange?: (state: RelayState) => void
 }
 
-export interface HttpOptions {
-  method?: 'GET' | 'POST'
-  headers?: Record<string, string>
-  body?: string
-}
-
 export interface RelaySecrets {
   /** Vai no caminho do endereço do conector (/<token>/mcp). */
   token: string
-  /** Só o VVPost e o hub conhecem: aprova o pareamento pela porta de administração. */
-  admin: string
 }
 
 const TOKEN = /^[A-Za-z0-9_-]{24,128}$/
@@ -130,22 +98,21 @@ export async function relayDir(userDataDir: string): Promise<string> {
 export async function relaySecrets(userDataDir: string): Promise<RelaySecrets> {
   const dir = await relayDir(userDataDir)
   const file = join(dir, 'secrets.json')
-  let saved: Partial<RelaySecrets> = {}
+  let saved: Record<string, unknown> = {}
   try {
-    saved = JSON.parse(await readFile(file, 'utf8')) as Partial<RelaySecrets>
+    saved = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>
   } catch {
     saved = {}
   }
-  const token = typeof saved.token === 'string' && TOKEN.test(saved.token) ? saved.token : randomBytes(24).toString('hex')
-  const admin = typeof saved.admin === 'string' && TOKEN.test(saved.admin) ? saved.admin : randomBytes(24).toString('hex')
-  // Um secrets.json antigo também tinha a senha do unlock: sai na regravação (o pareamento tomou o lugar dela).
-  if (token !== saved.token || admin !== saved.admin || 'passphrase' in saved) {
+  const token = typeof saved['token'] === 'string' && TOKEN.test(saved['token']) ? saved['token'] : randomBytes(24).toString('hex')
+  // Um secrets.json antigo também tinha a senha do unlock e o token de administração do hub: saem na regravação.
+  if (token !== saved['token'] || Object.keys(saved).some((k) => k !== 'token')) {
     await mkdir(dir, { recursive: true })
-    await writeFile(file, `${JSON.stringify({ token, admin }, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+    await writeFile(file, `${JSON.stringify({ token }, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
     // O mode do writeFile só vale para o arquivo novo: um secrets.json que já existia fica só para a pessoa também.
     await chmod(file, 0o600).catch(() => undefined)
   }
-  return { token, admin }
+  return { token }
 }
 
 async function readState(userDataDir: string): Promise<{ tunnelId?: string }> {
@@ -168,7 +135,7 @@ export async function relayTunnelId(userDataDir: string): Promise<string> {
   return tunnelId
 }
 
-/** O Dev Tunnel do VVPost para o hub, quando o devtunnel desta máquina já tem login. */
+/** O Dev Tunnel do VVPost para o ouvinte do relay, quando o devtunnel desta máquina já tem login. */
 export async function openRelayDevtunnel(userDataDir: string, env: NodeJS.ProcessEnv, port: number, log: (line: string) => void): Promise<OpenedTunnel | null> {
   const dt = await import('../webhooks/tunnel')
   const cmd = await dt.findDevtunnel({ env, userDataDir })
@@ -181,11 +148,9 @@ export async function openRelayDevtunnel(userDataDir: string, env: NodeJS.Proces
   return { url: tunnel.url, persistent: tunnel.persistent, close: () => tunnel.close(), exited: tunnel.exited }
 }
 
-const httpGet = (port: number, path: string, options: HttpOptions = {}): Promise<{ status: number; body: string } | null> =>
+const httpGet = (port: number, path: string): Promise<{ status: number; body: string } | null> =>
   new Promise((resolve) => {
-    const headers: Record<string, string> = { ...options.headers }
-    if (options.body !== undefined) Object.assign(headers, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(options.body)) })
-    const req = request({ host: '127.0.0.1', port, path, method: options.method ?? 'GET', headers, timeout: 3000 }, (res) => {
+    const req = request({ host: '127.0.0.1', port, path, method: 'GET', timeout: 3000 }, (res) => {
       let body = ''
       res.setEncoding('utf8')
       res.on('data', (c: string) => (body = (body + c).slice(0, 4096)))
@@ -193,20 +158,8 @@ const httpGet = (port: number, path: string, options: HttpOptions = {}): Promise
     })
     req.on('timeout', () => req.destroy())
     req.on('error', () => resolve(null))
-    req.end(options.body)
+    req.end()
   })
-
-/** O pedido de pareamento como o hub devolve em /admin/pareamento. */
-export function parsePairing(body: string): { pairing: RelayPairing | null; unlockedForS: number } | null {
-  try {
-    const o = JSON.parse(body) as { pedido?: { codigo?: unknown; expira_em_s?: unknown } | null; liberado_por_s?: unknown }
-    const code = o.pedido && typeof o.pedido.codigo === 'string' && /^[A-Z0-9]{2}-[0-9]{2}$/.test(o.pedido.codigo) ? o.pedido.codigo : null
-    const expires = o.pedido && typeof o.pedido.expira_em_s === 'number' ? Math.max(0, Math.round(o.pedido.expira_em_s)) : 0
-    return { pairing: code ? { code, expiresInS: expires } : null, unlockedForS: typeof o.liberado_por_s === 'number' ? Math.max(0, Math.round(o.liberado_por_s)) : 0 }
-  } catch {
-    return null
-  }
-}
 
 export function parseQuickTunnel(body: string): string | null {
   try {
@@ -217,28 +170,39 @@ export function parseQuickTunnel(body: string): string | null {
   }
 }
 
+/** O endereço do conector: a raiz do túnel, o token e /mcp. */
+const connectorUrl = (root: string, token: string) => `${root.replace(/\/+$/, '')}/${token}/mcp`
+
 export class Relay {
   private state: RelayState
   private running: Promise<RelayState> | null = null
   private devtunnel: OpenedTunnel | null = null
+  private listener: RelayListener | null = null
   private metricsPort: number | null = null
-  private adminPort: number | null = null
-  private adminLooked = 0
   private refreshed = 0
+  /** Os hosts do túnel aberto agora: o ouvinte aceita esses no Host e no Origin, além dos locais. */
+  private readonly trusted = new Set<string>()
   private readonly exec: Exec
   private readonly env: NodeJS.ProcessEnv
+  private readonly platform: NodeJS.Platform
   private readonly free: (port: number) => Promise<boolean>
-  private readonly get: (port: number, path: string, options?: HttpOptions) => Promise<{ status: number; body: string } | null>
+  private readonly get: (port: number, path: string) => Promise<{ status: number; body: string } | null>
   private readonly sleep: (ms: number) => Promise<void>
   private hidden: string[] = []
+  /** Cada ativação e cada desligar contam: a ativação que o Desligar alcançou no meio para e fecha o que abriu. */
+  private generation = 0
+  private readonly unsubscribe: () => void
 
   constructor(private readonly deps: RelayDeps) {
     this.exec = deps.exec ?? execFile
     this.env = deps.env ?? process.env
+    this.platform = deps.platform ?? process.platform
     this.free = deps.portFree ?? portFree
     this.get = deps.get ?? httpGet
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
-    this.state = { status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, hubLocal: null, pairing: null, unlockedForS: 0, secretsFile: join(deps.userDataDir, 'relay', 'secrets.json') }
+    this.state = { status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, port: null, pairing: null, unlockedForS: 0, secretsFile: join(deps.userDataDir, 'relay', 'secrets.json') }
+    // Pedido novo, decisão ou trava: quem acompanha (o aviso do sistema, a tela) fica sabendo na hora.
+    this.unsubscribe = deps.pairing.onChange(() => this.set({}))
   }
 
   private set(patch: Partial<RelayState>) {
@@ -247,7 +211,8 @@ export class Relay {
   }
 
   private snapshot(): RelayState {
-    return { ...this.state, lines: [...this.state.lines] }
+    const pairing = this.deps.pairing.snapshot()
+    return { ...this.state, lines: [...this.state.lines], pairing: pairing.pairing, unlockedForS: pairing.unlockedForS }
   }
 
   private log = (raw: string) => {
@@ -264,6 +229,11 @@ export class Relay {
     this.set({ step })
   }
 
+  /** O modo relay ligado (ou ligando): a barra de status mostra MCP (Relay). */
+  active(): boolean {
+    return this.state.status === 'running' || this.state.status === 'ready'
+  }
+
   /** O estado agora; com o Cloudflare, relê a URL do túnel (o contêiner pode ter sido recriado e ganhado outra). */
   async status(): Promise<RelayState> {
     if (this.state.status === 'ready' && this.state.tunnel === 'cloudflare' && this.metricsPort && Date.now() - this.refreshed > 10_000) {
@@ -271,67 +241,29 @@ export class Relay {
       const r = await this.get(this.metricsPort, '/quicktunnel')
       const host = r && r.status === 200 ? parseQuickTunnel(r.body) : null
       const token = (await relaySecrets(this.deps.userDataDir)).token
-      if (host) this.set({ url: `https://${host}/${token}/mcp` })
-      else this.set({ status: 'error', error: t('O túnel do Cloudflare não responde. Clique em Subir com túnel de novo.') })
+      if (host) {
+        this.trustOnly(host)
+        this.set({ url: connectorUrl(`https://${host}`, token) })
+      } else this.set({ status: 'error', error: t('O túnel do Cloudflare não responde. Clique em Ativar túnel de novo.') })
     }
-    await this.pairing().catch(() => null)
     return this.snapshot()
   }
 
-  /**
-   * A porta de administração do hub. Depois de reabrir o VVPost (o hub tem restart unless-stopped e segue no ar), acha
-   * pelo docker port do contêiner, no máximo a cada 30 s.
-   */
-  private async admin(): Promise<number | null> {
-    if (this.adminPort) return this.adminPort
-    if (Date.now() - this.adminLooked < 30_000) return null
-    this.adminLooked = Date.now()
-    const page = await this.deps.page().catch(() => null)
-    if (!page) return null
-    const report = await this.deps.detect().catch(() => null)
-    if (!report?.runtime || !report.cli) return null
-    const out = await this.exec(report.cli.path, ['port', `${this.deps.setup.name(page.spec)}-relay-hub`, `${HUB_ADMIN}/tcp`], dockerEnv(this.env, report.runtime.host))
-    const m = /:(\d+)\s*$/m.exec(out.stdout)
-    this.adminPort = out.code === 0 && m ? Number(m[1]) : null
-    return this.adminPort
-  }
-
-  private async adminCall(path: string, body?: object): Promise<{ status: number; body: string } | null> {
-    const port = await this.admin()
-    if (!port) return null
-    const { admin } = await relaySecrets(this.deps.userDataDir)
-    const r = await this.get(port, path, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${admin}` }, ...(body && { body: JSON.stringify(body) }) })
-    // Outro hub (recriado com outra porta) ou nenhum: procura de novo na próxima vez.
-    if (!r || r.status === 401 || r.status === 404) this.adminPort = null
-    return r
-  }
-
-  /** O pedido de acesso do chat esperando a pessoa, lido do hub agora; null quando não há pedido ou hub. */
+  /** O pedido de acesso do chat esperando a pessoa; null quando não há pedido. */
   async pairing(): Promise<RelayPairing | null> {
-    const r = await this.adminCall('/admin/pareamento')
-    const parsed = r && r.status === 200 ? parsePairing(r.body) : null
-    const next = parsed ?? { pairing: null, unlockedForS: 0 }
-    if (next.pairing?.code !== this.state.pairing?.code || next.unlockedForS !== this.state.unlockedForS || next.pairing?.expiresInS !== this.state.pairing?.expiresInS) this.set(next)
-    return next.pairing
+    return this.deps.pairing.snapshot().pairing
   }
 
-  /** O pedido esperando, só quando este VVPost já achou o hub (o aviso do sistema lê a cada poucos segundos, sem docker). */
+  /** O pedido esperando (o aviso do sistema lê a cada poucos segundos). */
   async poll(): Promise<RelayPairing | null> {
-    return this.adminPort ? this.pairing() : null
+    return this.deps.pairing.snapshot().pairing
   }
 
-  /** Aprova ou recusa o pedido com este código (o botão do chat do VVBuilder ou da aba Instalação). */
+  /** Aprova ou recusa o pedido com este código (a tela do MCP, o aviso no chat do VVBuilder). */
   async decide(code: string, approve: boolean): Promise<RelayState> {
-    const r = await this.adminCall('/admin/pareamento', { codigo: code, aprovar: approve })
-    if (!r) throw new Error(t('O hub do relay não está no ar nesta máquina.'))
-    if (r.status === 409) {
-      await this.pairing().catch(() => null)
-      throw new Error(t('Esse pedido do chat não está mais esperando (expirou ou já foi respondido).'))
-    }
-    if (r.status !== 200) throw new Error(t('O hub do relay respondeu {status}.', { status: r.status }))
-    const parsed = parsePairing(r.body)
-    if (parsed) this.set(parsed)
+    if (!this.deps.pairing.decide(code, approve)) throw new Error(t('Esse pedido do chat não está mais esperando (expirou ou já foi respondido).'))
     this.log(approve ? t('Acesso do chat aprovado (código {code}): liberado até 30 minutos sem uso.', { code }) : t('Acesso do chat recusado (código {code}).', { code }))
+    this.set({})
     return this.snapshot()
   }
 
@@ -355,96 +287,66 @@ export class Relay {
   }
 
   private async run(kind: RelayTunnelKind): Promise<RelayState> {
+    const gen = ++this.generation
     this.state.lines = []
     this.set({ status: 'running', error: undefined, step: '' })
     try {
-      await this.work(kind)
+      await this.work(kind, gen)
+      if (gen !== this.generation) return await this.abandoned()
       this.step(t('pronto'))
       this.set({ status: 'ready' })
     } catch (err) {
+      if (gen !== this.generation) return await this.abandoned()
       const message = (err as Error).message
       this.log(message)
-      this.set({ status: 'error', error: message })
+      // Sem túnel, o ouvinte fica sem uso: fecha junto (o próximo Ativar túnel liga de novo).
+      await this.closeLocal()
+      this.set({ status: 'error', error: message, url: null, tunnel: null, persistent: false, port: null })
     }
     return this.snapshot()
   }
 
-  private async docker(): Promise<{ cli: string; env: NodeJS.ProcessEnv; report: RuntimeReport }> {
-    const report = await this.deps.detect()
-    if (report.problem || !report.runtime || !report.cli?.compose) {
-      const message = report.problem?.message ?? t('Nenhum runtime de contêineres com a API do Docker nesta máquina.')
-      throw new Error(report.problem?.hint ? `${message} ${report.problem.hint}` : message)
-    }
-    return { cli: report.cli.path, env: dockerEnv(this.env, report.runtime.host), report }
-  }
+  private async work(kind: RelayTunnelKind, gen: number) {
+    const { token } = await relaySecrets(this.deps.userDataDir)
+    this.hidden = [token]
 
-  private async work(kind: RelayTunnelKind) {
-    this.step(t('achar o Docker ou o Rancher Desktop'))
-    const { cli, env, report } = await this.docker()
-    this.log(t('Runtime: {name} {version} ({host})', { name: report.runtime!.name, version: report.runtime!.version, host: report.runtime!.host }))
-
-    this.step(t('conferir os plugins'))
-    const page = await this.deps.page()
-    if (!page) throw new Error(t('Instale o plugin VVBuilder (vvpost-vvbuilder) em Extensões e Plugins.'))
-    const relayKit = page.kits.find((k) => k.pluginId === RELAY_PLUGIN)
-    if (!relayKit) throw new Error(t('Instale o plugin Relay para o VVBuilder ({plugin}) em Extensões e Plugins.', { plugin: RELAY_PLUGIN }))
-    const { spec } = page
-    const secrets = await relaySecrets(this.deps.userDataDir)
-    this.hidden = [secrets.token, secrets.admin]
-
-    this.step(t('marcar o kit do relay'))
-    let kits = await this.deps.setup.kits(spec, page.kits)
-    if (!kits.chosen.includes(RELAY_KIT)) kits = await this.deps.setup.kitsChoose(spec, [...kits.chosen, RELAY_KIT], page.kits)
-    if (!kits.chosen.includes(RELAY_KIT)) throw new Error(t('O kit {kit} não apareceu nos kits do VVBuilder: {problems}', { kit: RELAY_KIT, problems: kits.problems.join('; ') || '-' }))
-
-    this.step(t('subir o VVBuilder'))
-    let status = await this.deps.setup.status(spec, report)
-    const upToDate = status.services.length > 0 && status.services.every((s) => s.state === 'running') && kits.built.includes(RELAY_KIT) && kits.chosen.join(',') === kits.built.join(',')
-    if (upToDate) this.log(t('O VVBuilder já está no ar com o kit do relay.'))
-    else {
-      await this.waitOp(spec)
-      await this.deps.setup.up(spec, await page.compose(), page.kits)
-      const op = await this.waitOp(spec)
-      if (op?.error) throw new Error(op.error)
-      status = await this.deps.setup.status(spec, report)
-    }
-    if (!status.url) throw new Error(t('O VVBuilder subiu sem endereço (porta).'))
-
-    this.step(t('ligar o conector do VVBuilder'))
-    const connected = (await this.deps.connect(status.url)) as { created?: boolean; baseUrl?: string | null } | null
-    if (!connected) this.log(t('Nenhum workspace aberto: o conector vvbuilder fica para quando você abrir um (Ligar o conector, na aba Instalação).'))
-    else this.log(connected.created ? t('Conector criado para {url}.', { url: status.url }) : t('O conector já existe ({url}).', { url: connected.baseUrl ?? '-' }))
-
-    this.step(t('subir o hub do relay'))
-    const project = this.deps.setup.name(spec)
-    const network = `${project}_default`
-    const net = await this.exec(cli, ['network', 'inspect', network, '--format', '{{.Name}}'], env)
-    if (net.code !== 0) throw new Error(t('A rede {network} do VVBuilder não existe: suba o VVBuilder primeiro.', { network }))
-    const port = await this.hub(cli, env, project, network, join(relayKit.root, 'hub'), secrets)
-    this.set({ hubLocal: `http://127.0.0.1:${port}/${secrets.token}/mcp` })
+    this.step(t('ligar o MCP do relay'))
+    const port = this.state.port && this.listener ? this.state.port : await this.listen(token)
+    this.set({ port })
 
     this.step(t('publicar o túnel'))
-    await this.tunnel(kind, cli, env, project, network, port, secrets)
+    await this.tunnel(kind, port, token, gen)
   }
 
-  /** Espera a operação de contêineres em andamento (um Subir pela página, por exemplo) e copia o progresso. */
-  private async waitOp(spec: PluginPageContainers) {
-    const project = this.deps.setup.name(spec)
-    let shown = 0
-    for (let i = 0; i < 3600; i++) {
-      const op = await this.deps.setup.settle(project, 1000)
-      const lines = op?.lines ?? []
-      if (lines.length < shown) shown = 0
-      for (const line of lines.slice(shown)) this.log(`  ${line}`)
-      shown = lines.length
-      if (!op?.running) return op
+  /** Liga o ouvinte em 127.0.0.1:8190 (a porta faz parte da URL do Dev Tunnel persistente: só muda se estiver ocupada). */
+  private async listen(token: string): Promise<number> {
+    let port = RELAY_PORT
+    if (!(await this.free(port))) {
+      // O hub em Docker de antes (o plugin vvpost-vvbuilder-relay) segue no ar com restart: sai, e a porta volta.
+      await this.removeLegacy().catch(() => undefined)
+      if (!(await this.free(port))) {
+        port = await this.choosePort(RELAY_PORT + 1)
+        this.log(t('A porta {from} está ocupada: o relay usa a {port} (com o Dev Tunnels, o endereço do conector muda).', { from: RELAY_PORT, port }))
+      }
     }
-    throw new Error(t('A subida do VVBuilder passou de uma hora.'))
+    this.listener = await this.deps.listen({ port, token, trustHost: (host) => this.trusted.has(host) })
+    this.log(t('MCP do relay em 127.0.0.1:{port} (o caminho leva o token).', { port }))
+    return port
   }
 
-  private async inspect(cli: string, env: NodeJS.ProcessEnv, name: string, format: string): Promise<string | null> {
-    const out = await this.exec(cli, ['inspect', '--type', 'container', '--format', format, name], env)
-    return out.code === 0 ? out.stdout.trim() : null
+  /** O workspace mudou de pasta: o ouvinte religa na mesma porta, e o túnel segue. */
+  async relisten(): Promise<void> {
+    const port = this.state.port
+    if (!this.listener || !port) return
+    const { token } = await relaySecrets(this.deps.userDataDir)
+    await this.listener.close().catch(() => undefined)
+    this.listener = null
+    this.listener = await this.deps.listen({ port, token, trustHost: (host) => this.trusted.has(host) })
+  }
+
+  private trustOnly(host: string) {
+    this.trusted.clear()
+    this.trusted.add(host.toLowerCase())
   }
 
   private async choosePort(first: number): Promise<number> {
@@ -452,67 +354,39 @@ export class Relay {
     throw new Error(t('As portas {from} a {to} estão ocupadas.', { from: first, to: first + PORT_TRIES - 1 }))
   }
 
-  private async hub(cli: string, env: NodeJS.ProcessEnv, project: string, network: string, dir: string, secrets: RelaySecrets): Promise<number> {
-    let files: string
-    try {
-      files = (await readFile(join(dir, 'Dockerfile'), 'utf8')) + '\0' + (await readFile(join(dir, 'hub.py'), 'utf8'))
-    } catch {
-      throw new Error(t('O plugin {plugin} instalado não tem o hub (hub/Dockerfile e hub/hub.py): atualize o plugin.', { plugin: RELAY_PLUGIN }))
+  private async docker(): Promise<{ cli: string; env: NodeJS.ProcessEnv; report: RuntimeReport }> {
+    const report = await this.deps.detect()
+    if (report.problem || !report.runtime || !report.cli) {
+      const message = report.problem?.message ?? t('Nenhum runtime de contêineres com a API do Docker nesta máquina.')
+      throw new Error(report.problem?.hint ? `${message} ${report.problem.hint}` : message)
     }
-    const image = `vvpost-relay-hub:${createHash('sha256').update(files.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12)}`
-    const key = createHash('sha256').update(`${secrets.token}\n${secrets.admin}`).digest('hex').slice(0, 12)
-    const name = `${project}-relay-hub`
-    if ((await this.exec(cli, ['image', 'inspect', image, '--format', '{{.Id}}'], env)).code !== 0) {
-      this.log(t('Montando a imagem do hub ({image})…', { image }))
-      const built = await this.exec(cli, ['build', '-t', image, dir], env, this.log)
-      if (built.code !== 0) throw new Error(t('docker build do hub falhou (código {code}).', { code: built.code }))
-    }
-    const current = await this.inspect(cli, env, name, '{{.State.Running}} {{.Config.Image}} {{index .Config.Labels "vvpost.relay.key"}}')
-    let port: number | null = null
-    let admin: number | null = null
-    const published = async (inside: number) => {
-      const out = await this.exec(cli, ['port', name, `${inside}/tcp`], env)
-      const m = /:(\d+)\s*$/m.exec(out.stdout)
-      return out.code === 0 && m ? Number(m[1]) : null
-    }
-    if (current === `true ${image} ${key}`) {
-      port = await published(HUB_PUBLIC)
-      admin = port ? await published(HUB_ADMIN) : null
-    }
-    if (port && admin) {
-      this.log(t('O hub já está no ar na porta {port}.', { port }))
-    } else {
-      if (current !== null) await this.exec(cli, ['rm', '-f', name], env, this.log)
-      port = await this.choosePort(HUB_PORT)
-      admin = await this.choosePort(port + 1)
-      const run = await this.exec(
-        cli,
-        [
-          'run', '-d', '--name', name, '--restart', 'unless-stopped',
-          '--network', network, '--network-alias', HUB_ALIAS,
-          '-p', `127.0.0.1:${port}:${HUB_PUBLIC}`, '-p', `127.0.0.1:${admin}:${HUB_ADMIN}`,
-          '--label', 'vvpost.relay=hub', '--label', `vvpost.relay.key=${key}`,
-          // Os segredos vão pelo ambiente do docker (-e NOME sem valor), nunca na linha de comando.
-          '-e', 'RELAY_MCP_TOKEN', '-e', 'RELAY_ADMIN_TOKEN',
-          '-e', `RELAY_PORT=${HUB_INTERNAL}`, '-e', `RELAY_PUBLIC_PORT=${HUB_PUBLIC}`, '-e', `RELAY_ADMIN_PORT=${HUB_ADMIN}`,
-          image
-        ],
-        { ...env, RELAY_MCP_TOKEN: secrets.token, RELAY_ADMIN_TOKEN: secrets.admin },
-        this.log
-      )
-      if (run.code !== 0) throw new Error(t('docker run do hub falhou (código {code}).', { code: run.code }))
-    }
-    this.adminPort = admin
-    for (let i = 0; i < 60; i++) {
-      const r = await this.get(port, '/mcp')
-      if (r && r.status === 401) return port
-      await this.sleep(500)
-    }
-    throw new Error(t('O hub não respondeu em 127.0.0.1:{port}.', { port }))
+    return { cli: report.cli.path, env: dockerEnv(this.env, report.runtime.host), report }
   }
 
-  private async tunnel(kind: RelayTunnelKind, cli: string, env: NodeJS.ProcessEnv, project: string, network: string, port: number, secrets: RelaySecrets) {
-    const name = `${project}-relay-tunnel`
+  private async inspect(cli: string, env: NodeJS.ProcessEnv, name: string, format: string): Promise<string | null> {
+    const out = await this.exec(cli, ['inspect', '--type', 'container', '--format', format, name], env)
+    return out.code === 0 ? out.stdout.trim() : null
+  }
+
+  /** Os contêineres do relay de antes (o hub e o túnel do plugin vvpost-vvbuilder-relay, com o rótulo vvpost.relay). */
+  private async removeLegacy(found?: { cli: string; env: NodeJS.ProcessEnv }): Promise<void> {
+    const { cli, env } = found ?? (await this.docker())
+    const out = await this.exec(cli, ['ps', '-a', '--filter', 'label=vvpost.relay', '--format', '{{.Names}}'], env)
+    if (out.code !== 0) return
+    for (const name of out.stdout.split(/\r?\n/).map((s) => s.trim())) {
+      if (name && name !== RELAY_TUNNEL_CONTAINER) await this.exec(cli, ['rm', '-f', name], env, this.log)
+    }
+  }
+
+  /** O contêiner do Cloudflare (com o Dev Tunnels, ou ao desligar): sem Docker, não há o que tirar. */
+  private async removeCloudflare(): Promise<void> {
+    const report = await this.deps.detect().catch(() => null)
+    if (!report?.runtime || !report.cli) return
+    const env = dockerEnv(this.env, report.runtime.host)
+    if ((await this.inspect(report.cli.path, env, RELAY_TUNNEL_CONTAINER, '{{.Id}}')) !== null) await this.exec(report.cli.path, ['rm', '-f', RELAY_TUNNEL_CONTAINER], env, this.log)
+  }
+
+  private async tunnel(kind: RelayTunnelKind, port: number, token: string, gen: number) {
     if (kind !== 'cloudflare') {
       await this.devtunnel?.close().catch(() => undefined)
       this.devtunnel = null
@@ -526,38 +400,54 @@ export class Relay {
       }
       if (opened) {
         this.devtunnel = opened
-        // O Cloudflare de uma subida anterior fica sem uso.
-        if ((await this.inspect(cli, env, name, '{{.Id}}')) !== null) await this.exec(cli, ['rm', '-f', name], env)
+        this.trustOnly(new URL(opened.url).hostname)
+        // O Cloudflare de uma ativação anterior apontaria para o mesmo ouvinte por outro endereço: sai.
+        await this.removeCloudflare().catch(() => undefined)
         this.metricsPort = null
-        this.set({ tunnel: 'devtunnel', persistent: opened.persistent, url: `${opened.url.replace(/\/+$/, '')}/${secrets.token}/mcp` })
+        this.set({ tunnel: 'devtunnel', persistent: opened.persistent, url: connectorUrl(opened.url, token) })
         void opened.exited?.then(() => {
           if (this.devtunnel !== opened) return
           this.devtunnel = null
-          this.set({ status: 'error', url: null, error: t('O Dev Tunnel do relay caiu. Clique em Subir com túnel de novo.') })
+          this.set({ status: 'error', url: null, error: t('O Dev Tunnel do relay caiu. Clique em Ativar túnel de novo.') })
         })
         return
       }
       if (kind === 'devtunnel') throw new Error(t('O devtunnel não está instalado ou não tem login nesta máquina: abra o túnel uma vez no painel Webhooks (Expor na internet) ou rode "devtunnel user login -g -d".'))
       this.log(t('Sem devtunnel com login nesta máquina: o túnel vai pelo Cloudflare (quick tunnel, sem conta).'))
     }
-    const target = `http://${HUB_ALIAS}:${HUB_PUBLIC}`
-    const current = await this.inspect(cli, env, name, `{{.State.Running}} {{index .Config.Labels "vvpost.relay.target"}}`)
-    let metrics: number | null = null
-    if (current === `true ${target}`) {
-      const out = await this.exec(cli, ['port', name, `${METRICS_PORT}/tcp`], env)
-      const m = /:(\d+)\s*$/m.exec(out.stdout)
-      metrics = out.code === 0 && m ? Number(m[1]) : null
-    }
-    if (!metrics) {
+    await this.cloudflare(port, token, gen)
+  }
+
+  /**
+   * O Cloudflare quick tunnel num contêiner, apontando para o ouvinte desta máquina: no Docker Engine do Linux, pela rede
+   * do host (127.0.0.1); no Docker Desktop, Rancher Desktop e afins, pelo host.docker.internal. O Host que chega ao
+   * ouvinte é o local (--http-host-header), e o do túnel também fica aceito.
+   */
+  private async cloudflare(port: number, token: string, gen: number) {
+    const { cli, env, report } = await this.docker()
+    await this.removeLegacy({ cli, env }).catch(() => undefined)
+    const hostNet = this.platform === 'linux' && report.runtime!.name === 'Docker Engine'
+    const target = hostNet ? `http://127.0.0.1:${port}` : `http://host.docker.internal:${port}`
+    const name = RELAY_TUNNEL_CONTAINER
+    const current = await this.inspect(cli, env, name, '{{.State.Running}} {{index .Config.Labels "vvpost.relay.target"}} {{index .Config.Labels "vvpost.relay.metrics"}}')
+    const [running, was, metricsLabel] = (current ?? '').split(' ')
+    let metrics = running === 'true' && was === target && /^\d+$/.test(metricsLabel ?? '') ? Number(metricsLabel) : null
+    if (metrics) this.log(t('O túnel do Cloudflare já está no ar.'))
+    else {
       if (current !== null) await this.exec(cli, ['rm', '-f', name], env, this.log)
       metrics = await this.choosePort(METRICS_PORT)
+      const network = hostNet
+        ? ['--network', 'host']
+        : ['--add-host', 'host.docker.internal:host-gateway', '-p', `127.0.0.1:${metrics}:${METRICS_PORT}`]
       const run = await this.exec(
         cli,
         [
-          'run', '-d', '--name', name, '--restart', 'unless-stopped', '--network', network,
-          '-p', `127.0.0.1:${metrics}:${METRICS_PORT}`,
-          '--label', 'vvpost.relay=tunnel', '--label', `vvpost.relay.target=${target}`,
-          CLOUDFLARED_IMAGE, 'tunnel', '--no-autoupdate', '--metrics', `0.0.0.0:${METRICS_PORT}`, '--url', target
+          'run', '-d', '--name', name, '--restart', 'unless-stopped', ...network,
+          '--label', 'vvpost.relay=tunnel', '--label', `vvpost.relay.target=${target}`, '--label', `vvpost.relay.metrics=${metrics}`,
+          CLOUDFLARED_IMAGE, 'tunnel', '--no-autoupdate',
+          '--metrics', hostNet ? `127.0.0.1:${metrics}` : `0.0.0.0:${METRICS_PORT}`,
+          '--http-host-header', `127.0.0.1:${port}`,
+          '--url', target
         ],
         env,
         this.log
@@ -565,12 +455,13 @@ export class Relay {
       if (run.code !== 0) throw new Error(t('docker run do cloudflared falhou (código {code}).', { code: run.code }))
     }
     this.metricsPort = metrics
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 120 && gen === this.generation; i++) {
       const r = await this.get(metrics, '/quicktunnel')
       const host = r && r.status === 200 ? parseQuickTunnel(r.body) : null
       if (host) {
         this.refreshed = Date.now()
-        this.set({ tunnel: 'cloudflare', persistent: false, url: `https://${host}/${secrets.token}/mcp` })
+        this.trustOnly(host)
+        this.set({ tunnel: 'cloudflare', persistent: false, url: connectorUrl(`https://${host}`, token) })
         return
       }
       await this.sleep(1000)
@@ -578,33 +469,36 @@ export class Relay {
     throw new Error(t('O Cloudflare não deu o endereço do túnel em 2 minutos (docker logs {name}).', { name }))
   }
 
-  /** Fecha o túnel e remove o hub (antes do docker compose down, que não remove a rede com o hub ligado nela). */
-  async down(spec?: PluginPageContainers): Promise<RelayState> {
-    await this.devtunnel?.close().catch(() => undefined)
-    this.devtunnel = null
-    this.metricsPort = null
-    this.adminPort = null
-    const page = spec ? null : await this.deps.page().catch(() => null)
-    const target = spec ?? page?.spec
-    if (target) {
-      const report = await this.deps.detect()
-      if (report.runtime && report.cli) {
-        const env = dockerEnv(this.env, report.runtime.host)
-        const project = this.deps.setup.name(target)
-        for (const name of [`${project}-relay-tunnel`, `${project}-relay-hub`]) {
-          if ((await this.exec(report.cli.path, ['inspect', '--type', 'container', '--format', '{{.Id}}', name], env)).code === 0) {
-            await this.exec(report.cli.path, ['rm', '-f', name], env, this.log)
-          }
-        }
-      }
-    }
-    this.set({ status: 'off', step: '', url: null, tunnel: null, persistent: false, hubLocal: null, pairing: null, unlockedForS: 0, error: undefined })
+  /** A ativação que o Desligar alcançou no meio: fecha o que ela abriu depois do Desligar. */
+  private async abandoned(): Promise<RelayState> {
+    await this.closeLocal()
+    await this.removeCloudflare().catch(() => undefined)
     return this.snapshot()
   }
 
-  /** Ao fechar o VVPost: o Dev Tunnel é um processo filho e fecha junto; os contêineres ficam. */
-  async close(): Promise<void> {
+  /** O ouvinte e o Dev Tunnel (processos desta sessão); o contêiner do Cloudflare fica. */
+  private async closeLocal(): Promise<void> {
     await this.devtunnel?.close().catch(() => undefined)
     this.devtunnel = null
+    await this.listener?.close().catch(() => undefined)
+    this.listener = null
+    this.trusted.clear()
+  }
+
+  /** Desliga o túnel: fecha o túnel e o ouvinte, tira o contêiner do Cloudflare e trava o pareamento de novo. */
+  async down(): Promise<RelayState> {
+    this.generation++
+    await this.closeLocal()
+    this.metricsPort = null
+    if (this.state.tunnel !== 'devtunnel') await this.removeCloudflare().catch(() => undefined)
+    this.deps.pairing.lock()
+    this.set({ status: 'off', step: '', url: null, tunnel: null, persistent: false, port: null, error: undefined })
+    return this.snapshot()
+  }
+
+  /** Ao fechar o VVPost: o ouvinte e o Dev Tunnel (um processo filho) fecham junto; o contêiner do Cloudflare fica. */
+  async close(): Promise<void> {
+    this.unsubscribe()
+    await this.closeLocal()
   }
 }

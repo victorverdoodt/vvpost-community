@@ -424,6 +424,9 @@ export const IpcChannel = {
   DocsSyncDone: 'docs:sync-done',
   BackendExportAsyncApi: 'backend:export-asyncapi',
   McpServerSet: 'mcp-server:set',
+  McpRelayGet: 'mcp-relay:get',
+  McpRelaySet: 'mcp-relay:set',
+  McpRelayDecide: 'mcp-relay:decide',
   McpConnectRepo: 'mcp-server:connect-repo',
   McpAgentGrants: 'mcp-server:agent-grants',
   McpAgentGrantsReset: 'mcp-server:agent-grants-reset',
@@ -2366,6 +2369,12 @@ export interface VvpostApi {
   getMcpServer(): Promise<McpServerState>
   /** Liga ou desliga o servidor MCP do workspace aberto. */
   setMcpServer(enabled: boolean): Promise<McpServerState>
+  /** O modo relay do MCP (o servidor publicado por um túnel, com o pareamento): o estado, com a URL do túnel atual. */
+  getMcpRelay(): Promise<McpRelayState>
+  /** Ativa (o túnel escolhido; 'auto': o Dev Tunnels com login, senão o Cloudflare) ou desliga o túnel do MCP. */
+  setMcpRelay(enabled: boolean, tunnel?: McpRelayTunnel): Promise<McpRelayState>
+  /** Aprova ou recusa o pedido de acesso do chat (o unlock) com este código. */
+  decideMcpRelay(code: string, approve: boolean): Promise<WorkspaceResult<McpRelayState>>
   /**
    * Escolhe um repositório de código e o liga ao VVPost: o servidor MCP do app nos clientes de IA e a
    * regra do VVPost no CLAUDE.md / AGENTS.md dele. null: a pessoa cancelou.
@@ -2592,6 +2601,33 @@ export interface McpServerState {
    * está ativo para o agente mesmo com o servidor do app desligado.
    */
   external?: number
+  /** O modo relay (o MCP publicado por um túnel) está ligado ou ligando: a barra de status mostra MCP (Relay). */
+  relay?: boolean
+}
+
+export type McpRelayTunnel = 'auto' | 'devtunnel' | 'cloudflare'
+
+/** O modo relay do MCP (src/main/containers/relay.ts): o ouvinte em 127.0.0.1, o túnel e o pareamento. */
+export interface McpRelayState {
+  status: 'off' | 'running' | 'ready' | 'error'
+  /** O passo em andamento. */
+  step: string
+  /** O progresso, sem o token. */
+  lines: string[]
+  /** O endereço para colar no conector do chat (com o token no caminho): null até o túnel abrir. */
+  url: string | null
+  tunnel: 'devtunnel' | 'cloudflare' | null
+  /** Dev Tunnels persistente: a URL não muda entre aberturas. */
+  persistent: boolean
+  /** A porta do ouvinte do relay nesta máquina (127.0.0.1); null desligado. */
+  port: number | null
+  /** O pedido de acesso do chat esperando a pessoa (o unlock): o código que o chat mostra e quanto falta para expirar. */
+  pairing: { code: string; expiresInS: number } | null
+  /** Por quanto tempo segue liberado sem uso (0: travado). */
+  unlockedForS: number
+  /** Onde o token fica. */
+  secretsFile: string
+  error?: string
 }
 
 /** O índice da busca do workspace aberto, montado em segundo plano ao abrir (barra de status). */

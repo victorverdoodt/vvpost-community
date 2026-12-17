@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Bot, Copy, FolderGit2, Power } from 'lucide-react'
-import type { AgentGrantsState, ConnectRepoResult, McpClientId } from '@shared/ipc'
+import { Bot, Copy, FolderGit2, Globe, Power } from 'lucide-react'
+import type { AgentGrantsState, ConnectRepoResult, McpClientId, McpRelayState } from '@shared/ipc'
 import { useServices } from '../../app/shell/useAppServices'
 import { Badge, Button, cx, ErrorNotice, Field, table, useToast } from '../../design-system'
 import { copyText } from '../../lib/clipboard'
@@ -102,6 +102,82 @@ function ConnectRepo({ copy }: { copy: (text: string, what: string) => void }) {
           ))}
         </ul>
       )}
+    </section>
+  )
+}
+
+const TUNNEL_TEXT: Record<'devtunnel' | 'cloudflare', string> = {
+  devtunnel: t('Dev Tunnels'),
+  cloudflare: t('Cloudflare quick tunnel')
+}
+
+/**
+ * O modo relay: o servidor MCP do VVPost publicado por um túnel, para um chat na nuvem (ChatGPT, Claude ou outro
+ * cliente MCP). O endereço leva o token; o chat só usa as ferramentas depois que a pessoa aprova o código dele aqui.
+ */
+function RelaySection({ relay, busy, onToggle, onDecide, copy }: { relay: McpRelayState | null; busy: boolean; onToggle: () => void; onDecide: (code: string, approve: boolean) => Promise<string | null>; copy: (text: string, what: string) => void }) {
+  const [deciding, setDeciding] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const on = relay?.status === 'running' || relay?.status === 'ready'
+  const decide = (code: string, approve: boolean) => {
+    setDeciding(true)
+    setProblem(null)
+    void onDecide(code, approve)
+      .then(setProblem)
+      .finally(() => setDeciding(false))
+  }
+  const unlockedMin = relay ? Math.ceil(relay.unlockedForS / 60) : 0
+  return (
+    <section aria-label={t('Túnel do MCP (modo relay)')} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Globe size={16} className="text-accent" aria-hidden />
+        <h3 className="text-[13px] font-semibold">{t('Túnel do MCP (modo relay)')}</h3>
+        <Badge tone={relay?.status === 'ready' ? 'success' : relay?.status === 'error' ? 'danger' : relay?.status === 'running' ? 'warning' : 'neutral'}>
+          {relay?.status === 'ready' ? t('Ativo') : relay?.status === 'running' ? t('Ativando…') : relay?.status === 'error' ? t('Erro') : t('Desligado')}
+        </Badge>
+        <span className="flex-1" />
+        <Button size="sm" variant={on ? 'secondary' : 'primary'} icon={<Globe size={14} aria-hidden />} disabled={busy} onClick={onToggle}>
+          {on ? t('Desligar túnel') : t('Ativar túnel')}
+        </Button>
+      </div>
+      <p className="text-muted">
+        {t('Publica este servidor MCP por um túnel (Dev Tunnels com login, senão Cloudflare) para um chat na nuvem, como o ChatGPT ou o Claude, usar o VVPost e a esteira do VVBuilder. O endereço leva um token; o chat só usa as ferramentas depois que você aprova aqui o código que ele mostra, e o acesso acaba depois de 30 minutos sem uso.')}
+      </p>
+      {relay?.status === 'running' && relay.step && <p className="text-muted">{t('Passo: {step}', { step: relay.step })}</p>}
+      {relay?.status === 'error' && relay.error && <ErrorNotice compact title={t('O túnel do MCP não abriu')} code="RELAY_ERROR" message={relay.error} />}
+      {relay?.url && (
+        <div className="flex flex-col">
+          <Field label={t('Endereço do conector')}>
+            <span className="flex items-center gap-2 font-mono break-all">
+              {relay.url}
+              <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(relay.url!, t('Endereço copiado'))}>
+                {t('Copiar')}
+              </Button>
+            </span>
+          </Field>
+          {relay.tunnel && (
+            <Field label={t('Túnel')}>
+              {TUNNEL_TEXT[relay.tunnel]} {relay.persistent ? t('(o mesmo endereço nas próximas aberturas)') : t('(o endereço muda quando o túnel é recriado)')}
+            </Field>
+          )}
+          <Field label={t('Acesso do chat')}>{unlockedMin > 0 ? t('liberado por mais {n} min sem uso', { n: unlockedMin }) : t('travado (o chat chama unlock e você aprova o código)')}</Field>
+        </div>
+      )}
+      {relay?.pairing && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-warning/50 bg-warning/10 p-3">
+          <span>
+            {t('Um chat pediu acesso com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código (expira em {minutes} min).', { code: relay.pairing.code, minutes: Math.max(1, Math.ceil(relay.pairing.expiresInS / 60)) })}
+          </span>
+          <span className="flex-1" />
+          <Button size="sm" variant="primary" disabled={deciding} onClick={() => decide(relay.pairing!.code, true)}>
+            {t('Aprovar {code}', { code: relay.pairing.code })}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={deciding} onClick={() => decide(relay.pairing!.code, false)}>
+            {t('Recusar')}
+          </Button>
+        </div>
+      )}
+      {problem && <ErrorNotice compact title={t('Não deu para responder ao pedido')} code="RELAY_PAIRING" message={problem} />}
     </section>
   )
 }
@@ -247,6 +323,8 @@ export default function McpModule() {
             <Field label="Token">{mcp?.token ? t('exigido (VVPOST_MCP_TOKEN)') : t('não exigido (só loopback)')}</Field>
           </div>
         </section>
+
+        <RelaySection relay={services.relay} busy={services.busy !== null} onToggle={services.toggleRelay} onDecide={services.decideRelay} copy={copy} />
 
         <section aria-label={t('Conectar um cliente')} className="flex flex-col gap-2">
           <h3 className="text-[13px] font-semibold">{t('Conectar um cliente')}</h3>

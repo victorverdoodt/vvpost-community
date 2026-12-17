@@ -123,8 +123,8 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             }
           })
       } else if (data.op === 'containers') {
-        const { op, url, agents, kits, clear, tunnel, code, approve } = (data.payload ?? {}) as { op?: unknown; url?: unknown; agents?: unknown; kits?: unknown; clear?: unknown; tunnel?: unknown; code?: unknown; approve?: unknown }
-        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect', 'login', 'kits', 'kitsSource', 'kitsChoose', 'relayUp', 'relayStatus', 'relayDown', 'relayDecide'] as const
+        const { op, url, agents, kits, clear } = (data.payload ?? {}) as { op?: unknown; url?: unknown; agents?: unknown; kits?: unknown; clear?: unknown }
+        const ops = ['detect', 'status', 'up', 'stop', 'down', 'reset', 'connect', 'login', 'kits', 'kitsSource', 'kitsChoose'] as const
         void window.vvpost
           .pluginPageContainers({
             session,
@@ -134,10 +134,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ...(typeof url === 'string' && { url }),
             ...(Array.isArray(agents) && { agents: agents.map(String).slice(0, 10) }),
             ...(Array.isArray(kits) && { kits: kits.map(String).slice(0, 20) }),
-            ...(clear === true && { clear: true }),
-            ...((tunnel === 'auto' || tunnel === 'devtunnel' || tunnel === 'cloudflare') && { relayTunnel: tunnel }),
-            ...(typeof code === 'string' && { relayCode: code.slice(0, 16) }),
-            ...(typeof approve === 'boolean' && { relayApprove: approve })
+            ...(clear === true && { clear: true })
           })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'CONTAINERS_ERROR', message: r.message } })))
       } else if (data.op === 'file') {
