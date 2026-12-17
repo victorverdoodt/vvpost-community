@@ -112,6 +112,8 @@ export interface ToolContext {
   plugins?: McpPlugins
   /** As configurações do app (app_settings), só no servidor do app. */
   settings?: import('./settings-tool').McpAppSettings
+  /** Onde o enviar_arquivo guarda as partes e os arquivos (uma pasta de trabalho do app); ausente: <userData>/mcp-uploads. */
+  uploadsDir?: string
 }
 
 export interface McpPlugins {

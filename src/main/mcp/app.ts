@@ -34,6 +34,8 @@ export interface AppMcpOptions {
   plugins?: McpPlugins
   /** Os comandos dos plugins ligados, como ferramentas <namespace>_<comando>: o mesmo gerenciador da janela. */
   pluginCommands?: import('./plugin-command-tools').McpPluginCommands
+  /** Onde o enviar_arquivo guarda as partes e os arquivos recebidos (<userData>/mcp-uploads). */
+  uploadsDir?: string
   /** As configurações do app que a central (ou outro agente) muda por app_settings. */
   settings?: import('./settings-tool').McpAppSettings
   /** As travas da central (central/guard.ts): valem no servidor do perfil orchestrator, o que a central usa. */
@@ -80,6 +82,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.plugins && { plugins: options.plugins }),
     ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
     ...(options.settings && { settings: options.settings }),
+    ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
     ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS }),
     ...(options.log && { log: options.log })
   }

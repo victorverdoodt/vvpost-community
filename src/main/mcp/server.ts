@@ -24,6 +24,7 @@ import { SETTINGS_TOOLS, type McpAppSettings } from './settings-tool'
 import { pluginCommandTools, type McpPluginCommands } from './plugin-command-tools'
 import { LINT_TOOLS } from './lint-tools'
 import { READINESS_TOOLS } from './readiness-tools'
+import { CONTEXT_TOOLS } from './context-tools'
 import { featureDenial } from '@vvpost/core/policy/features'
 import { fitPayload } from './budget'
 import { MCP_AGENT_PROFILES, MCP_SEARCH_TERMS, toolSelected, type McpAgentProfile, type ToolRules } from '@shared/mcp-tools'
@@ -41,7 +42,7 @@ import type { McpAccessGate } from './pairing'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 /** Ferramentas que valem para o workspace inteiro, não para um projeto: sem project, ficam na raiz. */
-const WORKSPACE_TOOLS = new Set(['list_projects', 'create_project', 'project_git', 'app_settings', 'plugins', 'search_plugins', 'install_plugins'])
+const WORKSPACE_TOOLS = new Set(['list_projects', 'create_project', 'project_git', 'app_settings', 'plugins', 'search_plugins', 'install_plugins', 'enviar_arquivo', 'iniciar_projeto'])
 
 /** O id do único projeto (não de referência) de um workspace aberto na raiz; null com zero, vários ou dentro de um projeto. */
 function soleProject(root: string): string | null {
@@ -324,6 +325,8 @@ export interface McpServerOptions {
   pluginCommands?: McpPluginCommands
   /** As configurações do app que o agente lê e muda (app_settings); ausente: a ferramenta responde UNAVAILABLE. */
   settings?: McpAppSettings
+  /** Onde o enviar_arquivo guarda os arquivos recebidos (no app, <userData>/mcp-uploads); ausente: a mesma pasta fora do Electron. */
+  uploadsDir?: string
   /** Ferramentas a mais, só deste servidor (o unlock do modo relay): entram com as do VVPost. */
   extraTools?: readonly McpTool[]
   /**
@@ -404,7 +407,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
   const allTools = [
-    ...(options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]),
+    ...(options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS, ...CONTEXT_TOOLS]),
     ...(options.extraTools ?? [])
   ]
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
@@ -751,6 +754,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(options.databases && { databases: options.databases }),
       ...(options.plugins && { plugins: options.plugins }),
       ...(options.settings && { settings: options.settings }),
+      ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
       ...(signal && { signal }),
       ...(guard && { origin: 'central' as const }),
       ...((options.activity || options.history) && {
