@@ -357,6 +357,8 @@ export function leanTool(t: McpTool): { name: string; description: string; input
 
 /** Pedidos que não são ferramentas mas leem o workspace ou o guia: entram no log do agente no app. */
 const LOGGED_READS = new Set(['resources/read', 'resources/directory/read', 'skills/get', 'prompts/get'])
+/** As leituras fora de tools/call que a trava de acesso (o pareamento do relay) segura enquanto o chat não foi liberado. */
+const GATED_READS: ReadonlySet<string> = LOGGED_READS
 
 export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
@@ -829,6 +831,13 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const warming = new Set<Promise<void>>()
 
   async function dispatch(method: string, params: Record<string, unknown>, id: JsonRpcResponse['id'], signal: AbortSignal): Promise<JsonRpcResponse> {
+    // A trava de acesso (o pareamento do relay) vale também para o que se lê fora das ferramentas: skills, recursos e
+    // prompts trazem texto do workspace. As listas e o initialize seguem abertos, para o chat achar o unlock.
+    if (options.access && GATED_READS.has(method)) {
+      const locked = options.access.allows(method)
+      if (locked) return fail(id, RpcError.InvalidRequest, `${locked.error} (${locked.code}: ${locked.hint})`)
+      options.access.touch()
+    }
     switch (method) {
       case 'initialize': {
         if (tools.some((t) => t.name === 'search_docs') && home) {

@@ -166,6 +166,23 @@ describe('trava do servidor do relay', () => {
     expect(JSON.parse((await call('vvbuilder_listar_tarefas')).content[0]!.text).code).toBe('RELAY_LOCKED')
   })
 
+  it('travado, recursos, skills e prompts também esperam o pareamento; as listas seguem abertas', async () => {
+    const c = clock()
+    const pairing = new McpPairing({ now: c.now, code: () => 'K7-42', waitMs: 10 })
+    const server = createMcpServer({ workspaceDir: tmp(), http, auth: createAuthEngine(), tools: [], extraTools: [unlockTool(pairing)], access: pairingGate(pairing) })
+    const rpc = async (method: string, params: Record<string, unknown> = {}) => (await server.handle({ jsonrpc: '2.0', id: id++, method, params })) as JsonRpcResponse
+    for (const method of ['resources/read', 'resources/directory/read', 'skills/get', 'prompts/get']) {
+      const r = await rpc(method, { uri: 'vvpost://x', name: 'x' })
+      expect(r.error?.message).toMatch(/RELAY_LOCKED/)
+    }
+    expect((await rpc('resources/list')).error).toBeUndefined()
+    expect((await rpc('prompts/list')).error).toBeUndefined()
+    await rpc('tools/call', { name: 'unlock', arguments: {} })
+    expect(pairing.decide('K7-42', true)).toBe(true)
+    // Liberado, a leitura chega ao servidor (que só não acha o recurso inventado).
+    expect((await rpc('resources/read', { uri: 'vvpost://x' })).error?.message).not.toMatch(/RELAY_LOCKED/)
+  })
+
   it('sem a trava (o servidor de sempre), nada muda', async () => {
     const calls: string[] = []
     const server = createMcpServer({ workspaceDir: tmp(), http, auth: createAuthEngine(), tools: [fakeTool('vvbuilder_listar_tarefas', calls)] })
