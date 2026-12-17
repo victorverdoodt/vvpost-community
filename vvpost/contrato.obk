@@ -19,26 +19,26 @@ config VVPOST_ENTERPRISE_DIR "Enterprise module folder bundled into the build" o
 config VVPOST_FUSION "Tuning of the search fusion (MCP search)" origin=extracted @src/main/mcp/search-tools.ts:13
 config VVPOST_GITHUB_API origin=extracted @src/main/workspace/git-connector.ts:85
 config VVPOST_GPU "With 1, turns hardware acceleration back on" origin=extracted @src/main/index.ts:31
-config VVPOST_HISTORY_DB "History database the MCP server writes to" origin=extracted @src/main/mcp/cli.ts:361
+config VVPOST_HISTORY_DB "History database the MCP server writes to" origin=extracted @src/main/mcp/cli.ts:364
 config VVPOST_LEGACY_JSON origin=extracted @packages/core/src/open-backend/files.ts:38
 config VVPOST_LOCALE "CLI language (pt-BR or en)" origin=extracted @src/main/locale.ts:31
-config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:358
-config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:360
-config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:4531
-config VVPOST_MCP_TOKEN "Token the MCP server over HTTP requires" origin=extracted @src/main/mcp/cli.ts:413
+config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:361
+config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:363
+config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:4533
+config VVPOST_MCP_TOKEN "Token the MCP server over HTTP requires" origin=extracted @src/main/mcp/cli.ts:416
 config VVPOST_MERMAID_JS "Mermaid script used to draw diagrams" origin=extracted @src/main/docs/mermaid-script.ts:15
-config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:4642
+config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:4644
 config VVPOST_NETWORK_PROCESS "With 1, runs the network service in its own process again" origin=extracted @src/main/index.ts:25
-config VVPOST_NO_PLUGINS "With 1, the CLI does not load plugins" origin=extracted @src/main/mcp/cli.ts:333
+config VVPOST_NO_PLUGINS "With 1, the CLI does not load plugins" origin=extracted @src/main/mcp/cli.ts:336
 config VVPOST_NPM "npm binary used to build plugins from source" origin=extracted @packages/core/src/plugins/source-build.ts:289
 config VVPOST_PLUGIN_SOURCE_LOCAL "With 1, accepts a local plugin source URL" origin=extracted @packages/core/src/plugins/catalog.ts:100
-config VVPOST_PROJECT "Default project of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:171
+config VVPOST_PROJECT "Default project of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:174
 config VVPOST_PYTHON "Python interpreter for Python script nodes" origin=extracted @packages/core/src/flows/python.ts:192
 config VVPOST_UX_STUDY "Folder where the UX study records sessions" origin=extracted @src/main/ux-study.ts:32
 config VVPOST_VAULT_DIR "Folder of the local vault" origin=extracted @src/main/index.ts:46
-config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:4701
+config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:4703
 config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:89
-config VVPOST_WORKSPACE "Default workspace of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:165
+config VVPOST_WORKSPACE "Default workspace of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:168
 config VVPOST_WRITE_LEDGER "File of the write ledger (tests)" origin=extracted @packages/core/src/write-ledger.ts:32
 config XZ_DEFAULTS "Set by the build to one xz thread, for reproducible .deb files" origin=extracted @electron-builder.config.cjs:22
 database mongodb detail=MongoDB origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:19
@@ -57,7 +57,7 @@ error CONNECT_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx
 error CONNECTION_ERROR detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/transport.js:113
 error CONNECTION_REFUSED origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:40
 error CONNECTOR_MISSING origin=extracted @packages/core/src/plugins/pages.ts:54
-error CONTAINERS_ERROR detail=ToolError origin=extracted @src/main/mcp/plugin-command-tools.ts:60
+error CONTAINERS_ERROR detail=ToolError origin=extracted @src/main/mcp/plugin-command-tools.ts:61
 error DEPENDENCY_FAILED origin=extracted @packages/core/src/flows/dependencies.ts:214
 error DEV_NO_RESPONSE origin=extracted @src/main/cli/plugin-dev.ts:82
 error DEV_UNAVAILABLE origin=extracted @src/main/cli/plugin-dev.ts:213
@@ -75,7 +75,7 @@ error HTTP_STATUS origin=extracted @packages/core/src/flows/run.ts:704
 error INHERITED_AUTH_NEW_ORIGIN origin=extracted @packages/core/src/connectors/resolve.ts:14
 error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/backend-tools.ts:65
 error INVALID_ARGUMENT detail=ToolError origin=extracted @src/main/mcp/batch.ts:56
-error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:288
+error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:292
 error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:36
 error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
 error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
@@ -115,22 +115,28 @@ error READ_ONLY origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:
 error REFLECTION_FAILED detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/reflection.js:69
 error REFLECTION_UNIMPLEMENTED detail=GrpcError origin=extracted @plugins/vvpost-plugin-grpc/lib/reflection.js:51
 error RELAY_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:147
-error RELAY_LOCKED origin=extracted @src/main/mcp/pairing.ts:188
+error RELAY_GATE origin=extracted @src/main/mcp/server.ts:658
+error RELAY_LOCKED origin=extracted @src/main/mcp/pairing.ts:191
 error RELAY_PAIRING origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:180
+error RELAY_PAPEL origin=extracted @src/main/mcp/relay-gate.ts:363
+error RELAY_TOKEN origin=extracted @src/main/mcp/relay-gate.ts:356
 error REPO_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:114
 error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/editor/ConnectorEditor.tsx:518
 error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
 error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:190
 error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:177
+error SHA_MISMATCH origin=extracted @src/main/mcp/context-tools.ts:129
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
-error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:785
+error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:789
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
+error TOO_LARGE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:184
 error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:363
 error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1379
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
-error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:670
+error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:801
+error UNSAFE_ARCHIVE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:316
 route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:158
 route "GET /msi/token" "Azure token from the local managed-identity endpoint the Secret Engine emulates" origin=extracted @src/main/secret-engine/server.ts:174
 route "GET /sse" origin=extracted @src/main/mcp/transports.ts:187
