@@ -113,6 +113,14 @@ export function normalizePageRequest(raw: unknown): PluginHttpRequest | string {
 
 const EXPLORER_MAX_ITEMS = 200
 const TONES = new Set(['success', 'warning', 'danger', 'muted', 'running'])
+/** Um caminho ou URL como veio (sem juntar espaços nem cortar no meio): longo demais ou com controle, fica de fora. */
+const exact = (v: unknown, max: number): string | undefined => {
+  if (typeof v !== 'string') return undefined
+  const s = v.trim()
+  // eslint-disable-next-line no-control-regex
+  return s && s.length <= max && !/[\u0000-\u001f]/.test(s) ? s : undefined
+}
+
 const text = (v: unknown, max: number): string | undefined => {
   if (typeof v === 'number' && Number.isFinite(v)) v = String(v)
   if (typeof v !== 'string') return undefined
@@ -184,6 +192,10 @@ export interface PluginReviewDirective {
   notes?: boolean
   /** O Git do projeto do workspace (git do vvpost.project.json) em que a prévia abre, em vez do da raiz. */
   project?: string
+  /** A pasta (absoluta) do repositório do job: com ela, a prévia abre no Git dela, nunca no workspace aberto. */
+  path?: string
+  /** O remoto gravado com o job: a pasta de path tem de ter este remoto entre os dela. */
+  remote?: string
 }
 
 /** O pedido de Git que uma resposta de plugin pode trazer: sync (mandar os commits novos), receive (trazer uma branch) e review (abrir uma revisão). */
@@ -191,7 +203,8 @@ export interface PluginRepoDirective {
   /** project: o Git do projeto do workspace (git do vvpost.project.json), em vez do da raiz. */
   /** onlyNew: sem o since na história da branch local, não manda nada (o serviço tem commits que ela não tem). */
   sync?: { url: string; ref?: string; since?: string; project?: string; onlyNew?: true }
-  receive?: { url: string; branch: string; project?: string }
+  /** path e remote: o repositório do job (contrato do relay, seção 5), no lugar de project e do workspace aberto. */
+  receive?: { url: string; branch: string; project?: string; path?: string; remote?: string }
   review?: PluginReviewDirective
 }
 
@@ -214,6 +227,8 @@ function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
   const base = text(o['base'], 200)
   const key = text(o['key'], 200)
   const project = text(o['project'], 100)
+  const path = exact(o['path'], 1000)
+  const remote = exact(o['remote'], 500)
   const actions: import('../types').PluginChatAction[] = []
   const seen = new Set<string>()
   for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]) : []) {
@@ -234,7 +249,9 @@ function normalizeReview(raw: unknown): PluginReviewDirective | undefined {
     ...(key && { key }),
     ...(actions.length && { actions }),
     ...(o['notes'] === true && { notes: true }),
-    ...(project && { project })
+    ...(project && { project }),
+    ...(path && { path }),
+    ...(remote && { remote })
   }
 }
 
@@ -281,7 +298,9 @@ export function repoDirective(raw: unknown): PluginRepoDirective {
   const rurl = receive && text(receive['url'], 500)
   const branch = receive && text(receive['branch'], 200)
   const rproject = receive && text(receive['project'], 100)
-  if (rurl && branch) out.receive = { url: rurl, branch, ...(rproject && { project: rproject }) }
+  const rpath = receive && exact(receive['path'], 1000)
+  const rremote = receive && exact(receive['remote'], 500)
+  if (rurl && branch) out.receive = { url: rurl, branch, ...(rproject && { project: rproject }), ...(rpath && { path: rpath }), ...(rremote && { remote: rremote }) }
   const review = normalizeReview(o['review'])
   if (review) out.review = review
   return out

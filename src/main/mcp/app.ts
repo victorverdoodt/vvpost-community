@@ -7,6 +7,7 @@ import { agentProfileName, type McpAgentProfile } from '@shared/mcp-tools'
 import { createMcpServer } from './server'
 import type { McpDatabases, McpPlugins, McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp } from './transports'
+import { pairingGate, RELAY_INSTRUCTIONS, unlockTool, type McpPairing } from './pairing'
 
 export interface RunningAppMcp {
   url: string
@@ -37,7 +38,21 @@ export interface AppMcpOptions {
   settings?: import('./settings-tool').McpAppSettings
   /** As travas da central (central/guard.ts): valem no servidor do perfil orchestrator, o que a central usa. */
   centralGuard?: () => import('./server').McpToolGuard | null
+  /**
+   * O modo relay (src/main/containers/relay.ts): o mesmo servidor completo, publicado por um túnel. Sem perfis nem o
+   * token do VVPOST_MCP_TOKEN; o segredo vai no caminho (/<token>/mcp), o Host do túnel é aceito, e só o pareamento
+   * aprovado libera as ferramentas (unlock).
+   */
+  relay?: AppMcpRelay
   log?: (line: string) => void
+}
+
+export interface AppMcpRelay {
+  pairing: McpPairing
+  /** O segredo do caminho (relay/secrets.json). */
+  token: string
+  /** O host do túnel aberto agora (Dev Tunnels ou Cloudflare). */
+  trustHost: (host: string) => boolean
 }
 
 /**
@@ -65,6 +80,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.plugins && { plugins: options.plugins }),
     ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
     ...(options.settings && { settings: options.settings }),
+    ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS }),
     ...(options.log && { log: options.log })
   }
   const server = createMcpServer(serverOptions)
@@ -83,10 +99,13 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     return s
   }
   try {
+    const relay = options.relay
     const running = await serveHttp(server, {
-      profiles,
+      // No relay, um servidor só (o completo): os perfis são para os agentes desta máquina.
+      ...(!relay && { profiles }),
       port: options.port ?? DEFAULT_MCP_PORT,
-      ...(options.token && { token: options.token }),
+      ...(!relay && options.token && { token: options.token }),
+      ...(relay && { pathToken: relay.token, trustHost: relay.trustHost }),
       ...(options.log && { log: options.log })
     })
     return {

@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { conversationKey, inConversation } from './conversation'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -65,6 +65,16 @@ export interface HttpTransportOptions {
    * as ferramentas e as instruções dele no mesmo endereço. Sem `profile`, ou com um desconhecido, o servidor padrão.
    */
   profiles?: (profile: string) => McpServer | null
+  /**
+   * O segredo no caminho (o modo relay: /<pathToken>/mcp): sem ele no começo do caminho, 404 (nem diz que o servidor
+   * existe). A conferência é em tempo constante, e o resto do caminho segue as rotas de sempre.
+   */
+  pathToken?: string
+  /**
+   * Um Host (e Origin) de fora aceito além dos locais: o do túnel do relay, enquanto ele está aberto. Recebe o nome do
+   * host em minúsculas, sem a porta.
+   */
+  trustHost?: (host: string) => boolean
   log?: (line: string) => void
 }
 
@@ -100,8 +110,12 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
     })
   })
 
+  const trusted = options.trustHost ?? (() => false)
+  /** O começo dos caminhos anunciados (o endpoint do SSE): com o segredo no caminho, ele vai junto. */
+  const prefix = options.pathToken ? `/${options.pathToken}` : ''
+
   async function route(req: IncomingMessage, res: ServerResponse) {
-    if (!isLocalHost(req.headers.host) || !isLocalOrigin(req.headers.origin)) {
+    if (!allowedHost(req.headers.host, trusted) || !allowedOrigin(req.headers.origin, trusted)) {
       return send(res, 403, { error: 'origem não permitida' })
     }
     if (options.token && !checkToken(req.headers.authorization, options.token)) {
@@ -109,6 +123,11 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
       return send(res, 401, { error: 'token ausente ou inválido' })
     }
     const url = new URL(req.url ?? '/', 'http://localhost')
+    if (options.pathToken) {
+      const rest = stripPathToken(url.pathname, options.pathToken)
+      if (rest === null) return send(res, 404, { error: 'não encontrado' })
+      url.pathname = rest
+    }
     const gate = options.oauth
     if (!gate) return handle(req, res, url, null)
     // RFC 9728: o cliente MCP descobre aqui o IdP e o escopo, sem token.
@@ -172,7 +191,7 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive'
       })
-      res.write(`event: endpoint\ndata: /messages?sessionId=${id}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}\n\n`)
+      res.write(`event: endpoint\ndata: ${prefix}/messages?sessionId=${id}${profile ? `&profile=${encodeURIComponent(profile)}` : ''}\n\n`)
       sessions.set(id, res)
       if (caller) owners.set(id, caller.key)
       const keepalive = setInterval(() => res.write(': keepalive\n\n'), KEEPALIVE_MS)
@@ -198,7 +217,7 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
     }
 
     if (url.pathname === '/' && req.method === 'GET') {
-      return send(res, 200, { name: 'vvpost', transports: { streamableHttp: '/mcp', sse: '/sse' }, ...(caller && { oauth: METADATA_PATH }) })
+      return send(res, 200, { name: 'vvpost', transports: { streamableHttp: `${prefix}/mcp`, sse: `${prefix}/sse` }, ...(caller && { oauth: METADATA_PATH }) })
     }
     send(res, 404, { error: 'não encontrado' })
   }
@@ -260,19 +279,38 @@ function hostnameOf(value: string): string {
   return value.startsWith('[') ? value.slice(0, value.indexOf(']') + 1) : value.split(':')[0]!
 }
 
-function isLocalHost(host: string | undefined): boolean {
-  return !!host && LOCAL_HOSTNAMES.has(hostnameOf(host.toLowerCase()))
+/** Um Host local, ou o do túnel que o servidor aceita agora (trustHost). */
+function allowedHost(host: string | undefined, trusted: (host: string) => boolean): boolean {
+  if (!host) return false
+  const name = hostnameOf(host.toLowerCase())
+  return LOCAL_HOSTNAMES.has(name) || (!name.startsWith('[') && trusted(name))
 }
 
-/** Clientes MCP não mandam Origin; um navegador sempre manda. Só páginas locais passam. */
-function isLocalOrigin(origin: string | undefined): boolean {
+/** Clientes MCP não mandam Origin; um navegador sempre manda. Só páginas locais (ou do túnel aceito) passam. */
+function allowedOrigin(origin: string | undefined, trusted: (host: string) => boolean): boolean {
   if (origin === undefined) return true
   try {
     const url = new URL(origin)
-    return LOCAL_HOSTNAMES.has(url.hostname) || LOCAL_HOSTNAMES.has(`[${url.hostname}]`)
+    const name = url.hostname.toLowerCase()
+    return LOCAL_HOSTNAMES.has(name) || LOCAL_HOSTNAMES.has(`[${name}]`) || (url.protocol === 'https:' && trusted(name))
   } catch {
     return false
   }
+}
+
+/**
+ * O caminho sem o segredo do começo (/<token>/mcp vira /mcp), ou null quando o primeiro trecho não é o segredo. Os dois
+ * lados passam pelo SHA-256 antes do timingSafeEqual: o tamanho do que veio não muda o tempo da conferência.
+ */
+export function stripPathToken(pathname: string, token: string): string | null {
+  if (!pathname.startsWith('/')) return null
+  const slash = pathname.indexOf('/', 1)
+  const first = slash === -1 ? pathname.slice(1) : pathname.slice(1, slash)
+  const rest = slash === -1 ? '' : pathname.slice(slash)
+  const given = createHash('sha256').update(first).digest()
+  const expected = createHash('sha256').update(token).digest()
+  if (!timingSafeEqual(given, expected)) return null
+  return rest || '/'
 }
 
 function checkToken(header: string | undefined, token: string): boolean {

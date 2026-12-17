@@ -37,6 +37,7 @@ import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCata
 import { withLocale } from '../i18n'
 import { createExternalEditTracker } from '../workspace/external-edits'
 import { VVPOST_VERSION } from '../version'
+import type { McpAccessGate } from './pairing'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 /** Ferramentas que valem para o workspace inteiro, não para um projeto: sem project, ficam na raiz. */
@@ -284,6 +285,15 @@ export interface McpServerOptions {
   pluginCommands?: McpPluginCommands
   /** As configurações do app que o agente lê e muda (app_settings); ausente: a ferramenta responde UNAVAILABLE. */
   settings?: McpAppSettings
+  /** Ferramentas a mais, só deste servidor (o unlock do modo relay): entram com as do VVPost. */
+  extraTools?: readonly McpTool[]
+  /**
+   * A trava de acesso do servidor (o pareamento do modo relay, pairing.ts): conferida em toda tools/call, antes de
+   * qualquer outra coisa. A recusa volta como erro da ferramenta; cada chamada liberada chama touch (renova o prazo).
+   */
+  access?: McpAccessGate
+  /** Vai antes das instruções do VVPost no initialize (o modo relay: unlock primeiro). */
+  instructionsPrefix?: string
 }
 
 export interface McpCallStats {
@@ -347,12 +357,17 @@ export function leanTool(t: McpTool): { name: string; description: string; input
 
 /** Pedidos que não são ferramentas mas leem o workspace ou o guia: entram no log do agente no app. */
 const LOGGED_READS = new Set(['resources/read', 'resources/directory/read', 'skills/get', 'prompts/get'])
+/** As leituras fora de tools/call que a trava de acesso (o pareamento do relay) segura enquanto o chat não foi liberado. */
+const GATED_READS: ReadonlySet<string> = LOGGED_READS
 
 export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]
+  const allTools = [
+    ...(options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS]),
+    ...(options.extraTools ?? [])
+  ]
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
   const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set(profile.tools) : undefined
   // As do perfil que vão enxutas (a primeira frase e os tipos): no worker, o edit_project tinha 4.490 caracteres sempre
@@ -434,10 +449,11 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // As instruções curtas valem sempre que o repositório já tem a regra, mesmo num perfil sem install_agent_rules
   // (antes, --tools e --enxuto mandavam as instruções longas num repositório que já tinha a regra).
   const instructions = async () => {
+    const prefix = options.instructionsPrefix ? `${options.instructionsPrefix}\n` : ''
     const repo = await missingRule()
     const layout = projectLayout(home)
-    if (options.profile === 'orchestrator' || options.profile === 'worker') return withGatesNote(profileInstructions(options.profile))
-    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule()), layout.projects.length > 0 || !!layout.current, await jsonFiles()))
+    if (options.profile === 'orchestrator' || options.profile === 'worker') return prefix + withGatesNote(profileInstructions(options.profile))
+    return prefix + withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule()), layout.projects.length > 0 || !!layout.current, await jsonFiles()))
   }
   let ruleHintSent = false
   const shownOnce = new Set<string>()
@@ -526,6 +542,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (gate && 'reply' in gate) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(gate.reply)) }], isError: gate.isError }
     const tool = gate ? gate.tool : asked
     const args = gate ? gate.args : sent
+    // A trava de acesso (o pareamento do relay) vem antes de tudo: travado, nem a atividade nem a validação acontecem.
+    const locked = options.access?.allows(tool.name)
+    if (locked) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(locked)) }], isError: true }
+    options.access?.touch()
     const started = Date.now()
     // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
@@ -811,6 +831,13 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const warming = new Set<Promise<void>>()
 
   async function dispatch(method: string, params: Record<string, unknown>, id: JsonRpcResponse['id'], signal: AbortSignal): Promise<JsonRpcResponse> {
+    // A trava de acesso (o pareamento do relay) vale também para o que se lê fora das ferramentas: skills, recursos e
+    // prompts trazem texto do workspace. As listas e o initialize seguem abertos, para o chat achar o unlock.
+    if (options.access && GATED_READS.has(method)) {
+      const locked = options.access.allows(method)
+      if (locked) return fail(id, RpcError.InvalidRequest, `${locked.error} (${locked.code}: ${locked.hint})`)
+      options.access.touch()
+    }
     switch (method) {
       case 'initialize': {
         if (tools.some((t) => t.name === 'search_docs') && home) {

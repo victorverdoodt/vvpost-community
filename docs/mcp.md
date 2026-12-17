@@ -538,6 +538,30 @@ on this page: it starts and stops the server, has **Copy URL**, each client's co
 table of the server's tools, the **Agent activity** and the AI edits that
 are waiting for review.
 
+### MCP tunnel (relay mode)
+
+**Turn on tunnel**, in the MCP & AI module, publishes this MCP server to a cloud chat (ChatGPT, Claude or another MCP
+client), for example to work on the VVBuilder pipeline steps through the `vvbuilder_*` tools:
+
+- VVPost starts its own MCP listener at `127.0.0.1:8190`, with the full server (no profiles) and a token in the path:
+  the connector address is `https://<tunnel>/<token>/mcp` (the token is kept in `<userData>/relay/secrets.json` and
+  does not change between launches). Without the right token the listener answers 404; besides the local ones, only
+  the Host of the open tunnel is accepted;
+- the tunnel is Dev Tunnels when `devtunnel` is installed and signed in (a persistent tunnel just for the relay: the
+  same address next time); otherwise a Cloudflare quick tunnel in the `vvpost-relay-tunnel` container (Docker or
+  Rancher Desktop, no account; the address changes when the container is recreated, and the screen always shows the
+  current one);
+- the chat starts locked: every call is refused (`RELAY_LOCKED`) except `unlock` and `vvbuilder_estado_da_esteira`. The
+  chat calls `unlock`, gets a short code (like `K7-42`) and shows it in the conversation; VVPost shows the same code on
+  the MCP screen (and in a system notification) with **Approve** and **Decline**. Once approved, access lasts until 30
+  minutes without use, and each call renews it. The request expires in 5 minutes; after a decline, `unlock` waits 15 s
+  before asking again.
+
+While the tunnel is on, the status bar shows **MCP (Relay)**. **Turn off tunnel** closes the listener and the tunnel,
+removes the Cloudflare container and locks access again. From the command line, `VVPost --relay` (or
+`--relay=devtunnel|cloudflare`; `--gpt-relay` still works) does the same as the button at launch and shows the address
+in a dialog. The tunnel does not need VVBuilder running.
+
 ### Live agent activity
 
 While an agent is using MCP on the open workspace, the **Agent · VVPost MCP** panel opens in the corner of

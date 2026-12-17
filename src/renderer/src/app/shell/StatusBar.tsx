@@ -84,10 +84,10 @@ export function StatusBar({ services, children, plugins }: { services: AppServic
           onClick={services.toggleWebhooks}
         />
         <Toggle
-          label={t('MCP: {x1}', { x1: mcpLabel(mcp) })}
-          title={mcpTitle(mcp)}
+          label={mcp?.relay ? t('MCP (Relay)') : t('MCP: {x1}', { x1: mcpLabel(mcp) })}
+          title={mcp?.relay ? `${t('O túnel do MCP (modo relay) está ativo: um chat na nuvem usa este VVPost depois que você aprova o código dele. Desligue na tela MCP & IA.')} ${mcpTitle(mcp)}` : mcpTitle(mcp)}
           status={mcp?.status}
-          active={!!mcp?.external}
+          active={!!mcp?.external || !!mcp?.relay}
           disabled={busy !== null || mcp?.status === 'starting'}
           onClick={toggleMcp}
         />
