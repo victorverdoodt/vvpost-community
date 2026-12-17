@@ -9,7 +9,8 @@ import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { createMcpServer, type JsonRpcResponse } from '../src/main/mcp/server'
 import { serveHttp, stripPathToken } from '../src/main/mcp/transports'
 import { McpPairing, pairingCode, pairingGate, PAIRING_CODE, RELAY_INSTRUCTIONS, REFUSAL_PAUSE_MS, REQUEST_MS, UNLOCK_MS, unlockTool } from '../src/main/mcp/pairing'
-import type { McpTool } from '../src/main/mcp/tools'
+import { TOOL_IMAGES, type McpTool } from '../src/main/mcp/tools'
+import { withImages } from '../src/main/mcp/plugin-command-tools'
 
 /** O modo relay do MCP: o pareamento (unlock), a trava do servidor e o transporte com o token no caminho. */
 
@@ -280,6 +281,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     cmd('chamar-ferramenta-do-passo', 'write', [token, { name: 'ferramenta', type: 'string', required: true }]),
     cmd('entregar', 'write', [token, { name: 'resumo', type: 'string', required: true }, { name: 'resultado', type: 'string' }])
   ]
+  const PNG = Buffer.from('\x89PNG render').toString('base64')
   const STAGE = {
     tarefa_id: 't-1',
     passo: 'plan',
@@ -290,7 +292,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     modelo_resposta: 'Mostre o resumo_md e, em até 3 linhas, o que fez.'
   }
 
-  function setup() {
+  function setup(stage: Record<string, unknown> = STAGE) {
     const c = clock()
     const pairing = new McpPairing({ now: c.now, code: () => 'K7-42', waitMs: 10 })
     const calls: string[] = []
@@ -302,10 +304,11 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
           invoked.push([name, args])
           if (name === 'instrucoes-da-etapa') {
             if (args['token'] !== TOKEN) throw Object.assign(new Error('token da etapa inválido (403)'), { code: 'RELAY_TOKEN' })
-            return { text: 'Etapa plan.', ...STAGE }
+            return { text: 'Etapa plan.', ...stage }
           }
           if (name === 'estado-da-esteira') return { text: '1 passo esperando.', esperando: 1 }
           if (name === 'pegar-tarefa') return { text: 'Pegou.', token: TOKEN }
+          if (name === 'ler-arquivo' && args['caminho'] === 'render.png') return { text: 'imagem: render.png (a imagem vai junto)', ok: true, imagens: [{ mimeType: 'image/png', data: PNG }] }
           return { ok: true, args }
         }
       }
@@ -448,6 +451,34 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(invoked.filter(([n]) => n === 'instrucoes-da-etapa')).toHaveLength(1)
   })
 
+  it('com token: as ferramentas de plugin no worker liberadas na etapa aparecem com o jeito de chamar; a imagem do ler volta como imagem', async () => {
+    const kits = [{ ferramenta: 'vv-blender', plugin: 'vvpost-ferramenta-blender', uso: 'render: o PNG de uma cena' }, { ferramenta: 'rm -rf', uso: 'nome inválido' }]
+    // permitir: [] sem kits esconde as do MCP do passo; com uma ferramenta de plugin liberada, elas ficam.
+    const { call, unlock } = setup({ ...STAGE, acoes: { ...STAGE.acoes, ferramentas_do_passo: { permitir: [], bloquear: [], kits } } })
+    await unlock()
+    const r = await call('instrucoes', { token_etapa: TOKEN })
+    expect(r.isError).toBe(false)
+    const text = r.content[0]!.text
+    expect(text).toContain('Ferramentas de plugin no worker (1), pelo servidor kit do passo: executar { acao: "vvbuilder_chamar_ferramenta_do_passo", argumentos: {"servidor":"kit","ferramenta":"executar","argumentos_json":{"ferramenta":"vv-blender","argumentos":["..."]}}, token_etapa: "<token>" }')
+    expect(text).toContain('- vv-blender (vvpost-ferramenta-blender): render: o PNG de uma cena')
+    expect(text).not.toContain('rm -rf')
+    expect(r.data['kits']).toEqual([kits[0]])
+    expect((r.data['acoes'] as { nome: string }[]).map((a) => a.nome)).toContain('vvbuilder_chamar_ferramenta_do_passo')
+
+    const img = (await call('executar', { acao: 'vvbuilder_ler_arquivo', argumentos: { caminho: 'render.png' }, token_etapa: TOKEN })) as unknown as { isError: boolean; content: Record<string, unknown>[]; structuredContent: Record<string, unknown> }
+    expect(img.isError).toBe(false)
+    expect(img.content.slice(1)).toEqual([{ type: 'image', data: PNG, mimeType: 'image/png' }])
+    expect(img.structuredContent).toMatchObject({ imagens_anexadas: 1 })
+    expect(JSON.stringify(img.structuredContent)).not.toContain(PNG)
+
+    // Sem kits, a etapa de permitir: [] fica sem as do MCP do passo, como antes.
+    const sem = setup({ ...STAGE, acoes: { ...STAGE.acoes, ferramentas_do_passo: { permitir: [], bloquear: [] } } })
+    await sem.unlock()
+    const s = await sem.call('instrucoes', { token_etapa: TOKEN })
+    expect(s.content[0]!.text).not.toContain('Ferramentas de plugin')
+    expect((s.data['acoes'] as { nome: string }[]).map((a) => a.nome)).not.toContain('vvbuilder_chamar_ferramenta_do_passo')
+  })
+
   it('fora do gate, o token da resposta segue mascarado pelo sanitizer', async () => {
     const plain = createMcpServer({
       workspaceDir: tmp(),
@@ -489,5 +520,27 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     const page = await call('listar_acoes', { cursor: '2' })
     expect(page.data['acoes'][0].nome).toBe('enviar_arquivo')
     expect(page.data['proximo']).toBeUndefined()
+  })
+})
+
+describe('imagens no resultado de um comando de plugin', () => {
+  const png = Buffer.from('\x89PNG').toString('base64')
+  it('o campo imagens vira TOOL_IMAGES e sai do JSON; fora da regra, fica como veio', () => {
+    const r = withImages({ text: 'ok', imagens: [{ mimeType: 'image/png', data: png }] })
+    expect(JSON.parse(JSON.stringify(r))).toEqual({ text: 'ok', imagens_anexadas: 1 })
+    expect((r as Record<symbol, unknown>)[TOOL_IMAGES]).toEqual([{ mimeType: 'image/png', data: png }])
+    for (const imagens of [
+      [{ mimeType: 'image/svg+xml', data: png }],
+      [{ mimeType: 'image/png', data: 'não é base64' }],
+      [{ mimeType: 'image/png', data: 'A'.repeat(2_000_004) }],
+      Array.from({ length: 5 }, () => ({ mimeType: 'image/png', data: png })),
+      [],
+      'texto'
+    ]) {
+      const v = { text: 'ok', imagens }
+      expect(withImages(v)).toBe(v)
+    }
+    const sem = { text: 'ok' }
+    expect(withImages(sem)).toBe(sem)
   })
 })

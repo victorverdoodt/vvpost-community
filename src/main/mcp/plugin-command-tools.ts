@@ -3,7 +3,7 @@ import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
 import type { RuntimeReport } from '../containers/runtime'
 import type { ContainerStatus } from '../containers/setup'
 import { CommandError, runPluginCommand, type CommandInvoker } from '../plugin-commands'
-import { load, ToolError, type McpTool } from './tools'
+import { load, TOOL_IMAGES, ToolError, type McpTool, type ToolImage } from './tools'
 import { MCP_UPFRONT_CUT } from '@shared/mcp-tools'
 
 /**
@@ -112,7 +112,7 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
           ...(ctx.signal && { signal: ctx.signal })
         })
         // A resposta estruturada do MCP é um objeto: lista, texto e número vão em result.
-        return value && typeof value === 'object' && !Array.isArray(value) ? value : { result: value ?? null }
+        return value && typeof value === 'object' && !Array.isArray(value) ? withImages(value as Record<string, unknown>) : { result: value ?? null }
       } catch (err) {
         if (err instanceof CommandError) throw new ToolError(err.message, { code: err.code === 'USAGE' ? 'INVALID_ARGS' : err.code, ...(err.hint && { hint: err.hint }) })
         const e = err as Error & { code?: string }
@@ -120,6 +120,32 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
       }
     }
   }
+}
+
+const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+/** Base64 de até ~1,5 MB por imagem e 4 imagens por resposta: um render para o chat ver, não um arquivo. */
+const IMAGE_MAX_CHARS = 2_000_000
+const IMAGES_MAX = 4
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+
+/**
+ * O comando do plugin pode devolver imagens no campo imagens ([{mimeType, data}], data em base64), como o ler-arquivo
+ * do relay do VVBuilder com um render: elas saem do JSON e vão como conteúdo image do MCP (TOOL_IMAGES). Só os tipos
+ * de imagem de raster e até o teto; com qualquer item fora disso, o campo fica no JSON como veio e nada vira imagem.
+ */
+export function withImages(value: Record<string, unknown>): Record<string, unknown> {
+  const raw = value['imagens']
+  if (!Array.isArray(raw) || !raw.length || raw.length > IMAGES_MAX) return value
+  const images: ToolImage[] = []
+  for (const item of raw as unknown[]) {
+    const o = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
+    const mimeType = o['mimeType']
+    const data = o['data']
+    if (typeof mimeType !== 'string' || !IMAGE_TYPES.has(mimeType) || typeof data !== 'string' || !data || data.length > IMAGE_MAX_CHARS || data.length % 4 !== 0 || !BASE64.test(data)) return value
+    images.push({ mimeType, data })
+  }
+  const { imagens: _imagens, ...rest } = value
+  return { ...rest, imagens_anexadas: images.length, [TOOL_IMAGES]: images }
 }
 
 /** As ferramentas de agora: a lista dos plugins ligados, filtrada pelo modo do servidor. */
