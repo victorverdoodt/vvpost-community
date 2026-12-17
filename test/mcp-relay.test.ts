@@ -286,7 +286,8 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     papel: 'Planner',
     instrucoes_papel: 'Planeje; não escreva arquivos.',
     acoes: { relay: ['listar', 'ler', 'buscar', 'mcp_listar', 'mcp_esquema', 'mcp_chamar'], ferramentas_do_passo: { permitir: ['leitura'], bloquear: [] } },
-    formato_entrega: {}
+    formato_entrega: {},
+    modelo_resposta: 'Mostre o resumo_md e, em até 3 linhas, o que fez.'
   }
 
   function setup() {
@@ -416,7 +417,9 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     await unlock()
     const r = await call('instrucoes', { token_etapa: TOKEN })
     expect(r.isError).toBe(false)
-    expect(r.data).toMatchObject({ modo: 'etapa', token_etapa: TOKEN, papel: 'Planner', instrucoes_papel: 'Planeje; não escreva arquivos.', formato_entrega: {}, tarefa_id: 't-1', passo: 'plan' })
+    expect(r.data).toMatchObject({ modo: 'etapa', token_etapa: TOKEN, papel: 'Planner', instrucoes_papel: 'Planeje; não escreva arquivos.', formato_entrega: {}, modelo_resposta: STAGE.modelo_resposta, tarefa_id: 't-1', passo: 'plan' })
+    expect(r.content[0]!.text).toContain('Mostre à pessoa o resumo_md da última resposta como está.')
+    expect(r.content[0]!.text).toContain(STAGE.modelo_resposta)
     const names = (r.data['acoes'] as { nome: string }[]).map((a) => a.nome).sort()
     expect(names).toEqual(['vvbuilder_chamar_ferramenta_do_passo', 'vvbuilder_entregar', 'vvbuilder_ferramentas_do_passo', 'vvbuilder_ler_arquivo'])
     expect(r.content[0]!.text).toContain(`token_etapa: ${TOKEN}`)

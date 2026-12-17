@@ -134,6 +134,8 @@ export interface StageInfo {
   papel?: string
   instrucoes_papel?: string
   formato_entrega?: Record<string, unknown>
+  /** Como responder à pessoa durante a etapa (o VVBuilder manda; o resumo_md de cada resposta vem preenchido por ele). */
+  modelo_resposta?: string
   /** Os tipos de acoes.relay; null quando o VVBuilder não mandou (então todos valem: o servidor dele confere). */
   types: ReadonlySet<string> | null
   /** acoes.ferramentas_do_passo, como veio. */
@@ -151,6 +153,7 @@ export function stageInfo(value: unknown): StageInfo {
     ...(typeof e['papel'] === 'string' && { papel: e['papel'] }),
     ...(typeof e['instrucoes_papel'] === 'string' && { instrucoes_papel: e['instrucoes_papel'] }),
     ...(typeof e['formato_entrega'] === 'object' && e['formato_entrega'] !== null ? { formato_entrega: e['formato_entrega'] as Record<string, unknown> } : {}),
+    ...(typeof e['modelo_resposta'] === 'string' && e['modelo_resposta'].trim() && { modelo_resposta: e['modelo_resposta'] }),
     types: relay ? new Set(relay) : null,
     stepTools: acoes['ferramentas_do_passo'],
     raw: e
@@ -284,6 +287,9 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         `Modo etapa${info.papel ? `: ${info.papel}` : ''}.`,
         ...(info.instrucoes_papel ? [info.instrucoes_papel] : []),
         entrega,
+        // O resumo vem do servidor (as ações que o VVBuilder registrou), não da memória do modelo: o chat só o mostra.
+        'Mostre à pessoa o resumo_md da última resposta como está.',
+        ...(info.modelo_resposta ? [info.modelo_resposta] : []),
         `Toda ação da etapa vai com o token_etapa (no fim desta resposta; o gate põe o token nos argumentos da ação): ${call('<ação>', { '...': '...' }, true)}. esquema { acao } mostra os argumentos.`,
         DATA_NOTE,
         '',
@@ -296,6 +302,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         ...(info.papel !== undefined && { papel: info.papel }),
         ...(info.instrucoes_papel !== undefined && { instrucoes_papel: info.instrucoes_papel }),
         formato_entrega: info.formato_entrega ?? {},
+        ...(info.modelo_resposta !== undefined && { modelo_resposta: info.modelo_resposta }),
         acoes,
         ...Object.fromEntries(['tarefa_id', 'job_id', 'repo', 'passo', 'estado'].filter((k) => info.raw[k] !== undefined).map((k) => [k, info.raw[k]]))
       }
