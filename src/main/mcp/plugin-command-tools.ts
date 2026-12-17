@@ -2,7 +2,7 @@ import { argsFromTool, commandInMcp, commandInputSchema, commandToolName, type P
 import type { PluginPageEntry } from '@vvpost/core/plugins/manager'
 import type { RuntimeReport } from '../containers/runtime'
 import type { ContainerStatus } from '../containers/setup'
-import { CommandError, runPluginCommand, type CommandInvoker } from '../plugin-commands'
+import { CommandError, runPluginCommand, type CommandInvoker, type RepoPump } from '../plugin-commands'
 import { load, ToolError, type McpTool } from './tools'
 import { MCP_UPFRONT_CUT } from '@shared/mcp-tools'
 
@@ -20,6 +20,8 @@ export interface McpPluginCommands {
   pages?(): Promise<PluginPageEntry[]>
   /** O runtime e a instalação da página agora, pelo mesmo src/main/containers do app e da CLI. */
   containerStatus?(page: PluginPageEntry): Promise<{ runtime: RuntimeReport; status: ContainerStatus }>
+  /** No app: a leitura do Git do plugin (cadastro e envio dos commits) em volta dos comandos que abrem trabalho. */
+  repoPump?: RepoPump
 }
 
 /** O status da instalação para o agente: sem as linhas do Compose (a saída do docker) nem o caminho do runtime. */
@@ -76,7 +78,7 @@ export function pluginCommandDescription(entry: PluginCommandEntry): string {
   return `${text}${origin}`
 }
 
-export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInvoker): McpTool {
+export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInvoker, repoPump?: RepoPump): McpTool {
   const { command } = entry
   const write = command.access !== 'read'
   return {
@@ -109,7 +111,8 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
             ...(ctx.protectedEnvironments && { protectedEnvironments: ctx.protectedEnvironments }),
             ...(ctx.origin && { origin: ctx.origin })
           },
-          ...(ctx.signal && { signal: ctx.signal })
+          ...(ctx.signal && { signal: ctx.signal }),
+          ...(repoPump && { repoPump })
         })
         // A resposta estruturada do MCP é um objeto: lista, texto e número vão em result.
         return value && typeof value === 'object' && !Array.isArray(value) ? value : { result: value ?? null }
@@ -125,7 +128,7 @@ export function pluginCommandTool(entry: PluginCommandEntry, invoker: CommandInv
 /** As ferramentas de agora: a lista dos plugins ligados, filtrada pelo modo do servidor. */
 export async function pluginCommandTools(source: McpPluginCommands, readOnly: boolean): Promise<McpTool[]> {
   const entries = await source.list()
-  const tools = entries.filter((e) => commandInMcp(e.command, readOnly)).map((e) => pluginCommandTool(e, source.invoker))
+  const tools = entries.filter((e) => commandInMcp(e.command, readOnly)).map((e) => pluginCommandTool(e, source.invoker, source.repoPump))
   // Como na CLI: a página com containers de um plugin que tem comandos ganha o status no namespace dele.
   if (source.pages && source.containerStatus && entries.length) {
     const pages = await source.pages()

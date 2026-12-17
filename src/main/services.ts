@@ -160,6 +160,7 @@ import type { ExchangeRecorder, RecordedExchange, RecorderLimits } from '@vvpost
 import type { SecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PiiMasker } from '@vvpost/core/pii'
 import type { FlowPluginRunner, PluginManager } from '@vvpost/core/plugins'
+import type { PluginCommandEntry } from '@vvpost/core/plugins/commands'
 import type { ImportTarget, PreparedImport } from './importers'
 import type { RunningAppMcp } from './mcp/app'
 import { setSharedConnectors } from '@vvpost/core/connectors/shared'
@@ -3191,6 +3192,23 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
   return { page, value, said: pages.normalizeOutcome(value), synced, syncError, received, review }
 }
 
+/**
+ * A leitura do Git do plugin em volta de um comando que abre trabalho (plugin-commands.ts, withRepoPump): a mesma
+ * chamada "explorer" do Explorador, em cada página do plugin com repo, no processo principal. O cadastro do repositório
+ * e o envio dos commits deixam de depender da janela visível ou da caixa da central (o modo relay só pareia). Só no
+ * workspace aberto na janela, que é o Git que a leitura manda: o MCP do app acompanha a janela, mas nada sai de outra.
+ */
+async function pluginRepoPump(entry: PluginCommandEntry, environmentId: string | undefined, workspaceDir: string): Promise<void> {
+  const root = await currentRootDir()
+  if (!root) return
+  const { sameDir } = await import('./workspace/origin-repo')
+  if (!sameDir(workspaceDir, contentDir ?? root) && !sameDir(workspaceDir, root)) return
+  const pages = (await (await getPlugins()).pages()).filter((p) => p.pluginId === entry.pluginId && p.repo && p.explorer)
+  for (const page of pages) {
+    await withNative(page.pluginId, page.id, 'explorer', (signal) => invokeNative(page.pluginId, page.id, 'explorer', undefined, environmentId, signal), 120_000).catch(() => undefined)
+  }
+}
+
 /** A mensagem, a branch trazida e a revisão aberta de uma chamada nativa, para a tela. */
 function outcome(out: Awaited<ReturnType<typeof invokeNative>>): PluginNativeOutcome {
   return { ...out.said, ...(out.received && { received: out.received }), ...(out.review && { review: out.review }) }
@@ -4487,6 +4505,7 @@ async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
       list: async () => (await getPlugins()).commands(),
       invoker: { invokeCommand: async (...args) => (await getPlugins()).invokeCommand(...args) },
       pages: async () => (await getPlugins()).pages(),
+      repoPump: pluginRepoPump,
       // O mesmo setup da aba Instalação: o agente vê o que a pessoa vê, sem subir nem parar nada.
       containerStatus: async (page) => {
         const { detect, setup } = await containerTools()

@@ -313,6 +313,87 @@ describe('ferramentas de plugin no MCP', () => {
   })
 })
 
+describe('comando que abre trabalho sem página aberta', () => {
+  // O caso do vvbuilder_iniciar_projeto: o comando marca o projeto no processo do plugin e espera o repositório; quem
+  // cadastra e manda os commits é a leitura da página (explorer), que antes só rodava com o Explorador visível ou a caixa
+  // da central ligada. Com o repoPump do app, a leitura roda em volta do comando, sem página nenhuma.
+  const START = [
+    { name: 'iniciar', description: 'Abre trabalho num projeto.', access: 'write', effect: 'start', args: [{ name: 'projeto', type: 'string', required: true }] },
+    { name: 'ver', description: 'Só lê.', access: 'read' }
+  ]
+  const PAGES = [{ id: 'console', title: 'Console', file: 'ui/console.html', connector: 'orq', repo: { branches: 'teste/' }, explorer: { title: 'Teste' } }]
+  const PLUGIN = `const marcados = new Set(), prontos = new Set()
+  let leituras = 0
+  module.exports = {
+    commands: {
+      iniciar: { async run(ctx) {
+        marcados.add(ctx.args.projeto)
+        for (let i = 0; i < 80; i++) {
+          if (prontos.has(ctx.args.projeto)) return { pronto: true, leituras }
+          await new Promise((r) => setTimeout(r, 100))
+        }
+        return { pronto: false, leituras }
+      } },
+      ver: { async run() { return { leituras } } }
+    },
+    pages: { console: { async call(ctx) {
+      if (ctx.method !== 'explorer') return null
+      leituras++
+      for (const p of marcados) prontos.add(p)
+      return []
+    } } }
+  }`
+
+  async function server(withPump: boolean) {
+    const made = app({ contributes: { commands: { namespace: 'teste', connector: 'orq', items: START }, pages: PAGES } }, PLUGIN)
+    write(made.appDir, 'plugins/vvpost-teste/ui/console.html', '<!doctype html><title>x</title>')
+    const manager = new PluginManager(pluginLocations(made.appDir, made.userData))
+    const dir = workspace()
+    const pumped: string[] = []
+    const repoPump = async (entry: { pluginId: string }, env: string | undefined, wsDir: string) => {
+      pumped.push(`${entry.pluginId}:${env}:${wsDir === dir}`)
+      const pages = (await manager.pages()).filter((p) => p.pluginId === entry.pluginId && p.repo && p.explorer)
+      for (const p of pages) await manager.invokePage(p.pluginId, p.id, { method: 'explorer' }, async () => ({ ok: true as const, response: { status: 200, statusText: 'OK', headers: {}, body: '{}', truncated: false, durationMs: 1 } }))
+    }
+    const mcp = createMcpServer({
+      workspaceDir: dir,
+      http: fakeApi(),
+      auth: createAuthEngine(),
+      pluginCommands: { list: () => manager.commands(), invoker: manager, ...(withPump && { repoPump }) },
+      trackExternalEdits: false
+    })
+    const call = async (name: string, args: Record<string, unknown>) =>
+      ((await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as { result: Record<string, unknown> }).result['structuredContent'] as Record<string, unknown>
+    return { manager, call, pumped }
+  }
+
+  it('o app lê o Git do plugin antes e durante o comando: o projeto marcado no meio fica pronto sem página aberta', async () => {
+    const { manager, call, pumped } = await server(true)
+    try {
+      const r = await call('teste_iniciar', { projeto: 'loja' })
+      expect(r).toMatchObject({ pronto: true })
+      // Uma leitura antes (o projeto ainda não estava marcado) e outra durante, que o cadastra.
+      expect(r['leituras']).toBeGreaterThanOrEqual(2)
+      expect(pumped[0]).toBe('vvpost-teste:local:true')
+      // Comando que só lê não puxa o Git.
+      const antes = pumped.length
+      await call('teste_ver', {})
+      expect(pumped.length).toBe(antes)
+    } finally {
+      await manager.shutdown()
+    }
+  }, 20_000)
+
+  it('sem o app (CLI, vvpost mcp), ninguém lê o Git e o comando diz que não ficou pronto', async () => {
+    const { manager, call } = await server(false)
+    try {
+      expect(await call('teste_iniciar', { projeto: 'loja' })).toEqual({ pronto: false, leituras: 0 })
+    } finally {
+      await manager.shutdown()
+    }
+  }, 20_000)
+})
+
 describe('vvpost <namespace> containers na CLI', () => {
   const SPEC = { project: 'teste-local', compose: 'setup/compose.yml', images: ['ghcr.io/x/teste:1'], port: { variable: 'TESTE_PORT', default: 8090 } }
   const PAGES = [{ id: 'console', title: 'Console de Teste', file: 'ui/console.html', connector: 'orq', containers: SPEC }]

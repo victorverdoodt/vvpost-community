@@ -1144,6 +1144,10 @@ Um plugin acrescenta comandos à CLI (`vvpost <namespace> <comando>`) e as mesma
   (deixa uma entrega seguir: para com "não junte até eu ver") e `reserved` (fica com a pessoa, como um teto de gasto ou
   liberar permissões: a central nunca chama). Quando a central chama um comando, `ctx.origin` é `"central"`, e o plugin
   pode repassar ao serviço dele, que aplica os tetos próprios.
+  Num plugin com página `repo` e `explorer`, o MCP do app (o da barra de status e o do modo relay) lê o Git da página
+  antes de um comando `start` e de novo a cada 3 s enquanto ele roda: a mesma chamada `explorer` do Explorador, no
+  processo principal, que cadastra o repositório e manda os commits (`sync`) sem a página aberta nem a janela visível.
+  A CLI e o `vvpost mcp` não fazem essa leitura.
 - `args`: `string`, `integer`, `number` ou `boolean`, com `required`, `enum` e `positional` (na CLI, sem `--nome`, na
   ordem). `--env`, `--workspace`, `--project`, `--json` e `--yes` são do VVPost em todo comando de plugin.
 
