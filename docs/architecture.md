@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-5c3a831ca8.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-f36b787388.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -48,12 +48,12 @@ C4Component
     Component(a8, "i18n", "", "2 file(s); used by 16 areas")
     Component(a9, "importers", "", "23 file(s)")
     Component(a10, "lint", "", "3 file(s)")
-    Component(a11, "mcp", "", "45 file(s); 4 route(s)")
+    Component(a11, "mcp", "", "46 file(s); 4 route(s)")
     Component(a12, "project", "", "11 file(s)")
     Component(a13, "search", "", "2 file(s)")
     Component(a14, "secret-engine", "", "7 file(s); 6 route(s)")
     Component(a15, "webhooks", "", "7 file(s)")
-    Component(a16, "workspace", "", "21 file(s)")
+    Component(a16, "workspace", "", "22 file(s)")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
   Rel(a0, a9, "Uses")
@@ -190,16 +190,16 @@ Routes of the local servers:
 
 | Path | Detail | Where |
 | --- | --- | --- |
-| `DELETE /mcp` |  | `src/main/mcp/transports.ts:139` |
+| `DELETE /mcp` |  | `src/main/mcp/transports.ts:158` |
 | `GET /msi/token` | Azure token from the local managed-identity endpoint the Secret Engine emulates | `src/main/secret-engine/server.ts:174` |
-| `GET /sse` |  | `src/main/mcp/transports.ts:168` |
+| `GET /sse` |  | `src/main/mcp/transports.ts:187` |
 | `GET /v1/auth/token/lookup-self` | The emulated Vault token describes itself | `src/main/secret-engine/vault.ts:39` |
 | `GET /v1/sys/health` | Health of the Vault emulated by the local Secret Engine | `src/main/secret-engine/vault.ts:17` |
 | `GET /v1/sys/mounts` | Secret engines mounted in the emulated Vault | `src/main/secret-engine/vault.ts:58` |
 | `GET /v1/sys/seal-status` | Seal status of the emulated Vault | `src/main/secret-engine/vault.ts:28` |
 | `POST /` | AWS Secrets Manager API emulated by the local Secret Engine (GetSecretValue and friends, by X-Amz-Target) | `src/main/secret-engine/aws.ts:105` |
-| `POST /mcp` |  | `src/main/mcp/transports.ts:139` |
-| `POST /messages` |  | `src/main/mcp/transports.ts:187` |
+| `POST /mcp` |  | `src/main/mcp/transports.ts:158` |
+| `POST /messages` |  | `src/main/mcp/transports.ts:206` |
 
 Tables of the local history:
 
@@ -239,10 +239,10 @@ Environment variables:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:353` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:355` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4470` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4526` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:408` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4613` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4637` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:25` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:333` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:289` |
@@ -251,7 +251,7 @@ Environment variables:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:46` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4672` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4696` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:165` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |
