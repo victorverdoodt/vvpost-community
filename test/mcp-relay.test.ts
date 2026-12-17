@@ -278,7 +278,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     cmd('escrever-arquivo', 'write', [token, { name: 'caminho', type: 'string', required: true }, { name: 'conteudo', type: 'string', required: true }]),
     cmd('ferramentas-do-passo', 'read', [token]),
     cmd('chamar-ferramenta-do-passo', 'write', [token, { name: 'ferramenta', type: 'string', required: true }]),
-    cmd('entregar', 'write', [token, { name: 'resumo', type: 'string', required: true }])
+    cmd('entregar', 'write', [token, { name: 'resumo', type: 'string', required: true }, { name: 'resultado', type: 'string' }])
   ]
   const STAGE = {
     tarefa_id: 't-1',
@@ -440,6 +440,10 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     const done = await call('executar', { acao: 'vvbuilder_entregar', argumentos: { resumo: 'feito' }, token_etapa: TOKEN })
     expect(done.isError).toBe(false)
     expect(invoked.at(-1)).toEqual(['entregar', { resumo: 'feito', token: TOKEN }])
+    // O resultado JSON vem como objeto (as instruções pedem assim) e vai ao comando como texto, que é o tipo do argumento.
+    const json = await call('executar', { acao: 'vvbuilder_entregar', argumentos: { resumo: 'feito', resultado: { nota: 9 } }, token_etapa: TOKEN })
+    expect(json.isError).toBe(false)
+    expect(invoked.at(-1)).toEqual(['entregar', { resumo: 'feito', resultado: '{"nota":9}', token: TOKEN }])
     // A etapa ficou na memória: executar não perguntou o papel de novo.
     expect(invoked.filter(([n]) => n === 'instrucoes-da-etapa')).toHaveLength(1)
   })

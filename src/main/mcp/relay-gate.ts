@@ -343,10 +343,10 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
 
   async function executar(args: Record<string, unknown>, signal?: AbortSignal): Promise<GateReply> {
     const acao = String(args['acao'] ?? '')
-    const argumentos = (args['argumentos'] ?? {}) as Record<string, unknown>
     const tools = (await inner.tools()).filter((t) => !GATE_NAMES.has(t.name))
     const tool = tools.find((t) => t.name === acao)
     if (!tool) return unknownAction(acao, tools.map((t) => t.name))
+    const argumentos = jsonEmTexto(tool.inputSchema, (args['argumentos'] ?? {}) as Record<string, unknown>)
     const token = tokenOf(args)
     const step = isStepAction(tool)
     if (!token) {
@@ -382,6 +382,19 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
       }
     }
     return { raw: await inner.call(tool.name, { ...argumentos, token }, signal) }
+  }
+
+  /**
+   * Os argumentos dos comandos de plugin são só texto, número e booleano: um objeto ou lista num argumento de texto (o
+   * resultado JSON do entregar, que as instruções pedem como objeto) vira o JSON em texto, em vez de INVALID_ARGS.
+   */
+  function jsonEmTexto(schema: Record<string, unknown> | undefined, argumentos: Record<string, unknown>): Record<string, unknown> {
+    const props = (schema?.['properties'] ?? {}) as Record<string, { type?: unknown }>
+    const out: Record<string, unknown> = { ...argumentos }
+    for (const [k, v] of Object.entries(out)) {
+      if (v !== null && typeof v === 'object' && props[k]?.type === 'string') out[k] = JSON.stringify(v)
+    }
+    return out
   }
 
   const tokenArg = { type: 'string', description: 'O token da etapa (de vvbuilder_pegar_tarefa); sem ele, o modo controller' }
