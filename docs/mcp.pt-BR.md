@@ -556,11 +556,25 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
 - o túnel é o Dev Tunnels quando o `devtunnel` está instalado e com login (um túnel persistente só do relay: o mesmo
   endereço nas próximas aberturas); senão, um Cloudflare quick tunnel no contêiner `vvpost-relay-tunnel` (Docker ou
   Rancher Desktop, sem conta; o endereço muda quando o contêiner é recriado, e a tela sempre mostra o atual);
-- o chat começa travado: toda chamada é recusada (`RELAY_LOCKED`), menos `unlock` e `vvbuilder_estado_da_esteira`. O
+- o chat começa travado: só `unlock` e `instrucoes` respondem (a `instrucoes` travada diz como parear e, com o
+  VVBuilder ligado, as contagens da esteira, para a conferência agendada); o resto é recusado (`RELAY_LOCKED`). O
   chat chama `unlock`, recebe um código curto (como `K7-42`) e o mostra na conversa; o VVPost mostra o mesmo código na
   tela do MCP (e num aviso do sistema) com **Aprovar** e **Recusar**. Aprovado, o acesso vale até 30 minutos sem uso, e
   cada chamada renova o prazo. O pedido expira em 5 minutos; depois de uma recusa, o `unlock` espera 15 s para pedir de
-  novo.
+  novo;
+- o chat vê um gate, não as ferramentas: o `tools/list` dessa instância traz exatamente `unlock`, `instrucoes`,
+  `listar_acoes`, `esquema` e `executar`. As ações por baixo são todas as do servidor completo (as do VVPost e as dos
+  plugins ligados) e respondem só por `executar { acao, argumentos }`, pelo mesmo caminho do `tools/call` (trava,
+  atividade, histórico e Secret Sanitizer iguais); uma chamada direta a outra ferramenta volta `RELAY_GATE`.
+  `instrucoes` sem `token_etapa` é o modo controller: o que fazer agora (iniciar um projeto com arquivos de contexto
+  por `enviar_arquivo` e `iniciar_projeto`, pedir um job, ver o estado, pegar a próxima etapa com
+  `executar { acao: "vvbuilder_pegar_tarefa" }`) e a lista das ações. Com o `token_etapa` que a tarefa devolve,
+  `instrucoes` pergunta ao VVBuilder (`vvbuilder_instrucoes_da_etapa`) o papel, como entregar e os tipos de ação da
+  etapa, e lista só as ações dela (os comandos de etapa do plugin que esses tipos permitem); `executar` com o token só
+  aceita essas e põe o `token` nos argumentos da ação do plugin, e uma ação de etapa sem o token é recusada com a dica
+  de pegar a tarefa. O VVBuilder confere o token e o papel de novo no servidor dele. `esquema { acao }` devolve o
+  `inputSchema` da ação (sem o `token`, nas de etapa) e `listar_acoes { token_etapa?, busca?, cursor? }` pagina a
+  lista; ação desconhecida volta com as 5 mais parecidas.
 
 Com o túnel ligado, a barra de status mostra **MCP (Relay)**. **Desligar túnel** fecha o ouvinte e o túnel, remove o
 contêiner do Cloudflare e trava o acesso de novo. Pela linha de comando, `VVPost --relay` (ou

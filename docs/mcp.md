@@ -553,11 +553,25 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   same address next time); otherwise a Cloudflare quick tunnel in the `vvpost-relay-tunnel` container (Docker or
   Rancher Desktop, no account; the address changes when the container is recreated, and the screen always shows the
   current one);
-- the chat starts locked: every call is refused (`RELAY_LOCKED`) except `unlock` and `vvbuilder_estado_da_esteira`. The
+- the chat starts locked: only `unlock` and `instrucoes` answer (the locked `instrucoes` says how to pair and, with
+  VVBuilder enabled, the pipeline counts, for the scheduled check); everything else is refused (`RELAY_LOCKED`). The
   chat calls `unlock`, gets a short code (like `K7-42`) and shows it in the conversation; VVPost shows the same code on
   the MCP screen (and in a system notification) with **Approve** and **Decline**. Once approved, access lasts until 30
   minutes without use, and each call renews it. The request expires in 5 minutes; after a decline, `unlock` waits 15 s
-  before asking again.
+  before asking again;
+- the chat sees a gate, not the tools: this instance's `tools/list` has exactly `unlock`, `instrucoes`,
+  `listar_acoes`, `esquema` and `executar`. The actions underneath are all the tools of the full server (VVPost's and
+  the enabled plugins') and answer only through `executar { acao, argumentos }`, along the same path as `tools/call`
+  (lock, activity, history and Secret Sanitizer alike); a direct call to any other tool returns `RELAY_GATE`.
+  `instrucoes` without `token_etapa` is the controller mode: what to do now (start a project with context files through
+  `enviar_arquivo` and `iniciar_projeto`, ask for a job, see the state, take the next step with
+  `executar { acao: "vvbuilder_pegar_tarefa" }`) and the list of actions. With the `token_etapa` the task returns,
+  `instrucoes` asks VVBuilder (`vvbuilder_instrucoes_da_etapa`) for the role, how to deliver and the step's action
+  types, and lists only its actions (the plugin's step commands those types allow); `executar` with the token accepts
+  only those and puts the `token` in the plugin action's arguments, and a step action without the token is refused with
+  the hint to take the task. VVBuilder checks the token and the role again on its own server. `esquema { acao }`
+  returns the action's `inputSchema` (without `token` for step actions) and `listar_acoes { token_etapa?, busca?,
+  cursor? }` pages the list; an unknown action comes back with the 5 closest ones.
 
 While the tunnel is on, the status bar shows **MCP (Relay)**. **Turn off tunnel** closes the listener and the tunnel,
 removes the Cloudflare container and locks access again. From the command line, `VVPost --relay` (or

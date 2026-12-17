@@ -41,9 +41,9 @@ export interface AppMcpOptions {
   /** As travas da central (central/guard.ts): valem no servidor do perfil orchestrator, o que a central usa. */
   centralGuard?: () => import('./server').McpToolGuard | null
   /**
-   * O modo relay (src/main/containers/relay.ts): o mesmo servidor completo, publicado por um túnel. Sem perfis nem o
-   * token do VVPOST_MCP_TOKEN; o segredo vai no caminho (/<token>/mcp), o Host do túnel é aceito, e só o pareamento
-   * aprovado libera as ferramentas (unlock).
+   * O modo relay (src/main/containers/relay.ts): o mesmo servidor completo, publicado por um túnel, atrás do gate
+   * (relay-gate.ts: cinco ferramentas genéricas). Sem perfis nem o token do VVPOST_MCP_TOKEN; o segredo vai no caminho
+   * (/<token>/mcp), o Host do túnel é aceito, e só o pareamento aprovado libera as ações (unlock).
    */
   relay?: AppMcpRelay
   log?: (line: string) => void
@@ -83,7 +83,8 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
     ...(options.settings && { settings: options.settings }),
     ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
-    ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS }),
+    // No relay, o gate: o chat vê unlock, instrucoes, listar_acoes, esquema e executar, e o resto vai por executar.
+    ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS, relayGate: true }),
     ...(options.log && { log: options.log })
   }
   const server = createMcpServer(serverOptions)
