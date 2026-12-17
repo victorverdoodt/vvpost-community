@@ -395,6 +395,8 @@ export default function DocsEditor(props: {
     return [
       ...group('builtin', 'Metodologias'),
       ...group('project', t('Do projeto')),
+      ...group('shared', t('Do Compartilhado')),
+      ...group('plugin', t('Dos plugins')),
       ...group('user', 'Meus modelos'),
       separator,
       { id: 'save-project', label: t('Salvar como modelo do projeto…'), run: () => void saveAsTemplate('project') },
@@ -665,17 +667,21 @@ function SourceEditor(props: {
  */
 function SectionOrigins(props: { sections: NonNullable<DocsCompileResult['sections']>; sourceFile: string; onJump(line: number): void }) {
   const shared = (file: string) => file.startsWith('/')
+  const plugin = (file: string) => /^plugin:([^/]+)\/(.+)$/.exec(file)
   const label = (s: NonNullable<DocsCompileResult['sections']>[number]) =>
     s.origin === 'inherited'
       ? shared(s.file)
         ? t('herdada do Compartilhado ({file})', { file: s.file.slice(1) })
-        : t('herdada de {file}', { file: s.file })
+        : plugin(s.file)
+          ? t('herdada do plugin {plugin} ({file})', { plugin: plugin(s.file)![1]!, file: plugin(s.file)![2]! })
+          : t('herdada de {file}', { file: s.file })
       : s.origin === 'overridden'
         ? t('reescrita aqui')
         : t('só desta página')
   // A base do Compartilhado (o caminho com "/" na frente) abre lá: o seletor troca para a raiz.
+  // A base de um plugin é só leitura e fica fora do workspace: não abre no editor.
   const open = (s: NonNullable<DocsCompileResult['sections']>[number]) =>
-    shared(s.file) ? openDocInProject(null, { kind: 'markdown', file: s.file.slice(1), section: s.key }) : openDoc({ kind: 'markdown', file: s.file, section: s.key })
+    plugin(s.file) ? undefined : shared(s.file) ? openDocInProject(null, { kind: 'markdown', file: s.file.slice(1), section: s.key }) : openDoc({ kind: 'markdown', file: s.file, section: s.key })
   return (
     <div className="max-h-36 shrink-0 overflow-auto border-t border-border text-xs" aria-label={t('Origem das seções')}>
       <div className="sticky top-0 border-b border-border-subtle bg-panel px-3 py-1 font-medium text-fg">{t('Origem das seções')}</div>
@@ -687,7 +693,7 @@ function SectionOrigins(props: { sections: NonNullable<DocsCompileResult['sectio
               className="flex w-full items-center gap-2 px-3 py-0.5 text-left hover:bg-elevated"
               onClick={() => (s.file === props.sourceFile ? props.onJump(s.line) : open(s))}
             >
-              <Badge tone={s.origin === 'inherited' ? (shared(s.file) ? 'cyan' : 'neutral') : s.origin === 'overridden' ? 'info' : 'success'}>{label(s)}</Badge>
+              <Badge tone={s.origin === 'inherited' ? (shared(s.file) || plugin(s.file) ? 'cyan' : 'neutral') : s.origin === 'overridden' ? 'info' : 'success'}>{label(s)}</Badge>
               <span className="min-w-0 truncate">{s.title}</span>
             </button>
           </li>

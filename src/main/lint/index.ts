@@ -25,6 +25,8 @@ import {
 } from '@vvpost/core/lint'
 import type { DriftItem } from '@vvpost/core/docs/architecture'
 import { t } from '../i18n'
+import { extendsPath } from '@vvpost/core/docs/extends'
+import { pluginFilePath } from '@vvpost/core/docs/plugin-files'
 
 /**
  * O lint do workspace como o app, o CLI e o MCP rodam: acha o ruleset do time (ou usa o
@@ -91,6 +93,18 @@ export async function loadRuleset(dir: string, options: { ruleset?: string; root
   const origins = new Map<string, string>([[rel(file), file]])
   const ruleset = await resolveRuleset(data, rel(file), {
     async load(ref, from) {
+      // `plugin:<id>/x.yaml`: o ruleset que um plugin ligado traz (contributes.docFiles); os relativos a ele ficam nele.
+      const pluginRef = from.startsWith('plugin:') ? extendsPath(ref, from) : ref
+      if (pluginRef.startsWith('plugin:')) {
+        let path: string
+        try {
+          path = await pluginFilePath(pluginRef)
+        } catch (err) {
+          throw new RulesetError((err as Error).message)
+        }
+        return { data: await readRulesetFile(path), origin: pluginRef }
+      }
+      if (from.startsWith('plugin:')) throw new RulesetError(t('{origin}: um ruleset de plugin só estende os do próprio plugin ou os embutidos ({ref})', { origin: from, ref }))
       const base = origins.get(from) ?? file
       const target = isAbsolute(ref) ? ref : resolve(dirname(base), ref)
       const origin = rel(target)

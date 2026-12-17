@@ -19,6 +19,25 @@
         var theme = {}
         var scheme = 'dark'
         var INPUT = /<script\s+type=["']application\/json["']\s+id=["']vvpost-input["']\s*>([\s\S]*?)<\/script>/i
+        var ASSET = /<script\s+type=["']application\/octet-stream["']\s+id=["']vvpost-asset["']\s+data-name=["']([^"']*)["']\s*>([A-Za-z0-9+\/=\s]*)<\/script>/i
+        // O asset= do bloco: os bytes em base64 viram um objeto só leitura; cada leitura devolve uma cópia.
+        function readAsset(html) {
+          var a = ASSET.exec(html)
+          if (!a) return null
+          var bin = atob(a[2].replace(/\s+/g, ''))
+          var bytes = new Uint8Array(bin.length)
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+          return Object.freeze({
+            name: a[1],
+            size: bytes.length,
+            arrayBuffer: function () {
+              return bytes.slice().buffer
+            },
+            text: function () {
+              return new TextDecoder().decode(bytes)
+            }
+          })
+        }
         function freeze(v) {
           if (v && typeof v === 'object') {
             Object.keys(v).forEach(function (k) {
@@ -78,6 +97,7 @@
           window.vvpost = Object.freeze({
             params: freeze(input.params || {}),
             data: input.data === undefined ? null : freeze(input.data),
+            asset: readAsset(d.html),
             get theme() {
               return Object.freeze(Object.assign({}, theme))
             },

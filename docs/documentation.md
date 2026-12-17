@@ -774,12 +774,23 @@ a JSON file from the repository:
 `/docs/widgets/...` belongs to Shared: the same extension works in every project of the workspace (a project with a
 file at the same path uses its own).
 
+For a 3D preview or a chart that needs a library and a larger file, with no network:
+
+```markdown
+{{> widget /docs/widgets/preview.html asset=out/preview.stl lib=/docs/widgets/lib/three.min.js,/docs/widgets/lib/STLLoader.js}}
+```
+
+`lib=` embeds `.js` files from a `widgets/` folder (of the project, of Shared or of a plugin, `plugin:<id>/widgets/...`)
+before the block's HTML, in order, up to 2 MB in total and outside the block's ceiling. `asset=` brings a whole file
+from the repository (a model's light mesh, an image), up to 4 MB.
+
 Inside the block, `window.vvpost` has:
 
 | Field | What it is |
 | --- | --- |
 | `vvpost.params` | The directive's `key=value` pairs, as text. |
 | `vvpost.data` | The JSON from `data=` (the whole file or the path after `#`), built with the document and already without the vault's secret values; `null` without `data=`. |
+| `vvpost.asset` | The `asset=` file, read-only: `name`, `size`, `arrayBuffer()` (a copy of the bytes) and `text()`; `null` without `asset=`. |
 | `vvpost.theme`, `vvpost.colorScheme` | The app colors. They also become CSS variables: `var(--vvpost-fg)`, `var(--vvpost-surface)`, `var(--vvpost-panel)`, `var(--vvpost-accent)`, `var(--vvpost-border)`, `var(--vvpost-muted)`, `var(--vvpost-font-sans)`, `var(--vvpost-radius-card)`... |
 
 The HTML `<title>` becomes the block name (for screen readers and in the PDF), and the height follows the content.
@@ -790,7 +801,7 @@ It cannot see the app, the preload, Node, cookies or storage; it cannot reach th
 outside images) and cannot navigate the app or itself away. Nothing goes from the block back to the app except its
 height. New data only comes in when the document is built (`data=`), which goes through the Secret Sanitizer like the
 rest of the document. Everything the block uses goes inside the HTML (inline scripts and styles, `data:` images), up to
-256 KB per block and 256 KB of data; the `doc-widget-network` lint points out anything that tries to reach the network.
+256 KB per block and 256 KB of data, plus `lib=` and `asset=`; the `doc-widget-network` lint points out anything that tries to reach the network.
 Blocks only run in the workspace documentation: in a catalog plugin README or a connector description, the block shows
 as code.
 
@@ -1149,7 +1160,9 @@ For a document laid out page by page (a user manual, a data sheet), the template
 Design paths are relative to the workspace; with a leading `/`, to Shared; with a leading `plugin:<id>/`, to the folder
 a plugin brings in `contributes.docFiles` ([plugins.md](plugins.md)). This way the same manual template works in
 several repositories without a copy: `"css": "plugin:my-kit/theme.css"`. It only works with the plugin installed and
-enabled; without it, the editor shows the error in the log and the PDF is not produced.
+enabled; without it, the editor shows the error in the log and the PDF is not produced. The same prefix works in a page:
+`extends: plugin:my-kit/modelos/manual.md`, `{{> include plugin:my-kit/trechos/garantia.md}}` and
+`{{> widget plugin:my-kit/widgets/preview.html}}`; Section origins shows what came from the plugin.
 
 **Generated figures.** With `figuras: <plugin>/<renderer>` in the document header, a `{{> figura ...}}` with no ready
 image comes from the renderer of an enabled plugin (`contributes.renderers`, [plugins.md](plugins.md)), which receives

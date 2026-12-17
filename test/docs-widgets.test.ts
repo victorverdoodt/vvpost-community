@@ -15,17 +15,24 @@ import {
   WidgetError,
   DOC_DIRECTIVES
 } from '@vvpost/core/docs'
+import { widgetPage } from '@vvpost/core/docs/export/widget-page'
 import type { FlowCatalog } from '@shared/ipc'
 
 const VAULT_SECRET = 'vault-s3cr3t-Kp4!widget'
 
 describe('blocos vivos: o que é puro', () => {
   it('lê o arquivo, os parâmetros (com aspas) e o data= da diretiva', () => {
-    expect(parseWidgetArgs('docs/widgets/x.html')).toEqual({ file: 'docs/widgets/x.html', params: {}, data: null })
+    expect(parseWidgetArgs('docs/widgets/x.html')).toEqual({ file: 'docs/widgets/x.html', params: {}, data: null, asset: null, libs: [] })
     expect(parseWidgetArgs(`/docs/widgets/prazo.html titulo="Prazo médio" meses=12 nota='a "b"' data=bench/out.json#linhas[0]`)).toEqual({
       file: '/docs/widgets/prazo.html',
       params: { titulo: 'Prazo médio', meses: '12', nota: 'a "b"' },
-      data: 'bench/out.json#linhas[0]'
+      data: 'bench/out.json#linhas[0]',
+      asset: null,
+      libs: []
+    })
+    expect(parseWidgetArgs('docs/widgets/x.html asset=out/previa.stl lib=docs/widgets/lib/three.min.js,docs/widgets/lib/stl.js lib=/docs/widgets/lib/orbita.js')).toMatchObject({
+      asset: 'out/previa.stl',
+      libs: ['docs/widgets/lib/three.min.js', 'docs/widgets/lib/stl.js', '/docs/widgets/lib/orbita.js']
     })
     expect(parseWidgetArgs('docs/widgets/x.html t="com \\"aspas\\""').params).toEqual({ t: 'com "aspas"' })
     expect(() => parseWidgetArgs('')).toThrow(WidgetError)
@@ -48,6 +55,15 @@ describe('blocos vivos: o que é puro', () => {
     expect(fenced[1]).toBe('`````widget')
     expect(fenced.at(-2)).toBe('`````')
     expect(fenced[2]).toBe('<script type="application/json" id="vvpost-input">{"params":{"a":"1"}}</script>')
+  })
+
+  it('no site exportado, o asset= vai para a ponte (que roda antes do corpo) e a tag sai do corpo', () => {
+    const html = widgetBlock('<p id="x"></p>', { params: {} }, { libs: ['window.L = 1'], asset: { name: 'a.stl', base64: Buffer.from('abc').toString('base64') } }).slice(2, -2).join('\n')
+    const page = widgetPage(html, '#e2702a')
+    expect(page).not.toContain('id="vvpost-asset"')
+    expect(page).toContain('var b64="YWJj"')
+    expect(page).toContain('name:"a.stl"')
+    expect(page).toContain('<script>window.L = 1</script>')
   })
 
   it('o título é o <title> do HTML', () => {
@@ -85,6 +101,13 @@ describe('blocos vivos: montagem e gravação', () => {
     put('docs/widgets/contador.html', '<title>Contador</title>\n<button id="b">0</button>\n<script>b.onclick = () => (b.textContent = +b.textContent + 1)</script>\n')
     put('docs/widgets/grande.html', `<p>${'x'.repeat(300 * 1024)}</p>`)
     put('docs/nao-widget.html', '<p>fora</p>')
+    put('docs/widgets/lib/um.js', 'window.UM = 1; var s = "</script>"')
+    put('docs/widgets/lib/dois.js', 'window.DOIS = window.UM + 1')
+    put('docs/widgets/lib/grande.js', `// ${'x'.repeat(1000 * 1024)}`)
+    put('docs/widgets/lib/grande2.js', `// ${'y'.repeat(1000 * 1024)}`)
+    put('docs/lib/fora.js', 'x')
+    put('out/previa.stl', 'solid previa\nendsolid previa\n')
+    writeFileSync(join(dir, 'out/enorme.bin'), Buffer.alloc(5 * 1024 * 1024))
     put('bench/out.json', JSON.stringify({ linhas: [{ modelo: 'haiku', custo: 1.5 }], segredo: VAULT_SECRET }))
     put('environments/dev.env.json', JSON.stringify({ id: 'dev', name: 'Dev', variables: { TOKEN: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } } }))
     put('.vvpost/secrets.local.json', JSON.stringify({ dev: { TOKEN: VAULT_SECRET } }))
@@ -99,6 +122,27 @@ describe('blocos vivos: montagem e gravação', () => {
       '```widget\n<script type="application/json" id="vvpost-input">{"params":{"inicio":"3"},"data":[{"modelo":"haiku","custo":1.5}]}</script>\n<title>Contador</title>'
     )
     expect(includes).toContain('docs/widgets/contador.html')
+  })
+
+  it('lib= embute as bibliotecas na ordem antes do HTML, e asset= traz o arquivo em base64', async () => {
+    const { markdown, diagnostics, includes } = await compose(
+      ['# Doc', '', '{{> widget docs/widgets/contador.html asset=out/previa.stl lib=docs/widgets/lib/um.js,docs/widgets/lib/dois.js}}', ''].join('\n')
+    )
+    expect(diagnostics).toEqual([])
+    const b64 = Buffer.from('solid previa\nendsolid previa\n').toString('base64')
+    expect(markdown).toContain(
+      `\`\`\`widget\n<script type="application/octet-stream" id="vvpost-asset" data-name="previa.stl">${b64}</script>\n<script>window.UM = 1; var s = "<\\/script>"</script>\n<script>window.DOIS = window.UM + 1</script>\n<title>Contador</title>`
+    )
+    expect(includes).toEqual(expect.arrayContaining(['docs/widgets/lib/um.js', 'docs/widgets/lib/dois.js']))
+  })
+
+  it('lib= fora de uma pasta widgets/ ou acima do teto, e asset= grande, fora do repositório ou inexistente viram erro', async () => {
+    const messages = async (args: string) => (await compose(`# Doc\n\n{{> widget docs/widgets/contador.html ${args}}}\n`)).diagnostics.map((d) => d.message).join('\n')
+    expect(await messages('lib=docs/lib/fora.js')).toMatch(/lib= lê arquivos .js de uma pasta widgets\//)
+    expect(await messages('lib=docs/widgets/lib/grande.js,docs/widgets/lib/grande2.js,docs/widgets/lib/grande.js')).toMatch(/passam de 2 MB/)
+    expect(await messages('asset=out/enorme.bin')).toMatch(/passa de 4 MB/)
+    expect(await messages('asset=../../fora.stl')).toMatch(/fora do repositório/)
+    expect(await messages('asset=out/nada.stl')).toMatch(/não existe no repositório/)
   })
 
   it('o bloco escrito na página passa como está', async () => {

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 /**
  * O bloco vivo no site HTML exportado (docs/widgets.md): cada bloco ```widget vira um arquivo próprio em
  * assets/widgets/, aberto num iframe `sandbox="allow-scripts"` (origem opaca) com a mesma CSP sem rede do app. A ponte
- * vem montada no arquivo: vvpost.params, vvpost.data e o tema do site (claro ou escuro, pelo sistema), e o bloco só
+ * vem montada no arquivo: vvpost.params, vvpost.data, vvpost.asset e o tema do site (claro ou escuro, pelo sistema), e o bloco só
  * avisa a altura à página (o vvpost-site.js ajusta o iframe).
  */
 
@@ -11,6 +11,7 @@ export const WIDGET_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'"
 
 const INPUT = /<script\s+type=["']application\/json["']\s+id=["']vvpost-input["']\s*>([\s\S]*?)<\/script>/i
+const ASSET = /<script\s+type=["']application\/octet-stream["']\s+id=["']vvpost-asset["']\s+data-name=["']([^"']*)["']\s*>([A-Za-z0-9+/=\s]*)<\/script>/i
 
 const FONTS = {
   'font-sans': 'Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif',
@@ -30,6 +31,10 @@ export function widgetPagePath(html: string): string {
 /** O documento do bloco: CSP, tema, a ponte e o HTML dele. */
 export function widgetPage(html: string, accent: string): string {
   const input = INPUT.exec(html)?.[1]?.trim() || '{}'
+  // O asset= vai para a ponte (que roda no <head>, antes do corpo), e a tag sai do corpo.
+  const a = ASSET.exec(html)
+  const asset = a ? { name: a[1]!, base64: a[2]!.replace(/\s+/g, '') } : null
+  if (a) html = html.replace(a[0], '')
   // Só o JSON que a montagem escreveu (com < escapado); outro texto vira objeto vazio.
   let json = '{}'
   try {
@@ -49,7 +54,10 @@ function freeze(v){if(v&&typeof v==='object'){Object.keys(v).forEach(function(k)
 var dark=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 var theme=Object.freeze(dark?${JSON.stringify(dark)}:${JSON.stringify(light)});
 document.documentElement.classList.toggle('dark',dark);
-window.vvpost=Object.freeze({params:freeze(input.params||{}),data:input.data===undefined?null:freeze(input.data),theme:theme,colorScheme:dark?'dark':'light'});
+var asset=null;var b64=${JSON.stringify(asset?.base64 ?? '')};
+if(b64){var bin=atob(b64);var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+asset=Object.freeze({name:${JSON.stringify(asset?.name ?? '')},size:bytes.length,arrayBuffer:function(){return bytes.slice().buffer},text:function(){return new TextDecoder().decode(bytes)}})}
+window.vvpost=Object.freeze({params:freeze(input.params||{}),data:input.data===undefined?null:freeze(input.data),asset:asset,theme:theme,colorScheme:dark?'dark':'light'});
 var last=0;
 function size(){var root=document.documentElement,body=document.body;if(!root)return;var m=0;if(body){var s=getComputedStyle(body);m=(parseFloat(s.marginTop)||0)+(parseFloat(s.marginBottom)||0)}
 var c=Math.max(root.getBoundingClientRect().height,body?body.scrollHeight+m:0);var h=Math.ceil(root.scrollHeight>root.clientHeight?Math.max(c,root.scrollHeight):c);
