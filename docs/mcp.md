@@ -571,7 +571,13 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   only those and puts the `token` in the plugin action's arguments, and a step action without the token is refused with
   the hint to take the task. VVBuilder checks the token and the role again on its own server. `esquema { acao }`
   returns the action's `inputSchema` (without `token` for step actions) and `listar_acoes { token_etapa?, busca?,
-  cursor? }` pages the list; an unknown action comes back with the 5 closest ones.
+  cursor? }` pages the list; an unknown action comes back with the 5 closest ones. The plugin tools on the worker that
+  the pipeline allows in the step (VVBuilder's `acoes.ferramentas_do_passo.kits`: the Blender of
+  `vvpost-ferramenta-blender`, for example) show up in the step's `instrucoes`, with how to call them through the
+  step's `kit` server (`vvbuilder_chamar_ferramenta_do_passo`, tool `executar`).
+- a plugin command can return images in the `imagens` field (`[{mimeType, data}]`, base64; png, jpeg, webp or gif, up
+  to 4 of about 1.5 MB each): they leave the JSON and reach the chat as MCP `image` content next to the text, with
+  `imagens_anexadas` in the JSON. The relay's `ler_arquivo` uses this so the chat can see a render.
 
 While the tunnel is on, the status bar shows **MCP (Relay)**. **Turn off tunnel** closes the listener and the tunnel,
 removes the Cloudflare container and locks access again. From the command line, `VVPost --relay` (or
