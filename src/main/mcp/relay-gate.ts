@@ -20,6 +20,8 @@ export const STAGE_INSTRUCTIONS_ACTION = 'vvbuilder_instrucoes_da_etapa'
 export const TAKE_TASK_ACTION = 'vvbuilder_pegar_tarefa'
 /** Responde travado (só contagens): a conferência agendada sabe se há o que fazer antes de pedir o pareamento. */
 export const PIPELINE_STATE_ACTION = 'vvbuilder_estado_da_esteira'
+/** A ação da etapa que chama uma ferramenta de um MCP do passo; as de plugin no worker vão nela, no servidor kit. */
+export const CALL_STEP_TOOL_ACTION = 'vvbuilder_chamar_ferramenta_do_passo'
 
 /**
  * Os comandos de etapa do plugin e o tipo de ação do relay de cada um (acoes.relay do POST /api/relay/pegar). Os que
@@ -160,6 +162,35 @@ export function stageInfo(value: unknown): StageInfo {
   }
 }
 
+/** Uma ferramenta de plugin no worker (o Blender do vvpost-ferramenta-blender): acoes.ferramentas_do_passo.kits. */
+export interface StageKit {
+  ferramenta: string
+  plugin?: string
+  uso: string
+}
+
+const KITS_MAX = 50
+const KIT_TOOL = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/
+
+/** As ferramentas de plugin que o VVBuilder diz que a etapa pode usar, como vieram e só as de nome válido. */
+export function stageKits(stage: StageInfo | null): StageKit[] {
+  const tools = stage?.stepTools as { kits?: unknown } | null | undefined
+  if (!tools || !Array.isArray(tools.kits)) return []
+  const out: StageKit[] = []
+  for (const k of tools.kits as unknown[]) {
+    if (!k || typeof k !== 'object') continue
+    const o = k as Record<string, unknown>
+    if (typeof o['ferramenta'] !== 'string' || !KIT_TOOL.test(o['ferramenta'])) continue
+    out.push({
+      ferramenta: o['ferramenta'],
+      ...(typeof o['plugin'] === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(o['plugin']) && { plugin: o['plugin'] }),
+      uso: typeof o['uso'] === 'string' ? o['uso'].replace(/\s+/g, ' ').trim().slice(0, 200) : ''
+    })
+    if (out.length >= KITS_MAX) break
+  }
+  return out
+}
+
 /** A ação de etapa cabe nos tipos da etapa? As sem tipo (entregar, desistir, aguardar) sempre. */
 export function stepAllowed(name: string, stage: StageInfo | null): boolean {
   const type = RELAY_ACTION_TYPES[name]
@@ -168,7 +199,8 @@ export function stepAllowed(name: string, stage: StageInfo | null): boolean {
   // As do MCP do passo só quando ele tem ferramentas: permitir: [] é um passo sem nenhuma.
   if (STEP_TOOL_TYPES.has(type)) {
     const tools = stage.stepTools as { permitir?: unknown } | null | undefined
-    if (tools === null || (tools && Array.isArray(tools.permitir) && tools.permitir.length === 0)) return false
+    // As ferramentas de plugin no worker vão pelo MCP do passo (servidor kit): com alguma liberada, elas ficam.
+    if (tools === null || (tools && Array.isArray(tools.permitir) && tools.permitir.length === 0 && !stageKits(stage).length)) return false
   }
   return true
 }
@@ -278,6 +310,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
     if ('raw' in got) return { raw: got.raw }
     const info = got.info
     const acoes = stepList(await actions(true), info)
+    const kits = acoes.some((a) => a.nome === CALL_STEP_TOOL_ACTION) ? stageKits(info) : []
     const json = info.formato_entrega?.['resultado'] === 'json'
     const entrega = json
       ? `Entregue com ${call('vvbuilder_entregar', { resumo: '<o que foi feito>', resultado: { '...': '...' } }, true)}: o resultado é o JSON pedido, num objeto.`
@@ -294,7 +327,16 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         DATA_NOTE,
         '',
         `Ações da etapa (${acoes.length}):`,
-        ...acoes.map((a) => `- ${a.nome}: ${a.resumo}`)
+        ...acoes.map((a) => `- ${a.nome}: ${a.resumo}`),
+        ...(kits.length
+          ? [
+              '',
+              `Ferramentas de plugin no worker (${kits.length}), pelo servidor kit do passo: ` +
+                `${call(CALL_STEP_TOOL_ACTION, { servidor: 'kit', ferramenta: 'executar', argumentos_json: { ferramenta: kits[0]!.ferramenta, argumentos: ['...'] } }, true)}. ` +
+                'O que elas gravam fica no repositório do job e vai na entrega; uma imagem gravada volta como imagem no ler_arquivo.',
+              ...kits.map((k) => `- ${k.ferramenta}${k.plugin ? ` (${k.plugin})` : ''}${k.uso ? `: ${k.uso}` : ''}`)
+            ]
+          : [])
       ].join('\n'),
       token,
       data: {
@@ -304,6 +346,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         formato_entrega: info.formato_entrega ?? {},
         ...(info.modelo_resposta !== undefined && { modelo_resposta: info.modelo_resposta }),
         acoes,
+        ...(kits.length && { kits }),
         ...Object.fromEntries(['tarefa_id', 'job_id', 'repo', 'passo', 'estado'].filter((k) => info.raw[k] !== undefined).map((k) => [k, info.raw[k]]))
       }
     }
