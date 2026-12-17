@@ -268,16 +268,16 @@ describe('iniciar_projeto', () => {
     expect(existsSync(join(ws, 'teto2', 'contexto'))).toBe(false)
   })
 
-  it('a pasta de contexto vai ao Git como escrita: um curinga não leva outros arquivos para o commit', async () => {
+  it('a pasta de contexto vai ao Git como escrita: um padrão do Git ([x]) não leva outros arquivos para o commit', async () => {
     const ws = tmp()
     const server = serverIn(ws)
     expect((await call(server, 'iniciar_projeto', { nome: 'Lit' })).isError).toBe(false)
-    writeFileSync(join(ws, 'lit', 'cx.txt'), 'da pessoa')
-    const r = await call(server, 'iniciar_projeto', { nome: 'Lit', pasta_contexto: 'c*', arquivos: [{ caminho: 'a.md', texto: 'a' }] })
+    writeFileSync(join(ws, 'lit', 'cx'), 'da pessoa')
+    const r = await call(server, 'iniciar_projeto', { nome: 'Lit', pasta_contexto: 'c[x]', arquivos: [{ caminho: 'a.md', texto: 'a' }] })
     expect(r.isError, JSON.stringify(r.data)).toBe(false)
     const status = execFileSync('git', ['status', '--porcelain'], { cwd: join(ws, 'lit'), encoding: 'utf8' })
-    expect(status).toContain('?? cx.txt')
-    expect(gitLog(join(ws, 'lit'))).toContain('c*/a.md')
+    expect(status).toContain('?? cx')
+    expect(gitLog(join(ws, 'lit'))).toContain('c[x]/a.md')
   })
 
   it('upload que não terminou ou não existe: erro claro', async () => {
