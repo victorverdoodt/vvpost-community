@@ -275,8 +275,9 @@ describe('central: anexos na conversa', () => {
     const c = children[0]!
     const dir = c.args[c.args.indexOf('--add-dir') + 1]!.replace(/^"(.*)"$/, '$1')
     expect(dir).toContain(chat)
-    expect(c.written).toMatch(/erro\.log: /)
-    const path = /erro\.log: ([^"\\]+)/.exec(c.written)![1]!
+    // A mensagem vai em JSON (stream-json): no Windows o caminho tem barras invertidas escapadas.
+    const sent = (JSON.parse(c.written.trim().split('\n')[0]!) as { message: { content: { text: string }[] } }).message.content[0]!.text
+    const path = /erro\.log: (.+)$/m.exec(sent)![1]!
     expect(path.startsWith(dir)).toBe(true)
     expect(readFileSync(path, 'utf8')).toBe('boom')
     expect(cliArgs({ cli: 'claude-code', mcpConfigFile: 'm', mcpUrl: 'u', instructionsFile: 'i' })).not.toContain('--add-dir')
