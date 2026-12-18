@@ -562,6 +562,12 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   tela do MCP (e num aviso do sistema) com **Aprovar** e **Recusar**. Aprovado, o acesso vale até 30 minutos sem uso, e
   cada chamada renova o prazo. O pedido expira em 5 minutos; depois de uma recusa, o `unlock` espera 15 s para pedir de
   novo;
+- a aprovação também entrega ao chat uma **chave do agente** (`vvk_...`), uma vez só. Com ela, `unlock { chave }` libera
+  de novo sem pedir à pessoa, e um agente acordado depois (como o dots) entra sozinho. O VVPost guarda só o hash da chave
+  em `<userData>/relay/agentes.json`, com o nome do cliente MCP e o último uso; a tela do MCP lista os agentes pareados
+  com **Revogar**. A chave expira com 30 dias sem uso, e 5 chaves erradas em 10 minutos bloqueiam o unlock com chave por
+  15 minutos. **Trocar endereço** dá um token novo ao conector e revoga todas as chaves, e **Ligar o túnel ao abrir o
+  VVPost** traz o túnel de volta depois de reiniciar, como o `--relay`;
 - o chat vê um gate, não as ferramentas: o `tools/list` dessa instância traz exatamente `unlock`, `instrucoes`,
   `listar_acoes`, `esquema` e `executar` (mais as duas ferramentas de pedido, abaixo). As ações por baixo são todas as do servidor completo (as do VVPost e as dos
   plugins ligados) e respondem só por `executar { acao, argumentos }`, pelo mesmo caminho do `tools/call` (trava,

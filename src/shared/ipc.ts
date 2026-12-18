@@ -430,6 +430,9 @@ export const IpcChannel = {
   McpRelayGet: 'mcp-relay:get',
   McpRelaySet: 'mcp-relay:set',
   McpRelayDecide: 'mcp-relay:decide',
+  McpRelayRevoke: 'mcp-relay:revoke',
+  McpRelayRotate: 'mcp-relay:rotate',
+  McpRelayAutoStart: 'mcp-relay:auto-start',
   McpConnectRepo: 'mcp-server:connect-repo',
   McpAgentGrants: 'mcp-server:agent-grants',
   McpAgentGrantsReset: 'mcp-server:agent-grants-reset',
@@ -2391,6 +2394,12 @@ export interface VvpostApi {
   setMcpRelay(enabled: boolean, tunnel?: McpRelayTunnel): Promise<McpRelayState>
   /** Aprova ou recusa o pedido de acesso do chat (o unlock) com este código. */
   decideMcpRelay(code: string, approve: boolean): Promise<WorkspaceResult<McpRelayState>>
+  /** Revoga a chave de um agente pareado (o id da lista), ou todas com 'all'. */
+  revokeMcpRelayAgent(id: string): Promise<WorkspaceResult<McpRelayState>>
+  /** Trocar endereço: token novo no endereço do conector, e todas as chaves de agente revogadas. */
+  rotateMcpRelay(): Promise<WorkspaceResult<McpRelayState>>
+  /** Ligar o túnel do MCP ao abrir o VVPost. */
+  setMcpRelayAutoStart(on: boolean): Promise<WorkspaceResult<McpRelayState>>
   /**
    * Escolhe um repositório de código e o liga ao VVPost: o servidor MCP do app nos clientes de IA e a
    * regra do VVPost no CLAUDE.md / AGENTS.md dele. null: a pessoa cancelou.
@@ -2644,6 +2653,21 @@ export interface McpRelayState {
   /** Onde o token fica. */
   secretsFile: string
   error?: string
+  /** Os agentes pareados com chave (relay/agentes.json, só o hash): a tela mostra com Revogar. */
+  agents?: McpRelayAgent[]
+  /** Quanto falta do bloqueio do unlock com chave depois de chaves erradas (0 ou ausente: livre). */
+  keyBlockedS?: number
+  /** Ligar o túnel ao abrir o VVPost. */
+  autoStart?: boolean
+}
+
+/** Um agente pareado com chave (src/main/relay/agentes.ts), sem a chave. */
+export interface McpRelayAgent {
+  id: string
+  /** O nome do cliente MCP que pediu o acesso. */
+  name: string
+  createdAt: string
+  lastUsedAt: string
 }
 
 /** O índice da busca do workspace aberto, montado em segundo plano ao abrir (barra de status). */

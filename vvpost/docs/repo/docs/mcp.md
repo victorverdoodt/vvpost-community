@@ -558,6 +558,12 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   the MCP screen (and in a system notification) with **Approve** and **Decline**. Once approved, access lasts until 30
   minutes without use, and each call renews it. The request expires in 5 minutes; after a decline, `unlock` waits 15 s
   before asking again;
+- the approval also gives the chat an **agent key** (`vvk_...`), shown once. With it, `unlock { chave }` unlocks again
+  without asking you, so an agent woken later (like dots) gets back in by itself. VVPost keeps only the key's hash in
+  `<userData>/relay/agentes.json`, with the MCP client name and the last use; the MCP screen lists the paired agents
+  with **Revoke**. A key expires after 30 days without use, and 5 wrong keys in 10 minutes block key unlocks for 15
+  minutes. **Change address** gives the connector a new token and revokes every key, and **Turn on the tunnel when
+  VVPost opens** brings the tunnel back after a restart, like `--relay`;
 - the chat sees a gate, not the tools: this instance's `tools/list` has exactly `unlock`, `instrucoes`,
   `listar_acoes`, `esquema` and `executar` (plus the two request tools below). The actions underneath are all the tools of the full server (VVPost's and
   the enabled plugins') and answer only through `executar { acao, argumentos }`, along the same path as `tools/call`

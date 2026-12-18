@@ -25,6 +25,10 @@ export interface AppServices {
   toggleRelay: () => void
   /** Aprova ou recusa o pedido de acesso do chat; devolve a mensagem de erro, ou null. */
   decideRelay: (code: string, approve: boolean) => Promise<string | null>
+  /** Revogar (um id ou 'all'), Trocar endereço e Ligar ao abrir: devolvem o problema, ou null. */
+  revokeRelayAgent: (id: string) => Promise<string | null>
+  rotateRelay: () => Promise<string | null>
+  setRelayAutoStart: (on: boolean) => Promise<string | null>
   toggleWebhooks: () => void
   toggleMock: () => void
   refresh: () => void
@@ -119,6 +123,16 @@ export function useAppServices(): AppServices {
     return r.ok ? null : r.message
   }, [])
 
+  const relayResult = useCallback(async (call: Promise<{ ok: true; value: McpRelayState } | { ok: false; message: string }>) => {
+    const r = await call
+    if (r.ok) setRelay(r.value)
+    else void window.vvpost.getMcpRelay().then(setRelay)
+    return r.ok ? null : r.message
+  }, [])
+  const revokeRelayAgent = useCallback((id: string) => relayResult(window.vvpost.revokeMcpRelayAgent(id)), [relayResult])
+  const rotateRelay = useCallback(() => relayResult(window.vvpost.rotateMcpRelay()), [relayResult])
+  const setRelayAutoStart = useCallback((on: boolean) => relayResult(window.vvpost.setMcpRelayAutoStart(on)), [relayResult])
+
   const toggleWebhooks = useCallback(() => {
     setBusy('webhooks')
     void window.vvpost
@@ -137,7 +151,7 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mock])
 
-  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, toggleWebhooks, toggleMock, refresh }
+  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, revokeRelayAgent, rotateRelay, setRelayAutoStart, toggleWebhooks, toggleMock, refresh }
 }
 
 /** O mesmo estado do shell para os módulos (uma fonte de verdade: nada de polling próprio). */

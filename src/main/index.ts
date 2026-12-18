@@ -609,6 +609,9 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.McpRelayGet, () => services.getMcpRelayState())
   ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' ? tunnel : 'auto'))
   ipcMain.handle(IpcChannel.McpRelayDecide, (_e, code: unknown, approve: unknown) => services.decideMcpRelay(String(code ?? ''), approve === true))
+  ipcMain.handle(IpcChannel.McpRelayRevoke, (_e, id: unknown) => services.revokeMcpRelayAgent(String(id ?? '')))
+  ipcMain.handle(IpcChannel.McpRelayRotate, () => services.rotateMcpRelay())
+  ipcMain.handle(IpcChannel.McpRelayAutoStart, (_e, on: unknown) => services.setMcpRelayAutoStart(on === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.McpAgentGrants, () => services.getAgentGrants())
   ipcMain.handle(IpcChannel.McpAgentGrantsReset, () => services.resetAgentGrants())
@@ -728,6 +731,8 @@ void app.whenReady().then(() => {
       void services.refreshPluginExtractors()
       const relay = relayArg(process.argv)
       if (relay) void runRelay(relay)
+      // Ligar o túnel ao abrir o VVPost (a tela do MCP): sem o diálogo do --relay, o estado aparece na tela.
+      else void services.autoStartMcpRelay()
     }))
 
   app.on('activate', () => {

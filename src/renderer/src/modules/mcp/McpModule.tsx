@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bot, Copy, FolderGit2, Globe, Power } from 'lucide-react'
 import type { AgentGrantsState, ConnectRepoResult, McpClientId, McpRelayState } from '@shared/ipc'
 import { useServices } from '../../app/shell/useAppServices'
-import { Badge, Button, cx, ErrorNotice, Field, table, useToast } from '../../design-system'
+import { Badge, Button, cx, ErrorNotice, Field, table, usePromptDialog, useToast } from '../../design-system'
 import { copyText } from '../../lib/clipboard'
 import { navigate } from '../../lib/navigate'
 import { MCP_TOOL_SUMMARIES } from '@shared/mcp-tools'
@@ -115,9 +115,33 @@ const TUNNEL_TEXT: Record<'devtunnel' | 'cloudflare', string> = {
  * O modo relay: o servidor MCP do VVPost publicado por um túnel, para um chat na nuvem (ChatGPT, Claude ou outro
  * cliente MCP). O endereço leva o token; o chat só usa as ferramentas depois que a pessoa aprova o código dele aqui.
  */
-function RelaySection({ relay, busy, onToggle, onDecide, copy }: { relay: McpRelayState | null; busy: boolean; onToggle: () => void; onDecide: (code: string, approve: boolean) => Promise<string | null>; copy: (text: string, what: string) => void }) {
+interface RelayKeyActions {
+  onRevoke: (id: string) => Promise<string | null>
+  onRotate: () => Promise<string | null>
+  onAutoStart: (on: boolean) => Promise<string | null>
+}
+
+function RelaySection({ relay, busy, onToggle, onDecide, copy, keys }: { relay: McpRelayState | null; busy: boolean; onToggle: () => void; onDecide: (code: string, approve: boolean) => Promise<string | null>; copy: (text: string, what: string) => void; keys: RelayKeyActions }) {
   const [deciding, setDeciding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [working, setWorking] = useState(false)
+  const dialog = usePromptDialog()
+  const run = (call: () => Promise<string | null>) => {
+    setWorking(true)
+    setProblem(null)
+    void call()
+      .then(setProblem)
+      .finally(() => setWorking(false))
+  }
+  const rotate = async () => {
+    const ok = await dialog.confirm({
+      title: t('Trocar o endereço do conector?'),
+      message: t('O endereço atual deixa de valer e as chaves de agente são revogadas: cada chat precisa do endereço novo e de uma aprovação nova.'),
+      confirmLabel: t('Trocar endereço'),
+      danger: true
+    })
+    if (ok) run(keys.onRotate)
+  }
   const on = relay?.status === 'running' || relay?.status === 'ready'
   const decide = (code: string, approve: boolean) => {
     setDeciding(true)
@@ -177,7 +201,41 @@ function RelaySection({ relay, busy, onToggle, onDecide, copy }: { relay: McpRel
           </Button>
         </div>
       )}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h4 className="text-[12px] font-semibold">{t('Agentes pareados')}</h4>
+          <span className="flex-1" />
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={relay?.autoStart === true} disabled={working} onChange={(e) => run(() => keys.onAutoStart(e.target.checked))} />
+            {t('Ligar o túnel ao abrir o VVPost')}
+          </label>
+          <Button size="sm" variant="secondary" disabled={working} onClick={() => void rotate()}>
+            {t('Trocar endereço')}
+          </Button>
+        </div>
+        <p className="text-muted">
+          {t('Cada aprovação entrega ao agente uma chave: com ela, ele volta sem pedir o código de novo (como o dots acordado pela campainha). A chave expira com 30 dias sem uso; Revogar tira o acesso na hora.')}
+        </p>
+        {relay?.keyBlockedS ? <p className="text-warning">{t('Chaves erradas demais: o acesso por chave está bloqueado por mais {n} min.', { n: Math.ceil(relay.keyBlockedS / 60) })}</p> : null}
+        {relay?.agents?.length ? (
+          <ul className="flex flex-col gap-1">
+            {relay.agents.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-3">
+                <span className="font-mono">{a.name}</span>
+                <span className="text-muted">{t('último uso {when}', { when: new Date(a.lastUsedAt).toLocaleString() })}</span>
+                <span className="flex-1" />
+                <Button size="sm" variant="ghost" disabled={working} onClick={() => run(() => keys.onRevoke(a.id))}>
+                  {t('Revogar')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted">{t('Nenhum agente com chave.')}</p>
+        )}
+      </div>
       {problem && <ErrorNotice compact title={t('Não deu para responder ao pedido')} code="RELAY_PAIRING" message={problem} />}
+      {dialog.element}
     </section>
   )
 }
@@ -324,7 +382,14 @@ export default function McpModule() {
           </div>
         </section>
 
-        <RelaySection relay={services.relay} busy={services.busy !== null} onToggle={services.toggleRelay} onDecide={services.decideRelay} copy={copy} />
+        <RelaySection
+          relay={services.relay}
+          busy={services.busy !== null}
+          onToggle={services.toggleRelay}
+          onDecide={services.decideRelay}
+          copy={copy}
+          keys={{ onRevoke: services.revokeRelayAgent, onRotate: services.rotateRelay, onAutoStart: services.setRelayAutoStart }}
+        />
 
         <section aria-label={t('Conectar um cliente')} className="flex flex-col gap-2">
           <h3 className="text-[13px] font-semibold">{t('Conectar um cliente')}</h3>

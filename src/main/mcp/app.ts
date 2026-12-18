@@ -57,6 +57,8 @@ export interface AppMcpRelay {
   trustHost: (host: string) => boolean
   /** A fila de pedidos da central para o agente do relay (relay/pedidos.ts). */
   queue?: import('../relay/pedidos').RelayPedidos
+  /** As chaves de agente (relay/agentes.ts): a aprovação entrega uma, e unlock { chave } libera sozinho. */
+  agents?: import('../relay/agentes').RelayAgentes
 }
 
 /**
@@ -69,6 +71,9 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
   // Proxy e TLS das configurações do app, mas sem o cookie jar: a sessão do usuário não vai para a IA.
   const client = await (await import('../http-settings')).httpClientConfig()
   const http = createHttpDispatcher({}, { ...client, cookies: null })
+  // O nome do último cliente que se apresentou (initialize): vai na chave que a aprovação entrega.
+  let clientName: string | undefined
+  const relay = options.relay
   const serverOptions = {
     workspaceDir,
     http,
@@ -86,7 +91,16 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.settings && { settings: options.settings }),
     ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
     // No relay, o gate: o chat vê unlock, instrucoes, listar_acoes, esquema e executar, e o resto vai por executar.
-    ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS, relayGate: true, ...(options.relay.queue && { relayQueue: options.relay.queue }) }),
+    ...(relay && {
+      extraTools: [unlockTool(relay.pairing, { ...(relay.agents && { agents: relay.agents }), clientName: () => clientName })],
+      access: pairingGate(relay.pairing),
+      instructionsPrefix: RELAY_INSTRUCTIONS,
+      relayGate: true,
+      onClient: (name: string) => {
+        clientName = name
+      },
+      ...(relay.queue && { relayQueue: relay.queue })
+    }),
     ...(options.log && { log: options.log })
   }
   const server = createMcpServer(serverOptions)
@@ -105,7 +119,6 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     return s
   }
   try {
-    const relay = options.relay
     const running = await serveHttp(server, {
       // No relay, um servidor só (o completo): os perfis são para os agentes desta máquina.
       ...(!relay && { profiles }),
