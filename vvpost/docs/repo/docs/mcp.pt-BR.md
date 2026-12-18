@@ -605,6 +605,31 @@ contêiner do Cloudflare e trava o acesso de novo. Pela linha de comando, `VVPos
 `--relay=devtunnel|cloudflare`; `--gpt-relay` ainda vale) faz o mesmo que o botão na abertura e mostra o endereço num
 diálogo. O túnel não depende do VVBuilder no ar.
 
+#### Campainha (Slack)
+
+Um agente como o dots só lê a fila quando algo o acorda. O cartão **Campainha**, na seção do túnel do MCP, recebe um
+webhook de entrada do Slack: crie um app "VVPost" a partir do manifesto que o cartão copia (só o escopo
+`incoming-webhook`), instale num canal privado só seu e do agente, e cole o webhook (`https://hooks.slack.com/
+services/...`) no cartão ou direto na caixa da conversa do relay no chat central (ali ele vira a campainha e nunca
+chega ao agente). No agente, crie um gatilho para mensagem nova nesse canal com autor o app VVPost.
+
+- o webhook é segredo: o VVPost cifra com o cofre do sistema (`safeStorage`) em `<userData>/relay/campainha.json` (só
+  do dono) e a tela mostra só o fim; sem cofre, vale até fechar o VVPost. **Tirar a campainha** apaga;
+- a campainha só toca com o túnel pronto e o agente parado (`agenteAtivo()` falso), 30 s depois de o pedido entrar na
+  fila. A mensagem leva só `VVPost: pedido 42` (ou `VVPost: pedidos 42, 43`): nunca o texto, o endereço ou o token.
+  Pedidos próximos dividem um toque (no máximo um por minuto e 30 por hora);
+- sem ninguém pegar, toca de novo aos 5, 15 e 30 minutos; 10 minutos depois do quarto toque a conversa diz que o agente
+  não atendeu e oferece **Tocar de novo** e **Mandar para o … desta máquina**. Uma recusa do Slack (`no_service`,
+  `channel_is_archived`, ...) para a campainha e aparece na conversa com **Colar outro webhook** e **Tentar de novo**;
+  um erro de rede tenta de novo em 1 minuto;
+- **Testar** manda um pedido de teste com um código (`T-1234`) na conversa `relay-teste`; o agente responde com
+  `responder_pedido` e o cartão mostra **Eventos ok** com o tempo de ida e volta. Sem resposta em 10 minutos, o cartão
+  avisa e o pedido de teste é cancelado;
+- com a campainha ligada, o `instrucoes` do controlador ensina o gatilho ao agente: em `VVPost: pedido N`, chamar
+  `proximo_pedido` e responder; a fila vazia diz que o agente pode dormir até o próximo toque;
+- sem campainha nada trava: o pedido espera na fila, e com um agente pareado a conversa mostra um aviso com **Colar
+  webhook do Slack**, **Configurar campainha** (abre a tela do MCP) e **Não mostrar de novo**.
+
 ### Atividade do agente ao vivo
 
 Enquanto um agente usa o MCP no workspace aberto, o painel **Agente · MCP do VVPost** abre no canto da

@@ -14,6 +14,7 @@ import { withImages } from '../src/main/mcp/plugin-command-tools'
 import { RelayPedidos } from '../src/main/relay/pedidos'
 import { RelayAgentes } from '../src/main/relay/agentes'
 import { summarizeArgs } from '../src/main/mcp/activity'
+import { BELL_TRIGGER } from '../src/main/mcp/relay-gate'
 
 /** O modo relay do MCP: o pareamento (unlock), a trava do servidor e o transporte com o token no caminho. */
 
@@ -374,7 +375,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     modelo_resposta: 'Mostre o resumo_md e, em até 3 linhas, o que fez.'
   }
 
-  function setup(stage: Record<string, unknown> = STAGE, queue?: RelayPedidos) {
+  function setup(stage: Record<string, unknown> = STAGE, queue?: RelayPedidos, bell?: () => boolean) {
     const c = clock()
     const pairing = new McpPairing({ now: c.now, code: () => 'K7-42', waitMs: 10 })
     const calls: string[] = []
@@ -406,7 +407,8 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
       instructionsPrefix: RELAY_INSTRUCTIONS,
       relayGate: true,
       trackExternalEdits: false,
-      ...(queue && { relayQueue: queue })
+      ...(queue && { relayQueue: queue }),
+      ...(bell && { relayBell: bell })
     })
     type R = { isError: boolean; content: { text: string }[]; structuredContent?: Record<string, any> }
     const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -466,6 +468,25 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(empty.data).toMatchObject({ vazio: true })
     // Fila vazia: "pode dormir", e o agente conta como parado (a campainha do PR 2 só toca assim).
     expect(queue.agenteAtivo()).toBe(false)
+  })
+
+  it('com a campainha: instrucoes ensina o gatilho, a fila vazia manda dormir e o pedido de teste pede o código', async () => {
+    const queue = new RelayPedidos(null)
+    let on = false
+    const { call, unlock } = setup(STAGE, queue, () => on)
+    await unlock()
+    expect((await call('instrucoes')).content[0]!.text).not.toMatch(/Campainha/)
+    expect((await call('proximo_pedido')).content[0]!.text).toMatch(/Pode encerrar/)
+    on = true
+    const ins = await call('instrucoes')
+    expect(ins.content[0]!.text).toContain(BELL_TRIGGER)
+    const empty = await call('proximo_pedido')
+    expect(empty.content[0]!.text).toMatch(/Pode dormir: a campainha/)
+    expect(empty.data).toMatchObject({ vazio: true, dormir: true })
+    const p = queue.criar({ conversa: 'relay-teste', workspace: '', texto: 'Teste da campainha', subagente: false, teste: 'T-4821' })
+    const got = await call('proximo_pedido')
+    expect(got.data).toMatchObject({ pedido: p.id, teste: 'T-4821' })
+    expect(got.content[0]!.text).toContain(`responder_pedido { pedido: ${p.id}, texto: "T-4821", final: true }`)
   })
 
   it('travado: só unlock e instrucoes (que diz como parear e traz as contagens da esteira); o resto, RELAY_LOCKED', async () => {

@@ -3371,7 +3371,7 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
       queue: await relayPedidos(),
       state: async () => {
         const s = await getMcpRelayState()
-        return { on: s.status === 'ready', unlockedForS: s.unlockedForS, pairing: s.pairing?.code ?? null }
+        return { on: s.status === 'ready', unlockedForS: s.unlockedForS, pairing: s.pairing?.code ?? null, agents: s.agents?.length ?? 0 }
       },
       start: async () => {
         void setMcpRelay(true).catch(() => undefined)
@@ -3379,7 +3379,8 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
       decide: async (code: string, approve: boolean) => {
         if (!relayInstance) throw new Error(t('O túnel do MCP não está ativo.'))
         await relayInstance.decide(code, approve)
-      }
+      },
+      bell: await centralBell()
     }
   }
   const out = await central.centralChat(host, op, params)
@@ -3390,7 +3391,8 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
     return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out), ...(setup.some((s) => !s.done) && { setup }), ...(create && { create }) }, await relayPairingFor('vvpost'))
   }
   if (op === 'thread') return pages.normalizeChatView(out)
-  return { ok: true, ...pages.normalizeOutcome(out) }
+  // Configurar campainha: a central pede a tela do MCP (só ela, nunca um plugin, escolhe uma tela do app).
+  return { ok: true, ...pages.normalizeOutcome(out), ...((out as { open?: unknown } | null)?.open === 'mcp' && { open: 'mcp' as const }) }
 }
 
 /** O alvo do menu de contexto que chega ao plugin: só os campos conhecidos, curtos. */
@@ -3765,15 +3767,49 @@ async function relayAgentes(): Promise<import('./relay/agentes').RelayAgentes> {
   return relayKeys
 }
 
-/** O estado do relay com o que vale fora do túnel: os agentes com chave e o Ligar ao abrir. */
+let relayBell: Promise<import('./relay/campainha').RelayCampainha> | undefined
+/**
+ * A campainha do relay (userData/relay/campainha.json, o webhook cifrado pelo cofre do sistema): uma só, criada com a
+ * fila. Toca pelo net.fetch (o proxy do sistema) e só com o túnel no ar.
+ */
+function relayCampainha(): Promise<import('./relay/campainha').RelayCampainha> {
+  relayBell ??= Promise.all([import('./relay/campainha'), relayPedidos(), import('electron')]).then(
+    ([{ RelayCampainha }, queue, { safeStorage, net }]) =>
+      new RelayCampainha(join(app.getPath('userData'), 'relay', 'campainha.json'), queue, {
+        cofre: {
+          disponivel: () => safeStorage.isEncryptionAvailable(),
+          cifrar: (s) => safeStorage.encryptString(s).toString('base64'),
+          decifrar: (s) => safeStorage.decryptString(Buffer.from(s, 'base64'))
+        },
+        post: async (url, body) => {
+          const r = await net.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(15_000) })
+          return { status: r.status, text: (await r.text().catch(() => '')).slice(0, 200) }
+        },
+        pronto: () => relayInstance?.ready() ?? false
+      })
+  )
+  return relayBell
+}
+
+/** O estado do relay com o que vale fora do túnel: os agentes com chave, o Ligar ao abrir e a campainha. */
 async function withRelayExtras(state: import('./containers/relay').RelayState): Promise<import('./containers/relay').RelayState> {
-  const [agents, { readRelayOptions }] = await Promise.all([relayAgentes(), import('./containers/relay')])
+  const [agents, { readRelayOptions }, bell] = await Promise.all([relayAgentes(), import('./containers/relay'), relayCampainha()])
   const options = await readRelayOptions(app.getPath('userData'))
+  const b = bell.estado()
   return {
     ...state,
     agents: agents.listar().map((a) => ({ id: a.id, name: a.nome, createdAt: a.criadoEm, lastUsedAt: a.ultimoUso })),
     keyBlockedS: agents.bloqueadoS(),
-    autoStart: options.autoStart
+    autoStart: options.autoStart,
+    bell: {
+      on: b.canal === 'slack',
+      ...(b.mascarado && { masked: b.mascarado }),
+      saved: b.guardado,
+      ...(b.ultimoToque && { lastRingAt: b.ultimoToque.at }),
+      ...(b.erro && { error: bell.erroTexto() }),
+      ...(b.teste && { test: { code: b.teste.codigo, sentAt: b.teste.enviadoEm, state: b.teste.estado, ...(b.teste.voltaS !== undefined && { roundTripS: b.teste.voltaS }) } }),
+      ...(b.eventosOk && { eventsOk: { at: b.eventosOk.at, roundTripS: b.eventosOk.voltaS } })
+    }
   }
 }
 
@@ -3799,8 +3835,8 @@ export async function relayService(onChange?: (state: import('./containers/relay
       if (!dir) throw new Error(t('Abra um workspace no painel Git para ativar o túnel do MCP.'))
       const off = featureDenial('mcp')
       if (off) throw new Error(off)
-      const [m, options, queue, agents] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos(), relayAgentes()])
-      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents } })
+      const [m, options, queue, agents, bell] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos(), relayAgentes(), relayCampainha()])
+      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents, bell: () => bell.ligada() } })
       if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
       relayMcp = running
       return {
@@ -3812,10 +3848,26 @@ export async function relayService(onChange?: (state: import('./containers/relay
     },
     onChange: (state) => {
       for (const listener of relayListeners) listener(state)
+      // O túnel voltou: a campainha toca o que ficou na fila.
+      if (state.status === 'ready') void relayCampainha().then((bell) => bell.verificar())
     }
   })
   watchRelayPairing(relayInstance)
   return relayInstance
+}
+
+/** A campainha como a central usa (central/chat.ts, CentralBellHost). */
+async function centralBell(): Promise<import('./central/chat').CentralBellHost> {
+  const bell = await relayCampainha()
+  return {
+    state: () => bell.estado(),
+    pedido: (id) => bell.doPedido(id),
+    setSlack: (url) => bell.definirSlack(url),
+    retry: () => bell.tentarAgora(),
+    ringAgain: (id) => bell.tocarDeNovo(id),
+    hideNotice: () => bell.ocultarAviso(),
+    errorText: () => bell.erroTexto()
+  }
 }
 
 /** O estado do modo relay para a tela do MCP; sem nada ligado nesta sessão, desligado (sem carregar nada). */
@@ -3858,6 +3910,28 @@ export async function revokeMcpRelayAgent(id: string): Promise<WorkspaceResult<i
     if (id === 'all') agents.revogarTodas()
     else if (!agents.revogar(id)) throw new Error(t('Essa chave de agente não existe mais.'))
     if (relayInstance) await relayInstance.lockNow()
+    return getMcpRelayState()
+  })
+}
+
+/** Colar webhook do Slack na tela do MCP (null tira a campainha): guarda cifrado e toca o teste. */
+export async function setMcpRelayBell(webhook: string | null): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const bell = await relayCampainha()
+    if (webhook === null) bell.remover()
+    else {
+      const out = await bell.definirSlack(webhook)
+      if (!out.ok) throw new Error(out.message)
+    }
+    return getMcpRelayState()
+  })
+}
+
+/** Testar a campainha: um pedido de teste e um toque na hora; a tela marca Eventos ok quando o agente responde. */
+export async function testMcpRelayBell(): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const out = await (await relayCampainha()).testar()
+    if (!out.ok) throw new Error(out.message)
     return getMcpRelayState()
   })
 }

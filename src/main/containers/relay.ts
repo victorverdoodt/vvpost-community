@@ -268,6 +268,11 @@ export class Relay {
     return this.state.status === 'running' || this.state.status === 'ready'
   }
 
+  /** O túnel no ar (o endereço pronto): a campainha só toca assim, senão o agente acorda e não alcança o VVPost. */
+  ready(): boolean {
+    return this.state.status === 'ready'
+  }
+
   /** O estado agora; com o Cloudflare, relê a URL do túnel (o contêiner pode ter sido recriado e ganhado outra). */
   async status(): Promise<RelayState> {
     if (this.state.status === 'ready' && this.state.tunnel === 'cloudflare' && this.metricsPort && Date.now() - this.refreshed > 10_000) {

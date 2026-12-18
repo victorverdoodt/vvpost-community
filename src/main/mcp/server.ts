@@ -347,6 +347,8 @@ export interface McpServerOptions {
   relayGate?: boolean
   /** A fila de pedidos da central (relay/pedidos.ts): no gate do relay, proximo_pedido e responder_pedido. */
   relayQueue?: import('../relay/pedidos').RelayPedidos
+  /** A campainha do relay ligada agora (relay/campainha.ts): o gate ensina o gatilho ao agente. */
+  relayBell?: () => boolean
   /** O nome do cliente MCP do initialize (clientInfo.name): o relay mostra na lista de agentes com chave. */
   onClient?: (name: string) => void
 }
@@ -459,7 +461,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           (await callTool({ name, arguments: args }, signal, 'gate')) ?? { content: [{ type: 'text', text: JSON.stringify({ error: `ação desconhecida: ${name}`, code: 'NOT_FOUND' }) }], isError: true },
         // Sem trava (o relay sempre tem), liberado; com ela, o que uma ação qualquer (executar) acharia agora.
         unlocked: () => !options.access || options.access.allows('executar') === null,
-        ...(options.relayQueue && { queue: options.relayQueue })
+        ...(options.relayQueue && { queue: options.relayQueue }),
+        ...(options.relayBell && { bell: options.relayBell })
       })
     : null
   if (options.enxuto) {

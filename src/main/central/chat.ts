@@ -7,6 +7,7 @@ import { claudeGoalEvaluator, type GoalEvaluator } from './goal'
 import { centralMemoryFor } from './memory'
 import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralInboxItem, type CentralThread, type Live } from './session'
 import { pedidoAberto, type Pedido, type RelayPedidos } from '../relay/pedidos'
+import { SLACK_WEBHOOK_IN_TEXT, type CampainhaEstado } from '../relay/campainha'
 
 /**
  * A central no balão do canto: um chat embutido que fala o mesmo contrato das páginas de plugin (chat.threads,
@@ -36,12 +37,28 @@ export interface CentralHost {
 
 export interface CentralRelayHost {
   queue: RelayPedidos
-  /** O túnel no ar, por quanto tempo o agente segue liberado (0: travado) e o código de um pedido de acesso esperando. */
-  state(): Promise<{ on: boolean; unlockedForS: number; pairing: string | null }>
+  /**
+   * O túnel no ar, por quanto tempo o agente segue liberado (0: travado), o código de um pedido de acesso esperando e
+   * quantos agentes têm chave (pareados uma vez).
+   */
+  state(): Promise<{ on: boolean; unlockedForS: number; pairing: string | null; agents?: number }>
   /** Liga o túnel (o "Ativar túnel" da tela do MCP). */
   start(): Promise<void>
   /** Aprova ou recusa o pedido de acesso com este código. */
   decide(code: string, approve: boolean): Promise<void>
+  /** A campainha (relay/campainha.ts): sem ela, a central não oferece colar o webhook. */
+  bell?: CentralBellHost
+}
+
+/** O que a central usa da campainha: o estado, colar o webhook, tentar de novo e tocar de novo por um pedido. */
+export interface CentralBellHost {
+  state(): CampainhaEstado
+  pedido(id: number): { tocadoEm?: string; naoAtendeu: boolean }
+  setSlack(url: string): Promise<{ ok: boolean; message: string }>
+  retry(): Promise<{ ok: boolean; message: string }>
+  ringAgain(id: number): Promise<{ ok: boolean; message: string }>
+  hideNotice(): void
+  errorText(): string
 }
 
 let current: CentralWorkspace | null = null
@@ -157,9 +174,11 @@ export function choiceOf(raw: unknown, found: readonly CentralCli[]): CentralCho
 }
 
 /** A linha viva da conversa com o agente do relay, pelo estado do pedido. */
-export function relayLive(p: Pedido | undefined): Live | null {
+export function relayLive(p: Pedido | undefined, bell?: { tocadoEm?: string; naoAtendeu: boolean }): Live | null {
   if (!p) return null
   const at = p.atualizadoEm
+  if (p.estado === 'na_fila' && bell?.naoAtendeu) return { text: t('O agente não atendeu a campainha'), at }
+  if (p.estado === 'na_fila' && bell?.tocadoEm) return { text: t('Campainha tocada: esperando o agente'), at: bell.tocadoEm }
   if (p.estado === 'na_fila') return { text: p.devolucoes ? t('De volta na fila do agente do relay') : t('Na fila do agente do relay'), at }
   if (p.estado === 'entregue') return { text: t('O agente do relay pegou o pedido'), at }
   if (p.estado === 'respondendo') {
@@ -264,9 +283,9 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         (memory.length ? ` · ${t('{n} linha na memória', { n: memory.length, plural: '{n} linhas na memória' })}` : '') +
         (paused ? ` · ${t('pausada')}` : '') +
         (th.goal ? ` · ${t('pronto quando: {condition}', { condition: th.goal.condition })}${th.goal.verdict ? ` (${goalLabel(th.goal.verdict.state)})` : ''}` : ''),
-      messages: isRelay ? [...th.messages, ...relayNotice(relay, ws.relayPedido(id))] : th.messages,
+      messages: isRelay ? [...th.messages, ...relayNotice(relay, ws.relayPedido(id), host.relay?.bell)] : th.messages,
       actions: [
-        ...(isRelay ? relayActions(relay, ws.relayPedido(id), local) : []),
+        ...(isRelay ? relayActions(relay, ws.relayPedido(id), local, host.relay?.bell) : []),
         ...(running ? [{ id: 'parar', label: t('Parar') }] : []),
         ...(isRelay && pedidoAberto(ws.relayPedido(id)) ? [{ id: 'parar', label: t('Cancelar o pedido') }] : []),
         ...(paused ? [{ id: 'retomar', label: t('Retomar a central') }] : []),
@@ -287,10 +306,17 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
             : t('Escreva: a central lê quando o turno acabar')
       },
       options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }),
-      ...((live ?? (isRelay ? relayLive(ws.relayPedido(id)) : null)) && { live: live ?? relayLive(ws.relayPedido(id))! })
+      ...((live ?? (isRelay ? relayLiveOf(ws.relayPedido(id), host.relay?.bell) : null)) && { live: live ?? relayLiveOf(ws.relayPedido(id), host.relay?.bell)! })
     }
   }
   if (op === 'send') {
+    // Um webhook do Slack colado na caixa da conversa do relay vira a campainha, nunca mensagem para o agente.
+    const said = String(params['text'] ?? '')
+    if (isRelay && SLACK_WEBHOOK_IN_TEXT.test(said)) {
+      if (!host.relay?.bell) return { message: t('A campainha não está disponível neste VVPost: o webhook não foi enviado ao agente.'), tone: 'warning' }
+      const out = await host.relay.bell.setSlack(said.match(SLACK_WEBHOOK_IN_TEXT)![0])
+      return { message: out.message, ...(!out.ok && { tone: 'warning' }) }
+    }
     const choice = choiceOf(params['options'], forThread)
     if (Object.keys(choice).length) ws.choose(id, choice)
     if (!th.cli || !forThread.some((c) => c.id === th.cli)) ws.choose(id, { cli: pickCli(found, th.cli)!.id })
@@ -300,7 +326,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   if (op === 'action') {
     const action = typeof params['action'] === 'string' ? params['action'] : ''
     if (isRelay) {
-      const out = await relayAction(host, ws, id, action, local)
+      const out = await relayAction(host, ws, id, action, local, String(params['text'] ?? ''))
       if (out) return out
     }
     if (params['action'] === 'parar') return ws.stop(id) ? { message: t('Central parada.') } : { message: t('A central não estava agindo.') }
@@ -346,10 +372,15 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   throw new Error(t('chat de plugin: operação desconhecida'))
 }
 
-type RelayState = { on: boolean; unlockedForS: number; pairing: string | null } | null
+type RelayState = { on: boolean; unlockedForS: number; pairing: string | null; agents?: number } | null
 
-/** O aviso do relay no fim da conversa, calculado a cada leitura (não fica gravado): o túnel, o acesso do agente. */
-function relayNotice(relay: RelayState, p: Pedido | undefined): CentralThread['messages'] {
+const relayLiveOf = (p: Pedido | undefined, bell: CentralBellHost | undefined) => relayLive(p, p && bell?.state().canal ? bell.pedido(p.id) : undefined)
+
+/**
+ * O aviso do relay no fim da conversa, calculado a cada leitura (não fica gravado): o túnel, o acesso do agente e a
+ * campainha (sem campainha, os erros do Slack, o agente que não atendeu). O pedido nunca trava por falta de Slack.
+ */
+function relayNotice(relay: RelayState, p: Pedido | undefined, bell?: CentralBellHost): CentralThread['messages'] {
   const at = new Date().toISOString()
   const note = (id: string, text: string, open = false) => [{ id: `relay-aviso-${id}`, from: t('Central'), kind: t('relay'), text, at, ...(open && { open: true }) }]
   const waiting = pedidoAberto(p)
@@ -359,15 +390,43 @@ function relayNotice(relay: RelayState, p: Pedido | undefined): CentralThread['m
       : note('tunel', t('O túnel do MCP está desligado. Ligue o túnel para falar com o agente do relay, ou mande a conversa para uma CLI desta máquina.'))
   }
   if (relay.pairing) return note('pareamento', t('O agente pediu acesso com o código {code}. Aprove só se a conversa dele mostrar o mesmo código.', { code: relay.pairing }), true)
-  if (waiting && !relay.unlockedForS) return note('travado', t('O pedido está na fila. Peça ao seu agente para chamar proximo_pedido no MCP do VVPost; se ele estiver travado, o código de acesso aparece aqui para você aprovar.'))
+  const paired = (relay.agents ?? 0) > 0 || relay.unlockedForS > 0
+  if (bell && p && waiting) {
+    const b = bell.state()
+    if (b.canal && p.estado === 'na_fila' && b.erro) return note('campainha-erro', bell.errorText(), b.erro.tipo === 'recusado')
+    if (b.canal && bell.pedido(p.id).naoAtendeu)
+      return note('nao-atendeu', t('O agente não atendeu: a campainha tocou 4 vezes e ninguém pegou o pedido. Confira o gatilho dele no Slack, toque de novo ou mande para uma CLI desta máquina.'), true)
+    if (!b.canal && paired && !b.semAviso && p.estado === 'na_fila')
+      return note('sem-campainha', t('Sem campainha: o agente pega este pedido na próxima vez que chamar o VVPost. Para o VVPost acordá-lo, cole na caixa um webhook do Slack e toque em Colar webhook do Slack.'))
+  }
+  if (waiting && !relay.unlockedForS && !paired) return note('travado', t('O pedido está na fila. Peça ao seu agente para chamar proximo_pedido no MCP do VVPost; se ele estiver travado, o código de acesso aparece aqui para você aprovar.'))
   return []
 }
 
 /** Os botões do relay: as opções que o agente ofereceu, aprovar o acesso, ligar o túnel, tentar de novo, levar para esta máquina. */
-function relayActions(relay: RelayState, p: Pedido | undefined, local: readonly CentralCli[]) {
+function relayActions(relay: RelayState, p: Pedido | undefined, local: readonly CentralCli[], bell?: CentralBellHost) {
   const last = p?.estado === 'esperando' ? p.respostas[p.respostas.length - 1] : undefined
   const stuck = p?.estado === 'falhou' || p?.estado === 'expirado'
-  const offLocal = stuck || (!relay?.on && pedidoAberto(p))
+  const b = bell && relay?.on ? bell.state() : null
+  const queued = p?.estado === 'na_fila'
+  const naoAtendeu = !!(b?.canal && p && queued && bell!.pedido(p.id).naoAtendeu)
+  const offLocal = stuck || naoAtendeu || (!relay?.on && pedidoAberto(p))
+  const paired = (relay?.agents ?? 0) > 0 || (relay?.unlockedForS ?? 0) > 0
+  const bellActions = !b
+    ? []
+    : !b.canal
+      ? paired && !b.semAviso && queued
+        ? [
+            { id: 'campainha:colar', label: t('Colar webhook do Slack'), text: 'required' as const },
+            { id: 'campainha:abrir', label: t('Configurar campainha') },
+            { id: 'campainha:ocultar', label: t('Não mostrar de novo') }
+          ]
+        : []
+      : [
+          ...(b.erro?.tipo === 'recusado' && queued ? [{ id: 'campainha:colar', label: t('Colar outro webhook'), text: 'required' as const }] : []),
+          ...(b.erro && queued ? [{ id: 'campainha:tentar', label: b.erro.tipo === 'rede' ? t('Tentar agora') : t('Tentar de novo') }] : []),
+          ...(naoAtendeu ? [{ id: `campainha:denovo:${p!.id}`, label: t('Tocar de novo'), primary: true }] : [])
+        ]
   return [
     ...(last?.opcoes ?? []).map((o) => ({ id: `opcao:${o.id}`, label: o.rotulo, primary: true })),
     ...(relay?.pairing
@@ -377,13 +436,33 @@ function relayActions(relay: RelayState, p: Pedido | undefined, local: readonly 
         ]
       : []),
     ...(!relay?.on ? [{ id: 'tunel', label: t('Ativar túnel') }] : []),
+    ...bellActions,
     ...(stuck ? [{ id: 'denovo', label: t('Tentar de novo') }] : []),
     ...(offLocal ? local.map((c) => ({ id: `local:${c.id}`, label: t('Mandar para o {cli} desta máquina', { cli: c.label }) })) : [])
   ]
 }
 
 /** As ações do relay; null quando a ação não é do relay (cai nas da central). */
-async function relayAction(host: CentralHost, ws: CentralWorkspace, id: string, action: string, local: readonly CentralCli[]): Promise<{ message: string } | null> {
+async function relayAction(host: CentralHost, ws: CentralWorkspace, id: string, action: string, local: readonly CentralCli[], text = ''): Promise<{ message: string; tone?: string; open?: 'mcp' } | null> {
+  if (action.startsWith('campainha:')) {
+    const bell = host.relay?.bell
+    if (!bell) return { message: t('A campainha não está disponível neste VVPost.') }
+    const said = (out: { ok: boolean; message: string }) => ({ message: out.message, ...(!out.ok && { tone: 'warning' }) })
+    if (action === 'campainha:colar') {
+      const url = text.match(SLACK_WEBHOOK_IN_TEXT)?.[0] ?? text.trim()
+      if (!url) return { message: t('Cole o webhook do Slack na caixa e toque de novo.'), tone: 'warning' }
+      return said(await bell.setSlack(url))
+    }
+    if (action === 'campainha:abrir') return { message: t('A campainha fica na tela do MCP, no túnel do MCP.'), open: 'mcp' }
+    if (action === 'campainha:ocultar') {
+      bell.hideNotice()
+      return { message: t('Pronto: a central não mostra mais o aviso da campainha. Ela continua na tela do MCP.') }
+    }
+    if (action === 'campainha:tentar') return said(await bell.retry())
+    const again = /^campainha:denovo:(\d+)$/.exec(action)
+    if (again) return said(await bell.ringAgain(Number(again[1])))
+    return null
+  }
   if (action.startsWith('opcao:')) {
     if (!ws.relayOption(id, action.slice(6))) return { message: t('Essa opção não vale mais: o agente já seguiu ou o pedido acabou.') }
     return { message: t('Resposta enviada ao agente do relay.') }

@@ -225,6 +225,8 @@ export interface PluginNativeOutcome {
   received?: unknown
   /** A resposta pediu uma revisão: o painel Git a abre. */
   review?: PluginReview
+  /** Só da central do VVPost: a tela do app que a resposta abre (Configurar campainha leva à tela do MCP). */
+  open?: 'mcp'
 }
 
 /** Uma ação da revisão (review.action no processo do plugin). */

@@ -59,6 +59,8 @@ export interface AppMcpRelay {
   queue?: import('../relay/pedidos').RelayPedidos
   /** As chaves de agente (relay/agentes.ts): a aprovação entrega uma, e unlock { chave } libera sozinho. */
   agents?: import('../relay/agentes').RelayAgentes
+  /** A campainha (relay/campainha.ts) está ligada: o gate ensina o gatilho e diz que o agente pode dormir. */
+  bell?: () => boolean
 }
 
 /**
@@ -99,7 +101,8 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
       onClient: (name: string) => {
         clientName = name
       },
-      ...(relay.queue && { relayQueue: relay.queue })
+      ...(relay.queue && { relayQueue: relay.queue }),
+      ...(relay.bell && { relayBell: relay.bell })
     }),
     ...(options.log && { log: options.log })
   }

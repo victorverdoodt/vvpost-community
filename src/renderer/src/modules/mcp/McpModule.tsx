@@ -119,6 +119,98 @@ interface RelayKeyActions {
   onRevoke: (id: string) => Promise<string | null>
   onRotate: () => Promise<string | null>
   onAutoStart: (on: boolean) => Promise<string | null>
+  onBell: (webhook: string | null) => Promise<string | null>
+  onBellTest: () => Promise<string | null>
+}
+
+/** O manifesto do app do Slack da campainha: só o webhook de entrada (incoming-webhook), nada de ler o canal. */
+const SLACK_MANIFEST = JSON.stringify(
+  { display_information: { name: 'VVPost' }, oauth_config: { scopes: { bot: ['incoming-webhook'] } }, settings: { org_deploy_enabled: false, socket_mode_enabled: false } },
+  null,
+  2
+)
+const SLACK_WEBHOOK = /^https:\/\/hooks\.slack\.com\/services\/\S+$/
+
+/**
+ * A campainha: o webhook do Slack que acorda o agente parado quando a central manda um pedido. A tela mostra só o fim
+ * do webhook; Testar manda um pedido de teste e marca Eventos ok quando o agente responde o código.
+ */
+function BellCard({ relay, working, run, copy, keys }: { relay: McpRelayState | null; working: boolean; run: (call: () => Promise<string | null>) => void; copy: (text: string, what: string) => void; keys: RelayKeyActions }) {
+  const [webhook, setWebhook] = useState('')
+  const bell = relay?.bell
+  const valid = SLACK_WEBHOOK.test(webhook.trim())
+  const save = () => {
+    const url = webhook.trim()
+    setWebhook('')
+    run(() => keys.onBell(url))
+  }
+  const test = bell?.test
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <h4 className="text-[12px] font-semibold">{t('Campainha')}</h4>
+        <Badge tone={bell?.on ? (bell.error ? 'danger' : bell.eventsOk ? 'success' : 'warning') : 'neutral'}>
+          {bell?.on ? (bell.error ? t('Erro') : bell.eventsOk ? t('Eventos ok') : t('Ligada, sem teste respondido')) : t('Nenhuma')}
+        </Badge>
+        <span className="flex-1" />
+        {bell?.on && (
+          <>
+            <Button size="sm" variant="secondary" disabled={working} onClick={() => run(keys.onBellTest)}>
+              {t('Testar')}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={working} onClick={() => run(() => keys.onBell(null))}>
+              {t('Tirar a campainha')}
+            </Button>
+          </>
+        )}
+      </div>
+      <p className="text-muted">
+        {t('Com o agente parado, o VVPost posta "VVPost: pedido 42" num canal do Slack, e o gatilho do agente nesse canal o acorda para buscar o pedido pelo MCP. A mensagem leva só o número. Sem campainha, o pedido espera na fila até o agente chamar o VVPost.')}
+      </p>
+      {bell?.on ? (
+        <div className="flex flex-col">
+          <Field label={t('Webhook')}>
+            <span className="font-mono">{bell.masked}</span> {bell.saved ? t('(guardado pelo cofre do sistema)') : t('(sem cofre do sistema: vale até fechar o VVPost)')}
+          </Field>
+          {bell.lastRingAt && <Field label={t('Último toque')}>{new Date(bell.lastRingAt).toLocaleString()}</Field>}
+          <Field label={t('Eventos')}>
+            {test?.state === 'esperando'
+              ? t('teste {code} enviado: esperando o agente responder', { code: test.code })
+              : test?.state === 'sem_resposta'
+                ? t('o agente não respondeu ao teste {code} em 10 min: confira o gatilho dele no Slack', { code: test.code })
+                : bell.eventsOk
+                  ? t('ok: o agente respondeu ao teste em {n} s ({when})', { n: bell.eventsOk.roundTripS, when: new Date(bell.eventsOk.at).toLocaleString() })
+                  : t('sem teste respondido: toque em Testar')}
+          </Field>
+          {bell.error && <p className="text-danger">{bell.error}</p>}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={webhook}
+          onChange={(e) => setWebhook(e.target.value)}
+          placeholder="https://hooks.slack.com/services/…"
+          aria-label={t('Webhook do Slack')}
+          className="min-w-[260px] flex-1 rounded border border-border bg-surface px-2 py-1 font-mono text-[12px] text-fg outline-none focus:border-accent"
+        />
+        <Button size="sm" variant="primary" disabled={working || !valid} onClick={save}>
+          {bell?.on ? t('Trocar webhook') : t('Colar webhook do Slack')}
+        </Button>
+      </div>
+      <p className="text-muted">
+        {t('Para criar o webhook: no Slack, crie um app "VVPost" a partir do manifesto abaixo, instale num canal privado só seu e do agente (como #vvpost-relay) e cole o endereço do webhook de entrada aqui. No agente, crie um gatilho para mensagem nova nesse canal com autor o app VVPost.')}{' '}
+        <a href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          {t('Criar o app no Slack')}
+        </a>{' '}
+        <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(SLACK_MANIFEST, t('Manifesto copiado'))}>
+          {t('Copiar o manifesto')}
+        </Button>
+      </p>
+    </div>
+  )
 }
 
 function RelaySection({ relay, busy, onToggle, onDecide, copy, keys }: { relay: McpRelayState | null; busy: boolean; onToggle: () => void; onDecide: (code: string, approve: boolean) => Promise<string | null>; copy: (text: string, what: string) => void; keys: RelayKeyActions }) {
@@ -234,6 +326,7 @@ function RelaySection({ relay, busy, onToggle, onDecide, copy, keys }: { relay: 
           <p className="text-muted">{t('Nenhum agente com chave.')}</p>
         )}
       </div>
+      <BellCard relay={relay} working={working} run={run} copy={copy} keys={keys} />
       {problem && <ErrorNotice compact title={t('Não deu para responder ao pedido')} code="RELAY_PAIRING" message={problem} />}
       {dialog.element}
     </section>
@@ -388,7 +481,7 @@ export default function McpModule() {
           onToggle={services.toggleRelay}
           onDecide={services.decideRelay}
           copy={copy}
-          keys={{ onRevoke: services.revokeRelayAgent, onRotate: services.rotateRelay, onAutoStart: services.setRelayAutoStart }}
+          keys={{ onRevoke: services.revokeRelayAgent, onRotate: services.rotateRelay, onAutoStart: services.setRelayAutoStart, onBell: services.setRelayBell, onBellTest: services.testRelayBell }}
         />
 
         <section aria-label={t('Conectar um cliente')} className="flex flex-col gap-2">

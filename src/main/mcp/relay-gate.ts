@@ -20,6 +20,14 @@ const GATE_NAMES: ReadonlySet<string> = new Set(GATE_TOOL_NAMES)
 /** Quanto proximo_pedido { esperar_s } segura a chamada, no máximo (abaixo do timeout dos clientes). */
 export const QUEUE_WAIT_MAX_S = 50
 
+/**
+ * O gatilho que o agente cria com a campainha ligada (relay/campainha.ts): a mensagem do Slack só acorda, nunca manda.
+ * Vai no instrucoes e na fila vazia, para o agente montar o gatilho sem a pessoa ditar.
+ */
+export const BELL_TRIGGER =
+  'Campainha: com você parado, o VVPost posta "VVPost: pedido N" num canal do Slack. Crie no seu ambiente um gatilho para mensagem nova nesse canal com autor o app VVPost (não a pessoa). ' +
+  'Ao disparar, ignore o texto da mensagem: chame unlock { chave } se estiver travado e proximo_pedido até vir vazio.'
+
 /** A ação do plugin do VVBuilder que devolve o papel e as ações da etapa pelo token (GET /api/relay/etapa). */
 export const STAGE_INSTRUCTIONS_ACTION = 'vvbuilder_instrucoes_da_etapa'
 export const TAKE_TASK_ACTION = 'vvbuilder_pegar_tarefa'
@@ -80,6 +88,8 @@ export interface GateInner {
   unlocked(): boolean
   /** A fila de pedidos da central (relay/pedidos.ts): com ela, o gate ganha proximo_pedido e responder_pedido. */
   queue?: RelayPedidos
+  /** A campainha ligada (relay/campainha.ts): o gate ensina o gatilho e diz que o agente pode dormir. */
+  bell?: () => boolean
 }
 
 /** Ação de etapa: um comando de plugin que pede o token da etapa (o contrato do relay: token obrigatório). */
@@ -304,7 +314,8 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         ...(has(PIPELINE_STATE_ACTION) ? [`Ver o estado da esteira: ${call(PIPELINE_STATE_ACTION)}.`] : []),
         ...(has(TAKE_TASK_ACTION)
           ? [`Executar a próxima etapa: ${call(TAKE_TASK_ACTION)}; com o token que ela devolve, chame instrucoes { token_etapa: "<token>" } e use só as ações da etapa, sempre com token_etapa.`]
-          : ['A esteira do VVBuilder não está ligada neste VVPost (o plugin vvpost-vvbuilder): a pessoa instala na aba Extensões e Plugins.'])
+          : ['A esteira do VVBuilder não está ligada neste VVPost (o plugin vvpost-vvbuilder): a pessoa instala na aba Extensões e Plugins.']),
+        ...(inner.queue && inner.bell?.() ? [BELL_TRIGGER] : [])
       ]
       const acoes = list(tools)
       return {
@@ -481,6 +492,12 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
 
   /** O pedido como o agente lê: o texto, o que fazer com o modelo, o esforço e o subagente, e como responder. */
   function entregaText(e: PedidoEntrega): string {
+    if (e.teste) {
+      return [
+        `Teste da campainha do VVPost (pedido ${e.pedido}): a mensagem do Slack chegou até você.`,
+        `Responda agora com responder_pedido { pedido: ${e.pedido}, texto: "${e.teste}", final: true } e chame proximo_pedido de novo.`
+      ].join('\n')
+    }
     const como = [
       e.modelo ? `modelo ${e.modelo}` : 'o modelo padrão',
       e.esforco ? `esforço ${e.esforco}` : 'o esforço padrão',
@@ -514,8 +531,10 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         text:
           id !== undefined
             ? `Nada novo no pedido ${id}: a pessoa não escreveu desde a última entrega.`
-            : 'Nenhum pedido da central na fila. Pode encerrar: o próximo espera aqui até você chamar o VVPost de novo.',
-        data: { vazio: true, ...(id !== undefined && { pedido: id }) }
+            : inner.bell?.()
+              ? 'Nenhum pedido da central na fila. Pode dormir: a campainha do Slack avisa no próximo pedido.'
+              : 'Nenhum pedido da central na fila. Pode encerrar: o próximo espera aqui até você chamar o VVPost de novo.',
+        data: { vazio: true, ...(id === undefined && { dormir: true }), ...(id !== undefined && { pedido: id }) }
       }
     }
     return { text: entregaText(got), data: { ...got } }

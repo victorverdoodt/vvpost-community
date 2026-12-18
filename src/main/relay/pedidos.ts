@@ -68,6 +68,8 @@ export interface Pedido {
   respostas: PedidoResposta[]
   /** Por que falhou ou expirou, para a conversa. */
   motivo?: string
+  /** O teste da campainha (relay/campainha.ts): o código que o agente responde para provar que acordou. */
+  teste?: string
 }
 
 /** O que proximo_pedido entrega ao agente. */
@@ -84,6 +86,8 @@ export interface PedidoEntrega {
   esforco?: string
   subagente: boolean
   mais_na_fila: number
+  /** O teste da campainha: responder com este código. */
+  teste?: string
 }
 
 export interface NovoPedido {
@@ -94,6 +98,8 @@ export interface NovoPedido {
   modelo?: string
   esforco?: string
   subagente?: boolean
+  /** O teste da campainha (o código que o agente responde). */
+  teste?: string
 }
 
 export interface RespostaInput {
@@ -254,6 +260,7 @@ export class RelayPedidos {
       ...(input.modelo && { modelo: input.modelo.slice(0, 80) }),
       ...(input.esforco && { esforco: input.esforco.slice(0, 20) }),
       subagente: input.subagente !== false,
+      ...(input.teste && { teste: input.teste.slice(0, 20) }),
       estado: 'na_fila',
       criadoEm: at,
       atualizadoEm: at,
@@ -302,7 +309,8 @@ export class RelayPedidos {
       ...(p.modelo && { modelo: p.modelo }),
       ...(p.esforco && { esforco: p.esforco }),
       subagente: p.subagente,
-      mais_na_fila: 0
+      mais_na_fila: 0,
+      ...(p.teste && { teste: p.teste })
     }
     const at = this.iso()
     p.entregueEm ??= at

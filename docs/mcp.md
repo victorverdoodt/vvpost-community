@@ -602,6 +602,33 @@ removes the Cloudflare container and locks access again. From the command line, 
 `--relay=devtunnel|cloudflare`; `--gpt-relay` still works) does the same as the button at launch and shows the address
 in a dialog. The tunnel does not need VVBuilder running.
 
+#### Doorbell (Slack)
+
+An agent like dots only reads the queue when something wakes it. The **Doorbell** card, in the MCP tunnel section,
+takes a Slack incoming webhook: create a "VVPost" app from the manifest the card copies (scope `incoming-webhook`
+only), install it in a private channel with just you and the agent, and paste the webhook (`https://hooks.slack.com/
+services/...`) in the card or straight into the relay conversation box in the central chat (there it becomes the
+doorbell and never reaches the agent). In the agent, create a trigger for new messages in that channel whose author is
+the VVPost app.
+
+- the webhook is a secret: VVPost encrypts it with the system vault (`safeStorage`) in
+  `<userData>/relay/campainha.json` (owner-only) and the screen shows only its end; without a vault it lasts until
+  VVPost closes. **Remove the doorbell** erases it;
+- the doorbell only rings while the tunnel is ready and the agent is stopped (`agenteAtivo()` false), 30 s after the
+  request enters the queue. The message carries only `VVPost: pedido 42` (or `VVPost: pedidos 42, 43`): never the
+  text, the address or the token. Requests close together share one ring (at most one a minute and 30 an hour);
+- with no one picking up, it rings again at 5, 15 and 30 minutes; 10 minutes after the fourth ring the conversation
+  says the agent didn't answer and offers **Ring again** and **Send to … on this machine**. A Slack refusal
+  (`no_service`, `channel_is_archived`, ...) stops the doorbell and shows up in the conversation with **Paste another
+  webhook** and **Try again**; a network error tries again in 1 minute;
+- **Try it** sends a test request with a code (`T-1234`) in the `relay-teste` conversation; the agent answers it with
+  `responder_pedido` and the card shows **Events ok** with the round-trip time. With no answer in 10 minutes, the card
+  says so and the test request is cancelled;
+- with the doorbell on, the controller `instrucoes` teaches the agent the trigger: on `VVPost: pedido N`, call
+  `proximo_pedido` and answer; an empty queue says the agent can sleep until the next ring;
+- without a doorbell nothing locks: the request waits in the queue, and when an agent is paired the conversation shows
+  a notice with **Paste Slack webhook**, **Set up doorbell** (opens the MCP screen) and **Don't show again**.
+
 ### Live agent activity
 
 While an agent is using MCP on the open workspace, the **Agent · VVPost MCP** panel opens in the corner of

@@ -433,6 +433,8 @@ export const IpcChannel = {
   McpRelayRevoke: 'mcp-relay:revoke',
   McpRelayRotate: 'mcp-relay:rotate',
   McpRelayAutoStart: 'mcp-relay:auto-start',
+  McpRelayBell: 'mcp-relay:bell',
+  McpRelayBellTest: 'mcp-relay:bell-test',
   McpConnectRepo: 'mcp-server:connect-repo',
   McpAgentGrants: 'mcp-server:agent-grants',
   McpAgentGrantsReset: 'mcp-server:agent-grants-reset',
@@ -2400,6 +2402,10 @@ export interface VvpostApi {
   rotateMcpRelay(): Promise<WorkspaceResult<McpRelayState>>
   /** Ligar o túnel do MCP ao abrir o VVPost. */
   setMcpRelayAutoStart(on: boolean): Promise<WorkspaceResult<McpRelayState>>
+  /** Cola o webhook do Slack da campainha (null tira): guarda cifrado e toca o teste. */
+  setMcpRelayBell(webhook: string | null): Promise<WorkspaceResult<McpRelayState>>
+  /** Testar a campainha: um pedido de teste e um toque no Slack. */
+  testMcpRelayBell(): Promise<WorkspaceResult<McpRelayState>>
   /**
    * Escolhe um repositório de código e o liga ao VVPost: o servidor MCP do app nos clientes de IA e a
    * regra do VVPost no CLAUDE.md / AGENTS.md dele. null: a pessoa cancelou.
@@ -2659,6 +2665,22 @@ export interface McpRelayState {
   keyBlockedS?: number
   /** Ligar o túnel ao abrir o VVPost. */
   autoStart?: boolean
+  /** A campainha (src/main/relay/campainha.ts): o Slack que acorda o agente parado. */
+  bell?: McpRelayBell
+}
+
+/** A campainha do relay como a tela mostra: nunca o webhook, só o fim dele. */
+export interface McpRelayBell {
+  on: boolean
+  masked?: string
+  /** false: sem o cofre do sistema, o webhook vale até fechar o VVPost. */
+  saved: boolean
+  lastRingAt?: string
+  /** O que deu errado no último toque, em texto para a pessoa. */
+  error?: string
+  test?: { code: string; sentAt: string; state: 'esperando' | 'ok' | 'sem_resposta'; roundTripS?: number }
+  /** A última vez que o agente respondeu ao teste (Eventos ok). */
+  eventsOk?: { at: string; roundTripS: number }
 }
 
 /** Um agente pareado com chave (src/main/relay/agentes.ts), sem a chave. */
