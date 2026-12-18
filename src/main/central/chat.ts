@@ -423,7 +423,7 @@ function relayActions(relay: RelayState, p: Pedido | undefined, local: readonly 
           ]
         : []
       : [
-          ...(b.erro?.tipo === 'recusado' && queued ? [{ id: 'campainha:colar', label: t('Colar outro webhook'), text: 'required' as const }] : []),
+          ...(b.erro?.tipo === 'recusado' && b.canal === 'slack' && queued ? [{ id: 'campainha:colar', label: t('Colar outro webhook'), text: 'required' as const }] : []),
           ...(b.erro && queued ? [{ id: 'campainha:tentar', label: b.erro.tipo === 'rede' ? t('Tentar agora') : t('Tentar de novo') }] : []),
           ...(naoAtendeu ? [{ id: `campainha:denovo:${p!.id}`, label: t('Tocar de novo'), primary: true }] : [])
         ]

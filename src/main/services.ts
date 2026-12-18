@@ -3785,6 +3785,17 @@ function relayCampainha(): Promise<import('./relay/campainha').RelayCampainha> {
           const r = await net.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(15_000) })
           return { status: r.status, text: (await r.text().catch(() => '')).slice(0, 200) }
         },
+        // A campainha do GitHub: a conta entrada no VVPost (o token renovado a cada toque), pelo proxy do sistema.
+        githubToken: async () => (await import('./workspace/github-account')).gitHubToken(),
+        githubApi: async (method, path, token, body) => {
+          const r = await net.fetch(`https://api.github.com${path}`, {
+            method,
+            headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'user-agent': 'vvpost', ...(body !== undefined && { 'content-type': 'application/json' }) },
+            ...(body !== undefined && { body: JSON.stringify(body) }),
+            signal: AbortSignal.timeout(15_000)
+          })
+          return { status: r.status, json: await r.json().catch(() => null) }
+        },
         pronto: () => relayInstance?.ready() ?? false
       })
   )
@@ -3802,8 +3813,10 @@ async function withRelayExtras(state: import('./containers/relay').RelayState): 
     keyBlockedS: agents.bloqueadoS(),
     autoStart: options.autoStart,
     bell: {
-      on: b.canal === 'slack',
+      on: b.canal !== null,
+      ...(b.canal && { channel: b.canal }),
       ...(b.mascarado && { masked: b.mascarado }),
+      ...(b.github && { github: b.github }),
       saved: b.guardado,
       ...(b.ultimoToque && { lastRingAt: b.ultimoToque.at }),
       ...(b.erro && { error: bell.erroTexto() }),
@@ -3963,6 +3976,15 @@ export async function setMcpRelayBell(webhook: string | null): Promise<Workspace
       const out = await bell.definirSlack(webhook)
       if (!out.ok) throw new Error(out.message)
     }
+    return getMcpRelayState()
+  })
+}
+
+/** A campainha pelo GitHub (dono/nome de um repositório privado): o PR rascunho da campainha e o teste comentado nele. */
+export async function setMcpRelayBellGitHub(repo: string): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const out = await (await relayCampainha()).definirGitHub(repo)
+    if (!out.ok) throw new Error(out.message)
     return getMcpRelayState()
   })
 }

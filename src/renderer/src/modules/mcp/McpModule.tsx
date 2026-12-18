@@ -121,6 +121,7 @@ interface RelayKeyActions {
   onAutoStart: (on: boolean) => Promise<string | null>
   onBell: (webhook: string | null) => Promise<string | null>
   onBellTest: () => Promise<string | null>
+  onBellGitHub: (repo: string) => Promise<string | null>
 }
 
 /** O manifesto do app do Slack da campainha: só o webhook de entrada (incoming-webhook), nada de ler o canal. */
@@ -130,6 +131,7 @@ const SLACK_MANIFEST = JSON.stringify(
   2
 )
 const SLACK_WEBHOOK = /^https:\/\/hooks\.slack\.com\/services\/\S+$/
+const GITHUB_REPO = /^(https:\/\/github\.com\/)?[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+\/?$/
 
 /**
  * A campainha: o webhook do Slack que acorda o agente parado quando a central manda um pedido. A tela mostra só o fim
@@ -137,7 +139,9 @@ const SLACK_WEBHOOK = /^https:\/\/hooks\.slack\.com\/services\/\S+$/
  */
 function BellCard({ relay, working, run, copy, keys }: { relay: McpRelayState | null; working: boolean; run: (call: () => Promise<string | null>) => void; copy: (text: string, what: string) => void; keys: RelayKeyActions }) {
   const [webhook, setWebhook] = useState('')
+  const [repo, setRepo] = useState('')
   const bell = relay?.bell
+  const github = bell?.channel === 'github' ? bell.github : undefined
   const valid = SLACK_WEBHOOK.test(webhook.trim())
   const save = () => {
     const url = webhook.trim()
@@ -169,15 +173,26 @@ function BellCard({ relay, working, run, copy, keys }: { relay: McpRelayState | 
       </p>
       {bell?.on ? (
         <div className="flex flex-col">
-          <Field label={t('Webhook')}>
-            <span className="font-mono">{bell.masked}</span> {bell.saved ? t('(guardado pelo cofre do sistema)') : t('(sem cofre do sistema: vale até fechar o VVPost)')}
-          </Field>
+          {github ? (
+            <Field label={t('PR do GitHub')}>
+              <a href={`https://github.com/${github.repo}/pull/${github.pr}`} target="_blank" rel="noreferrer" className="font-mono text-accent hover:underline">
+                {github.repo}#{github.pr}
+              </a>{' '}
+              {t('(comenta com a sua conta do GitHub no VVPost)')}
+            </Field>
+          ) : (
+            <Field label={t('Webhook')}>
+              <span className="font-mono">{bell.masked}</span> {bell.saved ? t('(guardado pelo cofre do sistema)') : t('(sem cofre do sistema: vale até fechar o VVPost)')}
+            </Field>
+          )}
           {bell.lastRingAt && <Field label={t('Último toque')}>{new Date(bell.lastRingAt).toLocaleString()}</Field>}
           <Field label={t('Eventos')}>
             {test?.state === 'esperando'
               ? t('teste {code} enviado: esperando o agente responder', { code: test.code })
               : test?.state === 'sem_resposta'
-                ? t('o agente não respondeu ao teste {code} em 10 min: confira o gatilho dele no Slack', { code: test.code })
+                ? github
+                  ? t('o agente não respondeu ao teste {code} em 10 min: confira o gatilho dele no PR', { code: test.code })
+                  : t('o agente não respondeu ao teste {code} em 10 min: confira o gatilho dele no Slack', { code: test.code })
                 : bell.eventsOk
                   ? t('ok: o agente respondeu ao teste em {n} s ({when})', { n: bell.eventsOk.roundTripS, when: new Date(bell.eventsOk.at).toLocaleString() })
                   : t('sem teste respondido: toque em Testar')}
@@ -208,6 +223,33 @@ function BellCard({ relay, working, run, copy, keys }: { relay: McpRelayState | 
         <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(SLACK_MANIFEST, t('Manifesto copiado'))}>
           {t('Copiar o manifesto')}
         </Button>
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          value={repo}
+          onChange={(e) => setRepo(e.target.value)}
+          placeholder={t('dono/repositório-privado')}
+          aria-label={t('Repositório do GitHub')}
+          className="min-w-[260px] flex-1 rounded border border-border bg-surface px-2 py-1 font-mono text-[12px] text-fg outline-none focus:border-accent"
+        />
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={working || !GITHUB_REPO.test(repo.trim())}
+          onClick={() => {
+            const r = repo.trim()
+            setRepo('')
+            run(() => keys.onBellGitHub(r))
+          }}
+        >
+          {github ? t('Trocar o repositório') : t('Usar o GitHub')}
+        </Button>
+      </div>
+      <p className="text-muted">
+        {t('Sem Slack: com a conta do GitHub entrada no VVPost, a campainha abre um PR rascunho "VVPost relay (não juntar)" num repositório privado seu e cada toque é um comentário nele. No agente, crie um gatilho para comentário novo nesse PR.')}
       </p>
     </div>
   )
@@ -481,7 +523,7 @@ export default function McpModule() {
           onToggle={services.toggleRelay}
           onDecide={services.decideRelay}
           copy={copy}
-          keys={{ onRevoke: services.revokeRelayAgent, onRotate: services.rotateRelay, onAutoStart: services.setRelayAutoStart, onBell: services.setRelayBell, onBellTest: services.testRelayBell }}
+          keys={{ onRevoke: services.revokeRelayAgent, onRotate: services.rotateRelay, onAutoStart: services.setRelayAutoStart, onBell: services.setRelayBell, onBellTest: services.testRelayBell, onBellGitHub: services.setRelayBellGitHub }}
         />
 
         <section aria-label={t('Conectar um cliente')} className="flex flex-col gap-2">

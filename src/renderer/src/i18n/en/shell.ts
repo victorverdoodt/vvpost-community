@@ -1185,6 +1185,14 @@ const messages: Catalog = {
   "Criar o app no Slack": "Create the app in Slack",
   "Manifesto copiado": "Manifest copied",
   "Copiar o manifesto": "Copy the manifest",
+  "PR do GitHub": "GitHub PR",
+  "(comenta com a sua conta do GitHub no VVPost)": "(comments with your GitHub account in VVPost)",
+  "o agente não respondeu ao teste {code} em 10 min: confira o gatilho dele no PR": "the agent didn't answer test {code} in 10 min: check its trigger on the PR",
+  "dono/repositório-privado": "owner/private-repository",
+  "Repositório do GitHub": "GitHub repository",
+  "Trocar o repositório": "Change repository",
+  "Usar o GitHub": "Use GitHub",
+  "Sem Slack: com a conta do GitHub entrada no VVPost, a campainha abre um PR rascunho \"VVPost relay (não juntar)\" num repositório privado seu e cada toque é um comentário nele. No agente, crie um gatilho para comentário novo nesse PR.": "Without Slack: with your GitHub account signed in to VVPost, the doorbell opens a draft PR \"VVPost relay (não juntar)\" in a private repository of yours, and each ring is a comment on it. In the agent, create a trigger for a new comment on that PR.",
 }
 
 export default messages

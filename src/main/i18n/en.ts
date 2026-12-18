@@ -1942,6 +1942,20 @@ const messages: Catalog = {
   "Esse pedido não está mais na fila.": "That request is no longer in the queue.",
   "A campainha não tocou (o Slack não respondeu); tento de novo em 1 min.": "The doorbell didn't ring (Slack didn't answer); I'll try again in 1 min.",
   "A campainha falhou: {why}. O pedido fica na fila.": "The doorbell failed: {why}. The request stays in the queue.",
+  "o VVPost não tem conta do GitHub entrada (entre no Explorador)": "VVPost has no GitHub account signed in (sign in from the Explorer)",
+  "a conta do GitHub do VVPost expirou ou saiu": "VVPost's GitHub account expired or signed out",
+  "o GitHub recusou o comentário (sem permissão no repositório ou limite de uso)": "GitHub refused the comment (no permission on the repository, or a rate limit)",
+  "o repositório ou o PR da campainha não existe mais": "the doorbell's repository or PR no longer exists",
+  "o GitHub recusou ({code})": "GitHub refused ({code})",
+  "Escreva o repositório como dono/nome (por exemplo, victor/vvpost-relay).": "Write the repository as owner/name (for example, victor/vvpost-relay).",
+  "Entre com a conta do GitHub no VVPost (no Explorador) antes de usar o GitHub como campainha.": "Sign in to GitHub in VVPost (from the Explorer) before using GitHub as the doorbell.",
+  "O GitHub não respondeu: tente de novo em instantes.": "GitHub didn't answer: try again in a moment.",
+  "A campainha não ficou pronta: {why}.": "The doorbell isn't ready: {why}.",
+  "Use um repositório privado: os comentários da campainha ficam visíveis para quem vê o repositório.": "Use a private repository: the doorbell's comments are visible to anyone who can see the repository.",
+  "A conta do GitHub do VVPost não pode escrever nesse repositório.": "VVPost's GitHub account can't write to that repository.",
+  "O repositório precisa de um primeiro commit na branch {base}.": "The repository needs a first commit on the {base} branch.",
+  "Campainha ligada no PR {pr} de {repo}: teste comentado. Quando o agente responder ao teste, a tela do MCP mostra Eventos ok.": "Doorbell on in PR {pr} of {repo}: test commented. When the agent answers the test, the MCP screen shows Events ok.",
+  "A campainha não tocou (o GitHub não respondeu); tento de novo em 1 min.": "The doorbell didn't ring (GitHub didn't answer); I'll try again in 1 min.",
 }
 
 export default messages

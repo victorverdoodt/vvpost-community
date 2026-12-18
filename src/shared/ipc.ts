@@ -435,6 +435,7 @@ export const IpcChannel = {
   McpRelayAutoStart: 'mcp-relay:auto-start',
   McpRelayBell: 'mcp-relay:bell',
   McpRelayBellTest: 'mcp-relay:bell-test',
+  McpRelayBellGitHub: 'mcp-relay:bell-github',
   McpConnectRepo: 'mcp-server:connect-repo',
   McpAgentGrants: 'mcp-server:agent-grants',
   McpAgentGrantsReset: 'mcp-server:agent-grants-reset',
@@ -2406,6 +2407,8 @@ export interface VvpostApi {
   setMcpRelayBell(webhook: string | null): Promise<WorkspaceResult<McpRelayState>>
   /** Testar a campainha: um pedido de teste e um toque no Slack. */
   testMcpRelayBell(): Promise<WorkspaceResult<McpRelayState>>
+  /** A campainha pelo GitHub: o PR rascunho da campainha no repositório privado (dono/nome) e o teste comentado nele. */
+  setMcpRelayBellGitHub(repo: string): Promise<WorkspaceResult<McpRelayState>>
   /**
    * Escolhe um repositório de código e o liga ao VVPost: o servidor MCP do app nos clientes de IA e a
    * regra do VVPost no CLAUDE.md / AGENTS.md dele. null: a pessoa cancelou.
@@ -2672,7 +2675,11 @@ export interface McpRelayState {
 /** A campainha do relay como a tela mostra: nunca o webhook, só o fim dele. */
 export interface McpRelayBell {
   on: boolean
+  /** Por onde toca: o webhook do Slack ou os comentários num PR do GitHub. */
+  channel?: 'slack' | 'github'
   masked?: string
+  /** A campainha do GitHub: o repositório e o PR dos comentários. */
+  github?: { repo: string; pr: number }
   /** false: sem o cofre do sistema, o webhook vale até fechar o VVPost. */
   saved: boolean
   lastRingAt?: string

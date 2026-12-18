@@ -636,6 +636,21 @@ chega ao agente). No agente, crie um gatilho para mensagem nova nesse canal com 
 - sem campainha nada trava: o pedido espera na fila, e com um agente pareado a conversa mostra um aviso com **Colar
   webhook do Slack**, **Configurar campainha** (abre a tela do MCP) e **Não mostrar de novo**.
 
+#### Campainha (GitHub)
+
+Sem Slack, o mesmo cartão toca pelo GitHub. Entre com a conta do GitHub no VVPost (no Explorador), escreva um
+repositório privado como `dono/nome` e clique em **Usar o GitHub**. O VVPost cria a branch `vvpost-relay` (com um
+arquivo `.vvpost-relay.md`) e abre um PR rascunho "VVPost relay (não juntar)", ou usa o que já está aberto, e cada toque
+é um comentário nele com a mesma mensagem (`VVPost: pedido 42`). No agente, crie um gatilho para comentário novo nesse
+PR.
+
+- só repositório privado: os comentários ficam visíveis para quem vê o repositório. Nenhum segredo fica guardado: o
+  token é o da conta do GitHub, lido a cada toque, e o `campainha.json` guarda só o repositório e o número do PR;
+- as regras são as do Slack (carência, insistência, teto, teste e **Eventos ok**). Uma recusa do GitHub (`401`, `403`,
+  `404`) para a campainha e mostra o motivo; `5xx` ou sem rede tenta de novo em 1 minuto;
+- um canal de cada vez: colar um webhook do Slack tira o GitHub, e **Usar o GitHub** tira o webhook. **Tirar a
+  campainha** deixa o PR aberto: feche no GitHub quando quiser.
+
 ### Atividade do agente ao vivo
 
 Enquanto um agente usa o MCP no workspace aberto, o painel **Agente · MCP do VVPost** abre no canto da
