@@ -635,6 +635,21 @@ the VVPost app.
 - without a doorbell nothing locks: the request waits in the queue, and when an agent is paired the conversation shows
   a notice with **Paste Slack webhook**, **Set up doorbell** (opens the MCP screen) and **Don't show again**.
 
+#### Doorbell (GitHub)
+
+Without Slack, the same card rings through GitHub. Sign in to GitHub in VVPost (from the Explorer), type a private
+repository as `owner/name` and click **Use GitHub**. VVPost creates the `vvpost-relay` branch (with a
+`.vvpost-relay.md` file) and opens a draft PR "VVPost relay (não juntar)", or reuses the one already open, and each
+ring is a comment on it with the same message (`VVPost: pedido 42`). In the agent, create a trigger for a new comment on
+that PR.
+
+- only a private repository: the comments are visible to anyone who can see the repository. No secret is stored: the
+  token is the GitHub account's, read at each ring, and `campainha.json` keeps only the repository and the PR number;
+- the rules are the Slack ones (grace, insisting, cap, test and **Events ok**). A GitHub refusal (`401`, `403`, `404`)
+  stops the doorbell and shows the reason; `5xx` or no network tries again in 1 minute;
+- one channel at a time: pasting a Slack webhook takes GitHub off, and **Use GitHub** takes the webhook off.
+  **Remove doorbell** leaves the PR open: close it on GitHub when you want.
+
 ### Live agent activity
 
 While an agent is using MCP on the open workspace, the **Agent · VVPost MCP** panel opens in the corner of

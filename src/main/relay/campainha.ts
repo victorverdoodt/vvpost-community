@@ -17,6 +17,10 @@ import type { Pedido, RelayPedidos } from './pedidos'
  *
  * O webhook é segredo (quem tem posta no canal): fica cifrado pelo cofre do sistema (safeStorage) em
  * <userData>/relay/campainha.json; sem cofre, só na memória até fechar o VVPost. Nunca vai para log, MCP ou página.
+ *
+ * A alternativa é o GitHub: com a conta do GitHub entrada no VVPost, a campainha abre um PR rascunho "VVPost relay (não
+ * juntar)" na branch vvpost-relay de um repositório privado que a pessoa escolhe, e cada toque é um comentário nele com
+ * a mesma mensagem. O gatilho do agente é "comentário novo no PR". Um canal de cada vez: escolher um tira o outro.
  */
 
 /** O formato do webhook de entrada do Slack. */
@@ -40,6 +44,11 @@ export const TESTE_MS = 10 * 60_000
 export const TESTE_CONVERSA = 'relay-teste'
 /** A conferência periódica (insistência, teste sem resposta, a rede de volta). */
 export const TICK_MS = 15_000
+/** O repositório do GitHub da campainha: dono/nome. */
+export const GITHUB_REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/
+/** A branch e o título do PR da campainha do GitHub. */
+export const GITHUB_BRANCH = 'vvpost-relay'
+export const GITHUB_TITULO = 'VVPost relay (não juntar)' // i18n-ignore: título do PR no GitHub
 
 export interface CampainhaCofre {
   disponivel(): boolean
@@ -48,6 +57,8 @@ export interface CampainhaCofre {
 }
 
 export type CampainhaPost = (url: string, body: string) => Promise<{ status: number; text: string }>
+/** Uma chamada à API do GitHub com o token da conta (o corpo em JSON). */
+export type CampainhaGitHubApi = (method: string, path: string, token: string, body?: unknown) => Promise<{ status: number; json: unknown }>
 
 export interface CampainhaOptions {
   cofre?: CampainhaCofre
@@ -57,11 +68,14 @@ export interface CampainhaOptions {
   now?: () => number
   /** Sem a conferência periódica (testes chamam verificar). */
   semTick?: boolean
+  /** O token da conta do GitHub entrada no VVPost (null sem conta). */
+  githubToken?: () => Promise<string | null>
+  githubApi?: CampainhaGitHubApi
 }
 
 export interface CampainhaErro {
   tipo: 'recusado' | 'rede'
-  /** O código curto do Slack (no_service, channel_is_archived...) ou o status HTTP. */
+  /** O código curto do Slack (no_service, channel_is_archived...), o status HTTP ou, no GitHub, sem_conta. */
   codigo: string
   at: string
 }
@@ -76,9 +90,11 @@ export interface CampainhaTeste {
 
 /** O que a tela do MCP e a central mostram (sem o webhook). */
 export interface CampainhaEstado {
-  canal: 'slack' | null
+  canal: 'slack' | 'github' | null
   /** O webhook mascarado (só o fim). */
   mascarado?: string
+  /** A campainha do GitHub: o repositório e o número do PR dos comentários. */
+  github?: { repo: string; pr: number }
   /** false: sem o cofre do sistema, vale até fechar o VVPost. */
   guardado: boolean
   ultimoToque?: { at: string; pedidos: number[] }
@@ -94,6 +110,7 @@ export interface CampainhaEstado {
 
 interface Arquivo {
   slack?: { webhook: string; cifrado: true }
+  github?: { repo: string; pr: number }
   eventosOk?: { at: string; voltaS: number }
   semAviso?: boolean
 }
@@ -122,6 +139,28 @@ export function slackErroTexto(codigo: string): string {
   return t('o Slack recusou ({code})', { code: codigo })
 }
 
+/** As recusas do GitHub que a conversa explica. */
+export function githubErroTexto(codigo: string): string {
+  if (codigo === 'sem_conta') return t('o VVPost não tem conta do GitHub entrada (entre no Explorador)')
+  if (codigo === '401') return t('a conta do GitHub do VVPost expirou ou saiu')
+  if (codigo === '403') return t('o GitHub recusou o comentário (sem permissão no repositório ou limite de uso)')
+  if (codigo === '404' || codigo === '410') return t('o repositório ou o PR da campainha não existe mais')
+  return t('o GitHub recusou ({code})', { code: codigo })
+}
+
+const defaultGitHubApi: CampainhaGitHubApi = async (method, path, token, body) => {
+  const r = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'user-agent': 'vvpost', ...(body !== undefined && { 'content-type': 'application/json' }) },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(15_000)
+  })
+  return { status: r.status, json: await r.json().catch(() => null) }
+}
+
+const ok = (status: number) => status >= 200 && status < 300
+const campo = (v: unknown, k: string): unknown => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined)
+
 const defaultPost: CampainhaPost = async (url, body) => {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(15_000) })
   return { status: r.status, text: (await r.text().catch(() => '')).slice(0, 200) }
@@ -129,6 +168,7 @@ const defaultPost: CampainhaPost = async (url, body) => {
 
 export class RelayCampainha {
   private webhook: string | null = null
+  private github: { repo: string; pr: number } | null = null
   /** A etapa da esteira do VVBuilder que espera o relay (a vigia do services.ts conta): toca como um pedido. */
   private etapaAviso: (Aviso & { tarefa: string }) | null = null
   private guardado = false
@@ -145,6 +185,7 @@ export class RelayCampainha {
   private readonly listeners = new Set<() => void>()
   private readonly now: () => number
   private readonly post: CampainhaPost
+  private readonly githubApi: CampainhaGitHubApi
   private readonly pronto: () => boolean
   private tocando = false
   private readonly timer: ReturnType<typeof setInterval> | null
@@ -158,6 +199,7 @@ export class RelayCampainha {
   ) {
     this.now = options.now ?? Date.now
     this.post = options.post ?? defaultPost
+    this.githubApi = options.githubApi ?? defaultGitHubApi
     this.pronto = options.pronto ?? (() => true)
     this.load()
     this.off = queue.onChange((p) => {
@@ -187,6 +229,10 @@ export class RelayCampainha {
     }
     this.semAviso = v.semAviso === true
     if (v.eventosOk && typeof v.eventosOk.at === 'string' && typeof v.eventosOk.voltaS === 'number') this.eventosOk = v.eventosOk
+    if (v.github && typeof v.github.repo === 'string' && GITHUB_REPO.test(v.github.repo) && Number.isInteger(v.github.pr) && v.github.pr > 0) {
+      this.github = { repo: v.github.repo, pr: v.github.pr }
+      return
+    }
     const cofre = this.options.cofre
     if (v.slack && typeof v.slack.webhook === 'string' && cofre?.disponivel()) {
       try {
@@ -206,6 +252,7 @@ export class RelayCampainha {
     const cofre = this.options.cofre
     const out: Arquivo = {
       ...(this.webhook && this.guardado && cofre && { slack: { webhook: cofre.cifrar(this.webhook), cifrado: true as const } }),
+      ...(this.github && { github: this.github }),
       ...(this.eventosOk && { eventosOk: this.eventosOk }),
       ...(this.semAviso && { semAviso: true })
     }
@@ -225,14 +272,21 @@ export class RelayCampainha {
   }
 
   ligada(): boolean {
-    return !!this.webhook
+    return !!this.webhook || !!this.github
+  }
+
+  /** O canal em uso, para notar uma troca durante um toque. */
+  private alvo(): string | null {
+    return this.webhook ?? (this.github ? `github:${this.github.repo}#${this.github.pr}` : null) // i18n-ignore: chave interna
   }
 
   estado(): CampainhaEstado {
     return {
-      canal: this.webhook ? 'slack' : null,
+      canal: this.webhook ? 'slack' : this.github ? 'github' : null,
       ...(this.webhook && { mascarado: mascarar(this.webhook) }),
-      guardado: this.guardado,
+      ...(this.github && { github: { ...this.github } }),
+      // O GitHub não guarda segredo: o token é o da conta do VVPost, lido a cada toque.
+      guardado: this.github ? true : this.guardado,
       ...(this.ultimoToque && { ultimoToque: this.ultimoToque }),
       ...(this.erro && { erro: this.erro }),
       ...(this.teste && { teste: this.teste }),
@@ -253,6 +307,7 @@ export class RelayCampainha {
     const webhook = url.trim()
     if (!SLACK_WEBHOOK.test(webhook)) return { ok: false, message: t('Isso não é um webhook do Slack: o endereço começa com https://hooks.slack.com/services/ e tem três partes depois.') }
     this.webhook = webhook
+    this.github = null
     this.guardado = !!this.options.cofre?.disponivel()
     this.erro = undefined
     this.redeAte = 0
@@ -269,9 +324,75 @@ export class RelayCampainha {
     }
   }
 
-  /** Tira o webhook. */
+  /**
+   * Usar o GitHub: com a conta do GitHub do VVPost, acha (ou abre) o PR rascunho da campainha na branch vvpost-relay
+   * do repositório privado e toca o teste. Só repositório privado: os comentários ficam fora da vista de quem não é do
+   * repositório. Tira o webhook do Slack.
+   */
+  async definirGitHub(repoTexto: string): Promise<{ ok: boolean; message: string }> {
+    const repo = repoTexto.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '')
+    if (!GITHUB_REPO.test(repo)) return { ok: false, message: t('Escreva o repositório como dono/nome (por exemplo, victor/vvpost-relay).') }
+    const token = await this.options.githubToken?.().catch(() => null)
+    if (!token) return { ok: false, message: t('Entre com a conta do GitHub no VVPost (no Explorador) antes de usar o GitHub como campainha.') }
+    const api = this.githubApi
+    const falha = (status: number) =>
+      status === 0 || status === 429 || status >= 500
+        ? t('O GitHub não respondeu: tente de novo em instantes.')
+        : t('A campainha não ficou pronta: {why}.', { why: githubErroTexto(String(status)) })
+    let r: { status: number; json: unknown }
+    try {
+      r = await api('GET', `/repos/${repo}`, token)
+      if (!ok(r.status)) return { ok: false, message: falha(r.status) }
+      if (campo(r.json, 'private') !== true) return { ok: false, message: t('Use um repositório privado: os comentários da campainha ficam visíveis para quem vê o repositório.') }
+      if (campo(campo(r.json, 'permissions'), 'push') === false) return { ok: false, message: t('A conta do GitHub do VVPost não pode escrever nesse repositório.') }
+      const base = String(campo(r.json, 'default_branch') ?? 'main')
+      const owner = repo.split('/')[0]!
+      // O PR da campainha que já está aberto (de uma vez anterior) serve.
+      r = await api('GET', `/repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${GITHUB_BRANCH}`)}`, token)
+      let pr = Array.isArray(r.json) && r.json.length ? Number(campo(r.json[0], 'number')) : 0
+      if (!pr) {
+        r = await api('GET', `/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`, token)
+        const sha = campo(campo(r.json, 'object'), 'sha')
+        if (!ok(r.status) || typeof sha !== 'string') return { ok: false, message: t('O repositório precisa de um primeiro commit na branch {base}.', { base }) }
+        r = await api('POST', `/repos/${repo}/git/refs`, token, { ref: `refs/heads/${GITHUB_BRANCH}`, sha })
+        // 422: a branch já existe (de uma vez anterior): segue com ela.
+        if (!ok(r.status) && r.status !== 422) return { ok: false, message: falha(r.status) }
+        r = await api('GET', `/repos/${repo}/contents/.vvpost-relay.md?ref=${GITHUB_BRANCH}`, token)
+        if (r.status === 404) {
+          const texto = 'Este PR é a campainha do relay do VVPost: cada comentário "VVPost: pedido N" acorda o agente. Não junte.\n' // i18n-ignore: arquivo no GitHub
+          r = await api('PUT', `/repos/${repo}/contents/.vvpost-relay.md`, token, { message: 'VVPost relay', content: Buffer.from(texto).toString('base64'), branch: GITHUB_BRANCH }) // i18n-ignore: commit no GitHub
+          if (!ok(r.status)) return { ok: false, message: falha(r.status) }
+        }
+        r = await api('POST', `/repos/${repo}/pulls`, token, {
+          title: GITHUB_TITULO,
+          head: GITHUB_BRANCH,
+          base,
+          draft: true,
+          body: 'A campainha do relay do VVPost: cada comentário "VVPost: pedido N" acorda o agente pelo gatilho de comentário no PR. Não junte.' // i18n-ignore: corpo do PR no GitHub
+        })
+        pr = Number(campo(r.json, 'number'))
+        if (!ok(r.status) || !Number.isInteger(pr) || pr <= 0) return { ok: false, message: falha(r.status) }
+      }
+      this.github = { repo, pr }
+    } catch {
+      return { ok: false, message: t('O GitHub não respondeu: tente de novo em instantes.') }
+    }
+    this.webhook = null
+    this.guardado = false
+    this.erro = undefined
+    this.redeAte = 0
+    this.eventosOk = undefined
+    this.save()
+    this.changed()
+    const out = await this.testar()
+    if (!out.ok) return out
+    return { ok: true, message: t('Campainha ligada no PR {pr} de {repo}: teste comentado. Quando o agente responder ao teste, a tela do MCP mostra Eventos ok.', { pr: this.github!.pr, repo }) }
+  }
+
+  /** Tira a campainha (o webhook ou o GitHub). O PR do GitHub fica: a pessoa fecha quando quiser. */
   remover(): void {
     this.webhook = null
+    this.github = null
     this.guardado = false
     this.erro = undefined
     this.teste = undefined
@@ -294,7 +415,7 @@ export class RelayCampainha {
    * código; a tela marca Eventos ok com o tempo da volta. Sem resposta em 10 minutos, o teste sai da fila.
    */
   async testar(): Promise<{ ok: boolean; message: string }> {
-    if (!this.webhook) return { ok: false, message: t('Cole o webhook do Slack antes de testar.') }
+    if (!this.ligada()) return { ok: false, message: t('Cole o webhook do Slack antes de testar.') }
     if (this.teste?.estado === 'esperando') this.queue.cancelar(this.teste.pedido)
     const codigo = `T-${randomInt(1000, 10000)}`
     const p = this.queue.criar({
@@ -316,7 +437,7 @@ export class RelayCampainha {
 
   /** Tentar agora: esquece a espera da rede (ou a recusa, depois de a pessoa conferir o Slack) e toca o que está na fila. */
   async tentarAgora(): Promise<{ ok: boolean; message: string }> {
-    if (!this.webhook) return { ok: false, message: t('A campainha não está ligada.') }
+    if (!this.ligada()) return { ok: false, message: t('A campainha não está ligada.') }
     this.erro = undefined
     this.redeAte = 0
     this.ultimoMs = 0
@@ -340,8 +461,8 @@ export class RelayCampainha {
 
   erroTexto(): string {
     if (!this.erro) return ''
-    if (this.erro.tipo === 'rede') return t('A campainha não tocou (o Slack não respondeu); tento de novo em 1 min.')
-    return t('A campainha falhou: {why}. O pedido fica na fila.', { why: slackErroTexto(this.erro.codigo) })
+    if (this.erro.tipo === 'rede') return this.github ? t('A campainha não tocou (o GitHub não respondeu); tento de novo em 1 min.') : t('A campainha não tocou (o Slack não respondeu); tento de novo em 1 min.')
+    return t('A campainha falhou: {why}. O pedido fica na fila.', { why: this.github ? githubErroTexto(this.erro.codigo) : slackErroTexto(this.erro.codigo) })
   }
 
   /** O pedido do teste voltou: com o código, Eventos ok. */
@@ -382,7 +503,7 @@ export class RelayCampainha {
     for (const id of [...this.avisos.keys()]) if (!ids.has(id)) this.avisos.delete(id)
     for (const id of [...this.naoAtendeu]) if (!ids.has(id)) this.naoAtendeu.delete(id)
     const etapa = this.etapaAviso
-    if (!this.webhook || this.tocando || (!fila.length && !etapa)) return 'nada'
+    if (!this.ligada() || this.tocando || (!fila.length && !etapa)) return 'nada'
     for (const p of fila) if (!this.avisos.has(p.id)) this.avisos.set(p.id, { toques: 0, proximo: now + GRACA_MS })
     if (!this.pronto() || this.erro?.tipo === 'recusado' || now < this.redeAte) return 'nada'
     if (!forcar && this.queue.agenteAtivo()) return 'nada'
@@ -422,10 +543,12 @@ export class RelayCampainha {
     void this.verificar()
   }
 
-  /** Um toque no Slack pelos pedidos (e pela etapa da esteira); conta a insistência de cada um. */
+  /** Um toque (no Slack ou no PR do GitHub) pelos pedidos e pela etapa da esteira; conta a insistência de cada um. */
   private async tocar(ids: number[], etapa = false): Promise<'ok' | 'erro' | 'teto'> {
+    const alvo = this.alvo()
     const webhook = this.webhook
-    if (!webhook) return 'erro'
+    const github = this.github
+    if (!alvo) return 'erro'
     const now = this.now()
     while (this.toquesHora.length && now - this.toquesHora[0]! >= 60 * 60_000) this.toquesHora.shift()
     if (this.toquesHora.length >= TETO_HORA) return 'teto'
@@ -441,16 +564,27 @@ export class RelayCampainha {
     let status = 0
     let body = ''
     try {
-      const r = await this.post(webhook, JSON.stringify({ text }))
-      status = r.status
-      body = r.text.trim()
+      if (webhook) {
+        const r = await this.post(webhook, JSON.stringify({ text }))
+        status = r.status
+        body = r.text.trim()
+      } else if (github) {
+        const token = await this.options.githubToken?.().catch(() => null)
+        if (!token) {
+          status = -1
+          body = 'sem_conta'
+        } else {
+          const r = await this.githubApi('POST', `/repos/${github.repo}/issues/${github.pr}/comments`, token, { body: text })
+          status = r.status
+        }
+      }
     } catch {
       status = 0
     } finally {
       this.tocando = false
     }
-    // O webhook pode ter sido trocado ou tirado durante o POST: o resultado não vale para o novo.
-    if (this.webhook !== webhook) return 'erro'
+    // O canal pode ter sido trocado ou tirado durante o POST: o resultado não vale para o novo.
+    if (this.alvo() !== alvo) return 'erro'
     if (status >= 200 && status < 300) {
       this.ultimoMs = now
       this.ultimoToque = { at: this.iso(now), pedidos: sorted }
@@ -476,7 +610,7 @@ export class RelayCampainha {
       this.erro = { tipo: 'rede', codigo: status ? String(status) : 'rede', at: this.iso(now) }
       this.redeAte = now + REDE_MS
     } else {
-      this.erro = { tipo: 'recusado', codigo: SLACK_CODIGO.test(body) ? body : String(status), at: this.iso(now) }
+      this.erro = { tipo: 'recusado', codigo: body === 'sem_conta' || (webhook && SLACK_CODIGO.test(body)) ? body : String(status), at: this.iso(now) }
     }
     this.changed()
     return 'erro'

@@ -276,3 +276,117 @@ describe('relay: a campainha do Slack', () => {
     expect(s.posts.at(-1)!.text).toBe('VVPost: etapa da esteira')
   })
 })
+
+describe('relay: a campainha do GitHub', () => {
+  /** Um GitHub de mentira: o repositório, o PR aberto (ou não) e os comentários. */
+  function github(opts: { privado?: boolean; prAberto?: number; push?: boolean; comentario?: () => number; token?: string | null } = {}) {
+    let now = Date.parse('2026-12-18T10:00:00Z')
+    const clock = { now: () => now, advance: (ms: number) => (now += ms) }
+    const queue = new RelayPedidos(null, { now: clock.now })
+    const calls: { method: string; path: string; body?: unknown }[] = []
+    const comentarios: string[] = []
+    let dir = ''
+    const file = () => (dir ||= (dirs.push(mkdtempSync(join(tmpdir(), 'vvpost-campainha-gh-'))), dirs[dirs.length - 1]!))
+    const make = (f: string | null) =>
+      new RelayCampainha(f, queue, {
+        now: clock.now,
+        semTick: true,
+        // O Slack daqui recusa: nenhum teste sai para a rede.
+        post: async () => ({ status: 404, text: 'no_service' }),
+        githubToken: async () => (opts.token === undefined ? 'gho_conta' : opts.token),
+        githubApi: async (method, path, token, body) => {
+          expect(token).toBe('gho_conta')
+          calls.push({ method, path, ...(body !== undefined && { body }) })
+          if (method === 'GET' && path === '/repos/victor/relay') return { status: 200, json: { private: opts.privado ?? true, default_branch: 'main', permissions: { push: opts.push ?? true } } }
+          if (method === 'GET' && path.startsWith('/repos/victor/relay/pulls?')) return { status: 200, json: opts.prAberto ? [{ number: opts.prAberto }] : [] }
+          if (method === 'GET' && path === '/repos/victor/relay/git/ref/heads/main') return { status: 200, json: { object: { sha: 'abc123' } } }
+          if (method === 'POST' && path === '/repos/victor/relay/git/refs') return { status: 201, json: {} }
+          if (method === 'GET' && path.startsWith('/repos/victor/relay/contents/')) return { status: 404, json: {} }
+          if (method === 'PUT' && path === '/repos/victor/relay/contents/.vvpost-relay.md') return { status: 201, json: {} }
+          if (method === 'POST' && path === '/repos/victor/relay/pulls') return { status: 201, json: { number: 7 } }
+          if (method === 'POST' && /^\/repos\/victor\/relay\/issues\/\d+\/comments$/.test(path)) {
+            const status = opts.comentario?.() ?? 201
+            if (status < 300) comentarios.push((body as { body: string }).body)
+            return { status, json: {} }
+          }
+          return { status: 404, json: {} }
+        }
+      })
+    const bell = make(null)
+    bells.push(bell)
+    return { clock, queue, bell, calls, comentarios, make, file }
+  }
+
+  it('abre o PR rascunho na branch vvpost-relay, comenta o teste e os pedidos só com o número', async () => {
+    const s = github()
+    const out = await s.bell.definirGitHub('https://github.com/victor/relay')
+    expect(out.ok).toBe(true)
+    expect(s.calls.find((c) => c.path === '/repos/victor/relay/git/refs')?.body).toEqual({ ref: 'refs/heads/vvpost-relay', sha: 'abc123' })
+    expect(s.calls.find((c) => c.method === 'POST' && c.path === '/repos/victor/relay/pulls')?.body).toMatchObject({ head: 'vvpost-relay', base: 'main', draft: true, title: 'VVPost relay (não juntar)' })
+    expect(s.bell.estado()).toMatchObject({ canal: 'github', github: { repo: 'victor/relay', pr: 7 } })
+    expect(s.comentarios).toEqual([expect.stringMatching(/^VVPost: pedido \d+$/)])
+    expect(s.calls.at(-1)?.path).toBe('/repos/victor/relay/issues/7/comments')
+    // O agente responde ao teste; um pedido depois toca no mesmo PR.
+    const tst = s.queue.proximo() as { pedido: number; teste: string }
+    s.queue.responder(tst.pedido, { texto: tst.teste, final: true })
+    expect(s.bell.estado().eventosOk).toBeTruthy()
+    s.clock.advance(3 * 60_000)
+    const p = s.queue.criar(novo())
+    s.clock.advance(GRACA_MS)
+    await s.bell.verificar()
+    expect(s.comentarios.at(-1)).toBe(`VVPost: pedido ${p.id}`)
+    expect(JSON.stringify(s.calls)).not.toContain('Monte o relatório')
+  })
+
+  it('usa o PR da campainha que já está aberto, sem criar branch', async () => {
+    const s = github({ prAberto: 12 })
+    expect((await s.bell.definirGitHub('victor/relay')).ok).toBe(true)
+    expect(s.bell.estado().github).toEqual({ repo: 'victor/relay', pr: 12 })
+    expect(s.calls.some((c) => c.path.endsWith('/git/refs') || c.path.endsWith('/pulls'))).toBe(false)
+  })
+
+  it('recusa repositório público, sem escrita, nome inválido ou sem conta do GitHub', async () => {
+    expect((await github({ privado: false }).bell.definirGitHub('victor/relay')).message).toMatch(/repositório privado/)
+    expect((await github({ push: false }).bell.definirGitHub('victor/relay')).message).toMatch(/não pode escrever/)
+    expect((await github().bell.definirGitHub('não é repo')).message).toMatch(/dono\/nome/)
+    const semConta = github({ token: null })
+    expect((await semConta.bell.definirGitHub('victor/relay')).message).toMatch(/conta do GitHub/)
+    expect(semConta.bell.ligada()).toBe(false)
+  })
+
+  it('a recusa do GitHub para a campainha com o motivo; a rede tenta de novo', async () => {
+    let status = 201
+    const s = github({ comentario: () => status })
+    await s.bell.definirGitHub('victor/relay')
+    const tst = s.queue.proximo() as { pedido: number; teste: string }
+    s.queue.responder(tst.pedido, { texto: tst.teste, final: true })
+    s.clock.advance(3 * 60_000)
+    status = 502
+    s.queue.criar(novo())
+    s.clock.advance(GRACA_MS)
+    await s.bell.verificar()
+    expect(s.bell.erroTexto()).toMatch(/GitHub não respondeu/)
+    status = 404
+    s.clock.advance(REDE_MS)
+    await s.bell.verificar()
+    expect(s.bell.estado().erro).toMatchObject({ tipo: 'recusado', codigo: '404' })
+    expect(s.bell.erroTexto()).toMatch(/PR da campainha não existe mais/)
+  })
+
+  it('guarda o repositório e o PR (sem segredo) e escolher o Slack tira o GitHub', async () => {
+    const s = github()
+    const f = join(s.file(), 'campainha.json')
+    const bell = s.make(f)
+    bells.push(bell)
+    await bell.definirGitHub('victor/relay')
+    expect(JSON.parse(readFileSync(f, 'utf8')).github).toEqual({ repo: 'victor/relay', pr: 7 })
+    const outra = s.make(f)
+    bells.push(outra)
+    expect(outra.estado()).toMatchObject({ canal: 'github', github: { repo: 'victor/relay', pr: 7 } })
+    // Slack sem cofre: vale em memória, e o GitHub sai.
+    expect((await outra.definirSlack(WEBHOOK)).ok).toBe(false) // o Slack de mentira recusa o teste, mas o canal troca
+    expect(outra.estado().canal).toBe('slack')
+    outra.remover()
+    expect(outra.ligada()).toBe(false)
+  })
+})

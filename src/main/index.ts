@@ -614,6 +614,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.McpRelayAutoStart, (_e, on: unknown) => services.setMcpRelayAutoStart(on === true))
   ipcMain.handle(IpcChannel.McpRelayBell, (_e, webhook: unknown) => services.setMcpRelayBell(typeof webhook === 'string' ? webhook : null))
   ipcMain.handle(IpcChannel.McpRelayBellTest, () => services.testMcpRelayBell())
+  ipcMain.handle(IpcChannel.McpRelayBellGitHub, (_e, repo: unknown) => services.setMcpRelayBellGitHub(typeof repo === 'string' ? repo : ''))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.McpAgentGrants, () => services.getAgentGrants())
   ipcMain.handle(IpcChannel.McpAgentGrantsReset, () => services.resetAgentGrants())
