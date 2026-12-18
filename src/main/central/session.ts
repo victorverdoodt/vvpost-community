@@ -1,12 +1,12 @@
 import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { chatReaction } from '@vvpost/core/plugins/pages'
 import { t } from '../i18n'
 import { claudeInterruptLine, claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
 import { cliById, RELAY_CLI, type CentralCliId } from './clis'
-import { pedidoAberto, type Pedido, type RelayPedidos } from '../relay/pedidos'
+import { pedidoAberto, type AnexoArquivo, type Pedido, type RelayPedidos } from '../relay/pedidos'
 import type { CentralGuard, GuardChange } from './guard'
 import type { CentralMemory, MemoryChange } from './memory'
 import { centralSystemPrompt } from './instructions'
@@ -29,6 +29,23 @@ export interface CentralMessage {
   reactions?: { emoji: string; from: string }[]
   /** Destacada na conversa (a pergunta do agente do relay, com as opções nos botões). */
   open?: boolean
+  /** Os arquivos da mensagem: os que a pessoa anexou e os que o agente do relay mandou de volta, guardados nesta máquina. */
+  anexos?: MensagemAnexo[]
+}
+
+export interface MensagemAnexo {
+  nome: string
+  tipo?: string
+  tamanho: number
+  caminho: string
+}
+
+/** Um anexo como a tela manda (chat.send e chat.create, já conferido por chatAttachments): o conteúdo em base64. */
+export interface ChatAnexo {
+  name: string
+  type?: string
+  size?: number
+  data: string
 }
 
 export interface CentralChoice {
@@ -39,7 +56,13 @@ export interface CentralChoice {
   subagent?: boolean
   /** O seletor Esteira (esteira.ts): vale para o workspace inteiro, não fica na conversa. */
   esteira?: EsteiraModo
+  /** O seletor Juntar resultado: o agente junta o resultado do VVBuilder sozinho ou pede a aprovação (padrão). Do workspace. */
+  juntar?: JuntarModo
 }
+
+/** pedir: juntar_resultado pede a aprovação da pessoa na conversa (padrão); sozinho: junta sem perguntar. */
+export type JuntarModo = 'pedir' | 'sozinho'
+export const juntarModo = (v: unknown): JuntarModo | undefined => (v === 'pedir' || v === 'sozinho' ? v : undefined)
 
 export interface CentralThread extends CentralChoice {
   id: string
@@ -55,9 +78,11 @@ export interface CentralThread extends CentralChoice {
   relay?: { vistas: Record<string, number>; avisado: Record<string, string> }
 }
 
-interface StoreFile extends Omit<CentralChoice, 'esteira'> {
+interface StoreFile extends Omit<CentralChoice, 'esteira' | 'juntar'> {
   /** O modo da esteira que a pessoa escolheu para o workspace; sem ele, perguntar (esteira.ts). */
   esteira?: 'sem' | 'com'
+  /** Juntar o resultado do VVBuilder sem pedir aprovação; sem ele, o agente pede (desligado por padrão). */
+  juntarSozinho?: true
   threads: CentralThread[]
   /** Até onde a central já leu a caixa de cada plugin (o maior id entregue). */
   inbox?: Record<string, number>
@@ -137,6 +162,18 @@ const CARRY_CHARS = 600
 
 const quote = (a: string) => (/^[\w./:=,@-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`)
 
+/** A pasta da central de um workspace em <userData>/central. */
+const storeDir = (dataDir: string, workspace: string) => join(dataDir, createHash('sha1').update(workspace).digest('hex').slice(0, 16))
+
+/** Juntar sozinho está ligado no workspace (lido do arquivo da central): o juntar_resultado do MCP confere aqui. */
+export function juntarSozinhoNo(dataDir: string, workspace: string): boolean {
+  try {
+    return (JSON.parse(readFileSync(join(storeDir(dataDir, workspace), 'conversas.json'), 'utf8')) as StoreFile).juntarSozinho === true
+  } catch {
+    return false
+  }
+}
+
 export class CentralWorkspace {
   private store: StoreFile
   private readonly file: string
@@ -153,7 +190,7 @@ export class CentralWorkspace {
   ) {
     this.guard = deps.guard
     this.memory = deps.memory
-    this.dir = join(deps.dataDir, createHash('sha1').update(workspace).digest('hex').slice(0, 16))
+    this.dir = storeDir(deps.dataDir, workspace)
     this.file = join(this.dir, 'conversas.json')
     this.store = this.read()
     // O disjuntor abriu no meio do turno: a pessoa vê na conversa que está agindo, com o motivo.
@@ -193,10 +230,13 @@ export class CentralWorkspace {
     const key = String(p.id)
     const from = RELAY_CLI.label
     for (const r of p.respostas.slice(st.vistas[key] ?? 0)) {
+      // Os arquivos que o agente mandou de volta (responder_pedido com anexos) viram anexos da mensagem dele.
+      const anexos = (r.anexos ?? []).flatMap((aid) => p.anexos?.filter((a) => a.id === aid && a.de === 'agente') ?? [])
       this.push(th, {
-        from,
+        from: r.de === 'vvpost' ? t('Central') : from,
         ...(r.erro ? { kind: t('erro') } : !r.final ? { kind: t('progresso') } : r.pergunta || r.opcoes?.length ? { kind: t('pergunta'), open: true } : {}),
-        text: r.opcoes?.length ? `${r.texto}\n\n${r.opcoes.map((o) => `- ${o.rotulo}`).join('\n')}` : r.texto
+        text: r.opcoes?.length ? `${r.texto}\n\n${r.opcoes.map((o) => `- ${o.rotulo}`).join('\n')}` : r.texto,
+        ...(anexos.length && { anexos: anexos.map((a) => ({ nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, caminho: a.caminho })) })
       })
       const usado = r.modelo && p.modelo && r.modelo !== p.modelo ? r.modelo : null
       if (usado) this.push(th, { from: t('Central'), kind: t('relay'), text: t('O agente usou o modelo {used}; o pedido pedia {asked}.', { used: usado, asked: p.modelo! }) })
@@ -223,12 +263,36 @@ export class CentralWorkspace {
     // O toque num botão da pergunta da esteira é a escolha da pessoa: grava o modo antes de o agente ler a resposta.
     const modo = modoDaOpcao(opcao.id)
     if (modo) this.setEsteira(modo)
+    // "Juntar sozinho" no pedido de aprovação do VVPost: junta este e liga a opção do workspace ali mesmo (Victor, 18/12).
+    const ultima = p.respostas[p.respostas.length - 1]
+    if (ultima?.de === 'vvpost' && /^juntar:\d+:sozinho$/.test(opcao.id)) this.setJuntar('sozinho', id)
     return this.deps.relay!.mensagem(p.id, opcao.rotulo, opcao.id).ok
   }
 
   /** O modo da esteira do workspace (esteira.ts): perguntar até a pessoa escolher. */
   esteira(): EsteiraModo {
     return this.store.esteira ?? 'perguntar'
+  }
+
+  /** Juntar o resultado do VVBuilder sozinho (juntar_resultado sem pedir aprovação): só a pessoa liga, no seletor. */
+  juntar(): JuntarModo {
+    return this.store.juntarSozinho ? 'sozinho' : 'pedir'
+  }
+
+  setJuntar(modo: JuntarModo, noteIn?: string): boolean {
+    if (modo === this.juntar()) return false
+    if (modo === 'sozinho') this.store.juntarSozinho = true
+    else delete this.store.juntarSozinho
+    const th = noteIn ? this.thread(noteIn) : undefined
+    if (th) {
+      const text =
+        modo === 'sozinho'
+          ? t('Juntar resultado: o agente junta o resultado do VVBuilder na branch atual deste workspace sem pedir a sua aprovação.')
+          : t('Juntar resultado: o agente pede a sua aprovação na conversa antes de juntar o resultado do VVBuilder.')
+      this.push(th, { from: t('Central'), kind: t('juntar'), text })
+    }
+    this.save()
+    return true
   }
 
   /**
@@ -299,14 +363,14 @@ export class CentralWorkspace {
   }
 
   /** A mensagem para o agente do relay: entra no pedido aberto da conversa, ou vira um pedido novo na fila. */
-  private relayDeliver(th: CentralThread, text: string): void {
+  private relayDeliver(th: CentralThread, text: string, anexos: readonly AnexoArquivo[] = []): void {
     const queue = this.deps.relay
     if (!queue) {
       this.push(th, { from: t('Central'), kind: t('erro'), text: t('O agente do relay não está disponível neste VVPost.') })
       return
     }
     const open = queue.abertoDa(th.id)
-    if (open && queue.mensagem(open.id, text).ok) return
+    if (open && queue.mensagem(open.id, text, undefined, anexos).ok) return
     const historico = th.messages
       .filter((m) => m.kind !== t('ferramentas') && m.kind !== t('relay'))
       .slice(0, -1)
@@ -321,7 +385,8 @@ export class CentralWorkspace {
         ...(th.model && { modelo: th.model }),
         ...(th.effort && { esforco: th.effort }),
         subagente: th.subagent !== false,
-        esteira: this.esteira()
+        esteira: this.esteira(),
+        ...(anexos.length && { anexos: [...anexos] })
       })
     } catch (err) {
       this.push(th, { from: t('Central'), kind: t('erro'), text: (err as Error).message })
@@ -417,6 +482,8 @@ export class CentralWorkspace {
   choose(id: string | null, choice: CentralChoice): void {
     const modo = esteiraModo(choice.esteira)
     if (modo) this.setEsteira(modo, id ?? undefined)
+    const juntar = juntarModo(choice.juntar)
+    if (juntar) this.setJuntar(juntar, id ?? undefined)
     const clean: CentralChoice = {
       ...(choice.cli && cliById(choice.cli) && { cli: choice.cli }),
       ...(choice.model !== undefined && { model: choice.model.slice(0, 80) }),
@@ -448,15 +515,39 @@ export class CentralWorkspace {
   }
 
   /** Uma conversa nova com o primeiro pedido. */
-  create(text: string, choice: CentralChoice): string {
+  create(text: string, choice: CentralChoice, anexos: readonly ChatAnexo[] = []): string {
     const id = randomUUID().slice(0, 8)
     const title = text.replace(/\s+/g, ' ').trim().slice(0, 80) || t('Conversa')
     const th: CentralThread = { id, title, createdAt: this.now(), ...this.defaults(), messages: [] }
     this.store.threads.unshift(th)
-    this.store.threads.splice(MAX_THREADS)
+    // A conversa que sai da lista leva junto os anexos dela.
+    for (const old of this.store.threads.splice(MAX_THREADS)) if (/^[\w-]+$/.test(old.id)) rmSync(join(this.dir, 'anexos', old.id), { recursive: true, force: true })
     this.choose(id, choice)
-    void this.send(id, text)
+    void this.send(id, text, anexos)
     return id
+  }
+
+  /** O arquivo de um anexo da conversa (o índice dele na mensagem), se ainda existe nesta máquina. */
+  anexo(id: string, msg: string, i: number): MensagemAnexo | undefined {
+    const a = this.thread(id)?.messages.find((m) => m.id === msg)?.anexos?.[i]
+    return a && existsSync(a.caminho) ? a : undefined
+  }
+
+  /** Guarda os anexos que a pessoa mandou na pasta da conversa, um diretório por mensagem (os nomes não se cruzam). */
+  private guardarAnexos(th: CentralThread, anexos: readonly ChatAnexo[]): MensagemAnexo[] {
+    if (!anexos.length) return []
+    const dir = join(this.dir, 'anexos', th.id, randomUUID().slice(0, 8))
+    mkdirSync(dir, { recursive: true })
+    const usados = new Set<string>()
+    return anexos.map((a) => {
+      let nome = nomeSeguro(a.name)
+      for (let n = 2; usados.has(nome.toLowerCase()); n++) nome = nomeSeguro(`${n}-${a.name}`)
+      usados.add(nome.toLowerCase())
+      const data = Buffer.from(a.data, 'base64')
+      const caminho = join(dir, nome)
+      writeFileSync(caminho, data)
+      return { nome, ...(a.type && { tipo: a.type }), tamanho: data.length, caminho }
+    })
   }
 
   private push(th: CentralThread, m: Omit<CentralMessage, 'id' | 'at'>): CentralMessage {
@@ -468,13 +559,14 @@ export class CentralWorkspace {
   }
 
   /** A mensagem da pessoa: entra na sessão que já trabalha (Claude Code), espera o turno (Codex) ou abre a CLI. */
-  async send(id: string, text: string): Promise<void> {
+  async send(id: string, text: string, anexos: readonly ChatAnexo[] = []): Promise<void> {
     const th = this.thread(id)
     if (!th) throw new Error(t('Conversa da central não encontrada.'))
-    this.push(th, { from: t('Você'), me: true, text })
+    const arquivos = this.guardarAnexos(th, anexos)
+    this.push(th, { from: t('Você'), me: true, text, ...(arquivos.length && { anexos: arquivos }) })
     // As palavras da pessoa são as únicas que gravam ou tiram uma regra e que rearmam o disjuntor.
     if (this.deps.guard) this.noteGuard(id, this.deps.guard.personSpoke(text))
-    return this.deliver(th, text)
+    return this.deliver(th, text, arquivos)
   }
 
   inboxCursor(source: string): number {
@@ -506,7 +598,7 @@ export class CentralWorkspace {
     return items.length
   }
 
-  private async deliver(th: CentralThread, text: string): Promise<void> {
+  private async deliver(th: CentralThread, text: string, anexos: readonly MensagemAnexo[] = []): Promise<void> {
     const id = th.id
     // O "ainda não" do avaliador vira a orientação do próximo turno, uma vez (como o /goal).
     if (th.goal?.note) {
@@ -522,8 +614,10 @@ export class CentralWorkspace {
     }
     if (cli === 'relay') {
       if (run) this.close(id)
-      return this.relayDeliver(th, text)
+      return this.relayDeliver(th, text, anexos)
     }
+    // A CLI desta máquina lê os anexos na pasta da conversa (o Claude Code recebe a pasta em --add-dir).
+    if (anexos.length) text = `${text}\n\n[Arquivos que a pessoa anexou a esta mensagem, guardados nesta máquina; leia com a ferramenta de ler arquivos]\n${anexos.map((a) => `- ${a.nome}: ${a.caminho}`).join('\n')}` // i18n-ignore: vai ao modelo
     // A sessão velha ou grande demais recomeça na próxima mensagem, com o processo parado (C8).
     if (run && !run.busy && this.stale(th)) this.close(id)
     const live = this.runs.get(id)
@@ -599,6 +693,9 @@ export class CentralWorkspace {
         ...(this.deps.memory && { memory: this.deps.memory.instructions() })
       })
     )
+    // Os anexos da conversa: a pasta vai à CLI desde o começo, para o que a pessoa anexar no meio da sessão também.
+    const anexosDir = /^[\w-]+$/.test(th.id) ? join(this.dir, 'anexos', th.id) : undefined
+    if (anexosDir) mkdirSync(anexosDir, { recursive: true })
     const why = th.session?.cli === cli ? this.stale(th) : null
     if (why) {
       th.session = undefined
@@ -619,6 +716,7 @@ export class CentralWorkspace {
       mcpUrl,
       ...(mcp.token && { mcpToken: mcp.token }),
       instructionsFile,
+      ...(anexosDir && { anexosDir }),
       // Sem esteira (e enquanto a pessoa não escolhe) a central é um Claude Code comum: edita e roda comandos na pasta.
       livre: this.esteira() !== 'com'
     })
@@ -804,3 +902,13 @@ export class CentralWorkspace {
 }
 
 const last = (th: CentralThread) => th.messages[th.messages.length - 1]?.at ?? th.createdAt
+
+/** O nome de um anexo como arquivo nesta máquina: só o nome, sem caracteres que o sistema recusa nem nome reservado. */
+export function nomeSeguro(nome: string): string {
+  const base = basename(nome.replace(/\\/g, '/'))
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .slice(0, 120)
+  if (!base) return 'anexo'
+  return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base) ? `_${base}` : base
+}

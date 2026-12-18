@@ -6,7 +6,7 @@ import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it } from 'vitest'
 import { chatReaction, normalizeChatCreate, normalizeChatSetup, normalizeChatView } from '@vvpost/core/plugins/pages'
 import { cliArgs, parseClaudeLine, parseCodexLine, toolName } from '../src/main/central/adapters'
-import { centralChat, centralOptions, choiceOf, disposeCentral, normalizeCentralInbox, pollCentralInbox, type CentralBellHost, type CentralHost } from '../src/main/central/chat'
+import { centralChat, centralJuntarSozinho, centralOptions, choiceOf, disposeCentral, normalizeCentralInbox, pollCentralInbox, type CentralBellHost, type CentralHost } from '../src/main/central/chat'
 import { CENTRAL_CLIS, detectCentralClis, pickCli } from '../src/main/central/clis'
 import { RelayPedidos } from '../src/main/relay/pedidos'
 import type { CampainhaEstado } from '../src/main/relay/campainha'
@@ -452,6 +452,25 @@ describe('central: o agente do relay', () => {
     expect(listOn.options!.find((o) => o.id === 'subagent')!.value).toBe('sim')
   })
 
+  it('sem CLI nesta máquina e com o relay já configurado (agente pareado), o túnel desligado não trava o preparo', async () => {
+    const off = relayHost(false, [])
+    const blocked = normalizeChatSetup(await centralChat(off.h, 'threads', {}))
+    expect(blocked.find((s) => s.id === 'cli')).toMatchObject({ done: false, label: 'Um agente: a CLI desta máquina ou o relay' })
+    expect(blocked.find((s) => s.id === 'cli')!.detail).toMatch(/relay/)
+    disposeCentral()
+    const paired = relayHost(false, [])
+    paired.state.agents = 1
+    const out = await centralChat(paired.h, 'threads', {})
+    expect(normalizeChatSetup(out).every((s) => s.done)).toBe(true)
+    expect(normalizeChatCreate(out)!.options![0]!.choices.map((c) => c.value)).toEqual(['relay'])
+    // A conversa nova vai para o relay e o pedido espera na fila, com Ativar túnel.
+    const { chat } = (await centralChat(paired.h, 'create', { text: 'Monte o relatório' })) as { chat: string }
+    await tick()
+    expect(paired.queue.abertoDa(chat)).toBeTruthy()
+    const view = (await centralChat(paired.h, 'thread', { id: chat })) as View
+    expect(view.actions.map((a) => a.id)).toContain('tunel')
+  })
+
   it('a mensagem vira pedido na fila com modelo, esforço e subagente; a resposta do agente entra na conversa, e a opção volta pela fila', async () => {
     const { h, queue } = relayHost()
     const { chat } = (await centralChat(h, 'create', { text: 'Monte o relatório', options: { cli: 'relay', model: 'opus', effort: 'high', subagent: 'nao' } })) as { chat: string }
@@ -751,5 +770,32 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     queue.responder(p2.id, { texto: 'Lendo', final: false })
     await centralChat(base.h, 'send', { id: chat, text: 'inclua o trimestre' })
     expect(queue.proximo(p2.id)).not.toHaveProperty('esteira')
+  })
+
+  it('regressão: o toque em "Juntar sozinho" no pedido de aprovação do VVPost aprova este merge e liga a opção do workspace', async () => {
+    // Victor (18/12): quando aparecer no chat o pedido de juntar, o botão Juntar sozinho já liga a opção ali mesmo.
+    const base = host()
+    const queue = new RelayPedidos(null)
+    base.h.relay = { queue, state: async () => ({ on: true, unlockedForS: 60, pairing: null, agents: 1 }), start: async () => undefined, decide: async () => undefined }
+    const { chat } = (await centralChat(base.h, 'create', { text: 'Faça a tela de login', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    const p = queue.abertoDa(chat)!
+    queue.proximo()
+    expect(centralJuntarSozinho(base.userData, base.ws)).toBe(false)
+    expect(
+      queue.pedirAprovacao(p.id, 'O agente quer juntar o resultado da execução #7. Juntar agora?', [
+        { id: 'juntar:7', rotulo: 'Juntar #7' },
+        { id: 'juntar:7:sozinho', rotulo: 'Juntar sozinho' },
+        { id: 'juntar:7:nao', rotulo: 'Agora não' }
+      ]).ok
+    ).toBe(true)
+    let view = (await centralChat(base.h, 'thread', { id: chat })) as View
+    expect(view.options!.find((o) => o.id === 'juntar')!.value).toBe('pedir')
+    await centralChat(base.h, 'action', { id: chat, action: 'opcao:juntar:7:sozinho' })
+    view = (await centralChat(base.h, 'thread', { id: chat })) as View
+    expect(view.options!.find((o) => o.id === 'juntar')!.value).toBe('sozinho')
+    expect(centralJuntarSozinho(base.userData, base.ws)).toBe(true)
+    expect(queue.aprovado('juntar:7')).toBe(true)
+    expect(queue.proximo()).toMatchObject({ tipo: 'continuacao', mensagens: [{ texto: 'Juntar sozinho', opcao: 'juntar:7:sozinho' }] })
   })
 })

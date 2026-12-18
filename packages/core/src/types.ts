@@ -345,7 +345,8 @@ export interface PluginChatMessage {
   kind?: string
   text: string
   at?: string
-  attachments?: { name: string; size?: number }[]
+  /** Com action, o anexo vira botão: o clique manda chat.action com esse id (a central mostra o arquivo na pasta). */
+  attachments?: { name: string; size?: number; action?: string }[]
   /** Pergunta ainda sem resposta: ganha destaque e o botão Responder. */
   open?: boolean
   replyTo?: string

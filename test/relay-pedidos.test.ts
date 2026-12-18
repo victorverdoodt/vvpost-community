@@ -97,6 +97,22 @@ describe('relay: a fila de pedidos da central', () => {
     expect(q.agenteAtivo()).toBe(false)
   })
 
+  it('o pedido com o agente que ganhou resposta da pessoa não o segura como ativo: sem chamada em 2 minutos, ele está parado', () => {
+    const c = clock()
+    const q = new RelayPedidos(null, { now: c.now })
+    const p = q.criar(novo())
+    q.notarChamada()
+    q.proximo()
+    c.advance(ATIVO_MS + 1)
+    expect(q.agenteAtivo()).toBe(true)
+    q.mensagem(p.id, 'aprovado', 'aprovar')
+    expect(q.agenteAtivo()).toBe(false)
+    // Ele chama de novo e pega a resposta: ativo outra vez.
+    q.notarChamada()
+    expect(q.proximo(p.id)).toMatchObject({ mensagens: [{ texto: 'aprovado', opcao: 'aprovar' }] })
+    expect(q.agenteAtivo()).toBe(true)
+  })
+
   it('esperar acorda quando chega pedido', async () => {
     const q = new RelayPedidos(null)
     const waiting = q.esperar(5_000)

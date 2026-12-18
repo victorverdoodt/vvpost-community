@@ -237,3 +237,121 @@ export async function fetchBundle(top: string, url: string, target: string, send
     await rm(tmp, { recursive: true, force: true })
   }
 }
+
+// ---- O resultado de um job para o agente (ver_resultado e trazer_arquivos) ------------------------------------------
+// O mesmo bundle do "Trazer para o projeto" (GET /api/jobs/<id>/vvpost?completo=1, pelo conector da página), mas numa
+// ref escondida (refs/vvpost/resultado/<chave>), nunca numa branch: ver não muda nada na pasta, e trazer arquivos só
+// escreve os arquivos pedidos na árvore de trabalho, sem commit nem index. Juntar é o receive com merge de sempre.
+
+/** A ref escondida do resultado de um job. */
+export const resultadoRef = (key: string): string => `refs/vvpost/resultado/${key.replace(/[^A-Za-z0-9._-]/g, '_')}`
+
+/** O diff que volta ao agente: até 60 mil caracteres (o resto, arquivo por arquivo, com arquivo). */
+export const MAX_DIFF_CHARS = 60_000
+/** Arquivos por trazer_arquivos (uma pasta conta pelos arquivos dentro dela). */
+export const MAX_TRAZER = 200
+
+export interface RepoResultado {
+  head: string
+  /** A branch atual da pasta; null com HEAD solto. */
+  atual: string | null
+  /** O ancestral comum com o HEAD; null quando os históricos nunca se cruzaram (o merge junta mesmo assim). */
+  base: string | null
+  arquivos: { arquivo: string; mudanca: string; mais: number | null; menos: number | null }[]
+  /** Arquivos que a entrega muda e que também mudaram aqui desde a base: o merge pode conflitar neles. */
+  dosDoisLados: string[]
+  /** Mudanças sem commit na pasta em arquivos que a entrega muda. */
+  semCommit: string[]
+  diff?: string
+  cortado?: boolean
+}
+
+const lines = (out: string) => out.split(/\r?\n/).filter(Boolean)
+
+/** Os arquivos com mudança sem commit na pasta (os caminhos do status, já sem o renomeado de origem). */
+async function uncommitted(top: string): Promise<Set<string>> {
+  const out = await git(top, ['status', '--porcelain', '-z', '--untracked-files=all'])
+  const set = new Set<string>()
+  const parts = out.split('\0')
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i]!
+    if (entry.length < 4) continue
+    set.add(entry.slice(3))
+    if (entry[0] === 'R' || entry[0] === 'C') i++
+  }
+  return set
+}
+
+/** Traz o bundle do job para a ref escondida e mostra o que ele muda em relação ao HEAD da pasta. */
+export async function repoResultado(dir: string, url: string, key: string, send: PageSend, opts: { diff?: boolean; arquivo?: string } = {}): Promise<RepoResultado> {
+  const top = await root(dir)
+  const ref = resultadoRef(key)
+  const { head } = await fetchBundle(top, url, ref, send, 'ver_resultado')
+  const atual = await quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD'])
+  const temHead = !!(await quiet(top, ['rev-parse', '--verify', '-q', 'HEAD^{commit}']))
+  const base = temHead ? await quiet(top, ['merge-base', 'HEAD', ref]) : null
+  // Sem ancestral comum, o que a entrega muda é a diferença inteira para o HEAD; sem HEAD, tudo o que ela tem.
+  const de = base ?? (temHead ? 'HEAD' : '4b825dc642cb6eb9a060e54bf8d69288fbee4904')
+  const status = lines(await git(top, ['diff', '--name-status', '--no-renames', de, ref]))
+  const stat = new Map<string, [number | null, number | null]>()
+  for (const l of lines(await git(top, ['diff', '--numstat', '--no-renames', de, ref]))) {
+    const [a, b, file] = l.split('\t')
+    if (file) stat.set(file, [a === '-' ? null : Number(a), b === '-' ? null : Number(b)])
+  }
+  const arquivos = status.map((l) => {
+    const [mudanca, arquivo] = l.split('\t') as [string, string]
+    const [mais, menos] = stat.get(arquivo) ?? [null, null]
+    return { arquivo, mudanca, mais, menos }
+  })
+  const mudados = new Set(arquivos.map((a) => a.arquivo))
+  const aqui = base ? new Set(lines(await git(top, ['diff', '--name-only', '--no-renames', base, 'HEAD']))) : new Set<string>()
+  const local = await uncommitted(top)
+  const out: RepoResultado = {
+    head: head.head,
+    atual,
+    base,
+    arquivos,
+    dosDoisLados: [...mudados].filter((f) => aqui.has(f)),
+    semCommit: [...mudados].filter((f) => local.has(f))
+  }
+  if (opts.diff !== false) {
+    const diff = await git(top, ['diff', '--no-renames', de, ref, ...(opts.arquivo ? ['--', opts.arquivo] : [])])
+    out.diff = diff.length > MAX_DIFF_CHARS ? diff.slice(0, MAX_DIFF_CHARS) : diff
+    if (diff.length > MAX_DIFF_CHARS) out.cortado = true
+  }
+  return out
+}
+
+/**
+ * Escreve na árvore de trabalho da pasta os arquivos pedidos como estão no resultado do job (uma pasta traz os arquivos
+ * dentro dela), sem commit e sem mexer no index. Um arquivo com mudança sem commit aqui só é sobrescrito com sobrescrever.
+ */
+export async function repoTrazerArquivos(
+  dir: string,
+  url: string,
+  key: string,
+  paths: readonly string[],
+  send: PageSend,
+  opts: { sobrescrever?: boolean } = {}
+): Promise<{ head: string; trazidos: string[]; pulados: string[] }> {
+  const pedidos = [...new Set(paths.map((p) => p.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+$/, '')))]
+  if (!pedidos.length) throw new Error(t('trazer_arquivos: diga os arquivos (caminhos relativos à raiz do repositório)'))
+  for (const p of pedidos) {
+    if (!p || p.startsWith('/') || /^[A-Za-z]:/.test(p) || p.split('/').includes('..') || p.startsWith('.git/') || p === '.git') {
+      throw new Error(t('trazer_arquivos: {path} não é um caminho relativo dentro do repositório', { path: p }))
+    }
+  }
+  const top = await root(dir)
+  const ref = resultadoRef(key)
+  const { head } = await fetchBundle(top, url, ref, send, 'trazer_arquivos')
+  const arquivos = lines(await git(top, ['ls-tree', '-r', '--name-only', ref, '--', ...pedidos]))
+  const achados = new Set(arquivos)
+  const faltam = pedidos.filter((p) => !achados.has(p) && !arquivos.some((a) => a.startsWith(p + '/')))
+  if (faltam.length) throw new Error(t('trazer_arquivos: o resultado não tem {files}', { files: faltam.slice(0, 10).join(', ') }))
+  if (arquivos.length > MAX_TRAZER) throw new Error(t('trazer_arquivos: são {n} arquivos; traga até {max} por vez', { n: arquivos.length, max: MAX_TRAZER }))
+  const local = await uncommitted(top)
+  const pulados = opts.sobrescrever ? [] : arquivos.filter((f) => local.has(f))
+  const trazer = arquivos.filter((f) => !pulados.includes(f))
+  if (trazer.length) await git(top, ['restore', `--source=${ref}`, '--worktree', '--', ...trazer])
+  return { head: head.head, trazidos: trazer, pulados }
+}

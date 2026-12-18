@@ -1,5 +1,8 @@
+import { open } from 'node:fs/promises'
+import { extname } from 'node:path'
 import { MCP_TOOL_SUMMARIES } from '@shared/mcp-tools'
-import type { PedidoEntrega, RelayPedidos } from '../relay/pedidos'
+import type { AnexoArquivo, AnexoEntrega, PedidoEntrega, RelayPedidos } from '../relay/pedidos'
+import { uploadedFiles } from './context-tools'
 import { esteiraInstrucaoRelay } from '../central/esteira'
 import type { McpTool } from './tools'
 
@@ -15,7 +18,33 @@ import type { McpTool } from './tools'
  */
 
 /** As da fila de pedidos da central (relay/pedidos.ts): só no gate com a fila. */
-export const QUEUE_TOOL_NAMES: readonly string[] = ['proximo_pedido', 'responder_pedido']
+export const QUEUE_TOOL_NAMES: readonly string[] = ['proximo_pedido', 'responder_pedido', 'baixar_anexo']
+
+/** baixar_anexo: por parte, decodificada (o base64 de 2 MiB, com o JSON-RPC em volta, cabe no corpo de 4 MB). */
+export const ANEXO_PARTE = 2 * 1024 * 1024
+/** A imagem até este tamanho vai também como conteúdo image do MCP: o chat vê sem montar o base64. */
+const ANEXO_IMAGEM_MAX = 1024 * 1024
+const IMAGEM = /^image\/(png|jpeg|webp|gif)$/
+const TIPOS: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
+  '.zip': 'application/zip',
+  '.json': 'application/json',
+  '.md': 'text/markdown',
+  '.txt': 'text/plain',
+  '.csv': 'text/csv',
+  '.html': 'text/html',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+}
+/** O tipo de um arquivo que o agente mandou, pela extensão. */
+export const tipoDoArquivo = (nome: string): string => TIPOS[extname(nome).toLowerCase()] ?? 'application/octet-stream'
+const listaAnexos = (anexos: readonly AnexoEntrega[]) => anexos.map((a) => `${a.id} ${a.nome} (${a.tamanho} bytes)`).join(', ')
 export const GATE_TOOL_NAMES: readonly string[] = ['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar', ...QUEUE_TOOL_NAMES]
 /**
  * As ações que o app também chama por baixo (McpServer.watch: a vigia da esteira para a campainha, com
@@ -92,7 +121,7 @@ export interface GateInner {
   call(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<GateCallResult>
   /** O chat foi liberado pelo pareamento (sem trava, sempre). */
   unlocked(): boolean
-  /** A fila de pedidos da central (relay/pedidos.ts): com ela, o gate ganha proximo_pedido e responder_pedido. */
+  /** A fila de pedidos da central (relay/pedidos.ts): com ela, o gate ganha proximo_pedido, responder_pedido e baixar_anexo. */
   queue?: RelayPedidos
   /** A campainha ligada (relay/campainha.ts): o gate ensina o gatilho e diz que o agente pode dormir. */
   bell?: () => boolean
@@ -521,13 +550,17 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
     return [
       ...head,
       ...(e.historico?.length ? ['', 'Antes, na mesma conversa:', ...e.historico.map((h) => `- ${h.de}: ${h.texto}`)] : []),
-      ...(e.mensagens?.length ? ['', ...e.mensagens.map((m) => `- pessoa${m.opcao ? ` (opção ${m.opcao})` : ''}: ${m.texto}`)] : []),
+      ...(e.anexos?.length ? ['', `Arquivos que a pessoa anexou: ${listaAnexos(e.anexos)}. Baixe com baixar_anexo { pedido: ${e.pedido}, anexo }.`] : []),
+      ...(e.mensagens?.length
+        ? ['', ...e.mensagens.map((m) => `- pessoa${m.opcao ? ` (opção ${m.opcao})` : ''}: ${m.texto}${m.anexos?.length ? ` [anexos: ${listaAnexos(m.anexos)}; baixar_anexo { pedido: ${e.pedido}, anexo }]` : ''}`)]
+        : []),
       ...(e.esteira ? ['', esteiraInstrucaoRelay(e.esteira, e.pedido)] : []),
       '',
       `Faça com ${como}, se o seu ambiente deixar escolher. Use as ações do VVPost pelo executar, como sempre.`,
       `Progresso: responder_pedido { pedido: ${e.pedido}, texto, final: false } (cada parcial segura o pedido por mais 15 min). ` +
         `No fim: final: true. Para perguntar: final: true, pergunta: true e até 4 opcoes [{ id, rotulo }]. Sem como fazer: erro. ` +
-        'Diga em modelo_usado, esforco_usado e subagente_usado o que usou de fato.',
+        'Diga em modelo_usado, esforco_usado e subagente_usado o que usou de fato. ' +
+        'Para mandar arquivos à pessoa: enviar_arquivo (pelo executar) e responder_pedido com anexos [{ upload, nome? }]; aparecem como anexo na conversa.',
       ...(e.mais_na_fila ? [`Depois, mais ${e.mais_na_fila} na fila: proximo_pedido.`] : [])
     ].join('\n')
   }
@@ -552,8 +585,64 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
     return { text: entregaText(got), data: { ...got } }
   }
 
+  /** Um arquivo que a pessoa anexou no chat, em partes base64 (a imagem pequena vai também como imagem). */
+  async function baixarAnexo(args: Record<string, unknown>): Promise<GateReply> {
+    const pedido = Number(args['pedido'])
+    const id = String(args['anexo'] ?? '')
+    const a = queue!.anexo(pedido, id)
+    if (!a) return { isError: true, text: `O pedido ${pedido} não tem o anexo ${id}.`, data: { error: 'anexo não existe', code: 'NOT_FOUND' } }
+    const total = Math.max(1, Math.ceil(a.tamanho / ANEXO_PARTE))
+    const parte = typeof args['parte'] === 'number' && Number.isInteger(args['parte']) ? args['parte'] : 1
+    if (parte < 1 || parte > total) return { isError: true, text: `${a.nome} tem ${total} parte(s).`, data: { error: 'parte fora do arquivo', code: 'INVALID_ARGS', total_partes: total } }
+    let data: Buffer
+    try {
+      const fh = await open(a.caminho, 'r')
+      try {
+        const buf = Buffer.alloc(Math.min(ANEXO_PARTE, Math.max(0, a.tamanho - (parte - 1) * ANEXO_PARTE)))
+        const { bytesRead } = await fh.read(buf, 0, buf.length, (parte - 1) * ANEXO_PARTE)
+        data = buf.subarray(0, bytesRead)
+      } finally {
+        await fh.close()
+      }
+    } catch {
+      return { isError: true, text: `O arquivo ${a.nome} não está mais no VVPost.`, data: { error: 'arquivo sumiu', code: 'NOT_FOUND' } }
+    }
+    const info = { pedido, anexo: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, parte, total_partes: total }
+    const mais = parte < total ? ` Próxima: baixar_anexo { pedido: ${pedido}, anexo: "${a.id}", parte: ${parte + 1} }.` : ''
+    if (total === 1 && IMAGEM.test(a.tipo) && a.tamanho <= ANEXO_IMAGEM_MAX) {
+      return {
+        raw: {
+          content: [
+            { type: 'text', text: `${a.nome} (${a.tipo}, ${a.tamanho} bytes), ${a.de === 'agente' ? 'que você mandou' : 'anexado pela pessoa'}.` },
+            { type: 'image', data: data.toString('base64'), mimeType: a.tipo }
+          ],
+          structuredContent: { ...info, base64: data.toString('base64') },
+          isError: false
+        }
+      }
+    }
+    return { raw: { content: [{ type: 'text', text: `${a.nome}: parte ${parte} de ${total} em base64 (campo base64).${mais}` }], structuredContent: { ...info, base64: data.toString('base64') }, isError: false } }
+  }
+
+  /** Os arquivos que o agente mandou por enviar_arquivo, para a resposta. */
+  function anexosDaResposta(raw: unknown): AnexoArquivo[] {
+    if (!Array.isArray(raw)) return []
+    return raw.flatMap((v) => {
+      const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+      const files = uploadedFiles(String(o['upload'] ?? ''), typeof o['nome'] === 'string' ? o['nome'] : undefined)
+      return files.map((f) => ({ nome: f.nome, tipo: tipoDoArquivo(f.nome), tamanho: f.bytes, caminho: f.path }))
+    })
+  }
+
   async function responderPedido(args: Record<string, unknown>): Promise<GateReply> {
     const id = Number(args['pedido'])
+    let anexos: AnexoArquivo[]
+    try {
+      anexos = anexosDaResposta(args['anexos'])
+    } catch (err) {
+      const e = err as Error & { details?: { code?: string; hint?: string } }
+      return { isError: true, text: e.message, data: { error: e.message, code: e.details?.code ?? 'INVALID_ARGS', ...(e.details?.hint && { hint: e.details.hint }) } }
+    }
     const opcoes = Array.isArray(args['opcoes'])
       ? (args['opcoes'] as unknown[]).map((o) => (o && typeof o === 'object' ? (o as Record<string, unknown>) : {})).map((o) => ({ id: String(o['id'] ?? ''), rotulo: String(o['rotulo'] ?? '') }))
       : undefined
@@ -565,7 +654,8 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
       ...(typeof args['erro'] === 'string' && args['erro'].trim() && { erro: args['erro'] }),
       ...(typeof args['modelo_usado'] === 'string' && { modelo: args['modelo_usado'] }),
       ...(typeof args['esforco_usado'] === 'string' && { esforco: args['esforco_usado'] }),
-      ...(typeof args['subagente_usado'] === 'boolean' && { subagente: args['subagente_usado'] })
+      ...(typeof args['subagente_usado'] === 'boolean' && { subagente: args['subagente_usado'] }),
+      ...(anexos.length && { anexos })
     })
     if (!r.ok) return { isError: true, text: r.error, data: { error: r.error, code: r.code } }
     const p = r.pedido
@@ -671,7 +761,8 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         title: 'Responder um pedido',
         description:
           'Responde um pedido da central: final: false é progresso (a conversa mostra, e o pedido segue com você); final: true encerra. ' +
-          'Para perguntar à pessoa: final: true, pergunta: true e até 4 opcoes, que aparecem como botões. erro: não deu para fazer.',
+          'Para perguntar à pessoa: final: true, pergunta: true e até 4 opcoes, que aparecem como botões. erro: não deu para fazer. ' +
+          'anexos: arquivos para a pessoa, mandados antes por enviar_arquivo.',
         inputSchema: {
           type: 'object',
           additionalProperties: false,
@@ -689,10 +780,31 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
             erro: { type: 'string' },
             modelo_usado: { type: 'string' },
             esforco_usado: { type: 'string' },
-            subagente_usado: { type: 'boolean' }
+            subagente_usado: { type: 'boolean' },
+            anexos: {
+              type: 'array',
+              maxItems: 20,
+              description: 'Arquivos para a pessoa: o upload do enviar_arquivo (e o nome, para um só arquivo da sessão).',
+              items: { type: 'object', additionalProperties: false, required: ['upload'], properties: { upload: { type: 'string' }, nome: { type: 'string' } } }
+            }
           }
         },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+        alwaysLoad: true,
+        call: async () => ({})
+      },
+      {
+        name: 'baixar_anexo',
+        title: 'Baixar um anexo do pedido',
+        description:
+          'Um arquivo que a pessoa anexou no chat do VVPost (os ids vêm no proximo_pedido): em partes base64 de até 2 MiB (parte começa em 1); a imagem pequena vem também como imagem.',
+        inputSchema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['pedido', 'anexo'],
+          properties: { pedido: { type: 'integer', minimum: 1 }, anexo: { type: 'string' }, parte: { type: 'integer', minimum: 1 } }
+        },
+        annotations: { readOnlyHint: true, openWorldHint: false },
         alwaysLoad: true,
         call: async () => ({})
       }
@@ -703,7 +815,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
     listar_acoes: listarAcoes,
     esquema,
     executar,
-    ...(queue && { proximo_pedido: proximoPedido, responder_pedido: responderPedido })
+    ...(queue && { proximo_pedido: proximoPedido, responder_pedido: responderPedido, baixar_anexo: baixarAnexo })
   }
   return {
     /** As quatro do gate e, com a fila, as duas dela, para o tools/list (o unlock vem do pareamento). */

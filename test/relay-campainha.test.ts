@@ -57,6 +57,57 @@ async function ligada(s: ReturnType<typeof setup>) {
   s.clock.advance(3 * 60_000)
 }
 
+describe('relay: toda resposta da pessoa acorda o agente', () => {
+  it('a resposta num pedido que já está com o agente toca quando ele parou de chamar', async () => {
+    const s = setup()
+    await ligada(s)
+    const a = s.queue.criar(novo())
+    s.queue.notarChamada()
+    s.queue.proximo()
+    s.clock.advance(3 * 60_000)
+    await s.bell.verificar()
+    expect(s.posts).toEqual([])
+    s.queue.mensagem(a.id, 'Pode juntar', 'juntar:sim')
+    await s.bell.verificar()
+    expect(s.posts).toEqual([])
+    s.clock.advance(GRACA_MS)
+    await s.bell.verificar()
+    expect(s.posts).toEqual([{ url: WEBHOOK, text: `VVPost: pedido ${a.id}` }])
+    // Ele pegou a resposta: para de tocar.
+    s.queue.notarChamada()
+    s.queue.proximo(a.id)
+    s.clock.advance(INSISTE_MS[0]!)
+    await s.bell.verificar()
+    expect(s.posts).toHaveLength(1)
+  })
+
+  it('aprovar o acesso do chat toca já pelos pedidos que esperam, sem esperar a insistência', async () => {
+    const s = setup()
+    await ligada(s)
+    const a = s.queue.criar(novo())
+    s.clock.advance(GRACA_MS)
+    await s.bell.verificar()
+    expect(s.posts).toHaveLength(1)
+    s.clock.advance(JUNTA_MS)
+    await s.bell.verificar()
+    expect(s.posts).toHaveLength(1)
+    s.bell.acordar()
+    await s.bell.verificar()
+    expect(s.posts).toEqual([{ url: WEBHOOK, text: `VVPost: pedido ${a.id}` }, { url: WEBHOOK, text: `VVPost: pedido ${a.id}` }])
+  })
+
+  it('aprovar o acesso sem pedido esperando toca uma vez com "acesso liberado"', async () => {
+    const s = setup()
+    await ligada(s)
+    s.bell.acordar()
+    await s.bell.verificar()
+    expect(s.posts).toEqual([{ url: WEBHOOK, text: 'VVPost: acesso liberado' }])
+    s.clock.advance(INSISTE_MS[0]!)
+    await s.bell.verificar()
+    expect(s.posts).toHaveLength(1)
+  })
+})
+
 describe('relay: a campainha do Slack', () => {
   it('toca só com o agente parado, depois da carência, com só o número, e junta pedidos em sequência', async () => {
     const s = setup()

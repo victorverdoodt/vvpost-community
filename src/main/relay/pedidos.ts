@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import { t } from '../i18n'
 import { esteiraModo, type EsteiraModo } from '../central/esteira'
 
@@ -35,13 +36,44 @@ export interface PedidoResposta {
   modelo?: string
   esforco?: string
   subagente?: boolean
+  /** Escrita pelo VVPost, não pelo agente (o pedido de aprovação do juntar_resultado): a conversa mostra como da Central. */
+  de?: 'vvpost'
+  /** Os arquivos que o agente mandou com a resposta (ids de Pedido.anexos). */
+  anexos?: string[]
 }
+
+/**
+ * Um arquivo do pedido, nos dois sentidos (Victor, 18/12): o que a pessoa anexou no chat (o agente baixa com
+ * baixar_anexo) e o que o agente mandou com a resposta (enviar_arquivo e responder_pedido { anexos }), que a conversa
+ * mostra como anexo. O caminho é do VVPost e nunca vai ao agente.
+ */
+export interface PedidoAnexo {
+  id: string
+  nome: string
+  tipo: string
+  tamanho: number
+  de: 'pessoa' | 'agente'
+  caminho: string
+}
+
+/** Um arquivo já gravado no disco, para entrar no pedido. */
+export interface AnexoArquivo {
+  nome: string
+  tipo?: string
+  tamanho: number
+  caminho: string
+}
+
+/** O que o agente vê de um anexo: sem o caminho. */
+export type AnexoEntrega = Omit<PedidoAnexo, 'caminho' | 'de'>
 
 /** Uma mensagem da pessoa no pedido em andamento (ou a opção que ela tocou), ainda não entregue ao agente. */
 export interface PedidoMensagem {
   texto: string
   at: string
   opcao?: string
+  /** Os arquivos que a pessoa anexou nesta mensagem (ids de Pedido.anexos). */
+  anexos?: string[]
 }
 
 export interface Pedido {
@@ -75,6 +107,8 @@ export interface Pedido {
   esteira?: EsteiraModo
   /** A pessoa mudou o modo depois que o agente pegou: a próxima entrega leva o modo de novo. */
   esteiraMudou?: boolean
+  /** Os arquivos do pedido, nos dois sentidos; os do texto inicial vão na entrega nova. */
+  anexos?: PedidoAnexo[]
 }
 
 /** O que proximo_pedido entrega ao agente. */
@@ -86,7 +120,9 @@ export interface PedidoEntrega {
   titulo: string
   texto: string
   historico?: { de: string; texto: string }[]
-  mensagens?: { texto: string; opcao?: string }[]
+  mensagens?: { texto: string; opcao?: string; anexos?: AnexoEntrega[] }[]
+  /** Os arquivos que a pessoa anexou ao pedido: baixar_anexo { pedido, anexo } traz cada um. */
+  anexos?: AnexoEntrega[]
   modelo?: string
   esforco?: string
   subagente: boolean
@@ -108,6 +144,8 @@ export interface NovoPedido {
   /** O teste da campainha (o código que o agente responde). */
   teste?: string
   esteira?: EsteiraModo
+  /** Os arquivos que a pessoa anexou ao pedido (já gravados pela central). */
+  anexos?: AnexoArquivo[]
 }
 
 export interface RespostaInput {
@@ -119,9 +157,16 @@ export interface RespostaInput {
   modelo?: string
   esforco?: string
   subagente?: boolean
+  /** Os arquivos que o agente manda com a resposta (já gravados; guardarAnexos copia para a pasta do pedido). */
+  anexos?: AnexoArquivo[]
 }
 
 export type Resultado = { ok: true; pedido: Pedido } | { ok: false; code: 'NOT_FOUND' | 'ENCERRADO' | 'INVALID_ARGS'; error: string }
+
+/** A aprovação que a pessoa deu num botão do VVPost (juntar o resultado) vale por este tempo, uma vez. */
+export const APROVACAO_MS = 30 * 60_000
+/** As opções do pedido de aprovação do juntar_resultado: juntar este, juntar e ligar o juntar sozinho, ou agora não. */
+export const JUNTAR_OPCAO = /^juntar:(\d{1,9})(?::(sozinho|nao))?$/
 
 /** O agente segura o pedido por 15 min sem responder; cada resposta parcial renova. */
 export const PRAZO_MS = 15 * 60_000
@@ -134,6 +179,8 @@ export const EXPIRA_MS = 24 * 60 * 60_000
 export const MAX_PEDIDOS = 200
 export const MAX_TEXTO = 20_000
 export const MAX_OPCOES = 4
+/** Arquivos por pedido, nos dois sentidos. */
+export const MAX_ANEXOS = 50
 const MAX_HISTORICO = 12
 const MAX_HISTORICO_CHARS = 600
 const MAX_NOVAS = 50
@@ -145,6 +192,8 @@ const COM_AGENTE: ReadonlySet<PedidoEstado> = new Set(['entregue', 'respondendo'
 export const pedidoAberto = (p: Pick<Pedido, 'estado'> | undefined): boolean => !!p && ABERTOS.has(p.estado)
 
 const clean = (v: string, max: number) => v.replace(/\r\n?/g, '\n').trim().slice(0, max)
+/** O texto de uma mensagem que é só arquivo. */
+const semTexto = (arquivos: readonly { nome: string }[]) => `[${arquivos.map((a) => basename(a.nome)).join(', ')}]`
 
 export interface RelayPedidosOptions {
   now?: () => number
@@ -159,6 +208,10 @@ export class RelayPedidos {
   private ultimaChamada = 0
   private dormindo = false
   private escutando = 0
+  /** As aprovações que a pessoa tocou nos botões do VVPost (juntar:<job>), com a hora; só em memória, uma vez cada. */
+  private readonly aprovacoes = new Map<string, number>()
+  /** A pasta dos anexos do agente quando a fila não tem arquivo (testes). */
+  private tmp: string | undefined
 
   /** file: <userData>/relay/pedidos.json; null só em memória (testes). */
   constructor(
@@ -273,7 +326,8 @@ export class RelayPedidos {
   /** Um pedido novo da central. */
   criar(input: NovoPedido): Pedido {
     this.manter()
-    const texto = clean(input.texto, MAX_TEXTO)
+    const arquivos = (input.anexos ?? []).slice(0, MAX_ANEXOS)
+    const texto = clean(input.texto, MAX_TEXTO) || (arquivos.length ? semTexto(arquivos) : '')
     if (!texto) throw new Error(t('Escreva o pedido antes de mandar.'))
     const at = this.iso()
     const p: Pedido = {
@@ -295,26 +349,34 @@ export class RelayPedidos {
       novas: [],
       respostas: []
     }
+    this.anexar(p, arquivos, 'pessoa')
     this.pedidos.push(p)
     // Os encerrados mais velhos saem primeiro; os abertos nunca.
     while (this.pedidos.length > MAX_PEDIDOS) {
       const i = this.pedidos.findIndex((x) => !pedidoAberto(x))
       if (i < 0) break
-      this.pedidos.splice(i, 1)
+      // Os arquivos que o agente mandou nesse pedido saem com ele.
+      const [velho] = this.pedidos.splice(i, 1)
+      if (velho && this.file) rmSync(join(dirname(this.file), 'anexos', String(velho.id)), { recursive: true, force: true })
     }
     this.changed(p)
     return p
   }
 
   /** A mensagem da pessoa (ou a opção que ela tocou) num pedido aberto; no que esperava a pessoa, ele volta à fila. */
-  mensagem(id: number, texto: string, opcao?: string): Resultado {
+  mensagem(id: number, texto: string, opcao?: string, anexos: readonly AnexoArquivo[] = []): Resultado {
     this.manter()
     const p = this.pedidos.find((x) => x.id === id)
     if (!p) return { ok: false, code: 'NOT_FOUND', error: `pedido ${id} não existe` } // i18n-ignore: vai ao agente pelo MCP
     if (!pedidoAberto(p)) return { ok: false, code: 'ENCERRADO', error: `o pedido ${id} já acabou (${p.estado})` } // i18n-ignore: vai ao agente pelo MCP
-    const body = clean(texto, MAX_TEXTO)
+    const body = clean(texto, MAX_TEXTO) || (anexos.length ? semTexto(anexos) : '')
     if (!body) return { ok: false, code: 'INVALID_ARGS', error: 'mensagem vazia' }
-    p.novas.push({ texto: body, at: this.iso(), ...(opcao && { opcao: opcao.slice(0, 40) }) })
+    // A aprovação vale só para a opção que o próprio VVPost ofereceu (nunca uma que o agente escreveu) e que a pessoa tocou.
+    const ultima = p.respostas[p.respostas.length - 1]
+    const juntar = opcao && p.estado === 'esperando' && ultima?.de === 'vvpost' && ultima.opcoes?.some((o) => o.id === opcao) ? JUNTAR_OPCAO.exec(opcao) : null
+    if (juntar && juntar[2] !== 'nao') this.aprovacoes.set(`juntar:${juntar[1]}`, this.now())
+    const ids = this.anexar(p, anexos, 'pessoa')
+    p.novas.push({ texto: body, at: this.iso(), ...(opcao && { opcao: opcao.slice(0, 40) }), ...(ids.length && { anexos: ids }) })
     p.novas.splice(0, Math.max(0, p.novas.length - MAX_NOVAS))
     if (p.estado === 'esperando') p.estado = 'na_fila'
     p.atualizadoEm = this.iso()
@@ -324,7 +386,10 @@ export class RelayPedidos {
 
   private entrega(p: Pedido): PedidoEntrega {
     const novo = !p.entregueEm
-    const mensagens = p.novas.map((m) => ({ texto: m.texto, ...(m.opcao && { opcao: m.opcao }) }))
+    const mensagens = p.novas.map((m) => ({ texto: m.texto, ...(m.opcao && { opcao: m.opcao }), ...(m.anexos?.length && { anexos: this.entregaDe(p, m.anexos) }) }))
+    // Os arquivos do texto inicial: os da pessoa que não vieram numa mensagem.
+    const nasNovas = new Set(p.novas.flatMap((m) => m.anexos ?? []))
+    const doTexto = novo ? (p.anexos ?? []).filter((a) => a.de === 'pessoa' && !nasNovas.has(a.id)).map((a) => a.id) : []
     const out: PedidoEntrega = {
       pedido: p.id,
       tipo: novo ? 'novo' : 'continuacao',
@@ -332,6 +397,7 @@ export class RelayPedidos {
       titulo: p.titulo,
       texto: p.texto,
       ...(novo && p.historico.length && { historico: p.historico }),
+      ...(doTexto.length && { anexos: this.entregaDe(p, doTexto) }),
       ...(mensagens.length && { mensagens }),
       ...(p.modelo && { modelo: p.modelo }),
       ...(p.esforco && { esforco: p.esforco }),
@@ -372,6 +438,40 @@ export class RelayPedidos {
     return out
   }
 
+  /**
+   * O VVPost pede a aprovação da pessoa no pedido que está com o agente (juntar_resultado): a pergunta entra na conversa
+   * como da Central, com os botões, e o pedido espera a pessoa. A resposta dela volta pela fila (e a campainha acorda o agente).
+   */
+  pedirAprovacao(id: number, texto: string, opcoes: PedidoOpcao[]): Resultado {
+    this.manter()
+    const p = this.pedidos.find((x) => x.id === id)
+    if (!p) return { ok: false, code: 'NOT_FOUND', error: `pedido ${id} não existe` } // i18n-ignore: vai ao agente pelo MCP
+    if (!pedidoAberto(p)) return { ok: false, code: 'ENCERRADO', error: `o pedido ${id} já acabou (${p.estado})` } // i18n-ignore: vai ao agente pelo MCP
+    if (!p.entregueEm) return { ok: false, code: 'INVALID_ARGS', error: `o pedido ${id} ainda não foi pego: chame proximo_pedido` } // i18n-ignore: vai ao agente pelo MCP
+    const at = this.iso()
+    p.respostas.push({ texto: clean(texto, MAX_TEXTO), final: true, at, pergunta: true, opcoes: opcoes.slice(0, MAX_OPCOES), de: 'vvpost' })
+    p.respostas.splice(0, Math.max(0, p.respostas.length - MAX_RESPOSTAS))
+    p.atualizadoEm = at
+    p.prazo = undefined
+    p.estado = p.novas.length ? 'na_fila' : 'esperando'
+    this.changed(p)
+    return { ok: true, pedido: p }
+  }
+
+  /** A pessoa aprovou esta opção (juntar:<job>) nos últimos 30 minutos: vale uma vez e sai. */
+  aprovado(opcao: string): boolean {
+    const at = this.aprovacoes.get(opcao)
+    this.aprovacoes.delete(opcao)
+    return at !== undefined && this.now() - at < APROVACAO_MS
+  }
+
+  /** O pedido que está com o agente agora, quando é um só (o juntar_resultado sem o número do pedido). */
+  comAgente(): Pedido | undefined {
+    this.manter()
+    const com = this.pedidos.filter((p) => COM_AGENTE.has(p.estado))
+    return com.length === 1 ? com[0] : undefined
+  }
+
   /** Uma chamada do agente pelo gate do relay (qualquer ferramenta, já liberado): ele está acordado. */
   notarChamada(): void {
     this.ultimaChamada = this.now()
@@ -382,12 +482,14 @@ export class RelayPedidos {
    * O agente está ativo? O MCP não tem conexão aberta para olhar, então a resposta vem do que ele faz: uma espera do
    * proximo_pedido aberta agora; um pedido com ele dentro do prazo (pegou e ainda não respondeu o final); ou uma
    * chamada nos últimos 2 minutos, desde que a última busca não tenha achado a fila vazia (o "pode dormir"). A campainha
-   * (PR 2) só toca com isto falso; com ele ativo, o pedido novo espera na fila e o rodapé avisa.
+   * (PR 2) só toca com isto falso; com ele ativo, o pedido novo espera na fila e o rodapé avisa. O pedido com o agente
+   * que ganhou mensagem nova da pessoa (uma resposta, uma opção tocada) não segura o agente como ativo: sem chamada dele
+   * em 2 minutos, ele está parado esperando, e a resposta precisa acordá-lo (Victor, 18/12: qualquer resposta acorda).
    */
   agenteAtivo(): boolean {
     this.manter()
     if (this.escutando > 0) return true
-    if (this.pedidos.some((p) => COM_AGENTE.has(p.estado))) return true
+    if (this.pedidos.some((p) => COM_AGENTE.has(p.estado) && !p.novas.length)) return true
     return !this.dormindo && this.now() - this.ultimaChamada < ATIVO_MS
   }
 
@@ -400,11 +502,20 @@ export class RelayPedidos {
     if (!p.entregueEm) return { ok: false, code: 'INVALID_ARGS', error: `o pedido ${id} ainda não foi pego: chame proximo_pedido` } // i18n-ignore: vai ao agente pelo MCP
     const texto = clean(r.texto ?? '', MAX_TEXTO)
     const erro = r.erro ? clean(r.erro, 500) : undefined
-    if (!texto && !erro) return { ok: false, code: 'INVALID_ARGS', error: 'texto vazio' }
+    const arquivos = r.anexos ?? []
+    if (!texto && !erro && !arquivos.length) return { ok: false, code: 'INVALID_ARGS', error: 'texto vazio' }
+    if ((p.anexos?.length ?? 0) + arquivos.length > MAX_ANEXOS) return { ok: false, code: 'INVALID_ARGS', error: `até ${MAX_ANEXOS} arquivos por pedido` } // i18n-ignore: vai ao agente pelo MCP
+    let ids: string[]
+    try {
+      ids = this.anexar(p, arquivos.map((a) => ({ ...a, caminho: this.copiar(p, a) })), 'agente')
+    } catch (err) {
+      return { ok: false, code: 'INVALID_ARGS', error: `não consegui guardar os arquivos: ${(err as Error).message}` } // i18n-ignore: vai ao agente pelo MCP
+    }
     const opcoes = (r.opcoes ?? []).slice(0, MAX_OPCOES).map((o) => ({ id: clean(String(o.id ?? ''), 40), rotulo: clean(String(o.rotulo ?? ''), 80) })).filter((o) => o.id && o.rotulo)
     const at = this.iso()
     p.respostas.push({
-      texto: texto || erro!,
+      texto: texto || erro || semTexto(arquivos),
+      ...(ids.length && { anexos: ids }),
       final: r.final,
       at,
       ...(r.pergunta && { pergunta: true }),
@@ -433,6 +544,39 @@ export class RelayPedidos {
     }
     this.changed(p)
     return { ok: true, pedido: p }
+  }
+
+  /** Um arquivo do pedido (baixar_anexo e o clique no anexo da conversa). */
+  anexo(pedido: number, id: string): PedidoAnexo | undefined {
+    return this.pedidos.find((x) => x.id === pedido)?.anexos?.find((a) => a.id === id)
+  }
+
+  /** Os anexos que o agente vê, pelos ids. */
+  private entregaDe(p: Pedido, ids: readonly string[]): AnexoEntrega[] {
+    return ids.map((id) => p.anexos?.find((a) => a.id === id)).filter((a): a is PedidoAnexo => !!a).map(({ id, nome, tipo, tamanho }) => ({ id, nome, tipo, tamanho }))
+  }
+
+  /** Registra os arquivos no pedido (a1, a2...) e devolve os ids. */
+  private anexar(p: Pedido, arquivos: readonly AnexoArquivo[], de: PedidoAnexo['de']): string[] {
+    const ids: string[] = []
+    for (const a of arquivos) {
+      const lista = (p.anexos ??= [])
+      if (lista.length >= MAX_ANEXOS) break
+      const id = `a${lista.length + 1}`
+      lista.push({ id, nome: basename(a.nome).slice(0, 200), tipo: (a.tipo ?? '').slice(0, 100), tamanho: a.tamanho, de, caminho: a.caminho })
+      ids.push(id)
+    }
+    return ids
+  }
+
+  /** O arquivo que o agente mandou vai para a pasta do pedido (<userData>/relay/anexos/<pedido>): a sessão de upload expira. */
+  private copiar(p: Pedido, a: AnexoArquivo): string {
+    const base = this.file ? join(dirname(this.file), 'anexos', String(p.id)) : (this.tmp ??= mkdtempSync(join(tmpdir(), 'vvpost-relay-anexos-')))
+    const dir = join(base, String((p.anexos?.length ?? 0) + 1 + Math.floor(Math.random() * 1e6)))
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    const destino = join(dir, basename(a.nome))
+    copyFileSync(a.caminho, destino)
+    return destino
   }
 
   /** A pessoa cancela (Parar na conversa). */

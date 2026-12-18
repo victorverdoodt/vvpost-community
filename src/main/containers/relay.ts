@@ -74,6 +74,8 @@ export interface RelayDeps {
   devtunnel?: (port: number, log: (line: string) => void) => Promise<OpenedTunnel | null>
   sleep?: (ms: number) => Promise<void>
   onChange?: (state: RelayState) => void
+  /** A pessoa aprovou o acesso do chat: a campainha acorda o agente que esperava (qualquer resposta acorda). */
+  onApproved?: () => void
 }
 
 export interface RelaySecrets {
@@ -302,6 +304,7 @@ export class Relay {
   async decide(code: string, approve: boolean): Promise<RelayState> {
     if (!this.deps.pairing.decide(code, approve)) throw new Error(t('Esse pedido do chat não está mais esperando (expirou ou já foi respondido).'))
     this.log(approve ? t('Acesso do chat aprovado (código {code}): liberado até 30 minutos sem uso.', { code }) : t('Acesso do chat recusado (código {code}).', { code }))
+    if (approve) this.deps.onApproved?.()
     this.set({})
     return this.snapshot()
   }

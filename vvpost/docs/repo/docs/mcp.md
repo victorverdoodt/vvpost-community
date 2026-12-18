@@ -57,6 +57,9 @@ speaks MCP works. The server gives it the project's structure, rules and checks.
 | `create_project` | Creates a [project in the workspace](git-workspace.md#projects), like the app's "New project…". Repeating it with the same name returns `existed: true` without changing anything. |
 | `enviar_arquivo` | Receives a file of any type in base64 parts (`{upload?, nome, base64, parte, total_partes, sha256?}`) for `iniciar_projeto`: the first part without `upload` opens the session; out-of-order and repeated parts are accepted. Up to 3 MiB per decoded part (send ~2 MiB: the MCP body stops at 4 MB), 50 MiB per file, 200 MiB and 200 files per session, which expires after 2 h unused. Files stay in a work folder of the app (`<userData>/mcp-uploads`), never in the workspace. |
 | `iniciar_projeto` | Creates the project with its own Git (`git: "novo"`, the default) or uses the one with that name, writes the context files in `<project>/contexto/` (`{upload, nome?}` from `enviar_arquivo` or `{caminho, texto}`), extracts a `.zip` into a subfolder with its name through the same safe reader as plugin packages (no absolute paths, `..`, links or duplicates; 5,000 files and 256 MiB uncompressed), never overwrites a file and commits only those files ("Contexto inicial do projeto", then "Contexto: N arquivos"). The reply says to open the main job with `vvbuilder_iniciar_projeto { projeto, texto }`. |
+| `ver_resultado` | App server only, with the `vvpost-vvbuilder` plugin: what a delivered VVBuilder run changes against the current branch of the folder the request came from, with the diff, changing nothing ([The VVBuilder result](#the-vvbuilder-result)). |
+| `juntar_resultado` | Merges a run's delivery into the current branch, like the bubble's **Trazer para o projeto**; asks for the person's approval in the conversation unless they turned on **Merge on its own**. |
+| `trazer_arquivos` | Copies only some files of a run's delivery into the folder, without switching branches or committing. |
 | `search_docs` | Relevance [search](#search-the-documentation-and-the-catalog) over the page sections, the catalog's endpoints, schemas, connectors and flows, and the code facts (tables, migrations, jobs, queues, configuration), all local and without a model (unless meaning search is installed): `id`, `title`, the line and the matching `snippet`, most relevant first, and in `related` what is linked to them. With `focus` (ids, pages or routes) instead of `query`, the map of what is close to those objects, up to `budget` characters. |
 | `find_references` | Where one or more terms appear in the project: documentation pages and diagrams, the project document, connector docs and the fields (ids, names, descriptions, URLs) of flows and connectors, with the file, line or field path and the snippet (the first 20; the rest come in `more`, only the file and the lines). Case- and accent-insensitive. Use it before deleting or renaming something, and afterwards to check nothing was left behind. It also searches the backend contract (`contrato.obk`, `backend/*.obk`); a contract object with the exact name comes in `contract.objects` with the `renameBackend` op ready, because `replace_references` doesn't change the contract (it also returns that op when the name only exists there). |
 | `replace_references` | Renames something across the whole project in one all-or-nothing batch: keys and text in flows and connectors (schemas, examples, `required`, descriptions, URLs), shared schemas in `schemas/`, pages and diagrams in `docs/` and connector docs. It replaces whole words, matching case (`cep` doesn't match `cepDestino` or `CEP`), and returns in `nearMisses` whatever only looks like the term. `in` limits it to connectors, schemas (`schema:<Name>`) or files, and the shared schemas that an in-scope connector references come along; ids don't change (for that, `moveConnector` and `moveEndpoint`). It validates like `edit_project` and accepts `dryRun`. Renaming a field that appears in the body, responses and examples of several endpoints becomes one call. |
@@ -214,6 +217,30 @@ session with the new mode's prompt and tools. In the relay, the request carries 
 `proximo_pedido`) and what to do; when asking, the agent offers the `esteira:com` and `esteira:sem` options, and the
 person's tap saves the mode and reaches the agent in the continuation. Only the person saves the mode: what the agent
 answers never does.
+
+#### The VVBuilder result
+
+A run's delivery comes back to the project through the agent, like the bubble's **Trazer para o projeto** does for the
+person (`src/main/mcp/resultado-tools.ts`, in the app server with the `vvpost-vvbuilder` plugin). The app brings the
+job's bundle through the plugin's connector, to the Git of the folder the request came from:
+
+- `ver_resultado { job, arquivo?, diff? }`: the files the run changes against the current branch (with +/-), the ones
+  that also changed here since the common ancestor (may conflict), the uncommitted changes at risk and the diff (up to
+  60 thousand characters; `arquivo` brings just one). The bundle goes to a hidden ref (`refs/vvpost/resultado/<job>`):
+  nothing changes in the folder;
+- `juntar_resultado { job, pedido?, confirmado? }`: the same path as the click (the plugin's `trazer`, with the receive
+  and the merge done by the app), and returns `juntado` or the conflict, which the person resolves in the Git panel;
+- `trazer_arquivos { job, arquivos, sobrescrever? }`: copies only those files (or folders) from the result into the
+  working tree, without switching branches or committing; a file with uncommitted changes is left out unless
+  `sobrescrever`.
+
+Merging changes the person's branch, so it asks for their approval. In the relay, the tool puts the question in the
+request's conversation with the **Juntar #N**, **Juntar sozinho** and **Agora não** buttons; the tap reaches the agent
+through the queue (the doorbell rings) and only it approves, once, for 30 minutes: what the agent says never approves.
+**Juntar sozinho** approves this merge and turns on the workspace option right there. Outside the relay (this
+machine's CLI), the agent asks in the conversation and calls with `confirmado` after the yes. The **Merge result**
+picker in each hub conversation has **Ask for my approval** (the default) and **Merge on its own**, per workspace: on,
+the tool merges without asking.
 
 #### Hub guardrails
 
@@ -608,14 +635,26 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   the **Relay agent** option shows up in the hub's CLI picker only while the tunnel is on. The message becomes a
   request in a queue (`<userData>/relay/pedidos.json`, owner-only) with the model, the effort and whether to work in a
   subagent (on by default) and the workspace's [pipeline](#the-optional-pipeline) mode; the gate gains `proximo_pedido { pedido?, esperar_s? }` and `responder_pedido { pedido,
-  texto, final, pergunta?, opcoes?, erro?, modelo_usado?, esforco_usado?, subagente_usado? }`, locked like the rest.
+  texto, final, pergunta?, opcoes?, erro?, modelo_usado?, esforco_usado?, subagente_usado?, anexos? }` and
+  `baixar_anexo { pedido, anexo, parte? }`, locked like the rest.
   The locked `instrucoes` only counts waiting requests, and any unlocked gate answer ends with a line about them. A
   request taken and not answered in 15 minutes goes back to the queue (failed after 3 returns); one nobody takes in 24
   hours expires. Partial answers show up as progress, a question with options becomes buttons in the conversation, and
   the person's next message joins the open request. With the tunnel off, the request waits in the queue and the
   conversation offers **Turn on tunnel** and **Send to … on this machine**. VVPost counts the agent as active while a
-  `proximo_pedido` wait is open, while it holds a request within the 15 minutes, or for 2 minutes after any call unless
-  the last search found the queue empty (`RelayPedidos.agenteAtivo()`).
+  `proximo_pedido` wait is open, while it holds a request within the 15 minutes (with no new message from the person in
+  it), or for 2 minutes after any call unless the last search found the queue empty (`RelayPedidos.agenteAtivo()`).
+  Without a CLI on this machine, the hub's setup step accepts the relay: with the tunnel up, a paired agent or the
+  doorbell on, the conversation doesn't stop at "missing a CLI".
+- attachments in the hub's conversation go both ways. What the person attaches in the box (up to 5 files of 10 MB per
+  message) stays in the conversation's folder, under `<userData>/central/<workspace hash>/anexos/<conversation>/`; the relay request lists
+  each one with id, name, type and size (never the path), and the agent downloads it with `baixar_anexo` (base64 in
+  2 MiB parts; an image up to 1 MiB also comes as `image` content). To send files to the person, the agent uploads each
+  one with `enviar_arquivo` (through `executar`) and calls `responder_pedido` with `anexos: [{ upload, nome? }]`:
+  VVPost copies the file to `<userData>/relay/anexos/<pedido>/` and it shows up as an attachment on the agent's
+  message. In the conversation, tapping an attachment shows the file in its folder (it doesn't open or run it). With
+  Claude Code or Codex on this machine, the message carries the paths and Claude Code gets the attachments folder in
+  `--add-dir`.
 
 While the tunnel is on, the status bar shows **MCP (Relay)**. **Turn off tunnel** closes the listener and the tunnel,
 removes the Cloudflare container and locks access again. From the command line, `VVPost --relay` (or
@@ -650,6 +689,10 @@ the VVPost app.
 - **Try it** sends a test request with a code (`T-1234`) in the `relay-teste` conversation; the agent answers it with
   `responder_pedido` and the card shows **Events ok** with the round-trip time. With no answer in 10 minutes, the card
   says so and the test request is cancelled;
+- every answer from the person wakes the agent: tapping an option and typing in a waiting request enter the queue; a
+  new message in a request the agent still holds rings if it doesn't call the MCP within 2 minutes; approving access
+  (pairing) rings the waiting requests right away or, with none, `VVPost: acesso liberado` once (within 10 minutes); a
+  pipeline step approval rings through the watcher;
 - with the doorbell on, the controller `instrucoes` teaches the agent the trigger: on `VVPost: pedido N`, call
   `proximo_pedido` and answer; an empty queue says the agent can sleep until the next ring;
 - without a doorbell nothing locks: the request waits in the queue, and when an agent is paired the conversation shows

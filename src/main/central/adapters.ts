@@ -23,6 +23,8 @@ export interface CentralTurnConfig {
   instructionsFile: string
   /** Sem esteira (central/esteira.ts): a central trabalha como um Claude Code comum, com edição e terminal na pasta. */
   livre?: boolean
+  /** A pasta com os anexos da conversa: o Claude Code lê ali também (--add-dir); o Codex lê em qualquer pasta. */
+  anexosDir?: string
 }
 
 /** O que a central faz enquanto trabalha, já sem o formato de cada CLI. */
@@ -65,6 +67,7 @@ export function cliArgs(c: CentralTurnConfig): string[] {
       c.livre ? `mcp__${MCP_NAME},Edit,Write,Bash` : `mcp__${MCP_NAME}`,
       '--permission-mode',
       'dontAsk',
+      ...(c.anexosDir ? ['--add-dir', c.anexosDir] : []),
       ...(c.model ? ['--model', c.model] : []),
       ...(c.effort ? ['--effort', c.effort] : []),
       ...(c.resume ? ['--resume', c.resume] : [])

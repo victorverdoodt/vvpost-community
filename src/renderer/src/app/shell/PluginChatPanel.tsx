@@ -197,7 +197,7 @@ function Notice({ notice, onClose }: { notice: ChatNotice; onClose(): void }) {
   )
 }
 
-function Bubble({ m, onReply, ask }: { m: PluginChatMessage; onReply?: () => void; ask?: boolean }) {
+function Bubble({ m, onReply, ask, onAttachment }: { m: PluginChatMessage; onReply?: () => void; ask?: boolean; onAttachment?: (action: string) => void }) {
   return (
     <li
       data-msg={m.id}
@@ -218,13 +218,27 @@ function Bubble({ m, onReply, ask }: { m: PluginChatMessage; onReply?: () => voi
       <ChatText text={m.text} />
       {!!m.attachments?.length && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {m.attachments.map((a, i) => (
-            <span key={i} className="inline-flex items-center gap-1 rounded border border-border px-1.5 text-[11px] text-muted">
-              <Paperclip size={10} aria-hidden />
-              {a.name}
-              {a.size !== undefined && ` · ${formatBytes(a.size)}`}
-            </span>
-          ))}
+          {m.attachments.map((a, i) =>
+            a.action && onAttachment ? (
+              <button
+                key={i}
+                type="button"
+                title={t('Mostrar na pasta')}
+                onClick={() => onAttachment(a.action!)}
+                className="inline-flex items-center gap-1 rounded border border-border px-1.5 text-[11px] text-muted hover:border-accent hover:text-fg"
+              >
+                <Paperclip size={10} aria-hidden />
+                {a.name}
+                {a.size !== undefined && ` · ${formatBytes(a.size)}`}
+              </button>
+            ) : (
+              <span key={i} className="inline-flex items-center gap-1 rounded border border-border px-1.5 text-[11px] text-muted">
+                <Paperclip size={10} aria-hidden />
+                {a.name}
+                {a.size !== undefined && ` · ${formatBytes(a.size)}`}
+              </span>
+            )
+          )}
         </div>
       )}
       {!!m.reactions?.length && (
@@ -478,6 +492,11 @@ export function PluginChatPanel(props: {
       after(r)
     })
   }
+  // O clique num anexo (attachments[].action): a ação sem o rascunho da caixa, que fica como está.
+  const openAttachment = (action: string) => {
+    if (!openId) return
+    void window.vvpost.pluginChat({ ...base, op: 'action', params: { id: openId, action } }).then(after)
+  }
   // Mudar um seletor numa conversa vale na hora (ação `options`), como trocar o modelo no Claude Code.
   const pick = (id: string, value: string) => {
     const next = { ...picked, [id]: value }
@@ -623,6 +642,7 @@ export function PluginChatPanel(props: {
             key={m.id}
             m={m}
             ask={asked === m.id}
+            onAttachment={openAttachment}
             {...(m.open && {
               onReply: () => {
                 setReplyTo(m)

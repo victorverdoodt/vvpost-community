@@ -3344,9 +3344,11 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
 async function centralOp(central: typeof import('./central/chat'), op: PluginChatInput['op'], raw: unknown): Promise<unknown> {
   const pages = await import('@vvpost/core/plugins/pages')
   const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const params = op === 'create' ? createParams(input, pages) : input
+  const params = op === 'create' ? createParams(input, pages) : op === 'send' ? sendParams(input, pages) : input
   const host = {
     userData: app.getPath('userData'),
+    // Um anexo da conversa (da pessoa ou do agente): só mostra na pasta, nunca abre nem roda o arquivo.
+    showItem: (path: string) => shell.showItemInFolder(path),
     workspace: () => currentWorkspaceDir(),
     mcp: async () => {
       const state = await switchMcpServer(true)
@@ -3830,6 +3832,105 @@ async function withRelayExtras(state: import('./containers/relay').RelayState): 
 const VVBUILDER_PLUGIN = 'vvpost-vvbuilder'
 
 /**
+ * O resultado do VVBuilder para o agente (mcp/resultado-tools.ts): o mesmo caminho do "Trazer para o projeto" do balão.
+ * A página do plugin diz de onde vem o bundle e para qual pasta ele volta (o método trazer, que só devolve a diretiva);
+ * ver e trazer arquivos leem o bundle numa ref escondida, e juntar roda o próprio trazer pelo invokeNative (receive com
+ * merge), como o clique da pessoa.
+ */
+function vvbuilderResultados(): import('./mcp/resultado-tools').McpResultados {
+  const pagina = async () => {
+    const page = (await (await getPlugins()).pages()).find((p) => p.pluginId === VVBUILDER_PLUGIN && p.repo)
+    if (!page) throw new Error(t('O plugin vvpost-vvbuilder não está instalado (Extensões e Plugins).'))
+    return page
+  }
+  // A branch que a execução entregou ao VVPost, pelo conector da página.
+  const entrega = async (job: number, signal?: AbortSignal) => {
+    const page = await pagina()
+    const { ctx, send } = await pageSend(`native:${page.pluginId}:${page.id}`, page.pluginId, page.id)
+    if (page.connector && !ctx.workspace?.connectors.has(page.connector)) throw new Error(t('O workspace não tem o conector {connector}.', { connector: page.connector }))
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 120_000)
+    const abort = () => ctl.abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    const via: import('./workspace/page-repo').PageSend = (request) => send(request, undefined, ctx, ctl.signal)
+    const done = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', abort)
+    }
+    try {
+      const got = await via({ method: 'GET', url: `/api/jobs/${job}`, headers: [], timeoutMs: 30_000 })
+      if (!got.ok) throw new Error(got.error.message)
+      if (got.response.status === 404) throw new Error(t('A execução #{job} não existe no VVBuilder.', { job }))
+      if (got.response.status < 200 || got.response.status >= 300) throw new Error(t('O VVBuilder respondeu HTTP {status} para a execução #{job}.', { status: got.response.status, job }))
+      const body = JSON.parse(got.response.body) as { job?: { status?: unknown; result?: { delivery?: { vvpost?: { branch?: unknown } } } } }
+      const branch = body.job?.result?.delivery?.vvpost?.branch
+      if (typeof branch !== 'string' || !branch) {
+        throw new Error(t('A execução #{job} ainda não entregou uma branch para o VVPost (status {status}).', { job, status: String(body.job?.status ?? '?') }))
+      }
+      const [plugins, pages] = await Promise.all([getPlugins(), import('@vvpost/core/plugins/pages')])
+      const value = await plugins.invokePage(page.pluginId, page.id, { method: 'trazer', params: { job, branch } }, (request, s) => send(request, undefined, ctx, s), ctl.signal, await toolWorkspaceDir())
+      const receive = pages.repoDirective(value).receive
+      if (!receive) throw new Error(t('O plugin vvpost-vvbuilder não devolveu de onde trazer a execução #{job}.', { job }))
+      const root = await currentRootDir()
+      const dir = receive.path ? await (await import('./workspace/origin-repo')).originGitDir(receive.path, receive.remote) : root
+      if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+      // O workspace da escolha "Juntar sozinho": a pasta do job e, quando ela é a do workspace aberto, o projeto aberto
+      // nele (a central guarda a escolha pela pasta do conteúdo).
+      const { sameDir } = await import('./workspace/origin-repo')
+      const aberto = root ? (contentDir ?? root) : null
+      const workspaces = [...new Set([receive.path, ...(aberto && (!receive.path || (root && sameDir(receive.path, root)) || sameDir(receive.path, aberto)) ? [aberto] : [])].filter((w): w is string => !!w))]
+      return { page, branch, receive, dir, workspaces, via, done }
+    } catch (err) {
+      done()
+      throw err
+    }
+  }
+  return {
+    async ver(job, opts, signal) {
+      const e = await entrega(job, signal)
+      try {
+        const r = await (await import('./workspace/page-repo')).repoResultado(e.dir, e.receive.url, String(job), e.via, opts)
+        return { job, branch: e.branch, ...(e.receive.path && { pasta: e.receive.path }), ...r }
+      } finally {
+        e.done()
+      }
+    },
+    async trazer(job, arquivos, opts, signal) {
+      const e = await entrega(job, signal)
+      try {
+        const r = await (await import('./workspace/page-repo')).repoTrazerArquivos(e.dir, e.receive.url, String(job), arquivos, e.via, opts)
+        return { job, branch: e.branch, ...(e.receive.path && { pasta: e.receive.path }), ...r }
+      } finally {
+        e.done()
+      }
+    },
+    async juntar(job, signal) {
+      const e = await entrega(job, signal)
+      e.done()
+      // O mesmo clique do "Trazer para o projeto": o trazer do plugin, com o receive e o merge feitos pelo app.
+      const out = await withNative(e.page.pluginId, e.page.id, 'trazer', (s) => invokeNative(e.page.pluginId, e.page.id, 'trazer', { job, branch: e.branch }, undefined, s), 300_000)
+      const got = out.received
+      if (!got) throw new Error(t('O VVPost não trouxe a branch {branch}.', { branch: e.branch }))
+      return {
+        job,
+        branch: got.branch,
+        head: got.head,
+        ...(got.path && { pasta: got.path }),
+        ...(got.into && { em: got.into }),
+        juntado: got.merged === true,
+        ...(got.mergeError && { problema: got.mergeError })
+      }
+    },
+    async juntarSozinho(job, signal) {
+      const e = await entrega(job, signal)
+      e.done()
+      const { centralJuntarSozinho } = await import('./central/chat')
+      return e.workspaces.some((w) => centralJuntarSozinho(app.getPath('userData'), w))
+    }
+  }
+}
+
+/**
  * O modo relay do MCP (src/main/containers/relay.ts): um só para o botão "Ativar túnel" da tela do MCP e o --relay da
  * abertura. O ouvinte é o servidor MCP completo do app (as mesmas opções do da barra de status), com o pareamento.
  */
@@ -3860,6 +3961,8 @@ export async function relayService(onChange?: (state: import('./containers/relay
         }
       }
     },
+    // Aprovar o acesso do chat é uma resposta da pessoa: a campainha acorda o agente que esperava.
+    onApproved: () => void relayCampainha().then((bell) => bell.acordar()),
     onChange: (state) => {
       for (const listener of relayListeners) listener(state)
       // O túnel voltou: a campainha toca o que ficou na fila.
@@ -4784,6 +4887,8 @@ async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
     settings: agentSettings(),
     // Os arquivos que o chat manda em partes (enviar_arquivo) ficam numa pasta de trabalho do app, fora do workspace.
     uploadsDir: join(app.getPath('userData'), 'mcp-uploads'),
+    // O resultado do VVBuilder (ver, juntar, trazer arquivos), pelo mesmo caminho do "Trazer para o projeto".
+    resultados: vvbuilderResultados(),
     centralGuard: () => {
       const ws = mcpState.workspace
       return ws ? centralGuards.centralGuardFor(join(app.getPath('userData'), 'central'), ws) : null
