@@ -3877,8 +3877,14 @@ function watchPipelineForBell(running: import('./mcp/app').RunningAppMcp, bell: 
       }
       let wait = 5_000
       try {
-        const r = await running.watch(PIPELINE_WATCH_ACTION, { vigia: true, espera: 25 }, AbortSignal.timeout(60_000))
+        // campainha: ligada, testada e sem pedido que o agente deixou de atender. O VVBuilder conta o relay como ativo no
+        // modo auto enquanto isso vale, porque o agente que a campainha acorda pega a etapa.
+        const st = bell.estado()
+        const campainha = !!st.eventosOk && st.naoAtendeu.length === 0
+        const r = await running.watch(PIPELINE_WATCH_ACTION, { vigia: true, espera: 25, campainha }, AbortSignal.timeout(60_000))
         if (r === null) wait = 60_000
+        // Um VVBuilder sem a rota da vigia (antes da v0.46.0): olha de novo de 5 em 5 minutos, para quando ele subir.
+        else if (r['suportada'] === false) wait = 300_000
         bell.etapa(r && r['esperando'] === true && typeof r['tarefa_id'] === 'string' ? r['tarefa_id'] : null)
       } catch {
         wait = 60_000

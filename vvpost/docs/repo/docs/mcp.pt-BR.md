@@ -624,7 +624,10 @@ chega ao agente). No agente, crie um gatilho para mensagem nova nesse canal com 
   um erro de rede tenta de novo em 1 minuto;
 - com o plugin do VVBuilder (0.43.0 ou depois), o VVPost também vigia a esteira pelo
   `vvbuilder_estado_da_esteira { vigia: true }` (a chamada do app não passa pela trava nem conta como uso do agente): quando uma etapa espera o relay, a
-  campainha toca `VVPost: etapa da esteira` com as mesmas regras, no mesmo toque de algum pedido;
+  campainha toca `VVPost: etapa da esteira` com as mesmas regras, no mesmo toque de algum pedido. O plugin lê o
+  `GET /api/relay/vigia` do VVBuilder (v0.46.0 ou depois), que também não conta como uso do relay; com a campainha
+  ligada, testada e sem pedido que o agente deixou de atender, o modo `auto` do VVBuilder conta o relay como ativo. Um
+  VVBuilder mais antigo não tem a vigia, e o VVPost olha de novo a cada 5 minutos;
 - **Testar** manda um pedido de teste com um código (`T-1234`) na conversa `relay-teste`; o agente responde com
   `responder_pedido` e o cartão mostra **Eventos ok** com o tempo de ida e volta. Sem resposta em 10 minutos, o cartão
   avisa e o pedido de teste é cancelado;
