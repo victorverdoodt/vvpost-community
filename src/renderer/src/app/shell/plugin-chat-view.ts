@@ -121,3 +121,29 @@ export function noticeOf(
     }),
   };
 }
+
+/**
+ * A mensagem que pede a ação numa conversa que espera a pessoa: a última pergunta aberta, senão a última mensagem que não
+ * é dela (a do agente ou do plugin, a que os botões da conversa respondem). Abrir pelo "esperam você" cai nela.
+ */
+export function askTarget(
+  messages: readonly { id: string; me?: boolean; open?: boolean }[],
+): string | null {
+  for (let i = messages.length - 1; i >= 0; i--)
+    if (messages[i]!.open) return messages[i]!.id;
+  for (let i = messages.length - 1; i >= 0; i--)
+    if (!messages[i]!.me) return messages[i]!.id;
+  return null;
+}
+
+/** A primeira conversa que espera a pessoa, na ordem dos chats do balão (a central primeiro). */
+export function firstWaiting<C extends Pick<PluginChatInfo, "pluginId" | "pageId">>(
+  chats: readonly C[],
+  threadsOf: (chat: C) => readonly { id: string; waiting?: boolean }[] | undefined,
+): { chat: C; threadId: string } | null {
+  for (const chat of chats) {
+    const th = threadsOf(chat)?.find((x) => x.waiting);
+    if (th) return { chat, threadId: th.id };
+  }
+  return null;
+}

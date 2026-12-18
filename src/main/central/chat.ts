@@ -207,11 +207,12 @@ const summary = (th: CentralThread) => {
   return [cli, th.model || t('modelo padrão'), th.effort, th.cli === 'relay' && th.subagent === false ? t('sem subagente') : ''].filter(Boolean).join(' · ')
 }
 
-const relayBadge = (p: Pedido | undefined): { tone: string; badge: string } | null => {
+const relayBadge = (p: Pedido | undefined): { tone: string; badge: string; waiting?: true } | null => {
   if (!p) return null
   if (p.estado === 'na_fila') return { tone: 'running', badge: t('na fila') }
   if (p.estado === 'entregue' || p.estado === 'respondendo') return { tone: 'running', badge: t('agindo') }
-  if (p.estado === 'esperando') return { tone: 'warning', badge: t('esperando você') }
+  // Esperando a pessoa (uma pergunta, as opções do agente): conta no "esperam você" do balão, que abre nela.
+  if (p.estado === 'esperando') return { tone: 'warning', badge: t('esperando você'), waiting: true }
   if (p.estado === 'falhou' || p.estado === 'expirado') return { tone: 'error', badge: p.estado === 'falhou' ? t('falhou') : t('expirou') }
   return null
 }
@@ -255,7 +256,13 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         id: th.id,
         title: th.title,
         detail: summary(th),
-        ...(ws.running(th.id) ? { tone: 'running', badge: t('agindo') } : th.cli === 'relay' ? relayBadge(ws.relayPedido(th.id)) : {})
+        ...(ws.running(th.id)
+          ? { tone: 'running', badge: t('agindo') }
+          : th.cli === 'relay'
+            ? relayBadge(ws.relayPedido(th.id))
+            : askingEsteira(ws.esteira(), th)
+              ? { tone: 'warning', badge: t('esperando você'), waiting: true }
+              : {})
       })),
       create: {
         placeholder: t('Ex.: crie um projeto de API de reservas com cadastro de salas e agenda'),

@@ -9,7 +9,7 @@ import { PendingReviews, reviewTitle, useAiReviews } from './AiReviewNotice'
 import { t } from '../../i18n'
 import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, rememberedChat, useChatThreads, usePluginChats } from './PluginChatPanel'
 import { PluginChatSetup } from './PluginChatSetup'
-import { chatKey, setupPending } from './plugin-chat-view'
+import { chatKey, firstWaiting, setupPending } from './plugin-chat-view'
 import { sectionFit } from '../../lib/stick-to-end'
 
 /** Quanto o painel fica aberto depois da última resposta, sem nada pendente; depois recolhe (não some). */
@@ -127,7 +127,7 @@ function ChatWatcher({ chat, environmentId, onState }: { chat: PluginChatInfo; e
         })
         n.onclick = () => {
           window.focus()
-          openPluginChat(chat.pluginId, chat.pageId, th.id)
+          openPluginChat(chat.pluginId, chat.pageId, th.id, { ask: true })
         }
       }
       if (Notification.permission === 'granted') show()
@@ -166,12 +166,22 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   const [focused, setFocused] = useState<string | null>(() => rememberedChat())
   const focusedChat = chats.find((c) => chatKey(c) === focused)
   const onOpenChange = (key: string, open: boolean) => setFocused((f) => (open ? key : f === key ? null : f))
+  // A primeira conversa que espera a pessoa, lida na hora do clique (o efeito abaixo guarda a lista de quando montou).
+  const waitingNow = useRef<() => ReturnType<typeof firstWaiting<PluginChatInfo>>>(() => null)
+  waitingNow.current = () => firstWaiting(chats, (c) => states[chatKey(c)]?.threads)
   // A barra de status e a notificação abrem as conversas; com a conversa pedida, o painel dela abre e avisa (onOpenChange).
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string }>).detail
+      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string; ask?: boolean }>).detail
+      // "Esperam você" sem conversa escolhida (a barra de status): abre a primeira que espera, na mensagem que pede a ação.
+      if (d?.ask && !d.threadId) {
+        const w = waitingNow.current()
+        if (w && w.chat.pluginId === d.pluginId && w.chat.pageId === d.pageId) return openPluginChat(w.chat.pluginId, w.chat.pageId, w.threadId, { ask: true })
+      }
       setTab('chat')
       if (!d?.threadId) setFocused(null)
+      // A conversa pedida já entra como a aberta: o painel dela monta sem fechar o que veio abrir.
+      else setFocused(chatKey(d))
       setOpenedOnPage(true)
       if (d?.pluginId === 'vvpost' && d.pageId === 'central') setAsked(true)
       setCollapsed(false)
@@ -304,7 +314,12 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
           type="button"
           aria-label={pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : !showMcp ? t('Abrir as conversas') : t('Mostrar o log do agente')}
           title={chats.length > 1 ? chats.map((c) => c.title).join(' · ') : pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : t('Mostrar o log do agente')}
-          onClick={() => setCollapsedBy(false)}
+          onClick={() => {
+            setCollapsedBy(false)
+            // Com conversa esperando a pessoa, o balão abre direto nela, na mensagem que pede a ação.
+            const w = waiting ? waitingNow.current() : null
+            if (w) openPluginChat(w.chat.pluginId, w.chat.pageId, w.threadId, { ask: true })
+          }}
           className={`fixed ${PLACE[corner]} z-50 flex items-center gap-1.5 rounded-full border ${pending.length || waiting ? 'border-warning' : 'border-accent'} bg-elevated px-3 py-1 text-[12px] text-fg shadow-lg hover:bg-surface`}
         >
           {running ? (

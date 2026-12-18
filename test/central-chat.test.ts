@@ -674,6 +674,9 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
       ['esteira:sem', 'Seguir sem']
     ])
     expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('perguntar')
+    // A pergunta conta no "esperam você" do balão, que abre a conversa nela.
+    let threads = ((await centralChat(h, 'threads', {})) as { threads: { id: string; waiting?: boolean; badge?: string }[] }).threads
+    expect(threads.find((x) => x.id === chat)).toMatchObject({ waiting: true, badge: 'esperando você' })
 
     await centralChat(h, 'action', { id: chat, action: 'esteira:com' })
     await tick()
@@ -689,6 +692,9 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     expect(view.messages.slice(-1)[0]).toMatchObject({ from: 'Você', kind: 'opção', text: 'Criar esteira' })
     expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('com')
     expect(view.actions.map((a) => a.id)).not.toContain('esteira:com')
+    await tick()
+    threads = ((await centralChat(h, 'threads', {})) as { threads: { id: string; waiting?: boolean }[] }).threads
+    expect(threads.find((x) => x.id === chat)!.waiting).toBeUndefined()
   })
 
   it('responder por texto não grava o modo; o seletor Esteira grava para o workspace e avisa na conversa', async () => {
@@ -729,6 +735,9 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
         { id: 'esteira:sem', rotulo: 'Seguir sem' }
       ]
     })
+    // O pedido esperando a pessoa conta no "esperam você" do balão.
+    const list = (await centralChat(base.h, 'threads', {})) as { threads: { id: string; waiting?: boolean; badge?: string }[] }
+    expect(list.threads.find((x) => x.id === chat)).toMatchObject({ waiting: true, badge: 'esperando você' })
     await centralChat(base.h, 'action', { id: chat, action: 'opcao:esteira:sem' })
     const view = (await centralChat(base.h, 'thread', { id: chat })) as View
     expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
