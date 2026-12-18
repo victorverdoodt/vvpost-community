@@ -1123,7 +1123,6 @@ const messages: Catalog = {
   'Arquivos para anexar': 'Files to attach',
   'Anexos': 'Attachments',
   'Tirar {name}': 'Remove {name}',
-  "Ela está no repositório do job, em {path}: troque para ela no Git dessa pasta.": "It is in the job repository, at {path}: switch to it in that folder's Git.",
   "MCP (Relay)": "MCP (Relay)",
   "O túnel do MCP (modo relay) está ativo: um chat na nuvem usa este VVPost depois que você aprova o código dele. Desligue na tela MCP & IA.": "The MCP tunnel (relay mode) is on: a cloud chat uses this VVPost after you approve its code. Turn it off on the MCP & AI screen.",
   "Dev Tunnels": "Dev Tunnels",
@@ -1146,7 +1145,10 @@ const messages: Catalog = {
   "Um chat pediu acesso com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código (expira em {minutes} min).": "A chat asked for access with code {code}. Approve only if the chat conversation shows the same code (expires in {minutes} min).",
   "Aprovar {code}": "Approve {code}",
   "Recusar": "Decline",
-  "Não deu para responder ao pedido": "Could not answer the request"
+  "Não deu para responder ao pedido": "Could not answer the request",
+  "{branch} entrou em {into} no repositório {path}: o Explorador já mostra o que chegou.": "{branch} went into {into} in the repository {path}: the Explorer already shows what arrived.",
+  "Abrir no painel Git": "Open in the Git panel",
+  "Ela está no repositório do job, em {path}: o painel Git abre nesse repositório.": "It is in the job repository, at {path}: the Git panel opens on that repository.",
 }
 
 export default messages

@@ -113,7 +113,18 @@ const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
  */
 function SwitchBranch({ branch }: { branch: NonNullable<ChatNotice['branch']> }) {
   const [state, setState] = useState<{ busy?: boolean; done?: string; error?: string }>({})
-  if (branch.path) return <p className="text-[11px] text-muted">{t('Ela está no repositório do job, em {path}: troque para ela no Git dessa pasta.', { path: branch.path })}</p>
+  // A branch está no Git de outra pasta (a de onde o job saiu): o painel Git abre nesse repositório, sem trocar o workspace.
+  if (branch.path)
+    return (
+      <div className="flex flex-col gap-0.5">
+        <div>
+          <Button size="sm" variant={branch.merged ? 'secondary' : 'primary'} onClick={() => navigate({ module: 'git', repoDir: branch.path! })}>
+            {t('Abrir no painel Git')}
+          </Button>
+        </div>
+        {!branch.merged && <p className="text-[11px] text-muted">{t('Ela está no repositório do job, em {path}: o painel Git abre nesse repositório.', { path: branch.path })}</p>}
+      </div>
+    )
   if (branch.project) return <p className="text-[11px] text-muted">{t('Para ver o que ela trouxe, troque para ela no painel Git do projeto {project}.', { project: branch.project })}</p>
   if (state.done) return <p className="text-[11px] text-success">{state.done}</p>
   const run = (call: () => ReturnType<typeof window.vvpost.checkoutBranch>, done: string) => {

@@ -57,4 +57,15 @@ describe('balão: texto dos agentes legível, o agora da execução e trocar par
       branch: { name: 'vvbuilder/job-6' }
     })
   })
+
+  it('regressão (job #7): no Git da pasta do job, o aviso diz o repositório e oferece abrir esse Git no painel', () => {
+    const path = 'E:/Work/Zappts/elfa-medalhao-esmeralda'
+    expect(noticeOf({ message: 'Troque para ela.', received: { branch: 'vvbuilder/job-7', path, into: 'master', merged: true } })).toEqual({
+      text: `vvbuilder/job-7 entrou em master no repositório ${path}: o Explorador já mostra o que chegou.`,
+      tone: 'success',
+      branch: { name: 'vvbuilder/job-7', path, merged: true }
+    })
+    // Num VVPost que só trouxe (sem merge), a branch segue com a pasta, e o balão oferece abrir o Git dela.
+    expect(noticeOf({ received: { branch: 'vvbuilder/job-7', path } })?.branch).toEqual({ name: 'vvbuilder/job-7', path })
+  })
 })

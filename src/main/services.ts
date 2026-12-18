@@ -1379,6 +1379,63 @@ function inWorkspace<T>(task: (ws: typeof import('./workspace'), dir: string, co
   })
 }
 
+/**
+ * O repositório que o painel Git mostra: a raiz do workspace, ou um Git dentro dela que a pessoa escolheu no painel (o
+ * de um projeto, a pasta de onde um job saiu). Vale só para o workspace em que foi escolhido.
+ */
+let gitPanel: { root: string; dir: string } | null = null
+
+async function gitPanelDir(root: string): Promise<string> {
+  if (!gitPanel || gitPanel.root !== root) return root
+  const { checkPanelRepo } = await import('./workspace/git-panel')
+  // A pasta sumiu ou deixou de ser um Git: o painel volta à raiz.
+  return checkPanelRepo(root, gitPanel.dir).catch(() => {
+    gitPanel = null
+    return root
+  })
+}
+
+/** As operações do painel Git: no repositório que ele mostra. Segredos e ambientes seguem na pasta do workspace. */
+function inGitPanel<T>(task: (ws: typeof import('./workspace'), dir: string) => Promise<T>) {
+  return inWorkspace(async (ws, root) => task(ws, await gitPanelDir(root)))
+}
+
+export function gitPanelState(): Promise<WorkspaceResult<WorkspaceState | null>> {
+  return attempt(async () => {
+    const root = await currentRootDir()
+    if (!root) return null
+    const dir = await gitPanelDir(root)
+    if (dir === root) {
+      const r = await getWorkspaceState()
+      if (!r.ok) throw new Error(r.message)
+      return r.value
+    }
+    const ws = await getWorkspace()
+    return ws.withContentSecrets(await ws.readState(dir), contentDir ?? root)
+  })
+}
+
+export function gitPanelRepos() {
+  return attempt(async () => {
+    const root = await currentRootDir()
+    if (!root) throw new Error(t('Nenhum workspace aberto.'))
+    const { repoChoices } = await import('./workspace/git-panel')
+    return { current: await gitPanelDir(root), repos: await repoChoices(root) }
+  })
+}
+
+export function selectGitPanelRepo(dir: string | null): Promise<WorkspaceResult<WorkspaceState | null>> {
+  return attempt(async () => {
+    const root = await currentRootDir()
+    if (!root) throw new Error(t('Nenhum workspace aberto.'))
+    const { checkPanelRepo } = await import('./workspace/git-panel')
+    gitPanel = dir && dir !== root ? { root, dir: await checkPanelRepo(root, dir) } : null
+    const r = await gitPanelState()
+    if (!r.ok) throw new Error(r.message)
+    return r.value
+  })
+}
+
 export async function getWorkspaceInfo(): Promise<WorkspaceInfo | null> {
   const dir = await currentRootDir()
   if (!dir) return null
@@ -1709,7 +1766,7 @@ export function createProject(
 }
 
 export const diffWorkspaceFile = (path: string): Promise<WorkspaceResult<FileDiff>> =>
-  inWorkspace((ws, dir) => ws.diffFile(dir, path))
+  inGitPanel((ws, dir) => ws.diffFile(dir, path))
 
 export const saveWorkspaceSecrets = (values: { environmentId: string; variable: string; value: string }[]) =>
   inWorkspace((ws, dir, content) => ws.saveSecrets(content, values, dir))
@@ -1750,7 +1807,7 @@ export const setEnvironmentVariable = (input: { environmentId: string; name: str
   inWorkspace((ws, _dir, content) => ws.setEnvironmentVariable(content, input))
 
 export const commitWorkspace = (message: string, paths: string[]): Promise<WorkspaceResult<GitCommitOutcome>> =>
-  inWorkspace((ws, dir) => ws.commitPaths(dir, message, paths))
+  inGitPanel((ws, dir) => ws.commitPaths(dir, message, paths))
 
 /**
  * Hook de pre-commit com o leak guard: commits do terminal ou da IDE passam pela mesma
@@ -1762,23 +1819,23 @@ export const installCommitHook = () =>
     return installPreCommitHook(dir, [process.execPath, join(__dirname, 'cli.js')])
   })
 
-export const checkoutBranch = (name: string) => inWorkspace((ws, dir) => ws.checkout(dir, name))
+export const checkoutBranch = (name: string) => inGitPanel((ws, dir) => ws.checkout(dir, name))
 
 export const fastForwardBranch = (name: string) => inWorkspace((ws, dir) => ws.fastForward(dir, name))
 
-export const createBranch = (name: string) => inWorkspace((ws, dir) => ws.createBranch(dir, name))
+export const createBranch = (name: string) => inGitPanel((ws, dir) => ws.createBranch(dir, name))
 
-export const syncWorkspace = (action: GitSyncAction) => inWorkspace((ws, dir) => ws.sync(dir, action))
+export const syncWorkspace = (action: GitSyncAction) => inGitPanel((ws, dir) => ws.sync(dir, action))
 
 export const readConflict = (path: string): Promise<WorkspaceResult<ConflictFile>> =>
-  inWorkspace((ws, dir) => ws.readConflict(dir, path))
+  inGitPanel((ws, dir) => ws.readConflict(dir, path))
 
 export const resolveConflict = (path: string, resolution: ConflictResolution) =>
-  inWorkspace((ws, dir) => ws.resolveConflict(dir, path, resolution))
+  inGitPanel((ws, dir) => ws.resolveConflict(dir, path, resolution))
 
-export const finishMerge = () => inWorkspace((ws, dir) => ws.finishMerge(dir))
+export const finishMerge = () => inGitPanel((ws, dir) => ws.finishMerge(dir))
 
-export const abortMerge = () => inWorkspace((ws, dir) => ws.abortMerge(dir))
+export const abortMerge = () => inGitPanel((ws, dir) => ws.abortMerge(dir))
 
 /** Conectores e ambientes do workspace aberto, relidos do disco. null sem workspace. */
 export function getConnectorCatalog(): Promise<WorkspaceResult<ConnectorCatalog | null>> {
@@ -3602,11 +3659,22 @@ export async function pluginPageRepo(input: PluginPageRepoInput): Promise<Worksp
         invalidateCatalog()
         return created
       }
-      const gitDir = projectId ? projectGit.projectGitDir(wsRoot, projectId) : dir
+      // path (e remote): o receive vai para o Git da pasta de onde o job saiu, como na resposta nativa (receive.path).
+      // Antes, a página ignorava path e trazia para o Git da raiz, longe de onde o pedido saiu.
+      const jobPath = input.op === 'receive' && typeof options['path'] === 'string' ? options['path'] : undefined
+      const gitDir = jobPath
+        ? await (await import('./workspace/origin-repo')).originGitDir(jobPath, typeof options['remote'] === 'string' ? options['remote'] : undefined)
+        : projectId
+          ? projectGit.projectGitDir(wsRoot, projectId)
+          : dir
       if (input.op === 'info') return repo.repoInfo(gitDir)
       if (typeof input.url !== 'string') throw new Error(t('vvpost.repo: url é obrigatória'))
       if (input.op === 'send') return repo.repoSend(gitDir, input.url, options, viaConnector)
-      if (input.op === 'receive') return repo.repoReceive(gitDir, input.url, options, page.repo.branches, viaConnector)
+      if (input.op === 'receive') {
+        const got = await repo.repoReceive(gitDir, input.url, options, page.repo.branches, viaConnector)
+        const { sameDir } = await import('./workspace/origin-repo')
+        return jobPath && !sameDir(jobPath, dir) ? { ...got, path: jobPath } : got
+      }
       throw new Error(t('vvpost.repo: operação desconhecida'))
     })
   } finally {
@@ -5005,7 +5073,7 @@ export function revealInFolder(target: unknown): Promise<WorkspaceResult<null>> 
 
 export function discardChanges(paths: unknown): Promise<WorkspaceResult<WorkspaceState>> {
   const list = Array.isArray(paths) ? paths.map(String) : []
-  return inWorkspace((ws, dir) => ws.discardPaths(dir, list))
+  return inGitPanel((ws, dir) => ws.discardPaths(dir, list))
 }
 
 /** Limpa a área de transferência se ela ainda tiver o segredo copiado. */

@@ -1858,7 +1858,12 @@ const messages: Catalog = {
   "O caminho do repositório do job não é absoluto ({path}). Nada foi trazido.": "The job repository path is not absolute ({path}). Nothing was brought in.",
   "A pasta do repositório do job não existe nesta máquina: {path}. Abra o job na máquina em que ele foi criado (ou clone o repositório nesse caminho). Nada foi trazido.": "The job repository folder does not exist on this machine: {path}. Open the job on the machine where it was created (or clone the repository at that path). Nothing was brought in.",
   "{path} não é um repositório Git. Nada foi trazido.": "{path} is not a Git repository. Nothing was brought in.",
-  "O repositório em {path} não tem o remoto do job ({remote}); os remotos dele: {remotes}. Nada foi trazido.": "The repository at {path} does not have the job remote ({remote}); its remotes: {remotes}. Nothing was brought in."
+  "O repositório em {path} não tem o remoto do job ({remote}); os remotos dele: {remotes}. Nada foi trazido.": "The repository at {path} does not have the job remote ({remote}); its remotes: {remotes}. Nothing was brought in.",
+  'A pasta do repositório não é absoluta ({path}).': 'The repository folder is not absolute ({path}).',
+  '{path} fica fora do workspace aberto: abra essa pasta com Trocar pasta.': '{path} is outside the open workspace: open that folder with Change folder.',
+  '{path} não é um repositório Git.': '{path} is not a Git repository.',
+  '{path} fica dentro do Git de {root}: escolha a pasta do repositório.': '{path} is inside the Git of {root}: pick the repository folder.',
+  'Workspace ({name})': 'Workspace ({name})',
 }
 
 export default messages

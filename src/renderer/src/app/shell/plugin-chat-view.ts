@@ -57,8 +57,8 @@ export interface ChatNotice {
   tone: NonNullable<PluginNativeOutcome["tone"]>;
   copy?: { label?: string; text: string };
   /** A branch que a resposta trouxe: o aviso oferece trocar para ela (só no Git da raiz, o do painel Git). */
-  /** path: a branch veio para o repositório do job, fora do workspace aberto. */
-  branch?: { name: string; project?: string; path?: string };
+  /** path: a branch veio para o repositório do job, fora do Git do workspace aberto; merged: e já entrou na atual. */
+  branch?: { name: string; project?: string; path?: string; merged?: true };
 }
 
 /** O aviso de uma resposta de plugin (ação, chat, menu); null quando ela não diz nada. */
@@ -79,6 +79,17 @@ export function noticeOf(
   const branch = received?.branch;
   // Trazer para o projeto num clique só: o app já juntou (ou diz por que não), e isso vale mais que o texto do plugin.
   if (branch && received?.merged) {
+    // No Git de outra pasta (o repositório do job), o aviso diz qual e oferece abrir esse Git no painel.
+    if (received.path)
+      return {
+        text: t(
+          "{branch} entrou em {into} no repositório {path}: o Explorador já mostra o que chegou.",
+          { branch, into: received.into ?? "", path: received.path },
+        ),
+        tone: "success",
+        ...(v.copy && { copy: v.copy }),
+        branch: { name: branch, path: received.path, merged: true },
+      };
     return {
       text: t("{branch} entrou em {into}: o Explorador já mostra o que chegou.", {
         branch,

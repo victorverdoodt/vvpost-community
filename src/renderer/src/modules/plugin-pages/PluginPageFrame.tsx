@@ -116,7 +116,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             reply(data.id, { ok: true, value: r.value })
             // A branch que a página trouxe ganha o aviso do balão, com Juntar na branch atual e Trocar: a página não
             // mexe na árvore de trabalho, e sem o aviso a pessoa não tinha o próximo passo (só o painel Git).
-            const got = op === 'receive' ? (r.value as { branch?: unknown; into?: unknown; merged?: unknown; mergeError?: unknown } | null) : null
+            const got = op === 'receive' ? (r.value as { branch?: unknown; path?: unknown; into?: unknown; merged?: unknown; mergeError?: unknown } | null) : null
             const branch = got?.branch
             // Juntou na branch atual (receive com merge): o Explorador e o painel Git leem a pasta de novo.
             if (got?.merged === true) window.dispatchEvent(new Event(WORKSPACE_CHANGED))
@@ -124,7 +124,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
               const project = (options as { project?: unknown } | undefined)?.project
               const received = {
                 branch,
-                ...(typeof project === 'string' && { project }),
+                ...(typeof got?.path === 'string' ? { path: got.path } : typeof project === 'string' && { project }),
                 ...(typeof got?.into === 'string' && { into: got.into }),
                 ...(got?.merged === true && { merged: true }),
                 ...(typeof got?.mergeError === 'string' && { mergeError: got.mergeError })
