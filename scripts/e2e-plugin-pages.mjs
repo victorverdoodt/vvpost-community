@@ -283,10 +283,11 @@ try {
   // A página só leitura do plugin, debaixo do conector, abre numa aba.
   await section.getByText('Guia do Acme').click()
   await win.getByRole('heading', { name: 'Bem-vindo ao Acme' }).waitFor({ timeout: 30_000 })
-  // A barra de status mostra o estado e abre o chat no balão; a conversa responde a pergunta e aprova.
+  // A barra de status mostra o estado e, com conversa esperando, abre direto nela, na mensagem que pede a ação (sem passar
+  // pela lista); a conversa responde a pergunta e aprova.
   await win.getByRole('button', { name: 'Acme: 1 espera' }).click()
-  await balloon.getByRole('button', { name: /Job um/ }).click()
   await balloon.getByText('Qual página primeiro?').waitFor({ timeout: 30_000 })
+  assert.equal(await balloon.getByRole('list', { name: 'Conversas de Acme' }).isVisible(), false, 'o aviso abriu a lista, não a conversa que espera')
   await balloon.getByRole('button', { name: 'Responder' }).first().click()
   await balloon.getByRole('textbox', { name: 'Mensagem' }).fill('A de pedidos')
   // O anexo vai junto da resposta: o plugin recebe nome, tamanho e conteúdo.
