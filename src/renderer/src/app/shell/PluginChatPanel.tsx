@@ -13,6 +13,7 @@ import { noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
 import { optionValues, PluginChatOptions } from './PluginChatOptions'
 import { AttachButton, AttachChips, useChatAttachments } from './chat-attach'
+import { followEnd, readAtEnd, scrollToEnd } from '../../lib/stick-to-end'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
   success: 'text-success',
@@ -337,13 +338,22 @@ export function PluginChatPanel(props: {
   }, [loadView, chat.refreshSeconds])
 
   const shown = view ? [...view.messages, ...echo] : echo
+  // A conversa abre no fim e segue as novas; uma mensagem que muda (reação, texto relido) também, enquanto a pessoa
+  // está no fim.
   useLayoutEffect(() => {
     const el = list.current
-    if (el && atEnd.current) el.scrollTop = el.scrollHeight
-  }, [shown.length])
+    if (el && atEnd.current) scrollToEnd(el)
+  }, [view, echo])
+  // O balão esconde a seção (display: none) e o navegador zera a rolagem: ao reaparecer, e quando a lista ou uma
+  // mensagem muda de altura, volta ao fim se a pessoa estava lá.
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    return followEnd(el, () => atEnd.current)
+  }, [openId])
   const toEnd = () => {
     const el = list.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (el) scrollToEnd(el)
     atEnd.current = true
     setUnseen(0)
   }
@@ -531,7 +541,7 @@ export function PluginChatPanel(props: {
 
   const requires = view?.actions.some((a) => a.text === 'required') ?? false
   return (
-    <div className="flex min-h-0 flex-col gap-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
       <div className="flex items-center gap-1">
         <IconButton label={t('Voltar às conversas')} className="h-6 w-6" onClick={() => open(null)}>
           <ArrowLeft size={13} aria-hidden />
@@ -554,10 +564,10 @@ export function PluginChatPanel(props: {
         aria-label={t('Mensagens')}
         onScroll={(e) => {
           const el = e.currentTarget
-          atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          atEnd.current = readAtEnd(el, atEnd.current)
           if (atEnd.current) setUnseen(0)
         }}
-        className="flex min-h-[80px] flex-col gap-1.5 overflow-auto overscroll-contain"
+        className="flex min-h-[80px] flex-1 flex-col gap-1.5 overflow-auto overscroll-contain"
       >
         {view && !shown.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
         {shown.map((m) => (

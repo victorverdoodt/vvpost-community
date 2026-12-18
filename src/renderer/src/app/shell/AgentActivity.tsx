@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, rememberedChat, useChatThreads, usePluginChats } from './PluginChatPanel'
 import { PluginChatSetup } from './PluginChatSetup'
 import { chatKey, setupPending } from './plugin-chat-view'
+import { sectionFit } from '../../lib/stick-to-end'
 
 /** Quanto o painel fica aberto depois da última resposta, sem nada pendente; depois recolhe (não some). */
 const LINGER_MS = 10_000
@@ -270,7 +271,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
     const st = states[key]
     const hidden = showMcp || (!!focusedChat && focused !== key)
     return (
-      <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} min-h-0 shrink-0 flex-col gap-1`}>
+      <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} ${sectionFit(hidden, focused === key)} flex-col gap-1`}>
         {!focusedChat && chats.length > 1 && (
           <h3 className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
             {c.title}
