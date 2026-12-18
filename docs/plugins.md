@@ -737,7 +737,7 @@ the file itself. The page talks to VVPost only through `window.vvpost`:
 | --- | --- |
 | `vvpost.request({ method, url, headers, body, timeoutMs })` | Sends the request through the page's connector (`connector`), in the chosen environment: VVPost adds the connector's baseUrl, headers and auth, and the page gets `{ status, statusText, headers, body, truncated, durationMs, json() }`, never the credential. Relative URLs only (`/jobs`); an absolute one is refused with `POLICY_DENIED`. What the page writes is sent as is: a `{{VAR}}` in the URL, a header or the body is not replaced by the environment's value |
 | `vvpost.call(method, params)` | Runs `pages[id].call(ctx)` in the plugin process, with `ctx.method`, `ctx.params` and `ctx.http` bound to the same connector. The returned value resolves the promise; an error rejects it with `message` and `code` |
-| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, containers, secrets, environmentId, colorScheme, theme, route }`; `onContext` fires when the person switches environment, without reloading the page |
+| `vvpost.context()` and `vvpost.onContext(fn)` | `{ pluginId, pageId, connector, repo, findings, containers, secrets, relay, environmentId, colorScheme, theme, route }`; `onContext` fires when the person switches environment, without reloading the page |
 | `vvpost.onRoute(fn)` | The Explorer item the person clicked with the page already open (`route`, see below); the one that opened the page comes in `context().route` |
 
 The requests of an open page (direct ones and those from `ctx.http`) add up to at most 120 a minute, 6 at a time and
@@ -1074,6 +1074,9 @@ envelopes.
 | --- | --- |
 | `vvpost.secrets.list()` | `{ environmentId, environment, secrets: [{ name, configured }] }`: the secrets of the chosen environment (the variables marked as secret) and whether the local vault has a value, never the value |
 | `vvpost.secrets.seal({ name, as, recipients })` | Asks the person to confirm in VVPost, showing the secret, the environment, the `as` name and the fingerprint of each recipient's key (the first 8 bytes of the SHA-256), and returns `{ environmentId, environment, name, as, sealed: { [id]: envelope } }`. Each envelope carries `{ [as]: value }` (`as` defaults to `name`; a variable with an optional scope, like `ANTHROPIC_API_KEY@cliente:acme`) encrypted for one recipient `{ id, publicKey, publicKeyPq? }` (1 to 50, raw keys in base64): X25519 with an ephemeral key + HKDF-SHA256 + AES-256-GCM (`v: 1`) and, with the recipient's ML-KEM-768, both together (`v: 2`, post-quantum), the same envelope the VVBuilder machines use. Cancelling rejects with `CANCELLED`; a second request while the first is on screen, with `SECRETS_BUSY` |
+| `vvpost.relay.status()` | Only on the VVBuilder page (`vvpost-vvbuilder`): `{ status, tunnel, pairing: { code, expiresInS } \| null, unlockedForS }`, the MCP relay mode and the chat's pending access request, never the tunnel address (it carries the token). `context().relay` says whether the page has it |
+| `vvpost.relay.approve(code)` / `deny(code)` | Answers the pending request with that code. Approving asks the person to confirm in VVPost, showing the code; a code that isn't the one waiting rejects with `RELAY_NO_REQUEST`, cancelling with `CANCELLED` |
+| `vvpost.relay.open()` | Opens VVPost's MCP screen, where the tunnel and its address live |
 
 Whoever holds a recipient's private key opens the envelope: that's why the confirmation shows each one, and the person
 should only confirm recipients they recognize. In the permissions, the Extensions and Plugins tab shows that the page asks
