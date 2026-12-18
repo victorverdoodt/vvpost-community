@@ -45,4 +45,16 @@ describe('balão: texto dos agentes legível, o agora da execução e trocar par
     expect(noticeOf({ received: { branch: 'vvbuilder/job-3', project: 'api' } })?.branch).toEqual({ name: 'vvbuilder/job-3', project: 'api' })
     expect(noticeOf({})).toBeNull()
   })
+
+  it('Trazer para o projeto num clique: juntou diz em que branch entrou, sem botões; o que não entrou é aviso com a branch', () => {
+    expect(noticeOf({ message: 'No balão, clique em Juntar.', received: { branch: 'vvbuilder/principal', into: 'main', merged: true } })).toEqual({
+      text: 'vvbuilder/principal entrou em main: o Explorador já mostra o que chegou.',
+      tone: 'success'
+    })
+    expect(noticeOf({ message: 'Trouxe.', received: { branch: 'vvbuilder/job-6', into: 'main', mergeError: 'vvbuilder/job-6 entrou em main com conflito em doc.md' } })).toEqual({
+      text: 'vvbuilder/job-6 entrou em main com conflito em doc.md',
+      tone: 'warning',
+      branch: { name: 'vvbuilder/job-6' }
+    })
+  })
 })

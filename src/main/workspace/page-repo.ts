@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import type { PluginHttpRequest, PluginHttpResult } from '@vvpost/core/plugins/protocol'
-import { git, GitError, repoNameFromUrl, repositoryRoot } from './git'
+import { fastForward, git, GitError, mergeProblem, mergeRefused, repoNameFromUrl, repositoryRoot } from './git'
 import { t } from '../i18n'
 
 /**
@@ -158,17 +158,40 @@ async function isAncestor(top: string, a: string, b: string): Promise<boolean> {
  * que precisa ter uma branch só. Ela vira `branch` no repositório (com o prefixo do manifesto, nunca a atual), sem
  * mexer na árvore de trabalho. Os commits que o bundle pressupõe precisam existir aqui.
  */
-export async function repoReceive(dir: string, url: string, opts: { branch?: unknown }, prefix: string, send: PageSend) {
+export async function repoReceive(dir: string, url: string, opts: { branch?: unknown; merge?: unknown }, prefix: string, send: PageSend): Promise<RepoReceived> {
   const top = await root(dir)
   const branch = await branchName(top, opts.branch, 'vvpost.repo.receive')
   if (!branch.startsWith(prefix) || branch.length === prefix.length) {
     throw new Error(t('vvpost.repo.receive: a página só cria branches com o prefixo {prefix}', { prefix }))
   }
-  if ((await quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD'])) === branch) {
+  const current = await quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD'])
+  if (current === branch) {
     throw new Error(t('vvpost.repo.receive: {branch} é a branch atual; troque de branch antes de trazer de novo', { branch }))
   }
   const { head } = await fetchBundle(top, url, `refs/heads/${branch}`, send, 'vvpost.repo.receive')
-  return { branch, head: head.head, bytes: head.bytes }
+  const got: RepoReceived = { branch, head: head.head, bytes: head.bytes }
+  if (opts.merge !== true) return got
+  // Trazer para o projeto num clique só (Victor, 18/12): a branch entra na atual com merge de verdade, também sem
+  // ancestral comum, e as mudanças sem commit voltam por cima (git.fastForward). A branch já chegou: o problema do merge
+  // vai na resposta, não como erro, para a tela oferecer o painel Git e o Juntar de novo.
+  if (!current) return { ...got, mergeError: t('{branch} chegou, mas a pasta não está numa branch (HEAD solto): troque para uma branch e junte pelo painel Git.', { branch }) }
+  try {
+    const outcome = await fastForward(top, branch)
+    const problem = mergeProblem(outcome, branch, current)
+    return problem ? { ...got, into: current, mergeError: problem } : { ...got, into: current, merged: true }
+  } catch (err) {
+    return { ...got, into: current, mergeError: mergeRefused(err, branch, current) }
+  }
+}
+
+/** A branch trazida; com merge, a branch atual em que ela entrou (merged) ou o motivo de não ter entrado (mergeError). */
+export interface RepoReceived {
+  branch: string
+  head: string
+  bytes: number
+  into?: string
+  merged?: true
+  mergeError?: string
 }
 
 /**

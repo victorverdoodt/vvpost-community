@@ -67,9 +67,29 @@ export function noticeOf(
   fallback?: string | null,
 ): ChatNotice | null {
   const received = v.received as
-    { branch?: string; project?: string; path?: string } | undefined;
+    | {
+        branch?: string;
+        project?: string;
+        path?: string;
+        into?: string;
+        merged?: boolean;
+        mergeError?: string;
+      }
+    | undefined;
   const branch = received?.branch;
+  // Trazer para o projeto num clique só: o app já juntou (ou diz por que não), e isso vale mais que o texto do plugin.
+  if (branch && received?.merged) {
+    return {
+      text: t("{branch} entrou em {into}: o Explorador já mostra o que chegou.", {
+        branch,
+        into: received.into ?? "",
+      }),
+      tone: "success",
+      ...(v.copy && { copy: v.copy }),
+    };
+  }
   const text =
+    received?.mergeError ??
     v.message ??
     (branch
       ? t("A branch {branch} está no repositório.", { branch })
@@ -79,7 +99,7 @@ export function noticeOf(
   if (!text && !v.copy && !branch) return null;
   return {
     text: text ?? "",
-    tone: v.tone ?? "success",
+    tone: received?.mergeError ? "warning" : (v.tone ?? "success"),
     ...(v.copy && { copy: v.copy }),
     ...(branch && {
       branch: {

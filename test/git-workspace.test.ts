@@ -237,13 +237,17 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     expect(existsSync(join(a, 'connectors/minha.connector.vvpost.json'))).toBe(true)
     expect(sh(a, 'rev-list', '--parents', '-n', '1', 'HEAD').trim().split(' ')).toHaveLength(3)
 
-    // Mudança local que o merge sobrescreveria: o Git recusa antes de começar e nada muda.
+    // Mudança sem commit no arquivo que chega (que a main também mudou): um clique só (Victor 18/12). Ela vai para o
+    // autostash, o merge fica em andamento com o conflito entre as branches, e desfazer o merge a traz de volta.
     commit('vvbuilder/principal', 'connectors/minha.connector.vvpost.json', 'Deles')
     sh(a, 'switch', 'main')
     write(a, 'connectors/minha.connector.vvpost.json', { id: 'connector.x', name: 'Sem commit' })
     const head = sh(a, 'rev-parse', 'HEAD')
-    await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/Commite-as pelo painel Git/)
+    await expect(ws.fastForward(a, 'vvbuilder/principal')).rejects.toThrow(/com conflito em connectors\/minha\.connector\.vvpost\.json.*sem commit voltam/)
+    expect((await ws.readState(a)).operation).toBe('merge')
+    await ws.abortMerge(a)
     expect(sh(a, 'rev-parse', 'HEAD')).toBe(head)
+    expect(readFileSync(join(a, 'connectors/minha.connector.vvpost.json'), 'utf8')).toContain('Sem commit')
     sh(a, 'checkout', '--', '.')
 
     // Regressão (teste do zero no PC do Victor, 14/12): com conflito, o merge fica em andamento e o painel Git resolve;
@@ -257,6 +261,68 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     expect((await ws.finishMerge(a)).state.operation).toBeNull()
     state = await ws.fastForward(a, 'main')
     expect(state.branch).toBe('main')
+  })
+
+  it('regressão: Trazer junta a branch do job sem ancestral comum, com a doc commitada na pasta e mudanças sem commit', async () => {
+    // Victor (18/12): a doc foi escrita na pasta (commits locais) e o código ficou no VVBuilder, numa principal que ele
+    // começou com o "Estado inicial" dele. O Juntar recusava (refusing to merge unrelated histories) e dizia que eram
+    // mudanças na pasta.
+    const dir = tmp('vvpost-doc-')
+    execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    write(dir, 'docs/sdd.md', '# SDD\n')
+    sh(dir, 'add', '-A')
+    sh(dir, 'commit', '-q', '-m', 'Doc local')
+    write(dir, 'docs/notas.md', 'mais doc\n')
+    sh(dir, 'add', '-A')
+    sh(dir, 'commit', '-q', '-m', 'Mais doc')
+    const job = tmp('vvpost-job-')
+    execFileSync('git', ['init', '-q', '-b', 'main', job])
+    write(job, 'README.md', '# Estado inicial\n')
+    sh(job, 'add', '-A')
+    sh(job, 'commit', '-q', '-m', 'Estado inicial')
+    sh(job, 'switch', '-q', '-c', 'vvbuilder/job-6')
+    write(job, 'src/app.ts', 'export const x = 1\n')
+    sh(job, 'add', '-A')
+    sh(job, 'commit', '-q', '-m', 'Código do job')
+    sh(dir, 'fetch', '-q', job, 'vvbuilder/job-6:vvbuilder/job-6')
+    // Mudança sem commit num arquivo que o job não toca, e um arquivo novo: voltam como estavam.
+    write(dir, 'docs/sdd.md', '# SDD\nrascunho\n')
+    write(dir, 'docs/rascunho.md', 'novo\n')
+    const local = sh(dir, 'rev-parse', 'HEAD').trim()
+    const state = await ws.fastForward(dir, 'vvbuilder/job-6')
+    expect(state.branch).toBe('main')
+    expect(state.operation).toBeNull()
+    const parents = sh(dir, 'rev-list', '--parents', '-n', '1', 'HEAD').trim().split(' ')
+    expect(parents).toEqual([expect.any(String), local, sh(dir, 'rev-parse', 'vvbuilder/job-6').trim()])
+    expect(sh(dir, 'ls-tree', '-r', '--name-only', 'HEAD').trim().split('\n').sort()).toEqual(['README.md', 'docs/notas.md', 'docs/sdd.md', 'src/app.ts'])
+    expect(readFileSync(join(dir, 'docs/sdd.md'), 'utf8')).toBe('# SDD\nrascunho\n')
+    expect(readFileSync(join(dir, 'docs/rascunho.md'), 'utf8')).toBe('novo\n')
+    expect(sh(dir, 'stash', 'list')).toBe('')
+
+    // Mudança sem commit num arquivo que só o job mudou: o merge entra, e o conflito fica só na volta dela, no arquivo,
+    // com uma cópia no stash.
+    sh(job, 'switch', '-q', 'vvbuilder/job-6')
+    write(job, 'src/app.ts', 'export const x = 2\n')
+    sh(job, 'commit', '-q', '-am', 'x = 2')
+    sh(dir, 'fetch', '-q', job, '+vvbuilder/job-6:vvbuilder/job-6')
+    write(dir, 'src/app.ts', 'export const x = 3\n')
+    const antes = sh(dir, 'rev-parse', 'HEAD').trim()
+    await expect(ws.fastForward(dir, 'vvbuilder/job-6')).rejects.toThrow(/mudanças sem commit da pasta conflitaram com o que chegou em src\/app\.ts.*stash/)
+    expect(sh(dir, 'rev-parse', 'HEAD^1').trim()).toBe(antes)
+    expect(readFileSync(join(dir, 'src/app.ts'), 'utf8')).toMatch(/x = 2[\s\S]*x = 3/)
+    expect(sh(dir, 'stash', 'list')).toContain('autostash')
+    sh(dir, 'checkout', '-q', 'HEAD', '--', 'src/app.ts')
+    sh(dir, 'stash', 'drop', '-q')
+
+    // Arquivo novo sem commit com o nome de um que chega: o Git recusa antes de começar, e a mensagem diz qual.
+    write(job, 'docs/rascunho.md', 'do job\n')
+    sh(job, 'add', '-A')
+    sh(job, 'commit', '-q', '-m', 'Rascunho do job')
+    sh(dir, 'fetch', '-q', job, '+vvbuilder/job-6:vvbuilder/job-6')
+    const head = sh(dir, 'rev-parse', 'HEAD')
+    await expect(ws.fastForward(dir, 'vvbuilder/job-6')).rejects.toThrow(/arquivos novos na pasta, ainda sem commit.*docs\/rascunho\.md/)
+    expect(sh(dir, 'rev-parse', 'HEAD')).toBe(head)
+    expect(readFileSync(join(dir, 'docs/rascunho.md'), 'utf8')).toBe('novo\n')
   })
 
   it('regressão: a principal recebida num Git sem commit vira a branch atual, com os arquivos da pasta num commit por cima', async () => {

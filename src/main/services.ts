@@ -3176,7 +3176,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
     if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since, onlyNew: directive.sync.onlyNew }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     const receiveDir = directive.receive && (await gitOf(directive.receive))
     if (directive.receive && receiveDir) {
-      const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+      const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch, ...(directive.receive.merge && { merge: true }) }, page.repo.branches, via)
       // O projeto (ou a pasta do job, quando não é a do workspace) vai junto: a tela só oferece trocar de branch no Git
       // da raiz (o do painel Git).
       const { sameDir } = await import('./workspace/origin-repo')

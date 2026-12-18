@@ -352,11 +352,22 @@ async function hasHead(dir: string): Promise<boolean> {
   }
 }
 
+/** O que sobrou do Juntar para a pessoa: arquivos em conflito, e se o merge ficou em andamento (o painel Git conclui). */
+export interface MergeOutcome {
+  /** Arquivos em conflito (os marcadores estão neles). */
+  conflicted: string[]
+  /** O merge ficou em andamento: conflito entre a branch atual e a outra. Sem ele, o conflito é com as mudanças sem commit. */
+  merging: boolean
+}
+
 /**
- * Junta `branch` na atual: fast-forward quando dá; senão, commit de merge. Com conflito, o merge fica em andamento (o
- * painel Git resolve) e lança. Nunca mexe em mudança local que o merge tocaria: o Git recusa antes de começar.
+ * Junta `branch` na atual: fast-forward quando dá; senão, commit de merge, também quando as duas não têm ancestral comum
+ * (a principal que o VVBuilder começou com "Estado inicial" e a pasta que já tinha o próprio Git). As mudanças sem
+ * commit vão para o autostash do Git e voltam por cima no fim, nada se perde: com conflito no merge, ele fica em
+ * andamento (o painel Git resolve, e concluir traz as mudanças de volta); com conflito só na volta delas, o merge já
+ * entrou e o conflito fica nos arquivos, com uma cópia no stash.
  */
-export async function fastForward(dir: string, branch: string): Promise<void> {
+export async function fastForward(dir: string, branch: string): Promise<MergeOutcome> {
   // A branch atual ainda sem commit (o projeto novo com git init, os arquivos do modelo sem commit): ela passa a
   // começar na outra e o index segue a nova ponta, sem tocar a árvore de trabalho. O que já estava na pasta fica como
   // mudança sobre ela (o arquivo de mesmo nome) ou como novo; o merge recusaria por sobrescrever arquivo sem commit.
@@ -375,17 +386,61 @@ export async function fastForward(dir: string, branch: string): Promise<void> {
         await git(dir, ['reset', '-q']) // sem identidade do Git, por exemplo: ficam como mudança, como antes
       }
     }
-    return
+    return { conflicted: [], merging: false }
+  }
+  const ref = `refs/heads/${branch}`
+  const ancestor = async (a: string, b: string) => {
+    try {
+      await git(dir, ['merge-base', '--is-ancestor', a, b])
+      return true
+    } catch {
+      return false
+    }
+  }
+  const args = ['merge', '--no-edit', '--autostash']
+  if (await ancestor('HEAD', ref)) {
+    args.push('--ff-only')
+  } else {
+    args.push('--no-ff')
+    let base = ''
+    try {
+      base = (await git(dir, ['merge-base', 'HEAD', ref])).trim()
+    } catch {
+      // sem ancestral comum: o merge-base sai com erro
+    }
+    // A doc escrita na pasta e o código que o job fez no VVBuilder, em históricos que nunca se cruzaram (Victor, 18/12).
+    if (!base) args.push('--allow-unrelated-histories')
   }
   try {
-    await git(dir, ['merge', '--ff-only', '--no-edit', branch])
-    return
-  } catch {
-    // a branch atual tem commits que a outra não tem: merge de verdade
+    await git(dir, [...args, branch])
+  } catch (err) {
+    // Com conflito, o merge fica em andamento para o painel Git resolver arquivo por arquivo, como no pull. Recusa antes
+    // de começar (arquivo novo sem commit que a outra branch traz, por exemplo) sobe com o texto do Git.
+    if ((await operation(dir)) !== 'merge') throw err
   }
-  // Com conflito, o merge fica em andamento para o painel Git resolver arquivo por arquivo, como no pull; quem chama
-  // sabe pelo operation() se foi conflito ou se o Git recusou antes de começar (mudança local que seria sobrescrita).
-  await git(dir, ['merge', '--no-ff', '--no-edit', branch])
+  const conflicted = (await git(dir, ['diff', '--name-only', '--diff-filter=U'])).split(/\r?\n/).filter(Boolean)
+  return { conflicted, merging: (await operation(dir)) === 'merge' }
+}
+
+/** O texto do que sobrou do Juntar, para a pessoa; null quando entrou limpo. */
+export function mergeProblem(outcome: MergeOutcome, name: string, current: string): string | null {
+  if (!outcome.conflicted.length) return null
+  const shown = outcome.conflicted.slice(0, 5).join(', ')
+  const files = outcome.conflicted.length > 5 ? t('{files} e mais {n}', { files: shown, n: outcome.conflicted.length - 5 }) : shown
+  return outcome.merging
+    ? t('{name} entrou em {current} com conflito em {files}: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá). As mudanças sem commit voltam quando o merge terminar.', { name, current, files })
+    : t('{name} entrou em {current}, mas as mudanças sem commit da pasta conflitaram com o que chegou em {files}: resolva os arquivos no painel Git. Uma cópia delas ficou no stash do Git.', { name, current, files })
+}
+
+/** O Git recusou o Juntar antes de começar: o motivo dele, com o arquivo novo sem commit dito em português. */
+export function mergeRefused(err: unknown, name: string, current: string): string {
+  const error = (err instanceof Error ? err.message : String(err)).trim()
+  const untracked = /untracked working tree files would be overwritten by merge:\s*\n([\s\S]*?)\n\s*(?:Please move|Aborting)/.exec(error)
+  if (untracked) {
+    const files = untracked[1]!.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(', ')
+    return t('{name} não entrou em {current}: estes arquivos novos na pasta, ainda sem commit, têm o mesmo nome de arquivos que chegam: {files}. Commite-os ou mova-os pelo painel Git e traga de novo.', { name, current, files })
+  }
+  return t('{name} não entrou em {current}: {error}', { name, current, error })
 }
 
 export async function createBranch(dir: string, name: string): Promise<void> {

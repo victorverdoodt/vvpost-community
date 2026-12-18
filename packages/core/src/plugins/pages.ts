@@ -204,7 +204,8 @@ export interface PluginRepoDirective {
   /** onlyNew: sem o since na história da branch local, não manda nada (o serviço tem commits que ela não tem). */
   sync?: { url: string; ref?: string; since?: string; project?: string; onlyNew?: true }
   /** path e remote: o repositório do job (contrato do relay, seção 5), no lugar de project e do workspace aberto. */
-  receive?: { url: string; branch: string; project?: string; path?: string; remote?: string }
+  /** merge: true junta a branch trazida na atual do mesmo Git logo depois (Trazer para o projeto num clique só). */
+  receive?: { url: string; branch: string; project?: string; path?: string; remote?: string; merge?: true }
   review?: PluginReviewDirective
 }
 
@@ -300,7 +301,7 @@ export function repoDirective(raw: unknown): PluginRepoDirective {
   const rproject = receive && text(receive['project'], 100)
   const rpath = receive && exact(receive['path'], 1000)
   const rremote = receive && exact(receive['remote'], 500)
-  if (rurl && branch) out.receive = { url: rurl, branch, ...(rproject && { project: rproject }), ...(rpath && { path: rpath }), ...(rremote && { remote: rremote }) }
+  if (rurl && branch) out.receive = { url: rurl, branch, ...(rproject && { project: rproject }), ...(rpath && { path: rpath }), ...(rremote && { remote: rremote }), ...(receive!['merge'] === true && { merge: true as const }) }
   const review = normalizeReview(o['review'])
   if (review) out.review = review
   return out

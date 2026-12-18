@@ -122,6 +122,48 @@ describe('vvpost.repo (page-repo.ts)', () => {
     await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/job-7' }, 'vvbuilder/', c.send)).rejects.toThrow(/branch atual/)
   })
 
+  it('regressão: receive com merge traz o job e junta na branch atual num clique, com a doc local commitada e sem ancestral comum', async () => {
+    // Victor (18/12): Trazer só mostrava um texto verde e o Juntar dava erro. A doc foi commitada na pasta e o código
+    // veio da principal que o VVBuilder começou (outro histórico): a branch entra e junta, e a mudança sem commit fica.
+    writeFileSync(join(repo, 'doc.md'), 'doc local\n')
+    run(repo, 'add', '-A')
+    run(repo, 'commit', '-q', '-m', 'doc')
+    const vvb = join(tmp, 'vvb')
+    execFileSync('git', ['init', '-q', '-b', 'main', vvb])
+    writeFileSync(join(vvb, 'README.md'), 'Estado inicial\n')
+    run(vvb, 'add', '-A')
+    run(vvb, 'commit', '-q', '-m', 'Estado inicial')
+    run(vvb, 'switch', '-q', '-c', 'vvbuilder/job-6')
+    writeFileSync(join(vvb, 'app.ts'), 'codigo\n')
+    run(vvb, 'add', '-A')
+    run(vvb, 'commit', '-q', '-m', 'job 6')
+    const file = join(tmp, 'job6.bundle')
+    run(vvb, 'bundle', 'create', '-q', file, 'vvbuilder/job-6')
+    writeFileSync(join(repo, 'a.txt'), 'rascunho\n')
+    const local = run(repo, 'rev-parse', 'HEAD')
+
+    const r = await repoReceive(repo, '/api/jobs/6/vvpost?completo=1', { branch: 'vvbuilder/job-6', merge: true }, 'vvbuilder/', fakeConnector([readFileSync(file)]).send)
+    expect(r).toMatchObject({ branch: 'vvbuilder/job-6', into: 'main', merged: true })
+    expect(r.mergeError).toBeUndefined()
+    expect(run(repo, 'symbolic-ref', '--short', 'HEAD')).toBe('main')
+    expect(run(repo, 'rev-list', '--parents', '-n', '1', 'HEAD').split(' ').slice(1)).toEqual([local, run(vvb, 'rev-parse', 'HEAD')])
+    expect(run(repo, 'ls-tree', '-r', '--name-only', 'HEAD').split('\n').sort()).toEqual(['README.md', 'a.txt', 'app.ts', 'doc.md'])
+    expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('rascunho\n')
+
+    // O que não entra vem na resposta (a branch já chegou): o mesmo arquivo mudado dos dois lados.
+    writeFileSync(join(vvb, 'doc.md'), 'doc do job\n')
+    run(vvb, 'add', '-A')
+    run(vvb, 'commit', '-q', '-m', 'doc do job')
+    run(vvb, 'bundle', 'create', '-q', file, 'vvbuilder/job-6')
+    run(repo, 'checkout', '-q', '--', 'a.txt')
+    writeFileSync(join(repo, 'doc.md'), 'doc local 2\n')
+    run(repo, 'commit', '-q', '-am', 'doc 2')
+    const r2 = await repoReceive(repo, '/x', { branch: 'vvbuilder/job-6', merge: true }, 'vvbuilder/', fakeConnector([readFileSync(file)]).send)
+    expect(r2).toMatchObject({ branch: 'vvbuilder/job-6', into: 'main' })
+    expect(r2.merged).toBeUndefined()
+    expect(r2.mergeError).toMatch(/com conflito em doc\.md/)
+  })
+
   it('receive: resposta que não é bundle ou que o conector recusou vira erro claro', async () => {
     const lixo = fakeConnector([Buffer.from('não é bundle')])
     await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/a' }, 'vvbuilder/', lixo.send)).rejects.toThrow(/não serve para este repositório/)

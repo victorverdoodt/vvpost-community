@@ -1000,6 +1000,7 @@ const messages: Catalog = {
   "pergunta aberta": "open question",
   "Responder": "Reply",
   "A branch {branch} está no repositório.": "The {branch} branch is in the repository.",
+  "{branch} entrou em {into}: o Explorador já mostra o que chegou.": "{branch} merged into {into}: the Explorer already shows what arrived.",
   "Para ver o que ela trouxe, troque para ela no painel Git do projeto {project}.": "To see what it brought, switch to it in the Git panel of the {project} project.",
   "Na branch {name}: o Explorador já mostra o que ela trouxe.": "On the {name} branch: the Explorer now shows what it brought.",
   "Trocar para {name}": "Switch to {name}",

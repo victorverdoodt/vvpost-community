@@ -119,7 +119,7 @@ describe('Git de cada projeto', () => {
     await expect(runProjectGit(root, { op: 'commit', message: ' ' })).rejects.toThrow('mensagem')
   })
 
-  it('merge: a entrega em vvbuilder/principal entra na branch atual; de novo, nada; com mudança local por cima, recusa e diz o painel', async () => {
+  it('merge: a entrega em vvbuilder/principal entra na branch atual; de novo, nada; com mudança local por cima, junta e deixa o conflito no painel sem perder nada', async () => {
     const root = tmp()
     project(root, 'loja')
     await expect(runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })).rejects.toThrow('project_git')
@@ -136,14 +136,20 @@ describe('Git de cada projeto', () => {
     expect(r).toMatchObject({ project: 'loja', branch: 'vvbuilder/principal', into: main, merged: true })
     expect(readFileSync(join(root, 'loja', 'api.ts'), 'utf8')).toBe('entrega')
     expect(await runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })).toMatchObject({ merged: false })
-    // A entrega seguinte mexe num arquivo que a pasta mudou sem commit: o Git recusa antes de começar e nada se perde.
+    // A entrega seguinte mexe num arquivo que a pasta mudou sem commit: a entrega entra, a mudança local volta por cima
+    // com as marcas de conflito para o painel Git, e uma cópia dela fica no stash: nada se perde.
     sh(root, 'checkout', '-q', 'vvbuilder/principal')
     writeFileSync(join(root, 'loja', 'api.ts'), 'entrega 2')
     sh(root, 'commit', '-q', '-am', 'Entrega 2')
+    const entrega2 = sh(root, 'rev-parse', 'HEAD')
     sh(root, 'checkout', '-q', main)
     writeFileSync(join(root, 'loja', 'api.ts'), 'local')
     await expect(runProjectGit(root, { op: 'merge', project: 'loja', branch: 'vvbuilder/principal' })).rejects.toThrow('painel Git')
-    expect(readFileSync(join(root, 'loja', 'api.ts'), 'utf8')).toBe('local')
+    expect(sh(root, 'rev-parse', 'HEAD')).toBe(entrega2)
+    const api = readFileSync(join(root, 'loja', 'api.ts'), 'utf8')
+    expect(api).toContain('entrega 2')
+    expect(api).toContain('local')
+    expect(sh(root, 'stash', 'list')).toContain('autostash')
   })
 
   it('o status diz o projeto aberto e a principal de cada Git, para o plugin escolher o destino', async () => {

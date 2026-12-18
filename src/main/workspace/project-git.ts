@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { validateProject } from '@vvpost/schemas'
 import { isProjectDir, PROJECT_FILE, projectGitFolder, projectLayout, type ProjectGit, type WorkspaceProject } from '@vvpost/core/projects'
-import { fastForward, git, isFatalGitError, isRepository, operation, repoNameFromUrl, repositoryRoot } from './git'
+import { fastForward, git, isFatalGitError, isRepository, mergeProblem, mergeRefused, repoNameFromUrl, repositoryRoot } from './git'
 import { cleanRemote } from './page-repo'
 import { t } from '../i18n'
 
@@ -228,15 +228,14 @@ export async function mergeProjectGit(dir: string, id: string | undefined, branc
   const base = { project: project?.id ?? SHARED, dir: target, branch: name, into }
   const before = await quiet(target, ['rev-parse', '-q', '--verify', 'HEAD^{commit}'])
   if (into === name || (before && (await isAncestor(target, tip, before)))) return { ...base, merged: false, head: before }
+  let outcome
   try {
-    await fastForward(target, name)
+    outcome = await fastForward(target, name)
   } catch (err) {
-    const error = err instanceof Error ? err.message : String(err)
-    if ((await operation(target)) === 'merge') {
-      throw new Error(t('{name} entrou em {current} com conflito: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá).', { current: into, name }))
-    }
-    throw new Error(t('{name} não entrou em {current}: há mudanças na pasta que o merge sobrescreveria. Commite-as pelo painel Git e junte de novo. ({error})', { current: into, name, error }))
+    throw new Error(mergeRefused(err, name, into))
   }
+  const problem = mergeProblem(outcome, name, into)
+  if (problem) throw new Error(problem)
   return { ...base, merged: true, head: await quiet(target, ['rev-parse', '-q', '--verify', 'HEAD']) }
 }
 
