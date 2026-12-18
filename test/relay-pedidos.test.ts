@@ -104,6 +104,22 @@ describe('relay: a fila de pedidos da central', () => {
     expect(await waiting).toBe(true)
   })
 
+  it('o modo da esteira: vai no pedido novo; mudar o modo muda só os abertos do workspace e volta uma vez na continuação', () => {
+    const q = new RelayPedidos(null)
+    const a = q.criar(novo({ esteira: 'perguntar' }))
+    const outro = q.criar(novo({ conversa: 'c2', workspace: '/outro', esteira: 'perguntar' }))
+    const teste = q.criar(novo({ conversa: 'c3', teste: 'ABC123', esteira: 'perguntar' }))
+    expect(teste.esteira).toBeUndefined()
+    expect(q.proximo(a.id)).toMatchObject({ tipo: 'novo', esteira: 'perguntar' })
+    expect(q.setEsteira('/ws', 'com')).toBe(1)
+    expect(q.get(outro.id)!.esteira).toBe('perguntar')
+    q.mensagem(a.id, 'Criar esteira', 'esteira:com')
+    expect(q.proximo(a.id)).toMatchObject({ tipo: 'continuacao', esteira: 'com' })
+    q.mensagem(a.id, 'e o resto')
+    expect(q.proximo(a.id)).not.toHaveProperty('esteira')
+    expect(q.setEsteira('/ws', 'com')).toBe(0)
+  })
+
   it('grava em arquivo só do dono e relê', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pedidos-'))
     dirs.push(dir)

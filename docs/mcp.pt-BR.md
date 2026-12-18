@@ -196,6 +196,26 @@ SDK pede prompt próprio. Ele traz a gestão, as travas, o uso das ferramentas q
 lista de tarefas), a frase de que `<system-reminder>` e as mensagens das frentes são contexto do app e nunca a pessoa, e
 o ambiente (pasta, sistema e o dia).
 
+#### A esteira opcional
+
+A esteira do VVBuilder (as etapas com gates e revisão do `esteira.yaml`) é escolha da pessoa, por workspace
+(`src/main/central/esteira.ts`). O seletor **Esteira** de cada conversa da central tem três modos:
+
+- **Perguntar no pedido** (o padrão): no primeiro pedido de trabalho, a central pergunta em uma linha se a pessoa quer
+  criar a esteira ou seguir sem, e a conversa mostra os botões **Criar esteira** e **Seguir sem**. O toque grava o
+  modo; responder por texto não grava, e a central segue sem esteira.
+- **Sem esteira**: a central trabalha como um Claude Code comum, na pasta do workspace, e usa o MCP do VVPost (e o
+  VVBuilder, se ajudar, com `sem-esteira: true`) do jeito que achar melhor. No Claude Code ela ganha `Edit`, `Write` e
+  `Bash` (liberados, como o MCP); no Codex, `--sandbox workspace-write`. O perfil do MCP continua `orchestrator`, com as
+  travas.
+- **Com esteira**: o comportamento de antes. A central é a gestão e o código vai às frentes; repositório sem esteira
+  monta a dele com `vvbuilder_montar_esteira`.
+
+Trocar o modo com a CLI aberta fecha o processo no fim do turno, e a próxima mensagem retoma a sessão com o prompt e as
+ferramentas do modo novo. No relay, o pedido leva o modo (`esteira` no `proximo_pedido`) e a instrução do que fazer; em
+perguntar, o agente oferece as opções `esteira:com` e `esteira:sem`, e o toque da pessoa grava o modo e volta ao agente
+na continuação. Só a pessoa grava o modo: o que o agente responde nunca grava.
+
 #### Travas da central
 
 A central é autônoma (abre execuções, aprova e junta entregas), então o freio dela é código, não instrução
@@ -589,7 +609,8 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   texto, com `imagens_anexadas` no JSON. O `ler_arquivo` do relay usa isso para o chat ver um render.
 - o chat central pode mandar o pedido para o agente do relay (o chat ou agente externo ligado pelo túnel): a opção
   **Agente do relay** aparece no seletor de CLI da central só com o túnel no ar. A mensagem vira um pedido numa fila
-  (`<userData>/relay/pedidos.json`, só do dono) com o modelo, o esforço e se trabalha num subagente (padrão: sim); o
+  (`<userData>/relay/pedidos.json`, só do dono) com o modelo, o esforço, se trabalha num subagente (padrão: sim) e
+  o modo da [esteira](#a-esteira-opcional) do workspace; o
   gate ganha `proximo_pedido { pedido?, esperar_s? }` e `responder_pedido { pedido, texto, final, pergunta?, opcoes?,
   erro?, modelo_usado?, esforco_usado?, subagente_usado? }`, travados como o resto. O `instrucoes` travado só conta os
   pedidos esperando, e toda resposta do gate liberado termina com uma linha sobre eles. O pedido pego e sem resposta

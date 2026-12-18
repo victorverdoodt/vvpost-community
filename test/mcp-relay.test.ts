@@ -472,6 +472,8 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(got.isError).toBe(false)
     expect(got.data).toMatchObject({ pedido: p.id, tipo: 'novo', modelo: 'opus', subagente: true })
     expect(got.content[0]!.text).toMatch(/subagente/)
+    // Pedido sem o modo da esteira (o de antes): o texto não fala de esteira.
+    expect(got.content[0]!.text).not.toMatch(/Esteira:/)
     const done = await call('responder_pedido', { pedido: p.id, texto: 'Resumo pronto.', final: true, modelo_usado: 'opus' })
     expect(done.isError).toBe(false)
     expect(queue.get(p.id)!.estado).toBe('concluido')
@@ -526,6 +528,25 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(calls).toEqual([])
   })
 
+  it('o pedido leva o modo da esteira: perguntar traz a pergunta com as duas opções; sem e com dizem o que fazer', async () => {
+    const queue = new RelayPedidos(null)
+    const { call, unlock } = setup(STAGE, queue)
+    await unlock()
+    const p = queue.criar({ conversa: 'c1', workspace: '/ws', texto: 'Crie a API de salas', esteira: 'perguntar' })
+    const got = await call('proximo_pedido')
+    expect(got.data).toMatchObject({ pedido: p.id, esteira: 'perguntar' })
+    const text = got.content[0]!.text
+    expect(text).toMatch(/pergunte em uma linha se a pessoa quer criar a esteira/)
+    expect(text).toContain(`opcoes: [{ id: "esteira:com", rotulo: "Criar esteira" }, { id: "esteira:sem", rotulo: "Seguir sem" }]`)
+    expect(queue.setEsteira('/ws', 'sem')).toBe(1)
+    queue.mensagem(p.id, 'Seguir sem', 'esteira:sem')
+    const next = await call('proximo_pedido', { pedido: p.id })
+    expect(next.content[0]!.text).toMatch(/segue sem esteira\. Trabalhe como um Claude Code comum/)
+    expect(next.content[0]!.text).toMatch(/sem-esteira: true/)
+    queue.criar({ conversa: 'c2', workspace: '/ws', texto: 'Outro', esteira: 'com' })
+    expect((await call('proximo_pedido')).content[0]!.text).toMatch(/vvbuilder_montar_esteira/)
+  })
+
   it('instrucoes sem token: o modo controller, com os passos e as ações (sem as de etapa nem as do gate)', async () => {
     const { call, unlock } = setup()
     await unlock()
@@ -537,6 +558,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     for (const n of ['vvbuilder_ler_arquivo', 'vvbuilder_entregar', 'vvbuilder_instrucoes_da_etapa', 'unlock', 'executar']) expect(names).not.toContain(n)
     expect(r.content[0]!.text).toMatch(/executar \{ acao: "vvbuilder_pegar_tarefa" \}/)
     expect(r.content[0]!.text).toMatch(/iniciar_projeto/)
+    expect(r.content[0]!.text).toMatch(/A esteira é opcional/)
     expect((r.data['acoes'] as { resumo: string }[]).find((a: any) => a.nome === 'vvbuilder_pedir')!.resumo).toBe('pedir: comando de teste')
   })
 

@@ -10,6 +10,7 @@ import { pedidoAberto, type Pedido, type RelayPedidos } from '../relay/pedidos'
 import type { CentralGuard, GuardChange } from './guard'
 import type { CentralMemory, MemoryChange } from './memory'
 import { centralSystemPrompt } from './instructions'
+import { ESCOLHA_TEXTO, esteiraModo, modoDaOpcao, type EsteiraModo } from './esteira'
 import { GOAL_MAX_EVALS, goalSaid, goalTranscript, type CentralGoal, type GoalEvaluator } from './goal'
 
 /**
@@ -36,6 +37,8 @@ export interface CentralChoice {
   effort?: string
   /** Só no agente do relay: o pedido pede para ele trabalhar num subagente (padrão: sim). */
   subagent?: boolean
+  /** O seletor Esteira (esteira.ts): vale para o workspace inteiro, não fica na conversa. */
+  esteira?: EsteiraModo
 }
 
 export interface CentralThread extends CentralChoice {
@@ -52,7 +55,9 @@ export interface CentralThread extends CentralChoice {
   relay?: { vistas: Record<string, number>; avisado: Record<string, string> }
 }
 
-interface StoreFile extends CentralChoice {
+interface StoreFile extends Omit<CentralChoice, 'esteira'> {
+  /** O modo da esteira que a pessoa escolheu para o workspace; sem ele, perguntar (esteira.ts). */
+  esteira?: 'sem' | 'com'
   threads: CentralThread[]
   /** Até onde a central já leu a caixa de cada plugin (o maior id entregue). */
   inbox?: Record<string, number>
@@ -215,7 +220,56 @@ export class CentralWorkspace {
     const opcao = p?.estado === 'esperando' ? p.respostas[p.respostas.length - 1]?.opcoes?.find((o) => o.id === option) : undefined
     if (!th || !p || !opcao) return false
     this.push(th, { from: t('Você'), me: true, kind: t('opção'), text: opcao.rotulo })
+    // O toque num botão da pergunta da esteira é a escolha da pessoa: grava o modo antes de o agente ler a resposta.
+    const modo = modoDaOpcao(opcao.id)
+    if (modo) this.setEsteira(modo)
     return this.deps.relay!.mensagem(p.id, opcao.rotulo, opcao.id).ok
+  }
+
+  /** O modo da esteira do workspace (esteira.ts): perguntar até a pessoa escolher. */
+  esteira(): EsteiraModo {
+    return this.store.esteira ?? 'perguntar'
+  }
+
+  /**
+   * A pessoa escolheu o modo da esteira (o seletor ou um botão da pergunta). Vale para o workspace: os pedidos abertos
+   * do relay levam o modo novo, e cada CLI desta máquina aberta fecha (já, ou no fim do turno) para a próxima mensagem
+   * retomar a sessão com o prompt e as ferramentas do modo.
+   */
+  setEsteira(modo: EsteiraModo, noteIn?: string): boolean {
+    if (modo === this.esteira()) return false
+    if (modo === 'perguntar') delete this.store.esteira
+    else this.store.esteira = modo
+    this.deps.relay?.setEsteira(this.workspace, modo)
+    for (const [id, run] of this.runs) {
+      if (run.busy) run.refresh = true
+      else this.close(id)
+    }
+    const th = noteIn ? this.thread(noteIn) : undefined
+    if (th) {
+      const text =
+        modo === 'com'
+          ? t('Esteira: com esteira neste workspace. Vale a partir da próxima mensagem.')
+          : modo === 'sem'
+            ? t('Esteira: sem esteira neste workspace. A central trabalha como um Claude Code comum a partir da próxima mensagem.')
+            : t('Esteira: a central volta a perguntar no próximo pedido.')
+      this.push(th, { from: t('Central'), kind: t('esteira'), text })
+    }
+    this.save()
+    return true
+  }
+
+  /**
+   * A pessoa tocou em Criar esteira ou Seguir sem na conversa com uma CLI desta máquina: grava o modo e manda a escolha
+   * à central como a mensagem dela (a CLI reabre com o prompt do modo).
+   */
+  async esteiraEscolha(id: string, modo: 'sem' | 'com'): Promise<boolean> {
+    const th = this.thread(id)
+    if (!th || th.cli === 'relay') return false
+    this.push(th, { from: t('Você'), me: true, kind: t('opção'), text: modo === 'com' ? t('Criar esteira') : t('Seguir sem') })
+    this.setEsteira(modo)
+    await this.deliver(th, ESCOLHA_TEXTO[modo])
+    return true
   }
 
   /** Tentar de novo o pedido que falhou ou expirou. */
@@ -266,7 +320,8 @@ export class CentralWorkspace {
         historico,
         ...(th.model && { modelo: th.model }),
         ...(th.effort && { esforco: th.effort }),
-        subagente: th.subagent !== false
+        subagente: th.subagent !== false,
+        esteira: this.esteira()
       })
     } catch (err) {
       this.push(th, { from: t('Central'), kind: t('erro'), text: (err as Error).message })
@@ -360,6 +415,8 @@ export class CentralWorkspace {
 
   /** Grava a escolha do seletor na conversa (e como padrão das próximas). Trocar de modelo reabre a CLI no próximo envio. */
   choose(id: string | null, choice: CentralChoice): void {
+    const modo = esteiraModo(choice.esteira)
+    if (modo) this.setEsteira(modo, id ?? undefined)
     const clean: CentralChoice = {
       ...(choice.cli && cliById(choice.cli) && { cli: choice.cli }),
       ...(choice.model !== undefined && { model: choice.model.slice(0, 80) }),
@@ -535,7 +592,12 @@ export class CentralWorkspace {
     const today = this.now().slice(0, 10)
     writeFileSync(
       instructionsFile,
-      centralSystemPrompt(this.workspace, this.deps.guard?.instructions(), { today, platform: process.platform, ...(this.deps.memory && { memory: this.deps.memory.instructions() }) })
+      centralSystemPrompt(this.workspace, this.deps.guard?.instructions(), {
+        today,
+        platform: process.platform,
+        esteira: this.esteira(),
+        ...(this.deps.memory && { memory: this.deps.memory.instructions() })
+      })
     )
     const why = th.session?.cli === cli ? this.stale(th) : null
     if (why) {
@@ -556,7 +618,9 @@ export class CentralWorkspace {
       mcpConfigFile,
       mcpUrl,
       ...(mcp.token && { mcpToken: mcp.token }),
-      instructionsFile
+      instructionsFile,
+      // Sem esteira (e enquanto a pessoa não escolhe) a central é um Claude Code comum: edita e roda comandos na pasta.
+      livre: this.esteira() !== 'com'
     })
     const win = process.platform === 'win32'
     const child = (this.deps.spawn ?? nodeSpawn)(info.bin, win ? args.map(quote) : args, {

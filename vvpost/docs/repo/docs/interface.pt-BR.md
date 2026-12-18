@@ -79,8 +79,10 @@ A **Central** (que também abre pelo item **Central** da barra de status) é um 
 Codex). Com uma só instalada, a central usa ela; com as duas, os seletores acima da caixa escolhem a CLI, o modelo e o
 esforço (de low a max, como no Claude Code), e cada conversa guarda os dela. A central opera o VVPost e o VVBuilder por
 você pelo servidor MCP do próprio app: cria projetos, grava o contrato e a documentação, abre execuções e conversas no
-VVBuilder, responde a elas, tenta de novo o que falhou e aprova as entregas com gates e revisão verdes. Ela não edita
-código nem roda comando: código vira execução no VVBuilder. Dá para escrever a qualquer momento: no Claude Code a
+VVBuilder, responde a elas, tenta de novo o que falhou e aprova as entregas com gates e revisão verdes. Com esteira, ela não
+edita código nem roda comando: código vira execução no VVBuilder. Sem esteira (o seletor **Esteira**; no primeiro
+pedido, enquanto você não escolhe, ela pergunta com os botões **Criar esteira** e **Seguir sem**), ela trabalha como um
+Claude Code comum na pasta, com edição e terminal ([mcp.md](mcp.pt-BR.md#a-esteira-opcional)). Dá para escrever a qualquer momento: no Claude Code a
 mensagem entra na sessão que está trabalhando, como digitar enquanto ele trabalha, e a conversa mostra quando a central
 a recebeu; no Codex ela espera o turno acabar, e a caixa diz isso. **Parar** no Claude Code interrompe a resposta e
 mantém a sessão aberta; no Codex encerra o turno. Nos dois, a próxima mensagem continua a mesma sessão. Trocar o modelo,

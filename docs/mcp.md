@@ -195,6 +195,27 @@ documentation asks for a custom prompt. It carries the management role, the guar
 (MCP, reading the folder, web, task list), the sentence that `<system-reminder>` tags and messages from fronts are app
 context and never the person, and the environment (folder, OS and the day).
 
+#### The optional pipeline
+
+The VVBuilder pipeline (the `esteira.yaml` stages with gates and review) is the person's choice, per workspace
+(`src/main/central/esteira.ts`). The **Pipeline** picker in each hub conversation has three modes:
+
+- **Ask on the request** (the default): on the first work request, the hub asks in one line whether the person wants
+  to create the pipeline or go without, and the conversation shows the **Create pipeline** and **Go without** buttons.
+  The tap saves the mode; a typed answer does not, and the hub goes on without a pipeline.
+- **Without a pipeline**: the hub works like a regular Claude Code, in the workspace folder, and uses the VVPost MCP
+  (and VVBuilder, when it helps, with `sem-esteira: true`) however it sees fit. In Claude Code it gets `Edit`, `Write`
+  and `Bash` (allowed, like the MCP); in Codex, `--sandbox workspace-write`. The MCP profile stays `orchestrator`, with
+  the guardrails.
+- **With a pipeline**: the behavior from before. The hub manages and the code goes to fronts; a repository without a
+  pipeline sets one up with `vvbuilder_montar_esteira`.
+
+Changing the mode while the CLI is open closes the process at the end of the turn, and the next message resumes the
+session with the new mode's prompt and tools. In the relay, the request carries the mode (`esteira` in
+`proximo_pedido`) and what to do; when asking, the agent offers the `esteira:com` and `esteira:sem` options, and the
+person's tap saves the mode and reaches the agent in the continuation. Only the person saves the mode: what the agent
+answers never does.
+
 #### Hub guardrails
 
 The hub is autonomous (it opens runs, approves and merges deliveries), so its brakes are code, not instructions
@@ -587,7 +608,7 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
 - the central chat can send a request to the relay agent (the external chat or agent connected through the tunnel):
   the **Relay agent** option shows up in the hub's CLI picker only while the tunnel is on. The message becomes a
   request in a queue (`<userData>/relay/pedidos.json`, owner-only) with the model, the effort and whether to work in a
-  subagent (on by default); the gate gains `proximo_pedido { pedido?, esperar_s? }` and `responder_pedido { pedido,
+  subagent (on by default) and the workspace's [pipeline](#the-optional-pipeline) mode; the gate gains `proximo_pedido { pedido?, esperar_s? }` and `responder_pedido { pedido,
   texto, final, pergunta?, opcoes?, erro?, modelo_usado?, esforco_usado?, subagente_usado? }`, locked like the rest.
   The locked `instrucoes` only counts waiting requests, and any unlocked gate answer ends with a line about them. A
   request taken and not answered in 15 minutes goes back to the queue (failed after 3 returns); one nobody takes in 24

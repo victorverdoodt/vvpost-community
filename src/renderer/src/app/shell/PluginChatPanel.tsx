@@ -9,7 +9,7 @@ import { useConfirmClick } from '../../lib/confirm-click'
 import { t } from '../../i18n'
 import { PluginChatSteps } from './PluginChatSteps'
 import { ChatText } from './chat-text'
-import { noticeOf, type ChatNotice } from './plugin-chat-view'
+import { askTarget, noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
 import { optionValues, PluginChatOptions } from './PluginChatOptions'
 import { AttachButton, AttachChips, useChatAttachments } from './chat-attach'
@@ -197,9 +197,17 @@ function Notice({ notice, onClose }: { notice: ChatNotice; onClose(): void }) {
   )
 }
 
-function Bubble({ m, onReply }: { m: PluginChatMessage; onReply?: () => void }) {
+function Bubble({ m, onReply, ask }: { m: PluginChatMessage; onReply?: () => void; ask?: boolean }) {
   return (
-    <li className={cx('flex max-w-[92%] flex-col rounded-lg border px-2.5 py-1.5', m.me ? 'self-end border-accent/60 bg-accent/10' : 'self-start border-border bg-surface', m.open && 'border-warning')}>
+    <li
+      data-msg={m.id}
+      className={cx(
+        'flex max-w-[92%] flex-col rounded-lg border px-2.5 py-1.5 transition-shadow',
+        m.me ? 'self-end border-accent/60 bg-accent/10' : 'self-start border-border bg-surface',
+        m.open && 'border-warning',
+        ask && 'border-warning ring-2 ring-warning/60'
+      )}
+    >
       <div className="flex flex-wrap items-baseline gap-x-1.5 text-[11px]">
         <span className="font-semibold text-fg">{m.from}</span>
         {m.to && <span className="text-muted">→ {m.to}</span>}
@@ -275,17 +283,27 @@ export function PluginChatPanel(props: {
   const attachNew = useChatAttachments(props.create?.attachments)
   // Mensagens que chegaram com a lista rolada para cima.
   const [unseen, setUnseen] = useState(0)
+  // Aberta pelo "esperam você" (balão, lista, notificação, barra de status): ao chegar, rola até a mensagem que pede a
+  // ação e destaca ela e os botões por uns segundos.
+  const askPending = useRef(false)
+  const [askTick, setAskTick] = useState(0)
+  const [asked, setAsked] = useState<string | null>(null)
   const confirmClick = useConfirmClick()
   const list = useRef<HTMLOListElement>(null)
   const atEnd = useRef(true)
   const seenCount = useRef(0)
   const base = { pluginId: chat.pluginId, pageId: chat.pageId, ...(environmentId && { environmentId }) }
 
-  const open = (id: string | null, keep?: ChatNotice | null) => {
+  const open = (id: string | null, keep?: ChatNotice | null, ask?: boolean) => {
+    // A mesma conversa: fica a que está na tela (a leitura não roda de novo para o mesmo id).
+    const same = id === openId
     setOpenId(id)
     remember(key, id)
     props.onOpenChange?.(!!id)
-    setView(null)
+    askPending.current = !!id && !!ask
+    setAsked(null)
+    if (ask) setAskTick((n) => n + 1)
+    if (!same) setView(null)
     setViewError(null)
     setReplyTo(null)
     setNotice(keep ?? null)
@@ -301,7 +319,7 @@ export function PluginChatPanel(props: {
   const consume = () => {
     const p = takePending(key)
     if (!p) return
-    if (p.threadId) open(p.threadId, p.notice)
+    if (p.threadId) open(p.threadId, p.notice, p.ask)
     else if (p.notice) setNotice(p.notice)
     if (p.draft !== undefined) {
       if (!p.threadId) open(null, p.notice)
@@ -311,10 +329,10 @@ export function PluginChatPanel(props: {
   useEffect(() => {
     consume()
     const onOpen = (e: Event) => {
-      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string }>).detail
+      const d = (e as CustomEvent<{ pluginId: string; pageId: string; threadId?: string; ask?: boolean }>).detail
       if (d.pluginId !== chat.pluginId || d.pageId !== chat.pageId) return
       if (pending.has(key)) consume()
-      else if (d.threadId) open(d.threadId)
+      else if (d.threadId) open(d.threadId, null, d.ask)
     }
     window.addEventListener(OPEN_PLUGIN_CHAT, onOpen)
     return () => window.removeEventListener(OPEN_PLUGIN_CHAT, onOpen)
@@ -355,6 +373,23 @@ export function PluginChatPanel(props: {
     const el = list.current
     if (el && atEnd.current) scrollToEnd(el)
   }, [view, echo])
+  // Chegou a conversa aberta pelo "esperam você": rola até a mensagem que pede a ação, no meio da lista, e destaca.
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!askPending.current || !view || !el) return
+    askPending.current = false
+    const target = askTarget(view.messages)
+    if (!target) return
+    const node = el.querySelector<HTMLElement>(`[data-msg="${CSS.escape(target)}"]`)
+    node?.scrollIntoView?.({ block: 'center' })
+    atEnd.current = readAtEnd(el, atEnd.current)
+    setAsked(target)
+  }, [view, askTick])
+  useEffect(() => {
+    if (!asked) return
+    const id = setTimeout(() => setAsked(null), 4000)
+    return () => clearTimeout(id)
+  }, [asked])
   // O balão esconde a seção (display: none) e o navegador zera a rolagem: ao reaparecer, e quando a lista ou uma
   // mensagem muda de altura, volta ao fim se a pessoa estava lá.
   useEffect(() => {
@@ -537,7 +572,7 @@ export function PluginChatPanel(props: {
         <ul className="flex min-h-0 flex-col overflow-auto overscroll-contain" aria-label={t('Conversas de {name}', { name: chat.title })}>
           {props.threads.map((th) => (
             <li key={th.id}>
-              <button type="button" onClick={() => open(th.id)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface">
+              <button type="button" onClick={() => open(th.id, null, th.waiting)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface">
                 <Circle size={8} strokeWidth={0} fill="currentColor" aria-hidden className={th.waiting ? 'text-warning' : th.tone ? TONE[th.tone] : 'text-faint'} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] text-fg">{th.title}</span>
@@ -587,6 +622,7 @@ export function PluginChatPanel(props: {
           <Bubble
             key={m.id}
             m={m}
+            ask={asked === m.id}
             {...(m.open && {
               onReply: () => {
                 setReplyTo(m)
@@ -603,7 +639,7 @@ export function PluginChatPanel(props: {
       )}
       {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
       {view && (view.compose || view.actions.length > 0) && (
-        <div className="flex shrink-0 flex-col gap-1 border-t border-border pt-1.5">
+        <div className={cx('flex shrink-0 flex-col gap-1 border-t pt-1.5 transition-colors', asked && view.actions.length ? 'border-warning' : 'border-border')}>
           {replyTo && (
             <div className="flex items-center gap-1 text-[11px] text-muted">
               <span className="min-w-0 flex-1 truncate">{t('Respondendo a {name}: {text}', { name: replyTo.from, text: replyTo.text })}</span>
@@ -694,6 +730,8 @@ export interface OpenChatExtra {
   notice?: ChatNotice | null
   draft?: string
   target?: unknown
+  /** Abre pelo "esperam você": a conversa rola até a mensagem que pede a ação. Sem threadId, o balão abre a primeira que espera. */
+  ask?: boolean
 }
 const pending = new Map<string, OpenChatExtra & { threadId?: string }>()
 function takePending(key: string) {
@@ -705,8 +743,8 @@ export function openPluginChat(pluginId: string, pageId: string, threadId?: stri
   const key = `${pluginId}/${pageId}`
   if (threadId) remember(key, threadId)
   // Com o balão fechado, o painel ainda não existe: ele lê o que ficou aqui ao montar.
-  if (extra && (extra.notice || extra.draft !== undefined)) pending.set(key, { ...extra, ...(threadId && { threadId }) })
-  window.dispatchEvent(new CustomEvent(OPEN_PLUGIN_CHAT, { detail: { pluginId, pageId, threadId } }))
+  if (extra && (extra.notice || extra.draft !== undefined || (extra.ask && threadId))) pending.set(key, { ...extra, ...(threadId && { threadId }) })
+  window.dispatchEvent(new CustomEvent(OPEN_PLUGIN_CHAT, { detail: { pluginId, pageId, threadId, ...(extra?.ask && { ask: true }) } }))
 }
 
 const STATUS_TONE: Record<NonNullable<PluginStatusItem['tone']>, string> = {
@@ -751,7 +789,7 @@ export function PluginStatusItems({ environmentId }: { environmentId: string }) 
           key={`${i.pluginId}/${i.pageId}`}
           type="button"
           title={i.title ?? i.text}
-          onClick={() => (i.chat ? openPluginChat(i.pluginId, i.pageId) : navigate({ module: pluginPanelId(i.pluginId, i.pageId) }))}
+          onClick={() => (i.chat ? openPluginChat(i.pluginId, i.pageId, undefined, i.tone === 'warning' ? { ask: true } : undefined) : navigate({ module: pluginPanelId(i.pluginId, i.pageId) }))}
           className={cx('flex items-center gap-1.5 rounded px-2 py-0.5 hover:bg-border/60', i.tone === 'warning' && 'text-warning', i.tone === 'danger' && 'text-danger')}
         >
           <span aria-hidden className={cx('h-1.5 w-1.5 shrink-0 rounded-full', STATUS_TONE[i.tone ?? 'muted'])} />
