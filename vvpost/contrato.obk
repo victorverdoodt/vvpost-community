@@ -63,8 +63,8 @@ error DEV_NO_RESPONSE origin=extracted @src/main/cli/plugin-dev.ts:82
 error DEV_UNAVAILABLE origin=extracted @src/main/cli/plugin-dev.ts:213
 error DEVTUNNEL_LOGIN origin=extracted @src/main/webhooks/tunnel.ts:266
 error DRIVER_DOWNLOAD_FAILED origin=extracted @packages/core/src/database/drivers.ts:168
-error FILE_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:150
-error FINDINGS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:163
+error FILE_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:160
+error FINDINGS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:173
 error GIT_CONNECTOR origin=extracted @src/renderer/src/app/workspace/RepoPicker.tsx:157
 error GIT_ERROR origin=extracted @src/renderer/src/modules/git/GitModule.tsx:175
 error GRAPHQL_INTROSPECTION origin=extracted @src/renderer/src/modules/quick-request/GraphqlBodyEditor.tsx:259
@@ -95,7 +95,7 @@ error MONGO_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpos
 error NETWORK_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:369
 error NO_BRAND origin=extracted @src/main/mcp/brand-tools.ts:33
 error NO_CREDENTIAL detail=GitConnectorError origin=extracted @src/main/workspace/git-connector.ts:94
-error NO_FILE origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:144
+error NO_FILE origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:154
 error NO_FOLDER detail=GitError origin=extracted @src/main/workspace/git.ts:35
 error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
 error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:34
@@ -120,12 +120,12 @@ error RELAY_LOCKED origin=extracted @src/main/mcp/pairing.ts:191
 error RELAY_PAIRING origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:180
 error RELAY_PAPEL origin=extracted @src/main/mcp/relay-gate.ts:413
 error RELAY_TOKEN origin=extracted @src/main/mcp/relay-gate.ts:406
-error REPO_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:114
+error REPO_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:115
 error SCHEMA_INVALID origin=extracted @src/renderer/src/modules/connectors/editor/ConnectorEditor.tsx:518
 error SCRIPT_ERROR origin=extracted @packages/core/src/flows/scripted-send.ts:117
 error SECRET_LEAK detail=GitError origin=extracted @src/main/workspace/index.ts:148
-error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:190
-error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:177
+error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:200
+error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:187
 error SHA_MISMATCH origin=extracted @src/main/mcp/context-tools.ts:131
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:789
