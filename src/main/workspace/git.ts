@@ -352,6 +352,19 @@ async function hasHead(dir: string): Promise<boolean> {
   }
 }
 
+/** Sem user.name/user.email na máquina, o commit do Juntar sai com o nome do VVPost em vez de falhar (como o commit inicial). */
+async function identity(dir: string): Promise<string[]> {
+  const read = async (key: string) => {
+    try {
+      return (await git(dir, ['config', key])).trim()
+    } catch {
+      return ''
+    }
+  }
+  const [name, email] = await Promise.all([read('user.name'), read('user.email')])
+  return [...(name ? [] : ['-c', 'user.name=VVPost']), ...(email ? [] : ['-c', 'user.email=vvpost@localhost'])]
+}
+
 /** O que sobrou do Juntar para a pessoa: arquivos em conflito, e se o merge ficou em andamento (o painel Git conclui). */
 export interface MergeOutcome {
   /** Arquivos em conflito (os marcadores estão neles). */
@@ -381,7 +394,7 @@ export async function fastForward(dir: string, branch: string): Promise<MergeOut
     if ((await git(dir, ['status', '--porcelain'])).trim()) {
       try {
         await git(dir, ['add', '-A'])
-        await git(dir, ['commit', '-q', '-m', t('Arquivos da pasta sobre {branch}', { branch })])
+        await git(dir, [...(await identity(dir)), 'commit', '-q', '-m', t('Arquivos da pasta sobre {branch}', { branch })])
       } catch {
         await git(dir, ['reset', '-q']) // sem identidade do Git, por exemplo: ficam como mudança, como antes
       }
@@ -397,7 +410,7 @@ export async function fastForward(dir: string, branch: string): Promise<MergeOut
       return false
     }
   }
-  const args = ['merge', '--no-edit', '--autostash']
+  const args = [...(await identity(dir)), 'merge', '--no-edit', '--autostash']
   if (await ancestor('HEAD', ref)) {
     args.push('--ff-only')
   } else {
