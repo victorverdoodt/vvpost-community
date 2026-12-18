@@ -256,6 +256,44 @@ describe('ContainerSetup', () => {
     expect(status).toMatchObject({ configured: true, port: 8091, url: 'http://127.0.0.1:8091' })
   })
 
+  it('depois de subir, liga o conector sozinho com o endereço da porta (sem o segundo clique na página)', async () => {
+    const { exec } = fake()
+    const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => true, env: {} })
+    const seen: Array<string | null> = []
+    await setup.up(SPEC, COMPOSE, [], async (status) => {
+      seen.push(status.url)
+      return 'Conector vvbuilder ligado nesta máquina.'
+    })
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.error).toBeUndefined()
+    expect(op?.step).toBe('pronto')
+    expect(seen).toEqual(['http://127.0.0.1:8090'])
+    expect(op?.lines.join('\n')).toContain('Conector vvbuilder ligado nesta máquina.')
+  })
+
+  it('se ligar o conector falha, a subida fica de pé e a falha vai para o log', async () => {
+    const { exec } = fake()
+    const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => true, env: {} })
+    await setup.up(SPEC, COMPOSE, [], async () => {
+      throw new Error('sem workspace')
+    })
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.error).toBeUndefined()
+    expect(op?.lines.join('\n')).toContain('sem workspace')
+  })
+
+  it('se a subida falha, não tenta ligar o conector', async () => {
+    const { exec } = fake({ pullCode: 1 })
+    const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => true, env: {} })
+    let called = false
+    await setup.up(SPEC, COMPOSE, [], async () => {
+      called = true
+      return null
+    })
+    expect((await setup.settle('vvbuilder-local'))?.error).toBeTruthy()
+    expect(called).toBe(false)
+  })
+
   it('numa pasta de dados própria, o projeto Compose leva o sufixo e não toca a pilha da instalação padrão', async () => {
     const { calls, exec } = fake()
     const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, env: {}, suffix: 'abc123' })

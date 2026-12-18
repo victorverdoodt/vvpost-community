@@ -3254,9 +3254,10 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
     // O pedido de acesso do chat (relay) é do VVPost, não do plugin: a conversa dele responde daqui.
-    if ((op === 'thread' || op === 'action' || op === 'send') && (raw as { id?: unknown }).id === RELAY_PAIRING_THREAD) {
+    const relayChat = await import('./relay-chat')
+    if ((op === 'thread' || op === 'action' || op === 'send') && (raw as { id?: unknown }).id === relayChat.RELAY_PAIRING_THREAD) {
       const relay = await relayService()
-      if (op === 'thread') return relayPairingView(await relay.pairing().catch(() => null))
+      if (op === 'thread') return relayChat.relayPairingView(await relay.pairing().catch(() => null))
       if (op === 'send') throw new Error(t('Esta conversa só aprova ou recusa o pedido do chat.'))
       const m = /^(aprovar|recusar)-([A-Z0-9]{2}-[0-9]{2})$/.exec(String((raw as { action?: unknown }).action ?? ''))
       if (!m) throw new Error(t('Ação desconhecida.'))
@@ -3269,13 +3270,12 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
     const asked = pairing ? await pairing : null
-    const extra = asked ? [relayPairingThread(asked)] : []
-    if (typeof out === 'string') return { threads: extra, setup: [pages.connectorSetupStep(out, false)] }
+    if (typeof out === 'string') return relayChat.withRelayPairing({ threads: [], setup: [pages.connectorSetupStep(out, false)] }, asked)
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') {
       const setup = pages.normalizeChatSetup(out.value)
       const create = pages.normalizeChatCreate(out.value)
-      return { threads: [...extra, ...pages.normalizeChatThreads(out.value)], ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }
+      return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }, asked)
     }
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }
@@ -3761,39 +3761,10 @@ function watchRelayPairing(relay: import('./containers/relay').Relay): void {
   relayWatch.unref?.()
 }
 
-/** O cartão do pedido de acesso do chat no chat do VVBuilder: uma conversa a mais na lista, com Aprovar e Recusar. */
-const RELAY_PAIRING_THREAD = 'relay-pareamento'
+/** O pedido de acesso do chat do relay no chat do VVBuilder (relay-chat.ts): só com o modo relay já criado. */
 async function relayPairingFor(pluginId: string): Promise<import('./containers/relay').RelayPairing | null> {
   if (pluginId !== VVBUILDER_PLUGIN || !relayInstance) return null
   return relayInstance.pairing().catch(() => null)
-}
-
-function relayPairingThread(pairing: import('./containers/relay').RelayPairing): PluginChatThread {
-  return { id: RELAY_PAIRING_THREAD, title: t('Um chat quer acessar o VVPost'), detail: t('Código {code}: aprove se for o mesmo da conversa do chat.', { code: pairing.code }), badge: pairing.code, tone: 'warning', waiting: true }
-}
-
-function relayPairingView(pairing: import('./containers/relay').RelayPairing | null): PluginChatView {
-  if (!pairing) {
-    return { title: t('Acesso do chat'), messages: [{ id: 'relay-sem-pedido', from: 'VVPost', text: t('Nenhum pedido esperando: ele foi respondido ou expirou. Se o chat pedir de novo, um novo código aparece aqui.') }], actions: [] }
-  }
-  const minutes = Math.max(1, Math.ceil(pairing.expiresInS / 60))
-  return {
-    title: t('Um chat quer acessar o VVPost'),
-    detail: t('Código {code}', { code: pairing.code }),
-    messages: [
-      {
-        id: `relay-pedido-${pairing.code}`,
-        from: 'Relay',
-        kind: t('acesso'),
-        open: true,
-        text: t('O conector do chat pediu para usar o MCP do VVPost pelo túnel (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale até o chat ficar 30 minutos sem uso. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
-      }
-    ],
-    actions: [
-      { id: `aprovar-${pairing.code}`, label: t('Aprovar {code}', { code: pairing.code }), primary: true },
-      { id: `recusar-${pairing.code}`, label: t('Recusar') }
-    ]
-  }
 }
 
 /**
@@ -3825,7 +3796,13 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         }
       }
       case 'up':
-        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose, pluginKits)
+        // Subiu com o endereço da porta e o workspace ainda sem o conector da página: liga nesta máquina sem pedir o
+        // segundo clique. Um conector que já existe (inclusive para outro endereço) fica como está.
+        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose, pluginKits, page.connector ? async (status) => {
+          if (!status.url || !(await currentWorkspaceDir())) return null
+          const out = await connectPageConnector(page, status.url)
+          return out.created ? t('Conector {id} ligado nesta máquina ({url}).', { id: out.connector, url: status.url }) : null
+        } : undefined)
       case 'stop':
         return setup.stop(spec)
       case 'down':
