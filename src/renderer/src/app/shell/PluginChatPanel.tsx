@@ -509,7 +509,7 @@ export function PluginChatPanel(props: {
           </Button>
         )}
         {!props.threads.length && !props.error && !offer && <p className="py-2 text-[12px] text-muted">{t('Nenhuma conversa agora.')}</p>}
-        <ul className="flex min-h-0 flex-col overflow-auto" aria-label={t('Conversas de {name}', { name: chat.title })}>
+        <ul className="flex min-h-0 flex-col overflow-auto overscroll-contain" aria-label={t('Conversas de {name}', { name: chat.title })}>
           {props.threads.map((th) => (
             <li key={th.id}>
               <button type="button" onClick={() => open(th.id)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface">
@@ -555,7 +555,7 @@ export function PluginChatPanel(props: {
           atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
           if (atEnd.current) setUnseen(0)
         }}
-        className="flex min-h-[80px] flex-col gap-1.5 overflow-auto"
+        className="flex min-h-[80px] flex-col gap-1.5 overflow-auto overscroll-contain"
       >
         {view && !shown.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
         {shown.map((m) => (
