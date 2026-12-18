@@ -347,6 +347,8 @@ export interface McpServerOptions {
   relayGate?: boolean
   /** A fila de pedidos da central (relay/pedidos.ts): no gate do relay, proximo_pedido e responder_pedido. */
   relayQueue?: import('../relay/pedidos').RelayPedidos
+  /** O nome do cliente MCP do initialize (clientInfo.name): o relay mostra na lista de agentes com chave. */
+  onClient?: (name: string) => void
 }
 
 export interface McpCallStats {
@@ -990,6 +992,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           const warm = warmSearch(home).finally(() => warming.delete(warm))
           warming.add(warm)
         }
+        const client = params['clientInfo'] && typeof params['clientInfo'] === 'object' ? (params['clientInfo'] as { name?: unknown }).name : undefined
+        if (typeof client === 'string' && client.trim()) options.onClient?.(client.trim().slice(0, 80))
         const asked = String(params['protocolVersion'] ?? '')
         const protocolVersion = (LEGACY_VERSIONS as readonly string[]).includes(asked) ? asked : LEGACY_VERSIONS[0]
         return ok(id, {

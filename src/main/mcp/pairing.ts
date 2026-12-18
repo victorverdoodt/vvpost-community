@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto'
+import type { RelayAgentes } from '../relay/agentes'
 import { TOOL_TEXT, type McpTool } from './tools'
 
 /**
@@ -8,7 +9,8 @@ import { TOOL_TEXT, type McpTool } from './tools'
  * minutos sem uso, e cada chamada liberada renova o prazo. Quem só tem o endereço do conector consegue, no máximo,
  * fazer aparecer um pedido que a pessoa recusa.
  *
- * Tudo fica na memória do processo: fechar o VVPost (ou desligar o túnel) trava de novo.
+ * Tudo fica na memória do processo: fechar o VVPost (ou desligar o túnel) trava de novo. A aprovação também entrega uma
+ * chave de agente (src/main/relay/agentes.ts): com ela, unlock { chave } libera de novo sem pedir à pessoa.
  */
 
 /** Liberado por este tempo sem uso; cada chamada liberada renova. */
@@ -157,6 +159,12 @@ export class McpPairing {
     return true
   }
 
+  /** Liberado pela chave do agente (unlock { chave }): como a aprovação, sem pedir à pessoa. */
+  unlockWithKey(): void {
+    this.unlockedUntil = this.now() + UNLOCK_MS
+    this.changed()
+  }
+
   /** Trava de novo e descarta o pedido (desligar o túnel). */
   lock(): void {
     const p = this.pending
@@ -198,19 +206,55 @@ export function pairingGate(pairing: McpPairing): McpAccessGate {
 const NEXT = 'Próximo passo: chame instrucoes (sem argumentos): ela diz o que fazer agora e as ações disponíveis.'
 const REFUSED = 'A pessoa recusou o acesso no VVPost (ou o pedido expirou). Não chame unlock de novo a menos que ela peça.'
 
+const KEY_NOTE =
+  'Guarde a chave fora do texto da conversa (num segredo, se o seu ambiente tiver). Com ela, unlock { chave } libera sem pedir à pessoa, ' +
+  'até ela revogar no VVPost ou a chave passar 30 dias sem uso. Ela não aparece de novo.'
+
+export interface UnlockToolOptions {
+  /** As chaves de agente: com elas, a aprovação entrega uma chave e unlock { chave } libera sozinho. */
+  agents?: RelayAgentes
+  /** O nome do cliente MCP que chamou (o initialize), para a lista de agentes na tela do MCP. */
+  clientName?: () => string | undefined
+}
+
 /** A ferramenta unlock, só no servidor do relay. */
-export function unlockTool(pairing: McpPairing): McpTool {
+export function unlockTool(pairing: McpPairing, options: UnlockToolOptions = {}): McpTool {
   const text = (t: string) => ({ [TOOL_TEXT]: t })
+  const { agents } = options
+  const withKey = (lead: string) => {
+    if (!agents) return text(`${lead} ${NEXT}`)
+    const { chave } = agents.criar(options.clientName?.() ?? 'agente')
+    return text(`${lead} Chave do agente: ${chave} . ${KEY_NOTE} ${NEXT}`)
+  }
   return {
     name: 'unlock',
     title: 'Pedir acesso à pessoa',
     description:
       'Pede à pessoa, no VVPost, para liberar as outras ferramentas deste servidor (até 30 minutos sem uso; cada chamada renova). ' +
-      'Chame sem argumentos. Na primeira chamada volta um código: mostre o código à pessoa e chame unlock de novo, que espera a aprovação.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      'Chame sem argumentos. Na primeira chamada volta um código: mostre o código à pessoa e chame unlock de novo, que espera a aprovação.' +
+      (agents ? ' A aprovação entrega uma chave do agente; depois, unlock { chave } libera sem pedir à pessoa.' : ''),
+    inputSchema: agents
+      ? {
+          type: 'object',
+          properties: { chave: { type: 'string', description: 'A chave do agente que uma aprovação anterior entregou (vvk_...).' } },
+          additionalProperties: false
+        }
+      : { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     alwaysLoad: true,
-    async call(_args, ctx) {
+    async call(args, ctx) {
+      const key = typeof args['chave'] === 'string' ? args['chave'] : undefined
+      if (agents && key !== undefined) {
+        const checked = agents.verificar(key)
+        if (checked.ok) {
+          pairing.unlockWithKey()
+          return text(`Liberado pela chave do agente até 30 minutos sem uso (cada chamada renova; travado de novo, chame unlock { chave } outra vez). ${NEXT}`)
+        }
+        if (checked.bloqueadoS) {
+          return text(`Chaves erradas demais: unlock com chave fica bloqueado por mais ${Math.ceil(checked.bloqueadoS / 60)} min. Chame unlock sem argumentos para pedir à pessoa.`)
+        }
+        return text('Chave inválida, revogada ou expirada. Chame unlock sem argumentos para pedir o acesso à pessoa de novo (a aprovação entrega uma chave nova).')
+      }
       if (pairing.unlocked()) {
         const min = Math.max(1, Math.round(pairing.snapshot().unlockedForS / 60))
         return text(`Já liberado (mais ${min} min sem uso; cada chamada renova). ${NEXT}`)
@@ -224,7 +268,7 @@ export function unlockTool(pairing: McpPairing): McpTool {
         )
       }
       const answer = await pairing.wait(asked.code, pairing.waitMs, ctx.signal)
-      if (answer === 'approved') return text(`Liberado até 30 minutos sem uso (cada chamada renova). ${NEXT}`)
+      if (answer === 'approved') return withKey('Liberado até 30 minutos sem uso (cada chamada renova).')
       if (answer === 'waiting') return text(`Ainda esperando a aprovação no VVPost (código ${asked.code}). Lembre a pessoa de aprovar e chame unlock de novo.`)
       return text(REFUSED)
     }
@@ -233,7 +277,7 @@ export function unlockTool(pairing: McpPairing): McpTool {
 
 /** As instruções do servidor do relay (o gate): vão antes do resumo do VVPost. */
 export const RELAY_INSTRUCTIONS =
-  'Este é o VVPost publicado por um túnel (modo relay). Comece por instrucoes (sem argumentos): ela diz o que fazer agora e as ações disponíveis; travado, diz como parear (unlock, a pessoa aprova o código no VVPost, unlock de novo). ' +
+  'Este é o VVPost publicado por um túnel (modo relay). Comece por instrucoes (sem argumentos): ela diz o que fazer agora e as ações disponíveis; travado, diz como parear (unlock, a pessoa aprova o código no VVPost, unlock de novo; com a chave do agente que a aprovação entrega, unlock { chave } libera sozinho). ' +
   'As ações vão por executar { acao, argumentos }; esquema { acao } mostra os argumentos e listar_acoes { busca } acha outras. ' +
   'Para uma etapa da esteira: executar { acao: "vvbuilder_pegar_tarefa" }, depois instrucoes { token_etapa } com o token que ela devolve, e toda ação da etapa com token_etapa. ' +
   'Pedidos que a pessoa manda pela central do VVPost: proximo_pedido pega o próximo e responder_pedido responde (o fim de cada resposta avisa quando há pedido esperando). ' +

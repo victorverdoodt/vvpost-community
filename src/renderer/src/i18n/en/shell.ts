@@ -1155,6 +1155,16 @@ const messages: Catalog = {
   "{branch} entrou em {into} no repositório {path}: o Explorador já mostra o que chegou.": "{branch} went into {into} in the repository {path}: the Explorer already shows what arrived.",
   "Abrir no painel Git": "Open in the Git panel",
   "Ela está no repositório do job, em {path}: o painel Git abre nesse repositório.": "It is in the job repository, at {path}: the Git panel opens on that repository.",
+  "Trocar o endereço do conector?": "Change the connector address?",
+  "O endereço atual deixa de valer e as chaves de agente são revogadas: cada chat precisa do endereço novo e de uma aprovação nova.": "The current address stops working and the agent keys are revoked: each chat needs the new address and a new approval.",
+  "Trocar endereço": "Change address",
+  "Agentes pareados": "Paired agents",
+  "Ligar o túnel ao abrir o VVPost": "Turn on the tunnel when VVPost opens",
+  "Cada aprovação entrega ao agente uma chave: com ela, ele volta sem pedir o código de novo (como o dots acordado pela campainha). A chave expira com 30 dias sem uso; Revogar tira o acesso na hora.": "Each approval gives the agent a key: with it, the agent comes back without asking for the code again (like dots woken by the doorbell). The key expires after 30 days without use; Revoke removes access right away.",
+  "Chaves erradas demais: o acesso por chave está bloqueado por mais {n} min.": "Too many wrong keys: key access is blocked for {n} more min.",
+  "último uso {when}": "last used {when}",
+  "Revogar": "Revoke",
+  "Nenhum agente com chave.": "No agent with a key.",
 }
 
 export default messages

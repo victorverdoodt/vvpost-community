@@ -12,6 +12,8 @@ import { McpPairing, pairingCode, pairingGate, PAIRING_CODE, RELAY_INSTRUCTIONS,
 import { TOOL_IMAGES, type McpTool } from '../src/main/mcp/tools'
 import { withImages } from '../src/main/mcp/plugin-command-tools'
 import { RelayPedidos } from '../src/main/relay/pedidos'
+import { RelayAgentes } from '../src/main/relay/agentes'
+import { summarizeArgs } from '../src/main/mcp/activity'
 
 /** O modo relay do MCP: o pareamento (unlock), a trava do servidor e o transporte com o token no caminho. */
 
@@ -117,6 +119,85 @@ describe('pareamento do relay', () => {
     setTimeout(() => p.decide('C3-77', false), 5)
     expect(await waiting).toMatch(/recusou/)
     expect(await call()).toMatch(/recusou o acesso no VVPost\. Não chame unlock de novo/)
+  })
+})
+
+describe('chave do agente no unlock', () => {
+  const textOf = (r: unknown) => {
+    const rec = r as Record<symbol, string>
+    return rec[Object.getOwnPropertySymbols(rec)[0]!]!
+  }
+
+  it('a aprovação entrega a chave uma vez; unlock { chave } libera sem pedir à pessoa; chave errada ou revogada, não', async () => {
+    const p = new McpPairing({ code: () => 'K7-42', waitMs: 200 })
+    const agents = new RelayAgentes(null)
+    const tool = unlockTool(p, { agents, clientName: () => 'dots' })
+    expect(Object.keys((tool.inputSchema as { properties: object }).properties)).toEqual(['chave'])
+    await tool.call({}, {} as never)
+    const waiting = tool.call({}, {} as never)
+    setTimeout(() => p.decide('K7-42', true), 5)
+    const approved = textOf(await waiting)
+    const key = /Chave do agente: (vvk_\S+) /.exec(approved)?.[1]
+    expect(key).toBeDefined()
+    expect(agents.listar().map((a) => a.nome)).toEqual(['dots'])
+    expect(textOf(await tool.call({}, {} as never))).not.toContain('vvk_')
+
+    p.lock()
+    expect(p.unlocked()).toBe(false)
+    expect(textOf(await tool.call({ chave: key }, {} as never))).toMatch(/^Liberado pela chave do agente/)
+    expect(p.unlocked()).toBe(true)
+    expect(p.snapshot().pairing).toBeNull()
+
+    p.lock()
+    expect(textOf(await tool.call({ chave: 'vvk_errada' }, {} as never))).toMatch(/Chave inválida, revogada ou expirada/)
+    expect(p.unlocked()).toBe(false)
+    agents.revogarTodas()
+    expect(textOf(await tool.call({ chave: key }, {} as never))).toMatch(/Chave inválida/)
+    expect(p.unlocked()).toBe(false)
+  })
+
+  it('sem as chaves (o relay antigo), unlock não tem argumentos nem entrega chave', async () => {
+    const p = new McpPairing({ code: () => 'K7-42', waitMs: 200 })
+    const tool = unlockTool(p)
+    expect((tool.inputSchema as { properties: object }).properties).toEqual({})
+    await tool.call({}, {} as never)
+    const waiting = tool.call({}, {} as never)
+    setTimeout(() => p.decide('K7-42', true), 5)
+    expect(textOf(await waiting)).not.toContain('vvk_')
+  })
+
+  it('pelo servidor: o nome do cliente do initialize vai na chave, e a atividade não mostra a chave', async () => {
+    const pairing = new McpPairing({ code: () => 'K7-42', waitMs: 200 })
+    const agents = new RelayAgentes(null)
+    let client: string | undefined
+    const activity: string[] = []
+    const server = createMcpServer({
+      workspaceDir: tmp(),
+      http,
+      auth: createAuthEngine(),
+      tools: [],
+      extraTools: [unlockTool(pairing, { agents, clientName: () => client })],
+      access: pairingGate(pairing),
+      onClient: (name) => {
+        client = name
+      },
+      activity: (e) => activity.push(JSON.stringify(e))
+    })
+    await server.handle({ jsonrpc: '2.0', id: id++, method: 'initialize', params: { protocolVersion: '2025-06-18', clientInfo: { name: 'dots-mcp', version: '1' } } })
+    const call = async (args: Record<string, unknown>) =>
+      ((await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name: 'unlock', arguments: args } })) as JsonRpcResponse).result as { content: { text: string }[] }
+    await call({})
+    const waiting = call({})
+    setTimeout(() => pairing.decide('K7-42', true), 5)
+    const text = (await waiting).content[0]!.text
+    const key = /Chave do agente: (vvk_\S+) /.exec(text)?.[1]
+    expect(key).toMatch(/^vvk_/)
+    expect(agents.listar()[0]!.nome).toBe('dots-mcp')
+    pairing.lock()
+    expect((await call({ chave: key })).content[0]!.text).toMatch(/^Liberado pela chave/)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(activity.join('\n')).not.toContain(key!)
+    expect(summarizeArgs({ chave: key })).toBe('{ chave }')
   })
 })
 

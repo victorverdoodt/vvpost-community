@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { Relay, parseQuickTunnel, relaySecrets, RELAY_PORT, RELAY_TUNNEL_CONTAINER, type RelayDeps } from '../src/main/containers/relay'
+import { Relay, parseQuickTunnel, readRelayOptions, relaySecrets, RELAY_PORT, RELAY_TUNNEL_CONTAINER, writeRelayOptions, type RelayDeps } from '../src/main/containers/relay'
 import type { RuntimeReport } from '../src/main/containers/runtime'
 import { McpPairing } from '../src/main/mcp/pairing'
 
@@ -245,5 +245,40 @@ describe('relay (o MCP do VVPost pelo túnel)', () => {
     expect(fake.listens.map((l) => l.port)).toEqual([RELAY_PORT, RELAY_PORT])
     expect(fake.closed).toBe(1)
     expect(fake.listens[1]!.trustHost('vvpost-relay-abc-8190.brs.devtunnels.ms')).toBe(true)
+  })
+
+  it('trocar endereço: token novo no caminho, o ouvinte religa com ele, o acesso trava e o token antigo some dos logs', async () => {
+    const { deps, fake, pairing } = fakeDeps({}, { devtunnel: true })
+    const relay = new Relay(deps)
+    await relay.up()
+    const old = (await relaySecrets(dir)).token
+    const asked = pairing.request() as { code: string }
+    pairing.decide(asked.code, true)
+    const state = await relay.rotate()
+    const { token } = await relaySecrets(dir)
+    expect(token).not.toBe(old)
+    expect(state.url).toBe(`https://vvpost-relay-abc-8190.brs.devtunnels.ms/${token}/mcp`)
+    expect(fake.listens.map((l) => l.token)).toEqual([old, token])
+    expect(fake.listens[1]!.port).toBe(RELAY_PORT)
+    expect(pairing.unlocked()).toBe(false)
+    expect(state.lines.join('\n')).not.toContain(old)
+    expect(state.lines.join('\n')).not.toContain(token)
+    if (process.platform !== 'win32') expect((await stat(join(dir, 'relay', 'secrets.json'))).mode & 0o777).toBe(0o600)
+  })
+
+  it('trocar endereço com o túnel desligado só troca o token', async () => {
+    const { deps, fake } = fakeDeps()
+    const old = (await relaySecrets(dir)).token
+    const state = await new Relay(deps).rotate()
+    expect((await relaySecrets(dir)).token).not.toBe(old)
+    expect(state.url).toBeNull()
+    expect(fake.listens).toEqual([])
+  })
+
+  it('ligar ao abrir fica em relay/options.json, desligado por padrão', async () => {
+    expect(await readRelayOptions(dir)).toEqual({ autoStart: false })
+    expect(await writeRelayOptions(dir, { autoStart: true })).toEqual({ autoStart: true })
+    expect(await readRelayOptions(dir)).toEqual({ autoStart: true })
+    expect(JSON.parse(await readFile(join(dir, 'relay', 'options.json'), 'utf8'))).toEqual({ autoStart: true })
   })
 })

@@ -3755,6 +3755,28 @@ function relayPedidos(): Promise<import('./relay/pedidos').RelayPedidos> {
   relayQueue ??= import('./relay/pedidos').then(({ RelayPedidos }) => new RelayPedidos(join(app.getPath('userData'), 'relay', 'pedidos.json')))
   return relayQueue
 }
+let relayKeys: import('./relay/agentes').RelayAgentes | undefined
+/** As chaves de agente do relay (userData/relay/agentes.json, só o hash): o unlock entrega e confere. */
+async function relayAgentes(): Promise<import('./relay/agentes').RelayAgentes> {
+  if (!relayKeys) {
+    const { RelayAgentes } = await import('./relay/agentes')
+    relayKeys ??= new RelayAgentes(join(app.getPath('userData'), 'relay', 'agentes.json'))
+  }
+  return relayKeys
+}
+
+/** O estado do relay com o que vale fora do túnel: os agentes com chave e o Ligar ao abrir. */
+async function withRelayExtras(state: import('./containers/relay').RelayState): Promise<import('./containers/relay').RelayState> {
+  const [agents, { readRelayOptions }] = await Promise.all([relayAgentes(), import('./containers/relay')])
+  const options = await readRelayOptions(app.getPath('userData'))
+  return {
+    ...state,
+    agents: agents.listar().map((a) => ({ id: a.id, name: a.nome, createdAt: a.criadoEm, lastUsedAt: a.ultimoUso })),
+    keyBlockedS: agents.bloqueadoS(),
+    autoStart: options.autoStart
+  }
+}
+
 /** O plugin do VVBuilder: o chat dele mostra o pedido de acesso do chat com Aprovar e Recusar. */
 const VVBUILDER_PLUGIN = 'vvpost-vvbuilder'
 
@@ -3777,8 +3799,8 @@ export async function relayService(onChange?: (state: import('./containers/relay
       if (!dir) throw new Error(t('Abra um workspace no painel Git para ativar o túnel do MCP.'))
       const off = featureDenial('mcp')
       if (off) throw new Error(off)
-      const [m, options, queue] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos()])
-      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue } })
+      const [m, options, queue, agents] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos(), relayAgentes()])
+      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents } })
       if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
       relayMcp = running
       return {
@@ -3798,16 +3820,56 @@ export async function relayService(onChange?: (state: import('./containers/relay
 
 /** O estado do modo relay para a tela do MCP; sem nada ligado nesta sessão, desligado (sem carregar nada). */
 export async function getMcpRelayState(): Promise<import('./containers/relay').RelayState> {
-  if (relayInstance) return relayInstance.status()
+  if (relayInstance) return withRelayExtras(await relayInstance.status())
   const { join: joinPath } = await import('node:path')
-  return { status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, port: null, pairing: null, unlockedForS: 0, secretsFile: joinPath(app.getPath('userData'), 'relay', 'secrets.json') }
+  return withRelayExtras({ status: 'off', step: '', lines: [], url: null, tunnel: null, persistent: false, port: null, pairing: null, unlockedForS: 0, secretsFile: joinPath(app.getPath('userData'), 'relay', 'secrets.json') })
 }
 
 /** "Ativar túnel" / "Desligar túnel" da tela do MCP, e o --relay da abertura (que depois espera o fim com relayDone). */
 export async function setMcpRelay(enabled: boolean, tunnel: import('./containers/relay').RelayTunnelKind = 'auto'): Promise<import('./containers/relay').RelayState> {
   const relay = await relayService()
-  if (!enabled) return relay.down()
-  return relay.start({ tunnel })
+  if (!enabled) return withRelayExtras(await relay.down())
+  return withRelayExtras(relay.start({ tunnel }))
+}
+
+/** Ligar o túnel ao abrir o VVPost: na abertura, sem o --relay, liga quieto (a tela do MCP mostra o estado). */
+export async function autoStartMcpRelay(): Promise<void> {
+  try {
+    const { readRelayOptions } = await import('./containers/relay')
+    if (!(await readRelayOptions(app.getPath('userData'))).autoStart || !(await currentWorkspaceDir())) return
+    await setMcpRelay(true)
+  } catch {
+    // Sem túnel ao abrir, a tela do MCP segue com o botão Ativar túnel.
+  }
+}
+
+export async function setMcpRelayAutoStart(on: boolean): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const { writeRelayOptions } = await import('./containers/relay')
+    await writeRelayOptions(app.getPath('userData'), { autoStart: on })
+    return getMcpRelayState()
+  })
+}
+
+/** Revogar na tela do MCP: a chave sai e o acesso aberto agora trava (o agente revogado não segue até os 30 minutos). */
+export async function revokeMcpRelayAgent(id: string): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const agents = await relayAgentes()
+    if (id === 'all') agents.revogarTodas()
+    else if (!agents.revogar(id)) throw new Error(t('Essa chave de agente não existe mais.'))
+    if (relayInstance) await relayInstance.lockNow()
+    return getMcpRelayState()
+  })
+}
+
+/** Trocar endereço: token novo no caminho, chaves revogadas e o acesso travado. */
+export async function rotateMcpRelay(): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const relay = await relayService()
+    ;(await relayAgentes()).revogarTodas()
+    await relay.rotate()
+    return getMcpRelayState()
+  })
 }
 
 /** O fim da ativação em andamento (o --relay mostra o diálogo com o endereço). */
@@ -3818,7 +3880,7 @@ export async function relayDone(): Promise<import('./containers/relay').RelaySta
 export async function decideMcpRelay(code: string, approve: boolean): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
   return attempt(async () => {
     if (!relayInstance) throw new Error(t('O túnel do MCP não está ativo.'))
-    return relayInstance.decide(code, approve)
+    return withRelayExtras(await relayInstance.decide(code, approve))
   })
 }
 

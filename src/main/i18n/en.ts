@@ -1908,6 +1908,8 @@ const messages: Catalog = {
   "O agente do relay não está disponível neste VVPost.": "The relay agent is not available in this VVPost.",
   "Você cancelou o pedido ao agente do relay. A próxima mensagem vira um pedido novo.": "You cancelled the request to the relay agent. The next message becomes a new request.",
   "Escreva o pedido antes de mandar.": "Write the request before sending it.",
+  "Endereço do conector trocado: o anterior deixou de valer.": "Connector address changed: the previous one no longer works.",
+  "Essa chave de agente não existe mais.": "That agent key no longer exists.",
 }
 
 export default messages

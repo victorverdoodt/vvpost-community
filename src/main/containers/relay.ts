@@ -115,6 +115,40 @@ export async function relaySecrets(userDataDir: string): Promise<RelaySecrets> {
   return { token }
 }
 
+/** Trocar endereço: um token novo no secrets.json (o endereço antigo do conector deixa de valer). */
+export async function rotateRelaySecrets(userDataDir: string): Promise<RelaySecrets> {
+  const dir = await relayDir(userDataDir)
+  const file = join(dir, 'secrets.json')
+  const token = randomBytes(24).toString('hex')
+  await mkdir(dir, { recursive: true })
+  await writeFile(file, `${JSON.stringify({ token }, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+  await chmod(file, 0o600).catch(() => undefined)
+  return { token }
+}
+
+/** As opções do relay que valem entre aberturas (<userData>/relay/options.json). */
+export interface RelayOptions {
+  /** Ligar o túnel ao abrir o VVPost (como o --relay), para a campainha valer depois de reiniciar a máquina. */
+  autoStart: boolean
+}
+
+export async function readRelayOptions(userDataDir: string): Promise<RelayOptions> {
+  try {
+    const saved = JSON.parse(await readFile(join(await relayDir(userDataDir), 'options.json'), 'utf8')) as Partial<RelayOptions>
+    return { autoStart: saved.autoStart === true }
+  } catch {
+    return { autoStart: false }
+  }
+}
+
+export async function writeRelayOptions(userDataDir: string, patch: Partial<RelayOptions>): Promise<RelayOptions> {
+  const next = { ...(await readRelayOptions(userDataDir)), ...patch }
+  const dir = await relayDir(userDataDir)
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'options.json'), `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+  return next
+}
+
 async function readState(userDataDir: string): Promise<{ tunnelId?: string }> {
   try {
     return JSON.parse(await readFile(join(await relayDir(userDataDir), 'state.json'), 'utf8')) as { tunnelId?: string }
@@ -493,6 +527,33 @@ export class Relay {
     if (this.state.tunnel !== 'devtunnel') await this.removeCloudflare().catch(() => undefined)
     this.deps.pairing.lock()
     this.set({ status: 'off', step: '', url: null, tunnel: null, persistent: false, port: null, error: undefined })
+    return this.snapshot()
+  }
+
+  /** Revogar uma chave: o acesso liberado agora trava junto. */
+  async lockNow(): Promise<RelayState> {
+    this.deps.pairing.lock()
+    this.set({})
+    return this.snapshot()
+  }
+
+  /**
+   * Trocar endereço: token novo no caminho, o pareamento trava e o ouvinte (se ligado) religa com o token novo, no
+   * mesmo túnel. Quem tinha o endereço antigo (e as chaves, que quem chama revoga junto) fica de fora.
+   */
+  async rotate(): Promise<RelayState> {
+    const old = (await relaySecrets(this.deps.userDataDir)).token
+    const { token } = await rotateRelaySecrets(this.deps.userDataDir)
+    this.hidden = [token, old]
+    this.deps.pairing.lock()
+    if (this.listener && this.state.port) {
+      await this.listener.close().catch(() => undefined)
+      this.listener = null
+      this.listener = await this.deps.listen({ port: this.state.port, token, trustHost: (host) => this.trusted.has(host) })
+    }
+    const url = this.state.url ? this.state.url.split(`/${old}/`).join(`/${token}/`) : null
+    this.log(t('Endereço do conector trocado: o anterior deixou de valer.'))
+    this.set({ url })
     return this.snapshot()
   }
 
