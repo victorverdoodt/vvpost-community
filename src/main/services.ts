@@ -3305,8 +3305,6 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const env = input.environmentId ? String(input.environmentId) : undefined
     const pages = await import('@vvpost/core/plugins/pages')
     const op = input.op
-    const central = await import('./central/chat')
-    if (central.isCentral(pluginId, pageId)) return centralOp(central, op, input.params)
     const method = op === 'threads' ? 'chat.threads' : op === 'thread' ? 'chat.thread' : op === 'send' ? 'chat.send' : op === 'action' ? 'chat.action' : op === 'create' ? 'chat.create' : null
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
@@ -3321,6 +3319,9 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
       await relay.decide(m[2]!, m[1] === 'aprovar')
       return { ok: true, message: m[1] === 'aprovar' ? t('Aprovado: o chat pode usar o VVPost até ficar 30 minutos sem uso.') : t('Recusado: o chat não tem acesso.') }
     }
+    // A central (vvpost/central) responde daqui; o pedido de acesso do agente do relay aparece também na lista dela.
+    const central = await import('./central/chat')
+    if (central.isCentral(pluginId, pageId)) return centralOp(central, op, input.params)
     const pairing = op === 'threads' ? relayPairingFor(pluginId) : null
     const params = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
     const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
@@ -3364,13 +3365,29 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
         })
       )
       return boxes.filter((b): b is NonNullable<typeof b> => !!b)
+    },
+    // O agente do relay: a fila é a mesma do MCP; o túnel e o pedido de acesso são os da tela do MCP.
+    relay: {
+      queue: await relayPedidos(),
+      state: async () => {
+        const s = await getMcpRelayState()
+        return { on: s.status === 'ready', unlockedForS: s.unlockedForS, pairing: s.pairing?.code ?? null }
+      },
+      start: async () => {
+        void setMcpRelay(true).catch(() => undefined)
+      },
+      decide: async (code: string, approve: boolean) => {
+        if (!relayInstance) throw new Error(t('O túnel do MCP não está ativo.'))
+        await relayInstance.decide(code, approve)
+      }
     }
   }
   const out = await central.centralChat(host, op, params)
   if (op === 'threads') {
     const setup = pages.normalizeChatSetup(out)
     const create = pages.normalizeChatCreate(out)
-    return { threads: pages.normalizeChatThreads(out), ...(setup.some((s) => !s.done) && { setup }), ...(create && { create }) }
+    const relayChat = await import('./relay-chat')
+    return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out), ...(setup.some((s) => !s.done) && { setup }), ...(create && { create }) }, await relayPairingFor('vvpost'))
   }
   if (op === 'thread') return pages.normalizeChatView(out)
   return { ok: true, ...pages.normalizeOutcome(out) }
@@ -3731,6 +3748,13 @@ let relayInstance: import('./containers/relay').Relay | undefined
 /** O servidor MCP do modo relay ligado agora (o ouvinte em 127.0.0.1:8190), para a troca de projeto alcançar. */
 let relayMcp: import('./mcp/app').RunningAppMcp | null = null
 const relayListeners = new Set<(state: import('./containers/relay').RelayState) => void>()
+let relayQueue: Promise<import('./relay/pedidos').RelayPedidos> | undefined
+
+/** A fila de pedidos da central para o agente do relay (userData/relay/pedidos.json): uma só, do MCP e da central. */
+function relayPedidos(): Promise<import('./relay/pedidos').RelayPedidos> {
+  relayQueue ??= import('./relay/pedidos').then(({ RelayPedidos }) => new RelayPedidos(join(app.getPath('userData'), 'relay', 'pedidos.json')))
+  return relayQueue
+}
 /** O plugin do VVBuilder: o chat dele mostra o pedido de acesso do chat com Aprovar e Recusar. */
 const VVBUILDER_PLUGIN = 'vvpost-vvbuilder'
 
@@ -3753,8 +3777,8 @@ export async function relayService(onChange?: (state: import('./containers/relay
       if (!dir) throw new Error(t('Abra um workspace no painel Git para ativar o túnel do MCP.'))
       const off = featureDenial('mcp')
       if (off) throw new Error(off)
-      const [m, options] = await Promise.all([import('./mcp/app'), appMcpOptions()])
-      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost } })
+      const [m, options, queue] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos()])
+      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue } })
       if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
       relayMcp = running
       return {
@@ -3831,7 +3855,7 @@ function watchRelayPairing(relay: import('./containers/relay').Relay): void {
 
 /** O pedido de acesso do chat do relay no chat do VVBuilder (relay-chat.ts): só com o modo relay já criado. */
 async function relayPairingFor(pluginId: string): Promise<import('./containers/relay').RelayPairing | null> {
-  if (pluginId !== VVBUILDER_PLUGIN || !relayInstance) return null
+  if ((pluginId !== VVBUILDER_PLUGIN && pluginId !== 'vvpost') || !relayInstance) return null
   return relayInstance.pairing().catch(() => null)
 }
 

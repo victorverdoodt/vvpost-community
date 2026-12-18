@@ -1,4 +1,5 @@
 import { MCP_TOOL_SUMMARIES } from '@shared/mcp-tools'
+import type { PedidoEntrega, RelayPedidos } from '../relay/pedidos'
 import type { McpTool } from './tools'
 
 /**
@@ -12,8 +13,12 @@ import type { McpTool } from './tools'
  * plugin. O VVBuilder confere o token e o papel de novo no servidor dele; a recusa daqui só poupa a ida e volta.
  */
 
-export const GATE_TOOL_NAMES: readonly string[] = ['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar']
+/** As da fila de pedidos da central (relay/pedidos.ts): só no gate com a fila. */
+export const QUEUE_TOOL_NAMES: readonly string[] = ['proximo_pedido', 'responder_pedido']
+export const GATE_TOOL_NAMES: readonly string[] = ['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar', ...QUEUE_TOOL_NAMES]
 const GATE_NAMES: ReadonlySet<string> = new Set(GATE_TOOL_NAMES)
+/** Quanto proximo_pedido { esperar_s } segura a chamada, no máximo (abaixo do timeout dos clientes). */
+export const QUEUE_WAIT_MAX_S = 50
 
 /** A ação do plugin do VVBuilder que devolve o papel e as ações da etapa pelo token (GET /api/relay/etapa). */
 export const STAGE_INSTRUCTIONS_ACTION = 'vvbuilder_instrucoes_da_etapa'
@@ -73,6 +78,8 @@ export interface GateInner {
   call(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<GateCallResult>
   /** O chat foi liberado pelo pareamento (sem trava, sempre). */
   unlocked(): boolean
+  /** A fila de pedidos da central (relay/pedidos.ts): com ela, o gate ganha proximo_pedido e responder_pedido. */
+  queue?: RelayPedidos
 }
 
 /** Ação de etapa: um comando de plugin que pede o token da etapa (o contrato do relay: token obrigatório). */
@@ -269,9 +276,16 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
       // Travado: como parear, e (só contagens) se a esteira tem algo esperando, para a conferência agendada.
       const state = (await inner.tools()).some((t) => t.name === PIPELINE_STATE_ACTION) ? await inner.call(PIPELINE_STATE_ACTION, {}, signal).catch(() => null) : null
       const esteira = state && !state.isError ? state.structuredContent : undefined
+      // Só a contagem: o agente sabe que tem pedido esperando e pareia; o texto do pedido só sai liberado.
+      const pedidos = inner.queue?.pendentes().length ?? 0
       return {
-        text: ['Travado: a pessoa ainda não liberou este chat no VVPost. Para parear:', ...PAIRING_STEPS.map((s, i) => `${i + 1}. ${s}`), ...(esteira ? ['', `Esteira agora: ${JSON.stringify(esteira)}`] : [])].join('\n'),
-        data: { modo: 'travado', passos: PAIRING_STEPS, ...(esteira !== undefined && { esteira }) }
+        text: [
+          'Travado: a pessoa ainda não liberou este chat no VVPost. Para parear:',
+          ...PAIRING_STEPS.map((s, i) => `${i + 1}. ${s}`),
+          ...(pedidos ? ['', `Pedidos da central esperando: ${pedidos}. Liberado, pegue com proximo_pedido.`] : []),
+          ...(esteira ? ['', `Esteira agora: ${JSON.stringify(esteira)}`] : [])
+        ].join('\n'),
+        data: { modo: 'travado', passos: PAIRING_STEPS, ...(pedidos && { pedidos_na_fila: pedidos }), ...(esteira !== undefined && { esteira }) }
       }
     }
     const token = tokenOf(args)
@@ -462,6 +476,100 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
     return out
   }
 
+  const queue = inner.queue
+
+  /** O pedido como o agente lê: o texto, o que fazer com o modelo, o esforço e o subagente, e como responder. */
+  function entregaText(e: PedidoEntrega): string {
+    const como = [
+      e.modelo ? `modelo ${e.modelo}` : 'o modelo padrão',
+      e.esforco ? `esforço ${e.esforco}` : 'o esforço padrão',
+      e.subagente ? 'num subagente (você só coordena e responde)' : 'sem subagente'
+    ].join(', ')
+    const head =
+      e.tipo === 'novo'
+        ? [`Pedido ${e.pedido} da central do VVPost, escrito pela pessoa: "${e.titulo}".`, '', e.texto]
+        : [`Mensagens novas da pessoa no pedido ${e.pedido} ("${e.titulo}"); o pedido em si você já recebeu.`]
+    return [
+      ...head,
+      ...(e.historico?.length ? ['', 'Antes, na mesma conversa:', ...e.historico.map((h) => `- ${h.de}: ${h.texto}`)] : []),
+      ...(e.mensagens?.length ? ['', ...e.mensagens.map((m) => `- pessoa${m.opcao ? ` (opção ${m.opcao})` : ''}: ${m.texto}`)] : []),
+      '',
+      `Faça com ${como}, se o seu ambiente deixar escolher. Use as ações do VVPost pelo executar, como sempre.`,
+      `Progresso: responder_pedido { pedido: ${e.pedido}, texto, final: false } (cada parcial segura o pedido por mais 15 min). ` +
+        `No fim: final: true. Para perguntar: final: true, pergunta: true e até 4 opcoes [{ id, rotulo }]. Sem como fazer: erro. ` +
+        'Diga em modelo_usado, esforco_usado e subagente_usado o que usou de fato.',
+      ...(e.mais_na_fila ? [`Depois, mais ${e.mais_na_fila} na fila: proximo_pedido.`] : [])
+    ].join('\n')
+  }
+
+  async function proximoPedido(args: Record<string, unknown>, signal?: AbortSignal): Promise<GateReply> {
+    const id = typeof args['pedido'] === 'number' ? args['pedido'] : undefined
+    const wait = typeof args['esperar_s'] === 'number' ? Math.max(0, Math.min(QUEUE_WAIT_MAX_S, args['esperar_s'])) : 0
+    let got = queue!.proximo(id)
+    if (got === null && id === undefined && wait > 0 && (await queue!.esperar(wait * 1000, signal))) got = queue!.proximo()
+    if (got && 'ok' in got) return { isError: true, text: got.error, data: { error: got.error, code: got.code } }
+    if (!got) {
+      return {
+        text:
+          id !== undefined
+            ? `Nada novo no pedido ${id}: a pessoa não escreveu desde a última entrega.`
+            : 'Nenhum pedido da central na fila. Pode encerrar: o próximo espera aqui até você chamar o VVPost de novo.',
+        data: { vazio: true, ...(id !== undefined && { pedido: id }) }
+      }
+    }
+    return { text: entregaText(got), data: { ...got } }
+  }
+
+  async function responderPedido(args: Record<string, unknown>): Promise<GateReply> {
+    const id = Number(args['pedido'])
+    const opcoes = Array.isArray(args['opcoes'])
+      ? (args['opcoes'] as unknown[]).map((o) => (o && typeof o === 'object' ? (o as Record<string, unknown>) : {})).map((o) => ({ id: String(o['id'] ?? ''), rotulo: String(o['rotulo'] ?? '') }))
+      : undefined
+    const r = queue!.responder(id, {
+      texto: String(args['texto'] ?? ''),
+      final: args['final'] === true,
+      ...(args['pergunta'] === true && { pergunta: true }),
+      ...(opcoes && { opcoes }),
+      ...(typeof args['erro'] === 'string' && args['erro'].trim() && { erro: args['erro'] }),
+      ...(typeof args['modelo_usado'] === 'string' && { modelo: args['modelo_usado'] }),
+      ...(typeof args['esforco_usado'] === 'string' && { esforco: args['esforco_usado'] }),
+      ...(typeof args['subagente_usado'] === 'boolean' && { subagente: args['subagente_usado'] })
+    })
+    if (!r.ok) return { isError: true, text: r.error, data: { error: r.error, code: r.code } }
+    const p = r.pedido
+    const mais = queue!.pendentes().filter((x) => x.id !== p.id).length
+    const estado =
+      p.estado === 'respondendo'
+        ? 'a pessoa vê o progresso'
+        : p.estado === 'esperando'
+          ? 'a pergunta espera a pessoa; a resposta dela chega por proximo_pedido'
+          : p.estado === 'na_fila'
+            ? `a pessoa escreveu enquanto você respondia: proximo_pedido { pedido: ${p.id} }`
+            : p.estado === 'falhou'
+              ? 'registrado como falha'
+              : 'pedido concluído'
+    return {
+      text: [`Resposta registrada no pedido ${p.id}: ${estado}.`, ...(mais ? [`Mais ${mais} na fila: proximo_pedido.`] : [])].join(' '),
+      data: { pedido: p.id, estado: p.estado, mais_na_fila: mais }
+    }
+  }
+
+  /**
+   * A linha que vai no fim das respostas do gate quando há pedido para o agente: quem está ativo pega na chamada
+   * seguinte, sem precisar de aviso de fora.
+   */
+  function footer(name: string): string | null {
+    if (!queue || QUEUE_TOOL_NAMES.includes(name) || !inner.unlocked()) return null
+    const pend = queue.pendentes()
+    if (!pend.length) return null
+    const escreveu = pend.filter((p) => p.entregueEm && p.novas.length)
+    const novos = pend.filter((p) => !escreveu.includes(p))
+    return [
+      ...escreveu.map((p) => `A pessoa escreveu no pedido ${p.id} ("${p.titulo}"): proximo_pedido { pedido: ${p.id} }.`),
+      ...(novos.length ? [`Pedidos da central do VVPost esperando: ${novos.length} (o primeiro: ${novos[0]!.id}, "${novos[0]!.titulo}"). Pegue com proximo_pedido.`] : [])
+    ].join(' ')
+  }
+
   const tokenArg = { type: 'string', description: 'O token da etapa (de vvbuilder_pegar_tarefa); sem ele, o modo controller' }
   const tools: McpTool[] = [
     {
@@ -509,17 +617,68 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
       call: async () => ({})
     }
   ]
+  if (queue) {
+    tools.push(
+      {
+        name: 'proximo_pedido',
+        title: 'Pegar o próximo pedido',
+        description:
+          'Pega o próximo pedido que a pessoa mandou pela central do VVPost (o texto, o histórico da conversa, o modelo, o esforço e se usa subagente). ' +
+          'Com pedido: as mensagens novas da pessoa num pedido que você já pegou. esperar_s (até 50) segura a chamada até chegar um. Responda com responder_pedido.',
+        inputSchema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: { pedido: { type: 'integer', minimum: 1 }, esperar_s: { type: 'number', minimum: 0, maximum: QUEUE_WAIT_MAX_S } }
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+        alwaysLoad: true,
+        call: async () => ({})
+      },
+      {
+        name: 'responder_pedido',
+        title: 'Responder um pedido',
+        description:
+          'Responde um pedido da central: final: false é progresso (a conversa mostra, e o pedido segue com você); final: true encerra. ' +
+          'Para perguntar à pessoa: final: true, pergunta: true e até 4 opcoes, que aparecem como botões. erro: não deu para fazer.',
+        inputSchema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['pedido', 'texto', 'final'],
+          properties: {
+            pedido: { type: 'integer', minimum: 1 },
+            texto: { type: 'string' },
+            final: { type: 'boolean' },
+            pergunta: { type: 'boolean' },
+            opcoes: {
+              type: 'array',
+              maxItems: 4,
+              items: { type: 'object', additionalProperties: false, required: ['id', 'rotulo'], properties: { id: { type: 'string' }, rotulo: { type: 'string' } } }
+            },
+            erro: { type: 'string' },
+            modelo_usado: { type: 'string' },
+            esforco_usado: { type: 'string' },
+            subagente_usado: { type: 'boolean' }
+          }
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+        alwaysLoad: true,
+        call: async () => ({})
+      }
+    )
+  }
   const handlers: Record<string, (args: Record<string, unknown>, signal?: AbortSignal) => Promise<GateReply>> = {
     instrucoes,
     listar_acoes: listarAcoes,
     esquema,
-    executar
+    executar,
+    ...(queue && { proximo_pedido: proximoPedido, responder_pedido: responderPedido })
   }
   return {
-    /** As quatro do gate, para o tools/list (o unlock vem do pareamento). */
+    /** As quatro do gate e, com a fila, as duas dela, para o tools/list (o unlock vem do pareamento). */
     tools,
     handles: (name: string) => Object.hasOwn(handlers, name),
-    handle: (name: string, args: Record<string, unknown>, signal?: AbortSignal) => handlers[name]!(args, signal)
+    handle: (name: string, args: Record<string, unknown>, signal?: AbortSignal) => handlers[name]!(args, signal),
+    footer
   }
 }
 

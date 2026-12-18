@@ -345,6 +345,8 @@ export interface McpServerOptions {
    * outras ferramentas (as do VVPost e as dos plugins) respondem só por executar, pelo mesmo caminho do tools/call.
    */
   relayGate?: boolean
+  /** A fila de pedidos da central (relay/pedidos.ts): no gate do relay, proximo_pedido e responder_pedido. */
+  relayQueue?: import('../relay/pedidos').RelayPedidos
 }
 
 export interface McpCallStats {
@@ -454,7 +456,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         call: async (name, args, signal): Promise<GateCallResult> =>
           (await callTool({ name, arguments: args }, signal, 'gate')) ?? { content: [{ type: 'text', text: JSON.stringify({ error: `ação desconhecida: ${name}`, code: 'NOT_FOUND' }) }], isError: true },
         // Sem trava (o relay sempre tem), liberado; com ela, o que uma ação qualquer (executar) acharia agora.
-        unlocked: () => !options.access || options.access.allows('executar') === null
+        unlocked: () => !options.access || options.access.allows('executar') === null,
+        ...(options.relayQueue && { queue: options.relayQueue })
       })
     : null
   if (options.enxuto) {
@@ -602,6 +605,18 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   let callSeq = 0
   /** Pastas cujos segredos o sanitizer já conhece, para o resumo da atividade (reportEnd). */
   const primedDirs = new Map<string, Promise<void>>()
+  /** Os segredos da pasta entram no sanitizer uma vez, mesmo quando a ferramenta não lê o workspace. */
+  function primeDir(dir: string): Promise<void> {
+    let primed = primedDirs.get(dir)
+    if (!primed) {
+      primed = load({ workspaceDir: dir, sanitizer, pii } as ToolContext).then(
+        () => undefined,
+        () => undefined
+      )
+      primedDirs.set(dir, primed)
+    }
+    return primed
+  }
 
   /** Uma recusa antes da ferramenta (a trava, o gate), no formato do erro de ferramenta. */
   const refused = (payload: Record<string, unknown>): GateCallResult => ({ content: [{ type: 'text', text: sanitizer.text(JSON.stringify(payload)) }], isError: true })
@@ -611,14 +626,21 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const locked = options.access?.allows(name)
     if (locked) return refused({ ...locked })
     options.access?.touch()
+    // A atividade do agente (a campainha só toca com ele parado): toda chamada liberada conta.
+    options.relayQueue?.notarChamada()
     const args = (params['arguments'] ?? {}) as Record<string, unknown>
     if (typeof args !== 'object' || args === null || Array.isArray(args)) return refused({ error: 'arguments deve ser um objeto', code: 'INVALID_ARGS' })
     const schema = relayGate!.tools.find((t) => t.name === name)!.inputSchema
     const valid = validateJsonSchema(schema, args)
     if (!valid.ok) return refused({ error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, inputSchema: schema })
     try {
+      // O pedido da central é texto da pessoa: os segredos do workspace saem mascarados, como em toda resposta.
+      await primeDir(home)
       const reply = await relayGate!.handle(name, args, signal)
-      return withStageToken(reply)
+      const result = withStageToken(reply)
+      // Pedido da central esperando: o agente ativo vê no fim de qualquer resposta e pega na chamada seguinte.
+      const footer = relayGate!.footer(name)
+      return footer ? { ...result, content: [...result.content, { type: 'text', text: sanitizer.text(footer) }] } : result
     } catch (err) {
       log(`erro em ${name}: ${sanitizer.text((err as Error).stack ?? String(err))}`)
       return refused({ error: (err as Error).message, code: 'INTERNAL' })
@@ -688,15 +710,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     let openedNow: string | undefined
     async function reportEnd(code: string | undefined, payload: unknown): Promise<void> {
       // Ferramenta que não lê o workspace (ou recusada antes): os segredos dele entram uma vez por pasta.
-      let primed = primedDirs.get(activityDir)
-      if (!primed) {
-        primed = load({ workspaceDir: activityDir, sanitizer, pii } as ToolContext).then(
-          () => undefined,
-          () => undefined
-        )
-        primedDirs.set(activityDir, primed)
-      }
-      await primed
+      await primeDir(activityDir)
       const shown = (text: string) => pii.text(sanitizer.text(text))
       const summary = typeof args === 'object' && args !== null && !Array.isArray(args) ? summarizeArgs(args) : ''
       options.activity?.({
