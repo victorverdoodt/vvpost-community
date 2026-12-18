@@ -21,6 +21,8 @@ export interface CentralTurnConfig {
   /** O arquivo com o prompt de sistema da central, no lugar do da CLI (Claude Code: --system-prompt-file; Codex:
    * model_instructions_file; plano aprendizados, C3). */
   instructionsFile: string
+  /** Sem esteira (central/esteira.ts): a central trabalha como um Claude Code comum, com edição e terminal na pasta. */
+  livre?: boolean
 }
 
 /** O que a central faz enquanto trabalha, já sem o formato de cada CLI. */
@@ -34,8 +36,10 @@ export type CentralEvent =
   /** A CLI confirmou que a mensagem da pessoa entrou na sessão (Claude Code com --replay-user-messages). */
   | { kind: 'received' }
 
-/** As ferramentas da central no Claude Code: leitura e web; o MCP do VVPost inteiro, sem pedir; nada de shell nem edição. */
+/** As ferramentas da central no Claude Code com esteira: leitura e web; o MCP do VVPost inteiro, sem pedir; nada de shell nem edição. */
 export const CLAUDE_TOOLS = 'Read,Glob,Grep,WebSearch,WebFetch,TodoWrite'
+/** Sem esteira, as de um Claude Code comum: as de cima mais edição e terminal, na pasta do workspace. */
+export const CLAUDE_TOOLS_LIVRE = 'Read,Glob,Grep,Edit,Write,Bash,WebSearch,WebFetch,TodoWrite'
 export const MCP_NAME = 'vvpost'
 
 /** O argv da CLI (sem o executável). O Claude Code recebe as mensagens pela entrada; o Codex, o prompt pela entrada ("-"). */
@@ -56,9 +60,9 @@ export function cliArgs(c: CentralTurnConfig): string[] {
       '--system-prompt-file',
       c.instructionsFile,
       '--tools',
-      CLAUDE_TOOLS,
+      c.livre ? CLAUDE_TOOLS_LIVRE : CLAUDE_TOOLS,
       '--allowedTools',
-      `mcp__${MCP_NAME}`,
+      c.livre ? `mcp__${MCP_NAME},Edit,Write,Bash` : `mcp__${MCP_NAME}`,
       '--permission-mode',
       'dontAsk',
       ...(c.model ? ['--model', c.model] : []),
@@ -73,7 +77,7 @@ export function cliArgs(c: CentralTurnConfig): string[] {
     '--json',
     '--skip-git-repo-check',
     '--sandbox',
-    'read-only',
+    c.livre ? 'workspace-write' : 'read-only',
     '-c',
     `mcp_servers.${MCP_NAME}.url=${toml(c.mcpUrl)}`,
     ...(c.mcpToken ? ['-c', `mcp_servers.${MCP_NAME}.http_headers={ Authorization = ${toml(`Bearer ${c.mcpToken}`)} }`] : []),

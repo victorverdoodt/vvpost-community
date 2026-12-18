@@ -1,5 +1,6 @@
 import { MCP_TOOL_SUMMARIES } from '@shared/mcp-tools'
 import type { PedidoEntrega, RelayPedidos } from '../relay/pedidos'
+import { esteiraInstrucaoRelay } from '../central/esteira'
 import type { McpTool } from './tools'
 
 /**
@@ -316,6 +317,11 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
             ]
           : []),
         ...(has('vvbuilder_pedir') ? [`Pedir um job: ${call('vvbuilder_pedir', { texto: '<o pedido>' })}.`] : []),
+        ...(has('vvbuilder_iniciar_projeto')
+          ? [
+              'A esteira é opcional: sem ela, trabalhe como um Claude Code comum, com as ações do jeito que achar melhor. Cada pedido da central diz o modo do workspace (esteira: perguntar, sem ou com) e o que fazer.'
+            ]
+          : []),
         ...(has(PIPELINE_STATE_ACTION) ? [`Ver o estado da esteira: ${call(PIPELINE_STATE_ACTION)}.`] : []),
         ...(has(TAKE_TASK_ACTION)
           ? [`Executar a próxima etapa: ${call(TAKE_TASK_ACTION)}; com o token que ela devolve, chame instrucoes { token_etapa: "<token>" } e use só as ações da etapa, sempre com token_etapa.`]
@@ -516,6 +522,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
       ...head,
       ...(e.historico?.length ? ['', 'Antes, na mesma conversa:', ...e.historico.map((h) => `- ${h.de}: ${h.texto}`)] : []),
       ...(e.mensagens?.length ? ['', ...e.mensagens.map((m) => `- pessoa${m.opcao ? ` (opção ${m.opcao})` : ''}: ${m.texto}`)] : []),
+      ...(e.esteira ? ['', esteiraInstrucaoRelay(e.esteira, e.pedido)] : []),
       '',
       `Faça com ${como}, se o seu ambiente deixar escolher. Use as ações do VVPost pelo executar, como sempre.`,
       `Progresso: responder_pedido { pedido: ${e.pedido}, texto, final: false } (cada parcial segura o pedido por mais 15 min). ` +
@@ -648,7 +655,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         name: 'proximo_pedido',
         title: 'Pegar o próximo pedido',
         description:
-          'Pega o próximo pedido que a pessoa mandou pela central do VVPost (o texto, o histórico da conversa, o modelo, o esforço e se usa subagente). ' +
+          'Pega o próximo pedido que a pessoa mandou pela central do VVPost (o texto, o histórico da conversa, o modelo, o esforço, se usa subagente e o modo da esteira do workspace). ' +
           'Com pedido: as mensagens novas da pessoa num pedido que você já pegou. esperar_s (até 50) segura a chamada até chegar um. Responda com responder_pedido.',
         inputSchema: {
           type: 'object',

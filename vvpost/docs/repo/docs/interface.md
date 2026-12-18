@@ -83,8 +83,10 @@ The **Hub** (also opened by the **Hub** item in the status bar) is a workspace c
 one installed, the hub uses it; with both, the selectors above the box pick the CLI, the model and the effort (low to
 max, like in Claude Code), and each conversation keeps its own. The hub runs VVPost and VVBuilder for you through the
 app's own MCP server: it creates projects, writes the contract and the docs, opens VVBuilder runs and conversations,
-answers them, retries what failed and approves deliveries whose gates and review pass. It does not edit code or run
-commands: code becomes a VVBuilder run. You can write at any time: in Claude Code the message joins the session that
+answers them, retries what failed and approves deliveries whose gates and review pass. With a pipeline, it does not
+edit code or run commands: code becomes a VVBuilder run. Without one (the **Pipeline** picker; on the first request,
+until you choose, it asks with the **Create pipeline** and **Go without** buttons), it works like a regular Claude Code
+in the folder, with editing and a terminal ([mcp.md](mcp.md#the-optional-pipeline)). You can write at any time: in Claude Code the message joins the session that
 is working, like typing while it works, and the conversation shows when the hub received it; in Codex it waits for the
 turn to end, and the message box says so. **Stop** in Claude Code interrupts the reply and keeps the session open; in
 Codex it ends the turn. Either way, the next message continues the same session. Changing the model, the effort or the

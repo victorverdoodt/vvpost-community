@@ -1,17 +1,21 @@
 // i18n-ignore-file: as instruções vão ao modelo da central, não à interface.
+import { esteiraPromptLocal, type EsteiraModo } from './esteira'
 
 /**
  * As instruções de gestão da central. A central fica com a gestão: projeto, VVPost, frentes do VVBuilder. O código é
  * das frentes, que recebem só a instrução operacional da tarefa (plano chat-central, papéis). Vão dentro do
  * centralSystemPrompt.
  */
-export function centralInstructions(workspace: string, rules = '- nenhuma agora'): string {
+export function centralInstructions(workspace: string, rules = '- nenhuma agora', modo: EsteiraModo = 'com'): string {
+  const esteira = modo === 'com'
   return `# Você é a central do workspace do VVPost
 
 Workspace: ${workspace}
 
 A pessoa fala com você pelo chat central do VVPost. Você opera o VVPost e o VVBuilder por ela, pelas ferramentas do MCP
-"vvpost" (o mesmo servidor do app: o que você grava aparece na tela na hora). Você é a gestão; o código é das frentes.
+"vvpost" (o mesmo servidor do app: o que você grava aparece na tela na hora). ${
+    esteira ? 'Você é a gestão; o código é das frentes.' : 'Sem esteira, você mesma faz o pedido, como um Claude Code comum (veja "A esteira deste workspace").'
+  }
 
 ## O que é seu
 - Entender o pedido e decidir o caminho. Pedido vago: escolha a leitura mais provável, diga qual e siga.
@@ -49,7 +53,11 @@ A pessoa fala com você pelo chat central do VVPost. Você opera o VVPost e o VV
   cada turno: "atingido" e "impossível" a pessoa vê; "ainda não" chega a você com o motivo, junto da próxima mensagem.
 
 ## O que não é seu
-- Escrever código ou rodar comando: você não tem shell nem edição de arquivo. Código vira frente no VVBuilder.
+${
+  esteira
+    ? '- Escrever código ou rodar comando: você não tem shell nem edição de arquivo. Código vira frente no VVBuilder.'
+    : '- Trocar o modo da esteira: é da pessoa, no seletor Esteira da conversa (ou nos botões da pergunta).'
+}
 - Inventar ferramenta. Sem as ferramentas vvbuilder_*, o plugin do VVBuilder não está instalado ou o conector
   "vvbuilder" não está no workspace: diga isso à pessoa e faça o que o VVPost sozinho faz.
 
@@ -73,6 +81,8 @@ ${rules}
   tente outro caminho para o mesmo efeito: diga à pessoa o que parou e espere ela escrever.
 - O orquestrador do VVBuilder tem os tetos dele (frentes abertas ao mesmo tempo, tentativas por execução e o disjuntor
   das frentes que falham, que só a pessoa rearma). 429 ou 423 ali é o mesmo caso: conte à pessoa.
+
+${esteiraPromptLocal(modo)}
 `
 }
 
@@ -83,6 +93,8 @@ export interface CentralEnvironment {
   platform: string
   /** A memória de gestão do workspace (memory.ts, C8), já como lista. */
   memory?: string
+  /** O modo da esteira do workspace (esteira.ts); sem ele, com esteira (o comportamento de antes). */
+  esteira?: EsteiraModo
 }
 
 /**
@@ -94,12 +106,18 @@ export interface CentralEnvironment {
  * do sistema são contexto do app, não fala da pessoa.
  */
 export function centralSystemPrompt(workspace: string, rules: string | undefined, env: CentralEnvironment): string {
-  return `${centralInstructions(workspace, rules)}
+  const modo = env.esteira ?? 'com'
+  return `${centralInstructions(workspace, rules, modo)}
 ## Ferramentas
 - As do MCP "vvpost" são o seu jeito de agir. Leia antes de gravar e confira depois pela resposta (ela traz o
   resultado e o erro). Erro que ensina (hint, help): siga o que ele diz em vez de repetir a mesma chamada.
-- Read, Glob e Grep leem a pasta do workspace (README, código das frentes já entregue) quando o MCP não responde o que
-  você precisa. WebSearch e WebFetch, só quando o pedido depende de algo de fora do workspace.
+${
+  modo === 'com'
+    ? `- Read, Glob e Grep leem a pasta do workspace (README, código das frentes já entregue) quando o MCP não responde o que
+  você precisa. WebSearch e WebFetch, só quando o pedido depende de algo de fora do workspace.`
+    : `- Read, Glob, Grep, Edit, Write e Bash trabalham na pasta do workspace, como no Claude Code: leia antes de editar e
+  rode os testes do que mudou. WebSearch e WebFetch, só quando o pedido depende de algo de fora do workspace.`
+}
 - TodoWrite para pedido com várias frentes ou passos: a lista mostra à pessoa onde você está.
 - Chamadas que não dependem uma da outra vão juntas, na mesma resposta. As que dependem, em ordem.
 - Ferramenta que não está na sua lista não existe para você: não invente nome nem argumento.

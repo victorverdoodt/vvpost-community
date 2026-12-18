@@ -8,6 +8,7 @@ import { centralMemoryFor } from './memory'
 import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralInboxItem, type CentralThread, type Live } from './session'
 import { pedidoAberto, type Pedido, type RelayPedidos } from '../relay/pedidos'
 import { SLACK_WEBHOOK_IN_TEXT, type CampainhaEstado } from '../relay/campainha'
+import { esteiraModo, modoDaOpcao, ESTEIRA_OPCAO, type EsteiraModo } from './esteira'
 
 /**
  * A central no balão do canto: um chat embutido que fala o mesmo contrato das páginas de plugin (chat.threads,
@@ -130,8 +131,8 @@ export function disposeCentral(): void {
   current = null
 }
 
-/** Os seletores de CLI, modelo e esforço; o modelo e o esforço de cada CLI aparecem só com ela escolhida. */
-export function centralOptions(found: readonly CentralCli[], choice: CentralChoice) {
+/** Os seletores de CLI, modelo e esforço; o modelo e o esforço de cada CLI aparecem só com ela escolhida. A Esteira vale para o workspace. */
+export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, esteira: EsteiraModo = 'perguntar') {
   const cli = pickCli(found, choice.cli)
   if (!cli) return []
   const when = (c: CentralCli) => (found.length > 1 ? { when: { cli: c.id } } : {})
@@ -157,7 +158,17 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
             ]
           }
         ]
-      : [])
+      : []),
+    {
+      id: 'esteira',
+      label: t('Esteira'),
+      value: esteira,
+      choices: [
+        { value: 'perguntar', label: t('Perguntar no pedido') }, // i18n-ignore: valor
+        { value: 'sem', label: t('Sem esteira') }, // i18n-ignore: valor
+        { value: 'com', label: t('Com esteira') } // i18n-ignore: valor
+      ]
+    }
   ]
 }
 
@@ -169,7 +180,8 @@ export function choiceOf(raw: unknown, found: readonly CentralCli[]): CentralCho
     ...(cli && { cli }),
     ...(typeof o['model'] === 'string' && { model: o['model'] }),
     ...(typeof o['effort'] === 'string' && { effort: o['effort'] }),
-    ...((o['subagent'] === 'sim' || o['subagent'] === 'nao') && { subagent: o['subagent'] === 'sim' }) // i18n-ignore: valores
+    ...((o['subagent'] === 'sim' || o['subagent'] === 'nao') && { subagent: o['subagent'] === 'sim' }), // i18n-ignore: valores
+    ...(esteiraModo(o['esteira']) && { esteira: esteiraModo(o['esteira']) })
   }
 }
 
@@ -248,7 +260,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       create: {
         placeholder: t('Ex.: crie um projeto de API de reservas com cadastro de salas e agenda'),
         detail: t('A central opera o VVPost e o VVBuilder por você, com a CLI desta máquina.'),
-        options: centralOptions(found, choice)
+        options: centralOptions(found, choice, ws.esteira())
       }
     }
   }
@@ -286,6 +298,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       messages: isRelay ? [...th.messages, ...relayNotice(relay, ws.relayPedido(id), host.relay?.bell)] : th.messages,
       actions: [
         ...(isRelay ? relayActions(relay, ws.relayPedido(id), local, host.relay?.bell) : []),
+        ...(!isRelay && !running && askingEsteira(ws.esteira(), th) ? esteiraButtons() : []),
         ...(running ? [{ id: 'parar', label: t('Parar') }] : []),
         ...(isRelay && pedidoAberto(ws.relayPedido(id)) ? [{ id: 'parar', label: t('Cancelar o pedido') }] : []),
         ...(paused ? [{ id: 'retomar', label: t('Retomar a central') }] : []),
@@ -305,7 +318,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
             ? t('Escreva a qualquer momento: a central lê no meio do trabalho')
             : t('Escreva: a central lê quando o turno acabar')
       },
-      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }),
+      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, ws.esteira()),
       ...((live ?? (isRelay ? relayLiveOf(ws.relayPedido(id), host.relay?.bell) : null)) && { live: live ?? relayLiveOf(ws.relayPedido(id), host.relay?.bell)! })
     }
   }
@@ -328,6 +341,11 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
     if (isRelay) {
       const out = await relayAction(host, ws, id, action, local, String(params['text'] ?? ''))
       if (out) return out
+    }
+    const escolha = !isRelay ? modoDaOpcao(action) : undefined
+    if (escolha) {
+      if (!(await ws.esteiraEscolha(id, escolha))) return { message: t('Essa opção não vale mais.') }
+      return { message: escolha === 'com' ? t('Com esteira neste workspace: a central monta a esteira com você.') : t('Sem esteira neste workspace: a central segue o pedido.') }
     }
     if (params['action'] === 'parar') return ws.stop(id) ? { message: t('Central parada.') } : { message: t('A central não estava agindo.') }
     if (params['action'] === 'retomar') {
@@ -371,6 +389,21 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   }
   throw new Error(t('chat de plugin: operação desconhecida'))
 }
+
+/**
+ * A pergunta da esteira na conversa com uma CLI desta máquina: com o workspace em perguntar e a última fala da central
+ * tocando no assunto, a conversa mostra os dois botões (o toque grava o modo; responder por texto não grava).
+ */
+function askingEsteira(modo: EsteiraModo, th: CentralThread): boolean {
+  if (modo !== 'perguntar') return false
+  const last = [...th.messages].reverse().find((m) => m.kind !== t('ferramentas'))
+  return !!last && !last.me && !last.kind && /esteira/i.test(last.text)
+}
+
+const esteiraButtons = () => [
+  { id: ESTEIRA_OPCAO.com, label: t('Criar esteira'), primary: true },
+  { id: ESTEIRA_OPCAO.sem, label: t('Seguir sem') }
+]
 
 type RelayState = { on: boolean; unlockedForS: number; pairing: string | null; agents?: number } | null
 

@@ -121,11 +121,11 @@ describe('central: CLIs da máquina', () => {
 describe('central: seletor de CLI, modelo e esforço', () => {
   it('com várias CLIs, modelo e esforço dependem da CLI escolhida; o valor que não vale cai no primeiro que vale', () => {
     const options = normalizeChatCreate({ create: { options: centralOptions([claude, codex], { cli: 'claude-code', model: 'opus', effort: 'max' }) } })!.options!
-    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort'])
-    expect(optionValues(options, {})).toEqual({ cli: 'claude-code', model: 'opus', effort: 'max' })
+    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort', 'esteira'])
+    expect(optionValues(options, {})).toEqual({ cli: 'claude-code', model: 'opus', effort: 'max', esteira: 'perguntar' })
     // Trocar para o Codex: não tem "opus" nem "max".
     const v = optionValues(options, { cli: 'codex' })
-    expect(v).toEqual({ cli: 'codex', model: '', effort: '' })
+    expect(v).toEqual({ cli: 'codex', model: '', effort: '', esteira: 'perguntar' })
     expect(visibleChoices(options[2]!, v).map((c) => c.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh'])
   })
 
@@ -209,7 +209,7 @@ describe('central: o chat do balão', () => {
 
   it('o Claude Code recebe o prompt de sistema próprio da central, no lugar do de código (C3): gestão, ferramentas, lembretes e ambiente', async () => {
     const { h, children, ws } = host()
-    await centralChat(h, 'create', { text: 'crie a API de salas' })
+    await centralChat(h, 'create', { text: 'crie a API de salas', options: { esteira: 'com' } })
     await tick()
     const args = children[0]!.args
     expect(args).not.toContain('--append-system-prompt-file')
@@ -635,5 +635,112 @@ describe('central: o agente do relay', () => {
     expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['campainha:colar', 'campainha:tentar']))
     await centralChat(r.h, 'action', { id: chat, action: 'campainha:tentar' })
     expect(f.calls).toEqual(['retry'])
+  })
+})
+
+describe('central: esteira opcional (sem esteira por padrão)', () => {
+  type View = { messages: { text: string; kind?: string; from: string }[]; actions: { id: string; label: string }[]; options?: { id: string; value: string }[] }
+
+  it('sem esteira, a CLI desta máquina é um Claude Code comum: edição e terminal na pasta; o Codex escreve no workspace', () => {
+    const claudeArgs = cliArgs({ cli: 'claude-code', mcpConfigFile: 'm.json', mcpUrl: 'u', instructionsFile: 'i.md', livre: true })
+    expect(arg(claudeArgs, '--tools').split(',')).toEqual(expect.arrayContaining(['Edit', 'Write', 'Bash', 'Read']))
+    expect(arg(claudeArgs, '--allowedTools')).toBe('mcp__vvpost,Edit,Write,Bash')
+    expect(claudeArgs).toEqual(expect.arrayContaining(['--strict-mcp-config', '--permission-mode', 'dontAsk']))
+    expect(arg(cliArgs({ cli: 'codex', mcpConfigFile: 'm.json', mcpUrl: 'u', instructionsFile: 'i.md', livre: true }), '--sandbox')).toBe('workspace-write')
+    expect(arg(cliArgs({ cli: 'codex', mcpConfigFile: 'm.json', mcpUrl: 'u', instructionsFile: 'i.md' }), '--sandbox')).toBe('read-only')
+  })
+
+  it('sem escolha, a central pergunta no pedido; o toque em Criar esteira grava o modo e reabre a CLI com o prompt da esteira', async () => {
+    const { h, children } = host()
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
+    await tick()
+    const first = children[0]!
+    const prompt = readFileSync(arg(first.args, '--system-prompt-file'), 'utf8')
+    expect(prompt).toContain('## A esteira deste workspace: sem esteira')
+    expect(prompt).toMatch(/pergunte em uma linha se\s+ela quer criar a esteira/)
+    expect(prompt).not.toContain('você não tem shell nem edição')
+    expect(arg(first.args, '--tools').split(',')).toContain('Bash')
+    expect(arg(first.args, '--mcp-config')).toBeTruthy()
+    // O MCP continua no perfil orquestrador (as travas da central valem nos dois modos).
+    expect(JSON.parse(readFileSync(arg(first.args, '--mcp-config'), 'utf8')).mcpServers.vvpost.url).toContain('profile=orchestrator')
+
+    first.say({ type: 'system', subtype: 'init', session_id: 's-1' })
+    first.say({ type: 'assistant', message: { content: [{ type: 'text', text: 'Quer criar a esteira (etapas com gates e revisão) ou seguir sem?' }] } })
+    first.say({ type: 'result', subtype: 'success' })
+    await tick()
+    let view = (await centralChat(h, 'thread', { id: chat })) as View
+    expect(view.actions.slice(0, 2).map((a) => [a.id, a.label])).toEqual([
+      ['esteira:com', 'Criar esteira'],
+      ['esteira:sem', 'Seguir sem']
+    ])
+    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('perguntar')
+
+    await centralChat(h, 'action', { id: chat, action: 'esteira:com' })
+    await tick()
+    expect(children).toHaveLength(2)
+    const second = children[1]!
+    expect(second.args).toEqual(expect.arrayContaining(['--resume', 's-1']))
+    expect(arg(second.args, '--tools').split(',')).not.toContain('Bash')
+    const prompt2 = readFileSync(arg(second.args, '--system-prompt-file'), 'utf8')
+    expect(prompt2).toContain('## A esteira deste workspace: com esteira')
+    expect(prompt2).toContain('vvbuilder_montar_esteira')
+    expect(JSON.parse(second.written.trim()).message.content[0].text).toBe('Criar esteira')
+    view = (await centralChat(h, 'thread', { id: chat })) as View
+    expect(view.messages.slice(-1)[0]).toMatchObject({ from: 'Você', kind: 'opção', text: 'Criar esteira' })
+    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('com')
+    expect(view.actions.map((a) => a.id)).not.toContain('esteira:com')
+  })
+
+  it('responder por texto não grava o modo; o seletor Esteira grava para o workspace e avisa na conversa', async () => {
+    const { h, children } = host()
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
+    await tick()
+    children[0]!.say({ type: 'assistant', message: { content: [{ type: 'text', text: 'Criar a esteira ou seguir sem?' }] } })
+    children[0]!.say({ type: 'result', subtype: 'success' })
+    await tick()
+    await centralChat(h, 'send', { id: chat, text: 'com esteira, por favor' })
+    let view = (await centralChat(h, 'thread', { id: chat })) as View
+    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('perguntar')
+    await centralChat(h, 'action', { id: chat, action: 'options', options: { esteira: 'sem' } })
+    view = (await centralChat(h, 'thread', { id: chat })) as View
+    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
+    expect(view.messages.slice(-1)[0]).toMatchObject({ kind: 'esteira' })
+    expect(view.messages.slice(-1)[0]!.text).toMatch(/sem esteira neste workspace/)
+    // A lista oferece o modo gravado nas conversas novas.
+    const list = normalizeChatCreate(await centralChat(h, 'threads', {}))!
+    expect(list.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
+  })
+
+  it('relay: o pedido leva o modo; o toque em Seguir sem grava o modo e o agente recebe o modo novo na continuação', async () => {
+    const base = host()
+    const queue = new RelayPedidos(null)
+    base.h.relay = { queue, state: async () => ({ on: true, unlockedForS: 60, pairing: null, agents: 1 }), start: async () => undefined, decide: async () => undefined }
+    const { chat } = (await centralChat(base.h, 'create', { text: 'Monte o relatório', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    const p = queue.abertoDa(chat)!
+    expect(p.esteira).toBe('perguntar')
+    expect(queue.proximo()).toMatchObject({ tipo: 'novo', esteira: 'perguntar' })
+    queue.responder(p.id, {
+      texto: 'Criar a esteira ou seguir sem?',
+      final: true,
+      pergunta: true,
+      opcoes: [
+        { id: 'esteira:com', rotulo: 'Criar esteira' },
+        { id: 'esteira:sem', rotulo: 'Seguir sem' }
+      ]
+    })
+    await centralChat(base.h, 'action', { id: chat, action: 'opcao:esteira:sem' })
+    const view = (await centralChat(base.h, 'thread', { id: chat })) as View
+    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
+    expect(queue.proximo()).toMatchObject({ tipo: 'continuacao', esteira: 'sem', mensagens: [{ texto: 'Seguir sem', opcao: 'esteira:sem' }] })
+    // Pedido novo no mesmo workspace já sai com o modo gravado, e a continuação sem mudança não repete o modo.
+    queue.responder(p.id, { texto: 'Feito', final: true })
+    await centralChat(base.h, 'send', { id: chat, text: 'agora o de vendas' })
+    const p2 = queue.abertoDa(chat)!
+    expect(p2.id).not.toBe(p.id)
+    expect(queue.proximo()).toMatchObject({ tipo: 'novo', esteira: 'sem' })
+    queue.responder(p2.id, { texto: 'Lendo', final: false })
+    await centralChat(base.h, 'send', { id: chat, text: 'inclua o trimestre' })
+    expect(queue.proximo(p2.id)).not.toHaveProperty('esteira')
   })
 })

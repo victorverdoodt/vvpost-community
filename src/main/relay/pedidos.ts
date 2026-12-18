@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { t } from '../i18n'
+import { esteiraModo, type EsteiraModo } from '../central/esteira'
 
 /**
  * A fila de pedidos do relay (docs/mcp.md, "Pedidos da central"): a central do VVPost manda um pedido para o agente
@@ -70,6 +71,10 @@ export interface Pedido {
   motivo?: string
   /** O teste da campainha (relay/campainha.ts): o código que o agente responde para provar que acordou. */
   teste?: string
+  /** O modo da esteira do workspace (central/esteira.ts); ausente nos pedidos antigos e no teste. */
+  esteira?: EsteiraModo
+  /** A pessoa mudou o modo depois que o agente pegou: a próxima entrega leva o modo de novo. */
+  esteiraMudou?: boolean
 }
 
 /** O que proximo_pedido entrega ao agente. */
@@ -88,6 +93,8 @@ export interface PedidoEntrega {
   mais_na_fila: number
   /** O teste da campainha: responder com este código. */
   teste?: string
+  /** O modo da esteira do workspace: vai no pedido novo e de novo quando a pessoa muda. */
+  esteira?: EsteiraModo
 }
 
 export interface NovoPedido {
@@ -100,6 +107,7 @@ export interface NovoPedido {
   subagente?: boolean
   /** O teste da campainha (o código que o agente responde). */
   teste?: string
+  esteira?: EsteiraModo
 }
 
 export interface RespostaInput {
@@ -233,6 +241,24 @@ export class RelayPedidos {
     return this.pedidos.filter((p) => p.conversa === conversa).sort((a, b) => b.id - a.id)
   }
 
+  /**
+   * A pessoa mudou o modo da esteira do workspace: os pedidos abertos dele passam a levar o modo novo (o que o agente já
+   * pegou leva de novo na próxima entrega). Devolve quantos mudaram.
+   */
+  setEsteira(workspace: string, modo: EsteiraModo): number {
+    this.manter()
+    let n = 0
+    for (const p of this.pedidos) {
+      if (p.workspace !== workspace || !pedidoAberto(p) || p.teste || p.esteira === modo) continue
+      p.esteira = modo
+      if (p.entregueEm) p.esteiraMudou = true
+      p.atualizadoEm = this.iso()
+      n++
+    }
+    if (n) this.changed(null)
+    return n
+  }
+
   /** O pedido aberto da conversa, se houver (a mensagem nova da pessoa vai nele). */
   abertoDa(conversa: string): Pedido | undefined {
     return this.daConversa(conversa).find((p) => pedidoAberto(p))
@@ -261,6 +287,7 @@ export class RelayPedidos {
       ...(input.esforco && { esforco: input.esforco.slice(0, 20) }),
       subagente: input.subagente !== false,
       ...(input.teste && { teste: input.teste.slice(0, 20) }),
+      ...(!input.teste && esteiraModo(input.esteira) && { esteira: esteiraModo(input.esteira) }),
       estado: 'na_fila',
       criadoEm: at,
       atualizadoEm: at,
@@ -310,8 +337,10 @@ export class RelayPedidos {
       ...(p.esforco && { esforco: p.esforco }),
       subagente: p.subagente,
       mais_na_fila: 0,
-      ...(p.teste && { teste: p.teste })
+      ...(p.teste && { teste: p.teste }),
+      ...(p.esteira && (novo || p.esteiraMudou) && { esteira: p.esteira })
     }
+    delete p.esteiraMudou
     const at = this.iso()
     p.entregueEm ??= at
     p.novas = []
