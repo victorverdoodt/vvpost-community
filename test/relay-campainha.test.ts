@@ -246,4 +246,33 @@ describe('relay: a campainha do Slack', () => {
     expect(s.bell.ligada()).toBe(false)
     expect(readFileSync(file, 'utf8')).not.toContain('enc:')
   })
+
+  it('a etapa da esteira que espera o relay toca como um pedido, junto dele, insiste e para; a mesma etapa não recomeça', async () => {
+    const s = setup()
+    await ligada(s)
+    s.queue.criar(novo())
+    s.bell.etapa('t-1')
+    await s.bell.verificar()
+    expect(s.posts).toEqual([])
+    s.clock.advance(GRACA_MS)
+    await s.bell.verificar()
+    expect(s.posts.map((p) => p.text)).toEqual(['VVPost: pedido 2 e etapa da esteira'])
+    s.queue.cancelar(2)
+    // A vigia relê a mesma etapa: a insistência segue (5, 15, 30 min) e para depois do quarto toque.
+    s.bell.etapa('t-1')
+    for (const ms of INSISTE_MS) {
+      s.clock.advance(ms)
+      await s.bell.verificar()
+    }
+    expect(s.posts.map((p) => p.text)).toEqual(['VVPost: pedido 2 e etapa da esteira', ...INSISTE_MS.map(() => 'VVPost: etapa da esteira')])
+    s.clock.advance(60 * 60_000)
+    await s.bell.verificar()
+    expect(s.posts.length).toBe(4)
+    // O agente pegou (a vigia não vê mais a etapa) e outra etapa abriu: toca de novo.
+    s.bell.etapa(null)
+    s.bell.etapa('t-2')
+    s.clock.advance(GRACA_MS)
+    await s.bell.verificar()
+    expect(s.posts.at(-1)!.text).toBe('VVPost: etapa da esteira')
+  })
 })

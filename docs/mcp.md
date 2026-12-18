@@ -621,6 +621,9 @@ the VVPost app.
   says the agent didn't answer and offers **Ring again** and **Send to … on this machine**. A Slack refusal
   (`no_service`, `channel_is_archived`, ...) stops the doorbell and shows up in the conversation with **Paste another
   webhook** and **Try again**; a network error tries again in 1 minute;
+- with the VVBuilder plugin (0.43.0 or later), VVPost also watches the pipeline through
+  `vvbuilder_estado_da_esteira { vigia: true }` (the app's call skips the lock and doesn't count as the agent's use): when a step waits for
+  the relay, the doorbell rings `VVPost: etapa da esteira` with the same rules, in the same ring as any request;
 - **Try it** sends a test request with a code (`T-1234`) in the `relay-teste` conversation; the agent answers it with
   `responder_pedido` and the card shows **Events ok** with the round-trip time. With no answer in 10 minutes, the card
   says so and the test request is cancelled;

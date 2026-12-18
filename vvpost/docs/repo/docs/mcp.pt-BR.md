@@ -622,6 +622,9 @@ chega ao agente). No agente, crie um gatilho para mensagem nova nesse canal com 
   não atendeu e oferece **Tocar de novo** e **Mandar para o … desta máquina**. Uma recusa do Slack (`no_service`,
   `channel_is_archived`, ...) para a campainha e aparece na conversa com **Colar outro webhook** e **Tentar de novo**;
   um erro de rede tenta de novo em 1 minuto;
+- com o plugin do VVBuilder (0.43.0 ou depois), o VVPost também vigia a esteira pelo
+  `vvbuilder_estado_da_esteira { vigia: true }` (a chamada do app não passa pela trava nem conta como uso do agente): quando uma etapa espera o relay, a
+  campainha toca `VVPost: etapa da esteira` com as mesmas regras, no mesmo toque de algum pedido;
 - **Testar** manda um pedido de teste com um código (`T-1234`) na conversa `relay-teste`; o agente responde com
   `responder_pedido` e o cartão mostra **Eventos ok** com o tempo de ida e volta. Sem resposta em 10 minutos, o cartão
   avisa e o pedido de teste é cancelado;

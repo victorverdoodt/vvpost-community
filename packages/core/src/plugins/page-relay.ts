@@ -14,6 +14,18 @@ export interface PageRelayState {
   pairing: { code: string; expiresInS: number } | null
   /** Por quanto tempo o acesso do chat segue liberado sem uso (0: travado). */
   unlockedForS: number
+  /**
+   * A campainha do relay (o Slack que acorda o agente): se está ligada e quando o agente respondeu ao último teste
+   * (a linha Eventos do Início). Nunca o webhook.
+   */
+  bell: { on: boolean; eventsOkAt: string | null }
+}
+
+/** A campainha do McpRelayState reduzida a ligada e a data do último teste respondido. */
+function pageBell(raw: unknown): PageRelayState['bell'] {
+  const b = (raw ?? {}) as { on?: unknown; eventsOk?: { at?: unknown } | null }
+  const at = b.eventsOk && typeof b.eventsOk.at === 'string' && !Number.isNaN(Date.parse(b.eventsOk.at)) ? new Date(b.eventsOk.at).toISOString() : null
+  return { on: b.on === true, eventsOkAt: b.on === true ? at : null }
 }
 
 /** O estado do relay (McpRelayState) reduzido ao que a página pode ver. */
@@ -27,6 +39,7 @@ export function pageRelayState(raw: unknown): PageRelayState {
     status,
     tunnel: r.tunnel === 'devtunnel' || r.tunnel === 'cloudflare' ? r.tunnel : null,
     pairing: code ? { code, expiresInS: secs(p?.expiresInS) } : null,
-    unlockedForS: secs(r.unlockedForS)
+    unlockedForS: secs(r.unlockedForS),
+    bell: pageBell(r.bell)
   }
 }

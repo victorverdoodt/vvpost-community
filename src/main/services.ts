@@ -3839,6 +3839,7 @@ export async function relayService(onChange?: (state: import('./containers/relay
       const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents, bell: () => bell.ligada() } })
       if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
       relayMcp = running
+      watchPipelineForBell(running, bell)
       return {
         close: async () => {
           if (relayMcp === running) relayMcp = null
@@ -3854,6 +3855,39 @@ export async function relayService(onChange?: (state: import('./containers/relay
   })
   watchRelayPairing(relayInstance)
   return relayInstance
+}
+
+/** A ação do plugin do VVBuilder que, com vigia, espera uma etapa da esteira para o relay (relay.js, estado-da-esteira). */
+const PIPELINE_WATCH_ACTION = 'vvbuilder_estado_da_esteira'
+
+/**
+ * A vigia da esteira para a campainha: enquanto este ouvinte do relay vale, com a campainha ligada e o túnel no ar,
+ * espera em vvbuilder_estado_da_esteira { vigia } (a leitura do VVBuilder que não conta como uso do relay) e conta à campainha a
+ * etapa que espera o relay. Sem o plugin ou sem o VVBuilder no ar, olha de novo a cada minuto.
+ */
+function watchPipelineForBell(running: import('./mcp/app').RunningAppMcp, bell: import('./relay/campainha').RelayCampainha): void {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  void (async () => {
+    while (relayMcp === running) {
+      const started = Date.now()
+      if (!bell.ligada() || !relayInstance?.ready()) {
+        bell.etapa(null)
+        await sleep(15_000)
+        continue
+      }
+      let wait = 5_000
+      try {
+        const r = await running.watch(PIPELINE_WATCH_ACTION, { vigia: true, espera: 25 }, AbortSignal.timeout(60_000))
+        if (r === null) wait = 60_000
+        bell.etapa(r && r['esperando'] === true && typeof r['tarefa_id'] === 'string' ? r['tarefa_id'] : null)
+      } catch {
+        wait = 60_000
+      }
+      // Um VVBuilder que responde na hora (sem a espera) não faz a vigia girar.
+      await sleep(Math.max(wait, 15_000 - (Date.now() - started)))
+    }
+    bell.etapa(null)
+  })()
 }
 
 /** A campainha como a central usa (central/chat.ts, CentralBellHost). */

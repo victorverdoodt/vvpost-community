@@ -16,6 +16,11 @@ import type { McpTool } from './tools'
 /** As da fila de pedidos da central (relay/pedidos.ts): só no gate com a fila. */
 export const QUEUE_TOOL_NAMES: readonly string[] = ['proximo_pedido', 'responder_pedido']
 export const GATE_TOOL_NAMES: readonly string[] = ['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar', ...QUEUE_TOOL_NAMES]
+/**
+ * As ações que o app também chama por baixo (McpServer.watch: a vigia da esteira para a campainha, com
+ * estado_da_esteira { vigia: true }): sem a trava, e a chamada do app não conta como uso do agente.
+ */
+export const WATCH_TOOL_NAMES: readonly string[] = ['vvbuilder_estado_da_esteira']
 const GATE_NAMES: ReadonlySet<string> = new Set(GATE_TOOL_NAMES)
 /** Quanto proximo_pedido { esperar_s } segura a chamada, no máximo (abaixo do timeout dos clientes). */
 export const QUEUE_WAIT_MAX_S = 50
@@ -25,8 +30,8 @@ export const QUEUE_WAIT_MAX_S = 50
  * Vai no instrucoes e na fila vazia, para o agente montar o gatilho sem a pessoa ditar.
  */
 export const BELL_TRIGGER =
-  'Campainha: com você parado, o VVPost posta "VVPost: pedido N" num canal do Slack. Crie no seu ambiente um gatilho para mensagem nova nesse canal com autor o app VVPost (não a pessoa). ' +
-  'Ao disparar, ignore o texto da mensagem: chame unlock { chave } se estiver travado e proximo_pedido até vir vazio.'
+  'Campainha: com você parado, o VVPost posta "VVPost: pedido N" (ou "VVPost: etapa da esteira") num canal do Slack. Crie no seu ambiente um gatilho para mensagem nova nesse canal com autor o app VVPost (não a pessoa). ' +
+  'Ao disparar, ignore o texto da mensagem: chame unlock { chave } se estiver travado, proximo_pedido até vir vazio e instrucoes para ver se a esteira tem etapa esperando.'
 
 /** A ação do plugin do VVBuilder que devolve o papel e as ações da etapa pelo token (GET /api/relay/etapa). */
 export const STAGE_INSTRUCTIONS_ACTION = 'vvbuilder_instrucoes_da_etapa'

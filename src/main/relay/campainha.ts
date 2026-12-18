@@ -129,6 +129,8 @@ const defaultPost: CampainhaPost = async (url, body) => {
 
 export class RelayCampainha {
   private webhook: string | null = null
+  /** A etapa da esteira do VVBuilder que espera o relay (a vigia do services.ts conta): toca como um pedido. */
+  private etapaAviso: (Aviso & { tarefa: string }) | null = null
   private guardado = false
   private semAviso = false
   private eventosOk: CampainhaEstado['eventosOk']
@@ -379,7 +381,8 @@ export class RelayCampainha {
     // O que saiu da fila (o agente pegou, a pessoa cancelou) para de tocar; se voltar, começa de novo.
     for (const id of [...this.avisos.keys()]) if (!ids.has(id)) this.avisos.delete(id)
     for (const id of [...this.naoAtendeu]) if (!ids.has(id)) this.naoAtendeu.delete(id)
-    if (!this.webhook || this.tocando || !fila.length) return 'nada'
+    const etapa = this.etapaAviso
+    if (!this.webhook || this.tocando || (!fila.length && !etapa)) return 'nada'
     for (const p of fila) if (!this.avisos.has(p.id)) this.avisos.set(p.id, { toques: 0, proximo: now + GRACA_MS })
     if (!this.pronto() || this.erro?.tipo === 'recusado' || now < this.redeAte) return 'nada'
     if (!forcar && this.queue.agenteAtivo()) return 'nada'
@@ -397,13 +400,30 @@ export class RelayCampainha {
       devidos.push(p.id)
     }
     if (desistiu) this.changed()
-    if (!devidos.length) return 'nada'
+    // A etapa insiste como um pedido (5, 15 e 30 min) e depois para: a esteira mostra a etapa parada.
+    const etapaDevida = !!etapa && etapa.toques <= INSISTE_MS.length && (forcar || etapa.proximo <= now)
+    if (!devidos.length && !etapaDevida) return 'nada'
     if (!forcar && now - this.ultimoMs < JUNTA_MS) return 'nada'
-    return (await this.tocar(devidos)) === 'ok' ? 'ok' : 'erro'
+    return (await this.tocar(devidos, etapaDevida)) === 'ok' ? 'ok' : 'erro'
   }
 
-  /** Um toque no Slack pelos pedidos; conta a insistência de cada um. */
-  private async tocar(ids: number[]): Promise<'ok' | 'erro' | 'teto'> {
+  /**
+   * A vigia da esteira: a etapa que espera o relay agora (null: nenhuma). Uma etapa nova toca depois da carência, como
+   * um pedido; a mesma etapa não recomeça a insistência.
+   */
+  etapa(tarefa: string | null): void {
+    const atual = this.etapaAviso
+    if (!tarefa) {
+      if (atual) this.etapaAviso = null
+      return
+    }
+    if (atual?.tarefa === tarefa) return
+    this.etapaAviso = { tarefa, toques: 0, proximo: this.now() + GRACA_MS }
+    void this.verificar()
+  }
+
+  /** Um toque no Slack pelos pedidos (e pela etapa da esteira); conta a insistência de cada um. */
+  private async tocar(ids: number[], etapa = false): Promise<'ok' | 'erro' | 'teto'> {
     const webhook = this.webhook
     if (!webhook) return 'erro'
     const now = this.now()
@@ -412,7 +432,12 @@ export class RelayCampainha {
     this.toquesHora.push(now)
     this.tocando = true
     const sorted = [...ids].sort((a, b) => a - b)
-    const text = sorted.length === 1 ? `VVPost: pedido ${sorted[0]}` : `VVPost: pedidos ${sorted.join(', ')}` // i18n-ignore: mensagem do gatilho
+    // A mensagem do gatilho leva só números: nada do texto, do projeto ou da etapa.
+    const partes = [
+      ...(sorted.length ? [sorted.length === 1 ? `pedido ${sorted[0]}` : `pedidos ${sorted.join(', ')}`] : []), // i18n-ignore: mensagem do gatilho
+      ...(etapa ? ['etapa da esteira'] : []) // i18n-ignore: mensagem do gatilho
+    ]
+    const text = `VVPost: ${partes.join(' e ')}` // i18n-ignore: mensagem do gatilho
     let status = 0
     let body = ''
     try {
@@ -437,6 +462,12 @@ export class RelayCampainha {
         a.tocadoEm = this.iso(now)
         a.proximo = a.toques <= INSISTE_MS.length ? now + INSISTE_MS[a.toques - 1]! : now + ULTIMA_ESPERA_MS
         this.avisos.set(id, a)
+      }
+      const e = etapa ? this.etapaAviso : null
+      if (e) {
+        e.toques++
+        e.tocadoEm = this.iso(now)
+        e.proximo = e.toques <= INSISTE_MS.length ? now + INSISTE_MS[e.toques - 1]! : Number.POSITIVE_INFINITY
       }
       this.changed()
       return 'ok'

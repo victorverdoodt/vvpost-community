@@ -343,7 +343,7 @@ describe('transporte HTTP com o token no caminho', () => {
 describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
   // Como o secrets.token_urlsafe(24) do VVBuilder.
   const TOKEN = 'Xk9_etapa-0123456789abcdefABCDEF'
-  type Arg = { name: string; type: 'string'; required?: boolean }
+  type Arg = { name: string; type: 'string' | 'number' | 'boolean'; required?: boolean }
   const token: Arg = { name: 'token', type: 'string', required: true }
   const cmd = (name: string, access: 'read' | 'write', args: Arg[] = []) => ({
     pluginId: 'vvpost-vvbuilder',
@@ -353,7 +353,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     command: { name, description: `${name}: comando de teste. Mais texto.`, access, args }
   })
   const entries = [
-    cmd('estado-da-esteira', 'read'),
+    cmd('estado-da-esteira', 'read', [{ name: 'vigia', type: 'boolean' }, { name: 'espera', type: 'number' }]),
     cmd('pegar-tarefa', 'write'),
     cmd('pedir', 'write', [{ name: 'texto', type: 'string', required: true }]),
     cmd('iniciar-projeto', 'write', [{ name: 'projeto', type: 'string', required: true }, { name: 'texto', type: 'string', required: true }]),
@@ -389,6 +389,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
             if (args['token'] !== TOKEN) throw Object.assign(new Error('token da etapa inválido (403)'), { code: 'RELAY_TOKEN' })
             return { text: 'Etapa plan.', ...stage }
           }
+          if (name === 'estado-da-esteira' && args['vigia']) return { esperando: true, tarefa_id: 't-9' }
           if (name === 'estado-da-esteira') return { text: '1 passo esperando.', esperando: 1 }
           if (name === 'pegar-tarefa') return { text: 'Pegou.', token: TOKEN }
           if (name === 'ler-arquivo' && args['caminho'] === 'render.png') return { text: 'imagem: render.png (a imagem vai junto)', ok: true, imagens: [{ mimeType: 'image/png', data: PNG }] }
@@ -435,6 +436,19 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(text.startsWith(RELAY_INSTRUCTIONS)).toBe(true)
     expect(RELAY_INSTRUCTIONS).toMatch(/Comece por instrucoes/)
     expect(text).toMatch(/executar \{ acao/)
+  })
+
+  it('a vigia da esteira do app responde travada e não conta como uso do agente; a chamada do agente conta', async () => {
+    const queue = new RelayPedidos(null)
+    const { server, call, unlock, invoked } = setup(STAGE, queue)
+    expect(await server.watch('vvbuilder_estado_da_esteira', { vigia: true, espera: 5 })).toMatchObject({ esperando: true, tarefa_id: 't-9' })
+    expect(invoked).toEqual([['estado-da-esteira', { vigia: true, espera: 5 }]])
+    expect(queue.agenteAtivo()).toBe(false)
+    // Só as da lista da vigia: outra ação não passa por ela.
+    expect(await server.watch('vvbuilder_pegar_tarefa', {})).toBeNull()
+    await unlock()
+    expect((await call('executar', { acao: 'vvbuilder_estado_da_esteira', argumentos: {} })).isError).toBe(false)
+    expect(queue.agenteAtivo()).toBe(true)
   })
 
   it('com a fila da central: proximo_pedido e responder_pedido no gate, travados como o resto; instrucoes travada conta os pedidos', async () => {
