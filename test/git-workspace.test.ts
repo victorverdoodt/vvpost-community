@@ -269,6 +269,7 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     // mudanças na pasta.
     const dir = tmp('vvpost-doc-')
     execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    sh(dir, 'config', 'core.autocrlf', 'false') // o Windows do CI tem autocrlf=true: o autostash voltaria com CRLF
     write(dir, 'docs/sdd.md', '# SDD\n')
     sh(dir, 'add', '-A')
     sh(dir, 'commit', '-q', '-m', 'Doc local')

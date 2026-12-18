@@ -18,6 +18,8 @@ beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'vvpost-page-repo-'))
   repo = join(tmp, 'repo')
   execFileSync('git', ['init', '-q', '-b', 'main', repo])
+  // O Windows do CI tem autocrlf=true: o que o código do app faz no repo (o autostash do merge) voltaria com CRLF.
+  execFileSync('git', ['config', 'core.autocrlf', 'false'], { cwd: repo })
   writeFileSync(join(repo, 'a.txt'), 'um\n')
   run(repo, 'add', '-A')
   run(repo, 'commit', '-q', '-m', 'um')
