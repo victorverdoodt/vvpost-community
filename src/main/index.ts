@@ -612,6 +612,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.McpRelayRevoke, (_e, id: unknown) => services.revokeMcpRelayAgent(String(id ?? '')))
   ipcMain.handle(IpcChannel.McpRelayRotate, () => services.rotateMcpRelay())
   ipcMain.handle(IpcChannel.McpRelayAutoStart, (_e, on: unknown) => services.setMcpRelayAutoStart(on === true))
+  ipcMain.handle(IpcChannel.McpRelayBell, (_e, webhook: unknown) => services.setMcpRelayBell(typeof webhook === 'string' ? webhook : null))
+  ipcMain.handle(IpcChannel.McpRelayBellTest, () => services.testMcpRelayBell())
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.McpAgentGrants, () => services.getAgentGrants())
   ipcMain.handle(IpcChannel.McpAgentGrantsReset, () => services.resetAgentGrants())

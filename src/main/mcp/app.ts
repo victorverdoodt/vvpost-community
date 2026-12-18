@@ -14,6 +14,8 @@ export interface RunningAppMcp {
   port: number
   /** O app trocou de projeto no mesmo workspace: o servidor segue, e o agente conectado não perde a sessão. */
   setWorkspaceDir(dir: string): void
+  /** Uma ação que só o app chama (McpServer.watch: a vigia da esteira para a campainha). */
+  watch(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> | null>
   close(): Promise<void>
 }
 
@@ -59,6 +61,8 @@ export interface AppMcpRelay {
   queue?: import('../relay/pedidos').RelayPedidos
   /** As chaves de agente (relay/agentes.ts): a aprovação entrega uma, e unlock { chave } libera sozinho. */
   agents?: import('../relay/agentes').RelayAgentes
+  /** A campainha (relay/campainha.ts) está ligada: o gate ensina o gatilho e diz que o agente pode dormir. */
+  bell?: () => boolean
 }
 
 /**
@@ -99,7 +103,8 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
       onClient: (name: string) => {
         clientName = name
       },
-      ...(relay.queue && { relayQueue: relay.queue })
+      ...(relay.queue && { relayQueue: relay.queue }),
+      ...(relay.bell && { relayBell: relay.bell })
     }),
     ...(options.log && { log: options.log })
   }
@@ -135,6 +140,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
         server.setWorkspaceDir(next)
         for (const s of byProfile.values()) s.setWorkspaceDir(next)
       },
+      watch: (name, args, signal) => server.watch(name, args, signal),
       close: () => running.close().then(() => http.close())
     }
   } catch (err) {

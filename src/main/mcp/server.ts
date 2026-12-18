@@ -39,7 +39,7 @@ import { withLocale } from '../i18n'
 import { createExternalEditTracker } from '../workspace/external-edits'
 import { VVPOST_VERSION } from '../version'
 import type { McpAccessGate } from './pairing'
-import { createRelayGate, GATE_PAYLOAD, GATE_TOOL_NAMES, STAGE_TOKEN, type GateCallResult, type GateReply, type RelayGate } from './relay-gate'
+import { createRelayGate, GATE_PAYLOAD, GATE_TOOL_NAMES, STAGE_TOKEN, WATCH_TOOL_NAMES, type GateCallResult, type GateReply, type RelayGate } from './relay-gate'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 /** Ferramentas que valem para o workspace inteiro, não para um projeto: sem project, ficam na raiz. */
@@ -347,6 +347,8 @@ export interface McpServerOptions {
   relayGate?: boolean
   /** A fila de pedidos da central (relay/pedidos.ts): no gate do relay, proximo_pedido e responder_pedido. */
   relayQueue?: import('../relay/pedidos').RelayPedidos
+  /** A campainha do relay ligada agora (relay/campainha.ts): o gate ensina o gatilho ao agente. */
+  relayBell?: () => boolean
   /** O nome do cliente MCP do initialize (clientInfo.name): o relay mostra na lista de agentes com chave. */
   onClient?: (name: string) => void
 }
@@ -373,6 +375,11 @@ export interface McpServer {
   pii: PiiMasker
   /** Espera o aquecimento da busca que o initialize deixou em segundo plano (no Windows, ele prende a pasta). */
   settled(): Promise<void>
+  /**
+   * Uma ação que só o app chama (WATCH_TOOL_NAMES: a vigia da esteira para a campainha), sem a trava do relay e sem
+   * atividade, histórico ou uso do agente. null: a ação não existe aqui (o plugin não está ligado).
+   */
+  watch(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> | null>
 }
 
 /**
@@ -459,7 +466,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           (await callTool({ name, arguments: args }, signal, 'gate')) ?? { content: [{ type: 'text', text: JSON.stringify({ error: `ação desconhecida: ${name}`, code: 'NOT_FOUND' }) }], isError: true },
         // Sem trava (o relay sempre tem), liberado; com ela, o que uma ação qualquer (executar) acharia agora.
         unlocked: () => !options.access || options.access.allows('executar') === null,
-        ...(options.relayQueue && { queue: options.relayQueue })
+        ...(options.relayQueue && { queue: options.relayQueue }),
+        ...(options.relayBell && { bell: options.relayBell })
       })
     : null
   if (options.enxuto) {
@@ -672,10 +680,14 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     return { ...result, content: [...result.content, { type: 'text', text: `token_etapa: ${token}` }] }
   }
 
-  async function callTool(params: Record<string, unknown>, signal?: AbortSignal, via?: 'gate'): Promise<GateCallResult | null> {
+  async function callTool(params: Record<string, unknown>, signal?: AbortSignal, via?: 'gate' | 'watch'): Promise<GateCallResult | null> {
     const name = params['name']
+    // A vigia do app (WATCH_TOOLS): sem trava, sem atividade, sem histórico e sem contar como uso do agente.
+    const quiet = via === 'watch'
+    const activity = quiet ? undefined : options.activity
+    const history = quiet ? undefined : options.history
     // No gate do relay, de fora só respondem as do gate e o unlock: o resto vai por executar (e chega aqui com via).
-    if (relayGate && via !== 'gate' && name !== 'unlock') {
+    if (relayGate && !via && name !== 'unlock') {
       if (typeof name === 'string' && relayGate.handles(name)) return gateCall(name, params, signal)
       const locked = options.access?.allows(typeof name === 'string' ? name : '')
       return refused(
@@ -691,15 +703,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const tool = gate ? gate.tool : asked
     const args = gate ? gate.args : sent
     // A trava de acesso (o pareamento do relay) vem antes de tudo: travado, nem a atividade nem a validação acontecem.
-    const locked = options.access?.allows(tool.name)
+    const locked = quiet ? undefined : options.access?.allows(tool.name)
     if (locked) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(locked)) }], isError: true }
-    options.access?.touch()
+    if (!quiet) options.access?.touch()
     const started = Date.now()
     // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
     const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
     const surface = options.surface === 'app' ? 'app' : 'stdio'
-    options.activity?.({
+    activity?.({
       call,
       phase: 'start',
       at: new Date(started).toISOString(),
@@ -715,7 +727,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       await primeDir(activityDir)
       const shown = (text: string) => pii.text(sanitizer.text(text))
       const summary = typeof args === 'object' && args !== null && !Array.isArray(args) ? summarizeArgs(args) : ''
-      options.activity?.({
+      activity?.({
         call,
         phase: 'end',
         at: new Date().toISOString(),
@@ -745,7 +757,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       // Resposta grande demais é cortada aqui, por item inteiro e com a dica, e não no meio do texto pelo cliente.
       const plain = !isError && payload && typeof payload === 'object' ? (payload as { [TOOL_TEXT]?: string })[TOOL_TEXT] : undefined
       const text = plain !== undefined ? sanitizer.text(plain) : sanitizer.text(JSON.stringify(sanitizer.sanitize(fitPayload(payload))))
-      options.stats?.({
+      if (!quiet) options.stats?.({
         tool: tool.name,
         ...(typeof args['project'] === 'string' && { project: args['project'] }),
         ms: Date.now() - started,
@@ -753,9 +765,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         outChars: text.length,
         ...(code !== undefined && { error: code })
       })
-      if (options.activity) void reportEnd(code, payload)
+      if (activity) void reportEnd(code, payload)
       const safeArgs = typeof args === 'object' && args !== null && !Array.isArray(args) ? args : {}
-      options.central?.record(toolCallEvent(tool.name, safeArgs, options.surface ?? 'stdio', { ms: Date.now() - started, ...(code !== undefined && { errorCode: code }) }))
+      if (!quiet) options.central?.record(toolCallEvent(tool.name, safeArgs, options.surface ?? 'stdio', { ms: Date.now() - started, ...(code !== undefined && { errorCode: code }) }))
       const images = !isError && payload && typeof payload === 'object' ? (payload as { [TOOL_IMAGES]?: ToolImage[] })[TOOL_IMAGES] : undefined
       return {
         content: [{ type: 'text', text }, ...(images ?? []).map((i) => ({ type: 'image', data: i.data, mimeType: i.mimeType }))],
@@ -855,15 +867,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
       ...(signal && { signal }),
       ...(guard && { origin: 'central' as const }),
-      ...((options.activity || options.history) && {
+      ...((activity || history) && {
         runs: createAgentRunSink({
           call,
           tool: tool.name,
           surface,
           sanitizer,
           pii,
-          ...(options.activity && { activity: options.activity }),
-          ...(options.history && { history: options.history }),
+          ...(activity && { activity }),
+          ...(history && { history }),
           take: (prefix) => recorder?.take(prefix) ?? []
         })
       })
@@ -1107,6 +1119,14 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     setWorkspaceDir(dir) {
       home = dir
       opened = null
+    },
+    async watch(name, args, signal) {
+      if (!WATCH_TOOL_NAMES.includes(name)) return null
+      const r = await callTool({ name, arguments: args }, signal, 'watch')
+      if (!r) return null
+      if (r.isError) throw new Error(r.content[0]?.text ?? name)
+      const sc = r.structuredContent
+      return sc && typeof sc === 'object' && !Array.isArray(sc) ? (sc as Record<string, unknown>) : {}
     },
     // O MCP responde em português, qualquer que seja o idioma da interface.
     handle: (message, signal) => withLocale('pt-BR', async () => {

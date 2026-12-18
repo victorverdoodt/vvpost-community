@@ -6,9 +6,10 @@ import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it } from 'vitest'
 import { chatReaction, normalizeChatCreate, normalizeChatSetup, normalizeChatView } from '@vvpost/core/plugins/pages'
 import { cliArgs, parseClaudeLine, parseCodexLine, toolName } from '../src/main/central/adapters'
-import { centralChat, centralOptions, choiceOf, disposeCentral, normalizeCentralInbox, pollCentralInbox, type CentralHost } from '../src/main/central/chat'
+import { centralChat, centralOptions, choiceOf, disposeCentral, normalizeCentralInbox, pollCentralInbox, type CentralBellHost, type CentralHost } from '../src/main/central/chat'
 import { CENTRAL_CLIS, detectCentralClis, pickCli } from '../src/main/central/clis'
 import { RelayPedidos } from '../src/main/relay/pedidos'
+import type { CampainhaEstado } from '../src/main/relay/campainha'
 import { optionValues, visibleChoices } from '../src/renderer/src/app/shell/plugin-chat-options'
 
 /** Um processo de CLI de mentira: guarda o argv e o que chega pela entrada, e a CLI "responde" pela saída. */
@@ -424,7 +425,7 @@ describe('central: o agente do relay', () => {
     const base = host(local)
     const queue = new RelayPedidos(null)
     const decided: [string, boolean][] = []
-    const state = { on, unlockedForS: 0, pairing: null as string | null }
+    const state = { on, unlockedForS: 0, pairing: null as string | null, agents: 0 }
     let started = 0
     base.h.relay = {
       queue,
@@ -520,5 +521,119 @@ describe('central: o agente do relay', () => {
     expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['denovo', 'local:claude-code']))
     await centralChat(r.h, 'action', { id: chat, action: 'denovo' })
     expect(r.queue.get(p.id)!.estado).toBe('na_fila')
+  })
+
+  function fakeBell() {
+    const st: CampainhaEstado = { canal: null, guardado: true, naoAtendeu: [], semAviso: false }
+    const calls: string[] = []
+    const perPedido = new Map<number, { tocadoEm?: string; naoAtendeu: boolean }>()
+    const bell: CentralBellHost = {
+      state: () => st,
+      pedido: (id) => perPedido.get(id) ?? { naoAtendeu: st.naoAtendeu.includes(id) },
+      setSlack: async (url) => {
+        calls.push(`slack:${url}`)
+        st.canal = 'slack'
+        return { ok: true, message: 'Campainha ligada.' }
+      },
+      retry: async () => {
+        calls.push('retry')
+        return { ok: true, message: 'Tocou.' }
+      },
+      ringAgain: async (id) => {
+        calls.push(`denovo:${id}`)
+        return { ok: true, message: 'Tocou de novo.' }
+      },
+      hideNotice: () => {
+        st.semAviso = true
+        calls.push('ocultar')
+      },
+      errorText: () => 'O Slack recusou o webhook.'
+    }
+    return { st, calls, perPedido, bell }
+  }
+  // Montado em partes: um webhook de exemplo inteiro no código parece segredo para os varredores.
+  const HOOK = ['https://hooks.slack.com/services', 'T0000000', 'B0000000', 'abcdefghijklmnopqrstuvwx'].join('/')
+
+  it('sem campainha e com o agente conectado: avisa sem travar o pedido e oferece colar o webhook ali mesmo', async () => {
+    const r = relayHost()
+    const f = fakeBell()
+    r.h.relay!.bell = f.bell
+    r.state.agents = 1
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    let view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.at(-1)!.text).toMatch(/Sem campainha/)
+    expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['campainha:colar', 'campainha:abrir', 'campainha:ocultar']))
+    expect(r.queue.abertoDa(chat)!.estado).toBe('na_fila')
+    const out = (await centralChat(r.h, 'action', { id: chat, action: 'campainha:colar', text: `aqui: ${HOOK}` })) as { message: string }
+    expect(f.calls).toEqual([`slack:${HOOK}`])
+    expect(out.message).toBe('Campainha ligada.')
+    view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.some((m) => /Sem campainha/.test(m.text))).toBe(false)
+    expect(view.actions.map((a) => a.id)).not.toContain('campainha:colar')
+    expect(((await centralChat(r.h, 'action', { id: chat, action: 'campainha:abrir' })) as { open?: string }).open).toBe('mcp')
+  })
+
+  it('"Não mostrar de novo" tira o aviso; sem o agente conectado o aviso nem aparece', async () => {
+    const r = relayHost()
+    const f = fakeBell()
+    r.h.relay!.bell = f.bell
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    let view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.some((m) => /Sem campainha/.test(m.text))).toBe(false)
+    r.state.agents = 1
+    await centralChat(r.h, 'action', { id: chat, action: 'campainha:ocultar' })
+    view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(f.calls).toEqual(['ocultar'])
+    expect(view.messages.some((m) => /Sem campainha/.test(m.text))).toBe(false)
+  })
+
+  it('um webhook colado na caixa da conversa liga a campainha e nunca vai para o agente', async () => {
+    const r = relayHost()
+    const f = fakeBell()
+    r.h.relay!.bell = f.bell
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    const out = (await centralChat(r.h, 'send', { id: chat, text: HOOK })) as { message: string }
+    expect(out.message).toBe('Campainha ligada.')
+    expect(f.calls).toEqual([`slack:${HOOK}`])
+    expect(r.queue.abertoDa(chat)!.novas).toEqual([])
+    expect(JSON.stringify(r.queue.proximo())).not.toContain('hooks.slack.com')
+  })
+
+  it('campainha tocada aparece na linha ao vivo; quem não atendeu ganha Tocar de novo e as CLIs desta máquina', async () => {
+    const r = relayHost()
+    const f = fakeBell()
+    r.h.relay!.bell = f.bell
+    f.st.canal = 'slack'
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    const p = r.queue.abertoDa(chat)!
+    f.perPedido.set(p.id, { tocadoEm: new Date().toISOString(), naoAtendeu: false })
+    let view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.live!.text).toMatch(/Campainha tocada/)
+    f.perPedido.set(p.id, { naoAtendeu: true })
+    view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.live!.text).toMatch(/não atendeu/)
+    expect(view.messages.at(-1)!.text).toMatch(/não atendeu/)
+    expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining([`campainha:denovo:${p.id}`, 'local:claude-code']))
+    await centralChat(r.h, 'action', { id: chat, action: `campainha:denovo:${p.id}` })
+    expect(f.calls).toEqual([`denovo:${p.id}`])
+  })
+
+  it('erro do Slack: a conversa mostra o erro e oferece colar outro webhook e tentar de novo', async () => {
+    const r = relayHost()
+    const f = fakeBell()
+    r.h.relay!.bell = f.bell
+    f.st.canal = 'slack'
+    f.st.erro = { tipo: 'recusado', codigo: 'no_service', at: new Date().toISOString() }
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    const view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.at(-1)!.text).toBe('O Slack recusou o webhook.')
+    expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['campainha:colar', 'campainha:tentar']))
+    await centralChat(r.h, 'action', { id: chat, action: 'campainha:tentar' })
+    expect(f.calls).toEqual(['retry'])
   })
 })

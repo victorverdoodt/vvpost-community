@@ -379,6 +379,8 @@ export function PluginChatPanel(props: {
     const v = r.value as PluginNativeOutcome
     // A resposta pediu uma revisão: o diff abre no painel Git, ao lado do chat.
     if (v.review) navigate({ module: 'git', reviewId: v.review.id })
+    // Configurar campainha, na central: a tela do MCP.
+    if (v.open === 'mcp') navigate({ module: 'mcp' })
     const said = noticeOf(v)
     // Trouxe e juntou na branch atual: o Explorador e o painel Git leem a pasta de novo.
     if ((v.received as { merged?: unknown } | undefined)?.merged === true) window.dispatchEvent(new Event(WORKSPACE_CHANGED))

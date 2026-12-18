@@ -29,6 +29,9 @@ export interface AppServices {
   revokeRelayAgent: (id: string) => Promise<string | null>
   rotateRelay: () => Promise<string | null>
   setRelayAutoStart: (on: boolean) => Promise<string | null>
+  /** Cola o webhook do Slack da campainha (null tira). */
+  setRelayBell: (webhook: string | null) => Promise<string | null>
+  testRelayBell: () => Promise<string | null>
   toggleWebhooks: () => void
   toggleMock: () => void
   refresh: () => void
@@ -132,6 +135,8 @@ export function useAppServices(): AppServices {
   const revokeRelayAgent = useCallback((id: string) => relayResult(window.vvpost.revokeMcpRelayAgent(id)), [relayResult])
   const rotateRelay = useCallback(() => relayResult(window.vvpost.rotateMcpRelay()), [relayResult])
   const setRelayAutoStart = useCallback((on: boolean) => relayResult(window.vvpost.setMcpRelayAutoStart(on)), [relayResult])
+  const setRelayBell = useCallback((webhook: string | null) => relayResult(window.vvpost.setMcpRelayBell(webhook)), [relayResult])
+  const testRelayBell = useCallback(() => relayResult(window.vvpost.testMcpRelayBell()), [relayResult])
 
   const toggleWebhooks = useCallback(() => {
     setBusy('webhooks')
@@ -151,7 +156,7 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mock])
 
-  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, revokeRelayAgent, rotateRelay, setRelayAutoStart, toggleWebhooks, toggleMock, refresh }
+  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, revokeRelayAgent, rotateRelay, setRelayAutoStart, setRelayBell, testRelayBell, toggleWebhooks, toggleMock, refresh }
 }
 
 /** O mesmo estado do shell para os módulos (uma fonte de verdade: nada de polling próprio). */

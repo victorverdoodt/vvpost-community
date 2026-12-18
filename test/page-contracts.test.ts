@@ -212,11 +212,12 @@ describe('vvpost.relay da página', () => {
       port: 4321,
       pairing: { code: ' K7Q-42 ', expiresInS: 299.6 },
       unlockedForS: -5,
-      secretsFile: '/home/x/relay/secrets.json'
+      secretsFile: '/home/x/relay/secrets.json',
+      bell: { on: true, masked: 'hooks.slack.com/services/…wxyz', saved: true, eventsOk: { at: '2026-12-18T10:00:00.000Z', roundTripS: 12 } }
     })
-    expect(state).toEqual({ status: 'ready', tunnel: 'devtunnel', pairing: { code: 'K7Q-42', expiresInS: 300 }, unlockedForS: 0 })
-    expect(JSON.stringify(state)).not.toMatch(/segredo|token|secrets|4321/)
-    expect(pageRelayState(null)).toEqual({ status: 'off', tunnel: null, pairing: null, unlockedForS: 0 })
+    expect(state).toEqual({ status: 'ready', tunnel: 'devtunnel', pairing: { code: 'K7Q-42', expiresInS: 300 }, unlockedForS: 0, bell: { on: true, eventsOkAt: '2026-12-18T10:00:00.000Z' } })
+    expect(JSON.stringify(state)).not.toMatch(/segredo|token|secrets|4321|hooks|wxyz/)
+    expect(pageRelayState(null)).toEqual({ status: 'off', tunnel: null, pairing: null, unlockedForS: 0, bell: { on: false, eventsOkAt: null } })
     expect(pageRelayState({ status: 'estranho', pairing: { code: 7 } }).pairing).toBeNull()
     expect(RELAY_PAGE_PLUGINS).toEqual(['vvpost-vvbuilder'])
   })

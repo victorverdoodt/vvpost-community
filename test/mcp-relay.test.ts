@@ -14,6 +14,7 @@ import { withImages } from '../src/main/mcp/plugin-command-tools'
 import { RelayPedidos } from '../src/main/relay/pedidos'
 import { RelayAgentes } from '../src/main/relay/agentes'
 import { summarizeArgs } from '../src/main/mcp/activity'
+import { BELL_TRIGGER } from '../src/main/mcp/relay-gate'
 
 /** O modo relay do MCP: o pareamento (unlock), a trava do servidor e o transporte com o token no caminho. */
 
@@ -342,7 +343,7 @@ describe('transporte HTTP com o token no caminho', () => {
 describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
   // Como o secrets.token_urlsafe(24) do VVBuilder.
   const TOKEN = 'Xk9_etapa-0123456789abcdefABCDEF'
-  type Arg = { name: string; type: 'string'; required?: boolean }
+  type Arg = { name: string; type: 'string' | 'number' | 'boolean'; required?: boolean }
   const token: Arg = { name: 'token', type: 'string', required: true }
   const cmd = (name: string, access: 'read' | 'write', args: Arg[] = []) => ({
     pluginId: 'vvpost-vvbuilder',
@@ -352,7 +353,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     command: { name, description: `${name}: comando de teste. Mais texto.`, access, args }
   })
   const entries = [
-    cmd('estado-da-esteira', 'read'),
+    cmd('estado-da-esteira', 'read', [{ name: 'vigia', type: 'boolean' }, { name: 'espera', type: 'number' }]),
     cmd('pegar-tarefa', 'write'),
     cmd('pedir', 'write', [{ name: 'texto', type: 'string', required: true }]),
     cmd('iniciar-projeto', 'write', [{ name: 'projeto', type: 'string', required: true }, { name: 'texto', type: 'string', required: true }]),
@@ -374,7 +375,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     modelo_resposta: 'Mostre o resumo_md e, em até 3 linhas, o que fez.'
   }
 
-  function setup(stage: Record<string, unknown> = STAGE, queue?: RelayPedidos) {
+  function setup(stage: Record<string, unknown> = STAGE, queue?: RelayPedidos, bell?: () => boolean) {
     const c = clock()
     const pairing = new McpPairing({ now: c.now, code: () => 'K7-42', waitMs: 10 })
     const calls: string[] = []
@@ -388,6 +389,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
             if (args['token'] !== TOKEN) throw Object.assign(new Error('token da etapa inválido (403)'), { code: 'RELAY_TOKEN' })
             return { text: 'Etapa plan.', ...stage }
           }
+          if (name === 'estado-da-esteira' && args['vigia']) return { esperando: true, tarefa_id: 't-9' }
           if (name === 'estado-da-esteira') return { text: '1 passo esperando.', esperando: 1 }
           if (name === 'pegar-tarefa') return { text: 'Pegou.', token: TOKEN }
           if (name === 'ler-arquivo' && args['caminho'] === 'render.png') return { text: 'imagem: render.png (a imagem vai junto)', ok: true, imagens: [{ mimeType: 'image/png', data: PNG }] }
@@ -406,7 +408,8 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
       instructionsPrefix: RELAY_INSTRUCTIONS,
       relayGate: true,
       trackExternalEdits: false,
-      ...(queue && { relayQueue: queue })
+      ...(queue && { relayQueue: queue }),
+      ...(bell && { relayBell: bell })
     })
     type R = { isError: boolean; content: { text: string }[]; structuredContent?: Record<string, any> }
     const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -433,6 +436,19 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(text.startsWith(RELAY_INSTRUCTIONS)).toBe(true)
     expect(RELAY_INSTRUCTIONS).toMatch(/Comece por instrucoes/)
     expect(text).toMatch(/executar \{ acao/)
+  })
+
+  it('a vigia da esteira do app responde travada e não conta como uso do agente; a chamada do agente conta', async () => {
+    const queue = new RelayPedidos(null)
+    const { server, call, unlock, invoked } = setup(STAGE, queue)
+    expect(await server.watch('vvbuilder_estado_da_esteira', { vigia: true, espera: 5 })).toMatchObject({ esperando: true, tarefa_id: 't-9' })
+    expect(invoked).toEqual([['estado-da-esteira', { vigia: true, espera: 5 }]])
+    expect(queue.agenteAtivo()).toBe(false)
+    // Só as da lista da vigia: outra ação não passa por ela.
+    expect(await server.watch('vvbuilder_pegar_tarefa', {})).toBeNull()
+    await unlock()
+    expect((await call('executar', { acao: 'vvbuilder_estado_da_esteira', argumentos: {} })).isError).toBe(false)
+    expect(queue.agenteAtivo()).toBe(true)
   })
 
   it('com a fila da central: proximo_pedido e responder_pedido no gate, travados como o resto; instrucoes travada conta os pedidos', async () => {
@@ -466,6 +482,25 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(empty.data).toMatchObject({ vazio: true })
     // Fila vazia: "pode dormir", e o agente conta como parado (a campainha do PR 2 só toca assim).
     expect(queue.agenteAtivo()).toBe(false)
+  })
+
+  it('com a campainha: instrucoes ensina o gatilho, a fila vazia manda dormir e o pedido de teste pede o código', async () => {
+    const queue = new RelayPedidos(null)
+    let on = false
+    const { call, unlock } = setup(STAGE, queue, () => on)
+    await unlock()
+    expect((await call('instrucoes')).content[0]!.text).not.toMatch(/Campainha/)
+    expect((await call('proximo_pedido')).content[0]!.text).toMatch(/Pode encerrar/)
+    on = true
+    const ins = await call('instrucoes')
+    expect(ins.content[0]!.text).toContain(BELL_TRIGGER)
+    const empty = await call('proximo_pedido')
+    expect(empty.content[0]!.text).toMatch(/Pode dormir: a campainha/)
+    expect(empty.data).toMatchObject({ vazio: true, dormir: true })
+    const p = queue.criar({ conversa: 'relay-teste', workspace: '', texto: 'Teste da campainha', subagente: false, teste: 'T-4821' })
+    const got = await call('proximo_pedido')
+    expect(got.data).toMatchObject({ pedido: p.id, teste: 'T-4821' })
+    expect(got.content[0]!.text).toContain(`responder_pedido { pedido: ${p.id}, texto: "T-4821", final: true }`)
   })
 
   it('travado: só unlock e instrucoes (que diz como parear e traz as contagens da esteira); o resto, RELAY_LOCKED', async () => {
