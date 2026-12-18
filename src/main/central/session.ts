@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { chatReaction } from '@vvpost/core/plugins/pages'
 import { t } from '../i18n'
 import { claudeInterruptLine, claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
-import { cliById, type CentralCliId } from './clis'
+import { cliById, RELAY_CLI, type CentralCliId } from './clis'
+import { pedidoAberto, type Pedido, type RelayPedidos } from '../relay/pedidos'
 import type { CentralGuard, GuardChange } from './guard'
 import type { CentralMemory, MemoryChange } from './memory'
 import { centralSystemPrompt } from './instructions'
@@ -25,12 +26,16 @@ export interface CentralMessage {
   text: string
   at: string
   reactions?: { emoji: string; from: string }[]
+  /** Destacada na conversa (a pergunta do agente do relay, com as opções nos botões). */
+  open?: boolean
 }
 
 export interface CentralChoice {
   cli?: CentralCliId
   model?: string
   effort?: string
+  /** Só no agente do relay: o pedido pede para ele trabalhar num subagente (padrão: sim). */
+  subagent?: boolean
 }
 
 export interface CentralThread extends CentralChoice {
@@ -43,6 +48,8 @@ export interface CentralThread extends CentralChoice {
   costUsd?: number
   /** A condição de pronto do pedido em curso, escrita pela central, e o que o avaliador julgou (goal.ts, C9). */
   goal?: CentralGoal
+  /** No agente do relay: quantas respostas de cada pedido já estão na conversa e o último estado avisado. */
+  relay?: { vistas: Record<string, number>; avisado: Record<string, string> }
 }
 
 interface StoreFile extends CentralChoice {
@@ -82,6 +89,8 @@ export interface CentralDeps {
   sessionMaxTokens?: number
   /** Quanto o Parar espera o turno acabar depois do interrupt (INTERRUPT_MS). */
   interruptMs?: number
+  /** A fila de pedidos do relay (relay/pedidos.ts): as conversas com o agente do relay mandam e leem por ela. */
+  relay?: RelayPedidos
 }
 
 export interface Live {
@@ -153,9 +162,114 @@ export class CentralWorkspace {
     // A memória mudou (pela central, no app_settings, ou pela pessoa no botão): a conversa agindo mostra, para a pessoa ver
     // o que fica gravado. A sessão aberta segue com o prompt dela; a próxima já sai com a memória nova.
     const unmemory = deps.memory?.onChange((c) => this.noteMemory(c))
+    // O que o agente do relay responde entra na conversa do pedido, como mensagem do agente.
+    const unrelay = deps.relay?.onChange((p) => {
+      if (p) this.syncRelay(p)
+      else for (const th of this.store.threads) if (th.cli === 'relay') for (const x of deps.relay!.daConversa(th.id).slice(0, 5)) this.syncRelay(x)
+    })
     this.unwatch = () => {
       unguard?.()
       unmemory?.()
+      unrelay?.()
+    }
+  }
+
+  /** O pedido mais novo da conversa com o agente do relay. */
+  relayPedido(id: string): Pedido | undefined {
+    return this.deps.relay?.daConversa(id)[0]
+  }
+
+  /** As respostas novas do agente e o que mudou no pedido (falhou, expirou), na conversa dele. */
+  syncRelay(p: Pedido): void {
+    if (p.workspace !== this.workspace) return
+    const th = this.thread(p.conversa)
+    if (!th) return
+    const st = (th.relay ??= { vistas: {}, avisado: {} })
+    const key = String(p.id)
+    const from = RELAY_CLI.label
+    for (const r of p.respostas.slice(st.vistas[key] ?? 0)) {
+      this.push(th, {
+        from,
+        ...(r.erro ? { kind: t('erro') } : !r.final ? { kind: t('progresso') } : r.pergunta || r.opcoes?.length ? { kind: t('pergunta'), open: true } : {}),
+        text: r.opcoes?.length ? `${r.texto}\n\n${r.opcoes.map((o) => `- ${o.rotulo}`).join('\n')}` : r.texto
+      })
+      const usado = r.modelo && p.modelo && r.modelo !== p.modelo ? r.modelo : null
+      if (usado) this.push(th, { from: t('Central'), kind: t('relay'), text: t('O agente usou o modelo {used}; o pedido pedia {asked}.', { used: usado, asked: p.modelo! }) })
+    }
+    st.vistas[key] = p.respostas.length
+    if (st.avisado[key] !== p.estado && (p.estado === 'expirado' || (p.estado === 'falhou' && !p.respostas.some((r) => r.erro)))) {
+      this.push(th, {
+        from: t('Central'),
+        kind: t('relay'),
+        text: p.estado === 'expirado' ? t('Ninguém pegou o pedido em 24 horas: ele expirou.') : t('O agente pegou o pedido e parou de responder.')
+      })
+    }
+    st.avisado[key] = p.estado
+    this.save()
+  }
+
+  /** A pessoa tocou numa opção que o agente do relay ofereceu: vai ao pedido como a resposta dela, sem virar regra. */
+  relayOption(id: string, option: string): boolean {
+    const th = this.thread(id)
+    const p = this.relayPedido(id)
+    const opcao = p?.estado === 'esperando' ? p.respostas[p.respostas.length - 1]?.opcoes?.find((o) => o.id === option) : undefined
+    if (!th || !p || !opcao) return false
+    this.push(th, { from: t('Você'), me: true, kind: t('opção'), text: opcao.rotulo })
+    return this.deps.relay!.mensagem(p.id, opcao.rotulo, opcao.id).ok
+  }
+
+  /** Tentar de novo o pedido que falhou ou expirou. */
+  relayRetry(id: string): boolean {
+    const p = this.relayPedido(id)
+    const th = this.thread(id)
+    if (!th || !p || !this.deps.relay!.deNovo(p.id)) return false
+    if (th.relay) th.relay.avisado[String(p.id)] = 'na_fila'
+    this.push(th, { from: t('Central'), kind: t('relay'), text: t('O pedido voltou para a fila do agente do relay.') })
+    return true
+  }
+
+  /**
+   * Manda a conversa para uma CLI desta máquina: o pedido aberto do relay é cancelado e a CLI recebe as últimas
+   * mensagens e o pedido, numa sessão nova.
+   */
+  async relayToLocal(id: string, cli: CentralCliId): Promise<boolean> {
+    const th = this.thread(id)
+    const p = this.relayPedido(id)
+    if (!th || !p || cli === 'relay') return false
+    if (pedidoAberto(p)) this.deps.relay!.cancelar(p.id)
+    this.choose(id, { cli })
+    th.session = undefined
+    this.push(th, { from: t('Central'), kind: t('relay'), text: t('A conversa passou para o {cli} desta máquina.', { cli: cliById(cli)!.label }) })
+    await this.deliver(th, this.carry(th, p.novas.length ? `${p.texto}\n\n${p.novas.map((m) => m.texto).join('\n')}` : p.texto))
+    return true
+  }
+
+  /** A mensagem para o agente do relay: entra no pedido aberto da conversa, ou vira um pedido novo na fila. */
+  private relayDeliver(th: CentralThread, text: string): void {
+    const queue = this.deps.relay
+    if (!queue) {
+      this.push(th, { from: t('Central'), kind: t('erro'), text: t('O agente do relay não está disponível neste VVPost.') })
+      return
+    }
+    const open = queue.abertoDa(th.id)
+    if (open && queue.mensagem(open.id, text).ok) return
+    const historico = th.messages
+      .filter((m) => m.kind !== t('ferramentas') && m.kind !== t('relay'))
+      .slice(0, -1)
+      .slice(-CARRY_MESSAGES)
+      .map((m) => ({ de: m.me ? 'pessoa' : m.from, texto: m.text })) // i18n-ignore: vai ao agente
+    try {
+      queue.criar({
+        conversa: th.id,
+        workspace: this.workspace,
+        texto: text,
+        historico,
+        ...(th.model && { modelo: th.model }),
+        ...(th.effort && { esforco: th.effort }),
+        subagente: th.subagent !== false
+      })
+    } catch (err) {
+      this.push(th, { from: t('Central'), kind: t('erro'), text: (err as Error).message })
     }
   }
 
@@ -249,7 +363,8 @@ export class CentralWorkspace {
     const clean: CentralChoice = {
       ...(choice.cli && cliById(choice.cli) && { cli: choice.cli }),
       ...(choice.model !== undefined && { model: choice.model.slice(0, 80) }),
-      ...(choice.effort !== undefined && { effort: choice.effort.slice(0, 20) })
+      ...(choice.effort !== undefined && { effort: choice.effort.slice(0, 20) }),
+      ...(typeof choice.subagent === 'boolean' && { subagent: choice.subagent })
     }
     Object.assign(this.store, clean)
     const th = id ? this.thread(id) : undefined
@@ -318,6 +433,11 @@ export class CentralWorkspace {
     this.save()
     const th = this.threads().find((x) => this.running(x.id)) ?? this.threads()[0]
     if (!th || !items.length) return 0
+    // O agente do relay só recebe pedidos da pessoa: o que as frentes escrevem fica visível na conversa, e só.
+    if (th.cli === 'relay') {
+      for (const it of items) this.push(th, { from: it.from, kind: it.question ? t('pergunta da frente') : t('da frente'), text: it.text })
+      return items.length
+    }
     const lines = items.map((it) => {
       this.push(th, { from: it.from, kind: it.question ? t('pergunta da frente') : t('da frente'), text: it.text })
       return `- ${it.from}${it.thread ? ` (${it.thread})` : ''}${it.question ? ', pergunta' : ''}: ${it.text}${it.reply ? `\n  Responder: ${it.reply}` : ''}`
@@ -342,6 +462,10 @@ export class CentralWorkspace {
     if (!cli) {
       this.push(th, { from: t('Central'), kind: t('erro'), text: t('Nenhuma CLI escolhida para a central.') })
       return
+    }
+    if (cli === 'relay') {
+      if (run) this.close(id)
+      return this.relayDeliver(th, text)
     }
     // A sessão velha ou grande demais recomeça na próxima mensagem, com o processo parado (C8).
     if (run && !run.busy && this.stale(th)) this.close(id)
@@ -583,6 +707,12 @@ export class CentralWorkspace {
    * no Codex, mata o turno. Nos dois, a conversa segue e a próxima mensagem continua a sessão.
    */
   stop(id: string): boolean {
+    const p = this.thread(id)?.cli === 'relay' ? this.relayPedido(id) : undefined
+    if (p && pedidoAberto(p)) {
+      this.deps.relay!.cancelar(p.id)
+      this.push(this.thread(id)!, { from: t('Central'), kind: t('parada'), text: t('Você cancelou o pedido ao agente do relay. A próxima mensagem vira um pedido novo.') })
+      return true
+    }
     const run = this.runs.get(id)
     if (!run) return false
     const th = this.thread(id)

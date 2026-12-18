@@ -55,6 +55,8 @@ export interface AppMcpRelay {
   token: string
   /** O host do túnel aberto agora (Dev Tunnels ou Cloudflare). */
   trustHost: (host: string) => boolean
+  /** A fila de pedidos da central para o agente do relay (relay/pedidos.ts). */
+  queue?: import('../relay/pedidos').RelayPedidos
 }
 
 /**
@@ -84,7 +86,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.settings && { settings: options.settings }),
     ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
     // No relay, o gate: o chat vê unlock, instrucoes, listar_acoes, esquema e executar, e o resto vai por executar.
-    ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS, relayGate: true }),
+    ...(options.relay && { extraTools: [unlockTool(options.relay.pairing)], access: pairingGate(options.relay.pairing), instructionsPrefix: RELAY_INSTRUCTIONS, relayGate: true, ...(options.relay.queue && { relayQueue: options.relay.queue }) }),
     ...(options.log && { log: options.log })
   }
   const server = createMcpServer(serverOptions)

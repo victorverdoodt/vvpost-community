@@ -28,7 +28,7 @@ documentação é gerada (`{{> c4 components <pasta>}}`), então a figura acompa
 
 **Processo main** (`src/main`):
 
-![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-19d7773941.svg)
+![Componentes de VVPost (src/main)](assets/diagrams/docs-architecture-7248cfbd22.svg)
 
 <details>
 <summary>Código do diagrama</summary>
@@ -45,20 +45,22 @@ C4Component
     Component(a5, "docs", "", "10 arquivo(s)")
     Component(a6, "enterprise", "", "5 arquivo(s)")
     Component(a7, "history", "", "4 arquivo(s); tabelas: request_history, history_run, history_exchange +2")
-    Component(a8, "i18n", "", "2 arquivo(s); usada por 16 áreas")
+    Component(a8, "i18n", "", "2 arquivo(s); usada por 17 áreas")
     Component(a9, "importers", "", "23 arquivo(s)")
     Component(a10, "lint", "", "3 arquivo(s)")
     Component(a11, "mcp", "", "48 arquivo(s); 4 rota(s)")
     Component(a12, "project", "", "11 arquivo(s)")
-    Component(a13, "search", "", "2 arquivo(s)")
-    Component(a14, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
-    Component(a15, "webhooks", "", "7 arquivo(s)")
-    Component(a16, "workspace", "", "23 arquivo(s)")
+    Component(a13, "relay", "", "1 arquivo(s)")
+    Component(a14, "search", "", "2 arquivo(s)")
+    Component(a15, "secret-engine", "", "7 arquivo(s); 6 rota(s)")
+    Component(a16, "webhooks", "", "7 arquivo(s)")
+    Component(a17, "workspace", "", "23 arquivo(s)")
   }
   ContainerDb(d5, "SQLite", "SQLite", "")
   Rel(a0, a9, "Usa")
   Rel(a0, a12, "Usa")
-  Rel(a0, a16, "Usa")
+  Rel(a0, a17, "Usa")
+  Rel(a1, a13, "Usa")
   Rel(a2, a0, "Usa")
   Rel(a2, a3, "Usa")
   Rel(a2, a5, "Usa")
@@ -68,22 +70,22 @@ C4Component
   Rel(a2, a10, "Usa")
   Rel(a2, a11, "Usa")
   Rel(a2, a12, "Usa")
-  Rel(a2, a13, "Usa")
   Rel(a2, a14, "Usa")
   Rel(a2, a15, "Usa")
   Rel(a2, a16, "Usa")
+  Rel(a2, a17, "Usa")
   Rel(a5, a6, "Usa")
-  Rel(a5, a16, "Usa")
+  Rel(a5, a17, "Usa")
   Rel(a6, a5, "Usa")
-  Rel(a6, a14, "Usa")
-  Rel(a6, a16, "Usa")
+  Rel(a6, a15, "Usa")
+  Rel(a6, a17, "Usa")
   Rel(a9, a0, "Usa")
   Rel(a9, a5, "Usa")
   Rel(a9, a12, "Usa")
-  Rel(a9, a16, "Usa")
+  Rel(a9, a17, "Usa")
   Rel(a10, a2, "Usa")
   Rel(a10, a5, "Usa")
-  Rel(a10, a16, "Usa")
+  Rel(a10, a17, "Usa")
   Rel(a11, a0, "Usa")
   Rel(a11, a1, "Usa")
   Rel(a11, a2, "Usa")
@@ -94,17 +96,18 @@ C4Component
   Rel(a11, a9, "Usa")
   Rel(a11, a10, "Usa")
   Rel(a11, a12, "Usa")
-  Rel(a11, a14, "Usa")
+  Rel(a11, a13, "Usa")
   Rel(a11, a15, "Usa")
   Rel(a11, a16, "Usa")
+  Rel(a11, a17, "Usa")
   Rel(a12, a5, "Usa")
   Rel(a12, a9, "Usa")
-  Rel(a12, a16, "Usa")
-  Rel(a14, a6, "Usa")
-  Rel(a14, a16, "Usa")
-  Rel(a15, a12, "Usa")
-  Rel(a15, a16, "Usa")
-  Rel(a16, a9, "Usa")
+  Rel(a12, a17, "Usa")
+  Rel(a15, a6, "Usa")
+  Rel(a15, a17, "Usa")
+  Rel(a16, a12, "Usa")
+  Rel(a16, a17, "Usa")
+  Rel(a17, a9, "Usa")
   Rel(a7, d5, "Lê e grava")
 ```
 
@@ -219,7 +222,7 @@ Variáveis de ambiente:
 | `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:97` |
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:96` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:93` |
-| `CODEX_HOME` |  | `src/main/central/clis.ts:57` |
+| `CODEX_HOME` |  | `src/main/central/clis.ts:75` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:115` |
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |
@@ -239,10 +242,10 @@ Variáveis de ambiente:
 | `VVPOST_LOCALE` | CLI language (pt-BR or en) | `src/main/locale.ts:31` |
 | `VVPOST_MCP_ACTIVITY` | With 0, the open app stops showing agent calls live | `src/main/mcp/cli.ts:361` |
 | `VVPOST_MCP_HISTORY` | With 0, agent runs stay out of the app History | `src/main/mcp/cli.ts:363` |
-| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4597` |
+| `VVPOST_MCP_PORT` | Port of the app's MCP server over HTTP | `src/main/services.ts:4621` |
 | `VVPOST_MCP_TOKEN` | Token the MCP server over HTTP requires | `src/main/mcp/cli.ts:416` |
 | `VVPOST_MERMAID_JS` | Mermaid script used to draw diagrams | `src/main/docs/mermaid-script.ts:15` |
-| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4708` |
+| `VVPOST_MOCK_PORT` | Port of the mock server | `src/main/services.ts:4732` |
 | `VVPOST_NETWORK_PROCESS` | With 1, runs the network service in its own process again | `src/main/index.ts:25` |
 | `VVPOST_NO_PLUGINS` | With 1, the CLI does not load plugins | `src/main/mcp/cli.ts:336` |
 | `VVPOST_NPM` | npm binary used to build plugins from source | `packages/core/src/plugins/source-build.ts:289` |
@@ -251,7 +254,7 @@ Variáveis de ambiente:
 | `VVPOST_PYTHON` | Python interpreter for Python script nodes | `packages/core/src/flows/python.ts:192` |
 | `VVPOST_UX_STUDY` | Folder where the UX study records sessions | `src/main/ux-study.ts:32` |
 | `VVPOST_VAULT_DIR` | Folder of the local vault | `src/main/index.ts:46` |
-| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4767` |
+| `VVPOST_WEBHOOK_PORT` | Port of the webhook server | `src/main/services.ts:4791` |
 | `VVPOST_WIN_PUBLISHER` | Publisher name of the Windows signature | `electron-builder.config.cjs:89` |
 | `VVPOST_WORKSPACE` | Default workspace of the CLI and MCP | `src/main/mcp/cli.ts:168` |
 | `VVPOST_WRITE_LEDGER` | File of the write ledger (tests) | `packages/core/src/write-ledger.ts:32` |

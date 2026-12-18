@@ -10,7 +10,7 @@ import { t } from '../i18n'
  * central; com várias, a pessoa escolhe no seletor do chat.
  */
 
-export type CentralCliId = 'claude-code' | 'codex'
+export type CentralCliId = 'claude-code' | 'codex' | 'relay'
 
 export interface CentralCli {
   id: CentralCliId
@@ -50,7 +50,25 @@ export const CENTRAL_CLIS: readonly CentralCli[] = [
   { id: 'codex', label: 'Codex', bin: 'codex', models: [], efforts: ['low', 'medium', 'high', 'xhigh'], midTurn: false, softInterrupt: false } // i18n-ignore
 ]
 
-export const cliById = (id: string | undefined): CentralCli | undefined => CENTRAL_CLIS.find((c) => c.id === id)
+/**
+ * O agente do relay (relay/pedidos.ts): não roda aqui. A mensagem vira um pedido na fila, que o agente externo ligado ao
+ * MCP do relay (um chat na nuvem, como o dots) pega e responde pelo próprio MCP. Só aparece no seletor com o túnel
+ * ligado: sem túnel, o agente não alcança o VVPost. O modelo e o esforço vão no pedido; quem roda é o agente.
+ */
+export const RELAY_CLI: CentralCli = {
+  id: 'relay',
+  // O idioma vale na hora de mostrar, não na de carregar o módulo.
+  get label() {
+    return t('Agente do relay')
+  },
+  bin: '',
+  models: CENTRAL_CLIS[0]!.models,
+  efforts: CENTRAL_CLIS[0]!.efforts,
+  midTurn: true,
+  softInterrupt: false
+}
+
+export const cliById = (id: string | undefined): CentralCli | undefined => (id === RELAY_CLI.id ? RELAY_CLI : CENTRAL_CLIS.find((c) => c.id === id))
 
 /** O modelo do config.toml do Codex, para o seletor mostrar o que a pessoa já usa. */
 export function codexConfiguredModel(home = homedir()): string | null {

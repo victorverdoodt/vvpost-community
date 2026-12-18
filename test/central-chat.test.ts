@@ -8,6 +8,7 @@ import { chatReaction, normalizeChatCreate, normalizeChatSetup, normalizeChatVie
 import { cliArgs, parseClaudeLine, parseCodexLine, toolName } from '../src/main/central/adapters'
 import { centralChat, centralOptions, choiceOf, disposeCentral, normalizeCentralInbox, pollCentralInbox, type CentralHost } from '../src/main/central/chat'
 import { CENTRAL_CLIS, detectCentralClis, pickCli } from '../src/main/central/clis'
+import { RelayPedidos } from '../src/main/relay/pedidos'
 import { optionValues, visibleChoices } from '../src/renderer/src/app/shell/plugin-chat-options'
 
 /** Um processo de CLI de mentira: guarda o argv e o que chega pela entrada, e a CLI "responde" pela saída. */
@@ -415,5 +416,109 @@ describe('central: o chat do balão', () => {
     const create = normalizeChatCreate(out)!
     // A última escolha vira o padrão do próximo pedido.
     expect(create.options![0]!.value).toBe('codex')
+  })
+})
+
+describe('central: o agente do relay', () => {
+  function relayHost(on = true, local = [claude]) {
+    const base = host(local)
+    const queue = new RelayPedidos(null)
+    const decided: [string, boolean][] = []
+    const state = { on, unlockedForS: 0, pairing: null as string | null }
+    let started = 0
+    base.h.relay = {
+      queue,
+      state: async () => ({ ...state }),
+      start: async () => {
+        started++
+      },
+      decide: async (code, approve) => {
+        decided.push([code, approve])
+      }
+    }
+    return { ...base, queue, state, decided, started: () => started }
+  }
+  type View = { messages: { text: string; kind?: string; from: string; open?: boolean }[]; actions: { id: string; label: string }[]; live?: { text: string } }
+
+  it('só é oferecido com o túnel no ar; sem túnel a lista não muda', async () => {
+    const off = relayHost(false)
+    const listOff = normalizeChatCreate(await centralChat(off.h, 'threads', {}))!
+    expect(listOff.options![0]!.choices.map((c) => c.value)).toEqual(['claude-code'])
+    disposeCentral()
+    const on = relayHost(true)
+    const listOn = normalizeChatCreate(await centralChat(on.h, 'threads', {}))!
+    expect(listOn.options![0]!.choices.map((c) => c.value)).toEqual(['claude-code', 'relay'])
+    expect(listOn.options!.find((o) => o.id === 'subagent')!.value).toBe('sim')
+  })
+
+  it('a mensagem vira pedido na fila com modelo, esforço e subagente; a resposta do agente entra na conversa, e a opção volta pela fila', async () => {
+    const { h, queue } = relayHost()
+    const { chat } = (await centralChat(h, 'create', { text: 'Monte o relatório', options: { cli: 'relay', model: 'opus', effort: 'high', subagent: 'nao' } })) as { chat: string }
+    await tick()
+    const p = queue.abertoDa(chat)!
+    expect(p).toMatchObject({ texto: 'Monte o relatório', modelo: 'opus', esforco: 'high', subagente: false, estado: 'na_fila' })
+    let view = (await centralChat(h, 'thread', { id: chat })) as View
+    expect(view.live!.text).toMatch(/fila/)
+    queue.proximo()
+    queue.responder(p.id, { texto: 'Lendo', final: false })
+    queue.responder(p.id, { texto: 'Qual formato?', final: true, pergunta: true, opcoes: [{ id: 'pdf', rotulo: 'PDF' }] })
+    view = (await centralChat(h, 'thread', { id: chat })) as View
+    expect(view.messages.map((m) => m.text)).toEqual(expect.arrayContaining(['Lendo', 'Qual formato?\n\n- PDF']))
+    expect(view.messages.find((m) => m.text.startsWith('Qual'))!.open).toBe(true)
+    expect(view.actions[0]).toMatchObject({ id: 'opcao:pdf', label: 'PDF' })
+    await centralChat(h, 'action', { id: chat, action: 'opcao:pdf' })
+    expect(queue.get(p.id)!.estado).toBe('na_fila')
+    expect(queue.proximo()).toMatchObject({ tipo: 'continuacao', mensagens: [{ texto: 'PDF', opcao: 'pdf' }] })
+    // Uma mensagem nova da pessoa entra no mesmo pedido aberto.
+    await centralChat(h, 'send', { id: chat, text: 'e inclua as vendas' })
+    expect(queue.get(p.id)!.novas.map((m) => m.texto)).toEqual(['e inclua as vendas'])
+    // Parar cancela o pedido.
+    await centralChat(h, 'action', { id: chat, action: 'parar' })
+    expect(queue.get(p.id)!.estado).toBe('cancelado')
+  })
+
+  it('túnel desligado na conversa do relay: o pedido espera na fila e a conversa oferece ligar o túnel ou mandar para esta máquina', async () => {
+    const r = relayHost()
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Resuma o dia', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    r.state.on = false
+    await centralChat(r.h, 'send', { id: chat, text: 'mais uma coisa' })
+    expect(r.queue.abertoDa(chat)!.novas.length).toBe(1)
+    const view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.at(-1)!.text).toMatch(/túnel do MCP está desligado/)
+    expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['tunel', 'local:claude-code']))
+    await centralChat(r.h, 'action', { id: chat, action: 'tunel' })
+    expect(r.started()).toBe(1)
+    await centralChat(r.h, 'action', { id: chat, action: 'local:claude-code' })
+    await tick()
+    expect(r.queue.get(1)!.estado).toBe('cancelado')
+    expect(r.children[0]!.bin).toBe(claude.bin)
+    expect(r.children[0]!.written).toMatch(/Resuma o dia/)
+  })
+
+  it('o pedido de acesso do agente aparece na conversa com Aprovar e Recusar', async () => {
+    const r = relayHost()
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    r.state.pairing = 'K7-42'
+    const view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.at(-1)!.text).toMatch(/K7-42/)
+    expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['aprovar:K7-42', 'recusar:K7-42']))
+    await centralChat(r.h, 'action', { id: chat, action: 'aprovar:K7-42' })
+    expect(r.decided).toEqual([['K7-42', true]])
+  })
+
+  it('pedido que expira avisa na conversa e oferece tentar de novo', async () => {
+    const r = relayHost()
+    const { chat } = (await centralChat(r.h, 'create', { text: 'Oi', options: { cli: 'relay' } })) as { chat: string }
+    await tick()
+    const p = r.queue.abertoDa(chat)!
+    r.queue.proximo()
+    r.queue.responder(p.id, { texto: '', final: true, erro: 'sem acesso ao repositório' })
+    const view = (await centralChat(r.h, 'thread', { id: chat })) as View
+    expect(view.messages.some((m) => m.kind === 'erro' && /sem acesso/.test(m.text))).toBe(true)
+    expect(view.actions.map((a) => a.id)).toEqual(expect.arrayContaining(['denovo', 'local:claude-code']))
+    await centralChat(r.h, 'action', { id: chat, action: 'denovo' })
+    expect(r.queue.get(p.id)!.estado).toBe('na_fila')
   })
 })

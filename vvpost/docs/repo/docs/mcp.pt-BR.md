@@ -563,7 +563,7 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   cada chamada renova o prazo. O pedido expira em 5 minutos; depois de uma recusa, o `unlock` espera 15 s para pedir de
   novo;
 - o chat vê um gate, não as ferramentas: o `tools/list` dessa instância traz exatamente `unlock`, `instrucoes`,
-  `listar_acoes`, `esquema` e `executar`. As ações por baixo são todas as do servidor completo (as do VVPost e as dos
+  `listar_acoes`, `esquema` e `executar` (mais as duas ferramentas de pedido, abaixo). As ações por baixo são todas as do servidor completo (as do VVPost e as dos
   plugins ligados) e respondem só por `executar { acao, argumentos }`, pelo mesmo caminho do `tools/call` (trava,
   atividade, histórico e Secret Sanitizer iguais); uma chamada direta a outra ferramenta volta `RELAY_GATE`.
   `instrucoes` sem `token_etapa` é o modo controller: o que fazer agora (iniciar um projeto com arquivos de contexto
@@ -581,6 +581,18 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
 - um comando de plugin pode devolver imagens no campo `imagens` (`[{mimeType, data}]`, base64; png, jpeg, webp ou
   gif, até 4 de cerca de 1,5 MB cada): elas saem do JSON e vão ao chat como conteúdo `image` do MCP, ao lado do
   texto, com `imagens_anexadas` no JSON. O `ler_arquivo` do relay usa isso para o chat ver um render.
+- o chat central pode mandar o pedido para o agente do relay (o chat ou agente externo ligado pelo túnel): a opção
+  **Agente do relay** aparece no seletor de CLI da central só com o túnel no ar. A mensagem vira um pedido numa fila
+  (`<userData>/relay/pedidos.json`, só do dono) com o modelo, o esforço e se trabalha num subagente (padrão: sim); o
+  gate ganha `proximo_pedido { pedido?, esperar_s? }` e `responder_pedido { pedido, texto, final, pergunta?, opcoes?,
+  erro?, modelo_usado?, esforco_usado?, subagente_usado? }`, travados como o resto. O `instrucoes` travado só conta os
+  pedidos esperando, e toda resposta do gate liberado termina com uma linha sobre eles. O pedido pego e sem resposta
+  em 15 minutos volta para a fila (falha na terceira volta); o que ninguém pega em 24 horas expira. As respostas
+  parciais aparecem como progresso, a pergunta com opções vira botões na conversa, e a próxima mensagem da pessoa
+  entra no pedido aberto. Com o túnel desligado, o pedido espera na fila e a conversa oferece **Ativar túnel** e
+  **Mandar para o … desta máquina**. O VVPost conta o agente como ativo enquanto uma espera do `proximo_pedido` está
+  aberta, enquanto ele segura um pedido dentro dos 15 minutos, ou por 2 minutos depois de qualquer chamada, a não ser
+  que a última busca tenha achado a fila vazia (`RelayPedidos.agenteAtivo()`).
 
 Com o túnel ligado, a barra de status mostra **MCP (Relay)**. **Desligar túnel** fecha o ouvinte e o túnel, remove o
 contêiner do Cloudflare e trava o acesso de novo. Pela linha de comando, `VVPost --relay` (ou

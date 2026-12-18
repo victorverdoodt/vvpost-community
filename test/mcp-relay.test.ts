@@ -11,6 +11,7 @@ import { serveHttp, stripPathToken } from '../src/main/mcp/transports'
 import { McpPairing, pairingCode, pairingGate, PAIRING_CODE, RELAY_INSTRUCTIONS, REFUSAL_PAUSE_MS, REQUEST_MS, UNLOCK_MS, unlockTool } from '../src/main/mcp/pairing'
 import { TOOL_IMAGES, type McpTool } from '../src/main/mcp/tools'
 import { withImages } from '../src/main/mcp/plugin-command-tools'
+import { RelayPedidos } from '../src/main/relay/pedidos'
 
 /** O modo relay do MCP: o pareamento (unlock), a trava do servidor e o transporte com o token no caminho. */
 
@@ -292,7 +293,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     modelo_resposta: 'Mostre o resumo_md e, em até 3 linhas, o que fez.'
   }
 
-  function setup(stage: Record<string, unknown> = STAGE) {
+  function setup(stage: Record<string, unknown> = STAGE, queue?: RelayPedidos) {
     const c = clock()
     const pairing = new McpPairing({ now: c.now, code: () => 'K7-42', waitMs: 10 })
     const calls: string[] = []
@@ -323,7 +324,8 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
       access: pairingGate(pairing),
       instructionsPrefix: RELAY_INSTRUCTIONS,
       relayGate: true,
-      trackExternalEdits: false
+      trackExternalEdits: false,
+      ...(queue && { relayQueue: queue })
     })
     type R = { isError: boolean; content: { text: string }[]; structuredContent?: Record<string, any> }
     const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -350,6 +352,39 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect(text.startsWith(RELAY_INSTRUCTIONS)).toBe(true)
     expect(RELAY_INSTRUCTIONS).toMatch(/Comece por instrucoes/)
     expect(text).toMatch(/executar \{ acao/)
+  })
+
+  it('com a fila da central: proximo_pedido e responder_pedido no gate, travados como o resto; instrucoes travada conta os pedidos', async () => {
+    const queue = new RelayPedidos(null)
+    const { server, call, unlock } = setup(STAGE, queue)
+    const list = (await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/list' })) as JsonRpcResponse
+    expect((list.result as { tools: { name: string }[] }).tools.map((t) => t.name)).toEqual(['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar', 'proximo_pedido', 'responder_pedido'])
+    const p = queue.criar({ conversa: 'c1', workspace: '/ws', texto: 'Resuma o dia', historico: [], modelo: 'opus', subagente: true })
+    const locked = await call('instrucoes')
+    expect(locked.data).toMatchObject({ pedidos_na_fila: 1 })
+    expect(locked.content[0]!.text).not.toMatch(/Resuma o dia/)
+    expect((await call('proximo_pedido')).isError).toBe(true)
+    // A instrucoes travada já conta como chamada: o agente está aí e o texto dela manda liberar e pegar o pedido.
+    expect(queue.agenteAtivo()).toBe(true)
+    await unlock()
+    // O agente liberado vê o pedido no rodapé de qualquer resposta do gate.
+    const any = await call('listar_acoes', { token_etapa: TOKEN })
+    expect(any.content.map((c) => c.text).join('\n')).toMatch(/proximo_pedido/)
+    expect(queue.agenteAtivo()).toBe(true)
+    const got = await call('proximo_pedido')
+    expect(got.isError).toBe(false)
+    expect(got.data).toMatchObject({ pedido: p.id, tipo: 'novo', modelo: 'opus', subagente: true })
+    expect(got.content[0]!.text).toMatch(/subagente/)
+    const done = await call('responder_pedido', { pedido: p.id, texto: 'Resumo pronto.', final: true, modelo_usado: 'opus' })
+    expect(done.isError).toBe(false)
+    expect(queue.get(p.id)!.estado).toBe('concluido')
+    const bad = await call('responder_pedido', { pedido: p.id, texto: 'de novo', final: true })
+    expect(bad.isError).toBe(true)
+    expect(bad.data).toMatchObject({ code: 'ENCERRADO' })
+    const empty = await call('proximo_pedido')
+    expect(empty.data).toMatchObject({ vazio: true })
+    // Fila vazia: "pode dormir", e o agente conta como parado (a campainha do PR 2 só toca assim).
+    expect(queue.agenteAtivo()).toBe(false)
   })
 
   it('travado: só unlock e instrucoes (que diz como parear e traz as contagens da esteira); o resto, RELAY_LOCKED', async () => {

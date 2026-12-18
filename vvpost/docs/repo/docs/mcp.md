@@ -559,7 +559,7 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   minutes without use, and each call renews it. The request expires in 5 minutes; after a decline, `unlock` waits 15 s
   before asking again;
 - the chat sees a gate, not the tools: this instance's `tools/list` has exactly `unlock`, `instrucoes`,
-  `listar_acoes`, `esquema` and `executar`. The actions underneath are all the tools of the full server (VVPost's and
+  `listar_acoes`, `esquema` and `executar` (plus the two request tools below). The actions underneath are all the tools of the full server (VVPost's and
   the enabled plugins') and answer only through `executar { acao, argumentos }`, along the same path as `tools/call`
   (lock, activity, history and Secret Sanitizer alike); a direct call to any other tool returns `RELAY_GATE`.
   `instrucoes` without `token_etapa` is the controller mode: what to do now (start a project with context files through
@@ -577,6 +577,18 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
 - a plugin command can return images in the `imagens` field (`[{mimeType, data}]`, base64; png, jpeg, webp or gif, up
   to 4 of about 1.5 MB each): they leave the JSON and reach the chat as MCP `image` content next to the text, with
   `imagens_anexadas` in the JSON. The relay's `ler_arquivo` uses this so the chat can see a render.
+- the central chat can send a request to the relay agent (the external chat or agent connected through the tunnel):
+  the **Relay agent** option shows up in the hub's CLI picker only while the tunnel is on. The message becomes a
+  request in a queue (`<userData>/relay/pedidos.json`, owner-only) with the model, the effort and whether to work in a
+  subagent (on by default); the gate gains `proximo_pedido { pedido?, esperar_s? }` and `responder_pedido { pedido,
+  texto, final, pergunta?, opcoes?, erro?, modelo_usado?, esforco_usado?, subagente_usado? }`, locked like the rest.
+  The locked `instrucoes` only counts waiting requests, and any unlocked gate answer ends with a line about them. A
+  request taken and not answered in 15 minutes goes back to the queue (failed after 3 returns); one nobody takes in 24
+  hours expires. Partial answers show up as progress, a question with options becomes buttons in the conversation, and
+  the person's next message joins the open request. With the tunnel off, the request waits in the queue and the
+  conversation offers **Turn on tunnel** and **Send to … on this machine**. VVPost counts the agent as active while a
+  `proximo_pedido` wait is open, while it holds a request within the 15 minutes, or for 2 minutes after any call unless
+  the last search found the queue empty (`RelayPedidos.agenteAtivo()`).
 
 While the tunnel is on, the status bar shows **MCP (Relay)**. **Turn off tunnel** closes the listener and the tunnel,
 removes the Cloudflare container and locks access again. From the command line, `VVPost --relay` (or

@@ -13,6 +13,8 @@ import { pluginRun } from '../src/main/history/record'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import { preparePostmanImport, previewImport, writeImport } from '../src/main/importers'
 import { createMcpServer } from '../src/main/mcp/server'
+import { McpPairing, pairingGate, unlockTool } from '../src/main/mcp/pairing'
+import { RelayPedidos } from '../src/main/relay/pedidos'
 import { applyProjectOps } from '../src/main/project'
 import * as workspace from '../src/main/workspace'
 import { encodedForms, findSecretLeaks } from '../src/main/workspace/leak-guard'
@@ -915,6 +917,39 @@ describe('MCP: cada caminho de saída', () => {
     expect(runs.length).toBeGreaterThanOrEqual(4)
     for (const r of runs) expectClean(JSON.stringify(await history.get(r.id)), `histórico do agente: ${r.title}`)
     await history.close()
+  })
+})
+
+describe('relay: pedidos da central', () => {
+  it('proximo_pedido não entrega ao agente o valor do vault colado no pedido nem no histórico dele', async () => {
+    const PASTED = canary('pedido-')
+    const dir = tmp('vvpost-leak-pedidos-')
+    write(dir, 'environments/dev.env.json', { id: 'env.dev', name: 'Dev', variables: { CHAVE: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } } })
+    write(dir, SECRETS_FILE, { 'env.dev': { CHAVE: PASTED } })
+    const pairing = new McpPairing({ code: () => 'K7-42', waitMs: 10 })
+    const queue = new RelayPedidos(null)
+    const server = createMcpServer({
+      workspaceDir: dir,
+      http: createHttpDispatcher(),
+      auth: createAuthEngine(),
+      pluginCommands: { list: async () => [] as never, invoker: { invokeCommand: async () => ({}) } },
+      extraTools: [unlockTool(pairing)],
+      access: pairingGate(pairing),
+      relayGate: true,
+      relayQueue: queue,
+      trackExternalEdits: false
+    })
+    let id = 1
+    const call = (name: string, args: Record<string, unknown> = {}) => server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name, arguments: args } })
+    await call('unlock')
+    expect(pairing.decide('K7-42', true)).toBe(true)
+    queue.criar({ conversa: 'c1', workspace: dir, texto: `use a chave ${PASTED}`, historico: [{ de: 'pessoa', texto: `a chave é ${PASTED}` }], subagente: true })
+    const out = await call('proximo_pedido')
+    expect(JSON.stringify(out)).toMatch(/use a chave/)
+    expectClean(JSON.stringify(out), 'proximo_pedido', [PASTED])
+    // O rodapé de outra ferramenta só leva o número e o título do pedido, também mascarado.
+    queue.criar({ conversa: 'c2', workspace: dir, texto: `${PASTED} no título`, historico: [], subagente: true })
+    expectClean(JSON.stringify(await call('instrucoes')), 'rodapé da instrucoes', [PASTED])
   })
 })
 
