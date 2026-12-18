@@ -586,7 +586,10 @@ on this page: it starts and stops the server, has **Copy URL**, each client's co
 (Claude Code, Cursor, GitHub Copilot) ready to copy, **Connect a code repository** (the
 `vvpost connect` in one click: the app's server in the selected clients and the rule in the repository), the
 table of the server's tools, the **Agent activity** and the AI edits that
-are waiting for review.
+are waiting for review. The screen is split into cards by subject, in three groups: **On this machine** (the MCP
+server, connecting a client and connecting a repository), **Over the internet (relay)** (the tunnel, the paired agents
+and the bell) and **Control** (the agent activity, the grants, the changes to review and the tools). Each card shows
+its state in one line and its main button; the explanations sit in a collapsed **Learn more**.
 
 ### MCP tunnel (relay mode)
 
@@ -600,7 +603,10 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
 - the tunnel is Dev Tunnels when `devtunnel` is installed and signed in (a persistent tunnel just for the relay: the
   same address next time); otherwise a Cloudflare quick tunnel in the `vvpost-relay-tunnel` container (Docker or
   Rancher Desktop, no account; the address changes when the container is recreated, and the screen always shows the
-  current one);
+  current one). In the tunnel card, **Tunnel** picks **Automatic** (this behavior), **Dev Tunnels** or **Cloudflare**;
+  the choice is saved and used by the next **Turn on tunnel**, by the hub and by `--relay` with no type. Switching with
+  the tunnel up restarts it with the chosen one, and when the connector address changes the screen warns you until you
+  confirm **I've updated it** (the chat's connector needs the new address);
 - the chat starts locked: only `unlock` and `instrucoes` answer (the locked `instrucoes` says how to pair and, with
   VVBuilder enabled, the pipeline counts, for the scheduled check); everything else is refused (`RELAY_LOCKED`). The
   chat calls `unlock`, gets a short code (like `K7-42`) and shows it in the conversation; VVPost shows the same code on

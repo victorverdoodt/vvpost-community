@@ -276,9 +276,16 @@ describe('relay (o MCP do VVPost pelo túnel)', () => {
   })
 
   it('ligar ao abrir fica em relay/options.json, desligado por padrão', async () => {
-    expect(await readRelayOptions(dir)).toEqual({ autoStart: false })
-    expect(await writeRelayOptions(dir, { autoStart: true })).toEqual({ autoStart: true })
-    expect(await readRelayOptions(dir)).toEqual({ autoStart: true })
-    expect(JSON.parse(await readFile(join(dir, 'relay', 'options.json'), 'utf8'))).toEqual({ autoStart: true })
+    expect(await readRelayOptions(dir)).toEqual({ autoStart: false, tunnel: 'auto' })
+    expect(await writeRelayOptions(dir, { autoStart: true })).toEqual({ autoStart: true, tunnel: 'auto' })
+    expect(await readRelayOptions(dir)).toEqual({ autoStart: true, tunnel: 'auto' })
+    expect(JSON.parse(await readFile(join(dir, 'relay', 'options.json'), 'utf8'))).toEqual({ autoStart: true, tunnel: 'auto' })
+  })
+
+  it('o túnel escolhido na tela do MCP fica guardado; um valor desconhecido volta ao automático', async () => {
+    expect(await writeRelayOptions(dir, { tunnel: 'cloudflare' })).toEqual({ autoStart: false, tunnel: 'cloudflare' })
+    expect((await readRelayOptions(dir)).tunnel).toBe('cloudflare')
+    await writeFile(join(dir, 'relay', 'options.json'), JSON.stringify({ autoStart: true, tunnel: 'ngrok' }))
+    expect(await readRelayOptions(dir)).toEqual({ autoStart: true, tunnel: 'auto' })
   })
 })

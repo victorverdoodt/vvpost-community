@@ -90,6 +90,8 @@ try {
   assert.match(readFileSync(join(codeRepo, 'AGENTS.md'), 'utf8'), /<!-- vvpost:docs -->/)
   rmSync(codeRepo, { recursive: true, force: true })
   await panel.getByText('Nenhuma alteração da IA esperando revisão.', { exact: false }).waitFor()
+  // A tabela das ferramentas fica recolhida em Saiba mais, no cartão Ferramentas.
+  await panel.getByRole('region', { name: 'Ferramentas e limites' }).getByText('Saiba mais', { exact: true }).click()
   await panel.getByRole('table', { name: 'Ferramentas do servidor MCP' }).getByText('execute_flow').waitFor()
   await server.getByRole('button', { name: 'Desligar' }).click()
   await server.getByText('Desligado', { exact: true }).waitFor()

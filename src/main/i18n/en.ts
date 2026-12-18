@@ -1686,6 +1686,8 @@ const messages: Catalog = {
   "Abra um workspace para usar a central.": "Open a workspace to use the hub.",
   "A pasta {dir} não existe mais (apagada, movida ou num disco desconectado): escolha outra.": "The folder {dir} no longer exists (deleted, moved or on a disconnected drive): pick another one.",
   "Nenhuma CLI de agente nesta máquina: instale o Claude Code ou o Codex.": "No agent CLI on this machine: install Claude Code or Codex.",
+  "Ligar o túnel": "Turn on the tunnel",
+  "Túnel desconhecido.": "Unknown tunnel.",
   "Conversa da central não encontrada.": "Hub conversation not found.",
   "Parar": "Stop",
   "Escreva a qualquer momento: a central lê no meio do trabalho": "Write any time: the hub reads it mid-work",

@@ -457,6 +457,8 @@ describe('central: o agente do relay', () => {
     const blocked = normalizeChatSetup(await centralChat(off.h, 'threads', {}))
     expect(blocked.find((s) => s.id === 'cli')).toMatchObject({ done: false, label: 'Um agente: a CLI desta máquina ou o relay' })
     expect(blocked.find((s) => s.id === 'cli')!.detail).toMatch(/relay/)
+    // Sem caminho nenhum, o passo traz o botão que liga o túnel ali mesmo.
+    expect(blocked.find((s) => s.id === 'cli')!.action).toEqual({ label: 'Ligar o túnel', relay: true })
     disposeCentral()
     const paired = relayHost(false, [])
     paired.state.agents = 1

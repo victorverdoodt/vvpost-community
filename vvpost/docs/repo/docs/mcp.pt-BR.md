@@ -588,7 +588,10 @@ está nesta página: liga e desliga o servidor, **Copiar URL**, a configuração
 (Claude Code, Cursor, GitHub Copilot) pronta para copiar, **Ligar um repositório de código** (o
 `vvpost connect` num clique: o servidor do app nos clientes marcados e a regra no repositório), a
 tabela das ferramentas do servidor, a **Atividade do agente** e as edições feitas pela IA que
-esperam revisão.
+esperam revisão. A tela é dividida em cartões por assunto, em três grupos: **Nesta máquina** (o servidor MCP, conectar
+um cliente e ligar um repositório), **Pela internet (relay)** (o túnel, os agentes pareados e a campainha) e
+**Controle** (a atividade do agente, as liberações, as alterações para revisar e as ferramentas). Cada cartão mostra o
+estado em uma linha e o botão principal; as explicações ficam em **Saiba mais**, recolhido.
 
 ### Túnel do MCP (modo relay)
 
@@ -601,7 +604,11 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   locais;
 - o túnel é o Dev Tunnels quando o `devtunnel` está instalado e com login (um túnel persistente só do relay: o mesmo
   endereço nas próximas aberturas); senão, um Cloudflare quick tunnel no contêiner `vvpost-relay-tunnel` (Docker ou
-  Rancher Desktop, sem conta; o endereço muda quando o contêiner é recriado, e a tela sempre mostra o atual);
+  Rancher Desktop, sem conta; o endereço muda quando o contêiner é recriado, e a tela sempre mostra o atual). No
+  cartão do túnel, **Túnel** escolhe **Automático** (esse comportamento), **Dev Tunnels** ou **Cloudflare**; a escolha
+  fica guardada e vale no próximo **Ativar túnel**, na central e no `--relay` sem o tipo. Trocar com o túnel no ar
+  religa pelo escolhido, e quando o endereço do conector muda a tela avisa até você confirmar **Já atualizei** (o
+  conector do chat precisa do endereço novo);
 - o chat começa travado: só `unlock` e `instrucoes` respondem (a `instrucoes` travada diz como parear e, com o
   VVBuilder ligado, as contagens da esteira, para a conferência agendada); o resto é recusado (`RELAY_LOCKED`). O
   chat chama `unlock`, recebe um código curto (como `K7-42`) e o mostra na conversa; o VVPost mostra o mesmo código na
