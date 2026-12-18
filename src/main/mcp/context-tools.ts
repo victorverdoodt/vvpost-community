@@ -136,7 +136,7 @@ async function assemble(session: UploadSession, file: UploadFile): Promise<void>
 }
 
 /** O caminho do arquivo montado de uma sessão, para o iniciar_projeto; erro claro quando falta ou não terminou. */
-function uploadedFiles(id: string, nome?: string): { nome: string; path: string; bytes: number }[] {
+export function uploadedFiles(id: string, nome?: string): { nome: string; path: string; bytes: number }[] {
   const session = UPLOAD_ID.test(id) ? sessions.get(id) : undefined
   if (!session) throw new ToolError(`upload ${id} não existe ou expirou (2 h sem uso)`, { code: 'NOT_FOUND', hint: 'mande os arquivos de novo com enviar_arquivo (sem upload, para abrir outra sessão)' })
   session.touched = Date.now()

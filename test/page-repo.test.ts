@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginHttpRequest, PluginHttpResult } from '@vvpost/core/plugins/protocol'
-import { cleanRemote, repoInfo, repoReceive, repoSend } from '../src/main/workspace/page-repo'
+import { cleanRemote, repoInfo, repoReceive, repoResultado, repoSend, repoTrazerArquivos } from '../src/main/workspace/page-repo'
 
 const run = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' }).trim()
@@ -164,6 +164,49 @@ describe('vvpost.repo (page-repo.ts)', () => {
     expect(r2).toMatchObject({ branch: 'vvbuilder/job-6', into: 'main' })
     expect(r2.merged).toBeUndefined()
     expect(r2.mergeError).toMatch(/com conflito em doc\.md/)
+  })
+
+  it('resultado: o agente vê o que o job muda, com o risco de conflito e o sem commit, e traz só alguns arquivos sem trocar de branch', async () => {
+    // Victor (18/12): o agente do relay vê, junta e traz o resultado do VVBuilder como o Claude Code local.
+    run(repo, 'switch', '-q', '-c', 'vvbuilder/job-9')
+    writeFileSync(join(repo, 'a.txt'), 'do job\n')
+    writeFileSync(join(repo, 'novo.ts'), 'codigo\n')
+    run(repo, 'add', '-A')
+    run(repo, 'commit', '-q', '-m', 'job 9')
+    const file = join(tmp, 'job9.bundle')
+    run(repo, 'bundle', 'create', '-q', file, 'main..vvbuilder/job-9')
+    run(repo, 'switch', '-q', 'main')
+    run(repo, 'branch', '-q', '-D', 'vvbuilder/job-9')
+    writeFileSync(join(repo, 'a.txt'), 'local\n')
+    run(repo, 'commit', '-q', '-am', 'local')
+    writeFileSync(join(repo, 'novo.ts'), 'rascunho\n')
+
+    const c = fakeConnector([readFileSync(file)])
+    const v = await repoResultado(repo, '/api/jobs/9/vvpost?completo=1', '9', c.send)
+    expect(v.atual).toBe('main')
+    expect(v.base).toBeTruthy()
+    expect(v.arquivos.map((a) => [a.arquivo, a.mudanca]).sort()).toEqual([
+      ['a.txt', 'M'],
+      ['novo.ts', 'A']
+    ])
+    expect(v.dosDoisLados).toEqual(['a.txt'])
+    expect(v.semCommit).toEqual(['novo.ts'])
+    expect(v.diff).toContain('+do job')
+    // Nada mudou na pasta: a branch atual e a árvore continuam, e não nasceu branch nova.
+    expect(run(repo, 'symbolic-ref', '--short', 'HEAD')).toBe('main')
+    expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('local\n')
+    expect(run(repo, 'branch', '--list', 'vvbuilder/*')).toBe('')
+
+    const t1 = await repoTrazerArquivos(repo, '/x', '9', ['novo.ts', 'a.txt'], fakeConnector([readFileSync(file)]).send)
+    expect(t1.trazidos).toEqual(['a.txt'])
+    expect(t1.pulados).toEqual(['novo.ts'])
+    expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('do job\n')
+    expect(readFileSync(join(repo, 'novo.ts'), 'utf8')).toBe('rascunho\n')
+    const t2 = await repoTrazerArquivos(repo, '/x', '9', ['novo.ts'], fakeConnector([readFileSync(file)]).send, { sobrescrever: true })
+    expect(t2.trazidos).toEqual(['novo.ts'])
+    expect(readFileSync(join(repo, 'novo.ts'), 'utf8')).toBe('codigo\n')
+    await expect(repoTrazerArquivos(repo, '/x', '9', ['../fora.txt'], fakeConnector([readFileSync(file)]).send)).rejects.toThrow(/caminho relativo/)
+    await expect(repoTrazerArquivos(repo, '/x', '9', ['nao-existe.txt'], fakeConnector([readFileSync(file)]).send)).rejects.toThrow(/não tem/)
   })
 
   it('receive: resposta que não é bundle ou que o conector recusou vira erro claro', async () => {

@@ -1193,6 +1193,7 @@ const messages: Catalog = {
   "Trocar o repositório": "Change repository",
   "Usar o GitHub": "Use GitHub",
   "Sem Slack: com a conta do GitHub entrada no VVPost, a campainha abre um PR rascunho \"VVPost relay (não juntar)\" num repositório privado seu e cada toque é um comentário nele. No agente, crie um gatilho para comentário novo nesse PR.": "Without Slack: with your GitHub account signed in to VVPost, the doorbell opens a draft PR \"VVPost relay (não juntar)\" in a private repository of yours, and each ring is a comment on it. In the agent, create a trigger for a new comment on that PR.",
+  'Mostrar na pasta': 'Show in folder',
 }
 
 export default messages

@@ -38,6 +38,8 @@ export interface AppMcpOptions {
   pluginCommands?: import('./plugin-command-tools').McpPluginCommands
   /** Onde o enviar_arquivo guarda as partes e os arquivos recebidos (<userData>/mcp-uploads). */
   uploadsDir?: string
+  /** O resultado do VVBuilder para o agente: ver, juntar e trazer (resultado-tools.ts). */
+  resultados?: import('./resultado-tools').McpResultados
   /** As configurações do app que a central (ou outro agente) muda por app_settings. */
   settings?: import('./settings-tool').McpAppSettings
   /** As travas da central (central/guard.ts): valem no servidor do perfil orchestrator, o que a central usa. */
@@ -94,6 +96,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.pluginCommands && { pluginCommands: options.pluginCommands }),
     ...(options.settings && { settings: options.settings }),
     ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
+    ...(options.resultados && { resultados: options.resultados }),
     // No relay, o gate: o chat vê unlock, instrucoes, listar_acoes, esquema e executar, e o resto vai por executar.
     ...(relay && {
       extraTools: [unlockTool(relay.pairing, { ...(relay.agents && { agents: relay.agents }), clientName: () => clientName })],

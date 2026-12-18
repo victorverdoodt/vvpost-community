@@ -114,6 +114,10 @@ export interface ToolContext {
   settings?: import('./settings-tool').McpAppSettings
   /** Onde o enviar_arquivo guarda as partes e os arquivos (uma pasta de trabalho do app); ausente: <userData>/mcp-uploads. */
   uploadsDir?: string
+  /** O resultado do VVBuilder (ver_resultado, juntar_resultado, trazer_arquivos), só no servidor do app. */
+  resultados?: import('./resultado-tools').McpResultados
+  /** A chamada veio pelo relay (o gate): a fila dele, onde o juntar_resultado pede a aprovação da pessoa. */
+  relayQueue?: import('../relay/pedidos').RelayPedidos
 }
 
 export interface McpPlugins {

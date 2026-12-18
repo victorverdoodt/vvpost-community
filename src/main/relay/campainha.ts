@@ -42,6 +42,8 @@ export const REDE_MS = 60_000
 export const TESTE_MS = 10 * 60_000
 /** A conversa reservada dos pedidos de teste: nenhuma conversa da central tem esse id. */
 export const TESTE_CONVERSA = 'relay-teste'
+/** O aviso de acesso liberado (sem pedido esperando) vale por este tempo: com o túnel fora, depois disso não toca mais. */
+export const ACESSO_MS = 10 * 60_000
 /** A conferência periódica (insistência, teste sem resposta, a rede de volta). */
 export const TICK_MS = 15_000
 /** O repositório do GitHub da campainha: dono/nome. */
@@ -171,6 +173,8 @@ export class RelayCampainha {
   private github: { repo: string; pr: number } | null = null
   /** A etapa da esteira do VVBuilder que espera o relay (a vigia do services.ts conta): toca como um pedido. */
   private etapaAviso: (Aviso & { tarefa: string }) | null = null
+  /** O aviso de acesso liberado (acordar sem pedido esperando): até quando ainda vale tocar por ele; 0, nenhum. */
+  private acessoAte = 0
   private guardado = false
   private semAviso = false
   private eventosOk: CampainhaEstado['eventosOk']
@@ -497,13 +501,16 @@ export class RelayCampainha {
       this.queue.cancelar(tst.pedido)
       this.changed()
     }
-    const fila = this.queue.pendentes().filter((p) => p.estado === 'na_fila')
+    // O que espera o agente: o pedido na fila e o que já está com ele mas ganhou resposta da pessoa (mensagem ou opção).
+    const fila = this.queue.pendentes()
     const ids = new Set(fila.map((p) => p.id))
     // O que saiu da fila (o agente pegou, a pessoa cancelou) para de tocar; se voltar, começa de novo.
     for (const id of [...this.avisos.keys()]) if (!ids.has(id)) this.avisos.delete(id)
     for (const id of [...this.naoAtendeu]) if (!ids.has(id)) this.naoAtendeu.delete(id)
     const etapa = this.etapaAviso
-    if (!this.ligada() || this.tocando || (!fila.length && !etapa)) return 'nada'
+    if (this.acessoAte && (fila.length || now >= this.acessoAte)) this.acessoAte = 0
+    const acesso = this.acessoAte > 0
+    if (!this.ligada() || this.tocando || (!fila.length && !etapa && !acesso)) return 'nada'
     for (const p of fila) if (!this.avisos.has(p.id)) this.avisos.set(p.id, { toques: 0, proximo: now + GRACA_MS })
     if (!this.pronto() || this.erro?.tipo === 'recusado' || now < this.redeAte) return 'nada'
     if (!forcar && this.queue.agenteAtivo()) return 'nada'
@@ -523,9 +530,29 @@ export class RelayCampainha {
     if (desistiu) this.changed()
     // A etapa insiste como um pedido (5, 15 e 30 min) e depois para: a esteira mostra a etapa parada.
     const etapaDevida = !!etapa && etapa.toques <= INSISTE_MS.length && (forcar || etapa.proximo <= now)
-    if (!devidos.length && !etapaDevida) return 'nada'
+    if (!devidos.length && !etapaDevida && !acesso) return 'nada'
     if (!forcar && now - this.ultimoMs < JUNTA_MS) return 'nada'
-    return (await this.tocar(devidos, etapaDevida)) === 'ok' ? 'ok' : 'erro'
+    const r = await this.tocar(devidos, etapaDevida, acesso && !devidos.length && !etapaDevida)
+    return r === 'ok' ? 'ok' : 'erro'
+  }
+
+  /**
+   * A pessoa respondeu fora da fila (aprovou o acesso do chat no pareamento): o agente que esperava precisa saber agora.
+   * Os pedidos que esperam tocam já (sem esperar a insistência de 5, 15 ou 30 minutos, e mesmo os que ele não atendeu);
+   * sem pedido esperando, um toque só diz "acesso liberado", para o agente seguir o que fazia.
+   */
+  acordar(): void {
+    const now = this.now()
+    const fila = this.queue.pendentes()
+    for (const p of fila) {
+      const a = this.avisos.get(p.id)
+      if (a) a.proximo = Math.min(a.proximo, now)
+      else this.avisos.set(p.id, { toques: 0, proximo: now })
+      this.naoAtendeu.delete(p.id)
+    }
+    if (!fila.length) this.acessoAte = now + ACESSO_MS
+    this.changed()
+    void this.verificar()
   }
 
   /**
@@ -544,7 +571,7 @@ export class RelayCampainha {
   }
 
   /** Um toque (no Slack ou no PR do GitHub) pelos pedidos e pela etapa da esteira; conta a insistência de cada um. */
-  private async tocar(ids: number[], etapa = false): Promise<'ok' | 'erro' | 'teto'> {
+  private async tocar(ids: number[], etapa = false, acesso = false): Promise<'ok' | 'erro' | 'teto'> {
     const alvo = this.alvo()
     const webhook = this.webhook
     const github = this.github
@@ -558,7 +585,8 @@ export class RelayCampainha {
     // A mensagem do gatilho leva só números: nada do texto, do projeto ou da etapa.
     const partes = [
       ...(sorted.length ? [sorted.length === 1 ? `pedido ${sorted[0]}` : `pedidos ${sorted.join(', ')}`] : []), // i18n-ignore: mensagem do gatilho
-      ...(etapa ? ['etapa da esteira'] : []) // i18n-ignore: mensagem do gatilho
+      ...(etapa ? ['etapa da esteira'] : []), // i18n-ignore: mensagem do gatilho
+      ...(acesso ? ['acesso liberado'] : []) // i18n-ignore: mensagem do gatilho
     ]
     const text = `VVPost: ${partes.join(' e ')}` // i18n-ignore: mensagem do gatilho
     let status = 0
@@ -589,6 +617,7 @@ export class RelayCampainha {
       this.ultimoMs = now
       this.ultimoToque = { at: this.iso(now), pedidos: sorted }
       this.erro = undefined
+      if (acesso) this.acessoAte = 0
       for (const id of sorted) {
         const a = this.avisos.get(id) ?? { toques: 0, proximo: now }
         a.primeiro ??= now

@@ -5,7 +5,7 @@ import { cliById, detectCentralClis, modelChoices, pickCli, RELAY_CLI, type Cent
 import { capsSaid, centralGuardFor, limitText } from './guard'
 import { claudeGoalEvaluator, type GoalEvaluator } from './goal'
 import { centralMemoryFor } from './memory'
-import { CentralWorkspace, type CentralChoice, type CentralDeps, type CentralInboxItem, type CentralThread, type Live } from './session'
+import { CentralWorkspace, juntarModo, juntarSozinhoNo, type CentralChoice, type CentralMessage, type ChatAnexo, type JuntarModo, type CentralDeps, type CentralInboxItem, type CentralThread, type Live } from './session'
 import { pedidoAberto, type Pedido, type RelayPedidos } from '../relay/pedidos'
 import { SLACK_WEBHOOK_IN_TEXT, type CampainhaEstado } from '../relay/campainha'
 import { esteiraModo, modoDaOpcao, ESTEIRA_OPCAO, type EsteiraModo } from './esteira'
@@ -34,6 +34,8 @@ export interface CentralHost {
   inbox?: (cursor: (source: string) => number) => Promise<{ source: string; cursor: number; items: CentralInboxItem[] }[]>
   /** O modo relay: a fila de pedidos e o túnel. Sem ele (ou com o túnel desligado), a central não oferece o agente do relay. */
   relay?: CentralRelayHost
+  /** Mostra um anexo da conversa na pasta dele (shell.showItemInFolder): nunca abre nem roda o arquivo. */
+  showItem?: (path: string) => void
 }
 
 export interface CentralRelayHost {
@@ -132,7 +134,7 @@ export function disposeCentral(): void {
 }
 
 /** Os seletores de CLI, modelo e esforço; o modelo e o esforço de cada CLI aparecem só com ela escolhida. A Esteira vale para o workspace. */
-export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, esteira: EsteiraModo = 'perguntar') {
+export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, esteira: EsteiraModo = 'perguntar', juntar: JuntarModo = 'pedir') {
   const cli = pickCli(found, choice.cli)
   if (!cli) return []
   const when = (c: CentralCli) => (found.length > 1 ? { when: { cli: c.id } } : {})
@@ -168,8 +170,26 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
         { value: 'sem', label: t('Sem esteira') }, // i18n-ignore: valor
         { value: 'com', label: t('Com esteira') } // i18n-ignore: valor
       ]
+    },
+    {
+      id: 'juntar',
+      label: t('Juntar resultado'),
+      value: juntar,
+      choices: [
+        { value: 'pedir', label: t('Pedir minha aprovação') }, // i18n-ignore: valor
+        { value: 'sozinho', label: t('Juntar sozinho') } // i18n-ignore: valor
+      ]
     }
   ]
+}
+
+/**
+ * Juntar sozinho ligado no workspace: o juntar_resultado do MCP junta sem pedir a aprovação. A conversa aberta agora
+ * responde pela memória (o arquivo pode estar para ser gravado); outro workspace, pelo arquivo.
+ */
+export function centralJuntarSozinho(userData: string, dir: string): boolean {
+  if (current?.workspace === dir) return current.juntar() === 'sozinho'
+  return juntarSozinhoNo(join(userData, 'central'), dir)
 }
 
 /** O que a tela mandou em params.options, já validado contra as CLIs achadas. */
@@ -181,7 +201,8 @@ export function choiceOf(raw: unknown, found: readonly CentralCli[]): CentralCho
     ...(typeof o['model'] === 'string' && { model: o['model'] }),
     ...(typeof o['effort'] === 'string' && { effort: o['effort'] }),
     ...((o['subagent'] === 'sim' || o['subagent'] === 'nao') && { subagent: o['subagent'] === 'sim' }), // i18n-ignore: valores
-    ...(esteiraModo(o['esteira']) && { esteira: esteiraModo(o['esteira']) })
+    ...(esteiraModo(o['esteira']) && { esteira: esteiraModo(o['esteira']) }),
+    ...(juntarModo(o['juntar']) && { juntar: juntarModo(o['juntar']) })
   }
 }
 
@@ -225,9 +246,12 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   const gone = !!opened && !existsSync(opened)
   const dir = gone ? null : opened
   const local = await (host.detect ?? detectCentralClis)()
-  // O agente do relay só entra com o túnel no ar: sem túnel o pedido não chega a ninguém (plano da campainha).
+  // O agente do relay entra com o túnel no ar ou já configurado (um agente pareado ou a campainha ligada): com o túnel
+  // desligado, o pedido espera na fila e a conversa oferece Ativar túnel. Sem nada disso, ele não aparece, porque o
+  // pedido não chegaria a ninguém (Victor, 18/12: no modo relay com Slack, a falta de CLI desta máquina não trava).
   const relay = host.relay ? await host.relay.state().catch(() => null) : null
-  const found = relay?.on ? [...local, RELAY_CLI] : local
+  const relayPronto = !!relay && (relay.on || (relay.agents ?? 0) > 0 || !!host.relay?.bell?.state().canal)
+  const found = relayPronto ? [...local, RELAY_CLI] : local
   if (op === 'threads') {
     const setup = [
       {
@@ -243,9 +267,11 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       },
       {
         id: 'cli',
-        label: t('Uma CLI de agente nesta máquina'),
+        label: t('Um agente: a CLI desta máquina ou o relay'),
         done: found.length > 0,
-        ...(!found.length && { detail: t('Instale o Claude Code ou o Codex e entre com a sua conta; com uma só, a central usa ela.') })
+        ...(!found.length && {
+          detail: t('Instale o Claude Code ou o Codex e entre com a sua conta, ou ligue o túnel do MCP para o seu agente de fora (como o dots) atender pelo relay.')
+        })
       }
     ]
     if (!dir || !found.length) return { threads: [], setup }
@@ -267,7 +293,8 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       create: {
         placeholder: t('Ex.: crie um projeto de API de reservas com cadastro de salas e agenda'),
         detail: t('A central opera o VVPost e o VVBuilder por você, com a CLI desta máquina.'),
-        options: centralOptions(found, choice, ws.esteira())
+        options: centralOptions(found, choice, ws.esteira(), ws.juntar()),
+        attachments: ANEXOS
       }
     }
   }
@@ -277,7 +304,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   const ws = workspaceOf(host, dir)
   if (op === 'create') {
     const choice = { ...ws.defaults(), ...choiceOf(params['options'], found) }
-    const id = ws.create(String(params['text'] ?? ''), { ...choice, cli: pickCli(found, choice.cli)!.id })
+    const id = ws.create(String(params['text'] ?? ''), { ...choice, cli: pickCli(found, choice.cli)!.id }, anexosDe(params))
     return { chat: id }
   }
   const id = String(params['id'] ?? '')
@@ -302,7 +329,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         (memory.length ? ` · ${t('{n} linha na memória', { n: memory.length, plural: '{n} linhas na memória' })}` : '') +
         (paused ? ` · ${t('pausada')}` : '') +
         (th.goal ? ` · ${t('pronto quando: {condition}', { condition: th.goal.condition })}${th.goal.verdict ? ` (${goalLabel(th.goal.verdict.state)})` : ''}` : ''),
-      messages: isRelay ? [...th.messages, ...relayNotice(relay, ws.relayPedido(id), host.relay?.bell)] : th.messages,
+      messages: [...th.messages.map(comAnexos), ...(isRelay ? relayNotice(relay, ws.relayPedido(id), host.relay?.bell) : [])],
       actions: [
         ...(isRelay ? relayActions(relay, ws.relayPedido(id), local, host.relay?.bell) : []),
         ...(!isRelay && !running && askingEsteira(ws.esteira(), th) ? esteiraButtons() : []),
@@ -323,9 +350,10 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
           ? t('Escreva para a central')
           : cliById(th.cli)?.midTurn
             ? t('Escreva a qualquer momento: a central lê no meio do trabalho')
-            : t('Escreva: a central lê quando o turno acabar')
+            : t('Escreva: a central lê quando o turno acabar'),
+        attachments: ANEXOS
       },
-      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, ws.esteira()),
+      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, ws.esteira(), ws.juntar()),
       ...((live ?? (isRelay ? relayLiveOf(ws.relayPedido(id), host.relay?.bell) : null)) && { live: live ?? relayLiveOf(ws.relayPedido(id), host.relay?.bell)! })
     }
   }
@@ -340,11 +368,19 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
     const choice = choiceOf(params['options'], forThread)
     if (Object.keys(choice).length) ws.choose(id, choice)
     if (!th.cli || !forThread.some((c) => c.id === th.cli)) ws.choose(id, { cli: pickCli(found, th.cli)!.id })
-    await ws.send(id, String(params['text'] ?? ''))
+    await ws.send(id, String(params['text'] ?? ''), anexosDe(params))
     return {}
   }
   if (op === 'action') {
     const action = typeof params['action'] === 'string' ? params['action'] : ''
+    const anexo = /^anexo:([\w-]+):(\d+)$/.exec(action)
+    if (anexo) {
+      const a = ws.anexo(id, anexo[1]!, Number(anexo[2]))
+      if (!a) return { message: t('Esse anexo não está mais nesta máquina.'), tone: 'warning' }
+      if (!host.showItem) return { message: t('Anexo guardado em {path}', { path: a.caminho }) }
+      host.showItem(a.caminho)
+      return {}
+    }
     if (isRelay) {
       const out = await relayAction(host, ws, id, action, local, String(params['text'] ?? ''))
       if (out) return out
@@ -395,6 +431,24 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
     throw new Error(t('Ação desconhecida da central.'))
   }
   throw new Error(t('chat de plugin: operação desconhecida'))
+}
+
+/** Os anexos da caixa da central: os mesmos tetos do chat de plugin (5 por mensagem, 10 MB cada). */
+const ANEXOS = { max: 5, maxBytes: 10 * 1024 * 1024 }
+
+/** Os anexos que a tela mandou (já conferidos por chatAttachments no app). */
+function anexosDe(params: Record<string, unknown>): ChatAnexo[] {
+  const raw = Array.isArray(params['attachments']) ? (params['attachments'] as unknown[]) : []
+  return raw.flatMap((v) => {
+    const a = v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+    return typeof a['name'] === 'string' && typeof a['data'] === 'string' ? [{ name: a['name'], data: a['data'], ...(typeof a['type'] === 'string' && a['type'] && { type: a['type'] }) }] : []
+  })
+}
+
+/** A mensagem na tela: os anexos viram botões (mostrar na pasta), sem o caminho do arquivo. */
+function comAnexos(m: CentralMessage): Omit<CentralMessage, 'anexos'> & { attachments?: { name: string; size: number; action: string }[] } {
+  const { anexos, ...rest } = m
+  return anexos?.length ? { ...rest, attachments: anexos.map((a, i) => ({ name: a.nome, size: a.tamanho, action: `anexo:${m.id}:${i}` })) } : rest // i18n-ignore: id da ação
 }
 
 /**

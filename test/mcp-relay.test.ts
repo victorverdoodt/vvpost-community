@@ -455,7 +455,7 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     const queue = new RelayPedidos(null)
     const { server, call, unlock } = setup(STAGE, queue)
     const list = (await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/list' })) as JsonRpcResponse
-    expect((list.result as { tools: { name: string }[] }).tools.map((t) => t.name)).toEqual(['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar', 'proximo_pedido', 'responder_pedido'])
+    expect((list.result as { tools: { name: string }[] }).tools.map((t) => t.name)).toEqual(['unlock', 'instrucoes', 'listar_acoes', 'esquema', 'executar', 'proximo_pedido', 'responder_pedido', 'baixar_anexo'])
     const p = queue.criar({ conversa: 'c1', workspace: '/ws', texto: 'Resuma o dia', historico: [], modelo: 'opus', subagente: true })
     const locked = await call('instrucoes')
     expect(locked.data).toMatchObject({ pedidos_na_fila: 1 })
