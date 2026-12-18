@@ -115,7 +115,7 @@ C4Component
 
 **Engine** (`packages/core/src`):
 
-![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-cfcab3b9d8.svg)
+![VVPost components (packages/core/src)](assets/diagrams/docs-architecture-0b581fdfe5.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -133,7 +133,7 @@ C4Component
     Component(a6, "lint", "", "7 file(s)")
     Component(a7, "mock", "", "1 file(s)")
     Component(a8, "open-backend", "", "3 file(s)")
-    Component(a9, "plugins", "", "20 file(s)")
+    Component(a9, "plugins", "", "21 file(s)")
     Component(a10, "policy", "", "5 file(s)")
     Component(a11, "realtime", "", "3 file(s)")
     Component(a12, "report", "", "5 file(s)")

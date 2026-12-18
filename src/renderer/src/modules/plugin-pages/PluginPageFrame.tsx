@@ -5,6 +5,8 @@ import { usePromptDialog } from '../../design-system'
 import { noticeOf, openPluginChat } from '../../app/shell/PluginChatPanel'
 import { appColorScheme as colorScheme, pageTheme } from '../../design-system/content/app-theme'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
+import { navigate } from '../../lib/navigate'
+import { pageRelayState, RELAY_PAGE_PLUGINS } from '@vvpost/core/plugins/page-relay'
 
 /** O que a página recebe em vvpost.context() e vvpost.onContext. */
 export interface PluginPageContext {
@@ -19,6 +21,8 @@ export interface PluginPageContext {
   containers: boolean
   /** A página declara secrets (vvpost.secrets: nomes dos segredos e o valor cifrado para chaves públicas, com confirmação). */
   secrets: boolean
+  /** A página lê o modo relay do MCP (vvpost.relay: o estado e o código do pedido de acesso do chat). */
+  relay: boolean
   environmentId: string | null
   colorScheme: 'light' | 'dark'
   /**
@@ -32,11 +36,11 @@ export interface PluginPageContext {
   file: string | null
 }
 
-type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers' | 'secrets' | 'file'; payload: unknown }
+type Call = { type: 'vvpost-page-call'; id: number; op: 'request' | 'call' | 'repo' | 'findings' | 'containers' | 'secrets' | 'file' | 'relay'; payload: unknown }
 
 const isCall = (data: unknown): data is Call => {
   const d = data as Partial<Call> | null
-  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers' || d.op === 'secrets' || d.op === 'file')
+  return !!d && d.type === 'vvpost-page-call' && typeof d.id === 'number' && (d.op === 'request' || d.op === 'call' || d.op === 'repo' || d.op === 'findings' || d.op === 'containers' || d.op === 'secrets' || d.op === 'file' || d.op === 'relay')
 }
 
 /** A impressão curta de uma chave pública (os 8 primeiros bytes do SHA-256, em hex), para a pessoa conferir. */
@@ -74,6 +78,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
     findings: page.findings ?? [],
     containers: !!page.containers,
     secrets: !!page.secrets?.seal,
+    relay: RELAY_PAGE_PLUGINS.includes(page.pluginId),
     environmentId: environment.current,
     colorScheme: colorScheme(),
     theme: pageTheme(),
@@ -158,6 +163,8 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
             ? window.vvpost.codeFiles({ op: 'write', file: target, text: text as string, ...(typeof version === 'string' && { version }) })
             : window.vvpost.codeFiles({ op: 'read', file: target })
         void call.then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'FILE_ERROR', message: r.message } })))
+      } else if (data.op === 'relay') {
+        void relay(data.payload).then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: r.code, message: r.message } })))
       } else if (data.op === 'secrets') {
         void secrets(base, data.payload).then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: r.code, message: r.message } })))
       } else if (data.op === 'findings') {
@@ -177,6 +184,37 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
           .pluginPageCall({ ...base, method: String(method ?? ''), ...(params !== undefined && { params }) })
           .then((r) => (r.ok ? reply(data.id, { ok: true, value: r.value }) : reply(data.id, { ok: false, error: { code: 'PLUGIN_ERROR', message: r.message } })))
       }
+    }
+    // vvpost.relay: o estado do túnel do MCP e o pedido de acesso do chat, sem o endereço (que leva o token). Aprovar
+    // pede a confirmação da pessoa aqui, fora do iframe, e só vale para o código que está esperando agora; Recusar não
+    // pede; open() leva à tela do MCP, onde ficam o túnel e o endereço.
+    const relay = async (payload: unknown): Promise<{ ok: true; value: unknown } | { ok: false; code: string; message: string }> => {
+      if (!RELAY_PAGE_PLUGINS.includes(page.pluginId)) return { ok: false, code: 'RELAY_DENIED', message: t('Esta página não lê o modo relay do MCP.') }
+      const p = (payload ?? {}) as { op?: unknown; code?: unknown }
+      if (p.op === 'open') {
+        navigate({ module: 'mcp' })
+        return { ok: true, value: null }
+      }
+      const now = pageRelayState(await window.vvpost.getMcpRelay())
+      if (p.op !== 'approve' && p.op !== 'deny') return { ok: true, value: now }
+      const code = String(p.code ?? '').trim()
+      if (!now.pairing || now.pairing.code !== code) return { ok: false, code: 'RELAY_NO_REQUEST', message: t('Nenhum pedido de acesso com esse código: ele foi respondido ou expirou.') }
+      if (p.op === 'approve') {
+        if (asking.current) return { ok: false, code: 'RELAY_BUSY', message: t('Já há uma confirmação esperando a sua resposta.') }
+        asking.current = true
+        try {
+          const confirmed = await dialog.confirm({
+            title: t('Aprovar o acesso do chat com o código {code}?', { code }),
+            message: t('Um chat pediu para usar o MCP do VVPost pelo túnel. Aprove só se a conversa do chat mostrar o mesmo código, {code}: o acesso vale até o chat ficar 30 minutos sem uso.', { code }),
+            confirmLabel: t('Aprovar {code}', { code })
+          })
+          if (!confirmed) return { ok: false, code: 'CANCELLED', message: t('A pessoa não aprovou o acesso.') }
+        } finally {
+          asking.current = false
+        }
+      }
+      const r = await window.vvpost.decideMcpRelay(code, p.op === 'approve')
+      return r.ok ? { ok: true, value: pageRelayState(r.value) } : { ok: false, code: 'RELAY_ERROR', message: r.message }
     }
     const secrets = async (
       base: { session: string; pluginId: string; pageId: string; environmentId?: string },

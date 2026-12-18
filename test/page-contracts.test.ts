@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chatAttachments, normalizeChatCreate, normalizeChatThreads, normalizeChatView, normalizeDocPages, normalizeExplorerItems, normalizeOutcome, normalizeReviewNotes, normalizeStatus, PLUGIN_METHOD, repoDirective, REVIEW_MAX_NOTES } from '@vvpost/core/plugins/pages'
+import { pageRelayState, RELAY_PAGE_PLUGINS } from '@vvpost/core/plugins/page-relay'
 
 describe('contratos de página de plugin: chat, docs, menu, status, ação e repo', () => {
   it('ação de item do Explorador só com rótulo e method válido', () => {
@@ -196,5 +197,27 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     expect(normalizeReviewNotes(many, paths)).toHaveLength(REVIEW_MAX_NOTES)
     expect(normalizeReviewNotes({ path: 'b.txt' }, paths)).toEqual([])
     expect(normalizeReviewNotes([{ path: 'b.txt', line: 1, text: 'x'.repeat(3000) }], paths)[0]!.text).toHaveLength(2000)
+  })
+})
+
+describe('vvpost.relay da página', () => {
+  it('a página vê o estado e o código do pedido, nunca o endereço com o token nem o log', () => {
+    const state = pageRelayState({
+      status: 'ready',
+      step: 'pronto',
+      lines: ['token abc'],
+      url: 'https://x.devtunnels.ms/mcp/segredo',
+      tunnel: 'devtunnel',
+      persistent: true,
+      port: 4321,
+      pairing: { code: ' K7Q-42 ', expiresInS: 299.6 },
+      unlockedForS: -5,
+      secretsFile: '/home/x/relay/secrets.json'
+    })
+    expect(state).toEqual({ status: 'ready', tunnel: 'devtunnel', pairing: { code: 'K7Q-42', expiresInS: 300 }, unlockedForS: 0 })
+    expect(JSON.stringify(state)).not.toMatch(/segredo|token|secrets|4321/)
+    expect(pageRelayState(null)).toEqual({ status: 'off', tunnel: null, pairing: null, unlockedForS: 0 })
+    expect(pageRelayState({ status: 'estranho', pairing: { code: 7 } }).pairing).toBeNull()
+    expect(RELAY_PAGE_PLUGINS).toEqual(['vvpost-vvbuilder'])
   })
 })

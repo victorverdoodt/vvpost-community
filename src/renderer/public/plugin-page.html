@@ -6,7 +6,7 @@
       Página de plugin (contributes.pages). Roda num iframe sandbox="allow-scripts": origem opaca, sem acesso ao app,
       ao preload nem ao Node, e este CSP corta a rede. O HTML do plugin chega por postMessage e fala com o VVPost só
       por window.vvpost: request (pelo conector da página, com a auth posta no VVPost), call (o processo do plugin) e
-      as permissões do manifesto (repo, findings, containers, secrets).
+      as permissões do manifesto (repo, findings, containers, secrets) e, na página do VVBuilder, o relay.
     -->
     <meta
       http-equiv="Content-Security-Policy"
@@ -187,13 +187,33 @@
             }
           }),
           /**
+           * O modo relay do MCP (o túnel que liga um chat ao VVPost), só para a página do VVBuilder: status() devolve
+           * { status, tunnel, pairing: { code, expiresInS } | null, unlockedForS }, sem o endereço do túnel; approve(code)
+           * pede a confirmação da pessoa no VVPost e libera o chat que mostra esse código; deny(code) recusa; open() abre a
+           * tela do MCP, onde ficam o túnel e o endereço.
+           */
+          relay: Object.freeze({
+            status: function () {
+              return ask('relay', { op: 'status' })
+            },
+            approve: function (code) {
+              return ask('relay', { op: 'approve', code: String(code || '') })
+            },
+            deny: function (code) {
+              return ask('relay', { op: 'deny', code: String(code || '') })
+            },
+            open: function () {
+              return ask('relay', { op: 'open' })
+            }
+          }),
+          /**
            * O item do Explorador do VVPost que a página deve mostrar (o route que pages[id].call devolveu com method
            * "explorer"). O primeiro vem em context().route; com a página aberta, cada clique chama fn(route).
            */
           onRoute: function (fn) {
             routeListeners.push(fn)
           },
-          /** { pluginId, pageId, connector, repo, findings, containers, secrets, environmentId, colorScheme, theme, route, file } */
+          /** { pluginId, pageId, connector, repo, findings, containers, secrets, relay, environmentId, colorScheme, theme, route, file } */
           context: function () {
             return context
           },
