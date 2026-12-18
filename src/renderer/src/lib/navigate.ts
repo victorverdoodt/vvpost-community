@@ -29,8 +29,11 @@ export type NavigateTarget =
   | { module: 'docs'; connectorId?: string; endpointId?: string; view?: 'backend' }
   /** `reimportConnectorId`: abre a revisão da reimportação da spec de onde o conector veio. */
   | { module: 'import-export'; reimportConnectorId?: string }
-  /** `reviewId`: a revisão que um plugin abriu (review na resposta), no painel Git. */
-  | { module: 'git'; reviewId?: string }
+  /**
+   * `reviewId`: a revisão que um plugin abriu (review na resposta), no painel Git. `repoDir`: o painel abre no Git dessa
+   * pasta do workspace (o de um projeto, o de onde um job saiu), não no da raiz.
+   */
+  | { module: 'git'; reviewId?: string; repoDir?: string }
   | { module: 'extensions' | 'mcp' | 'settings' }
   /** Uma página de plugin como módulo (plugin:<plugin>:<página>); `route` é o item do Explorador, para vvpost.onRoute. */
   | { module: `plugin:${string}`; route?: string }

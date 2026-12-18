@@ -79,6 +79,7 @@ export function PluginSectionBody(props: { section: PluginExplorerSection; depth
         // que não some como o aviso.
         // A branch trazida também: o aviso do balão tem o botão de trocar para ela, que o aviso que some não teria.
         const branch = (r.value.received as { branch?: string } | undefined)?.branch
+        if ((r.value.received as { merged?: unknown } | undefined)?.merged === true) window.dispatchEvent(new Event(WORKSPACE_CHANGED))
         if (r.value.chat || r.value.copy || branch) return openPluginChat(s.pluginId, s.pageId, r.value.chat, { notice: noticeOf(r.value, t('{label}: feito.', { label: action.label })) })
         notify(r.value.message ?? t('{label}: feito.', { label: action.label }), r.value.tone === 'danger' ? 'danger' : 'success')
       })

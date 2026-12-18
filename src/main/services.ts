@@ -1379,6 +1379,63 @@ function inWorkspace<T>(task: (ws: typeof import('./workspace'), dir: string, co
   })
 }
 
+/**
+ * O repositório que o painel Git mostra: a raiz do workspace, ou um Git dentro dela que a pessoa escolheu no painel (o
+ * de um projeto, a pasta de onde um job saiu). Vale só para o workspace em que foi escolhido.
+ */
+let gitPanel: { root: string; dir: string } | null = null
+
+async function gitPanelDir(root: string): Promise<string> {
+  if (!gitPanel || gitPanel.root !== root) return root
+  const { checkPanelRepo } = await import('./workspace/git-panel')
+  // A pasta sumiu ou deixou de ser um Git: o painel volta à raiz.
+  return checkPanelRepo(root, gitPanel.dir).catch(() => {
+    gitPanel = null
+    return root
+  })
+}
+
+/** As operações do painel Git: no repositório que ele mostra. Segredos e ambientes seguem na pasta do workspace. */
+function inGitPanel<T>(task: (ws: typeof import('./workspace'), dir: string) => Promise<T>) {
+  return inWorkspace(async (ws, root) => task(ws, await gitPanelDir(root)))
+}
+
+export function gitPanelState(): Promise<WorkspaceResult<WorkspaceState | null>> {
+  return attempt(async () => {
+    const root = await currentRootDir()
+    if (!root) return null
+    const dir = await gitPanelDir(root)
+    if (dir === root) {
+      const r = await getWorkspaceState()
+      if (!r.ok) throw new Error(r.message)
+      return r.value
+    }
+    const ws = await getWorkspace()
+    return ws.withContentSecrets(await ws.readState(dir), contentDir ?? root)
+  })
+}
+
+export function gitPanelRepos() {
+  return attempt(async () => {
+    const root = await currentRootDir()
+    if (!root) throw new Error(t('Nenhum workspace aberto.'))
+    const { repoChoices } = await import('./workspace/git-panel')
+    return { current: await gitPanelDir(root), repos: await repoChoices(root) }
+  })
+}
+
+export function selectGitPanelRepo(dir: string | null): Promise<WorkspaceResult<WorkspaceState | null>> {
+  return attempt(async () => {
+    const root = await currentRootDir()
+    if (!root) throw new Error(t('Nenhum workspace aberto.'))
+    const { checkPanelRepo } = await import('./workspace/git-panel')
+    gitPanel = dir && dir !== root ? { root, dir: await checkPanelRepo(root, dir) } : null
+    const r = await gitPanelState()
+    if (!r.ok) throw new Error(r.message)
+    return r.value
+  })
+}
+
 export async function getWorkspaceInfo(): Promise<WorkspaceInfo | null> {
   const dir = await currentRootDir()
   if (!dir) return null
@@ -1709,7 +1766,7 @@ export function createProject(
 }
 
 export const diffWorkspaceFile = (path: string): Promise<WorkspaceResult<FileDiff>> =>
-  inWorkspace((ws, dir) => ws.diffFile(dir, path))
+  inGitPanel((ws, dir) => ws.diffFile(dir, path))
 
 export const saveWorkspaceSecrets = (values: { environmentId: string; variable: string; value: string }[]) =>
   inWorkspace((ws, dir, content) => ws.saveSecrets(content, values, dir))
@@ -1750,7 +1807,7 @@ export const setEnvironmentVariable = (input: { environmentId: string; name: str
   inWorkspace((ws, _dir, content) => ws.setEnvironmentVariable(content, input))
 
 export const commitWorkspace = (message: string, paths: string[]): Promise<WorkspaceResult<GitCommitOutcome>> =>
-  inWorkspace((ws, dir) => ws.commitPaths(dir, message, paths))
+  inGitPanel((ws, dir) => ws.commitPaths(dir, message, paths))
 
 /**
  * Hook de pre-commit com o leak guard: commits do terminal ou da IDE passam pela mesma
@@ -1762,23 +1819,23 @@ export const installCommitHook = () =>
     return installPreCommitHook(dir, [process.execPath, join(__dirname, 'cli.js')])
   })
 
-export const checkoutBranch = (name: string) => inWorkspace((ws, dir) => ws.checkout(dir, name))
+export const checkoutBranch = (name: string) => inGitPanel((ws, dir) => ws.checkout(dir, name))
 
 export const fastForwardBranch = (name: string) => inWorkspace((ws, dir) => ws.fastForward(dir, name))
 
-export const createBranch = (name: string) => inWorkspace((ws, dir) => ws.createBranch(dir, name))
+export const createBranch = (name: string) => inGitPanel((ws, dir) => ws.createBranch(dir, name))
 
-export const syncWorkspace = (action: GitSyncAction) => inWorkspace((ws, dir) => ws.sync(dir, action))
+export const syncWorkspace = (action: GitSyncAction) => inGitPanel((ws, dir) => ws.sync(dir, action))
 
 export const readConflict = (path: string): Promise<WorkspaceResult<ConflictFile>> =>
-  inWorkspace((ws, dir) => ws.readConflict(dir, path))
+  inGitPanel((ws, dir) => ws.readConflict(dir, path))
 
 export const resolveConflict = (path: string, resolution: ConflictResolution) =>
-  inWorkspace((ws, dir) => ws.resolveConflict(dir, path, resolution))
+  inGitPanel((ws, dir) => ws.resolveConflict(dir, path, resolution))
 
-export const finishMerge = () => inWorkspace((ws, dir) => ws.finishMerge(dir))
+export const finishMerge = () => inGitPanel((ws, dir) => ws.finishMerge(dir))
 
-export const abortMerge = () => inWorkspace((ws, dir) => ws.abortMerge(dir))
+export const abortMerge = () => inGitPanel((ws, dir) => ws.abortMerge(dir))
 
 /** Conectores e ambientes do workspace aberto, relidos do disco. null sem workspace. */
 export function getConnectorCatalog(): Promise<WorkspaceResult<ConnectorCatalog | null>> {
@@ -3176,7 +3233,7 @@ async function invokeNative(pluginId: string, pageId: string, method: string, pa
     if (directive.sync && syncDir) synced = await repo.repoSend(syncDir, directive.sync.url, { ref: directive.sync.ref, since: directive.sync.since, onlyNew: directive.sync.onlyNew }, via).catch((err: Error) => ((syncError = err.message.slice(0, 300)), undefined))
     const receiveDir = directive.receive && (await gitOf(directive.receive))
     if (directive.receive && receiveDir) {
-      const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch }, page.repo.branches, via)
+      const got = await repo.repoReceive(receiveDir, directive.receive.url, { branch: directive.receive.branch, ...(directive.receive.merge && { merge: true }) }, page.repo.branches, via)
       // O projeto (ou a pasta do job, quando não é a do workspace) vai junto: a tela só oferece trocar de branch no Git
       // da raiz (o do painel Git).
       const { sameDir } = await import('./workspace/origin-repo')
@@ -3254,9 +3311,10 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     if (!method) throw new Error(t('chat de plugin: operação desconhecida'))
     const raw = input.params && typeof input.params === 'object' ? input.params : {}
     // O pedido de acesso do chat (relay) é do VVPost, não do plugin: a conversa dele responde daqui.
-    if ((op === 'thread' || op === 'action' || op === 'send') && (raw as { id?: unknown }).id === RELAY_PAIRING_THREAD) {
+    const relayChat = await import('./relay-chat')
+    if ((op === 'thread' || op === 'action' || op === 'send') && (raw as { id?: unknown }).id === relayChat.RELAY_PAIRING_THREAD) {
       const relay = await relayService()
-      if (op === 'thread') return relayPairingView(await relay.pairing().catch(() => null))
+      if (op === 'thread') return relayChat.relayPairingView(await relay.pairing().catch(() => null))
       if (op === 'send') throw new Error(t('Esta conversa só aprova ou recusa o pedido do chat.'))
       const m = /^(aprovar|recusar)-([A-Z0-9]{2}-[0-9]{2})$/.exec(String((raw as { action?: unknown }).action ?? ''))
       if (!m) throw new Error(t('Ação desconhecida.'))
@@ -3269,13 +3327,12 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
     const asked = pairing ? await pairing : null
-    const extra = asked ? [relayPairingThread(asked)] : []
-    if (typeof out === 'string') return { threads: extra, setup: [pages.connectorSetupStep(out, false)] }
+    if (typeof out === 'string') return relayChat.withRelayPairing({ threads: [], setup: [pages.connectorSetupStep(out, false)] }, asked)
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') {
       const setup = pages.normalizeChatSetup(out.value)
       const create = pages.normalizeChatCreate(out.value)
-      return { threads: [...extra, ...pages.normalizeChatThreads(out.value)], ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }
+      return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }, asked)
     }
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }
@@ -3602,11 +3659,22 @@ export async function pluginPageRepo(input: PluginPageRepoInput): Promise<Worksp
         invalidateCatalog()
         return created
       }
-      const gitDir = projectId ? projectGit.projectGitDir(wsRoot, projectId) : dir
+      // path (e remote): o receive vai para o Git da pasta de onde o job saiu, como na resposta nativa (receive.path).
+      // Antes, a página ignorava path e trazia para o Git da raiz, longe de onde o pedido saiu.
+      const jobPath = input.op === 'receive' && typeof options['path'] === 'string' ? options['path'] : undefined
+      const gitDir = jobPath
+        ? await (await import('./workspace/origin-repo')).originGitDir(jobPath, typeof options['remote'] === 'string' ? options['remote'] : undefined)
+        : projectId
+          ? projectGit.projectGitDir(wsRoot, projectId)
+          : dir
       if (input.op === 'info') return repo.repoInfo(gitDir)
       if (typeof input.url !== 'string') throw new Error(t('vvpost.repo: url é obrigatória'))
       if (input.op === 'send') return repo.repoSend(gitDir, input.url, options, viaConnector)
-      if (input.op === 'receive') return repo.repoReceive(gitDir, input.url, options, page.repo.branches, viaConnector)
+      if (input.op === 'receive') {
+        const got = await repo.repoReceive(gitDir, input.url, options, page.repo.branches, viaConnector)
+        const { sameDir } = await import('./workspace/origin-repo')
+        return jobPath && !sameDir(jobPath, dir) ? { ...got, path: jobPath } : got
+      }
       throw new Error(t('vvpost.repo: operação desconhecida'))
     })
   } finally {
@@ -3761,39 +3829,10 @@ function watchRelayPairing(relay: import('./containers/relay').Relay): void {
   relayWatch.unref?.()
 }
 
-/** O cartão do pedido de acesso do chat no chat do VVBuilder: uma conversa a mais na lista, com Aprovar e Recusar. */
-const RELAY_PAIRING_THREAD = 'relay-pareamento'
+/** O pedido de acesso do chat do relay no chat do VVBuilder (relay-chat.ts): só com o modo relay já criado. */
 async function relayPairingFor(pluginId: string): Promise<import('./containers/relay').RelayPairing | null> {
   if (pluginId !== VVBUILDER_PLUGIN || !relayInstance) return null
   return relayInstance.pairing().catch(() => null)
-}
-
-function relayPairingThread(pairing: import('./containers/relay').RelayPairing): PluginChatThread {
-  return { id: RELAY_PAIRING_THREAD, title: t('Um chat quer acessar o VVPost'), detail: t('Código {code}: aprove se for o mesmo da conversa do chat.', { code: pairing.code }), badge: pairing.code, tone: 'warning', waiting: true }
-}
-
-function relayPairingView(pairing: import('./containers/relay').RelayPairing | null): PluginChatView {
-  if (!pairing) {
-    return { title: t('Acesso do chat'), messages: [{ id: 'relay-sem-pedido', from: 'VVPost', text: t('Nenhum pedido esperando: ele foi respondido ou expirou. Se o chat pedir de novo, um novo código aparece aqui.') }], actions: [] }
-  }
-  const minutes = Math.max(1, Math.ceil(pairing.expiresInS / 60))
-  return {
-    title: t('Um chat quer acessar o VVPost'),
-    detail: t('Código {code}', { code: pairing.code }),
-    messages: [
-      {
-        id: `relay-pedido-${pairing.code}`,
-        from: 'Relay',
-        kind: t('acesso'),
-        open: true,
-        text: t('O conector do chat pediu para usar o MCP do VVPost pelo túnel (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale até o chat ficar 30 minutos sem uso. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
-      }
-    ],
-    actions: [
-      { id: `aprovar-${pairing.code}`, label: t('Aprovar {code}', { code: pairing.code }), primary: true },
-      { id: `recusar-${pairing.code}`, label: t('Recusar') }
-    ]
-  }
 }
 
 /**
@@ -3825,7 +3864,13 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
         }
       }
       case 'up':
-        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose, pluginKits)
+        // Subiu com o endereço da porta e o workspace ainda sem o conector da página: liga nesta máquina sem pedir o
+        // segundo clique. Um conector que já existe (inclusive para outro endereço) fica como está.
+        return setup.up(spec, (await plugins.pageCompose(page.pluginId, page.id)).compose, pluginKits, page.connector ? async (status) => {
+          if (!status.url || !(await currentWorkspaceDir())) return null
+          const out = await connectPageConnector(page, status.url)
+          return out.created ? t('Conector {id} ligado nesta máquina ({url}).', { id: out.connector, url: status.url }) : null
+        } : undefined)
       case 'stop':
         return setup.stop(spec)
       case 'down':
@@ -5028,7 +5073,7 @@ export function revealInFolder(target: unknown): Promise<WorkspaceResult<null>> 
 
 export function discardChanges(paths: unknown): Promise<WorkspaceResult<WorkspaceState>> {
   const list = Array.isArray(paths) ? paths.map(String) : []
-  return inWorkspace((ws, dir) => ws.discardPaths(dir, list))
+  return inGitPanel((ws, dir) => ws.discardPaths(dir, list))
 }
 
 /** Limpa a área de transferência se ela ainda tiver o segredo copiado. */

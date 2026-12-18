@@ -485,9 +485,24 @@ export class ContainerSetup {
     return this.status(spec)
   }
 
-  /** Começa a subir em segundo plano e devolve o estado; a página acompanha por status(). */
-  async up(spec: PluginPageContainers, compose: string, plugins: PluginKitSource[] = []): Promise<ContainerStatus> {
-    this.start(spec, 'up', (op, log, hide) => this.runUp(spec, compose, op, log, hide, plugins))
+  /**
+   * Começa a subir em segundo plano e devolve o estado; a página acompanha por status(). afterUp roda depois que a pilha
+   * subiu, ainda dentro da operação (o passo "ligar o conector" do app): o que ele devolve vai para o log, e uma falha dele
+   * fica no log sem desfazer a subida.
+   */
+  async up(spec: PluginPageContainers, compose: string, plugins: PluginKitSource[] = [], afterUp?: (status: ContainerStatus) => Promise<string | null>): Promise<ContainerStatus> {
+    this.start(spec, 'up', async (op, log, hide) => {
+      await this.runUp(spec, compose, op, log, hide, plugins)
+      if (!afterUp) return
+      op.step = t('ligar o conector')
+      try {
+        const line = await afterUp(await this.status(spec))
+        if (line) log(line)
+      } catch (err) {
+        log(t('O conector não foi ligado: {message}', { message: (err as Error).message }))
+      }
+      op.step = t('pronto')
+    })
     return this.status(spec)
   }
 

@@ -295,26 +295,23 @@ export async function checkout(dir: string, name: string): Promise<WorkspaceStat
 
 /**
  * Junta `name` na branch atual (a entrega aprovada que chegou como branch vai para a principal sem trocar de branch):
- * fast-forward quando dá, merge quando a atual andou. Com conflito, o merge fica em andamento para o painel Git resolver.
+ * fast-forward quando dá, merge quando a atual andou, também sem ancestral comum, com as mudanças sem commit guardadas e
+ * devolvidas por cima (gitOps.fastForward). Com conflito, o merge fica em andamento para o painel Git resolver.
  */
 export async function fastForward(dir: string, name: string): Promise<WorkspaceState> {
   const branches = await gitOps.branches(dir)
   const branch = branches.find((b) => b.name === name)
   if (!branch) throw new gitOps.GitError(t('Branch {name} não encontrada.', { name }), 'FAILED')
   if (branch.current) return readState(dir)
+  const current = branches.find((b) => b.current)?.name ?? 'HEAD'
+  let outcome: gitOps.MergeOutcome
   try {
-    await gitOps.fastForward(dir, name)
+    outcome = await gitOps.fastForward(dir, name)
   } catch (err) {
-    const current = branches.find((b) => b.current)?.name ?? 'HEAD'
-    const error = err instanceof Error ? err.message : String(err)
-    if ((await gitOps.operation(dir)) === 'merge') {
-      throw new gitOps.GitError(t('{name} entrou em {current} com conflito: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá).', { current, name }), 'FAILED')
-    }
-    throw new gitOps.GitError(
-      t('{name} não entrou em {current}: há mudanças na pasta que o merge sobrescreveria. Commite-as pelo painel Git e junte de novo. ({error})', { current, name, error }),
-      'FAILED'
-    )
+    throw new gitOps.GitError(gitOps.mergeRefused(err, name, current), 'FAILED')
   }
+  const problem = gitOps.mergeProblem(outcome, name, current)
+  if (problem) throw new gitOps.GitError(problem, 'FAILED')
   return readState(dir)
 }
 

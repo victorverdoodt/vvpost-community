@@ -23,6 +23,8 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
       sync: { url: 'http://o/api/repos/x', ref: 'main', since: 'abc' }
     })
     expect(repoDirective({ sync: { url: 'http://o/x', since: 'abc', onlyNew: true } })).toEqual({ sync: { url: 'http://o/x', since: 'abc', onlyNew: true } })
+    expect(repoDirective({ receive: { url: 'http://o/r', branch: 'vvbuilder/principal', merge: true } })).toEqual({ receive: { url: 'http://o/r', branch: 'vvbuilder/principal', merge: true } })
+    expect(repoDirective({ receive: { url: 'http://o/r', branch: 'vvbuilder/principal', merge: 'sim' } })).toEqual({ receive: { url: 'http://o/r', branch: 'vvbuilder/principal' } })
     expect(repoDirective({ sync: { url: 'http://o/x', onlyNew: 'sim' } })).toEqual({ sync: { url: 'http://o/x' } })
     expect(repoDirective({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })).toEqual({ receive: { url: 'http://o/r', branch: 'vvbuilder/job-7' } })
     expect(repoDirective([])).toEqual({})

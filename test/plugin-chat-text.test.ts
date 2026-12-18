@@ -45,4 +45,27 @@ describe('balão: texto dos agentes legível, o agora da execução e trocar par
     expect(noticeOf({ received: { branch: 'vvbuilder/job-3', project: 'api' } })?.branch).toEqual({ name: 'vvbuilder/job-3', project: 'api' })
     expect(noticeOf({})).toBeNull()
   })
+
+  it('Trazer para o projeto num clique: juntou diz em que branch entrou, sem botões; o que não entrou é aviso com a branch', () => {
+    expect(noticeOf({ message: 'No balão, clique em Juntar.', received: { branch: 'vvbuilder/principal', into: 'main', merged: true } })).toEqual({
+      text: 'vvbuilder/principal entrou em main: o Explorador já mostra o que chegou.',
+      tone: 'success'
+    })
+    expect(noticeOf({ message: 'Trouxe.', received: { branch: 'vvbuilder/job-6', into: 'main', mergeError: 'vvbuilder/job-6 entrou em main com conflito em doc.md' } })).toEqual({
+      text: 'vvbuilder/job-6 entrou em main com conflito em doc.md',
+      tone: 'warning',
+      branch: { name: 'vvbuilder/job-6' }
+    })
+  })
+
+  it('regressão (job #7): no Git da pasta do job, o aviso diz o repositório e oferece abrir esse Git no painel', () => {
+    const path = 'E:/Work/Zappts/elfa-medalhao-esmeralda'
+    expect(noticeOf({ message: 'Troque para ela.', received: { branch: 'vvbuilder/job-7', path, into: 'master', merged: true } })).toEqual({
+      text: `vvbuilder/job-7 entrou em master no repositório ${path}: o Explorador já mostra o que chegou.`,
+      tone: 'success',
+      branch: { name: 'vvbuilder/job-7', path, merged: true }
+    })
+    // Num VVPost que só trouxe (sem merge), a branch segue com a pasta, e o balão oferece abrir o Git dela.
+    expect(noticeOf({ received: { branch: 'vvbuilder/job-7', path } })?.branch).toEqual({ name: 'vvbuilder/job-7', path })
+  })
 })

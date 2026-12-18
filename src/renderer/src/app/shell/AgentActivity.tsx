@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, rememberedChat, useChatThreads, usePluginChats } from './PluginChatPanel'
 import { PluginChatSetup } from './PluginChatSetup'
 import { chatKey, setupPending } from './plugin-chat-view'
+import { sectionFit } from '../../lib/stick-to-end'
 
 /** Quanto o painel fica aberto depois da última resposta, sem nada pendente; depois recolhe (não some). */
 const LINGER_MS = 10_000
@@ -270,7 +271,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
     const st = states[key]
     const hidden = showMcp || (!!focusedChat && focused !== key)
     return (
-      <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} min-h-0 shrink-0 flex-col gap-1`}>
+      <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} ${sectionFit(hidden, focused === key)} flex-col gap-1`}>
         {!focusedChat && chats.length > 1 && (
           <h3 className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
             {c.title}
@@ -332,7 +333,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
-        className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
+        className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] overscroll-contain w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
       >
         <header className="flex shrink-0 items-center gap-1.5">
           <button
@@ -371,7 +372,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
           </IconButton>
         </header>
         {shownPending.length > 0 && <PendingReviews pending={shownPending} approve={reviews.approve} error={reviews.error} />}
-        {chats.length > 0 && <div className={`${showMcp ? 'hidden' : 'flex'} min-h-0 flex-col gap-3 overflow-auto`}>{sections}</div>}
+        {chats.length > 0 && <div className={`${showMcp ? 'hidden' : 'flex'} min-h-0 flex-col gap-3 overflow-auto overscroll-contain`}>{sections}</div>}
         {showMcp && !lines.length && <p className="text-muted">{t('Nenhuma chamada do agente pelo MCP nesta sessão.')}</p>}
         <ol
           ref={log}
@@ -380,7 +381,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
             const el = e.currentTarget
             atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8
           }}
-          className={`${showMcp ? 'flex' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-auto font-mono`}
+          className={`${showMcp ? 'flex' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-auto overscroll-contain font-mono`}
         >
           {lines.map((line) =>
             line.kind === 'call' ? (

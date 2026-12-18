@@ -13,6 +13,7 @@ import { noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
 import { optionValues, PluginChatOptions } from './PluginChatOptions'
 import { AttachButton, AttachChips, useChatAttachments } from './chat-attach'
+import { followEnd, readAtEnd, scrollToEnd } from '../../lib/stick-to-end'
 
 const TONE: Record<NonNullable<PluginChatThread['tone']>, string> = {
   success: 'text-success',
@@ -112,7 +113,18 @@ const NOTICE_TONE: Record<ChatNotice['tone'], string> = {
  */
 function SwitchBranch({ branch }: { branch: NonNullable<ChatNotice['branch']> }) {
   const [state, setState] = useState<{ busy?: boolean; done?: string; error?: string }>({})
-  if (branch.path) return <p className="text-[11px] text-muted">{t('Ela está no repositório do job, em {path}: troque para ela no Git dessa pasta.', { path: branch.path })}</p>
+  // A branch está no Git de outra pasta (a de onde o job saiu): o painel Git abre nesse repositório, sem trocar o workspace.
+  if (branch.path)
+    return (
+      <div className="flex flex-col gap-0.5">
+        <div>
+          <Button size="sm" variant={branch.merged ? 'secondary' : 'primary'} onClick={() => navigate({ module: 'git', repoDir: branch.path! })}>
+            {t('Abrir no painel Git')}
+          </Button>
+        </div>
+        {!branch.merged && <p className="text-[11px] text-muted">{t('Ela está no repositório do job, em {path}: o painel Git abre nesse repositório.', { path: branch.path })}</p>}
+      </div>
+    )
   if (branch.project) return <p className="text-[11px] text-muted">{t('Para ver o que ela trouxe, troque para ela no painel Git do projeto {project}.', { project: branch.project })}</p>
   if (state.done) return <p className="text-[11px] text-success">{state.done}</p>
   const run = (call: () => ReturnType<typeof window.vvpost.checkoutBranch>, done: string) => {
@@ -337,13 +349,22 @@ export function PluginChatPanel(props: {
   }, [loadView, chat.refreshSeconds])
 
   const shown = view ? [...view.messages, ...echo] : echo
+  // A conversa abre no fim e segue as novas; uma mensagem que muda (reação, texto relido) também, enquanto a pessoa
+  // está no fim.
   useLayoutEffect(() => {
     const el = list.current
-    if (el && atEnd.current) el.scrollTop = el.scrollHeight
-  }, [shown.length])
+    if (el && atEnd.current) scrollToEnd(el)
+  }, [view, echo])
+  // O balão esconde a seção (display: none) e o navegador zera a rolagem: ao reaparecer, e quando a lista ou uma
+  // mensagem muda de altura, volta ao fim se a pessoa estava lá.
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    return followEnd(el, () => atEnd.current)
+  }, [openId])
   const toEnd = () => {
     const el = list.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (el) scrollToEnd(el)
     atEnd.current = true
     setUnseen(0)
   }
@@ -359,6 +380,8 @@ export function PluginChatPanel(props: {
     // A resposta pediu uma revisão: o diff abre no painel Git, ao lado do chat.
     if (v.review) navigate({ module: 'git', reviewId: v.review.id })
     const said = noticeOf(v)
+    // Trouxe e juntou na branch atual: o Explorador e o painel Git leem a pasta de novo.
+    if ((v.received as { merged?: unknown } | undefined)?.merged === true) window.dispatchEvent(new Event(WORKSPACE_CHANGED))
     // A resposta levou a outra conversa (o pedido virou "job:12"): abre nela, com o aviso.
     if (v.chat && v.chat !== openId) open(v.chat, said)
     else {
@@ -509,7 +532,7 @@ export function PluginChatPanel(props: {
           </Button>
         )}
         {!props.threads.length && !props.error && !offer && <p className="py-2 text-[12px] text-muted">{t('Nenhuma conversa agora.')}</p>}
-        <ul className="flex min-h-0 flex-col overflow-auto" aria-label={t('Conversas de {name}', { name: chat.title })}>
+        <ul className="flex min-h-0 flex-col overflow-auto overscroll-contain" aria-label={t('Conversas de {name}', { name: chat.title })}>
           {props.threads.map((th) => (
             <li key={th.id}>
               <button type="button" onClick={() => open(th.id)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface">
@@ -529,7 +552,7 @@ export function PluginChatPanel(props: {
 
   const requires = view?.actions.some((a) => a.text === 'required') ?? false
   return (
-    <div className="flex min-h-0 flex-col gap-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
       <div className="flex items-center gap-1">
         <IconButton label={t('Voltar às conversas')} className="h-6 w-6" onClick={() => open(null)}>
           <ArrowLeft size={13} aria-hidden />
@@ -552,10 +575,10 @@ export function PluginChatPanel(props: {
         aria-label={t('Mensagens')}
         onScroll={(e) => {
           const el = e.currentTarget
-          atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          atEnd.current = readAtEnd(el, atEnd.current)
           if (atEnd.current) setUnseen(0)
         }}
-        className="flex min-h-[80px] flex-col gap-1.5 overflow-auto"
+        className="flex min-h-[80px] flex-1 flex-col gap-1.5 overflow-auto overscroll-contain"
       >
         {view && !shown.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
         {shown.map((m) => (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FileDiff, GitChange, GitSyncAction, PluginNativeOutcome, PluginReview, WorkspaceResult, WorkspaceState } from '@shared/ipc'
+import type { FileDiff, GitChange, GitRepoChoice, GitSyncAction, PluginNativeOutcome, PluginReview, WorkspaceResult, WorkspaceState } from '@shared/ipc'
 import { ConflictView } from './ConflictView'
 import { DiffView } from './DiffView'
 import { ReviewView } from './ReviewView'
@@ -62,6 +62,44 @@ const KIND_LABEL: Record<GitChange['kind'], { letter: string; title: string; col
 
 type Message = { tone: 'ok' | 'error'; text: string }
 
+/**
+ * O repositório do painel: a pasta, ou a lista quando o workspace tem Gits dentro dele (o de um projeto, a pasta de onde
+ * um job saiu). Trocar aqui não troca o workspace: só o Git que o painel mostra.
+ */
+function RepoPicker(props: { dir: string; busy: boolean; run: (task: () => Promise<WorkspaceResult<WorkspaceState | null>>, onOk?: undefined, success?: string) => unknown }) {
+  const [repos, setRepos] = useState<GitRepoChoice[]>([])
+  useEffect(() => {
+    void window.vvpost.gitPanelRepos().then((r) => r.ok && setRepos(r.value.repos))
+  }, [props.dir])
+  if (repos.length < 2)
+    return (
+      <span className="truncate font-mono text-xs text-muted" title={props.dir}>
+        {props.dir}
+      </span>
+    )
+  return (
+    <select
+      aria-label={t('Repositório')}
+      title={props.dir}
+      className={`${inputClass} max-w-[22rem] py-1 font-mono`}
+      disabled={props.busy}
+      value={props.dir}
+      onChange={(e) => {
+        const dir = e.target.value
+        const choice = repos.find((r) => r.dir === dir)
+        void props.run(() => window.vvpost.selectGitPanelRepo(dir), undefined, t('O painel mostra o Git de {name}.', { name: choice?.label ?? dir }))
+      }}
+    >
+      {!repos.some((r) => r.dir === props.dir) && <option value={props.dir}>{props.dir}</option>}
+      {repos.map((r) => (
+        <option key={r.dir} value={r.dir}>
+          {r.branch ? `${r.label} · ${r.branch}` : r.label}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 /** Git Workspace: a pasta do projeto é o repositório Git. */
 export default function GitModule() {
   const [state, setState] = useState<WorkspaceState | null>(null)
@@ -79,6 +117,7 @@ export default function GitModule() {
     })
   useNavigation('git', (target) => {
     if (target.reviewId) void loadReviews().then(() => setReviewId(target.reviewId!))
+    if (target.repoDir) void run(() => window.vvpost.selectGitPanelRepo(target.repoDir!))
   })
   const review = reviewId ? reviews.find((r) => r.id === reviewId) : undefined
   const reviewDone = (out: PluginNativeOutcome | null) => {
@@ -113,14 +152,14 @@ export default function GitModule() {
 
   useEffect(() => {
     void loadReviews()
-    void window.vvpost.getWorkspace().then((r) => {
+    void window.vvpost.gitPanelState().then((r) => {
       if (r.ok) setState(r.value)
       else setMessage({ tone: 'error', text: r.message })
       setLoaded(true)
     })
   }, [])
 
-  const refresh = () => run(() => window.vvpost.getWorkspace())
+  const refresh = () => run(() => window.vvpost.gitPanelState())
   const open = () =>
     run(
       () => window.vvpost.openWorkspace(),
@@ -480,7 +519,7 @@ function Workspace(props: {
   if (!state.isRepo) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm">
-        <div className="font-mono text-xs text-muted">{state.dir}</div>
+        <RepoPicker dir={state.dir} busy={busy} run={run} />
         <div>{t('Esta pasta ainda não é um repositório Git.')}</div>
         <div className="flex gap-2">
           <button
@@ -502,9 +541,7 @@ function Workspace(props: {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-        <span className="truncate font-mono text-xs text-muted" title={state.dir}>
-          {state.dir}
-        </span>
+        <RepoPicker dir={state.dir} busy={busy} run={run} />
         <span className="mx-1 text-border" aria-hidden>|</span>
         {newBranch === null ? (
           <select

@@ -1368,7 +1368,8 @@ const messages: Catalog = {
   "Ficam só nesta máquina, fora do workspace.": "They stay on this machine only, outside the workspace.",
   "Obrigatória, sem valor": "Required, no value",
   "(sem valor)": "(no value)",
-  "Escolher pasta": "Choose folder"
+  "Escolher pasta": "Choose folder",
+  'O painel mostra o Git de {name}.': 'The panel shows the Git of {name}.',
 }
 
 export default messages

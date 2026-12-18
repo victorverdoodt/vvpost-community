@@ -354,19 +354,41 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
 
   async function listarAcoes(args: Record<string, unknown>, signal?: AbortSignal): Promise<GateReply> {
     const token = tokenOf(args)
-    let all: { nome: string; resumo: string }[]
+    let all: { nome: string; resumo: string; ferramenta?: string; plugin?: string; chamada?: string }[]
     if (token) {
       const got = await stage(token, signal)
       if ('raw' in got) return { raw: got.raw }
-      all = stepList(await actions(true), 'info' in got ? got.info : null)
+      const info = 'info' in got ? got.info : null
+      all = stepList(await actions(true), info)
+      // As ferramentas de plugin do passo (o Blender) entram na busca, cada uma com a chamada pronta pelo servidor kit:
+      // "blender" acha o vv-blender e diz como chamá-lo, em vez de "nenhuma ação".
+      if (all.some((a) => a.nome === CALL_STEP_TOOL_ACTION)) {
+        all = [
+          ...all,
+          ...stageKits(info).map((k) => ({
+            nome: CALL_STEP_TOOL_ACTION,
+            ferramenta: k.ferramenta,
+            ...(k.plugin && { plugin: k.plugin }),
+            resumo: `ferramenta de plugin ${k.ferramenta}${k.plugin ? ` (${k.plugin})` : ''}${k.uso ? `: ${k.uso}` : ''}`,
+            chamada: call(CALL_STEP_TOOL_ACTION, { servidor: 'kit', ferramenta: 'executar', argumentos_json: { ferramenta: k.ferramenta, argumentos: ['...'] } }, true)
+          }))
+        ]
+      }
     } else all = list(await actions(false))
     const terms = normalize(typeof args['busca'] === 'string' ? args['busca'] : '').split(/\s+/).filter(Boolean)
-    const found = terms.length ? all.filter((a) => terms.every((t) => normalize(`${a.nome} ${a.resumo}`).includes(t))) : all
+    const found = terms.length ? all.filter((a) => terms.every((t) => normalize(`${a.nome} ${a.resumo} ${a.plugin ?? ''}`).includes(t))) : all
     const start = typeof args['cursor'] === 'string' && /^\d+$/.test(args['cursor']) ? Number(args['cursor']) : 0
     const acoes = found.slice(start, start + PAGE)
     const proximo = start + PAGE < found.length ? String(start + PAGE) : undefined
     return {
-      text: [...acoes.map((a) => `- ${a.nome}: ${a.resumo}`), ...(proximo ? [`(mais: listar_acoes { cursor: "${proximo}" })`] : []), ...(found.length ? [] : ['Nenhuma ação com essa busca.'])].join('\n'),
+      text: [
+        ...acoes.map((a) => (a.chamada ? `- ${a.resumo}. Chame: ${a.chamada}` : `- ${a.nome}: ${a.resumo}`)),
+        ...(proximo ? [`(mais: listar_acoes { cursor: "${proximo}" })`] : []),
+        ...(found.length ? [] : ['Nenhuma ação com essa busca.']),
+        // Sem token, as ferramentas de plugin do worker ainda não existem para o chat: elas são da etapa.
+        ...(!token && terms.length && !found.length ? [`As ferramentas de plugin no worker (o Blender, por exemplo) são da etapa: pegue a tarefa (${call(TAKE_TASK_ACTION)}) e busque com token_etapa.`] : []),
+        ...(token && terms.length && !found.length ? ['Ferramenta de plugin só aparece quando a esteira a libera nesta etapa (desenvolver.ferramentas, plugin:<id>/* em permitir).'] : [])
+      ].join('\n'),
       data: { acoes, ...(proximo && { proximo }) }
     }
   }

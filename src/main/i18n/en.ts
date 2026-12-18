@@ -57,6 +57,9 @@ const messages: Catalog = {
   "A página {pageId} não declara containers no manifesto: vvpost.containers fica fechado.": "The {pageId} page does not declare containers in the manifest: vvpost.containers stays closed.",
   "A página {pageId} não declara connector: não há conector para criar.": "The {pageId} page does not declare a connector: there is no connector to create.",
   "Suba os contêineres antes de ligar o conector.": "Start the containers before connecting the connector.",
+  "ligar o conector": "connect the connector",
+  "O conector não foi ligado: {message}": "The connector was not connected: {message}",
+  "Conector {id} ligado nesta máquina ({url}).": "Connector {id} connected on this machine ({url}).",
   "Criado pelo setup da página {title} (vvpost.containers).": "Created by the setup of the {title} page (vvpost.containers).",
   "vvpost.containers: operação desconhecida": "vvpost.containers: unknown operation",
   'Conector {id}: endpoints do código ({n})': 'Connector {id}: endpoints from the code ({n})',
@@ -734,8 +737,12 @@ const messages: Catalog = {
   '{variable} não é um segredo de {name}.': '{variable} isn\'t a secret of {name}.',
   'Nome de variável inválido: use letras, dígitos e _, sem começar por dígito.': 'Invalid variable name: use letters, digits and _, not starting with a digit.',
   'Ambiente "{environmentId}" não encontrado no workspace.': 'Environment "{environmentId}" not found in the workspace.',
-  '{name} entrou em {current} com conflito: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá).': '{name} merged into {current} with conflicts: resolve the files in the Git panel and finish the merge (or abort it there).',
-  '{name} não entrou em {current}: há mudanças na pasta que o merge sobrescreveria. Commite-as pelo painel Git e junte de novo. ({error})': '{name} did not merge into {current}: the folder has changes the merge would overwrite. Commit them in the Git panel and merge again. ({error})',
+  '{files} e mais {n}': '{files} and {n} more',
+  '{name} entrou em {current} com conflito em {files}: resolva os arquivos no painel Git e conclua o merge (ou desfaça o merge lá). As mudanças sem commit voltam quando o merge terminar.': '{name} merged into {current} with conflicts in {files}: resolve the files in the Git panel and finish the merge (or abort it there). Your uncommitted changes come back when the merge ends.',
+  '{name} entrou em {current}, mas as mudanças sem commit da pasta conflitaram com o que chegou em {files}: resolva os arquivos no painel Git. Uma cópia delas ficou no stash do Git.': '{name} merged into {current}, but the folder\'s uncommitted changes conflicted with what arrived in {files}: resolve the files in the Git panel. A copy of them is in the Git stash.',
+  '{name} não entrou em {current}: estes arquivos novos na pasta, ainda sem commit, têm o mesmo nome de arquivos que chegam: {files}. Commite-os ou mova-os pelo painel Git e traga de novo.': '{name} did not merge into {current}: these new, uncommitted files in the folder have the same names as files that are arriving: {files}. Commit or move them in the Git panel and bring it again.',
+  '{name} não entrou em {current}: {error}': '{name} did not merge into {current}: {error}',
+  '{branch} chegou, mas a pasta não está numa branch (HEAD solto): troque para uma branch e junte pelo painel Git.': '{branch} arrived, but the folder is not on a branch (detached HEAD): switch to a branch and merge it from the Git panel.',
   'Arquivos da pasta sobre {branch}': 'Folder files on top of {branch}',
   'Branch {name} não encontrada.': 'Branch {name} not found.',
   'Ação desconhecida: {x1}': 'Unknown action: {x1}',
@@ -1851,7 +1858,12 @@ const messages: Catalog = {
   "O caminho do repositório do job não é absoluto ({path}). Nada foi trazido.": "The job repository path is not absolute ({path}). Nothing was brought in.",
   "A pasta do repositório do job não existe nesta máquina: {path}. Abra o job na máquina em que ele foi criado (ou clone o repositório nesse caminho). Nada foi trazido.": "The job repository folder does not exist on this machine: {path}. Open the job on the machine where it was created (or clone the repository at that path). Nothing was brought in.",
   "{path} não é um repositório Git. Nada foi trazido.": "{path} is not a Git repository. Nothing was brought in.",
-  "O repositório em {path} não tem o remoto do job ({remote}); os remotos dele: {remotes}. Nada foi trazido.": "The repository at {path} does not have the job remote ({remote}); its remotes: {remotes}. Nothing was brought in."
+  "O repositório em {path} não tem o remoto do job ({remote}); os remotos dele: {remotes}. Nada foi trazido.": "The repository at {path} does not have the job remote ({remote}); its remotes: {remotes}. Nothing was brought in.",
+  'A pasta do repositório não é absoluta ({path}).': 'The repository folder is not absolute ({path}).',
+  '{path} fica fora do workspace aberto: abra essa pasta com Trocar pasta.': '{path} is outside the open workspace: open that folder with Change folder.',
+  '{path} não é um repositório Git.': '{path} is not a Git repository.',
+  '{path} fica dentro do Git de {root}: escolha a pasta do repositório.': '{path} is inside the Git of {root}: pick the repository folder.',
+  'Workspace ({name})': 'Workspace ({name})',
 }
 
 export default messages

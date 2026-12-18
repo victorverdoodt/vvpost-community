@@ -479,6 +479,22 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     expect((s.data['acoes'] as { nome: string }[]).map((a) => a.nome)).not.toContain('vvbuilder_chamar_ferramenta_do_passo')
   })
 
+  it('listar_acoes busca as ferramentas de plugin da etapa e diz como chamar; sem token ou sem liberar, explica onde estão', async () => {
+    const kits = [{ ferramenta: 'vv-blender', plugin: 'vvpost-ferramenta-blender', uso: 'render: o PNG de uma cena' }]
+    const { call, unlock } = setup({ ...STAGE, acoes: { ...STAGE.acoes, ferramentas_do_passo: { permitir: [], bloquear: [], kits } } })
+    await unlock()
+    const achou = await call('listar_acoes', { busca: 'blender', token_etapa: TOKEN })
+    expect(achou.data['acoes']).toEqual([expect.objectContaining({ nome: 'vvbuilder_chamar_ferramenta_do_passo', ferramenta: 'vv-blender', plugin: 'vvpost-ferramenta-blender' })])
+    expect(achou.content[0]!.text).toContain('- ferramenta de plugin vv-blender (vvpost-ferramenta-blender): render: o PNG de uma cena. Chame: executar { acao: "vvbuilder_chamar_ferramenta_do_passo", argumentos: {"servidor":"kit","ferramenta":"executar","argumentos_json":{"ferramenta":"vv-blender","argumentos":["..."]}}, token_etapa: "<token>" }')
+    const semToken = await call('listar_acoes', { busca: 'blender' })
+    expect(semToken.content[0]!.text).toContain('são da etapa: pegue a tarefa')
+    const sem = setup({ ...STAGE, acoes: { ...STAGE.acoes, ferramentas_do_passo: { permitir: [], bloquear: [] } } })
+    await sem.unlock()
+    const fora = await sem.call('listar_acoes', { busca: 'blender', token_etapa: TOKEN })
+    expect(fora.data['acoes']).toEqual([])
+    expect(fora.content[0]!.text).toContain('só aparece quando a esteira a libera')
+  })
+
   it('fora do gate, o token da resposta segue mascarado pelo sanitizer', async () => {
     const plain = createMcpServer({
       workspaceDir: tmp(),

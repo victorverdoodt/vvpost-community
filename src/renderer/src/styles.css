@@ -6,6 +6,10 @@ html,
 body,
 #root {
   height: 100%;
+  /* A janela do app nunca rola: cada painel rola por dentro, e a roda numa caixa flutuante que chega ao fim não passa
+     para o documento (lib/lock-document-scroll.ts desfaz a rolagem que chega por código). */
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

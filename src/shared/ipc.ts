@@ -296,6 +296,9 @@ export const IpcChannel = {
   GitCommit: 'git:commit',
   GitCheckout: 'git:checkout',
   GitFastForward: 'git:fast-forward',
+  GitPanelRepos: 'git:panel-repos',
+  GitPanelSelect: 'git:panel-select',
+  GitPanelState: 'git:panel-state',
   GitCreateBranch: 'git:create-branch',
   GitSync: 'git:sync',
   GitConflictRead: 'git:conflict-read',
@@ -1798,6 +1801,13 @@ export interface WorkspaceState {
 
 export type GitOperation = 'merge' | 'rebase' | 'cherry-pick' | 'revert'
 
+/** Um repositório que o painel Git pode mostrar: a raiz do workspace ou um Git dentro dela. */
+export interface GitRepoChoice {
+  dir: string
+  label: string
+  branch: string | null
+}
+
 /** Arquivo em conflito com as versões de cada lado; null quando aquele lado apagou o arquivo. */
 export interface ConflictFile {
   path: string
@@ -2087,6 +2097,12 @@ export interface VvpostApi {
   finishMerge(): Promise<WorkspaceResult<{ state: WorkspaceState; commit: string }>>
   /** Desfaz o merge em andamento e volta ao estado de antes do pull. */
   abortMerge(): Promise<WorkspaceResult>
+  /** O estado do repositório que o painel Git mostra: a raiz do workspace ou um Git dentro dela. */
+  gitPanelState(): Promise<WorkspaceResult<WorkspaceState | null>>
+  /** A raiz do workspace e os Gits dentro dela (projetos, a pasta de um job), para o painel Git trocar entre eles. */
+  gitPanelRepos(): Promise<WorkspaceResult<{ current: string; repos: GitRepoChoice[] }>>
+  /** Troca o repositório do painel Git (null volta à raiz do workspace); devolve o estado dele. */
+  selectGitPanelRepo(dir: string | null): Promise<WorkspaceResult<WorkspaceState | null>>
   /** Instala o hook de pre-commit com o leak guard (vvpost guard), para commits feitos fora do app. */
   installCommitHook(): Promise<WorkspaceResult<{ file: string; status: 'installed' | 'updated' | 'unchanged' }>>
   /** Conectores e ambientes do workspace aberto, relidos do disco. null sem workspace aberto. */
