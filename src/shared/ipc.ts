@@ -433,6 +433,7 @@ export const IpcChannel = {
   McpRelayRevoke: 'mcp-relay:revoke',
   McpRelayRotate: 'mcp-relay:rotate',
   McpRelayAutoStart: 'mcp-relay:auto-start',
+  McpRelayTunnel: 'mcp-relay:tunnel',
   McpRelayBell: 'mcp-relay:bell',
   McpRelayBellTest: 'mcp-relay:bell-test',
   McpRelayBellGitHub: 'mcp-relay:bell-github',
@@ -2403,6 +2404,8 @@ export interface VvpostApi {
   rotateMcpRelay(): Promise<WorkspaceResult<McpRelayState>>
   /** Ligar o túnel do MCP ao abrir o VVPost. */
   setMcpRelayAutoStart(on: boolean): Promise<WorkspaceResult<McpRelayState>>
+  /** Escolhe o túnel do relay (guardado): com o túnel no ar por outro, religa pelo escolhido e o endereço muda. */
+  setMcpRelayTunnel(kind: McpRelayTunnel): Promise<WorkspaceResult<McpRelayState>>
   /** Cola o webhook do Slack da campainha (null tira): guarda cifrado e toca o teste. */
   setMcpRelayBell(webhook: string | null): Promise<WorkspaceResult<McpRelayState>>
   /** Testar a campainha: um pedido de teste e um toque no Slack. */
@@ -2668,6 +2671,8 @@ export interface McpRelayState {
   keyBlockedS?: number
   /** Ligar o túnel ao abrir o VVPost. */
   autoStart?: boolean
+  /** O túnel escolhido na tela do MCP (o Ativar túnel usa este). */
+  tunnelChoice?: McpRelayTunnel
   /** A campainha (src/main/relay/campainha.ts): o Slack que acorda o agente parado. */
   bell?: McpRelayBell
 }

@@ -132,14 +132,19 @@ export async function rotateRelaySecrets(userDataDir: string): Promise<RelaySecr
 export interface RelayOptions {
   /** Ligar o túnel ao abrir o VVPost (como o --relay), para a campainha valer depois de reiniciar a máquina. */
   autoStart: boolean
+  /** O túnel escolhido na tela do MCP: auto (o Dev Tunnels com login, senão o Cloudflare), devtunnel ou cloudflare. */
+  tunnel: RelayTunnelKind
 }
+
+const TUNNELS: readonly RelayTunnelKind[] = ['auto', 'devtunnel', 'cloudflare']
+export const isRelayTunnel = (v: unknown): v is RelayTunnelKind => TUNNELS.includes(v as RelayTunnelKind)
 
 export async function readRelayOptions(userDataDir: string): Promise<RelayOptions> {
   try {
     const saved = JSON.parse(await readFile(join(await relayDir(userDataDir), 'options.json'), 'utf8')) as Partial<RelayOptions>
-    return { autoStart: saved.autoStart === true }
+    return { autoStart: saved.autoStart === true, tunnel: isRelayTunnel(saved.tunnel) ? saved.tunnel : 'auto' }
   } catch {
-    return { autoStart: false }
+    return { autoStart: false, tunnel: 'auto' }
   }
 }
 

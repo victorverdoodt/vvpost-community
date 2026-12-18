@@ -494,7 +494,9 @@ export function normalizeChatSetup(raw: unknown): import('../types').PluginChatS
             ? { label: alabel, import: true as const }
             : a!['workspace'] === true
               ? { label: alabel, workspace: true as const }
-              : undefined)
+              : a!['relay'] === true
+                ? { label: alabel, relay: true as const }
+                : undefined)
     out.push({ id, label, done: o['done'] === true, ...(detail && { detail }), ...(action && { action }) })
   }
   return out

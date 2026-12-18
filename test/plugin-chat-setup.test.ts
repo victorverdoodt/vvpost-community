@@ -11,6 +11,7 @@ describe('preparo, etapas e tom "rodando" no chat de plugin (auditoria V4, V8, V
         { id: 'worker', label: 'Worker online', done: false, detail: 'Nenhum worker conectado.', action: { label: 'Ver o ao vivo', route: 'aovivo', doc: '' } },
         { id: 'agente', label: 'Agente com login', done: 'sim', action: { label: 'Agentes e login', doc: 'agentes', route: 'x' } },
         { id: 'conector', label: 'Conector', action: { label: 'Importar', import: true } },
+        { id: 'tunel', label: 'Relay no ar', action: { label: 'Ligar o túnel', relay: true } },
         { id: 'ruim', label: 'Sem rótulo de ação', action: { route: 'x' } },
         { id: 'worker', label: 'repetido' },
         { label: 'sem id' }
@@ -21,6 +22,7 @@ describe('preparo, etapas e tom "rodando" no chat de plugin (auditoria V4, V8, V
       { id: 'worker', label: 'Worker online', done: false, detail: 'Nenhum worker conectado.', action: { label: 'Ver o ao vivo', route: 'aovivo' } },
       { id: 'agente', label: 'Agente com login', done: false, action: { label: 'Agentes e login', doc: 'agentes' } },
       { id: 'conector', label: 'Conector', done: false, action: { label: 'Importar', import: true } },
+      { id: 'tunel', label: 'Relay no ar', done: false, action: { label: 'Ligar o túnel', relay: true } },
       { id: 'ruim', label: 'Sem rótulo de ação', done: false }
     ])
     expect(normalizeChatSetup({ setup: Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, label: `S${i}` })) })).toHaveLength(8)

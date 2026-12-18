@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
-import type { McpRelayState, McpServerState, MockServerState, ResourceUsage, SearchIndexState, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
+import type { McpRelayState, McpRelayTunnel, McpServerState, MockServerState, ResourceUsage, SearchIndexState, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
 import { t } from '../../i18n'
 
 const POLL_MS = 2000
@@ -29,6 +29,7 @@ export interface AppServices {
   revokeRelayAgent: (id: string) => Promise<string | null>
   rotateRelay: () => Promise<string | null>
   setRelayAutoStart: (on: boolean) => Promise<string | null>
+  setRelayTunnel: (kind: McpRelayTunnel) => Promise<string | null>
   /** Cola o webhook do Slack da campainha (null tira). */
   setRelayBell: (webhook: string | null) => Promise<string | null>
   testRelayBell: () => Promise<string | null>
@@ -136,6 +137,7 @@ export function useAppServices(): AppServices {
   const revokeRelayAgent = useCallback((id: string) => relayResult(window.vvpost.revokeMcpRelayAgent(id)), [relayResult])
   const rotateRelay = useCallback(() => relayResult(window.vvpost.rotateMcpRelay()), [relayResult])
   const setRelayAutoStart = useCallback((on: boolean) => relayResult(window.vvpost.setMcpRelayAutoStart(on)), [relayResult])
+  const setRelayTunnel = useCallback((kind: McpRelayTunnel) => relayResult(window.vvpost.setMcpRelayTunnel(kind)), [relayResult])
   const setRelayBell = useCallback((webhook: string | null) => relayResult(window.vvpost.setMcpRelayBell(webhook)), [relayResult])
   const testRelayBell = useCallback(() => relayResult(window.vvpost.testMcpRelayBell()), [relayResult])
   const setRelayBellGitHub = useCallback((repo: string) => relayResult(window.vvpost.setMcpRelayBellGitHub(repo)), [relayResult])
@@ -158,7 +160,7 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mock])
 
-  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, revokeRelayAgent, rotateRelay, setRelayAutoStart, setRelayBell, testRelayBell, setRelayBellGitHub, toggleWebhooks, toggleMock, refresh }
+  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, revokeRelayAgent, rotateRelay, setRelayAutoStart, setRelayTunnel, setRelayBell, testRelayBell, setRelayBellGitHub, toggleWebhooks, toggleMock, refresh }
 }
 
 /** O mesmo estado do shell para os módulos (uma fonte de verdade: nada de polling próprio). */

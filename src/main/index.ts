@@ -89,7 +89,8 @@ async function runRelay(kind: RelayKind): Promise<void> {
       for (const line of state.lines.slice(shown)) process.stdout.write(`vvpost relay: ${line}\n`)
       shown = state.lines.length
     })
-    await services.setMcpRelay(true, kind)
+    // --relay sem o tipo: o túnel escolhido na tela do MCP.
+    await services.setMcpRelay(true, kind === 'auto' ? undefined : kind)
     const state = await services.relayDone()
     const win = mainWindow ?? undefined
     if (state.status === 'ready' && state.url) {
@@ -607,11 +608,12 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.ReadinessCheck, (_e, probe: unknown) => services.checkReadiness(probe !== false))
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
   ipcMain.handle(IpcChannel.McpRelayGet, () => services.getMcpRelayState())
-  ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' ? tunnel : 'auto'))
+  ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' || tunnel === 'auto' ? tunnel : undefined))
   ipcMain.handle(IpcChannel.McpRelayDecide, (_e, code: unknown, approve: unknown) => services.decideMcpRelay(String(code ?? ''), approve === true))
   ipcMain.handle(IpcChannel.McpRelayRevoke, (_e, id: unknown) => services.revokeMcpRelayAgent(String(id ?? '')))
   ipcMain.handle(IpcChannel.McpRelayRotate, () => services.rotateMcpRelay())
   ipcMain.handle(IpcChannel.McpRelayAutoStart, (_e, on: unknown) => services.setMcpRelayAutoStart(on === true))
+  ipcMain.handle(IpcChannel.McpRelayTunnel, (_e, kind: unknown) => services.setMcpRelayTunnel(kind))
   ipcMain.handle(IpcChannel.McpRelayBell, (_e, webhook: unknown) => services.setMcpRelayBell(typeof webhook === 'string' ? webhook : null))
   ipcMain.handle(IpcChannel.McpRelayBellTest, () => services.testMcpRelayBell())
   ipcMain.handle(IpcChannel.McpRelayBellGitHub, (_e, repo: unknown) => services.setMcpRelayBellGitHub(typeof repo === 'string' ? repo : ''))

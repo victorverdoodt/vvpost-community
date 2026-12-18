@@ -3323,7 +3323,9 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const central = await import('./central/chat')
     if (central.isCentral(pluginId, pageId)) return centralOp(central, op, input.params)
     const pairing = op === 'threads' ? relayPairingFor(pluginId) : null
-    const params = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
+    const base = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
+    // A lista e o pedido novo sabem se o MCP do VVPost está no ar: sem ele, quem só tem o relay como agente diz o que falta.
+    const params = op === 'threads' || op === 'create' ? { ...base, relay: await relayParaPlugin() } : base
     const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
@@ -3338,6 +3340,15 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }
   })
+}
+
+/**
+ * O MCP do VVPost no ar para um agente de fora (o servidor do app, o túnel do relay ou um vvpost-mcp em uso agora): é
+ * por ele que o chat pega o trabalho do relay. Vai ao plugin em params.relay.pronto.
+ */
+async function relayParaPlugin(): Promise<{ pronto: boolean }> {
+  const s = await getMcpServerState().catch(() => null)
+  return { pronto: !!s && (s.status === 'running' || s.status === 'starting' || !!s.relay || !!s.external) }
 }
 
 /** Uma operação do chat da central, conferida pelos mesmos normalizadores do chat de plugin. */
@@ -3814,6 +3825,7 @@ async function withRelayExtras(state: import('./containers/relay').RelayState): 
     agents: agents.listar().map((a) => ({ id: a.id, name: a.nome, createdAt: a.criadoEm, lastUsedAt: a.ultimoUso })),
     keyBlockedS: agents.bloqueadoS(),
     autoStart: options.autoStart,
+    tunnelChoice: options.tunnel,
     bell: {
       on: b.canal !== null,
       ...(b.canal && { channel: b.canal }),
@@ -4034,10 +4046,32 @@ export async function getMcpRelayState(): Promise<import('./containers/relay').R
 }
 
 /** "Ativar túnel" / "Desligar túnel" da tela do MCP, e o --relay da abertura (que depois espera o fim com relayDone). */
-export async function setMcpRelay(enabled: boolean, tunnel: import('./containers/relay').RelayTunnelKind = 'auto'): Promise<import('./containers/relay').RelayState> {
+export async function setMcpRelay(enabled: boolean, tunnel?: import('./containers/relay').RelayTunnelKind): Promise<import('./containers/relay').RelayState> {
   const relay = await relayService()
   if (!enabled) return withRelayExtras(await relay.down())
-  return withRelayExtras(relay.start({ tunnel }))
+  // Sem túnel pedido (o botão, a central, a abertura), vale o escolhido na tela do MCP.
+  const { readRelayOptions } = await import('./containers/relay')
+  return withRelayExtras(relay.start({ tunnel: tunnel ?? (await readRelayOptions(app.getPath('userData'))).tunnel }))
+}
+
+/**
+ * O túnel escolhido na tela do MCP (Automático, Dev Tunnels ou Cloudflare): fica guardado e vale no próximo Ativar túnel.
+ * Com o túnel no ar por outro provedor, religa já pelo escolhido: o endereço do conector muda e a tela avisa.
+ */
+export async function setMcpRelayTunnel(kind: unknown): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    const { isRelayTunnel, writeRelayOptions } = await import('./containers/relay')
+    if (!isRelayTunnel(kind)) throw new Error(t('Túnel desconhecido.'))
+    await writeRelayOptions(app.getPath('userData'), { tunnel: kind })
+    const now = relayInstance ? await relayInstance.status() : null
+    const on = !!now && (now.status === 'running' || now.status === 'ready')
+    if (on && kind !== 'auto' && now!.tunnel !== kind) {
+      const relay = await relayService()
+      await relay.down()
+      return withRelayExtras(relay.start({ tunnel: kind }))
+    }
+    return getMcpRelayState()
+  })
 }
 
 /** Ligar o túnel ao abrir o VVPost: na abertura, sem o --relay, liga quieto (a tela do MCP mostra o estado). */

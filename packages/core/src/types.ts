@@ -324,7 +324,8 @@ export interface PluginChatSetupStep {
   label: string
   done: boolean
   detail?: string
-  action?: { label: string; doc?: string; route?: string; import?: true; workspace?: true }
+  /** relay: liga o túnel do MCP (o Ativar túnel da tela do MCP), para o agente de fora atender pelo relay. */
+  action?: { label: string; doc?: string; route?: string; import?: true; workspace?: true; relay?: true }
 }
 
 /** Uma etapa da execução no topo da conversa (chat.thread em `steps`): a posição na esteira e há quanto tempo roda. */

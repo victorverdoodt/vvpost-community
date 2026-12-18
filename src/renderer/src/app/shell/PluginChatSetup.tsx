@@ -40,6 +40,8 @@ export function PluginChatSetup({
       });
     else if (a.import) navigate({ module: "import-export" });
     else if (a.workspace) window.dispatchEvent(new Event(OPEN_WORKSPACE));
+    // Ligar o túnel do MCP aqui mesmo; o túnel leva alguns segundos, e a próxima leitura da lista mostra o passo feito.
+    else if (a.relay) void window.vvpost.setMcpRelay(true).finally(onRetry);
   };
   return (
     <div className="flex min-h-0 flex-col gap-1.5">
