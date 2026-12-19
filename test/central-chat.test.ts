@@ -101,10 +101,10 @@ describe('central: CLIs da máquina', () => {
   it('lê a saída das duas CLIs: sessão, texto, ferramenta e fim do turno com erro', () => {
     expect(parseClaudeLine('{"type":"system","subtype":"init","session_id":"abc"}')).toEqual([{ kind: 'session', id: 'abc' }])
     expect(
-      parseClaudeLine(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Oi' }, { type: 'tool_use', name: 'mcp__vvpost__vvbuilder_pedir', input: { texto: 'API de salas' } }] } }))
+      parseClaudeLine(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Oi' }, { type: 'tool_use', name: 'mcp__vvpost__vvbuilder_create_job', input: { texto: 'API de salas' } }] } }))
     ).toEqual([
       { kind: 'text', text: 'Oi' },
-      { kind: 'tool', name: 'vvbuilder_pedir', hint: 'API de salas' }
+      { kind: 'tool', name: 'vvbuilder_create_job', hint: 'API de salas' }
     ])
     expect(parseClaudeLine('{"type":"result","subtype":"success","total_cost_usd":0.12}')).toEqual([{ kind: 'turnEnd', costUsd: 0.12 }])
     expect(parseClaudeLine('{"type":"result","subtype":"error_max_turns","is_error":true}')[0]).toMatchObject({ kind: 'turnEnd', error: 'error_max_turns' })
@@ -121,11 +121,11 @@ describe('central: CLIs da máquina', () => {
 describe('central: seletor de CLI, modelo e esforço', () => {
   it('com várias CLIs, modelo e esforço dependem da CLI escolhida; o valor que não vale cai no primeiro que vale', () => {
     const options = normalizeChatCreate({ create: { options: centralOptions([claude, codex], { cli: 'claude-code', model: 'opus', effort: 'max' }) } })!.options!
-    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort', 'esteira'])
-    expect(optionValues(options, {})).toEqual({ cli: 'claude-code', model: 'opus', effort: 'max', esteira: 'perguntar' })
+    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort', 'esteira', 'juntar'])
+    expect(optionValues(options, {})).toEqual({ cli: 'claude-code', model: 'opus', effort: 'max', esteira: 'sem', juntar: 'pedir' })
     // Trocar para o Codex: não tem "opus" nem "max".
     const v = optionValues(options, { cli: 'codex' })
-    expect(v).toEqual({ cli: 'codex', model: '', effort: '', esteira: 'perguntar' })
+    expect(v).toEqual({ cli: 'codex', model: '', effort: '', esteira: 'sem', juntar: 'pedir' })
     expect(visibleChoices(options[2]!, v).map((c) => c.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh'])
   })
 
@@ -263,7 +263,7 @@ describe('central: o chat do balão', () => {
     h.inbox = async (cursor) => {
       cursors.push({ vvb: cursor('vvpost-vvbuilder/console') })
       rodada++
-      return [{ source: 'vvpost-vvbuilder/console', cursor: 9, items: rodada === 1 ? [{ id: '9', from: '#12 Coder', text: 'Postgres ou SQLite?', thread: 'job:12', question: true, reply: 'vvbuilder_mensagem { id: 12, responde: 9, texto }' }] : [] }]
+      return [{ source: 'vvpost-vvbuilder/console', cursor: 9, items: rodada === 1 ? [{ id: '9', from: '#12 Coder', text: 'Postgres ou SQLite?', thread: 'job:12', question: true, reply: 'vvbuilder_send_message { id: 12, responde: 9, texto }' }] : [] }]
     }
     expect(await pollCentralInbox(h)).toBe(0) // sem conversa da central, ninguém para acordar
     const created = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
@@ -441,6 +441,20 @@ describe('central: o agente do relay', () => {
   }
   type View = { messages: { text: string; kind?: string; from: string; open?: boolean }[]; actions: { id: string; label: string }[]; live?: { text: string } }
 
+  it('a seleção do destinatário no balão chega ao pedido do relay', async () => {
+    const { h, state, queue } = relayHost(true, [])
+    const destino = 'abcd12345678'
+    Object.assign(state, { roster: [{id: destino, name: 'Muse'}] })
+    const create = normalizeChatCreate(await centralChat(h, 'threads', {}))!
+    expect(create.options?.find(o => o.id === 'destino')?.choices.map(c => c.value)).toEqual(['', 'controle', destino])
+    const {chat} = await centralChat(h, 'create', {text: 'Documentar', options: {cli:'relay', destino}}) as {chat:string}
+    await tick()
+    expect(queue.abertoDa(chat)?.destino).toBe(destino)
+    expect(queue.abertoDa(chat)?.esteira).toBe('sem')
+    const ids = normalizeChatCreate({create})!.options!.map(o => o.id)
+    expect(ids).toEqual(expect.arrayContaining(['destino','esteira','subagent','juntar']))
+  })
+
   it('só é oferecido com o túnel no ar; sem túnel a lista não muda', async () => {
     const off = relayHost(false)
     const listOff = normalizeChatCreate(await centralChat(off.h, 'threads', {}))!
@@ -452,7 +466,7 @@ describe('central: o agente do relay', () => {
     expect(listOn.options!.find((o) => o.id === 'subagent')!.value).toBe('sim')
   })
 
-  it('sem CLI nesta máquina e com o relay já configurado (agente pareado), o túnel desligado não trava o preparo', async () => {
+  it('sem CLI nesta máquina e com o relay já configurado (agente pareado), o túnel desligado exige preparo', async () => {
     const off = relayHost(false, [])
     const blocked = normalizeChatSetup(await centralChat(off.h, 'threads', {}))
     expect(blocked.find((s) => s.id === 'cli')).toMatchObject({ done: false, label: 'Um agente: a CLI desta máquina ou o relay' })
@@ -463,14 +477,8 @@ describe('central: o agente do relay', () => {
     const paired = relayHost(false, [])
     paired.state.agents = 1
     const out = await centralChat(paired.h, 'threads', {})
-    expect(normalizeChatSetup(out).every((s) => s.done)).toBe(true)
-    expect(normalizeChatCreate(out)!.options![0]!.choices.map((c) => c.value)).toEqual(['relay'])
-    // A conversa nova vai para o relay e o pedido espera na fila, com Ativar túnel.
-    const { chat } = (await centralChat(paired.h, 'create', { text: 'Monte o relatório' })) as { chat: string }
-    await tick()
-    expect(paired.queue.abertoDa(chat)).toBeTruthy()
-    const view = (await centralChat(paired.h, 'thread', { id: chat })) as View
-    expect(view.actions.map((a) => a.id)).toContain('tunel')
+    expect(normalizeChatSetup(out).find(s => s.id === 'cli')?.done).toBe(false)
+    expect(normalizeChatCreate(out)).toBeFalsy()
   })
 
   it('a mensagem vira pedido na fila com modelo, esforço e subagente; a resposta do agente entra na conversa, e a opção volta pela fila', async () => {
@@ -481,8 +489,12 @@ describe('central: o agente do relay', () => {
     expect(p).toMatchObject({ texto: 'Monte o relatório', modelo: 'opus', esforco: 'high', subagente: false, estado: 'na_fila' })
     let view = (await centralChat(h, 'thread', { id: chat })) as View
     expect(view.live!.text).toMatch(/fila/)
+    const estado = async () => normalizeChatView(await centralChat(h, 'thread', { id: chat })).messages.find(m => m.me)?.kind
+    expect(await estado()).toContain('Na fila')
     queue.proximo()
+    expect(await estado()).toContain('Recebida')
     queue.responder(p.id, { texto: 'Lendo', final: false })
+    expect(await estado()).toContain('Em andamento')
     queue.responder(p.id, { texto: 'Qual formato?', final: true, pergunta: true, opcoes: [{ id: 'pdf', rotulo: 'PDF' }] })
     view = (await centralChat(h, 'thread', { id: chat })) as View
     expect(view.messages.map((m) => m.text)).toEqual(expect.arrayContaining(['Lendo', 'Qual formato?\n\n- PDF']))
@@ -671,9 +683,22 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     expect(arg(cliArgs({ cli: 'codex', mcpConfigFile: 'm.json', mcpUrl: 'u', instructionsFile: 'i.md' }), '--sandbox')).toBe('read-only')
   })
 
-  it('sem escolha, a central pergunta no pedido; o toque em Criar esteira grava o modo e reabre a CLI com o prompt da esteira', async () => {
+  it('workspace novo inicia direto, sem perguntar pela esteira ou instruir a abertura de frentes', async () => {
     const { h, children } = host()
-    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
+    const {chat} = await centralChat(h,'create',{text:'corrija os testes'}) as {chat:string}
+    await tick()
+    const prompt = readFileSync(arg(children[0]!.args, '--system-prompt-file'), 'utf8')
+    expect(prompt).toContain('sem esteira')
+    expect(prompt).not.toContain('pergunte em uma linha')
+    expect(prompt).not.toContain('Abrir e acompanhar as frentes')
+    expect(arg(children[0]!.args, '--tools').split(',')).toContain('Edit')
+    const view = await centralChat(h,'thread',{id:chat}) as View
+    expect(view.options!.find(o=>o.id==='esteira')!.value).toBe('sem')
+  })
+
+  it('com Perguntar selecionado, a central pergunta no pedido; o toque em Criar esteira grava o modo e reabre a CLI com o prompt da esteira', async () => {
+    const { h, children } = host()
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas', options: { esteira: 'perguntar' } })) as { chat: string }
     await tick()
     const first = children[0]!
     const prompt = readFileSync(arg(first.args, '--system-prompt-file'), 'utf8')
@@ -707,7 +732,7 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     expect(arg(second.args, '--tools').split(',')).not.toContain('Bash')
     const prompt2 = readFileSync(arg(second.args, '--system-prompt-file'), 'utf8')
     expect(prompt2).toContain('## A esteira deste workspace: com esteira')
-    expect(prompt2).toContain('vvbuilder_montar_esteira')
+    expect(prompt2).toContain('vvbuilder_configure_pipeline')
     expect(JSON.parse(second.written.trim()).message.content[0].text).toBe('Criar esteira')
     view = (await centralChat(h, 'thread', { id: chat })) as View
     expect(view.messages.slice(-1)[0]).toMatchObject({ from: 'Você', kind: 'opção', text: 'Criar esteira' })
@@ -720,7 +745,7 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
 
   it('responder por texto não grava o modo; o seletor Esteira grava para o workspace e avisa na conversa', async () => {
     const { h, children } = host()
-    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas', options: { esteira: 'perguntar' } })) as { chat: string }
     await tick()
     children[0]!.say({ type: 'assistant', message: { content: [{ type: 'text', text: 'Criar a esteira ou seguir sem?' }] } })
     children[0]!.say({ type: 'result', subtype: 'success' })
@@ -742,7 +767,7 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     const base = host()
     const queue = new RelayPedidos(null)
     base.h.relay = { queue, state: async () => ({ on: true, unlockedForS: 60, pairing: null, agents: 1 }), start: async () => undefined, decide: async () => undefined }
-    const { chat } = (await centralChat(base.h, 'create', { text: 'Monte o relatório', options: { cli: 'relay' } })) as { chat: string }
+    const { chat } = (await centralChat(base.h, 'create', { text: 'Monte o relatório', options: { cli: 'relay', esteira: 'perguntar' } })) as { chat: string }
     await tick()
     const p = queue.abertoDa(chat)!
     expect(p.esteira).toBe('perguntar')

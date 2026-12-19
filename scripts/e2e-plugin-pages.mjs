@@ -25,6 +25,7 @@ const KEY = ['pagina', 'e2e', 'chave', 'Zq81'].join('-')
 const hits = []
 const sent = []
 const chat = []
+let responding = true
 let back = Buffer.alloc(0)
 const server = createServer((req, res) => {
   hits.push({ url: req.url, key: req.headers['x-api-key'] ?? '' })
@@ -51,6 +52,7 @@ const server = createServer((req, res) => {
       res.end('{}')
     })
   }
+  if (req.url === '/busy') return res.end(JSON.stringify({ responding }))
   if (req.url === '/chat') return res.end(JSON.stringify(chat))
   if (req.url.startsWith('/volta?part=')) return res.end(JSON.stringify({ parts: 1, data: back.toString('base64') }))
   res.statusCode = 404
@@ -121,7 +123,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
     return { message: 'Pedido do ' + ctx.params.target.kind + ' ' + ctx.params.target.name }
   }
   if (ctx.method === 'chat.create') {
-    await post({ create: ctx.params.text, action: ctx.params.action, target: ctx.params.target && ctx.params.target.kind })
+    await post({ create: ctx.params.text, action: ctx.params.action, workflow: ctx.params.options?.workflow, target: ctx.params.target && ctx.params.target.kind })
     return { chat: 't1', message: 'Pedido aberto no Job um.' }
   }
   if (ctx.method === 'history.runs') {
@@ -136,7 +138,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
   }
   if (ctx.method === 'status') return { text: 'Acme: 1 espera', tone: 'warning', title: 'Abrir o chat do Acme' }
   if (ctx.method === 'docs') return { pages: [{ id: 'guia', title: 'Guia do Acme', group: 'acme', markdown: '# Bem-vindo ao Acme\\n\\nRegras do repositório.' }] }
-  if (ctx.method === 'chat.threads') return { threads: [{ id: 't1', title: 'Job um', detail: 'Espera você', waiting: true }], create: { placeholder: 'Peça ao Acme', actions: [{ id: 'executar', label: 'Executar', primary: true }, { id: 'conversar', label: 'Conversar' }] } }
+  if (ctx.method === 'chat.threads') return { threads: [{ id: 't1', title: 'Job um', detail: 'Espera você', waiting: true }], create: { placeholder: 'Peça ao Acme', options: [{ id: 'workflow', label: 'Fluxo de trabalho', value: 'conversar', choices: [{ value: 'conversar', label: 'Agente direto' }, { value: 'executar', label: 'Com esteira' }] }], actions: [{ id: 'executar', label: 'Executar', primary: true }, { id: 'conversar', label: 'Conversar' }] } }
   if (ctx.method === 'chat.thread') {
     const said = (await ctx.http.send({ method: 'GET', url: '/chat' })).json().filter((c) => c.text)
     return {
@@ -144,7 +146,7 @@ put(userData, 'plugins/acme-painel/index.js', `module.exports = { pages: { inici
       route: 'item/1',
       messages: [{ id: 1, from: 'Planner', text: 'Qual página primeiro?', open: true }, ...said.map((c, i) => ({ id: 'm' + i, from: 'Você', me: true, text: c.text + (c.files ? ' [' + c.files + ']' : '') }))],
       actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'revisar', label: 'Revisar o diff' }, { id: 'assumir', label: 'Assumir' }, { id: 'recusar', label: 'Recusar', confirm: 'Clique de novo para recusar' }, { id: 'quebrar', label: 'Quebrar' }],
-      compose: { placeholder: 'Fale com o Acme', attachments: { accept: '.txt' } }
+      compose: { defer: (await ctx.http.send({ method: 'GET', url: '/busy' })).json().responding, placeholder: 'Fale com o Acme', attachments: { accept: '.txt' } }
     }
   }
   if (ctx.method === 'chat.send') {
@@ -256,6 +258,10 @@ try {
   await pedido.waitFor({ timeout: 30_000 })
   assert.equal(await pedido.inputValue(), 'Trabalhe no connector api')
   if (process.env.VVPOST_E2E_SHOTS) await win.screenshot({ path: join(process.env.VVPOST_E2E_SHOTS, 'balao-pedido-sugerido.png') })
+  const workflow = balloon.getByLabel('Fluxo de trabalho')
+  assert.equal(await workflow.inputValue(), 'conversar')
+  await workflow.selectOption('executar')
+  await balloon.getByLabel('Etapas previstas').getByText('Planejar').waitFor({ timeout: 5000 })
   await pedido.fill('Trabalhe no connector api e cubra o login')
   await balloon.getByRole('button', { name: 'Executar' }).click()
   // A resposta leva à conversa do pedido, com o aviso no tom de sucesso.
@@ -294,6 +300,9 @@ try {
   await balloon.getByLabel('Arquivos para anexar').setInputFiles({ name: 'log.txt', mimeType: 'text/plain', buffer: Buffer.from('oi') })
   await balloon.getByRole('button', { name: 'Tirar log.txt' }).waitFor({ timeout: 30_000 })
   await balloon.getByRole('textbox', { name: 'Mensagem' }).press('Control+Enter')
+  await balloon.getByRole('button', { name: 'Cancelar envio' }).waitFor({ timeout: 5000 })
+  assert.equal(chat.some(c => c.text), false)
+  responding = false
   await balloon.getByText('A de pedidos [log.txt:2:oi]').waitFor({ timeout: 30_000 })
   await balloon.getByRole('button', { name: 'Aprovar' }).click()
   await balloon.getByText('Aprovado.').waitFor({ timeout: 30_000 })
@@ -332,7 +341,7 @@ try {
   await endpoint.getByText('Acme · job #7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('#7 Jobs jobs refs 7').waitFor({ timeout: 30_000 })
   await endpoint.getByText('entregue').waitFor()
-  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1', files: 'log.txt:2:oi' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
+  assert.deepEqual(chat, [{ rodar: 'explorador' }, { create: 'Trabalhe no connector api e cubra o login', action: 'executar', workflow: 'executar', target: 'connector' }, { text: 'A de pedidos', thread: 't1', replyTo: '1', files: 'log.txt:2:oi' }, { action: 'aprovar', thread: 't1' }, { review: 'ok', key: 't1', text: 'Li o diff', notes: [{ path: 'novo.txt', line: 1, side: 'head', text: 'Explique o "do job"', excerpt: 'do job' }], base: 'main' }])
   assert.deepEqual(errors, [])
   console.log(`e2e plugin-pages: ok (${hits.length} requisições pelo conector da página)`)
 } finally {

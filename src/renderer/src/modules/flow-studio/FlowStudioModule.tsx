@@ -92,7 +92,7 @@ import {
   Unlink,
   Workflow
 } from 'lucide-react'
-import { useNavigation } from '../../lib/navigate'
+import { navigate, useNavigation } from '../../lib/navigate'
 import { useTabSource } from '../../lib/shell-tabs'
 import { timedRun } from '../../lib/perf'
 import { subscribeAgentRuns } from '../../lib/mcp-activity'
@@ -1009,6 +1009,13 @@ export default function FlowStudioModule() {
               </option>
             ))}
           </select>
+          {plugins?.plugins.some(p => p.id === 'vvpost-vvbuilder' && p.enabled && !p.error) &&
+            flow?.nodes.some(n => n.type === 'request' && n.request?.connector === 'vvbuilder') && (
+              <button type="button" className={buttonClass}
+                onClick={() => navigate({ module: 'plugin:vvpost-vvbuilder:console', route: 'esteira' })}>
+                {t('Plugins por etapa')}
+              </button>
+            )}
           <button type="button" className={buttonClass} disabled={!dirty} onClick={() => void save()}>
             {dirty ? t('Salvar') : t('Salvo')}
           </button>

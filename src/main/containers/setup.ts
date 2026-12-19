@@ -490,9 +490,9 @@ export class ContainerSetup {
    * subiu, ainda dentro da operação (o passo "ligar o conector" do app): o que ele devolve vai para o log, e uma falha dele
    * fica no log sem desfazer a subida.
    */
-  async up(spec: PluginPageContainers, compose: string, plugins: PluginKitSource[] = [], afterUp?: (status: ContainerStatus) => Promise<string | null>): Promise<ContainerStatus> {
+  async up(spec: PluginPageContainers, compose: string, plugins: PluginKitSource[] = [], afterUp?: (status: ContainerStatus) => Promise<string | null>, beforeStart?: () => Promise<void>): Promise<ContainerStatus> {
     this.start(spec, 'up', async (op, log, hide) => {
-      await this.runUp(spec, compose, op, log, hide, plugins)
+      await this.runUp(spec, compose, op, log, hide, plugins, beforeStart)
       if (!afterUp) return
       op.step = t('ligar o conector')
       try {
@@ -607,7 +607,7 @@ export class ContainerSetup {
     throw new Error(t('As portas {from} a {to} estão ocupadas.', { from: first, to: first + PORT_TRIES - 1 }))
   }
 
-  private async runUp(spec: PluginPageContainers, compose: string, op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void, plugins: PluginKitSource[] = []) {
+  private async runUp(spec: PluginPageContainers, compose: string, op: ContainerOp, log: (line: string) => void, hide: (envText: string) => void, plugins: PluginKitSource[] = [], beforeStart?: () => Promise<void>) {
     const { cli, env } = await this.ready()
     op.step = t('conferir')
     const check = checkCompose(compose, spec)
@@ -653,6 +653,7 @@ export class ContainerSetup {
       } else log(t('O grupo do socket não foi lido; fica o padrão do Compose.'))
     }
     op.step = t('subir')
+    await beforeStart?.()
     const up = await this.exec(cli, [...this.composeArgs(spec), 'up', '-d', '--remove-orphans'], env, log)
     if (up.code !== 0) throw new Error(t('docker compose up falhou (código {code}).', { code: up.code }))
     op.step = t('pronto')

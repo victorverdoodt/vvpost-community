@@ -262,6 +262,7 @@ const api: VvpostApi = {
   getMcpRelay: () => ipcRenderer.invoke(IpcChannel.McpRelayGet),
   setMcpRelay: (enabled, tunnel) => ipcRenderer.invoke(IpcChannel.McpRelaySet, enabled, tunnel),
   decideMcpRelay: (code, approve) => ipcRenderer.invoke(IpcChannel.McpRelayDecide, code, approve),
+  configureMcpRelayAgent: (id, name, projects, controller) => ipcRenderer.invoke(IpcChannel.McpRelayConfigure, id, name, projects, controller),
   revokeMcpRelayAgent: (id) => ipcRenderer.invoke(IpcChannel.McpRelayRevoke, id),
   rotateMcpRelay: () => ipcRenderer.invoke(IpcChannel.McpRelayRotate),
   setMcpRelayAutoStart: (on) => ipcRenderer.invoke(IpcChannel.McpRelayAutoStart, on),

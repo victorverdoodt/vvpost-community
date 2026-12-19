@@ -58,13 +58,14 @@ describe('vvpost.repo (page-repo.ts)', () => {
     writeFileSync(join(repo, 'sujo.txt'), 'não commitado\n')
     const a = fakeConnector()
     const first = await repoSend(repo, '/api/repos/projeto/vvpost', {}, a.send)
+    await expect(repoSend(repo, '/x', {}, async () => okResponse('{"faltam":1}'))).rejects.toThrow(/não confirmou/)
     const head1 = run(repo, 'rev-parse', 'HEAD')
     expect(first).toMatchObject({ ref: 'main', head: head1, since: null, parts: 1 })
     expect(a.received[0]).toMatchObject({ ref: 'main', head: head1, since: null, part: 0, parts: 1 })
     // O bundle clona num repositório vazio e não leva o que não foi commitado.
     const file = join(tmp, 'um.bundle')
     writeFileSync(file, a.bundle())
-    run(tmp, 'clone', '-q', file, 'clone1')
+    run(tmp, 'clone', '-q', '-b', first.ref, file, 'clone1')
     expect(readFileSync(join(tmp, 'clone1', 'a.txt'), 'utf8')).toBe('um\n')
     expect(() => readFileSync(join(tmp, 'clone1', 'sujo.txt'))).toThrow()
 
@@ -207,6 +208,48 @@ describe('vvpost.repo (page-repo.ts)', () => {
     expect(readFileSync(join(repo, 'novo.ts'), 'utf8')).toBe('codigo\n')
     await expect(repoTrazerArquivos(repo, '/x', '9', ['../fora.txt'], fakeConnector([readFileSync(file)]).send)).rejects.toThrow(/caminho relativo/)
     await expect(repoTrazerArquivos(repo, '/x', '9', ['nao-existe.txt'], fakeConnector([readFileSync(file)]).send)).rejects.toThrow(/não tem/)
+  })
+
+  it('não junta automaticamente se a pessoa trocou de branch durante a transferência', async () => {
+    const file = join(tmp, 'job.bundle')
+    run(repo, 'bundle', 'create', file, 'main')
+    const connector = fakeConnector([readFileSync(file)])
+    const result = await repoReceive(repo, '/x', { branch: 'vvbuilder/job-8', merge: true }, 'vvbuilder/', async request => {
+      run(repo, 'switch', '-q', '-c', 'outra')
+      return connector.send(request)
+    })
+    expect(result.mergeError).toMatch(/Git mudou/)
+    expect(result.merged).toBeUndefined()
+    expect(run(repo, 'branch', '--show-current')).toBe('outra')
+  })
+
+  it('restaura nomes literais e preserva arquivos ignorados e renomeados no índice', async () => {
+    const file = join(tmp, 'files.bundle')
+    run(tmp, 'clone', '-q', repo, 'work')
+    const work = join(tmp, 'work')
+    for (const path of ['[x].ts', 'x.ts', 'local.env']) writeFileSync(join(work,path), 'job')
+    run(work, 'add', '-A')
+    run(work, 'commit', '-qm', 'job')
+    run(work, 'bundle', 'create', file, 'main')
+    run(repo, 'mv', 'a.txt', 'moved.txt')
+    writeFileSync(join(repo,'.gitignore'), 'local.env\n')
+    writeFileSync(join(repo,'local.env'), 'local')
+    const result = await repoTrazerArquivos(repo, '/x', '11', ['a.txt','[x].ts','local.env'], fakeConnector([readFileSync(file)]).send)
+    expect(result.trazidos).toEqual(['[x].ts'])
+    expect(result.pulados.sort()).toEqual(['a.txt','local.env'])
+    expect(readFileSync(join(repo,'local.env'),'utf8')).toBe('local')
+    expect(run(repo, 'ls-files', '--others', '--', 'x.ts')).toBe('')
+  })
+
+  it('recusa entregas inconsistentes antes de gravar a branch', async () => {
+    const file = join(tmp, 'result.bundle')
+    run(repo, 'bundle', 'create', file, 'main')
+    const data = readFileSync(file).toString('base64')
+    for (const metadata of [{ head: '0'.repeat(40) }, { part: 1 }]) {
+      const send = async () => okResponse(JSON.stringify({ parts: 1, data, ...metadata }))
+      await expect(repoReceive(repo, '/x', { branch: 'vvbuilder/check' }, 'vvbuilder/', send)).rejects.toThrow(/pacote Git/)
+    }
+    expect(run(repo, 'branch', '--list', 'vvbuilder/check')).toBe('')
   })
 
   it('receive: resposta que não é bundle ou que o conector recusou vira erro claro', async () => {

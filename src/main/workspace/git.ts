@@ -84,7 +84,7 @@ const NETWORK_TIMEOUT_MS = 5 * 60_000
 export async function git(
   cwd: string,
   args: string[],
-  { timeoutMs = LOCAL_TIMEOUT_MS }: { timeoutMs?: number } = {}
+  { timeoutMs = LOCAL_TIMEOUT_MS, stdin }: { timeoutMs?: number; stdin?: string } = {}
 ): Promise<string> {
   if (githubAuth?.expiresAt) await freshAuth()
   return new Promise((resolve, reject) => {
@@ -121,7 +121,8 @@ export async function git(
         reject(new GitError(detail || e.message, 'FAILED'))
       }
     )
-    child.stdin?.end()
+    if (stdin !== undefined) child.stdin?.on('error', () => { /* execFile reports an early exit */ })
+    child.stdin?.end(stdin)
   })
 }
 
@@ -389,6 +390,10 @@ export async function fastForward(dir: string, branch: string): Promise<MergeOut
     const target = (await git(dir, ['rev-parse', '--verify', `refs/heads/${branch}^{commit}`])).trim()
     await git(dir, ['update-ref', current, target, ''])
     await git(dir, ['reset', '-q'])
+    // O reset misto só popula o índice. Materialize os arquivos que só existem na entrega
+    // antes de git add -A, ou o primeiro commit os registra como exclusões. Nunca force a escrita.
+    const missing = await git(dir, ['ls-files', '--deleted', '-z'])
+    if (missing) await git(dir, ['checkout-index', '-z', '--stdin'], { stdin: missing })
     // O que estava na pasta entra num commit sobre a principal: sem ele o VVBuilder nunca vê o modelo do projeto, a
     // entrega cria os mesmos arquivos e o próximo Juntar recusa (arquivo sem commit seria sobrescrito) ou conflita.
     if ((await git(dir, ['status', '--porcelain'])).trim()) {

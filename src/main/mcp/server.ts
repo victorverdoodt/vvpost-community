@@ -1,3 +1,4 @@
+import { englishTool, nativeArgs, englishData } from './english-contract'
 import { validateJsonSchema } from '@vvpost/schemas'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
@@ -40,11 +41,11 @@ import { withLocale } from '../i18n'
 import { createExternalEditTracker } from '../workspace/external-edits'
 import { VVPOST_VERSION } from '../version'
 import type { McpAccessGate } from './pairing'
-import { createRelayGate, GATE_PAYLOAD, GATE_TOOL_NAMES, STAGE_TOKEN, WATCH_TOOL_NAMES, type GateCallResult, type GateReply, type RelayGate } from './relay-gate'
+import { createRelayGate, QUEUE_TOOL_NAMES, TAKE_TASK_ACTION, isStepAction, GATE_PAYLOAD, GATE_TOOL_NAMES, STAGE_TOKEN, WATCH_TOOL_NAMES, type GateCallResult, type GateReply, type RelayGate } from './relay-gate'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 /** Ferramentas que valem para o workspace inteiro, não para um projeto: sem project, ficam na raiz. */
-const WORKSPACE_TOOLS = new Set(['list_projects', 'create_project', 'project_git', 'app_settings', 'plugins', 'search_plugins', 'install_plugins', 'enviar_arquivo', 'iniciar_projeto', 'ver_resultado', 'juntar_resultado', 'trazer_arquivos'])
+const WORKSPACE_TOOLS = new Set(['list_projects', 'create_project', 'project_git', 'app_settings', 'plugins', 'search_plugins', 'install_plugins', 'upload_file', 'start_project', 'view_result', 'merge_result', 'restore_files'])
 
 /** O id do único projeto (não de referência) de um workspace aberto na raiz; null com zero, vários ou dentro de um projeto. */
 function soleProject(root: string): string | null {
@@ -330,7 +331,7 @@ export interface McpServerOptions {
   pluginCommands?: McpPluginCommands
   /** As configurações do app que o agente lê e muda (app_settings); ausente: a ferramenta responde UNAVAILABLE. */
   settings?: McpAppSettings
-  /** Onde o enviar_arquivo guarda os arquivos recebidos (no app, <userData>/mcp-uploads); ausente: a mesma pasta fora do Electron. */
+  /** Onde o upload_file guarda os arquivos recebidos (no app, <userData>/mcp-uploads); ausente: a mesma pasta fora do Electron. */
   uploadsDir?: string
   /** O resultado do VVBuilder para o agente (resultado-tools.ts); ausente: as três ferramentas não entram. */
   resultados?: McpResultados
@@ -348,6 +349,8 @@ export interface McpServerOptions {
    * outras ferramentas (as do VVPost e as dos plugins) respondem só por executar, pelo mesmo caminho do tools/call.
    */
   relayGate?: boolean
+  relayDirect?: boolean
+  relayIdentity?: { identity(): string | undefined; agents: import('../relay/agentes').RelayAgentes }
   /** A fila de pedidos da central (relay/pedidos.ts): no gate do relay, proximo_pedido e responder_pedido. */
   relayQueue?: import('../relay/pedidos').RelayPedidos
   /** A campainha do relay ligada agora (relay/campainha.ts): o gate ensina o gatilho ao agente. */
@@ -405,7 +408,7 @@ function fullDescription(t: McpTool): string {
   return MCP_SEARCH_TERMS[t.name] ? `${t.description}\nTerms: ${MCP_SEARCH_TERMS[t.name]}.` : t.description
 }
 
-const ENXUTO_DESC = 120
+const ENXUTO_DESC = 114
 
 /** O anúncio do modo enxuto: a primeira frase (até ENXUTO_DESC caracteres) e só o tipo de cada argumento. */
 export function leanTool(t: McpTool): { name: string; description: string; inputSchema: Record<string, unknown> } {
@@ -432,7 +435,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const allTools = [
     ...(options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...BACKEND_TOOLS, ...CLI_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...DATABASE_TOOLS, ...PLUGIN_TOOLS, ...(options.settings ? SETTINGS_TOOLS : []), ...WEBHOOK_TOOLS, ...PROJECT_GIT_TOOLS, ...CONTEXT_TOOLS, ...(options.resultados ? RESULTADO_TOOLS : [])]),
     ...(options.extraTools ?? [])
-  ]
+  ].map(englishTool)
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
   const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set(profile.tools) : undefined
   // As do perfil que vão enxutas (a primeira frase e os tipos): no worker, o edit_project tinha 4.490 caracteres sempre
@@ -450,11 +453,11 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const tools = options.nucleo ? [...selected.filter((t) => NUCLEO.includes(t.name)), ...gateTools(behindGates)] : selected
   const builtinNames = new Set(allTools.map((t) => t.name))
   /** As ferramentas dos plugins ligados agora; um nome de ferramenta do VVPost nunca é trocado por uma de plugin. */
-  async function pluginTools(): Promise<McpTool[]> {
+  async function pluginTools(internal = false): Promise<McpTool[]> {
     if (!options.pluginCommands) return []
     try {
       const list = await pluginCommandTools(options.pluginCommands, !!(options.readOnly || options.noWrite))
-      return list.filter((t) => !builtinNames.has(t.name) && wanted(t, true))
+      return (internal ? list : list.map(englishTool)).filter((t) => !builtinNames.has(t.name) && wanted(t, true))
     } catch (err) {
       options.log?.(`as ferramentas dos plugins não carregaram: ${(err as Error).message}`)
       return []
@@ -463,13 +466,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // O gate do relay: as ferramentas por baixo são todas as do servidor completo (VVPost + plugins), menos as dele.
   const relayGate: RelayGate | null = options.relayGate
     ? createRelayGate({
-        tools: async () => [...tools, ...(await pluginTools())].filter((t) => !GATE_TOOL_NAMES.includes(t.name)),
+        tools: async () => [...tools, ...(await pluginTools(true))].filter((t) => !GATE_TOOL_NAMES.includes(t.name)),
         schemaOf: (t) => withProject(t.inputSchema),
         call: async (name, args, signal): Promise<GateCallResult> =>
           (await callTool({ name, arguments: args }, signal, 'gate')) ?? { content: [{ type: 'text', text: JSON.stringify({ error: `ação desconhecida: ${name}`, code: 'NOT_FOUND' }) }], isError: true },
         // Sem trava (o relay sempre tem), liberado; com ela, o que uma ação qualquer (executar) acharia agora.
         unlocked: () => !options.access || options.access.allows('executar') === null,
         ...(options.relayQueue && { queue: options.relayQueue }),
+        direct: options.relayDirect,
+        ...(options.relayIdentity && { owner: options.relayIdentity }),
         ...(options.relayBell && { bell: options.relayBell })
       })
     : null
@@ -535,7 +540,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const repo = await missingRule()
     const layout = projectLayout(home)
     // No gate do relay, o detalhe vem da instrucoes (a ferramenta): aqui, só o resumo e como chamar as citadas.
-    if (relayGate) return prefix + INSTRUCTIONS_SUMMARY + '\n' + RELAY_GATE_NOTE
+    if (relayGate && !options.relayDirect) return prefix + INSTRUCTIONS_SUMMARY + '\n' + RELAY_GATE_NOTE
     if (options.profile === 'orchestrator' || options.profile === 'worker') {
       const session: SessionTools = { names: new Set([...tools, ...behindGates].map((t) => t.name)), plugins: (await pluginTools()).map((t) => t.name) }
       return prefix + withGatesNote(profileInstructions(options.profile, session))
@@ -643,13 +648,21 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     options.relayQueue?.notarChamada()
     const args = (params['arguments'] ?? {}) as Record<string, unknown>
     if (typeof args !== 'object' || args === null || Array.isArray(args)) return refused({ error: 'arguments deve ser um objeto', code: 'INVALID_ARGS' })
-    const schema = relayGate!.tools.find((t) => t.name === name)!.inputSchema
+    const original = relayGate!.tools.find((t) => t.name === name)!
+    const schema = options.relayDirect ? englishTool(original).inputSchema : original.inputSchema
     const valid = validateJsonSchema(schema, args)
     if (!valid.ok) return refused({ error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, inputSchema: schema })
     try {
       // O pedido da central é texto da pessoa: os segredos do workspace saem mascarados, como em toda resposta.
       await primeDir(home)
-      const reply = await relayGate!.handle(name, args, signal)
+      const reply = await relayGate!.handle(name, options.relayDirect ? nativeArgs(name,original.inputSchema,args) : args, signal)
+      if (options.relayDirect) {
+        if ('raw' in reply) reply.raw.structuredContent = englishData(reply.raw.structuredContent)
+        else {
+          reply.data = englishData(reply.data) as typeof reply.data
+          reply.text = JSON.stringify(reply.data)
+        }
+      }
       const result = withStageToken(reply)
       // Pedido da central esperando: o agente ativo vê no fim de qualquer resposta e pega na chamada seguinte.
       const footer = relayGate!.footer(name)
@@ -674,7 +687,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (!token || result.isError) return result
     const sc = result.structuredContent
     if (sc && typeof sc === 'object' && !Array.isArray(sc)) {
-      const structured = { ...(sc as Record<string, unknown>), ...('token' in sc && { token }), token_etapa: token }
+      const structured = { ...(sc as Record<string, unknown>), ...('token' in sc && { token }), ...(options.relayDirect ? {stage_token:token} : {token_etapa:token}) }
       const [first, ...others] = result.content
       // O texto da resposta comum é o JSON dos dados: sai de novo do mesmo objeto; o do gate ganha a linha do token.
       const text = 'raw' in reply ? JSON.stringify(structured) : `${first?.text ?? ''}\ntoken_etapa: ${token}`
@@ -689,26 +702,56 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const quiet = via === 'watch'
     const activity = quiet ? undefined : options.activity
     const history = quiet ? undefined : options.history
+    if (relayGate && options.relayDirect && !via && typeof name === 'string' && QUEUE_TOOL_NAMES.includes(name)) {
+      return relayGate.handles(name) ? gateCall(name, params, signal) : null
+    }
     // No gate do relay, de fora só respondem as do gate e o unlock: o resto vai por executar (e chega aqui com via).
-    if (relayGate && !via && name !== 'unlock') {
+    if (relayGate && !options.relayDirect && !via && name !== 'unlock') {
       if (typeof name === 'string' && relayGate.handles(name)) return gateCall(name, params, signal)
       const locked = options.access?.allows(typeof name === 'string' ? name : '')
       return refused(
         locked ? { ...locked } : { error: `neste servidor, ${String(name)} responde só pelo gate`, code: 'RELAY_GATE', hint: `executar { acao: "${String(name)}", argumentos: {...} }; comece por instrucoes` }
       )
     }
-    const asked = tools.find((t) => t.name === name) ?? (typeof name === 'string' && !builtinNames.has(name) ? (await pluginTools()).find((t) => t.name === name) : undefined)
+    const asked = tools.find((t) => t.name === name) ?? (typeof name === 'string' && !builtinNames.has(name) ? (await pluginTools(!!via)).find((t) => t.name === name) : undefined)
     if (!asked || (via === 'gate' && GATE_TOOL_NAMES.includes(asked.name))) return null
     const sent = (params['arguments'] ?? {}) as Record<string, unknown>
     // Porta do núcleo: a ferramenta de verdade, pelo nome, e os argumentos dela; daqui em diante é a chamada comum.
     const gate = options.nucleo && GATES.has(asked.name) ? openGate(asked.name, sent, behindGates) : null
     if (gate && 'reply' in gate) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(gate.reply)) }], isError: gate.isError }
     const tool = gate ? gate.tool : asked
-    const args = gate ? gate.args : sent
+    let args = gate ? gate.args : sent
     // A trava de acesso (o pareamento do relay) vem antes de tudo: travado, nem a atividade nem a validação acontecem.
     const locked = quiet ? undefined : options.access?.allows(tool.name)
     if (locked) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(locked)) }], isError: true }
     if (!quiet) options.access?.touch()
+    const owner = options.relayIdentity
+    let claim: { id: string; repo: string; tarefa: string } | undefined
+    if (owner && !quiet && tool.name !== 'unlock') {
+      const who = owner.identity()
+      const denied = () => refused({ code: 'RELAY_OWNER', error: 'Tarefa indisponível para este agente.' })
+      if (!who) return denied()
+      const controller = owner.agents.controlador() === who
+      const repo = args['repo']
+      if (typeof repo === 'string' && repo && owner.agents.responsavel(repo) !== who) return denied()
+      if (typeof args['project'] === 'string' && !controller && owner.agents.responsavel(args['project']) !== who) return denied()
+      if (tool.name === 'merge_result') {
+        const pedido = options.relayQueue?.get(Number(args['request_id']))
+        if (!pedido || pedido.agente !== who) return denied()
+      }
+      if (tool.plugin?.id === 'vvpost-vvbuilder' && isStepAction(tool) &&
+          (typeof args['token'] !== 'string' || !owner.agents.permiteEtapa(args['token'], who, args['task_id']))) return denied()
+      if (tool.name === TAKE_TASK_ACTION) {
+        const list = await callTool({ name: 'vvbuilder_list_tasks', arguments: {} }, signal)
+        const rows = (list?.structuredContent as { tasks?: Record<string, unknown>[] } | undefined)?.tasks
+        const task = Array.isArray(rows) && rows.find(row => typeof row['repo'] === 'string'
+          && owner.agents.responsavel(row['repo']) === who
+          && (args['task_id'] ? row['id'] === args['task_id'] : row['state'] === 'waiting'))
+        if (!task || typeof task['id'] !== 'string' || owner.identity() !== who) return denied()
+        claim = { id: who, repo: String(task['repo']), tarefa: task['id'] }
+        args = { ...args, task_id: task['id'] }
+      }
+    }
     const started = Date.now()
     // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
@@ -747,6 +790,16 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const policy = effectiveAgentPolicy(local, centralState)
     noteCentral(centralState)
     const toolResult = (payload: unknown, isError = false) => {
+      if (owner && !quiet && !isError && (tool.name === 'vvbuilder_list_tasks' || tool.name === 'vvbuilder_inbox')) {
+        const who = owner.identity()
+        if (!who) return refused({ code: 'RELAY_LOCKED', error: 'Sessão encerrada.' })
+        if (who !== owner.agents.controlador()) {
+          const key = tool.name === 'vvbuilder_inbox' ? 'stages' : 'tasks'
+          const rows = (payload as Record<string, unknown>)?.[key]
+          const tasks = Array.isArray(rows) ? rows.filter(r => typeof r?.repo === 'string' && owner.agents.responsavel(r.repo) === who) : []
+          payload = { [key]: tasks, text: 'Etapas deste agente: ' + tasks.length }
+        }
+      }
       const code = isError ? String((payload as { code?: unknown }).code ?? 'ERROR') : undefined
       // Recusa com a política central restringindo: a IA (e a pessoa) sabem de onde veio o limite.
       if (code === 'BLOCKED' && policy.restrictedBy) {
@@ -772,13 +825,27 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       const safeArgs = typeof args === 'object' && args !== null && !Array.isArray(args) ? args : {}
       if (!quiet) options.central?.record(toolCallEvent(tool.name, safeArgs, options.surface ?? 'stdio', { ms: Date.now() - started, ...(code !== undefined && { errorCode: code }) }))
       const images = !isError && payload && typeof payload === 'object' ? (payload as { [TOOL_IMAGES]?: ToolImage[] })[TOOL_IMAGES] : undefined
-      return {
+      const result: GateCallResult = {
         content: [{ type: 'text', text }, ...(images ?? []).map((i) => ({ type: 'image', data: i.data, mimeType: i.mimeType }))],
         ...(!isError && plain === undefined && { structuredContent: JSON.parse(text) as unknown }),
         isError,
         // Só para o gate do relay ler o token da etapa (withStageToken tira antes de responder): um símbolo não vai no JSON.
         ...(via === 'gate' && { [GATE_PAYLOAD]: payload })
       }
+      // Só o recibo da etapa assumida pelo plugin oficial, com a mesma validação do gate.
+      if (options.relayDirect && options.access && !via && tool.name === TAKE_TASK_ACTION &&
+          tool.plugin?.id === 'vvpost-vvbuilder' && !isError && payload && typeof payload === 'object') {
+        const token = (payload as Record<string, unknown>)['token']
+        if (typeof token === 'string' && STAGE_TOKEN.test(token)) {
+          if (owner) {
+            if (!claim || owner.identity() !== claim.id || owner.agents.responsavel(claim.repo) !== claim.id)
+              return refused({ code: 'RELAY_OWNER', error: 'A atribuição mudou. Consulte a fila novamente.' })
+            owner.agents.registrarEtapa(token, claim.id, claim.repo, claim.tarefa)
+          }
+          return withStageToken({ raw: result, token })
+        }
+      }
+      return result
     }
     // A organização desligou o MCP: o servidor responde, mas nenhuma ferramenta roda.
     const off = featureDenial('mcp')
@@ -1045,7 +1112,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       }
       case 'tools/list':
         // No gate do relay, exatamente unlock e as quatro do gate: nada mais é anunciado (nem com o tools/list_changed).
-        if (relayGate) {
+        if (relayGate && !options.relayDirect) {
           return ok(id, {
             tools: [...tools.filter((t) => t.name === 'unlock'), ...relayGate.tools].map((t) => ({
               name: t.name,
@@ -1058,7 +1125,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           })
         }
         return ok(id, {
-          tools: [...tools, ...(await pluginTools())].map((t) => ({
+          tools: [...tools, ...(await pluginTools()), ...(relayGate?.tools.filter((t) => QUEUE_TOOL_NAMES.includes(t.name)).map(englishTool) ?? [])].map((t) => ({
             ...((options.enxuto && t.name !== 'describe_tool') || leanNames.has(t.name)
               ? leanTool(t)
               : { name: t.name, title: t.title, description: fullDescription(t), inputSchema: withProject(t.inputSchema) }),

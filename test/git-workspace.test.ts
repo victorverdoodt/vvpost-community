@@ -345,6 +345,8 @@ describe('Git Workspace', { timeout: 60_000 }, () => {
     // Nada da pasta se perdeu: entra num commit sobre a principal, para o VVBuilder ver o modelo do projeto e a próxima
     // entrega juntar sem recusar o arquivo sem commit (teste do zero no PC do Victor, 14/12).
     expect(sh(dir, 'rev-parse', 'HEAD^').trim()).toBe(principal)
+    expect(sh(dir, 'diff', '--name-only', '--diff-filter=D', principal, 'HEAD')).toBe('')
+    for (const file of tracked.slice(1)) expect(readFileSync(join(dir, file), 'utf8').replaceAll('\r\n', '\n')).toBe(sh(dir, 'show', 'HEAD:' + file).replaceAll('\r\n', '\n'))
     expect(readFileSync(join(dir, mine), 'utf8')).toBe('o meu, ainda sem commit\n')
     expect(sh(dir, 'show', `HEAD:${mine}`)).toBe('o meu, ainda sem commit\n')
     expect(sh(dir, 'ls-tree', '-r', '--name-only', 'HEAD')).toContain('environments/dev.env.obk')

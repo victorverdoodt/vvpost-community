@@ -1,3 +1,4 @@
+import { estadoEntrega } from '../relay/conversas'
 import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -20,6 +21,7 @@ import { GOAL_MAX_EVALS, goalSaid, goalTranscript, type CentralGoal, type GoalEv
  */
 
 export interface CentralMessage {
+  pedidoRelay?: number
   id: string
   from: string
   me?: boolean
@@ -49,6 +51,7 @@ export interface ChatAnexo {
 }
 
 export interface CentralChoice {
+  destino?: string
   cli?: CentralCliId
   model?: string
   effort?: string
@@ -60,7 +63,7 @@ export interface CentralChoice {
   juntar?: JuntarModo
 }
 
-/** pedir: juntar_resultado pede a aprovação da pessoa na conversa (padrão); sozinho: junta sem perguntar. */
+/** pedir: merge_result pede a aprovação da pessoa na conversa (padrão); sozinho: junta sem perguntar. */
 export type JuntarModo = 'pedir' | 'sozinho'
 export const juntarModo = (v: unknown): JuntarModo | undefined => (v === 'pedir' || v === 'sozinho' ? v : undefined)
 
@@ -79,8 +82,8 @@ export interface CentralThread extends CentralChoice {
 }
 
 interface StoreFile extends Omit<CentralChoice, 'esteira' | 'juntar'> {
-  /** O modo da esteira que a pessoa escolheu para o workspace; sem ele, perguntar (esteira.ts). */
-  esteira?: 'sem' | 'com'
+  /** O modo da esteira que a pessoa escolheu para o workspace; sem ele, desligada (esteira.ts). */
+  esteira?: EsteiraModo
   /** Juntar o resultado do VVBuilder sem pedir aprovação; sem ele, o agente pede (desligado por padrão). */
   juntarSozinho?: true
   threads: CentralThread[]
@@ -165,7 +168,7 @@ const quote = (a: string) => (/^[\w./:=,@-]+$/.test(a) ? a : `"${a.replace(/"/g,
 /** A pasta da central de um workspace em <userData>/central. */
 const storeDir = (dataDir: string, workspace: string) => join(dataDir, createHash('sha1').update(workspace).digest('hex').slice(0, 16))
 
-/** Juntar sozinho está ligado no workspace (lido do arquivo da central): o juntar_resultado do MCP confere aqui. */
+/** Juntar sozinho está ligado no workspace (lido do arquivo da central): o merge_result do MCP confere aqui. */
 export function juntarSozinhoNo(dataDir: string, workspace: string): boolean {
   try {
     return (JSON.parse(readFileSync(join(storeDir(dataDir, workspace), 'conversas.json'), 'utf8')) as StoreFile).juntarSozinho === true
@@ -193,6 +196,7 @@ export class CentralWorkspace {
     this.dir = storeDir(deps.dataDir, workspace)
     this.file = join(this.dir, 'conversas.json')
     this.store = this.read()
+    if (this.guard) this.guard.readOnlyMode = ['plan', 'question', 'review'].includes(this.esteira())
     // O disjuntor abriu no meio do turno: a pessoa vê na conversa que está agindo, com o motivo.
     const unguard = deps.guard?.onChange((c) => {
       if (c.kind !== 'paused') return
@@ -228,7 +232,9 @@ export class CentralWorkspace {
     if (!th) return
     const st = (th.relay ??= { vistas: {}, avisado: {} })
     const key = String(p.id)
-    const from = RELAY_CLI.label
+    const enviadas = th.messages.filter(m => m.pedidoRelay === p.id)
+    enviadas.forEach((m, i) => { m.kind = estadoEntrega(p, i >= enviadas.length - p.novas.length) })
+    const from = p.agenteNome || RELAY_CLI.label
     for (const r of p.respostas.slice(st.vistas[key] ?? 0)) {
       // Os arquivos que o agente mandou de volta (responder_pedido com anexos) viram anexos da mensagem dele.
       const anexos = (r.anexos ?? []).flatMap((aid) => p.anexos?.filter((a) => a.id === aid && a.de === 'agente') ?? [])
@@ -269,12 +275,12 @@ export class CentralWorkspace {
     return this.deps.relay!.mensagem(p.id, opcao.rotulo, opcao.id).ok
   }
 
-  /** O modo da esteira do workspace (esteira.ts): perguntar até a pessoa escolher. */
+  /** O modo da esteira do workspace (esteira.ts): desligada até a pessoa escolher. */
   esteira(): EsteiraModo {
-    return this.store.esteira ?? 'perguntar'
+    return this.store.esteira ?? 'sem'
   }
 
-  /** Juntar o resultado do VVBuilder sozinho (juntar_resultado sem pedir aprovação): só a pessoa liga, no seletor. */
+  /** Juntar o resultado do VVBuilder sozinho (merge_result sem pedir aprovação): só a pessoa liga, no seletor. */
   juntar(): JuntarModo {
     return this.store.juntarSozinho ? 'sozinho' : 'pedir'
   }
@@ -302,8 +308,8 @@ export class CentralWorkspace {
    */
   setEsteira(modo: EsteiraModo, noteIn?: string): boolean {
     if (modo === this.esteira()) return false
-    if (modo === 'perguntar') delete this.store.esteira
-    else this.store.esteira = modo
+    this.store.esteira = modo
+    if (this.guard) this.guard.readOnlyMode = ['plan', 'question', 'review'].includes(modo)
     this.deps.relay?.setEsteira(this.workspace, modo)
     for (const [id, run] of this.runs) {
       if (run.busy) run.refresh = true
@@ -314,6 +320,10 @@ export class CentralWorkspace {
       const text =
         modo === 'com'
           ? t('Esteira: com esteira neste workspace. Vale a partir da próxima mensagem.')
+          : modo === 'plan' ? t('Planejar antes de editar.')
+          : modo === 'question' ? t('Perguntas sobre o projeto, sem alterações.')
+          : modo === 'docs' ? t('Documentação direta no VVPost, sem execução.')
+          : modo === 'review' ? t('Revisão assistida, sem iniciar execução.')
           : modo === 'sem'
             ? t('Esteira: sem esteira neste workspace. A central trabalha como um Claude Code comum a partir da próxima mensagem.')
             : t('Esteira: a central volta a perguntar no próximo pedido.')
@@ -370,15 +380,23 @@ export class CentralWorkspace {
       return
     }
     const open = queue.abertoDa(th.id)
-    if (open && queue.mensagem(open.id, text, undefined, anexos).ok) return
+    const msg = th.messages.at(-1)
+    const vincular = (p: Pedido) => {
+      if (!msg?.me || msg.pedidoRelay) return
+      msg.pedidoRelay = p.id
+      msg.kind = estadoEntrega(p, true)
+      this.save()
+    }
+    if (open && queue.mensagem(open.id, text, undefined, anexos).ok) return vincular(open)
     const historico = th.messages
       .filter((m) => m.kind !== t('ferramentas') && m.kind !== t('relay'))
       .slice(0, -1)
       .slice(-CARRY_MESSAGES)
       .map((m) => ({ de: m.me ? 'pessoa' : m.from, texto: m.text })) // i18n-ignore: vai ao agente
     try {
-      queue.criar({
+      const pedido = queue.criar({
         conversa: th.id,
+        ...(th.destino && { destino: th.destino }),
         workspace: this.workspace,
         texto: text,
         historico,
@@ -388,6 +406,7 @@ export class CentralWorkspace {
         esteira: this.esteira(),
         ...(anexos.length && { anexos: [...anexos] })
       })
+      vincular(pedido)
     } catch (err) {
       this.push(th, { from: t('Central'), kind: t('erro'), text: (err as Error).message })
     }
@@ -485,6 +504,7 @@ export class CentralWorkspace {
     const juntar = juntarModo(choice.juntar)
     if (juntar) this.setJuntar(juntar, id ?? undefined)
     const clean: CentralChoice = {
+      ...(choice.destino !== undefined && { destino: choice.destino }),
       ...(choice.cli && cliById(choice.cli) && { cli: choice.cli }),
       ...(choice.model !== undefined && { model: choice.model.slice(0, 80) }),
       ...(choice.effort !== undefined && { effort: choice.effort.slice(0, 20) }),
@@ -718,7 +738,7 @@ export class CentralWorkspace {
       instructionsFile,
       ...(anexosDir && { anexosDir }),
       // Sem esteira (e enquanto a pessoa não escolhe) a central é um Claude Code comum: edita e roda comandos na pasta.
-      livre: this.esteira() !== 'com'
+      livre: ['sem', 'perguntar'].includes(this.esteira())
     })
     const win = process.platform === 'win32'
     const child = (this.deps.spawn ?? nodeSpawn)(info.bin, win ? args.map(quote) : args, {

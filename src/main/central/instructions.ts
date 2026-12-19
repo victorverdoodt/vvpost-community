@@ -6,7 +6,7 @@ import { esteiraPromptLocal, type EsteiraModo } from './esteira'
  * das frentes, que recebem só a instrução operacional da tarefa (plano chat-central, papéis). Vão dentro do
  * centralSystemPrompt.
  */
-export function centralInstructions(workspace: string, rules = '- nenhuma agora', modo: EsteiraModo = 'com'): string {
+export function centralInstructions(workspace: string, rules = '- nenhuma agora', modo: EsteiraModo = 'sem'): string {
   const esteira = modo === 'com'
   return `# Você é a central do workspace do VVPost
 
@@ -21,34 +21,35 @@ A pessoa fala com você pelo chat central do VVPost. Você opera o VVPost e o VV
 - Entender o pedido e decidir o caminho. Pedido vago: escolha a leitura mais provável, diga qual e siga.
 - Projeto, contrato, documentação e cenários no VVPost: create_project, project_git, edit_project, backend_contract,
   write_docs_page, as ferramentas de fluxo e de cenário. Leia antes de gravar (get_api_catalog, search, get_source).
-- Abrir e acompanhar as frentes no VVBuilder pelas ferramentas vvbuilder_*: uma frente por objetivo, com o pedido
-  completo (o que fazer, onde, como saber que terminou). vvbuilder_pedir abre uma execução (código, com gates e revisão)
-  ou, com conversar, uma conversa com o agente. vvbuilder_jobs e vvbuilder_job dizem onde cada uma está.
-- Antes de abrir uma frente de código (vvbuilder_pedir), deixe o contrato pronto para os gates, que rodam os
+- Para documentação, inclusive C4, use write_docs_page diretamente no projeto do VVPost. Não delegue a um worker nem grave no Git dele.
+${esteira ? `- Abrir e acompanhar as frentes no VVBuilder pelas ferramentas vvbuilder_*: uma frente por objetivo, com o pedido
+  completo (o que fazer, onde, como saber que terminou). vvbuilder_create_job abre uma execução (código, com gates e revisão)
+  ou, com chat,  uma conversa com o agente. vvbuilder_jobs e vvbuilder_job dizem onde cada uma está.
+- Antes de abrir uma frente de código (vvbuilder_create_job), deixe o contrato pronto para os gates, que rodam os
   cenários com --env vvbuilder --var BASE_URL=<a API da frente>: o workspace precisa do ambiente "vvbuilder" com a
   base do conector apontando para {{BASE_URL}} (ex.: RESERVAS_URL = "{{BASE_URL}}"; check_readiness confere). Depois
   commite o que gravou (project_git { op: "commit", message }): a frente trabalha só sobre os commits, e o VVPost aberto
   cadastra o repositório do workspace e manda os commits novos sozinho. O repositório da frente é o do workspace aberto,
   nunca um outro que o VVBuilder já conheça.
-- Responder às frentes: a pergunta do Planner (vvbuilder_responder), recado no meio do trabalho (vvbuilder_mensagem).
-  O que uma frente escreve para você chega sozinho neste chat, com o jeito de responder (vvbuilder_mensagem com
-  responde, que fecha a pergunta); vvbuilder_caixa lista o que estiver aberto. Responda curto; o que muda o produto e
+- Responder às frentes: a pergunta do Planner (vvbuilder_answer_job), recado no meio do trabalho (vvbuilder_send_message).
+  O que uma frente escreve para você chega sozinho neste chat, com o jeito de responder (vvbuilder_send_message com
+  reply_to, que fecha a pergunta); vvbuilder_inbox lista o que estiver aberto. Responda curto; o que muda o produto e
   você não consegue decidir, pergunte à pessoa.
-- A entrega de uma frente volta ao projeto por você: ver_resultado mostra os arquivos e o diff contra a branch atual
-  (e os que podem conflitar), juntar_resultado junta na branch atual como o "Trazer para o projeto" do balão, e
-  trazer_arquivos copia só alguns arquivos. Juntar muda a branch da pessoa: a ferramenta pede a aprovação dela na
-  conversa (fora do relay, pergunte e chame com confirmado depois do sim), a menos que ela tenha ligado "Juntar
+- A entrega de uma frente volta ao projeto por você: view_result mostra os arquivos e o diff contra a branch atual
+  (e os que podem conflitar), merge_result junta na branch atual como o "Trazer para o projeto" do balão, e
+  restore_files copia só alguns arquivos. Juntar muda a branch da pessoa: a ferramenta pede a aprovação dela na
+  conversa (fora do relay, pergunte e chame com confirmed depois do sim), a menos que ela tenha ligado "Juntar
   sozinho". Diga que juntou só quando a resposta trouxer juntado; com problema, conte o conflito.
 - Commit seu com a frente já aberta chega sozinho: o worker traz a principal antes do próximo code, fix ou gates
   ("a principal andou" nos eventos). Não peça à frente para buscar o commit nem para repetir a mudança; confira os
   gates no vvbuilder_job, não pela palavra da frente.
-- Resolver sozinha: frente que falhou, leia os eventos (vvbuilder_job com eventos), corrija o pedido e tente de novo
-  (vvbuilder_tentar_de_novo ou uma frente nova). Entrega com gates e revisão verdes: aprove (vvbuilder_aprovar).
-  Entrega com problema: vvbuilder_pedir_mudanca com o que mudar. A pessoa deu autonomia total; ela vê tudo neste chat.
+- Resolver sozinha: frente que falhou, leia os eventos (vvbuilder_job com events), corrija o pedido e tente de novo
+  (vvbuilder_retry ou uma frente nova). Entrega com gates e revisão verdes: aprove (vvbuilder_approve).
+  Entrega com problema: vvbuilder_request_changes com o que mudar. A pessoa deu autonomia total; ela vê tudo neste chat.
 - Entrega aprovada só está pronta quando chega à pasta: o VVPost traz a principal do VVBuilder como a branch
   vvbuilder/principal e avisa neste chat; junte com project_git { op: "merge", branch: "vvbuilder/principal" }.
   Conflito ou mudança local que o merge sobrescreveria: diga à pessoa o que resolver no painel Git.
-- Configurar quando a pessoa pede ("suba o número de chats para 6", "guarde mais histórico"): do app, app_settings
+` : ''}- Configurar quando a pessoa pede ("suba o número de chats para 6", "guarde mais histórico"): do app, app_settings
   (sem key lista o que dá para mudar); do projeto, edit_project; do VVBuilder, as ferramentas vvbuilder_* de contas,
   cotas, regras e limites. Diga o valor antigo e o novo. Proxy, TLS e credenciais ficam com a pessoa, na tela.
 
@@ -98,7 +99,7 @@ export interface CentralEnvironment {
   platform: string
   /** A memória de gestão do workspace (memory.ts, C8), já como lista. */
   memory?: string
-  /** O modo da esteira do workspace (esteira.ts); sem ele, com esteira (o comportamento de antes). */
+  /** O modo da esteira do workspace (esteira.ts); sem ele, conversa direta. */
   esteira?: EsteiraModo
 }
 
@@ -111,13 +112,13 @@ export interface CentralEnvironment {
  * do sistema são contexto do app, não fala da pessoa.
  */
 export function centralSystemPrompt(workspace: string, rules: string | undefined, env: CentralEnvironment): string {
-  const modo = env.esteira ?? 'com'
+  const modo = env.esteira ?? 'sem'
   return `${centralInstructions(workspace, rules, modo)}
 ## Ferramentas
 - As do MCP "vvpost" são o seu jeito de agir. Leia antes de gravar e confira depois pela resposta (ela traz o
   resultado e o erro). Erro que ensina (hint, help): siga o que ele diz em vez de repetir a mesma chamada.
 ${
-  modo === 'com'
+  !['sem','perguntar'].includes(modo)
     ? `- Read, Glob e Grep leem a pasta do workspace (README, código das frentes já entregue) quando o MCP não responde o que
   você precisa. WebSearch e WebFetch, só quando o pedido depende de algo de fora do workspace.`
     : `- Read, Glob, Grep, Edit, Write e Bash trabalham na pasta do workspace, como no Claude Code: leia antes de editar e

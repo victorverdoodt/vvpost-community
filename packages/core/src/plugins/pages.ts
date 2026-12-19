@@ -399,10 +399,10 @@ export function normalizeChatCreate(raw: unknown): import('../types').PluginChat
   }
 }
 
-const OPTIONS_MAX = 4
+const OPTIONS_MAX = 8
 const OPTION_CHOICES_MAX = 40
 
-/** Os seletores do chat (`options`): até 4, cada um com até 160 escolhas só de texto (40 por valor de `when`); o valor tem que ser uma delas. */
+/** Os seletores do chat (`options`): até 8, cada um com até 160 escolhas só de texto (40 por valor de `when`); o valor tem que ser uma delas. */
 export function normalizeChatOptions(raw: unknown): import('../types').PluginChatOption[] {
   const out: import('../types').PluginChatOption[] = []
   const seen = new Set<string>()
@@ -592,7 +592,7 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
       .map((x) => ({ value: text(x['value'], 60), label: text(x['label'], 60) }))
       .filter((x): x is { value: string; label: string } => !!x.value && !!x.label)
     const attachments = normalizeAttachSpec(cc['attachments'])
-    compose = { ...(placeholder && { placeholder }), ...(to.length && { to }), ...(attachments && { attachments }) }
+    compose = { ...(cc['defer'] === true && { defer: true }), ...(placeholder && { placeholder }), ...(to.length && { to }), ...(attachments && { attachments }) }
   }
   const steps: import('../types').PluginChatStep[] = []
   for (const v of Array.isArray(o['steps']) ? (o['steps'] as unknown[]).slice(0, CHAT_MAX_STEPS) : []) {

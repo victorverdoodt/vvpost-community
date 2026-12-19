@@ -44,7 +44,7 @@ export interface CentralRelayHost {
    * O túnel no ar, por quanto tempo o agente segue liberado (0: travado), o código de um pedido de acesso esperando e
    * quantos agentes têm chave (pareados uma vez).
    */
-  state(): Promise<{ on: boolean; unlockedForS: number; pairing: string | null; agents?: number }>
+  state(): Promise<{ on: boolean; unlockedForS: number; pairing: string | null; agents?: number; roster?: { id: string; name: string; active?: boolean; controller?: boolean }[] }>
   /** Liga o túnel (o "Ativar túnel" da tela do MCP). */
   start(): Promise<void>
   /** Aprova ou recusa o pedido de acesso com este código. */
@@ -134,12 +134,12 @@ export function disposeCentral(): void {
 }
 
 /** Os seletores de CLI, modelo e esforço; o modelo e o esforço de cada CLI aparecem só com ela escolhida. A Esteira vale para o workspace. */
-export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, esteira: EsteiraModo = 'perguntar', juntar: JuntarModo = 'pedir') {
+export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, esteira: EsteiraModo = 'sem', juntar: JuntarModo = 'pedir', roster: { id: string; name: string; active?: boolean; controller?: boolean }[] = []) {
   const cli = pickCli(found, choice.cli)
   if (!cli) return []
   const when = (c: CentralCli) => (found.length > 1 ? { when: { cli: c.id } } : {})
   return [
-    { id: 'cli', label: t('CLI'), value: cli.id, choices: found.map((c) => ({ value: c.id, label: c.label })) },
+    { id: 'cli', label: t('Agente'), value: cli.id, choices: found.map((c) => ({ value: c.id, label: c.label })) },
     { id: 'model', label: t('Modelo'), value: choice.model ?? '', choices: found.flatMap((c) => modelChoices(c).map((m) => ({ ...m, ...when(c) }))) },
     {
       id: 'effort',
@@ -150,6 +150,14 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
     // O pedido ao agente do relay diz se ele trabalha num subagente (padrão: sim); só o relay tem essa escolha.
     ...(found.some((c) => c.id === 'relay')
       ? [
+          ...(roster.length ? [{
+            id: 'destino', label: t('Destinatário'), value: choice.destino ?? '',
+            choices: [
+              { value: '', label: t('Automático'), ...when(RELAY_CLI) },
+              { value: 'controle', label: t('Controlador'), ...when(RELAY_CLI) },
+              ...roster.map(a => ({ value: a.id, label: [a.name, a.controller && t('Controlador'), a.active === true ? t('Atividade recente') : a.active === false ? t('Sem contato recente') : '', roster.some(other => other !== a && other.name === a.name) && a.id.slice(-6)].filter(Boolean).join(' · '), ...when(RELAY_CLI) }))
+            ]
+          }] : []),
           {
             id: 'subagent',
             label: t('Subagente'),
@@ -163,11 +171,15 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
       : []),
     {
       id: 'esteira',
-      label: t('Esteira'),
+      label: t('Modo'),
       value: esteira,
       choices: [
-        { value: 'perguntar', label: t('Perguntar no pedido') }, // i18n-ignore: valor
         { value: 'sem', label: t('Sem esteira') }, // i18n-ignore: valor
+        { value: 'question', label: t('Perguntar') },
+        { value: 'plan', label: t('Planejar') },
+        { value: 'review', label: t('Revisão assistida') },
+        { value: 'docs', label: t('Documentação') },
+        { value: 'perguntar', label: t('Perguntar no pedido') },
         { value: 'com', label: t('Com esteira') } // i18n-ignore: valor
       ]
     },
@@ -184,7 +196,7 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
 }
 
 /**
- * Juntar sozinho ligado no workspace: o juntar_resultado do MCP junta sem pedir a aprovação. A conversa aberta agora
+ * Juntar sozinho ligado no workspace: o merge_result do MCP junta sem pedir a aprovação. A conversa aberta agora
  * responde pela memória (o arquivo pode estar para ser gravado); outro workspace, pelo arquivo.
  */
 export function centralJuntarSozinho(userData: string, dir: string): boolean {
@@ -197,6 +209,7 @@ export function choiceOf(raw: unknown, found: readonly CentralCli[]): CentralCho
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   const cli = typeof o['cli'] === 'string' && found.some((c) => c.id === o['cli']) ? (o['cli'] as CentralCliId) : undefined
   return {
+    ...(typeof o['destino'] === 'string' && /^(?:controle|[0-9a-f]{12})?$/.test(o['destino']) && { destino: o['destino'] }),
     ...(cli && { cli }),
     ...(typeof o['model'] === 'string' && { model: o['model'] }),
     ...(typeof o['effort'] === 'string' && { effort: o['effort'] }),
@@ -212,7 +225,7 @@ export function relayLive(p: Pedido | undefined, bell?: { tocadoEm?: string; nao
   const at = p.atualizadoEm
   if (p.estado === 'na_fila' && bell?.naoAtendeu) return { text: t('O agente não atendeu a campainha'), at }
   if (p.estado === 'na_fila' && bell?.tocadoEm) return { text: t('Campainha tocada: esperando o agente'), at: bell.tocadoEm }
-  if (p.estado === 'na_fila') return { text: p.devolucoes ? t('De volta na fila do agente do relay') : t('Na fila do agente do relay'), at }
+  if (p.estado === 'na_fila') return { text: p.devolucoes ? t('De volta na fila do agente do relay') : t('Na fila · o agente ainda não pegou a mensagem'), at }
   if (p.estado === 'entregue') return { text: t('O agente do relay pegou o pedido'), at }
   if (p.estado === 'respondendo') {
     const last = p.respostas[p.respostas.length - 1]
@@ -246,12 +259,15 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   const gone = !!opened && !existsSync(opened)
   const dir = gone ? null : opened
   const local = await (host.detect ?? detectCentralClis)()
-  // O agente do relay entra com o túnel no ar ou já configurado (um agente pareado ou a campainha ligada): com o túnel
-  // desligado, o pedido espera na fila e a conversa oferece Ativar túnel. Sem nada disso, ele não aparece, porque o
-  // pedido não chegaria a ninguém (Victor, 18/12: no modo relay com Slack, a falta de CLI desta máquina não trava).
+  // Uma chave anterior não substitui um túnel ativo.
   const relay = host.relay ? await host.relay.state().catch(() => null) : null
-  const relayPronto = !!relay && (relay.on || (relay.agents ?? 0) > 0 || !!host.relay?.bell?.state().canal)
+  const relayPronto = !!relay?.on
   const found = relayPronto ? [...local, RELAY_CLI] : local
+  const destinatario = (p?: Pedido) => {
+    if (!p) return ''
+    const nome = p.agenteNome || relay?.roster?.find(a => a.id === p.destino)?.name
+    return nome ? ' · ' + nome : p.destino === 'controle' ? ' · ' + t('Controlador') : ''
+  }
   if (op === 'threads') {
     const setup = [
       {
@@ -282,7 +298,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       threads: ws.threads().map((th) => ({
         id: th.id,
         title: th.title,
-        detail: summary(th),
+        detail: summary(th) + (th.cli === 'relay' ? destinatario(ws.relayPedido(th.id)) : ''),
         ...(ws.running(th.id)
           ? { tone: 'running', badge: t('agindo') }
           : th.cli === 'relay'
@@ -293,8 +309,8 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       })),
       create: {
         placeholder: t('Ex.: crie um projeto de API de reservas com cadastro de salas e agenda'),
-        detail: t('A central opera o VVPost e o VVBuilder por você, com a CLI desta máquina.'),
-        options: centralOptions(found, choice, ws.esteira(), ws.juntar()),
+        detail: relayPronto ? t('No relay, Automático usa o nome da pasta do workspace para localizar o repositório. Os demais pedidos vão ao controlador.') : t('O agente trabalha na pasta aberta.'),
+        options: centralOptions(found, choice, ws.esteira(), ws.juntar(), relay?.roster),
         attachments: ANEXOS
       }
     }
@@ -325,6 +341,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       title: th.title,
       detail:
         summary(th) +
+        (isRelay ? destinatario(ws.relayPedido(id)) : '') +
         (th.costUsd ? ` · US$ ${th.costUsd.toFixed(2)}` : '') +
         (limits.length ? ` · ${t('{n} regra: {rules}', { n: limits.length, plural: '{n} regras: {rules}', rules: limits.map(limitText).join('; ') })}` : '') +
         (memory.length ? ` · ${t('{n} linha na memória', { n: memory.length, plural: '{n} linhas na memória' })}` : '') +
@@ -354,7 +371,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
             : t('Escreva: a central lê quando o turno acabar'),
         attachments: ANEXOS
       },
-      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, ws.esteira(), ws.juntar()),
+      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, ws.esteira(), ws.juntar(), relay?.roster),
       ...((live ?? (isRelay ? relayLiveOf(ws.relayPedido(id), host.relay?.bell) : null)) && { live: live ?? relayLiveOf(ws.relayPedido(id), host.relay?.bell)! })
     }
   }
@@ -494,7 +511,7 @@ function relayNotice(relay: RelayState, p: Pedido | undefined, bell?: CentralBel
     if (!b.canal && paired && !b.semAviso && p.estado === 'na_fila')
       return note('sem-campainha', t('Sem campainha: o agente pega este pedido na próxima vez que chamar o VVPost. Para o VVPost acordá-lo, cole na caixa um webhook do Slack e toque em Colar webhook do Slack.'))
   }
-  if (waiting && !relay.unlockedForS && !paired) return note('travado', t('O pedido está na fila. Peça ao seu agente para chamar proximo_pedido no MCP do VVPost; se ele estiver travado, o código de acesso aparece aqui para você aprovar.'))
+  if (waiting && !relay.unlockedForS && !paired) return note('travado', t('O pedido está na fila. Peça ao seu agente para chamar relay_receive no MCP do VVPost; se ele estiver travado, o código de acesso aparece aqui para você aprovar.'))
   return []
 }
 
@@ -566,7 +583,7 @@ async function relayAction(host: CentralHost, ws: CentralWorkspace, id: string, 
   if (decide) {
     if (!host.relay) return { message: t('O túnel do MCP não está ativo.') }
     await host.relay.decide(decide[2]!, decide[1] === 'aprovar')
-    return { message: decide[1] === 'aprovar' ? t('Aprovado: o agente pode usar o VVPost até ficar 30 minutos sem uso.') : t('Recusado: o agente não tem acesso.') }
+    return { message: decide[1] === 'aprovar' ? t('Acesso aprovado. Você pode revogá-lo no painel MCP.') : t('Recusado: o agente não tem acesso.') }
   }
   if (action === 'tunel') {
     if (!host.relay) return { message: t('O modo relay não está disponível neste VVPost.') }

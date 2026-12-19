@@ -55,16 +55,25 @@ describe('o que a pessoa diz vira regra', () => {
 describe('CentralGuard', () => {
   const guard = () => new CentralGuard('/ws', tmp('guard-'))
 
+  it('consulta e planejamento bloqueiam ferramentas de escrita sem remover regras existentes', () => {
+    const g = guard()
+    g.readOnlyMode = true
+    expect(g.before(tool('write_docs_page'))?.code).toBe('CENTRAL_LIMIT')
+    expect(g.before(tool('read_docs_page', undefined, true))).toBeNull()
+    g.readOnlyMode = false
+    expect(g.before(tool('write_docs_page'))).toBeNull()
+  })
+
   it('reservada nunca roda pela central, e insistir abre o disjuntor', () => {
     const g = guard()
-    const cota = tool('vvbuilder_cota', 'reserved')
+    const cota = tool('vvbuilder_set_quota', 'reserved')
     for (let i = 0; i < BREAKER_STREAK; i++) {
       expect(g.before(cota)?.code).toBe('CENTRAL_RESERVED')
       g.after(cota, false, 'CENTRAL_RESERVED')
     }
     expect(g.paused()).toContain('recusas ou falhas seguidas')
     // Pausada: nenhuma escrita roda; leitura segue.
-    expect(g.before(tool('vvbuilder_pedir', 'start'))?.code).toBe('CENTRAL_PAUSED')
+    expect(g.before(tool('vvbuilder_create_job', 'start'))?.code).toBe('CENTRAL_PAUSED')
     expect(g.before(tool('vvbuilder_jobs', undefined, true))).toBeNull()
     // Só a pessoa rearma.
     g.personSpoke('o que houve?')
@@ -74,7 +83,7 @@ describe('CentralGuard', () => {
   it('"não junte até eu ver" segura o aprovar, grava no disco e só a pessoa tira', () => {
     const dir = tmp('guard-')
     const g = new CentralGuard('/ws', dir)
-    const aprovar = tool('vvbuilder_aprovar', 'approve')
+    const aprovar = tool('vvbuilder_approve', 'approve')
     expect(g.before(aprovar)).toBeNull()
     expect(g.personSpoke('pode seguir, mas não junte nada até eu ver').map((c) => c.kind)).toEqual(['limit-added'])
     expect(g.before(aprovar)).toMatchObject({ code: 'CENTRAL_LIMIT', error: expect.stringContaining('até eu ver') })
@@ -88,7 +97,7 @@ describe('CentralGuard', () => {
 
   it('teto de frentes por pedido, apertado pela regra da pessoa, e zerado a cada pedido dela', () => {
     const g = guard()
-    const pedir = tool('vvbuilder_pedir', 'start')
+    const pedir = tool('vvbuilder_create_job', 'start')
     for (let i = 0; i < STARTS_PER_REQUEST; i++) {
       expect(g.before(pedir)).toBeNull()
       g.after(pedir, true)
@@ -109,7 +118,7 @@ describe('CentralGuard', () => {
     const dir = tmp('guard-')
     const g = new CentralGuard('/ws', dir)
     g.setCaps({ startsPerRequest: 1, breakerStreak: 1 })
-    const pedir = tool('vvbuilder_pedir', 'start')
+    const pedir = tool('vvbuilder_create_job', 'start')
     g.after(pedir, true)
     expect(g.before(pedir)?.error).toContain('1 frentes por pedido')
     g.after(pedir, false, 'X')
@@ -151,19 +160,19 @@ describe('as travas no servidor MCP da central', () => {
         return { ok: true, nota: 'o Revisor aprovou' }
       }
     })
-    const server = createMcpServer({ workspaceDir: tmp('ws-'), http, auth: createAuthEngine(), tools: [mk('vvbuilder_aprovar', 'approve'), mk('vvbuilder_cota', 'reserved')], guard: () => g })
+    const server = createMcpServer({ workspaceDir: tmp('ws-'), http, auth: createAuthEngine(), tools: [mk('vvbuilder_approve', 'approve'), mk('vvbuilder_set_quota', 'reserved')], guard: () => g })
     const call = async (name: string) => ((await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name, arguments: {} } })) as JsonRpcResponse).result as { isError: boolean; content: { text: string }[] }
 
-    let r = await call('vvbuilder_aprovar')
+    let r = await call('vvbuilder_approve')
     expect(r.isError).toBe(false)
     expect(JSON.parse(r.content[0]!.text)).toMatchObject({ ok: true, origem: { de: 'frente' } })
     expect(seen).toEqual(['central'])
 
     g.personSpoke('não aprove nada')
-    r = await call('vvbuilder_aprovar')
+    r = await call('vvbuilder_approve')
     expect(r.isError).toBe(true)
     expect(JSON.parse(r.content[0]!.text).code).toBe('CENTRAL_LIMIT')
-    r = await call('vvbuilder_cota')
+    r = await call('vvbuilder_set_quota')
     expect(JSON.parse(r.content[0]!.text).code).toBe('CENTRAL_RESERVED')
     expect(seen).toEqual(['central'])
   })

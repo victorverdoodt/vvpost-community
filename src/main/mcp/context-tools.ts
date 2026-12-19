@@ -9,10 +9,10 @@ import { projectLayout } from '@vvpost/core/projects'
 import { ToolError, type McpTool, type ToolContext } from './tools'
 
 /**
- * Iniciar um projeto com arquivos de contexto pelo MCP (o chat do relay manda zip, imagem, md, html...): enviar_arquivo
- * recebe os bytes em partes (o corpo de uma mensagem do MCP para em 4 MB) e iniciar_projeto cria o projeto e o Git, grava
+ * Iniciar um projeto com arquivos de contexto pelo MCP (o chat do relay manda zip, imagem, md, html...): upload_file
+ * recebe os bytes em partes (o corpo de uma mensagem do MCP para em 4 MB) e start_project cria o projeto e o Git, grava
  * os arquivos em <projeto>/contexto/, extrai o .zip pelo leitor seguro dos pacotes de plugin e faz o commit. Nenhum tipo
- * de arquivo é recusado: são bytes; valem só os limites abaixo. O job principal abre depois com vvbuilder_iniciar_projeto.
+ * de arquivo é recusado: são bytes; valem só os limites abaixo. O job principal abre depois com vvbuilder_start_project.
  */
 
 /** Por parte, decodificada: com o base64 (4/3) e o JSON-RPC em volta, uma parte de 3 MiB já passa do corpo de 4 MB. */
@@ -135,16 +135,16 @@ async function assemble(session: UploadSession, file: UploadFile): Promise<void>
   file.complete = true
 }
 
-/** O caminho do arquivo montado de uma sessão, para o iniciar_projeto; erro claro quando falta ou não terminou. */
+/** O caminho do arquivo montado de uma sessão, para o start_project; erro claro quando falta ou não terminou. */
 export function uploadedFiles(id: string, nome?: string): { nome: string; path: string; bytes: number }[] {
   const session = UPLOAD_ID.test(id) ? sessions.get(id) : undefined
-  if (!session) throw new ToolError(`upload ${id} não existe ou expirou (2 h sem uso)`, { code: 'NOT_FOUND', hint: 'mande os arquivos de novo com enviar_arquivo (sem upload, para abrir outra sessão)' })
+  if (!session) throw new ToolError(`upload ${id} não existe ou expirou (2 h sem uso)`, { code: 'NOT_FOUND', hint: 'mande os arquivos de novo com upload_file (sem upload, para abrir outra sessão)' })
   session.touched = Date.now()
   const files = nome === undefined ? [...session.files.values()] : [session.files.get(sanitizeFileName(nome))].filter((f): f is UploadFile => !!f)
   if (!files.length) throw new ToolError(nome === undefined ? `upload ${id} não tem arquivos` : `upload ${id} não tem o arquivo ${nome}`, { code: 'NOT_FOUND', hint: `arquivos da sessão: ${[...session.files.keys()].join(', ') || 'nenhum'}` })
   const pending = files.filter((f) => !f.complete)
   if (pending.length) {
-    throw new ToolError(`ainda faltam partes de ${pending.map((f) => `${f.nome} (${f.parts.size}/${f.total})`).join(', ')}`, { code: 'INCOMPLETE', hint: 'mande as partes que faltam com enviar_arquivo antes' })
+    throw new ToolError(`ainda faltam partes de ${pending.map((f) => `${f.nome} (${f.parts.size}/${f.total})`).join(', ')}`, { code: 'INCOMPLETE', hint: 'mande as partes que faltam com upload_file antes' })
   }
   return files.map((f) => ({ nome: f.nome, path: join(session.dir, 'arquivos', f.key, f.nome), bytes: f.bytes }))
 }
@@ -154,10 +154,10 @@ const writesBlocked = (ctx: ToolContext) => {
 }
 
 export const sendFile: McpTool = {
-  name: 'enviar_arquivo',
+  name: 'upload_file',
   title: 'Enviar um arquivo em partes',
   description:
-    'Recebe um arquivo em partes base64. Qualquer tipo, para o iniciar_projeto: a primeira parte sem upload abre a sessão; as outras vão com o id, em qualquer ordem. ' +
+    'Recebe um arquivo em partes base64. Qualquer tipo, para o start_project: a primeira parte sem upload abre a sessão; as outras vão com o id, em qualquer ordem. ' +
     'Até 3 MiB por parte (use ~2 MiB), 50 MiB por arquivo, 200 MiB e 200 arquivos por sessão, que expira em 2 h sem uso.',
   inputSchema: {
     type: 'object',
@@ -271,11 +271,11 @@ const zipFolder = (nome: string) => nome.replace(/\.zip$/i, '').replace(/^[\s.]+
 const isZip = (buf: Buffer) => buf.length >= 4 && (buf.readUInt32LE(0) === 0x04034b50 || buf.readUInt32LE(0) === 0x06054b50)
 
 export const startProject: McpTool = {
-  name: 'iniciar_projeto',
+  name: 'start_project',
   title: 'Iniciar um projeto com arquivos de contexto',
   description:
     'Projeto com Git e arquivos de contexto, num commit. Cria o projeto (ou usa o de mesmo nome), grava os arquivos em <projeto>/contexto/ (.zip extraído numa subpasta; nada sobrescreve) e faz o commit. ' +
-    'Depois: vvbuilder_iniciar_projeto { projeto, texto }.',
+    'Depois: vvbuilder_start_project { projeto, texto }.',
   inputSchema: {
     type: 'object',
     required: ['nome'],
@@ -347,7 +347,7 @@ export const startProject: McpTool = {
           }
         }
       } else if (typeof item['caminho'] === 'string' && typeof item['texto'] === 'string') {
-        if (Buffer.byteLength(item['texto']) > TEXT_MAX) throw new ToolError(`${where}: o texto passa de 3 MiB`, { code: 'TOO_LARGE', hint: 'mande como arquivo, pelo enviar_arquivo' })
+        if (Buffer.byteLength(item['texto']) > TEXT_MAX) throw new ToolError(`${where}: o texto passa de 3 MiB`, { code: 'TOO_LARGE', hint: 'mande como arquivo, pelo upload_file' })
         plan.push({ rel: contextPath(item['caminho'], `${where}.caminho`), data: Buffer.from(item['texto'], 'utf8') })
       } else throw new ToolError(`${where}: use {upload, nome?} ou {caminho, texto}`, { code: 'INVALID_ARGS' })
     }
@@ -428,7 +428,7 @@ export const startProject: McpTool = {
       const done = arquivos.length ? await projectGit.commitProjectGit(root, id, message, { paths: [pastaRel] }) : null
       commit = done?.committed ? done.head : null
     } else note = 'o projeto não tem Git (git "raiz" num workspace sem Git): os arquivos foram gravados sem commit'
-    const call = { projeto: id, texto: '<o pedido>' }
+    const call = { project_name: id, text: '<request>' }
     return {
       projeto: id,
       ...(existed && { existia: true }),
@@ -437,7 +437,7 @@ export const startProject: McpTool = {
       commit,
       ...(note && { nota: note }),
       ...(skippedGit && { ignorados: `${skippedGit} arquivos de pastas .git dos .zip ficaram de fora` }),
-      proximo: `abra o job principal com vvbuilder_iniciar_projeto ${JSON.stringify(call)} (pelo relay: executar { acao: "vvbuilder_iniciar_projeto", argumentos: ${JSON.stringify(call)} })`
+      proximo: `Start the job with vvbuilder_start_project ${JSON.stringify(call)}`
     }
   }
 }

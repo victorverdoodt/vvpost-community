@@ -26,6 +26,7 @@ export interface AppServices {
   /** Aprova ou recusa o pedido de acesso do chat; devolve a mensagem de erro, ou null. */
   decideRelay: (code: string, approve: boolean) => Promise<string | null>
   /** Revogar (um id ou 'all'), Trocar endereço e Ligar ao abrir: devolvem o problema, ou null. */
+  configureRelayAgent: (id: string, name: string, projects: string[], controller: boolean) => Promise<string | null>
   revokeRelayAgent: (id: string) => Promise<string | null>
   rotateRelay: () => Promise<string | null>
   setRelayAutoStart: (on: boolean) => Promise<string | null>
@@ -134,6 +135,8 @@ export function useAppServices(): AppServices {
     else void window.vvpost.getMcpRelay().then(setRelay)
     return r.ok ? null : r.message
   }, [])
+  const configureRelayAgent = useCallback((id: string, name: string, projects: string[], controller: boolean) =>
+    relayResult(window.vvpost.configureMcpRelayAgent(id, name, projects, controller)), [relayResult])
   const revokeRelayAgent = useCallback((id: string) => relayResult(window.vvpost.revokeMcpRelayAgent(id)), [relayResult])
   const rotateRelay = useCallback(() => relayResult(window.vvpost.rotateMcpRelay()), [relayResult])
   const setRelayAutoStart = useCallback((on: boolean) => relayResult(window.vvpost.setMcpRelayAutoStart(on)), [relayResult])
@@ -160,7 +163,7 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mock])
 
-  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, revokeRelayAgent, rotateRelay, setRelayAutoStart, setRelayTunnel, setRelayBell, testRelayBell, setRelayBellGitHub, toggleWebhooks, toggleMock, refresh }
+  return { usage, engine, mcp, relay, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleRelay, decideRelay, configureRelayAgent, revokeRelayAgent, rotateRelay, setRelayAutoStart, setRelayTunnel, setRelayBell, testRelayBell, setRelayBellGitHub, toggleWebhooks, toggleMock, refresh }
 }
 
 /** O mesmo estado do shell para os módulos (uma fonte de verdade: nada de polling próprio). */

@@ -42,8 +42,8 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['list_webhook_events', 'Eventos recebidos pelo servidor de webhooks'],
   ['get_webhook_event', 'Um evento inteiro, sanitizado'],
   ['project_git', 'O Git de cada projeto e o conector Git do GitHub: status, init, list, create, clone, link e setup do workspace num formato'],
-  ['enviar_arquivo', 'Recebe um arquivo em partes base64 (até 50 MiB), para o iniciar_projeto'],
-  ['iniciar_projeto', 'Cria o projeto com Git e os arquivos de contexto em contexto/ (o .zip extraído) e faz o commit']
+  ['upload_file', 'Recebe um arquivo em partes base64 (até 50 MiB), para o start_project'],
+  ['start_project', 'Cria o projeto com Git e os arquivos de contexto em contexto/ (o .zip extraído) e faz o commit']
 ]
 
 /**
