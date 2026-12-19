@@ -7,10 +7,14 @@
  */
 type FolderProvider = () => Promise<Record<string, string>>
 
+type ReportProvider = (dir: string) => Promise<unknown>
+let report: ReportProvider | null = null
+export const securityReport = async (dir: string) => report?.(dir)
 let provider: FolderProvider | null = null
 
 /** Registra de onde vêm as pastas de documentação dos plugins ligados (id → pasta). `null` desliga. */
-export function setPluginDocFolders(fn: FolderProvider | null): void {
+export function setPluginDocFolders(fn: FolderProvider | null, readReport: ReportProvider | null = null): void {
+  report = readReport
   provider = fn
 }
 

@@ -335,7 +335,7 @@ async function main(): Promise<void> {
   // As pastas de documentação dos plugins ligados (contributes.docFiles): `plugin:<id>/...` nas páginas e no ruleset.
   if (process.env['VVPOST_NO_PLUGINS'] !== '1') {
     const { setPluginDocFolders } = await import('@vvpost/core/docs/plugin-folders')
-    setPluginDocFolders(async () => (await managerFor()).docFolders())
+    setPluginDocFolders(async () => (await managerFor()).docFolders(), async dir => (await managerFor()).securitySnapshot(dir))
   }
   // Os extratores de fatos dos plugins ligados (contributes.extractors) entram como as fontes embutidas.
   if (process.env['VVPOST_NO_PLUGINS'] !== '1')

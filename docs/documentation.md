@@ -58,6 +58,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases, dependencies, error codes or a kind the project declared, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
 | `{{> events [channels\|messages\|events\|webhooks]}}` | The [messaging](#messaging-and-asyncapi) read from the code and the IaC: each channel with who publishes, who consumes, the messages and the resource that creates it; each message's fields, the domain events and the webhooks fired. |
+| `{{> security [summary]}}` | Security review |
 | `{{> access [prefix]}}` | The [access per route](#access-per-route): the authentication schemes and one row per route with what it requires, with one column per role. The prefix filters by the start of the path. |
 | `{{> integrations [prefix]}}` | The [external integrations](#external-integrations) read from the code: each typed HTTP client and SDK with its technology, base (configuration key or host) and the catalog connector that describes the API. |
 | `{{> jobs [prefix]}}` | The [jobs and when they run](#scheduling): the interval or cron from the code and from the IaC that triggers each one, readable and with the time zone. |
@@ -231,6 +232,28 @@ The way back is the import: `vvpost import asyncapi.yaml` (or the **Import and e
 3.0 and brings the Kafka servers' channels into the catalog as Kafka plugin endpoints: what the application publishes
 becomes **Produzir** (with the payload example as the value) and what it consumes, **Consumir**, in a connector with the
 server's broker. Channels of other protocols (amqp, mqtt, ws) are skipped with a warning.
+
+#### Security review
+
+Each reference reads the latest **VVPost Security** review for the open project when the page is composed. Only explicit references appear. Put each directive on its own line.
+
+```markdown
+{{> security summary}}
+
+{{> security policy}}
+
+{{> security controls}}
+
+{{> security changes}}
+
+{{> security references}}
+```
+
+Use `findings` for the full table. In the review panel, use `{{> security finding <id>}}` for one finding or `{{> security evidence <id>}}` for its source, date, review decision and last observed remediation job status. Use `history` for recent events. A missing finding raises a diagnostic. A change in scope can remove a finding from the next report. Job status alone does not establish remediation.
+
+Exports include the cited metadata, including file names when requested. Raw messages, code snippets and detected values are omitted. Review the result before sharing.
+
+For reproducible CI builds, review the JSON from the documentation tab and save it as `docs/security.json`. Append `snapshot` to a directive, for example `{{> security summary snapshot}}`. This form uses only the versioned file. Refresh it after accepting a new review.
 
 #### Access per route
 

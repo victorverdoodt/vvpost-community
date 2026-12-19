@@ -7,6 +7,7 @@ export type ContributionKind = 'node' | 'adapter' | 'exporter' | 'publisher' | '
 
 /** O que o processo do plugin recebe como ctx (signal, http e log são montados lá dentro). */
 export interface InvocationContext {
+  localState?: unknown
   config: Record<string, unknown>
   nodes: Record<string, unknown>
   node: { id: string; name: string }
