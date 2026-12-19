@@ -219,7 +219,7 @@ The VVBuilder pipeline (the `esteira.yaml` stages with gates and review) is the 
 
 Changing the mode while the CLI is open closes the process at the end of the turn, and the next message resumes the
 session with the new mode's prompt and tools. In the relay, the request carries the mode (`esteira` in
-`relay_receive`) and what to do; when asking, the agent offers the `esteira:com` and `esteira:sem` options, and the
+`proximo_pedido`) and what to do; when asking, the agent offers the `esteira:com` and `esteira:sem` options, and the
 person's tap saves the mode and reaches the agent in the continuation. Only the person saves the mode: what the agent
 answers never does.
 
@@ -241,7 +241,7 @@ job's bundle through the plugin's connector, to the Git of the folder the reques
 
 Merging changes the person's branch, so it asks for their approval. In the relay, the tool puts the question in the
 request's conversation with the **Juntar #N**, **Juntar sozinho** and **Agora não** buttons; the tap reaches the agent
-through the queue and only it approves, once, for 30 minutes: what the agent says never approves.
+through the queue (the doorbell rings) and only it approves, once, for 30 minutes: what the agent says never approves.
 **Juntar sozinho** approves this merge and turns on the workspace option right there. Outside the relay (this
 machine's CLI), the agent asks in the conversation and calls with `confirmado` after the yes. The **Merge result**
 picker in each hub conversation has **Ask for my approval** (the default) and **Merge on its own**, per workspace: on,
@@ -611,33 +611,57 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   the choice is saved and used by the next **Turn on tunnel**, by the hub and by `--relay` with no type. Switching with
   the tunnel up restarts it with the chosen one, and when the connector address changes the screen warns you until you
   confirm **I've updated it** (the chat's connector needs the new address);
-- call `unlock`, check the code in VVPost, approve and call `unlock` again.
-  Each client must retain the Mcp-Session-Id header returned by initialize. After 30 idle minutes, reconnect
-  with that agent's key. Initialize again after a session 404. Assign exact VVBuilder repository names under MCP & AI.
-  The first paired agent controls unassigned work until you choose another. Use relay_list_agents to check identity
-  and relay_delegate to delegate an unclaimed automatic request. Explicit recipients stay assigned. Automatic
-  requests use the workspace folder name and return to the controller after 15 minutes without a reply.
-  Clients still share the workspace and general MCP tools. Use separate instances for different trust boundaries.
+- the chat starts locked: only `unlock` and `instrucoes` answer (the locked `instrucoes` says how to pair and, with
+  VVBuilder enabled, the pipeline counts, for the scheduled check); everything else is refused (`RELAY_LOCKED`). The
+  chat calls `unlock`, gets a short code (like `K7-42`) and shows it in the conversation; VVPost shows the same code on
+  the MCP screen (and in a system notification) with **Approve** and **Decline**. Once approved, access lasts until 30
+  minutes without use, and each call renews it. The request expires in 5 minutes; after a decline, `unlock` waits 15 s
+  before asking again;
 - the approval also gives the chat an **agent key** (`vvk_...`), shown once. With it, `unlock { key }` unlocks again
   without asking you, so an agent woken later (like dots) gets back in by itself. VVPost keeps only the key's hash in
   `<userData>/relay/agentes.json`, with the MCP client name and the last use; the MCP screen lists the paired agents
   with **Revoke**. A key expires after 30 days without use, and 5 wrong keys in 10 minutes block key unlocks for 15
   minutes. **Change address** gives the connector a new token and revokes every key, and **Turn on the tunnel when
   VVPost opens** brings the tunnel back after a restart, like `--relay`;
-- `tools/list` exposes VVPost and plugin tools directly. Claim a stage with `vvbuilder_claim_task`
-  and pass its `token` to `vvbuilder_stage_instructions`. Follow the stage permissions.
-  Use `write_docs_page` directly for project documentation and C4 diagrams.
+- the chat sees a gate, not the tools: this instance's `tools/list` has exactly `unlock`, `instrucoes`,
+  `listar_acoes`, `esquema` and `executar` (plus the two request tools below). The actions underneath are all the tools of the full server (VVPost's and
+  the enabled plugins') and answer only through `executar { acao, argumentos }`, along the same path as `tools/call`
+  (lock, activity, history and Secret Sanitizer alike); a direct call to any other tool returns `RELAY_GATE`.
+  `instrucoes` without `token_etapa` is the controller mode: what to do now (start a project with context files through
+  `upload_file` and `start_project`, ask for a job, see the state, take the next step with
+  `executar { acao: "vvbuilder_claim_task" }`) and the list of actions. With the `token_etapa` the task returns,
+  `instrucoes` asks VVBuilder (`vvbuilder_stage_instructions`) for the role, how to deliver and the step's action
+  types, and lists only its actions (the plugin's step commands those types allow); `executar` with the token accepts
+  only those and puts the `token` in the plugin action's arguments, and a step action without the token is refused with
+  the hint to take the task. VVBuilder checks the token and the role again on its own server. `esquema { acao }`
+  returns the action's `inputSchema` (without `token` for step actions) and `listar_acoes { token_etapa?, busca?,
+  cursor? }` pages the list; an unknown action comes back with the 5 closest ones. The plugin tools on the worker that
+  the pipeline allows in the step (VVBuilder's `acoes.ferramentas_do_passo.kits`: the Blender of
+  `vvpost-ferramenta-blender`, for example) show up in the step's `instrucoes`, with how to call them through the
+  step's `kit` server (`vvbuilder_call_step_tool`, tool `executar`).
 - a plugin command can return images in the `imagens` field (`[{mimeType, data}]`, base64; png, jpeg, webp or gif, up
   to 4 of about 1.5 MB each): they leave the JSON and reach the chat as MCP `image` content next to the text, with
   `attached_images` in the JSON. The relay's `vvbuilder_read_file` uses this so the chat can see a render.
-- Choose the relay agent in the hub while the tunnel is running. Requests wait in
-  `<userData>/relay/pedidos.json`. Only relay exposes `relay_receive`, `relay_reply` and `relay_download_attachment`.
-  Unanswered requests return after 15 minutes and fail after three returns. Unclaimed requests expire after 24 hours.
+- the central chat can send a request to the relay agent (the external chat or agent connected through the tunnel):
+  the **Relay agent** option shows up in the hub's CLI picker only while the tunnel is on. The message becomes a
+  request in a queue (`<userData>/relay/pedidos.json`, owner-only) with the model, the effort and whether to work in a
+  subagent (on by default) and the workspace's [pipeline](#the-optional-pipeline) mode; the gate gains `proximo_pedido { pedido?, esperar_s? }` and `responder_pedido { pedido,
+  texto, final, pergunta?, opcoes?, erro?, modelo_usado?, esforco_usado?, subagente_usado?, anexos? }` and
+  `relay_download_attachment { pedido, anexo, parte? }`, locked like the rest.
+  The locked `instrucoes` only counts waiting requests, and any unlocked gate answer ends with a line about them. A
+  request taken and not answered in 15 minutes goes back to the queue (failed after 3 returns); one nobody takes in 24
+  hours expires. Partial answers show up as progress, a question with options becomes buttons in the conversation, and
+  the person's next message joins the open request. With the tunnel off, the request waits in the queue and the
+  conversation offers **Turn on tunnel** and **Send to … on this machine**. VVPost counts the agent as active while a
+  `proximo_pedido` wait is open, while it holds a request within the 15 minutes (with no new message from the person in
+  it), or for 2 minutes after any call unless the last search found the queue empty (`RelayPedidos.agenteAtivo()`).
+  Without a CLI on this machine, the hub's setup step accepts the relay: with the tunnel up, a paired agent or the
+  doorbell on, the conversation doesn't stop at "missing a CLI".
 - attachments in the hub's conversation go both ways. What the person attaches in the box (up to 5 files of 10 MB per
   message) stays in the conversation's folder, under `<userData>/central/<workspace hash>/anexos/<conversation>/`; the relay request lists
   each one with id, name, type and size (never the path), and the agent downloads it with `relay_download_attachment` (base64 in
   2 MiB parts; an image up to 1 MiB also comes as `image` content). To send files to the person, the agent uploads each
-  one with `upload_file` and calls `relay_reply` with `attachments: [{ upload, name? }]`:
+  one with `upload_file` and calls `responder_pedido` with `attachments: [{ upload, name? }]`:
   VVPost copies the file to `<userData>/relay/anexos/<pedido>/` and it shows up as an attachment on the agent's
   message. In the conversation, tapping an attachment shows the file in its folder (it doesn't open or run it). With
   Claude Code or Codex on this machine, the message carries the paths and Claude Code gets the attachments folder in
@@ -648,20 +672,57 @@ removes the Cloudflare container and locks access again. From the command line, 
 `--relay=devtunnel|cloudflare`; `--gpt-relay` still works) does the same as the button at launch and shows the address
 in a dialog. The tunnel does not need VVBuilder running.
 
-#### Message delivery
+#### Doorbell (Slack)
 
-With the tunnel active, use the relay agent in the hub or write in the VVBuilder relay job thread.
-Use relay_list_pending to inspect pending messages, relay_receive to claim one by number and relay_reply
-to answer in the original thread. Messages include recent history and job context. Claiming a message
-does not claim a pipeline stage. Local CLI chats and direct MCP connections do not use this queue.
+An agent like dots only reads the queue when something wakes it. The **Doorbell** card, in the MCP tunnel section,
+takes a Slack incoming webhook: create a "VVPost" app from the manifest the card copies (scope `incoming-webhook`
+only), install it in a private channel with just you and the agent, and paste the webhook (`https://hooks.slack.com/
+services/...`) in the card or straight into the relay conversation box in the central chat (there it becomes the
+doorbell and never reaches the agent). In the agent, create a trigger for new messages in that channel whose author is
+the VVPost app.
 
-#### Scheduled polling
+- the webhook is a secret: VVPost encrypts it with the system vault (`safeStorage`) in
+  `<userData>/relay/campainha.json` (owner-only) and the screen shows only its end; without a vault it lasts until
+  VVPost closes. **Remove the doorbell** erases it;
+- the doorbell only rings while the tunnel is ready and the agent is stopped (`agenteAtivo()` false), 30 s after the
+  request enters the queue. The message carries only `VVPost: pedido 42` (or `VVPost: pedidos 42, 43`): never the
+  text, the address or the token. Requests close together share one ring (at most one a minute and 30 an hour);
+- with no one picking up, it rings again at 5, 15 and 30 minutes; 10 minutes after the fourth ring the conversation
+  says the agent didn't answer and offers **Ring again** and **Send to … on this machine**. A Slack refusal
+  (`no_service`, `channel_is_archived`, ...) stops the doorbell and shows up in the conversation with **Paste another
+  webhook** and **Try again**; a network error tries again in 1 minute;
+- with the VVBuilder plugin (0.43.0 or later), VVPost also watches the pipeline through
+  `vvbuilder_pipeline_status { vigia: true }` (the app's call skips the lock and doesn't count as the agent's use): when a step waits for
+  the relay, the doorbell rings `VVPost: etapa da esteira` with the same rules, in the same ring as any request. The
+  plugin reads VVBuilder's `GET /api/relay/vigia` (v0.46.0 or later), which doesn't count as relay use either; with the
+  doorbell on, tested and no unanswered request, VVBuilder's `auto` mode counts the relay as active. An older VVBuilder
+  has no watcher, and VVPost looks again every 5 minutes;
+- **Try it** sends a test request with a code (`T-1234`) in the `relay-teste` conversation; the agent answers it with
+  `responder_pedido` and the card shows **Events ok** with the round-trip time. With no answer in 10 minutes, the card
+  says so and the test request is cancelled;
+- every answer from the person wakes the agent: tapping an option and typing in a waiting request enter the queue; a
+  new message in a request the agent still holds rings if it doesn't call the MCP within 2 minutes; approving access
+  (pairing) rings the waiting requests right away or, with none, `VVPost: acesso liberado` once (within 10 minutes); a
+  pipeline step approval rings through the watcher;
+- with the doorbell on, the controller `instrucoes` teaches the agent the trigger: on `VVPost: pedido N`, call
+  `proximo_pedido` and answer; an empty queue says the agent can sleep until the next ring;
+- without a doorbell nothing locks: the request waits in the queue, and when an agent is paired the conversation shows
+  a notice with **Paste Slack webhook**, **Set up doorbell** (opens the MCP screen) and **Don't show again**.
 
-Ask the agent to run a cron job every five minutes without overlapping runs. Reconnect with the stored key
-via `unlock` when needed. Keep credentials out of the schedule. Read `vvbuilder_inbox` for stage and worker
-message counts. When authorized to work, call `relay_receive` to claim a hub message and `relay_reply`
-with `request_id`, `text` and `final` to reply. A pending stage can exist without any messages.
+#### Doorbell (GitHub)
 
+Without Slack, the same card rings through GitHub. Sign in to GitHub in VVPost (from the Explorer), type a private
+repository as `owner/name` and click **Use GitHub**. VVPost creates the `vvpost-relay` branch (with a
+`.vvpost-relay.md` file) and opens a draft PR "VVPost relay (não juntar)", or reuses the one already open, and each
+ring is a comment on it with the same message (`VVPost: pedido 42`). In the agent, create a trigger for a new comment on
+that PR.
+
+- only a private repository: the comments are visible to anyone who can see the repository. No secret is stored: the
+  token is the GitHub account's, read at each ring, and `campainha.json` keeps only the repository and the PR number;
+- the rules are the Slack ones (grace, insisting, cap, test and **Events ok**). A GitHub refusal (`401`, `403`, `404`)
+  stops the doorbell and shows the reason; `5xx` or no network tries again in 1 minute;
+- one channel at a time: pasting a Slack webhook takes GitHub off, and **Use GitHub** takes the webhook off.
+  **Remove doorbell** leaves the PR open: close it on GitHub when you want.
 
 ### Live agent activity
 
