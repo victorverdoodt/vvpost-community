@@ -47,6 +47,8 @@ const origin = `http://127.0.0.1:${api.address().port}`
 const workspace = mkdtempSync(join(tmpdir(), 'vvpost-mcp-ws-'))
 // As execuções do agente vão para o histórico do app: aqui, um banco descartável, nunca o vvpost.db da máquina.
 const scratch = mkdtempSync(join(tmpdir(), 'vvpost-mcp-hist-'))
+// O catálogo esperado não inclui plugins instalados na máquina de quem roda o teste.
+process.env.VVPOST_USER_DATA = scratch
 process.env.VVPOST_HISTORY_DB = join(scratch, 'vvpost.db')
 const write = (path, data) => {
   mkdirSync(dirname(join(workspace, path)), { recursive: true })
@@ -157,11 +159,13 @@ async function conversation(request, label) {
   assert.deepEqual(
     tools.result.tools.map((t) => t.name),
     ['list_projects', 'create_project', 'get_api_catalog', 'execute_dry_run', 'execute_flow', 'validate_body', 'install_agent_rules', 'check_readiness', 'get_schema', 'get_source', 'edit_project', 'import_postman', 'export_project', 'import_bundle', 'import_openapi',
-    'sync_openapi', 'sync_code', 'import_collection', 'generate_docs', 'get_docs_project', 'save_docs_project', 'write_docs_page', 'fix_diagrams', 'save_docs_template', 'search_docs', 'find_references', 'replace_references', 'export_docs', 'backend_contract', 'vvpost_cli', 'generate_data', 'lint_project', 'get_brand', 'query_database', 'search_plugins', 'install_plugins', ...(label === 'app' ? ['app_settings'] : []), 'list_webhook_events', 'get_webhook_event', 'project_git', 'upload_file', 'start_project', ...(label === 'app' ? ['view_result', 'merge_result', 'restore_files'] : [])],
+    'sync_openapi', 'sync_code', 'import_collection', 'generate_docs', 'get_docs_project', 'save_docs_project', 'write_docs_page', 'fix_diagrams', 'save_docs_template', 'search_docs', 'find_references', 'replace_references', 'export_docs', 'backend_contract', 'vvpost_cli', 'generate_data', 'lint_project', 'get_brand', 'query_database', 'search_plugins', 'install_plugins', ...(label === 'app' ? ['app_settings'] : []), 'list_webhook_events', 'get_webhook_event', 'project_git', 'upload_file', 'start_project', ...(label === 'app' ? ['view_result', 'merge_result', 'restore_files', 'search_logs'] : [])],
     label
   )
   // As configurações do app (app_settings) só existem no servidor do app: a central lê e muda por ali.
   if (label === 'app') {
+    const logs = await request('tools/call', { name: 'search_logs', arguments: {} })
+    assert.deepEqual(logs.result.structuredContent.streams, [], 'nenhum stream compartilhado por padrão')
     const settings = await request('tools/call', { name: 'app_settings', arguments: {} })
     assert.deepEqual(JSON.parse(settings.result.content[0].text).settings.map((s) => s.key), ['history', 'mock_server', 'webhook_server', 'central_memory'], label)
   }
@@ -392,6 +396,6 @@ try {
   console.log('E2E MCP: ok')
 } finally {
   api.close()
-  rmSync(workspace, { recursive: true, force: true })
-  rmSync(scratch, { recursive: true, force: true })
+  rmSync(workspace, { recursive: true, force: true, maxRetries: 6 })
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 6 })
 }
