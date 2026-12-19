@@ -81,6 +81,7 @@ error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugi
 error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
 error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
 error INVALID_RULESET detail=ToolError origin=extracted @src/main/mcp/lint-tools.ts:69
+error INVALID_STATE detail=Error origin=extracted @packages/core/src/plugins/manager.ts:1327
 error INVALID_URL origin=extracted @packages/core/src/http/dispatcher.ts:109
 error INVALID_VARIABLES detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:34
 error KAFKA_COMPRESSION detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/compression.js:20
@@ -98,12 +99,15 @@ error NO_BRAND origin=extracted @src/main/mcp/brand-tools.ts:33
 error NO_CREDENTIAL detail=GitConnectorError origin=extracted @src/main/workspace/git-connector.ts:94
 error NO_FILE origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:164
 error NO_FOLDER detail=GitError origin=extracted @src/main/workspace/git.ts:35
+error NO_WORKSPACE detail=Error origin=extracted @packages/core/src/plugins/manager.ts:1323
 error NOT_CLAIMED origin=extracted @src/main/mcp/relay-gate.ts:683
 error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
 error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:34
 error ORACLE_ERROR origin=extracted @drivers/fontes/vvpost-driver-oracle/driver.js:45
 error PLUGIN_CRASHED origin=extracted @packages/core/src/plugins/host.ts:401
 error PLUGIN_ERROR origin=extracted @packages/core/src/database/jdbc.ts:401
+error PLUGIN_STATE_CONFLICT detail=Error origin=extracted @packages/core/src/plugins/local-state.ts:25
+error PLUGIN_STATE_LIMIT detail=Error origin=extracted @packages/core/src/plugins/local-state.ts:23
 error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:247
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
@@ -138,7 +142,7 @@ error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:793
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error TOO_LARGE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:186
 error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:363
-error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1380
+error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1405
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:899

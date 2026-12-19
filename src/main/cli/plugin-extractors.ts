@@ -19,7 +19,7 @@ export async function usePluginExtractors(io: Io): Promise<() => Promise<void>> 
     import('@vvpost/core/docs/plugin-folders')
   ])
   const manager = new PluginManager(pluginLocations(io.appDir, defaultUserDataDir(io.env)))
-  setPluginDocFolders(() => manager.docFolders())
+  setPluginDocFolders(() => manager.docFolders(), async dir => manager.securitySnapshot(dir))
   try {
     for (const issue of registerPluginExtractors(await manager.extractors())) io.stderr(`${t('aviso:')} ${issue}\n`)
   } catch (err) {

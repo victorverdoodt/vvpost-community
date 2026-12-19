@@ -3072,7 +3072,7 @@ const getPlugins = () =>
 
 // As pastas de documentação dos plugins ligados (contributes.docFiles): `plugin:<id>/...` no extends, no include, no
 // widget, nos modelos e no ruleset. O gerenciador só sobe quando uma página cita um plugin.
-setPluginDocFolders(async () => (await getPlugins()).docFolders())
+setPluginDocFolders(async () => (await getPlugins()).docFolders(), async dir => (await getPlugins()).securitySnapshot(dir))
 
 export const listPlugins = (): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).catalog())
 

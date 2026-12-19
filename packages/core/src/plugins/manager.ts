@@ -1,3 +1,4 @@
+import { localPluginState } from './local-state'
 import { createHash, randomUUID } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -1222,6 +1223,20 @@ export class PluginManager {
     return out
   }
 
+  private async securityRoot(dir: string) {
+    const { projectLayout, projectGitFolder } = await import('../projects')
+    const { current, root } = projectLayout(dir)
+    return current ? projectGitFolder(root, current) ?? join(root, current.folder) : dir
+  }
+
+  async securitySnapshot(dir: string): Promise<unknown> {
+    await this.scan()
+    if (!this.pageSources.some(p => p.pluginId === 'vvpost-security' && p.id === 'security')) return null
+    const code = await this.securityRoot(dir)
+    const state = localPluginState(this.options.userDir, 'vvpost-security', code).read().data as { snapshot?: unknown } | null
+    return state?.snapshot ?? null
+  }
+
   /**
    * As pastas de design de documentação dos plugins ligados (contributes.docFiles), por id do plugin, com o caminho
    * real dentro da pasta de cada plugin; a que sai dela ou não existe fica de fora. O design cita plugin:<id>/<caminho>.
@@ -1304,6 +1319,14 @@ export class PluginManager {
     const page = this.pageSources.find((p) => p.pluginId === pluginId && p.id === pageId)
     const worker = this.workers.get(pluginId)
     if (!page || !worker) throw new Error(t('a página {pageId} do plugin {pluginId} não está disponível (Extensões e Plugins)', { pageId, pluginId }))
+    if (input.method === 'local.read' || input.method === 'local.save') {
+      if (!workspaceDir) throw new Error('NO_WORKSPACE')
+      const state = localPluginState(this.options.userDir, pluginId, workspaceDir)
+      if (input.method === 'local.read') return state.read()
+      const params = input.params as { revision?: string; data?: unknown } | null
+      if (!params?.revision || params.data === undefined) throw new Error('INVALID_STATE')
+      return state.save(params.revision, params.data)
+    }
     const outcome = await worker.invoke({
       kind: 'page',
       name: pageId,
@@ -1344,6 +1367,7 @@ export class PluginManager {
     workspaceDir?: string
   ): Promise<unknown> {
     await this.scan()
+    if (workspaceDir && pluginId === 'vvpost-security') workspaceDir = await this.securityRoot(workspaceDir)
     const entry = this.commandSources.find((c) => c.pluginId === pluginId && c.command.name === name)
     const worker = this.workers.get(pluginId)
     if (!entry || !worker) throw Object.assign(new Error(t('o comando {name} do plugin {pluginId} não está disponível (Extensões e Plugins)', { name, pluginId })), { code: 'PLUGIN_UNAVAILABLE' })
@@ -1355,6 +1379,7 @@ export class PluginManager {
         nodes: {},
         node: { id: `${entry.namespace} ${name}`, name: entry.command.title ?? name },
         timeoutMs: COMMAND_TIMEOUT_MS,
+        ...(workspaceDir && { localState: localPluginState(this.options.userDir, pluginId, workspaceDir).read().data }),
         args,
         ...(entry.connector && { connector: entry.connector }),
         ...(origin && { origin })

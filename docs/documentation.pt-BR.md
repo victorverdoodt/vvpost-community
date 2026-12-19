@@ -58,6 +58,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
 | `{{> events [channels\|messages\|events\|webhooks]}}` | A [mensageria](#mensageria-e-asyncapi) lida do código e da IaC: cada canal com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem, os eventos de domínio e os webhooks emitidos. |
+| `{{> security [summary]}}` | Revisão de segurança |
 | `{{> access [prefixo]}}` | O [acesso por rota](#acesso-por-rota): os esquemas de autenticação e uma linha por rota com o que ela exige, com uma coluna por papel. O prefixo filtra pelo começo do caminho. |
 | `{{> integrations [prefixo]}}` | As [integrações externas](#integrações-externas) lidas do código: cada cliente HTTP tipado e SDK com a tecnologia, a base (chave de configuração ou host) e o conector do catálogo que descreve a API. |
 | `{{> jobs [prefixo]}}` | Os [jobs e quando rodam](#agendamento): o intervalo ou o cron do código e o da IaC que dispara cada um, legível e com o fuso. |
@@ -234,6 +235,28 @@ O caminho de volta é o import: `vvpost import asyncapi.yaml` (ou o painel **Imp
 3.0 e leva os canais dos servidores Kafka para o catálogo como endpoints do plugin Kafka: o que a aplicação publica vira
 **Produzir** (com o exemplo do payload no valor) e o que ela consome, **Consumir**, num conector com o broker do servidor.
 Canais de outros protocolos (amqp, mqtt, ws) ficam de fora com aviso.
+
+#### Revisão de segurança
+
+A citação lê a última revisão do **VVPost Security** para o projeto aberto quando a página é montada. Só os blocos escritos na página aparecem. Não há uma opção de publicação separada. Use uma diretiva por linha.
+
+```markdown
+{{> security summary}}
+
+{{> security policy}}
+
+{{> security controls}}
+
+{{> security changes}}
+
+{{> security references}}
+```
+
+Use `findings` para a tabela completa. Na revisão de um achado, **Citar achado** mostra o modelo `{{> security finding <id>}}` e **Citar evidência** mostra `{{> security evidence <id>}}` com fonte, data, decisão e último estado observado da execução de correção. `history` mostra os últimos eventos. Um achado ausente gera diagnóstico de erro. Uma ocorrência ausente na nova leitura pode refletir mudança de escopo. O estado do job não comprova que o problema foi corrigido.
+
+A exportação inclui as linhas citadas, inclusive nomes de arquivos quando pedidos. Mensagens brutas, trechos de código e valores detectados não fazem parte da projeção. Revise o resultado antes de compartilhar.
+
+Para uma montagem reproduzível no CI, em **Segurança → Documentação → Ver JSON para CI**, revise o JSON e salve-o em `docs/security.json`. Acrescente `snapshot` ao bloco, por exemplo `{{> security summary snapshot}}`. Essa forma usa somente o arquivo versionado. Atualize-o ao aceitar uma nova revisão.
 
 #### Acesso por rota
 
