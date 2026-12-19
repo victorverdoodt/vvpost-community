@@ -103,7 +103,7 @@ function Stream({
     }
   }
   useEffect(() => {
-    if (!active || !id || paused) return
+    if (!active || !id || paused || busy) return
     let done = false,
       timer = 0
     async function read() {
@@ -127,7 +127,7 @@ function Stream({
       done = true
       clearTimeout(timer)
     }
-  }, [id, active, text, level, service, traceId, minutes, paused])
+  }, [id, active, text, level, service, traceId, minutes, paused, busy])
   async function change(op: 'share' | 'clear') {
     setBusy(true)
     try {

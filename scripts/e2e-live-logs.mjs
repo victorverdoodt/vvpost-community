@@ -82,7 +82,12 @@ try {
     .waitFor()
   assert.equal(await win.getByText('Refresh verified').filter({ visible: true }).count(), 0)
   await bar.getByRole('tab', { name: /Logs · logs.api/ }).click()
-  await share.check()
+  // O estado só muda após a confirmação do processo principal pelo IPC.
+  for (const checked of [true, false]) {
+    await share.click()
+    await panel.getByRole('checkbox', { name: /Compartilhar todo/, checked }).waitFor()
+    assert.equal(await share.isChecked(), checked)
+  }
   await panel.getByText('orders', { exact: true }).click()
   assert.equal(await panel.getByPlaceholder('Serviço exato').inputValue(), 'orders')
   await panel.getByRole('button', { name: 'Desconectar e limpar' }).click()
