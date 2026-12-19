@@ -11,7 +11,7 @@ test('MCP starts a conversation unless a pipeline is explicitly requested', () =
 })
 
 test('plan and question are explicit and the agent picker shows activity', () => {
-  const choices = centralOptions([RELAY_CLI], { cli: 'relay' }, 'sem', 'pedir', [{ id: 'abcdef123456', name: 'Muse', active: true }])
+  const choices = centralOptions([RELAY_CLI], { cli: 'relay' }, [{ id: 'abcdef123456', name: 'Muse', active: true }])
   expect(choices.find(o => o.id === 'destino')?.choices.at(-1)?.label).toContain('Muse · ')
   expect(esteiraPromptLocal('plan')).toContain('Não faça alterações')
   expect(esteiraInstrucaoRelay('question', 1)).toContain('read-only')

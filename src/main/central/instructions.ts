@@ -66,7 +66,7 @@ ${esteira ? `- Abrir e acompanhar as frentes no VVBuilder pelas ferramentas vvbu
 ${
   esteira
     ? '- Escrever código ou rodar comando: você não tem shell nem edição de arquivo. Código vira frente no VVBuilder.'
-    : '- Trocar o modo da esteira: é da pessoa, no seletor Esteira da conversa (ou nos botões da pergunta).'
+    : '- Trocar o modo da esteira: é da pessoa, nas configurações do projeto ou nos botões de confirmação da conversa.'
 }
 - Inventar ferramenta. Sem as ferramentas vvbuilder_*, o plugin do VVBuilder não está instalado ou o conector
   "vvbuilder" não está no workspace: diga isso à pessoa e faça o que o VVPost sozinho faz.

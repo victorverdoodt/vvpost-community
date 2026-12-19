@@ -1,3 +1,5 @@
+import { useProjectPreferences } from '../../app/shell/useProjectPreferences'
+import { builderFlow } from '../../app/shell/builder-flow'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Settings } from 'lucide-react'
 import { useServices } from '../../app/shell/useAppServices'
@@ -27,6 +29,38 @@ function Row(props: { label: string; children: ReactNode }) {
       <span className="text-muted">{props.label}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-2">{props.children}</div>
     </div>
+  )
+}
+
+function ProjectSettings() {
+  const { project, dir, saving, error, refresh } = useProjectPreferences()
+  const [builder, setBuilder] = useState(false)
+  useEffect(() => {
+    void window.vvpost.listPluginPages().then(r => setBuilder(r.ok && r.value.some(p => p.pluginId === 'vvpost-vvbuilder' && p.id === 'console')))
+  }, [])
+  if (!dir && !error) return null
+  return (
+    <Section title={t('Esteira do projeto')}>
+      <p className="break-all text-muted">{dir}</p>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      {dir && project?.options.map(o => (
+        <Row key={o.id} label={o.label}>
+          <select className={controlClass} aria-label={o.label} disabled={saving} value={o.value}
+            onChange={e => void refresh(dir, { [o.id]: e.target.value })}>
+            {o.choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </Row>
+      ))}
+      {project?.options.some(o => o.id === 'esteira' && o.value === 'com') && (
+        <div className="flex flex-wrap gap-2">
+          {builder && <Button size="sm" variant="secondary" onClick={() => navigate({ module: 'plugin:vvpost-vvbuilder:console', route: 'esteira' })}>{t('Editar esteira')}</Button>}
+          <Button size="sm" variant="secondary" onClick={() => {
+            const flow = builderFlow('executar')
+            navigate({ module: 'flows', flowId: flow.id, flow })
+          }}>{t('Abrir modelo no Flow Studio')}</Button>
+        </div>
+      )}
+    </Section>
   )
 }
 
@@ -104,6 +138,7 @@ export default function SettingsModule() {
           <h2 className="text-sm font-semibold">{t('Configurações')}</h2>
         </div>
 
+        <ProjectSettings />
         <Section title={t('Conta e perfil')} description={t('O VVPost não pede conta: o perfil local fica nesta estação.')}>
           <Row label={t('Nome de exibição')}>
             <form

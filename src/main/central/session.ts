@@ -1,3 +1,5 @@
+import { CliApprovals } from './cli-approval'
+import { StringDecoder } from 'node:string_decoder'
 import { estadoEntrega } from '../relay/conversas'
 import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -52,6 +54,7 @@ export interface ChatAnexo {
 }
 
 export interface CentralChoice {
+  permissions?: 'ask' | 'auto'
   destino?: string
   cli?: CentralCliId
   model?: string
@@ -133,6 +136,7 @@ export interface Live {
 }
 
 interface Run {
+  approvals?: CliApprovals
   cli: CentralCliId
   child: ChildProcess
   /** Um turno em andamento (do envio ao fim). */
@@ -477,9 +481,15 @@ export class CentralWorkspace {
   }
 
   /** A escolha de quem não escolheu nada nesta conversa: a última que a pessoa fez. */
+  approval(id: string) { return this.runs.get(id)?.approvals?.current }
+  decideApproval(id: string, key: string, allow: boolean) {
+    const run = this.runs.get(id)
+    return !!run?.busy && !run.interrupting && !run.child.killed && !!run.approvals?.decide(key, allow)
+  }
+
   defaults(): CentralChoice {
     const { cli, model, effort } = this.store
-    return { ...(cli && { cli }), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) }
+    return { ...(this.store.permissions && { permissions: this.store.permissions }), ...(cli && { cli }), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) }
   }
 
   threads(): CentralThread[] {
@@ -506,6 +516,7 @@ export class CentralWorkspace {
     const juntar = juntarModo(choice.juntar)
     if (juntar) this.setJuntar(juntar, id ?? undefined)
     const clean: CentralChoice = {
+      ...(choice.permissions && {permissions: choice.permissions}),
       ...(choice.destino !== undefined && { destino: choice.destino }),
       ...(choice.cli && cliById(choice.cli) && { cli: choice.cli }),
       ...(choice.model !== undefined && { model: choice.model.slice(0, 80) }),
@@ -515,7 +526,7 @@ export class CentralWorkspace {
     Object.assign(this.store, clean)
     const th = id ? this.thread(id) : undefined
     if (th) {
-      const changed = (['cli', 'model', 'effort'] as const).filter((k) => clean[k] !== undefined && clean[k] !== th[k])
+      const changed = (['cli', 'model', 'effort', 'permissions'] as const).filter((k) => clean[k] !== undefined && clean[k] !== th[k])
       Object.assign(th, clean)
       const run = this.runs.get(th.id)
       // A troca vale no próximo turno (C7): a CLI parada fecha já; a que trabalha termina o turno com a escolha velha.
@@ -699,8 +710,9 @@ export class CentralWorkspace {
       return
     }
     mkdirSync(this.dir, { recursive: true })
-    const mcpConfigFile = join(this.dir, 'mcp.json')
-    const instructionsFile = join(this.dir, 'instrucoes.md')
+    const fileId = createHash('sha256').update(th.id).digest('hex').slice(0,16)
+    const mcpConfigFile = join(this.dir, 'mcp-' + fileId + '.json')
+    const instructionsFile = join(this.dir, 'instrucoes-' + fileId + '.md')
     // O perfil orquestrador: as ferramentas de gestão (e as dos plugins, como as do VVBuilder), sem as de trabalho no código.
     // A conversa vai na URL: o que a pessoa liberar "nesta conversa" (install_plugins) vale só para ela.
     const mcpUrl = `${mcp.url}/mcp?profile=orchestrator&conversa=${encodeURIComponent(th.id)}`
@@ -729,7 +741,11 @@ export class CentralWorkspace {
       })
     }
     const resume = th.session?.cli === cli ? th.session.id : undefined
-    const args = cliArgs({
+    const ask = th.permissions === 'ask' && ['sem','perguntar'].includes(this.esteira())
+    const permissionFile = join(this.dir, 'cli-ask.json')
+    if (ask && cli === 'claude-code') writeFileSync(permissionFile, JSON.stringify({permissions:{ask:['Edit','Write','Bash']}}))
+    const config = {
+      ask, permissionFile,
       cli,
       ...(th.model && { model: th.model }),
       ...(th.effort && { effort: th.effort }),
@@ -741,7 +757,8 @@ export class CentralWorkspace {
       ...(anexosDir && { anexosDir }),
       // Sem esteira (e enquanto a pessoa não escolhe) a central é um Claude Code comum: edita e roda comandos na pasta.
       livre: ['sem', 'perguntar'].includes(this.esteira())
-    })
+    }
+    const args = cliArgs(config)
     const win = process.platform === 'win32'
     const child = (this.deps.spawn ?? nodeSpawn)(info.bin, win ? args.map(quote) : args, {
       cwd: existsSync(this.workspace) ? this.workspace : undefined,
@@ -752,13 +769,22 @@ export class CentralWorkspace {
     })
     const run: Run = { cli, child, busy: true, queued: [], pending: 0, live: { text: t('Abrindo {cli}…', { cli: info.label }), at: this.now() }, stderr: '' }
     this.runs.set(th.id, run)
+    const approvals = ask ? new CliApprovals(packet => child.stdin?.write(JSON.stringify(packet) + '\n')) : undefined
+    if (approvals) run.approvals = approvals
+    const decoder = new StringDecoder('utf8')
     let buffer = ''
     child.stdout?.on('data', (d: Buffer) => {
-      buffer += d.toString('utf8')
+      buffer += decoder.write(d)
       let nl: number
       while ((nl = buffer.indexOf('\n')) >= 0) {
         const line = buffer.slice(0, nl)
         buffer = buffer.slice(nl + 1)
+        if (this.runs.get(th.id) !== run) return
+        if (approvals && cli === 'codex') {
+          approvals.codex(line, config, this.workspace, text, ev => this.event(th, run, ev), () => child.stdin?.end())
+          continue
+        }
+        if (approvals?.claude(line)) continue
         for (const ev of parseLine(cli, line)) this.event(th, run, ev)
       }
     })
@@ -770,7 +796,8 @@ export class CentralWorkspace {
     if (cli === 'claude-code') {
       run.pending++
       child.stdin?.write(claudeUserLine(text))
-    } else child.stdin?.end(text)
+    } else if (approvals) approvals.initialize()
+    else child.stdin?.end(text)
   }
 
   private event(th: CentralThread, run: Run, ev: CentralEvent): void {
@@ -820,6 +847,7 @@ export class CentralWorkspace {
       run.live = { text: line, at: this.now() }
       return
     }
+    run.approvals?.clear()
     // Fim do turno.
     if (ev.contextTokens && th.session) th.session.contextTokens = ev.contextTokens
     if (ev.costUsd !== undefined) th.costUsd = ev.costUsd + (run.cli === 'claude-code' ? 0 : (th.costUsd ?? 0))
@@ -901,7 +929,7 @@ export class CentralWorkspace {
     if (!run) return false
     const th = this.thread(id)
     const alive = !run.child.killed && run.child.exitCode === null
-    if (run.busy && alive && cliById(run.cli)?.softInterrupt) {
+    if (run.busy && alive && !run.approvals?.current && cliById(run.cli)?.softInterrupt) {
       if (!run.interrupting) {
         run.child.stdin?.write(claudeInterruptLine(`parar-${randomUUID().slice(0, 8)}`))
         run.interrupting = setTimeout(() => this.close(id), this.deps.interruptMs ?? INTERRUPT_MS)

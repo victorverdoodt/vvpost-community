@@ -9,7 +9,7 @@
  * - sem: o agente trabalha como um Claude Code comum, com o MCP (e o relay) do jeito que achar melhor.
  * - com: o pedido segue a esteira; sem esteira no repositório, o agente monta a do objetivo com o montar-esteira.
  *
- * Só a pessoa grava o modo: o toque num dos botões (Criar esteira, Seguir sem) e o seletor Esteira da conversa. O que o
+ * Só a pessoa grava o modo: o toque num dos botões (Criar esteira, Seguir sem) e a configuração da esteira do projeto. O que o
  * agente responde nunca grava. Nada trava: a única espera é a própria pergunta.
  */
 export type EsteiraModo = 'perguntar' | 'sem' | 'com' | 'docs' | 'review' | 'plan' | 'question'
@@ -36,7 +36,7 @@ export function esteiraInstrucaoRelay(modo: EsteiraModo, pedido: number): string
   if (modo === 'sem') {
     return (
       'Esteira: este workspace segue sem esteira. Trabalhe como um Claude Code comum: faça o pedido com as ações do VVPost do jeito que achar melhor, ' +
-      'sem montar-esteira nem etapas fixas. Para iniciar uma conversa no VVBuilder, use vvbuilder_start_project com skip_pipeline: true.'
+      'sem etapas fixas. Se a pessoa pedir para definir a esteira, use vvbuilder_configure_pipeline com repo e goal, depois yaml e proposal. Aguarde a aplicação. Para ativar, peça confirmação com as opções esteira:com e esteira:sem. Para iniciar uma conversa no VVBuilder, use vvbuilder_start_project com skip_pipeline: true.'
     )
   }
   if (modo === 'com') {
@@ -63,15 +63,16 @@ export function esteiraPromptLocal(modo: EsteiraModo): string {
 - A pessoa escolheu a esteira: o código vai para as frentes do VVBuilder, como acima.
 - Repositório sem esteira (vvbuilder_start_project com skip_pipeline: false responde que ainda não tem): monte a do objetivo com
   vvbuilder_configure_pipeline { repo, goal }, depois { yaml } até ele aceitar e { proposal }, que leva ao balão do
-  VVBuilder, onde a pessoa aplica. Aplicada, siga o pedido.
-- Mudar para sem esteira é da pessoa, no seletor Esteira da conversa.`
+  VVPost, onde a pessoa aplica. Aplicada, siga o pedido.
+- Mudar para sem esteira é da pessoa, na configuração da esteira do projeto.`
   }
   const base = `## A esteira deste workspace: sem esteira
 - Você trabalha como um Claude Code comum, na pasta do workspace: lê, edita arquivos e roda comandos, e usa o MCP
-  "vvpost" do jeito que achar melhor. Não monte esteira nem abra etapas fixas.
+  "vvpost" do jeito que achar melhor. Não crie etapas fixas por iniciativa própria.
 - Não inicie jobs ou workers por padrão. Se a pessoa pedir o agente do VVBuilder, use vvbuilder_create_job com chat: true
   ou vvbuilder_start_project com skip_pipeline: true.
-- Mudar para com esteira é da pessoa, no seletor Esteira da conversa.`
+- Se a pessoa pedir para criar ou editar a esteira, use vvbuilder_configure_pipeline { repo, goal }, depois { yaml } para validar e { proposal } para abrir a revisão na Central. Aguarde a aplicação pela pessoa. Não inicie uma execução para configurar.
+- Para ativar uma esteira a pedido da pessoa, termine a resposta com a pergunta exata "Ativar a esteira neste projeto?" (ou "Enable the pipeline for this project?"). A pessoa confirma pelo botão. Só a configuração do projeto ou a confirmação muda o modo.`
   if (modo === 'sem') return base
   return `${base}
 - A pessoa ainda não escolheu. No primeiro pedido de trabalho desta conversa, antes de começar, pergunte em uma linha se

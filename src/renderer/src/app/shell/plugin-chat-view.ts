@@ -1,5 +1,6 @@
 import type {
   PluginChatInfo,
+  PluginChatThread,
   PluginChatSetupStep,
   PluginChatStep,
   PluginNativeOutcome,
@@ -146,4 +147,13 @@ export function firstWaiting<C extends Pick<PluginChatInfo, "pluginId" | "pageId
     if (th) return { chat, threadId: th.id };
   }
   return null;
+}
+
+// O identificador da lista é local à Central. Só o id original atravessa o IPC do plugin.
+export const BUILDER_THREAD_PREFIX = 'vvbuilder/'
+export function centralThreads(local: PluginChatThread[], builder: PluginChatThread[]) {
+  const priority = (th: PluginChatThread) => th.waiting ? 0 : th.tone === 'running' ? 1 : 2
+  return [...local, ...builder.filter(th => th.id !== 'relay-pareamento')
+    .map(th => ({ ...th, id: BUILDER_THREAD_PREFIX + th.id }))]
+    .sort((a, b) => priority(a) - priority(b))
 }

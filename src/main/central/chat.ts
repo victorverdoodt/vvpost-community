@@ -135,9 +135,13 @@ export function disposeCentral(): void {
 }
 
 /** Os seletores de CLI, modelo e esforço; o modelo e o esforço de cada CLI aparecem só com ela escolhida. A Esteira vale para o workspace. */
-export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, esteira: EsteiraModo = 'sem', juntar: JuntarModo = 'pedir', roster: { id: string; name: string; active?: boolean; controller?: boolean }[] = []) {
+export function centralOptions(found: readonly CentralCli[], choice: CentralChoice, roster: { id: string; name: string; active?: boolean; controller?: boolean }[] = []) {
   const cli = pickCli(found, choice.cli)
   if (!cli) return []
+  const efforts: Record<string, string> = {
+    low: t('Esforço baixo'), medium: t('Esforço médio'), high: t('Esforço alto'),
+    xhigh: t('Esforço extra'), max: t('Esforço máximo')
+  }
   const when = (c: CentralCli) => (found.length > 1 ? { when: { cli: c.id } } : {})
   return [
     { id: 'cli', label: t('Agente'), value: cli.id, choices: found.map((c) => ({ value: c.id, label: c.label })) },
@@ -146,8 +150,15 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
       id: 'effort',
       label: t('Esforço'),
       value: choice.effort ?? '',
-      choices: found.flatMap((c) => [{ value: '', label: t('Padrão') }, ...c.efforts.map((e) => ({ value: e, label: e }))].map((x) => ({ ...x, ...when(c) })))
+      choices: found.flatMap((c) => [{ value: '', label: t('Esforço padrão') }, ...c.efforts.map((e) => ({ value: e, label: efforts[e] ?? e }))].map((x) => ({ ...x, ...when(c) })))
     },
+    ...(found.some(c => c.id !== 'relay') ? [{
+      id:'permissions', label:t('Edição e terminal da CLI'), value:choice.permissions ?? 'auto',
+      choices:found.filter(c => c.id !== 'relay').flatMap(c => [
+        {value:'ask', label:t('Pedir aprovação'), ...when(c)},
+        {value:'auto', label:t('Automático'), ...when(c)}
+      ])
+    }] : []),
     // O pedido ao agente do relay diz se ele trabalha num subagente (padrão: sim); só o relay tem essa escolha.
     ...(found.some((c) => c.id === 'relay')
       ? [
@@ -169,7 +180,12 @@ export function centralOptions(found: readonly CentralCli[], choice: CentralChoi
             ]
           }
         ]
-      : []),
+      : [])
+  ]
+}
+
+function projectOptions(esteira: EsteiraModo, juntar: JuntarModo) {
+  return [
     {
       id: 'esteira',
       label: t('Modo'),
@@ -210,13 +226,12 @@ export function choiceOf(raw: unknown, found: readonly CentralCli[]): CentralCho
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   const cli = typeof o['cli'] === 'string' && found.some((c) => c.id === o['cli']) ? (o['cli'] as CentralCliId) : undefined
   return {
+    ...(cli !== 'relay' && (o.permissions === 'ask' || o.permissions === 'auto') && {permissions:o.permissions}),
     ...(typeof o['destino'] === 'string' && /^(?:controle|[0-9a-f]{12})?$/.test(o['destino']) && { destino: o['destino'] }),
     ...(cli && { cli }),
     ...(typeof o['model'] === 'string' && { model: o['model'] }),
     ...(typeof o['effort'] === 'string' && { effort: o['effort'] }),
     ...((o['subagent'] === 'sim' || o['subagent'] === 'nao') && { subagent: o['subagent'] === 'sim' }), // i18n-ignore: valores
-    ...(esteiraModo(o['esteira']) && { esteira: esteiraModo(o['esteira']) }),
-    ...(juntarModo(o['juntar']) && { juntar: juntarModo(o['juntar']) })
   }
 }
 
@@ -259,6 +274,20 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   // A pasta lembrada pode ter sumido (apagada, movida, disco fora): a central não roda nela e diz qual foi.
   const gone = !!opened && !existsSync(opened)
   const dir = gone ? null : opened
+  if (op === 'action' && params.action === 'project-settings') {
+    if (!dir) return { dir: null, options: [] }
+    const ws = workspaceOf(host, dir)
+    if (params.options !== undefined) {
+      if (params.dir !== dir) throw new Error(t('O projeto aberto mudou. Reabra as configurações.'))
+      const input = params.options as Record<string, unknown> | null
+      const esteira = esteiraModo(input?.esteira)
+      const juntar = juntarModo(input?.juntar)
+      if (!esteira && !juntar) throw new Error(t('Opção inválida.'))
+      ws.choose(null, { ...(esteira && { esteira }), ...(juntar && { juntar }) })
+      ws.flush()
+    }
+    return { dir, options: projectOptions(ws.esteira(), ws.juntar()) }
+  }
   const local = await (host.detect ?? detectCentralClis)()
   // Uma chave anterior não substitui um túnel ativo.
   const relay = host.relay ? await host.relay.state().catch(() => null) : null
@@ -300,7 +329,9 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         id: th.id,
         title: th.title,
         detail: summary(th) + (th.cli === 'relay' ? destinatario(ws.relayPedido(th.id)) : ''),
-        ...(ws.running(th.id)
+        ...(ws.approval(th.id)
+          ? {tone:'warning',badge:t('esperando você'),waiting:true}
+          : ws.running(th.id)
           ? { tone: 'running', badge: t('agindo') }
           : th.cli === 'relay'
             ? relayBadge(ws.relayPedido(th.id))
@@ -311,7 +342,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
       create: {
         placeholder: t('Ex.: crie um projeto de API de reservas com cadastro de salas e agenda'),
         detail: relayPronto ? t('No relay, Automático usa o nome da pasta do workspace para localizar o repositório. Os demais pedidos vão ao controlador.') : t('O agente trabalha na pasta aberta.'),
-        options: centralOptions(found, choice, ws.esteira(), ws.juntar(), relay?.roster),
+        options: centralOptions(found, choice, relay?.roster).filter(o => o.id !== 'permissions' || ['sem','perguntar'].includes(ws.esteira())),
         attachments: ANEXOS
       }
     }
@@ -333,6 +364,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   const forThread = isRelay && !found.includes(RELAY_CLI) ? [...found, RELAY_CLI] : found
   if (op === 'thread') {
     const running = ws.running(id)
+    const approval = ws.approval(id)
     const live = ws.live(id)
     const guard = ws.guard
     const limits = guard?.limits() ?? []
@@ -348,10 +380,11 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         (memory.length ? ` · ${t('{n} linha na memória', { n: memory.length, plural: '{n} linhas na memória' })}` : '') +
         (paused ? ` · ${t('pausada')}` : '') +
         (th.goal ? ` · ${t('pronto quando: {condition}', { condition: th.goal.condition })}${th.goal.verdict ? ` (${goalLabel(th.goal.verdict.state)})` : ''}` : ''),
+      ...(approval && {approval}),
       messages: [...th.messages.map(comAnexos), ...(isRelay ? relayNotice(relay, ws.relayPedido(id), host.relay?.bell) : [])],
       actions: [
         ...(isRelay ? relayActions(relay, ws.relayPedido(id), local, host.relay?.bell) : []),
-        ...(!isRelay && !running && askingEsteira(ws.esteira(), th) ? esteiraButtons() : []),
+        ...(!isRelay && !running && askingEsteira(ws.esteira(), th) ? esteiraButtons(ws.esteira()) : []),
         ...(running ? [{ id: 'parar', label: t('Parar') }] : []),
         ...(isRelay && pedidoAberto(ws.relayPedido(id)) ? [{ id: 'parar', label: t('Cancelar o pedido') }] : []),
         ...(paused ? [{ id: 'retomar', label: t('Retomar a central') }] : []),
@@ -372,7 +405,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
             : t('Escreva: a central lê quando o turno acabar'),
         attachments: ANEXOS
       },
-      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, ws.esteira(), ws.juntar(), relay?.roster),
+      options: centralOptions(forThread, { ...th, cli: pickCli(forThread, th.cli)!.id }, relay?.roster).filter(o => o.id !== 'permissions' || ['sem','perguntar'].includes(ws.esteira())),
       ...((live ?? (isRelay ? relayLiveOf(ws.relayPedido(id), host.relay?.bell) : null)) && { live: live ?? relayLiveOf(ws.relayPedido(id), host.relay?.bell)! })
     }
   }
@@ -392,6 +425,11 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   }
   if (op === 'action') {
     const action = typeof params['action'] === 'string' ? params['action'] : ''
+    const decision = /^cli:(allow|deny):([0-9a-f-]{36})$/.exec(action)
+    if (decision) {
+      if (!ws.decideApproval(id, decision[2]!, decision[1] === 'allow')) throw new Error(t('Esta solicitação não está mais pendente.'))
+      return {}
+    }
     const anexo = /^anexo:([\w-]+):(\d+)$/.exec(action)
     if (anexo) {
       const a = ws.anexo(id, anexo[1]!, Number(anexo[2]))
@@ -482,13 +520,15 @@ function comAnexos(m: CentralMessage): Omit<CentralMessage, 'anexos'> & { attach
  * tocando no assunto, a conversa mostra os dois botões (o toque grava o modo; responder por texto não grava).
  */
 function askingEsteira(modo: EsteiraModo, th: CentralThread): boolean {
-  if (modo !== 'perguntar') return false
   const last = [...th.messages].reverse().find((m) => m.kind !== t('ferramentas'))
-  return !!last && !last.me && !last.kind && /esteira/i.test(last.text)
+  return !!last && !last.me && !last.kind && (
+    (modo === 'perguntar' && /esteira/i.test(last.text)) ||
+    (modo === 'sem' && /(?:Ativar a esteira neste projeto|Enable the pipeline for this project)\?$/i.test(last.text.trim()))
+  )
 }
 
-const esteiraButtons = () => [
-  { id: ESTEIRA_OPCAO.com, label: t('Criar esteira'), primary: true },
+const esteiraButtons = (mode: EsteiraModo) => [
+  { id: ESTEIRA_OPCAO.com, label: mode === 'sem' ? t('Ativar esteira') : t('Criar esteira'), primary: true },
   { id: ESTEIRA_OPCAO.sem, label: t('Seguir sem') }
 ]
 

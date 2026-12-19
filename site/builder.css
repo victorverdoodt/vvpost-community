@@ -8,6 +8,7 @@ body.builder {background:var(--surface); color:var(--fg)}
 .builder .split p {font-size:17px;line-height:1.7;color:#b7bdcd;margin:16px 0}
 .builder .actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .builder figure {min-width:0;margin:0}
+.builder .central-shot {width:min(100%,780px);justify-self:center}
 .builder figure img {width:100%;height:auto;display:block;border:1px solid #39374e;box-shadow:0 24px 64px #0006;border-radius:12px}
 .builder figcaption {font-size:13px;text-align:center;color:#b9b4cd;margin-top:14px}
 .builder pre {max-width:100%;overflow:auto;border:1px solid var(--border);background:#10151e;border-radius:12px;padding:24px;color:#b9dcff;font:14px/1.65 var(--mono)}

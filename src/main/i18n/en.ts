@@ -4,6 +4,18 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  'Edição e terminal da CLI': 'CLI edits and terminal',
+  'Pedir aprovação': 'Ask for approval',
+  'Esta solicitação não está mais pendente.': 'This request is no longer pending.',
+  'Ativar esteira': 'Enable pipeline',
+  'Esforço padrão': 'Default effort',
+  'Esforço baixo': 'Low effort',
+  'Esforço médio': 'Medium effort',
+  'Esforço alto': 'High effort',
+  'Esforço extra': 'Extra high effort',
+  'Esforço máximo': 'Max effort',
+  'O projeto aberto mudou. Reabra as configurações.': 'The active project changed. Reopen settings.',
+  'Opção inválida.': 'Invalid option.',
   'Use /skill nome seguido do pedido.': 'Use /skill name followed by your request.',
   'Use a skill do projeto.': 'Use the project skill.',
   'Skill do projeto {file}. Não concede permissões nem substitui aprovações.': 'Project skill {file}. It grants no permissions and cannot replace approvals.',
@@ -1723,7 +1735,6 @@ const messages: Catalog = {
   "item inválido para certificar": "invalid item to certify",
   "Modelo": "Model",
   "Esforço": "Effort",
-  "Padrão": "Default",
   "modelo padrão": "default model",
   "A pasta de trabalho": "The working folder",
   "A central trabalha numa pasta, como o VS Code: escolha uma, vazia ou não.": "The hub works in a folder, like VS Code: pick one, empty or not.",
