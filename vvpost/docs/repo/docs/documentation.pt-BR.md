@@ -1362,3 +1362,34 @@ valor de uma credencial do workspace, um formato conhecido (JWT, chave privada, 
 provedores) e o valor depois de um nome de credencial que parece uma (`Bearer abc123def456`,
 `password: hunter2024`): uma palavra só, com letras e dígitos, que não é um marcador como `<token>`
 ou `SUA_CHAVE`. Respostas, erros e logs que vão para a IA seguem a regra estrita.
+
+### Artefatos do projeto
+
+Em **Explorador → Artefatos**, use **+** ou peça ao agente um painel. Por exemplo, peça “Crie um artefato de pedidos por hora com a consulta salva orders_today do conector sales”. O agente consulta `get_docs_project`, cria `docs/artifacts/pedidos.html` com `write_docs_page` e pode reler com `get_source`. O arquivo acompanha o projeto no Git. Resultados carregados ficam na aba.
+
+Este exemplo pressupõe que as três fontes já existem. Troque os IDs pelos do seu projeto ou remova as fontes e as linhas de código que não usar.
+
+```html
+<script type="application/json" id="vvpost-sources">
+{
+  "health": {"kind":"api","connector":"grafana","endpoint":"health","method":"GET"},
+  "orders": {"kind":"query","connector":"sales","query":"orders_today","params":{}},
+  "guide": {"kind":"docs","file":"docs/operations.md"}
+}
+</script>
+<h1>Grafana</h1>
+<output id="status"></output>
+<pre id="orders"></pre>
+<script>
+  const { health, orders } = window.vvpost.data
+  document.getElementById('status').textContent = health.status
+  document.getElementById('orders').textContent = JSON.stringify(orders.rows, null, 2)
+</script>
+```
+
+O painel abre sem consultar as fontes. Confira a lista e o ambiente antes de clicar em **Autorizar e executar**. A atualização por minuto é opcional para GET, HEAD e consultas salvas, com a aba ativa e visível. Revalide a configuração ao mudar de ambiente ou editar o painel.
+
+- Declare até oito fontes. APIs usam endpoints salvos e aceitam `params.query`, `params.pathParams` e `params.body`. Leia `status` e `body`. Consultas usam o ID salvo e devolvem `columns` e `rows` na mesma ordem.
+- A página composta fica em `guide.markdown`. Para executar um fluxo salvo, use `{"kind":"flow","flow":"health"}` e leia `outcome`, `nodes` e `cases`. Confira antes as operações do fluxo. Requisições e fluxos podem alterar sistemas externos.
+- Para ferramentas permitidas, use `{"kind":"tool","name":"get_api_catalog","args":{}}`. Também há suporte a `get_schema`, `find_references`, `search_docs`, `validate_body` e comandos de leitura de plugins elegíveis.
+- Mantenha credenciais no conector. Use CSS e JS no próprio arquivo e mostre valores com `textContent`. O script recebe dados filtrados, sem acesso direto ao MCP ou à rede. Selecione apenas os campos necessários na origem. O filtro pode não reconhecer dados sigilosos em texto livre. O conjunto entregue à aba tem limite de 1 MiB.

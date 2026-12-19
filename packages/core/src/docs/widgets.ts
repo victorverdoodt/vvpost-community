@@ -23,7 +23,8 @@ export const WIDGET_LIB_FILE = /(?:^|\/)widgets\/(?:.+\/)?[^/]+\.js$/i
 export const WIDGET_FENCE = /^\s{0,3}(`{3,}|~{3,})\s*widget\s*$/i
 
 /** Onde ficam as extensões reutilizáveis: uma pasta widgets/ dentro de docs/. */
-export const WIDGET_FILE = /^docs\/(?:.+\/)?widgets\/[^/]+\.html$/i
+export const ARTIFACT_FILE = /^docs\/artifacts\/[a-z0-9][a-z0-9_-]{0,79}\.html$/
+export const WIDGET_FILE = /^docs\/(?:(?:.+\/)?widgets\/[^/]+|artifacts\/[a-z0-9][a-z0-9_-]{0,79})\.html$/i
 
 export class WidgetError extends Error {}
 

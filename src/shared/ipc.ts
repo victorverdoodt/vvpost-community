@@ -388,6 +388,7 @@ export const IpcChannel = {
   PluginsPages: 'plugins:pages',
   PluginsPageDocument: 'plugins:page-document',
   PluginsPageRequest: 'plugins:page-request',
+  Artifact: 'artifact:open',
   PluginsPageCall: 'plugins:page-call',
   PluginsPageRepo: 'plugins:page-repo',
   PluginsPageFindings: 'plugins:page-findings',
@@ -667,7 +668,21 @@ export interface CodeFile {
   tooLarge?: true
 }
 
+export interface ArtifactInput {
+  file: string
+  environmentId?: string
+  run?: string
+  save?: { text:string; previous?:string }
+}
+export interface ArtifactView {
+  repeatable: boolean
+  html:string
+  revision:string
+  sources:string[]
+  data?: Record<string,unknown>
+}
 export interface DocsFileList {
+  artifacts?: string[]
   markdown: string[]
   diagrams: string[]
   /** O documento do projeto (vvpost.docs.json), que também abre no editor com o PDF. */
@@ -2225,6 +2240,7 @@ export interface VvpostApi {
   /** Ícones e blocos que os plugins ligados trazem para o editor de diagramas. */
   diagramCatalog(): Promise<WorkspaceResult<DiagramCatalog>>
   /** Documentos .md e diagramas .mmd do workspace (o explorador), e o documento do projeto. */
+  artifact(input: ArtifactInput): Promise<WorkspaceResult<ArtifactView>>
   docsFiles(): Promise<WorkspaceResult<DocsFileList>>
   /** Um arquivo de tokens da marca, já formatado para a aba (tokens, modos, contraste, problemas). */
   readBrandFile(file: string): Promise<WorkspaceResult<BrandFileView>>

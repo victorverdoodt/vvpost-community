@@ -244,8 +244,8 @@ const descriptions: Record<string, string> = {
   vvbuilder_wait_for_task: 'Wait for the next available task.',
   vvbuilder_abandon_task: 'Release the assigned task and report the reason.',
   vvbuilder_create_job:
-    'Create a coding job or start a conversation with chat enabled. For documentation or C4 use write_docs_page directly.',
-  vvbuilder_start_project: 'Start a project conversation by default. Set skip_pipeline to false for an explicit pipeline. Use write_docs_page directly for documentation.',
+    'Create a coding job or start a conversation with chat enabled. For docs, C4 or dashboards use get_docs_project and write_docs_page directly.',
+  vvbuilder_start_project: 'Start a project conversation by default. Set skip_pipeline to false for an explicit pipeline. Use get_docs_project and write_docs_page directly for docs and artifacts.',
   vvbuilder_configure_pipeline: 'Provide repo and goal, validate YAML, then submit the proposal for approval.',
   vvbuilder_list_tasks: 'List pending pipeline tasks without claiming them. Chat messages are separate.',
   vvbuilder_claim_task: 'Claim a task and pass the returned token to each stage tool.',

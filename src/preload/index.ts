@@ -163,6 +163,7 @@ const api: VvpostApi = {
   readDiagram: (file) => ipcRenderer.invoke(IpcChannel.DocsReadDiagram, file),
   saveDiagram: (input) => ipcRenderer.invoke(IpcChannel.DocsSaveDiagram, input),
   diagramCatalog: () => ipcRenderer.invoke(IpcChannel.DiagramCatalog),
+  artifact: (input) => ipcRenderer.invoke(IpcChannel.Artifact, input),
   docsFiles: () => ipcRenderer.invoke(IpcChannel.DocsFiles),
   readBrandFile: (file) => ipcRenderer.invoke(IpcChannel.BrandRead, file),
   brandFindings: () => ipcRenderer.invoke(IpcChannel.BrandFindings),

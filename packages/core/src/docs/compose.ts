@@ -18,7 +18,7 @@ import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, PLUGI
 import { isPluginPath, readPluginText } from './plugin-files'
 import { blankHeader } from './page-header'
 import { canonicalDirective } from './syntax-aliases'
-import { MAX_WIDGET_ASSET_BYTES, MAX_WIDGET_BYTES, MAX_WIDGET_LIB_BYTES, WIDGET_FILE, WIDGET_LIB_FILE, WIDGET_USAGE, WidgetError, parseWidgetArgs, widgetBlock } from './widgets'
+import { ARTIFACT_FILE, MAX_WIDGET_ASSET_BYTES, MAX_WIDGET_BYTES, MAX_WIDGET_LIB_BYTES, WIDGET_FILE, WIDGET_LIB_FILE, WIDGET_USAGE, WidgetError, parseWidgetArgs, widgetBlock } from './widgets'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -306,7 +306,7 @@ export interface DocsMarkdownFile {
  * Arquivos do workspace que o editor oferece: os Markdown que podem ser incluídos (as docs dos
  * conectores entre eles), com as seções, e as imagens que servem de logo.
  */
-export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdownFile[]; images: string[]; diagrams: string[] }> {
+export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdownFile[]; images: string[]; diagrams: string[]; artifacts: string[] }> {
   const root = resolve(dir)
   const all = await findFiles(root, '')
   const rel = (path: string) => relative(root, path).split(sep).join('/')
@@ -345,7 +345,7 @@ export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdo
       // sumiu entre a lista e a leitura: fica sem a marca
     }
   }
-  return { markdown, images: all.filter((f) => IMAGE.test(f)).map(rel), diagrams: all.filter((f) => /\.mmd$/i.test(f)).map(rel) }
+  return { markdown, artifacts: all.map(rel).filter(f => ARTIFACT_FILE.test(f)).sort(), images: all.filter((f) => IMAGE.test(f)).map(rel), diagrams: all.filter((f) => /\.mmd$/i.test(f)).map(rel) }
 }
 
 /** Uma tradução do projeto (página, documento do projeto, diagrama ou doc de conector) e o estado dela. */

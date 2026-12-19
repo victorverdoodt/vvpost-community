@@ -167,6 +167,9 @@ function createWindow(): void {
     if (url.startsWith('https://')) void shell.openExternal(url)
     return { action: 'deny' }
   })
+  mainWindow.webContents.on('will-frame-navigate', (event) => {
+    if ([event.frame,event.initiator].some(frame => frame?.url.includes('/docs-widget.html?artifact'))) event.preventDefault()
+  })
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
 
   win.on('closed', () => {
@@ -494,6 +497,10 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.DocsReadDiagram, (_e, file: unknown) => services.readDiagram(file))
   ipcMain.handle(IpcChannel.DocsSaveDiagram, (_e, input: unknown) => services.saveDiagram(input))
   ipcMain.handle(IpcChannel.DiagramCatalog, () => services.diagramCatalog())
+  ipcMain.handle(IpcChannel.Artifact, (event, input) => {
+    if (event.senderFrame !== event.sender.mainFrame) throw new Error('ARTIFACT_DENIED')
+    return services.artifact(input)
+  })
   ipcMain.handle(IpcChannel.DocsFiles, () => services.docsFiles())
   ipcMain.handle(IpcChannel.BrandRead, (_e, file: unknown) => services.readBrandFile(file))
   ipcMain.handle(IpcChannel.BrandFindings, () => services.brandFindings())

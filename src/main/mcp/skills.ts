@@ -292,6 +292,15 @@ Use as ferramentas de documentação do VVPost (get_docs_project, save_docs_proj
 e não crie arquivos .md soltos fora delas. O guia completo (arquivos, diretivas, diagramas e modelos) está em
 [references/guia.md](references/guia.md).
 
+Para um painel interativo no Explorador, siga apenas este caminho:
+- Leia get_docs_project (artifacts e artifactGuide) e confira IDs reais no catálogo. Para editar, leia
+  get_source { kind: "page", id: "docs/artifacts/painel.html" }.
+- Use write_docs_page com o HTML em markdown e o mesmo file. Declare as fontes em vvpost-sources.
+  Renderize window.vvpost.data após autorização. Nunca inclua segredos ou faça chamadas de rede no HTML.
+- Não abra worker nem crie um documento só para hospedar um artefato. Informe o caminho no Explorador.
+
+Para documentação e C4, use o VVPost diretamente:
+
 1. Chame \`get_docs_project\` e \`get_api_catalog\` para entender o que já existe.
 2. Sem documento ainda (\`source\` null), comece de um modelo: \`save_docs_project { template: "builtin:api-guide" }\`
    (ou \`builtin:c4\`, \`builtin:arc42\`, \`builtin:diataxis\`, conforme o foco que a pessoa pediu).

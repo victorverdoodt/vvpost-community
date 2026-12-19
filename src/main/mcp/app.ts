@@ -72,7 +72,7 @@ export interface AppMcpRelay {
  * dispatcher e auth próprios: um token que o Quick Request já guardou em cache
  * nunca passou pelo Secret Sanitizer, então não pode ser reaproveitado pela IA.
  */
-export async function startAppMcp(workspaceDir: string, options: AppMcpOptions = {}): Promise<RunningAppMcp> {
+export async function appServerOptions(workspaceDir: string, options: AppMcpOptions) {
   // Proxy e TLS das configurações do app, mas sem o cookie jar: a sessão do usuário não vai para a IA.
   const client = await (await import('../http-settings')).httpClientConfig()
   const http = createHttpDispatcher({}, { ...client, cookies: null })
@@ -111,6 +111,13 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     }),
     ...(options.log && { log: options.log })
   }
+  return serverOptions
+}
+
+export async function startAppMcp(workspaceDir: string, options: AppMcpOptions = {}): Promise<RunningAppMcp> {
+  const serverOptions = await appServerOptions(workspaceDir, options)
+  const { http } = serverOptions
+  const relay = options.relay
   const server = createMcpServer(serverOptions)
   // Um servidor por perfil de agente (?profile= na URL), criado no primeiro pedido e com a mesma pasta do padrão.
   const byProfile = new Map<McpAgentProfile, ReturnType<typeof createMcpServer>>()
