@@ -185,8 +185,9 @@ put(catalogRepo, 'vvpost-plugin.json', {
   version: '1.0.0',
   main: 'index.js',
   apiVersion: 1,
-  contributes: { nodes: [{ type: 'acme.catalog', title: 'Catalog' }] }
+  contributes: { kits: { plugin: 'vvpost-vvbuilder' }, nodes: [{ type: 'acme.catalog', title: 'Catalog' }] }
 })
+put(catalogRepo, 'kits/sample/kit.json', { id: 'sample' })
 put(catalogRepo, 'index.js', "module.exports = { nodes: { 'acme.catalog': { run: () => 'do catálogo' } } }")
 const git = (...args) => execFileSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@vvpost.dev', '-c', 'commit.gpgsign=false', ...args], { cwd: catalogRepo, encoding: 'utf8' })
 git('init', '-q', '-b', 'main')
@@ -252,13 +253,34 @@ try {
   await detail.getByText(`commit ${built.version.commit.slice(0, 12)}`).waitFor()
   await detail.getByRole('button', { name: 'Voltar para Explorar' }).click()
   await card.getByRole('button', { name: 'Instalar: Acme Catalog' }).click()
-  const fromCatalog = hub.getByRole('dialog', { name: 'Instalar plugin' })
-  await fromCatalog.getByText('Instalar Acme Catalog 1.0.0').waitFor()
+  const fromCatalog = hub.getByRole('dialog')
+  await fromCatalog.getByText('Acme Catalog · 1.0.0').waitFor()
+  assert.equal(await fromCatalog.evaluate(el => el.matches(':modal')), true)
+  await fromCatalog.locator('summary').first().click()
   await fromCatalog.getByText(`commit ${built.version.commit.slice(0, 12)}`).waitFor()
   await fromCatalog.getByText(/confere com o índice/).waitFor()
+  // Exercise the actual installation UI without touching the user's Docker runtime.
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('plugins:page-containers')
+    let busy = true
+    ipcMain.handle('plugins:page-containers', (_event, input) => {
+      if (input.op === 'builderCheck') {
+        const state = busy ? 'busy' : 'ready'
+        busy = false
+        return { ok: true, value: { state } }
+      }
+      if (input.op === 'builderApply') return { ok: true, value: { state: 'applying', startedAt: 123 } }
+      if (input.op === 'status') return { ok: true, value: { status: { op: { startedAt: 123, running: false } } } }
+      throw new Error(input.op)
+    })
+  })
   await fromCatalog.getByRole('button', { name: 'Instalar' }).click()
-  await hub.getByText('Acme Catalog 1.0.0 instalado.').waitFor()
+  await hub.getByText('Acme Catalog 1.0.0 ✓').waitFor()
   await card.getByRole('button', { name: 'Instalado: Acme Catalog' }).waitFor()
+  await hub.getByRole('button', { name: 'Reiniciar quando terminar' }).click({ timeout: 10000 })
+  await hub.getByRole('button', { name: 'Cancelar espera' }).waitFor()
+  await hub.getByText('Atualização do VVBuilder concluída.').waitFor({ timeout: 30000 })
+  await hub.locator('section').filter({ hasText: 'Atualização do VVBuilder concluída.' }).getByRole('button', { name: 'Fechar', exact: true }).last().click()
   const record = JSON.parse(readFileSync(join(userData, 'plugins/acme-catalog/.vvpost-install.json'), 'utf8'))
   assert.equal(record.origin.kind, 'catalog')
   assert.equal(record.origin.commit, built.version.commit)
@@ -274,7 +296,7 @@ try {
   const byId = win.getByRole('dialog', { name: 'Instalar plugin pelo id' })
   await byId.getByLabel('Id do plugin (id ou id@versão)').fill('acme-catalog@1.0.0')
   await byId.getByRole('button', { name: 'Ver a prévia' }).click()
-  await fromCatalog.getByText('Instalar Acme Catalog 1.0.0').waitFor()
+  await fromCatalog.getByText('Acme Catalog · 1.0.0').waitFor()
   await fromCatalog.getByRole('button', { name: 'Cancelar' }).click()
   // Buscar plugins… volta a Explorar com o foco na busca.
   await win.keyboard.press('Control+k')
@@ -288,33 +310,46 @@ try {
   const js = hub.getByRole('article', { name: 'Plugin JavaScript' })
   const gql = hub.getByRole('article', { name: 'Plugin GraphQL' })
   await js.waitFor()
+  const installedSearch = hub.getByLabel('Buscar plugins')
+  await installedSearch.fill('GraphQL')
+  await gql.waitFor()
+  await js.waitFor({ state: 'hidden' })
+  await installedSearch.clear()
+  await js.waitFor()
+  await hub.getByLabel(/Só com atualização/).check()
+  await js.waitFor({ state: 'hidden' })
+  await hub.getByLabel(/Só com atualização/).uncheck()
+  await js.waitFor()
   assert.equal(await js.getByLabel('Estado de JavaScript').textContent(), 'processo parado')
   assert.equal(await gql.getByLabel('Ligar GraphQL').isChecked(), true)
+  await gql.locator('summary').last().click()
   await gql.getByText('graphql', { exact: true }).waitFor()
   // Sem permissions.network: o plugin só manda requisições pelo host.
   assert.equal(await gql.getByLabel('Permissões de rede').textContent(), 'Rede: nenhuma própria (só requisições pelo VVPost)')
-  await hub.getByRole('complementary', { name: 'Modelo de confiança' }).getByText('Instale só plugins em que você confia').waitFor()
+  await hub.getByText('Instale só plugins em que você confia').waitFor()
 
   // Instalar de pasta: prévia com o que o plugin contribui, depois a cópia.
   await hub.getByRole('button', { name: 'Instalar de pasta…' }).click()
-  const dialog = hub.getByRole('dialog', { name: 'Instalar plugin' })
-  await dialog.getByText('Instalar Acme Greeter 1.0.0').waitFor()
+  const dialog = hub.getByRole('dialog')
+  await dialog.getByText('Acme Greeter · 1.0.0').waitFor()
+  await dialog.locator('summary').first().click()
   await dialog.getByText('acme.greet').waitFor()
   await dialog.getByRole('button', { name: 'Instalar' }).click()
-  await hub.getByText('Acme Greeter 1.0.0 instalado.').waitFor()
+  await hub.getByText('Acme Greeter 1.0.0 ✓').waitFor()
   const acme = hub.getByRole('region', { name: 'Instalados' }).getByRole('article', { name: 'Plugin Acme Greeter' })
   await acme.waitFor()
   assert.ok(readFileSync(join(userData, 'plugins/acme-greeter/index.js'), 'utf8').includes('acme.greet'))
+  await acme.locator('summary').last().click()
   await acme.getByLabel('Assinatura').getByText('sem assinatura').waitFor()
 
   // Instalar de arquivo: .zip assinado, chave ainda não confiável; marcar "Confiar nesta chave".
   await hub.getByRole('button', { name: 'Instalar de arquivo…' }).click()
-  await dialog.getByText('Instalar Acme Signed 1.0.0').waitFor()
+  await dialog.getByText('Acme Signed · 1.0.0').waitFor()
   assert.match(await dialog.getByLabel('Assinatura').textContent(), new RegExp(`ainda não marcou como confiável \\(${fingerprint}\\)`))
   assert.equal(await dialog.getByLabel('Permissões de rede').textContent(), 'Rede: api.acme.dev')
   await dialog.getByLabel(/Confiar nesta chave/).check()
   await dialog.getByRole('button', { name: 'Instalar' }).click()
-  await hub.getByText('Acme Signed 1.0.0 instalado.').waitFor()
+  await hub.getByText('Acme Signed 1.0.0 ✓').waitFor()
   const signed = hub.getByRole('region', { name: 'Instalados' }).getByRole('article', { name: 'Plugin Acme Signed' })
   assert.equal(await signed.getByLabel('Assinatura').textContent(), `Assinatura: assinado por Acme Labs (${fingerprint})`)
   await hub.getByRole('region', { name: 'Chaves confiáveis' }).getByText(fingerprint).waitFor()
@@ -325,12 +360,26 @@ try {
   await hub.getByLabel('URL do registro').fill(`${origin}/registry/vvpost-registry.json`)
   await hub.getByRole('button', { name: 'Adicionar registro' }).click()
   const registry = hub.getByRole('article', { name: 'Registro Acme Registry' })
-  await registry.getByRole('button', { name: 'Atualizar para 1.1.0: Acme Signed' }).click()
-  await dialog.getByText('Instalar Acme Signed 1.1.0').waitFor()
+  const update = registry.getByRole('button', { name: 'Atualizar para 1.1.0: Acme Signed' })
+  await update.scrollIntoViewIfNeeded()
+  const scroll = () => update.evaluate(el => {
+    let parent = el.parentElement
+    while (parent && getComputedStyle(parent).overflowY !== 'auto') parent = parent.parentElement
+    return parent?.scrollTop ?? 0
+  })
+  const beforeUpdate = await scroll()
+  await update.click()
+  await dialog.getByText('Acme Signed · 1.1.0').waitFor()
+  assert.equal(await scroll(), beforeUpdate)
+  await win.keyboard.press('Escape')
+  await dialog.waitFor({state:'hidden'})
+  assert.equal(await scroll(), beforeUpdate)
+  await update.click()
+  await dialog.getByText('Acme Signed · 1.1.0').waitFor()
   await dialog.getByText('(substitui a versão 1.0.0)').waitFor()
   await dialog.getByLabel('Assinatura').getByText(/assinado por registro Acme Registry/).waitFor()
-  await dialog.getByRole('button', { name: 'Instalar' }).click()
-  await hub.getByText('Acme Signed 1.1.0 instalado.').waitFor()
+  await dialog.getByRole('button', { name: 'Atualizar' }).click()
+  await hub.getByText('Acme Signed 1.1.0 ✓').waitFor()
   await registry.getByRole('button', { name: 'Instalado: Acme Signed' }).waitFor()
   assert.equal(JSON.parse(readFileSync(join(userData, 'plugins/acme-signed/.vvpost-install.json'), 'utf8')).origin.kind, 'registry')
 

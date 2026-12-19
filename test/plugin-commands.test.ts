@@ -314,7 +314,7 @@ describe('ferramentas de plugin no MCP', () => {
 })
 
 describe('comando que abre trabalho sem página aberta', () => {
-  // O caso do vvbuilder_iniciar_projeto: o comando marca o projeto no processo do plugin e espera o repositório; quem
+  // O caso do vvbuilder_start_project: o comando marca o projeto no processo do plugin e espera o repositório; quem
   // cadastra e manda os commits é a leitura da página (explorer), que antes só rodava com o Explorador visível ou a caixa
   // da central ligada. Com o repoPump do app, a leitura roda em volta do comando, sem página nenhuma.
   const START = [

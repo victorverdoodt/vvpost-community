@@ -1,3 +1,4 @@
+import { builderFlow } from '../src/renderer/src/app/shell/builder-flow'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -38,6 +39,14 @@ async function handler(req: IncomingMessage, res: ServerResponse): Promise<void>
   try {
     const delay = Number(url.searchParams.get('delay') ?? 0)
     if (delay) await new Promise((r) => setTimeout(r, delay))
+    if (url.pathname === '/api/jobs' || url.pathname === '/api/conversas') return json(res, 201, { id: 17 })
+    if (url.pathname === '/api/jobs/17') {
+      const first = !jobPolls.has(url.pathname)
+      jobPolls.set(url.pathname, 1)
+      return json(res, 200, { job: { status: first ? 'running' : 'awaiting_approval' } })
+    }
+    if (url.pathname === '/api/jobs/17/rounds') return json(res, 200, [])
+    if (url.pathname === '/api/conversas/17') return json(res, 200, { status: 'conversa' })
     if (url.pathname === '/auth/login') return json(res, 200, { token: 'tok-1', cartId: 'c 1/x' })
     if (url.pathname === '/leak') return json(res, 200, { text: '{{API_TOKEN}}' })
     if (url.pathname === '/echo') return json(res, 200, { headers: req.headers, query: Object.fromEntries(url.searchParams), body })
@@ -93,6 +102,9 @@ function write(path: string, data: unknown): void {
 }
 
 async function workspace(): Promise<LoadedWorkspace> {
+  write('connectors/vvbuilder.connector.vvpost.json', {
+    id: 'vvbuilder', name: 'VVBuilder', version: '1.0.0', config: { baseUrl: '{{BASE_URL}}' }, endpoints: []
+  })
   write('connectors/billing.connector.vvpost.json', {
     id: 'billing.v2',
     name: 'Billing',
@@ -106,6 +118,8 @@ async function workspace(): Promise<LoadedWorkspace> {
     id: 'env.dev',
     name: 'Dev',
     variables: {
+      VVB_REPO: { type: 'string', value: 'demo' },
+      VVB_REQUEST: { type: 'string', value: 'check' },
       BASE_URL: { type: 'string', value: origin },
       API_TOKEN: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }
     }
@@ -601,4 +615,20 @@ describe('casos do fluxo', () => {
     expect(report.outcome).toBe('success')
     expect(report.case).toBeUndefined()
   })
+})
+
+it.each(['conversar', 'conversar-aprovando', 'leitura', 'executar'])('runs the VVBuilder %s draft through Flow Studio', async mode => {
+  const draft = builderFlow(mode)
+  const status = draft.nodes[1]!
+  if (status.type === 'request' && status.request.poll) status.request.poll.intervalMs = 200
+  const { report } = await run(draft)
+  expect(report.outcome).toBe('success')
+  const job = mode === 'executar'
+  const base = job ? '/api/jobs' : '/api/conversas'
+  expect(seen.map(r => r.path)).toEqual([base, base + '/17', ...(job ? [base + '/17', base + '/17/rounds'] : [])])
+  expect(JSON.parse(seen[0]!.body)).toEqual(job
+    ? { repo: 'demo', title: 'Flow Studio', issue: 'check' }
+    : { repo: 'demo', titulo: 'Flow Studio', mensagem: 'check', por: 'vvpost',
+        ...(mode === 'leitura' && { modo: 'leitura' }),
+        ...(mode === 'conversar-aprovando' && { aprovar_ferramentas: true }) })
 })

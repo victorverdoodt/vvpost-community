@@ -103,6 +103,11 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
         frame.current?.contentWindow?.postMessage({ type: 'vvpost-page-html', html, context: context() }, '*')
         return
       }
+      if (data?.type === 'vvpost-open-chat' && page.chat && 'threadId' in data &&
+          typeof data.threadId === 'string' && /^conversa:[1-9][0-9]{0,15}$/.test(data.threadId)) {
+        openPluginChat(page.pluginId, page.id, data.threadId)
+        return
+      }
       if (!isCall(data)) return
       const base = { session, pluginId: page.pluginId, pageId: page.id, ...(environment.current && { environmentId: environment.current }) }
       if (data.op === 'request') {
@@ -205,7 +210,7 @@ export function PluginPageFrame(props: { page: PluginPageEntry; html: string; en
         try {
           const confirmed = await dialog.confirm({
             title: t('Aprovar o acesso do chat com o código {code}?', { code }),
-            message: t('Um chat pediu para usar o MCP do VVPost pelo túnel. Aprove só se a conversa do chat mostrar o mesmo código, {code}: o acesso vale até o chat ficar 30 minutos sem uso.', { code }),
+            message: t('Um chat pediu para usar o MCP do VVPost pelo túnel. Aprove só se a conversa do chat mostrar o mesmo código, {code}: o acesso vale até 30 minutos sem uso.', { code }),
             confirmLabel: t('Aprovar {code}', { code })
           })
           if (!confirmed) return { ok: false, code: 'CANCELLED', message: t('A pessoa não aprovou o acesso.') }

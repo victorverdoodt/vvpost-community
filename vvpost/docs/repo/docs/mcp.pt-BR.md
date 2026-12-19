@@ -56,11 +56,11 @@ MCP serve. O servidor dá a ele a estrutura, as regras e as conferências do pro
 | `save_docs_template` | Salva o modelo e o documento atuais (ou os mandados) como modelo do projeto em `docs/templates/`. Na raiz de um workspace com projetos, o modelo é do Compartilhado e aparece em todos os projetos com `origin: "shared"`. |
 | `export_docs` | Grava a documentação num arquivo dentro do projeto (padrão `docs/export/<projeto>.pdf`): `format: "pdf"` imprime como o "Exportar PDF" do app, com a capa, o logo, as cores, o cabeçalho e o rodapé do modelo e os diagramas desenhados; `format: "md"` grava o Markdown; `format: "site"` grava o site HTML estático do `vvpost docs export` numa pasta (padrão `dist/site`), com a página Mudanças (`label`, `target`, `force`; [Enviar para…](publish.pt-BR.md#pelo-agente-mcp)). Devolve só o caminho, o tamanho e as páginas. Para conferir o PDF sem abrir no navegador, `pages` (`"1-3,7"`, `"5-"` ou o título de uma seção do sumário do PDF) devolve essas páginas na mesma chamada, da mesma impressão: `as: ["png"]` (padrão) como imagens do MCP no tamanho e na proporção reais da página (`dpi`, padrão 96; 72 = os pontos do PDF), `"text"` com as linhas da página e `"html"` com a página no tamanho dela em pontos e cada linha na posição e no tamanho de fonte (o que caiu no rodapé, o que encostou na margem). Até 8 páginas com imagem por chamada, 40 só com texto ou HTML; o resto volta em `omitted`. Título de seção que não bate devolve o sumário do PDF. Com traduções, `pdf` e `md` gravam um arquivo por idioma (`<projeto>.en.pdf`, em `translations`) e o site põe cada idioma em `/<idioma>/`. O PDF abre o executável do VVPost em modo de impressão (no código-fonte, o Electron do `node_modules` com o `out/` do build; `VVPOST_ELECTRON` troca o executável; sem o binário do Electron baixado, o `export_docs` falha na hora pedindo o `npx install-electron`, sem tentar baixar). |
 | `create_project` | Cria um [projeto no workspace](git-workspace.pt-BR.md#projetos), como o "Novo projeto…" do app. Repetir com o mesmo nome devolve `existed: true` sem mudar nada. |
-| `enviar_arquivo` | Recebe um arquivo de qualquer tipo em partes base64 (`{upload?, nome, base64, parte, total_partes, sha256?}`) para o `iniciar_projeto`: a primeira parte sem `upload` abre a sessão; partes fora de ordem e repetidas são aceitas. Até 3 MiB por parte decodificada (mande ~2 MiB: o corpo do MCP para em 4 MB), 50 MiB por arquivo, 200 MiB e 200 arquivos por sessão, que expira em 2 h sem uso. Os arquivos ficam numa pasta de trabalho do app (`<userData>/mcp-uploads`), nunca no workspace. |
-| `iniciar_projeto` | Cria o projeto com Git próprio (`git: "novo"`, o padrão) ou usa o que tem esse nome, grava os arquivos de contexto em `<projeto>/contexto/` (`{upload, nome?}` do `enviar_arquivo` ou `{caminho, texto}`), extrai o `.zip` numa subpasta com o nome dele pelo mesmo leitor seguro dos pacotes de plugin (sem caminho absoluto, `..`, links nem duplicados; 5.000 arquivos e 256 MiB descomprimidos), nunca sobrescreve um arquivo e commita só esses arquivos ("Contexto inicial do projeto", depois "Contexto: N arquivos"). A resposta manda abrir o job principal com `vvbuilder_iniciar_projeto { projeto, texto }`. |
-| `ver_resultado` | Só no servidor do app, com o plugin `vvpost-vvbuilder`: o que uma execução entregue do VVBuilder muda contra a branch atual da pasta de onde o pedido saiu, com o diff, sem mudar nada ([O resultado do VVBuilder](#o-resultado-do-vvbuilder)). |
-| `juntar_resultado` | Junta a entrega de uma execução na branch atual, como o **Trazer para o projeto** do balão; pede a aprovação da pessoa na conversa, a menos que ela tenha ligado **Juntar sozinho**. |
-| `trazer_arquivos` | Copia só alguns arquivos da entrega de uma execução para a pasta, sem trocar de branch nem commitar. |
+| `upload_file` | Recebe um arquivo de qualquer tipo em partes base64 (`{upload?, name, base64, part, total_parts, sha256?}`) para o `start_project`: a primeira parte sem `upload` abre a sessão; partes fora de ordem e repetidas são aceitas. Até 3 MiB por parte decodificada (mande ~2 MiB: o corpo do MCP para em 4 MB), 50 MiB por arquivo, 200 MiB e 200 arquivos por sessão, que expira em 2 h sem uso. Os arquivos ficam numa pasta de trabalho do app (`<userData>/mcp-uploads`), nunca no workspace. |
+| `start_project` | Cria o projeto com Git próprio (`git: "new"`, o padrão) ou usa o que tem esse nome, grava os arquivos de contexto em `<projeto>/contexto/` (`{upload, name?}` do `upload_file` ou `{path, text}`), extrai o `.zip` numa subpasta com o nome dele pelo mesmo leitor seguro dos pacotes de plugin (sem caminho absoluto, `..`, links nem duplicados; 5.000 arquivos e 256 MiB descomprimidos), nunca sobrescreve um arquivo e commita só esses arquivos ("Contexto inicial do projeto", depois "Contexto: N arquivos"). A resposta manda abrir o job principal com `vvbuilder_start_project { project_name, text }`. |
+| `view_result` | Só no servidor do app, com o plugin `vvpost-vvbuilder`: o que uma execução entregue do VVBuilder muda contra a branch atual da pasta de onde o pedido saiu, com o diff, sem mudar nada ([O resultado do VVBuilder](#o-resultado-do-vvbuilder)). |
+| `merge_result` | Junta a entrega de uma execução na branch atual, como o **Trazer para o projeto** do balão; pede a aprovação da pessoa na conversa, a menos que ela tenha ligado **Juntar sozinho**. |
+| `restore_files` | Copia só alguns arquivos da entrega de uma execução para a pasta, sem trocar de branch nem commitar. |
 | `search_docs` | [Busca](#buscar-na-documentação-e-no-catálogo) por relevância nas seções das páginas, nos endpoints, schemas, conectores e fluxos do catálogo e nos fatos do código (tabelas, migrations, jobs, filas, configuração), tudo local e sem modelo (a menos que a busca por sentido esteja instalada): `id`, `title`, a linha e o `snippet` que casa, do mais pertinente ao menos, e em `related` o que está ligado a eles. Com `focus` (ids, páginas ou rotas) no lugar de `query`, o mapa do que está perto desses objetos, até `budget` caracteres. |
 | `find_references` | Onde um ou mais termos aparecem no projeto: páginas e diagramas da documentação, documento do projeto, docs dos conectores e os campos (ids, nomes, descrições, URLs) de fluxos e conectores, com arquivo, linha ou caminho do campo e o trecho (os 20 primeiros; o resto vem em `more`, só o arquivo e as linhas). Sem diferenciar maiúsculas nem acentos. Para usar antes de apagar ou renomear algo e para conferir, depois, que nada ficou para trás. Também procura no contrato do backend (`contrato.obk`, `backend/*.obk`); um objeto do contrato com o nome exato vem em `contract.objects`, com a op `renameBackend` pronta, porque o `replace_references` não troca o contrato (ele também devolve essa op quando o nome só existe lá). |
 | `replace_references` | Troca um nome em todo o projeto num lote, tudo ou nada: as chaves e os textos dos fluxos e conectores (schemas, exemplos, `required`, descrições, URLs), os schemas compartilhados em `schemas/`, as páginas e os diagramas em `docs/` e os docs dos conectores. Troca a palavra inteira, com a mesma caixa (`cep` não pega `cepDestino` nem `CEP`), e devolve em `nearMisses` o que só parece o termo. `in` limita a conectores, schemas (`schema:<Nome>`) ou arquivos, e os schemas compartilhados que um conector do alcance cita entram junto; ids não mudam (para isso, `moveConnector` e `moveEndpoint`). Valida como o `edit_project` e aceita `dryRun`. Renomear um campo que aparece no corpo, nas respostas e nos exemplos de vários endpoints vira uma chamada. |
@@ -202,17 +202,21 @@ o ambiente (pasta, sistema e o dia).
 #### A esteira opcional
 
 A esteira do VVBuilder (as etapas com gates e revisão do `esteira.yaml`) é escolha da pessoa, por workspace
-(`src/main/central/esteira.ts`). O seletor **Esteira** de cada conversa da central tem três modos:
+(`src/main/central/esteira.ts`). O seletor **Modo** de cada conversa da central tem sete opções:
 
-- **Perguntar no pedido** (o padrão): no primeiro pedido de trabalho, a central pergunta em uma linha se a pessoa quer
+- **Perguntar no pedido**: no primeiro pedido de trabalho, a central pergunta em uma linha se a pessoa quer
   criar a esteira ou seguir sem, e a conversa mostra os botões **Criar esteira** e **Seguir sem**. O toque grava o
   modo; responder por texto não grava, e a central segue sem esteira.
-- **Sem esteira**: a central trabalha como um Claude Code comum, na pasta do workspace, e usa o MCP do VVPost (e o
-  VVBuilder, se ajudar, com `sem-esteira: true`) do jeito que achar melhor. No Claude Code ela ganha `Edit`, `Write` e
+- **Perguntar** responde a dúvidas sobre o projeto sem editar.
+- **Planejar** propõe um plano antes da implementação.
+- **Revisão assistida** orienta o agente a conferir as mudanças e relatar problemas.
+- **Documentação** orienta o agente a escrever no VVPost com `write_docs_page`.
+- **Sem esteira** (padrão): a central trabalha como um Claude Code comum, na pasta do workspace, e usa o MCP do VVPost (e o
+  VVBuilder, se ajudar, com `skip_pipeline: true`) do jeito que achar melhor. No Claude Code ela ganha `Edit`, `Write` e
   `Bash` (liberados, como o MCP); no Codex, `--sandbox workspace-write`. O perfil do MCP continua `orchestrator`, com as
   travas.
 - **Com esteira**: o comportamento de antes. A central é a gestão e o código vai às frentes; repositório sem esteira
-  monta a dele com `vvbuilder_montar_esteira`.
+  monta a dele com `vvbuilder_configure_pipeline`.
 
 Trocar o modo com a CLI aberta fecha o processo no fim do turno, e a próxima mensagem retoma a sessão com o prompt e as
 ferramentas do modo novo. No relay, o pedido leva o modo (`esteira` no `proximo_pedido`) e a instrução do que fazer; em
@@ -225,13 +229,13 @@ A entrega de uma execução volta ao projeto pelo agente, como o **Trazer para o
 (`src/main/mcp/resultado-tools.ts`, no servidor do app com o plugin `vvpost-vvbuilder`). O app traz o bundle do job
 pelo conector do plugin, para o Git da pasta de onde o pedido saiu:
 
-- `ver_resultado { job, arquivo?, diff? }`: os arquivos que a execução muda contra a branch atual (com +/-), os que
+- `view_result { job, file?, diff? }`: os arquivos que a execução muda contra a branch atual (com +/-), os que
   mudaram também aqui desde o ancestral comum (podem conflitar), as mudanças sem commit em risco e o diff (até 60 mil
   caracteres; `arquivo` traz um só). O bundle fica numa ref escondida (`refs/vvpost/resultado/<job>`): nada muda na
   pasta;
-- `juntar_resultado { job, pedido?, confirmado? }`: o mesmo caminho do clique (o `trazer` do plugin, com o receive e o
+- `merge_result { job, request_id?, confirmed? }`: o mesmo caminho do clique (o `trazer` do plugin, com o receive e o
   merge feitos pelo app), e devolve `juntado` ou o conflito, que a pessoa resolve no painel Git;
-- `trazer_arquivos { job, arquivos, sobrescrever? }`: copia só esses arquivos (ou pastas) do resultado para a árvore
+- `restore_files { job, files, overwrite? }`: copia só esses arquivos (ou pastas) do resultado para a árvore
   de trabalho, sem trocar de branch nem commitar; arquivo com mudança sem commit fica de fora, a menos que
   `sobrescrever`.
 
@@ -615,7 +619,7 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   tela do MCP (e num aviso do sistema) com **Aprovar** e **Recusar**. Aprovado, o acesso vale até 30 minutos sem uso, e
   cada chamada renova o prazo. O pedido expira em 5 minutos; depois de uma recusa, o `unlock` espera 15 s para pedir de
   novo;
-- a aprovação também entrega ao chat uma **chave do agente** (`vvk_...`), uma vez só. Com ela, `unlock { chave }` libera
+- a aprovação também entrega ao chat uma **chave do agente** (`vvk_...`), uma vez só. Com ela, `unlock { key }` libera
   de novo sem pedir à pessoa, e um agente acordado depois (como o dots) entra sozinho. O VVPost guarda só o hash da chave
   em `<userData>/relay/agentes.json`, com o nome do cliente MCP e o último uso; a tela do MCP lista os agentes pareados
   com **Revogar**. A chave expira com 30 dias sem uso, e 5 chaves erradas em 10 minutos bloqueiam o unlock com chave por
@@ -626,9 +630,9 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   plugins ligados) e respondem só por `executar { acao, argumentos }`, pelo mesmo caminho do `tools/call` (trava,
   atividade, histórico e Secret Sanitizer iguais); uma chamada direta a outra ferramenta volta `RELAY_GATE`.
   `instrucoes` sem `token_etapa` é o modo controller: o que fazer agora (iniciar um projeto com arquivos de contexto
-  por `enviar_arquivo` e `iniciar_projeto`, pedir um job, ver o estado, pegar a próxima etapa com
-  `executar { acao: "vvbuilder_pegar_tarefa" }`) e a lista das ações. Com o `token_etapa` que a tarefa devolve,
-  `instrucoes` pergunta ao VVBuilder (`vvbuilder_instrucoes_da_etapa`) o papel, como entregar e os tipos de ação da
+  por `upload_file` e `start_project`, pedir um job, ver o estado, pegar a próxima etapa com
+  `executar { acao: "vvbuilder_claim_task" }`) e a lista das ações. Com o `token_etapa` que a tarefa devolve,
+  `instrucoes` pergunta ao VVBuilder (`vvbuilder_stage_instructions`) o papel, como entregar e os tipos de ação da
   etapa, e lista só as ações dela (os comandos de etapa do plugin que esses tipos permitem); `executar` com o token só
   aceita essas e põe o `token` nos argumentos da ação do plugin, e uma ação de etapa sem o token é recusada com a dica
   de pegar a tarefa. O VVBuilder confere o token e o papel de novo no servidor dele. `esquema { acao }` devolve o
@@ -636,16 +640,16 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   lista; ação desconhecida volta com as 5 mais parecidas. As ferramentas de plugin no worker que a esteira libera na
   etapa (`acoes.ferramentas_do_passo.kits` do VVBuilder: o Blender de `vvpost-ferramenta-blender`, por exemplo) entram
   no `instrucoes` da etapa, com o jeito de chamar pelo servidor `kit` do passo
-  (`vvbuilder_chamar_ferramenta_do_passo`, ferramenta `executar`).
+  (`vvbuilder_call_step_tool`, ferramenta `executar`).
 - um comando de plugin pode devolver imagens no campo `imagens` (`[{mimeType, data}]`, base64; png, jpeg, webp ou
   gif, até 4 de cerca de 1,5 MB cada): elas saem do JSON e vão ao chat como conteúdo `image` do MCP, ao lado do
-  texto, com `imagens_anexadas` no JSON. O `ler_arquivo` do relay usa isso para o chat ver um render.
+  texto, com `attached_images` no JSON. O `vvbuilder_read_file` do relay usa isso para o chat ver um render.
 - o chat central pode mandar o pedido para o agente do relay (o chat ou agente externo ligado pelo túnel): a opção
   **Agente do relay** aparece no seletor de CLI da central só com o túnel no ar. A mensagem vira um pedido numa fila
   (`<userData>/relay/pedidos.json`, só do dono) com o modelo, o esforço, se trabalha num subagente (padrão: sim) e
   o modo da [esteira](#a-esteira-opcional) do workspace; o
   gate ganha `proximo_pedido { pedido?, esperar_s? }` e `responder_pedido { pedido, texto, final, pergunta?, opcoes?,
-  erro?, modelo_usado?, esforco_usado?, subagente_usado?, anexos? }` e `baixar_anexo { pedido, anexo, parte? }`, travados
+  erro?, modelo_usado?, esforco_usado?, subagente_usado?, anexos? }` e `relay_download_attachment { pedido, anexo, parte? }`, travados
   como o resto. O `instrucoes` travado só conta os
   pedidos esperando, e toda resposta do gate liberado termina com uma linha sobre eles. O pedido pego e sem resposta
   em 15 minutos volta para a fila (falha na terceira volta); o que ninguém pega em 24 horas expira. As respostas
@@ -658,9 +662,9 @@ cliente MCP), por exemplo para trabalhar nos passos da esteira do VVBuilder pela
   campainha ligada, a conversa não trava em "falta uma CLI".
 - os anexos da conversa da central vão nos dois sentidos. O que a pessoa anexa na caixa (até 5 arquivos de 10 MB por
   mensagem) fica na pasta da conversa, em `<userData>/central/<hash do workspace>/anexos/<conversa>/`; o pedido do relay mostra cada um
-  com id, nome, tipo e tamanho (nunca o caminho), e o agente baixa com `baixar_anexo` (base64 em partes de 2 MiB; a
+  com id, nome, tipo e tamanho (nunca o caminho), e o agente baixa com `relay_download_attachment` (base64 em partes de 2 MiB; a
   imagem de até 1 MiB vem também como conteúdo `image`). Para mandar arquivos à pessoa, o agente sobe cada um com
-  `enviar_arquivo` (pelo `executar`) e chama `responder_pedido` com `anexos: [{ upload, nome? }]`: o VVPost copia o
+  `upload_file` (pelo `executar`) e chama `responder_pedido` com `attachments: [{ upload, name? }]`: o VVPost copia o
   arquivo para `<userData>/relay/anexos/<pedido>/` e ele aparece como anexo da mensagem do agente. Na conversa, tocar
   num anexo mostra o arquivo na pasta (não abre nem roda). Com o Claude Code ou o Codex desta máquina, a mensagem
   leva os caminhos e o Claude Code recebe a pasta dos anexos em `--add-dir`.
@@ -688,7 +692,7 @@ chega ao agente). No agente, crie um gatilho para mensagem nova nesse canal com 
   `channel_is_archived`, ...) para a campainha e aparece na conversa com **Colar outro webhook** e **Tentar de novo**;
   um erro de rede tenta de novo em 1 minuto;
 - com o plugin do VVBuilder (0.43.0 ou depois), o VVPost também vigia a esteira pelo
-  `vvbuilder_estado_da_esteira { vigia: true }` (a chamada do app não passa pela trava nem conta como uso do agente): quando uma etapa espera o relay, a
+  `vvbuilder_pipeline_status { vigia: true }` (a chamada do app não passa pela trava nem conta como uso do agente): quando uma etapa espera o relay, a
   campainha toca `VVPost: etapa da esteira` com as mesmas regras, no mesmo toque de algum pedido. O plugin lê o
   `GET /api/relay/vigia` do VVBuilder (v0.46.0 ou depois), que também não conta como uso do relay; com a campainha
   ligada, testada e sem pedido que o agente deixou de atender, o modo `auto` do VVBuilder conta o relay como ativo. Um

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -9,7 +10,7 @@ import { t } from '../i18n'
  * O Git do workspace aberto para uma página de plugin que declara `repo` (vvpost.repo): ler o estado, mandar o
  * histórico de uma branch local ao conector da página num bundle do Git e trazer de volta uma branch, sempre com o
  * prefixo que o manifesto declara. A página não vê o conteúdo: o bundle vai e volta pelo conector, com a auth do VVPost.
- * Nada aqui mexe na árvore de trabalho, no index ou na branch atual.
+ * Só o merge solicitado e a restauração explícita de arquivos alteram a árvore de trabalho.
  */
 
 /** Cada parte do bundle num pedido: 4 MB viram ~5,4 MB em base64, abaixo do teto de 10 MB da resposta. */
@@ -129,14 +130,21 @@ export async function repoSend(dir: string, url: string, opts: { ref?: unknown; 
   try {
     const file = join(tmp, 'repo.bundle')
     await git(top, ['bundle', 'create', '-q', file, `refs/heads/${ref}`, ...(since ? [`^${since}`] : [])], { timeoutMs: BUNDLE_TIMEOUT_MS })
+    const bundled = (await git(top, ['bundle', 'list-heads', file])).trim()
+    if (bundled !== head + ' refs/heads/' + ref) throw new Error(t('A branch mudou durante o envio. Sincronize novamente.'))
     const size = (await stat(file)).size
     if (size > MAX_BUNDLE_BYTES) throw new Error(t('vvpost.repo.send: o histórico de {ref} passa de 512 MB', { ref }))
     const bytes = await readFile(file)
     const parts = Math.max(1, Math.ceil(bytes.length / PART_BYTES))
+    const transfer = createHash('sha256').update(bytes).digest('hex')
     for (let part = 0; part < parts; part++) {
       const data = bytes.subarray(part * PART_BYTES, (part + 1) * PART_BYTES).toString('base64')
-      const body = JSON.stringify({ ref, head, since, part, parts, data })
-      ok(await send({ method: 'POST', url, headers: [{ name: 'content-type', value: 'application/json' }], body, timeoutMs: 120_000 }), 'vvpost.repo.send')
+      const body = JSON.stringify({ ref, head, since, part, parts, data, transfer })
+      const receipt = ok(await send({ method: 'POST', url, headers: [{ name: 'content-type', value: 'application/json' }], body, timeoutMs: 120_000 }), 'vvpost.repo.send')
+      if (part === parts - 1 && receipt.trim().startsWith('{')) {
+        const result = JSON.parse(receipt)
+        if (result.faltam || (result.head && result.head !== head)) throw new Error(t('O VVBuilder não confirmou o envio completo. Sincronize novamente.'))
+      }
     }
     return { ref, head, since, parts, bytes: bytes.length }
   } finally {
@@ -168,6 +176,7 @@ export async function repoReceive(dir: string, url: string, opts: { branch?: unk
   if (current === branch) {
     throw new Error(t('vvpost.repo.receive: {branch} é a branch atual; troque de branch antes de trazer de novo', { branch }))
   }
+  const before = opts.merge === true ? await quiet(top, ['rev-parse', '--verify', '-q', 'HEAD']) : null
   const { head } = await fetchBundle(top, url, `refs/heads/${branch}`, send, 'vvpost.repo.receive')
   const got: RepoReceived = { branch, head: head.head, bytes: head.bytes }
   if (opts.merge !== true) return got
@@ -176,6 +185,14 @@ export async function repoReceive(dir: string, url: string, opts: { branch?: unk
   // vai na resposta, não como erro, para a tela oferecer o painel Git e o Juntar de novo.
   if (!current) return { ...got, mergeError: t('{branch} chegou, mas a pasta não está numa branch (HEAD solto): troque para uma branch e junte pelo painel Git.', { branch }) }
   try {
+    const [active, local, incoming] = await Promise.all([
+      quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD']),
+      quiet(top, ['rev-parse', '--verify', '-q', 'HEAD']),
+      quiet(top, ['rev-parse', '--verify', '-q', 'refs/heads/' + branch])
+    ])
+    if (active !== current || local !== before || incoming !== head.head) {
+      return { ...got, mergeError: t('O Git mudou durante o recebimento. Confira a branch e a entrega no painel Git antes de juntar.') }
+    }
     const outcome = await fastForward(top, branch)
     const problem = mergeProblem(outcome, branch, current)
     return problem ? { ...got, into: current, mergeError: problem } : { ...got, into: current, merged: true }
@@ -202,9 +219,10 @@ export interface RepoReceived {
 export async function fetchBundle(top: string, url: string, target: string, send: PageSend, label: string): Promise<{ head: { head: string; ref: string; bytes: number } }> {
   const chunks: Buffer[] = []
   let total = 0
+  let expectedHead: unknown
   for (let part = 0, parts = 1; part < parts; part++) {
     const body = ok(await send({ method: 'GET', url: withPart(url, part), headers: [], timeoutMs: 120_000 }), label)
-    let parsed: { parts?: unknown; data?: unknown }
+    let parsed: { parts?: unknown; data?: unknown; head?: unknown; part?: unknown }
     try {
       parsed = JSON.parse(body) as typeof parsed
     } catch {
@@ -212,6 +230,11 @@ export async function fetchBundle(top: string, url: string, target: string, send
     }
     if (typeof parsed.data !== 'string' || typeof parsed.parts !== 'number' || parsed.parts < 1 || !Number.isInteger(parsed.parts)) {
       throw new Error(t('{label}: a resposta não é JSON com parts e data', { label }))
+    }
+    if (part === 0) expectedHead = parsed.head
+    if ((part > 0 && parsed.parts !== parts) || !parsed.data || parsed.head !== expectedHead ||
+        (parsed.part !== undefined && parsed.part !== part)) {
+      throw new Error(t('O pacote Git mudou ou veio incompleto. Tente receber a entrega novamente.'))
     }
     parts = parsed.parts
     const chunk = Buffer.from(parsed.data, 'base64')
@@ -231,6 +254,9 @@ export async function fetchBundle(top: string, url: string, target: string, send
     const heads = (await git(top, ['bundle', 'list-heads', file])).split('\n').filter(Boolean)
     if (heads.length !== 1) throw new Error(t('{label}: o bundle precisa ter uma branch só (tem {n})', { label, n: heads.length }))
     const [head, ref] = heads[0]!.split(' ') as [string, string]
+    if (expectedHead !== undefined && expectedHead !== head) {
+      throw new Error(t('O pacote Git mudou ou veio incompleto. Tente receber a entrega novamente.'))
+    }
     await git(top, ['fetch', '-q', '--no-tags', '--no-write-fetch-head', file, `+${ref}:${target}`], { timeoutMs: BUNDLE_TIMEOUT_MS })
     return { head: { head, ref, bytes: total } }
   } finally {
@@ -238,7 +264,7 @@ export async function fetchBundle(top: string, url: string, target: string, send
   }
 }
 
-// ---- O resultado de um job para o agente (ver_resultado e trazer_arquivos) ------------------------------------------
+// ---- O resultado de um job para o agente (view_result e restore_files) ------------------------------------------
 // O mesmo bundle do "Trazer para o projeto" (GET /api/jobs/<id>/vvpost?completo=1, pelo conector da página), mas numa
 // ref escondida (refs/vvpost/resultado/<chave>), nunca numa branch: ver não muda nada na pasta, e trazer arquivos só
 // escreve os arquivos pedidos na árvore de trabalho, sem commit nem index. Juntar é o receive com merge de sempre.
@@ -248,7 +274,7 @@ export const resultadoRef = (key: string): string => `refs/vvpost/resultado/${ke
 
 /** O diff que volta ao agente: até 60 mil caracteres (o resto, arquivo por arquivo, com arquivo). */
 export const MAX_DIFF_CHARS = 60_000
-/** Arquivos por trazer_arquivos (uma pasta conta pelos arquivos dentro dela). */
+/** Arquivos por restore_files (uma pasta conta pelos arquivos dentro dela). */
 export const MAX_TRAZER = 200
 
 export interface RepoResultado {
@@ -277,7 +303,10 @@ async function uncommitted(top: string): Promise<Set<string>> {
     const entry = parts[i]!
     if (entry.length < 4) continue
     set.add(entry.slice(3))
-    if (entry[0] === 'R' || entry[0] === 'C') i++
+    if (entry[0] === 'R' || entry[0] === 'C') {
+      const source = parts[++i]
+      if (source && entry[0] === 'R') set.add(source)
+    }
   }
   return set
 }
@@ -286,15 +315,15 @@ async function uncommitted(top: string): Promise<Set<string>> {
 export async function repoResultado(dir: string, url: string, key: string, send: PageSend, opts: { diff?: boolean; arquivo?: string } = {}): Promise<RepoResultado> {
   const top = await root(dir)
   const ref = resultadoRef(key)
-  const { head } = await fetchBundle(top, url, ref, send, 'ver_resultado')
+  const { head } = await fetchBundle(top, url, ref, send, 'view_result')
   const atual = await quiet(top, ['symbolic-ref', '--short', '-q', 'HEAD'])
   const temHead = !!(await quiet(top, ['rev-parse', '--verify', '-q', 'HEAD^{commit}']))
-  const base = temHead ? await quiet(top, ['merge-base', 'HEAD', ref]) : null
+  const base = temHead ? await quiet(top, ['merge-base', 'HEAD', head.head]) : null
   // Sem ancestral comum, o que a entrega muda é a diferença inteira para o HEAD; sem HEAD, tudo o que ela tem.
   const de = base ?? (temHead ? 'HEAD' : '4b825dc642cb6eb9a060e54bf8d69288fbee4904')
-  const status = lines(await git(top, ['diff', '--name-status', '--no-renames', de, ref]))
+  const status = lines(await git(top, ['diff', '--name-status', '--no-renames', de, head.head]))
   const stat = new Map<string, [number | null, number | null]>()
-  for (const l of lines(await git(top, ['diff', '--numstat', '--no-renames', de, ref]))) {
+  for (const l of lines(await git(top, ['diff', '--numstat', '--no-renames', de, head.head]))) {
     const [a, b, file] = l.split('\t')
     if (file) stat.set(file, [a === '-' ? null : Number(a), b === '-' ? null : Number(b)])
   }
@@ -315,7 +344,7 @@ export async function repoResultado(dir: string, url: string, key: string, send:
     semCommit: [...mudados].filter((f) => local.has(f))
   }
   if (opts.diff !== false) {
-    const diff = await git(top, ['diff', '--no-renames', de, ref, ...(opts.arquivo ? ['--', opts.arquivo] : [])])
+    const diff = await git(top, ['--literal-pathspecs', 'diff', '--no-renames', de, head.head, ...(opts.arquivo ? ['--', opts.arquivo] : [])])
     out.diff = diff.length > MAX_DIFF_CHARS ? diff.slice(0, MAX_DIFF_CHARS) : diff
     if (diff.length > MAX_DIFF_CHARS) out.cortado = true
   }
@@ -335,23 +364,28 @@ export async function repoTrazerArquivos(
   opts: { sobrescrever?: boolean } = {}
 ): Promise<{ head: string; trazidos: string[]; pulados: string[] }> {
   const pedidos = [...new Set(paths.map((p) => p.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+$/, '')))]
-  if (!pedidos.length) throw new Error(t('trazer_arquivos: diga os arquivos (caminhos relativos à raiz do repositório)'))
+  if (!pedidos.length) throw new Error(t('restore_files: diga os arquivos (caminhos relativos à raiz do repositório)'))
   for (const p of pedidos) {
     if (!p || p.startsWith('/') || /^[A-Za-z]:/.test(p) || p.split('/').includes('..') || p.startsWith('.git/') || p === '.git') {
-      throw new Error(t('trazer_arquivos: {path} não é um caminho relativo dentro do repositório', { path: p }))
+      throw new Error(t('restore_files: {path} não é um caminho relativo dentro do repositório', { path: p }))
     }
   }
   const top = await root(dir)
   const ref = resultadoRef(key)
-  const { head } = await fetchBundle(top, url, ref, send, 'trazer_arquivos')
-  const arquivos = lines(await git(top, ['ls-tree', '-r', '--name-only', ref, '--', ...pedidos]))
+  const { head } = await fetchBundle(top, url, ref, send, 'restore_files')
+  const arquivos = (await git(top, ['--literal-pathspecs', 'ls-tree', '-rz', '--name-only', head.head, '--', ...pedidos])).split('\0').filter(Boolean)
   const achados = new Set(arquivos)
   const faltam = pedidos.filter((p) => !achados.has(p) && !arquivos.some((a) => a.startsWith(p + '/')))
-  if (faltam.length) throw new Error(t('trazer_arquivos: o resultado não tem {files}', { files: faltam.slice(0, 10).join(', ') }))
-  if (arquivos.length > MAX_TRAZER) throw new Error(t('trazer_arquivos: são {n} arquivos; traga até {max} por vez', { n: arquivos.length, max: MAX_TRAZER }))
+  if (faltam.length) throw new Error(t('restore_files: o resultado não tem {files}', { files: faltam.slice(0, 10).join(', ') }))
+  if (arquivos.length > MAX_TRAZER) throw new Error(t('restore_files: são {n} arquivos; traga até {max} por vez', { n: arquivos.length, max: MAX_TRAZER }))
   const local = await uncommitted(top)
+  // status omite os ignorados, que também podem ser arquivos locais da pessoa.
+  if (!opts.sobrescrever) {
+    const others = await git(top, ['--literal-pathspecs', 'ls-files', '--others', '-z', '--', ...arquivos])
+    for (const path of others.split('\0')) if (path) local.add(path)
+  }
   const pulados = opts.sobrescrever ? [] : arquivos.filter((f) => local.has(f))
   const trazer = arquivos.filter((f) => !pulados.includes(f))
-  if (trazer.length) await git(top, ['restore', `--source=${ref}`, '--worktree', '--', ...trazer])
+  if (trazer.length) await git(top, ['--literal-pathspecs', 'restore', `--source=${head.head}`, '--worktree', '--', ...trazer])
   return { head: head.head, trazidos: trazer, pulados }
 }

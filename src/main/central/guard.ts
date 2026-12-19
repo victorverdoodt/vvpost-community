@@ -283,6 +283,8 @@ export class CentralGuard {
     return true
   }
 
+  readOnlyMode = false
+
   private isWrite(tool: GuardTool): boolean {
     return tool.annotations?.['readOnlyHint'] !== true
   }
@@ -297,6 +299,10 @@ export class CentralGuard {
       }
     }
     if (!this.isWrite(tool)) return null
+    if (this.readOnlyMode) return {
+      code: 'CENTRAL_LIMIT', error: 'Este modo permite apenas consultas.',
+      hint: 'Responda com o que leu. Para editar, a pessoa pode mudar o modo no chat.'
+    }
     if (this.pausedBy) {
       return {
         error: `A central está pausada: ${this.pausedBy}. Nenhuma ferramenta de escrita roda até a pessoa escrever no chat.`,

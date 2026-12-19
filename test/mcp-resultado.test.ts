@@ -27,13 +27,13 @@ function pedidoComAgente() {
 }
 
 describe('mcp: o resultado do VVBuilder para o agente (ver, juntar, trazer)', () => {
-  it('ver_resultado e trazer_arquivos vão direto ao app; juntar fora do relay pede o sim da pessoa (confirmado)', async () => {
+  it('view_result e restore_files vão direto ao app; juntar fora do relay pede o sim da pessoa (confirmado)', async () => {
     const { host, calls } = fakeHost()
-    await expect(tool('ver_resultado').call({ job: 7 }, ctx(host))).resolves.toMatchObject({ job: 7, atual: 'main' })
-    await expect(tool('trazer_arquivos').call({ job: 7, arquivos: ['a.ts'] }, ctx(host))).resolves.toMatchObject({ trazidos: ['a.ts'] })
-    await expect(tool('juntar_resultado').call({ job: 7 }, ctx(host))).rejects.toMatchObject({ details: { code: 'APPROVAL_REQUIRED' } })
+    await expect(tool('view_result').call({ job: 7 }, ctx(host))).resolves.toMatchObject({ job: 7, atual: 'main' })
+    await expect(tool('restore_files').call({ job: 7, arquivos: ['a.ts'] }, ctx(host))).resolves.toMatchObject({ trazidos: ['a.ts'] })
+    await expect(tool('merge_result').call({ job: 7 }, ctx(host))).rejects.toMatchObject({ details: { code: 'APPROVAL_REQUIRED' } })
     expect(calls).toEqual(['ver:7', 'trazer:7:a.ts'])
-    await expect(tool('juntar_resultado').call({ job: 7, confirmado: true }, ctx(host))).resolves.toMatchObject({ juntado: true })
+    await expect(tool('merge_result').call({ job: 7, confirmado: true }, ctx(host))).resolves.toMatchObject({ juntado: true })
     expect(calls).toContain('juntar:7')
   })
 
@@ -42,7 +42,7 @@ describe('mcp: o resultado do VVBuilder para o agente (ver, juntar, trazer)', ()
     const { host, calls } = fakeHost()
     const { q, p } = pedidoComAgente()
     // confirmado do agente não vale pelo relay.
-    const out = (await tool('juntar_resultado').call({ job: 7, confirmado: true }, ctx(host, q))) as Record<string, unknown>
+    const out = (await tool('merge_result').call({ job: 7, confirmado: true }, ctx(host, q))) as Record<string, unknown>
     expect(out).toMatchObject({ aguardando_aprovacao: true, pedido: p.id })
     expect(calls).not.toContain('juntar:7')
     const pergunta = q.get(p.id)!.respostas.at(-1)!
@@ -55,9 +55,9 @@ describe('mcp: o resultado do VVBuilder para o agente (ver, juntar, trazer)', ()
     expect(q.mensagem(p.id, 'Agora não', 'juntar:7:nao').ok).toBe(true)
     expect(q.aprovado('juntar:7')).toBe(false)
     q.proximo()
-    await tool('juntar_resultado').call({ job: 7 }, ctx(host, q))
+    await tool('merge_result').call({ job: 7 }, ctx(host, q))
     expect(q.mensagem(p.id, 'Juntar #7', 'juntar:7').ok).toBe(true)
-    await expect(tool('juntar_resultado').call({ job: 7 }, ctx(host, q))).resolves.toMatchObject({ juntado: true })
+    await expect(tool('merge_result').call({ job: 7 }, ctx(host, q))).resolves.toMatchObject({ juntado: true })
     expect(calls.filter((c) => c === 'juntar:7')).toHaveLength(1)
     expect(q.aprovado('juntar:7')).toBe(false)
   })
@@ -73,7 +73,7 @@ describe('mcp: o resultado do VVBuilder para o agente (ver, juntar, trazer)', ()
   it('com "Juntar sozinho" ligado no workspace, junta sem perguntar', async () => {
     const { host, calls } = fakeHost(true)
     const { q } = pedidoComAgente()
-    await expect(tool('juntar_resultado').call({ job: 8 }, ctx(host, q))).resolves.toMatchObject({ juntado: true })
+    await expect(tool('merge_result').call({ job: 8 }, ctx(host, q))).resolves.toMatchObject({ juntado: true })
     expect(calls).toEqual(['juntar:8'])
   })
 })

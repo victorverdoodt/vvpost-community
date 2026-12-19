@@ -19,7 +19,7 @@ import { RelayPedidos } from '../src/main/relay/pedidos'
 
 /**
  * Anexos nos dois sentidos (Victor, 18/12: "arquivos anexados ao chat, vão transicionar bidirecional certo?"): o que a
- * pessoa anexa na conversa chega ao agente do relay pelo pedido (baixar_anexo), e o que o agente manda com
+ * pessoa anexa na conversa chega ao agente do relay pelo pedido (relay_download_attachment), e o que o agente manda com
  * responder_pedido aparece como anexo na conversa.
  */
 
@@ -82,7 +82,7 @@ describe('fila de pedidos: anexos', () => {
   })
 })
 
-describe('gate do relay: baixar_anexo e responder_pedido com anexos', () => {
+describe('gate do relay: relay_download_attachment e responder_pedido com anexos', () => {
   function setup() {
     const queue = new RelayPedidos(null)
     const pairing = new McpPairing({ code: () => 'K7-42', waitMs: 10 })
@@ -110,10 +110,10 @@ describe('gate do relay: baixar_anexo e responder_pedido com anexos', () => {
     return { queue, server, call, unlock }
   }
 
-  it('baixar_anexo está na lista do gate com a fila, e o proximo_pedido diz como baixar', async () => {
+  it('relay_download_attachment está na lista do gate com a fila, e o proximo_pedido diz como baixar', async () => {
     const { queue, server, call, unlock } = setup()
     const list = (await server.handle({ jsonrpc: '2.0', id: rpc++, method: 'tools/list' })) as JsonRpcResponse
-    expect((list.result as { tools: { name: string }[] }).tools.map((t) => t.name)).toContain('baixar_anexo')
+    expect((list.result as { tools: { name: string }[] }).tools.map((t) => t.name)).toContain('relay_download_attachment')
     const f = arquivo('notas.txt', 'linha 1\nlinha 2')
     const png = arquivo('tela.png', Buffer.from([0x89, 0x50, 0x4e, 0x47]))
     const p = queue.criar({
@@ -128,22 +128,22 @@ describe('gate do relay: baixar_anexo e responder_pedido com anexos', () => {
       ]
     })
     // Travado, como o resto do gate.
-    expect((await call('baixar_anexo', { pedido: p.id, anexo: 'a1' })).isError).toBe(true)
+    expect((await call('relay_download_attachment', { pedido: p.id, anexo: 'a1' })).isError).toBe(true)
     await unlock()
     const got = await call('proximo_pedido')
     const text = got.content.map((c) => c.text).join('\n')
     expect(text).toMatch(/a1 notas\.txt \(15 bytes\)/)
-    expect(text).toMatch(/baixar_anexo \{ pedido: \d+, anexo \}/)
+    expect(text).toMatch(/relay_download_attachment \{ pedido: \d+, anexo \}/)
     expect(text).not.toContain(f)
-    const txt = await call('baixar_anexo', { pedido: p.id, anexo: 'a1' })
+    const txt = await call('relay_download_attachment', { pedido: p.id, anexo: 'a1' })
     expect(txt.isError).toBe(false)
     expect(txt.structuredContent).toMatchObject({ nome: 'notas.txt', parte: 1, total_partes: 1 })
     expect(Buffer.from(txt.structuredContent!['base64'], 'base64').toString()).toBe('linha 1\nlinha 2')
     // A imagem pequena vai também como imagem do MCP: o chat vê sem montar o base64.
-    const img = await call('baixar_anexo', { pedido: p.id, anexo: 'a2' })
+    const img = await call('relay_download_attachment', { pedido: p.id, anexo: 'a2' })
     expect(img.content.find((c) => c.type === 'image')).toMatchObject({ mimeType: 'image/png', data: b64(Buffer.from([0x89, 0x50, 0x4e, 0x47])) })
-    expect((await call('baixar_anexo', { pedido: p.id, anexo: 'a9' })).isError).toBe(true)
-    expect((await call('baixar_anexo', { pedido: p.id, anexo: 'a1', parte: 2 })).isError).toBe(true)
+    expect((await call('relay_download_attachment', { pedido: p.id, anexo: 'a9' })).isError).toBe(true)
+    expect((await call('relay_download_attachment', { pedido: p.id, anexo: 'a1', parte: 2 })).isError).toBe(true)
   })
 
   it('arquivo grande vem em partes', async () => {
@@ -152,19 +152,19 @@ describe('gate do relay: baixar_anexo e responder_pedido com anexos', () => {
     const f = arquivo('dados.bin', big)
     const p = queue.criar({ conversa: 'c1', workspace: '/ws', texto: 'x', historico: [], subagente: true, anexos: [{ nome: 'dados.bin', tamanho: big.length, caminho: f }] })
     await unlock()
-    const um = await call('baixar_anexo', { pedido: p.id, anexo: 'a1' })
+    const um = await call('relay_download_attachment', { pedido: p.id, anexo: 'a1' })
     expect(um.structuredContent).toMatchObject({ parte: 1, total_partes: 2 })
     expect(um.content[0]!.text).toMatch(/parte: 2/)
-    const dois = await call('baixar_anexo', { pedido: p.id, anexo: 'a1', parte: 2 })
+    const dois = await call('relay_download_attachment', { pedido: p.id, anexo: 'a1', parte: 2 })
     expect(Buffer.from(dois.structuredContent!['base64'], 'base64').length).toBe(10)
   })
 
-  it('o agente manda um arquivo pelo enviar_arquivo e o anexa com responder_pedido { anexos: [{ upload }] }', async () => {
+  it('o agente manda um arquivo pelo upload_file e o anexa com responder_pedido { anexos: [{ upload }] }', async () => {
     const { queue, call, unlock } = setup()
     const p = queue.criar({ conversa: 'c1', workspace: '/ws', texto: 'Gere o CSV', historico: [], subagente: true })
     await unlock()
     await call('proximo_pedido')
-    const sent = await call('executar', { acao: 'enviar_arquivo', argumentos: { nome: 'saida.csv', base64: b64('a,b\n1,2\n'), parte: 1, total_partes: 1 } })
+    const sent = await call('executar', { acao: 'upload_file', argumentos: { name: 'saida.csv', base64: b64('a,b\n1,2\n'), part: 1, total_parts: 1 } })
     expect(sent.isError).toBe(false)
     const upload = String(sent.structuredContent?.['upload'] ?? JSON.parse(sent.content[0]!.text!)['upload'])
     expect((await call('responder_pedido', { pedido: p.id, texto: 'Segue o CSV.', final: true, anexos: [{ upload: 'up_nao_existe' }] })).isError).toBe(true)

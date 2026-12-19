@@ -4,7 +4,7 @@
  * A esteira opcional (Victor, 18/12): o VVPost e o VVBuilder não empurram ninguém para a esteira (as etapas do VVBuilder
  * com gates e revisão, configuradas no esteira.yaml). Cada workspace tem um modo, guardado nas conversas da central:
  *
- * - perguntar: o padrão até a pessoa escolher. O agente pergunta no primeiro pedido se ela quer criar a esteira ou
+ * - perguntar: opção explícita. O agente pergunta no primeiro pedido se ela quer criar a esteira ou
  *   seguir sem; enquanto ela não escolhe, ele trabalha sem esteira.
  * - sem: o agente trabalha como um Claude Code comum, com o MCP (e o relay) do jeito que achar melhor.
  * - com: o pedido segue a esteira; sem esteira no repositório, o agente monta a do objetivo com o montar-esteira.
@@ -12,9 +12,9 @@
  * Só a pessoa grava o modo: o toque num dos botões (Criar esteira, Seguir sem) e o seletor Esteira da conversa. O que o
  * agente responde nunca grava. Nada trava: a única espera é a própria pergunta.
  */
-export type EsteiraModo = 'perguntar' | 'sem' | 'com'
+export type EsteiraModo = 'perguntar' | 'sem' | 'com' | 'docs' | 'review' | 'plan' | 'question'
 
-export const ESTEIRA_MODOS: readonly EsteiraModo[] = ['perguntar', 'sem', 'com']
+export const ESTEIRA_MODOS: readonly EsteiraModo[] = ['perguntar', 'sem', 'com', 'docs', 'review', 'plan', 'question']
 
 /** Os ids das duas opções da pergunta: o agente do relay manda com eles em responder_pedido, e a conversa reconhece o toque. */
 export const ESTEIRA_OPCAO = { com: 'esteira:com', sem: 'esteira:sem' } as const
@@ -29,16 +29,20 @@ export const ESCOLHA_TEXTO = { com: 'Criar esteira', sem: 'Seguir sem esteira' }
 
 /** A instrução da esteira que acompanha o pedido do relay (proximo_pedido), pelo modo do workspace. */
 export function esteiraInstrucaoRelay(modo: EsteiraModo, pedido: number): string {
+  if (modo === 'plan') return 'Inspect the project and propose a plan. Do not write, run a job or implement changes.'
+  if (modo === 'question') return 'Answer the question using read-only tools. Do not edit or start any jobs.'
+  if (modo === 'docs') return 'Use write_docs_page directly in VVPost for documentation and C4. Do not start a worker.'
+  if (modo === 'review') return 'Review the changes, check the evidence and report findings. Do not edit, merge or start a job.'
   if (modo === 'sem') {
     return (
       'Esteira: este workspace segue sem esteira. Trabalhe como um Claude Code comum: faça o pedido com as ações do VVPost do jeito que achar melhor, ' +
-      'sem montar-esteira nem etapas fixas. Se decidir abrir um job do VVBuilder (vvbuilder_iniciar_projeto ou vvbuilder_pedir), passe sem-esteira: true.'
+      'sem montar-esteira nem etapas fixas. Para iniciar uma conversa no VVBuilder, use vvbuilder_start_project com skip_pipeline: true.'
     )
   }
   if (modo === 'com') {
     return (
-      'Esteira: a pessoa escolheu trabalhar com a esteira do VVBuilder. Siga o pedido nela (vvbuilder_iniciar_projeto ou vvbuilder_pedir e o ciclo das etapas). ' +
-      'Se o repositório ainda não tem esteira, conduza o vvbuilder_montar_esteira com a pessoa pela conversa ({ repo, objetivo }, depois { yaml } e { proposta }) e depois siga o pedido.'
+      'Documentação e C4 vão direto ao VVPost com write_docs_page, sem execução. Para código, siga a esteira do VVBuilder (vvbuilder_start_project ou vvbuilder_create_job e o ciclo das etapas). ' +
+      'Se o repositório ainda não tem esteira, conduza o vvbuilder_configure_pipeline com a pessoa pela conversa ({ repo, goal }, depois { yaml } e { proposal }) e depois siga o pedido.'
     )
   }
   return (
@@ -50,19 +54,23 @@ export function esteiraInstrucaoRelay(modo: EsteiraModo, pedido: number): string
 
 /** A seção da esteira no prompt de sistema da central desta máquina. */
 export function esteiraPromptLocal(modo: EsteiraModo): string {
+  if (modo === 'plan') return '## Planejar\nLeia o projeto, apresente um plano e espere a pessoa trocar o modo para executar. Não faça alterações.'
+  if (modo === 'question') return '## Perguntar\nResponda com base na leitura do projeto, sem editar nem iniciar execuções.'
+  if (modo === 'docs') return '## Documentação direta no VVPost\nLeia o projeto, escreva com write_docs_page e confira o resultado. Não abra execução ou worker nem grave Markdown no Git.'
+  if (modo === 'review') return '## Revisão assistida\nInspecione as mudanças, confira os testes e reporte os achados com arquivo e linha. Não edite arquivos, não faça merge e não abra execução.'
   if (modo === 'com') {
     return `## A esteira deste workspace: com esteira
 - A pessoa escolheu a esteira: o código vai para as frentes do VVBuilder, como acima.
-- Repositório sem esteira (vvbuilder_iniciar_projeto responde que ainda não tem): monte a do objetivo com
-  vvbuilder_montar_esteira { repo, objetivo }, depois { yaml } até ele aceitar e { proposta }, que leva ao balão do
+- Repositório sem esteira (vvbuilder_start_project com skip_pipeline: false responde que ainda não tem): monte a do objetivo com
+  vvbuilder_configure_pipeline { repo, goal }, depois { yaml } até ele aceitar e { proposal }, que leva ao balão do
   VVBuilder, onde a pessoa aplica. Aplicada, siga o pedido.
 - Mudar para sem esteira é da pessoa, no seletor Esteira da conversa.`
   }
   const base = `## A esteira deste workspace: sem esteira
 - Você trabalha como um Claude Code comum, na pasta do workspace: lê, edita arquivos e roda comandos, e usa o MCP
   "vvpost" do jeito que achar melhor. Não monte esteira nem abra etapas fixas.
-- O VVBuilder continua à mão se ajudar: uma frente (vvbuilder_pedir) ou um projeto (vvbuilder_iniciar_projeto, com
-  sem-esteira: true) roda com as regras do painel.
+- Não inicie jobs ou workers por padrão. Se a pessoa pedir o agente do VVBuilder, use vvbuilder_create_job com chat: true
+  ou vvbuilder_start_project com skip_pipeline: true.
 - Mudar para com esteira é da pessoa, no seletor Esteira da conversa.`
   if (modo === 'sem') return base
   return `${base}

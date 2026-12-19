@@ -56,11 +56,11 @@ speaks MCP works. The server gives it the project's structure, rules and checks.
 | `save_docs_template` | Saves the current template and document (or the ones sent) as a project template in `docs/templates/`. At the root of a workspace with projects, the template belongs to the Shared area and shows up in every project with `origin: "shared"`. |
 | `export_docs` | Writes the documentation to a file inside the project (default `docs/export/<project>.pdf`): `format: "pdf"` prints it like the app's "Exportar PDF", with the template's cover, logo, colors, header and footer and the diagrams rendered; `format: "md"` writes the Markdown; `format: "site"` writes the static HTML site from `vvpost docs export` to a folder (default `dist/site`), with the Changes page (`label`, `target`, `force`; [Send to…](publish.md#from-the-agent-mcp)). It returns only the path, size and pages. To check the PDF without opening it in a browser, `pages` (`"1-3,7"`, `"5-"` or a section title from the PDF outline) returns those pages in the same call, from the same print: `as: ["png"]` (default) as MCP images at the page's real size and proportion (`dpi`, default 96; 72 = the PDF's points), `"text"` as the page's lines, and `"html"` as the page at its size in points with each line at its position and font size (what landed in the footer, what touches the margin). Up to 8 pages with images per call, 40 with text or HTML only; the rest come back in `omitted`. A section title that doesn't match returns the PDF outline. With translations, `pdf` and `md` write one file per language (`<project>.en.pdf`, in `translations`) and the site puts each language in `/<language>/`. The PDF launches the VVPost executable in print mode (from source, the Electron in `node_modules` with the build's `out/`; `VVPOST_ELECTRON` swaps the executable; if the Electron binary hasn't been downloaded, `export_docs` fails right away asking for `npx install-electron`, without trying to download it). |
 | `create_project` | Creates a [project in the workspace](git-workspace.md#projects), like the app's "New project…". Repeating it with the same name returns `existed: true` without changing anything. |
-| `enviar_arquivo` | Receives a file of any type in base64 parts (`{upload?, nome, base64, parte, total_partes, sha256?}`) for `iniciar_projeto`: the first part without `upload` opens the session; out-of-order and repeated parts are accepted. Up to 3 MiB per decoded part (send ~2 MiB: the MCP body stops at 4 MB), 50 MiB per file, 200 MiB and 200 files per session, which expires after 2 h unused. Files stay in a work folder of the app (`<userData>/mcp-uploads`), never in the workspace. |
-| `iniciar_projeto` | Creates the project with its own Git (`git: "novo"`, the default) or uses the one with that name, writes the context files in `<project>/contexto/` (`{upload, nome?}` from `enviar_arquivo` or `{caminho, texto}`), extracts a `.zip` into a subfolder with its name through the same safe reader as plugin packages (no absolute paths, `..`, links or duplicates; 5,000 files and 256 MiB uncompressed), never overwrites a file and commits only those files ("Contexto inicial do projeto", then "Contexto: N arquivos"). The reply says to open the main job with `vvbuilder_iniciar_projeto { projeto, texto }`. |
-| `ver_resultado` | App server only, with the `vvpost-vvbuilder` plugin: what a delivered VVBuilder run changes against the current branch of the folder the request came from, with the diff, changing nothing ([The VVBuilder result](#the-vvbuilder-result)). |
-| `juntar_resultado` | Merges a run's delivery into the current branch, like the bubble's **Trazer para o projeto**; asks for the person's approval in the conversation unless they turned on **Merge on its own**. |
-| `trazer_arquivos` | Copies only some files of a run's delivery into the folder, without switching branches or committing. |
+| `upload_file` | Receives a file of any type in base64 parts (`{upload?, name, base64, part, total_parts, sha256?}`) for `start_project`: the first part without `upload` opens the session; out-of-order and repeated parts are accepted. Up to 3 MiB per decoded part (send ~2 MiB: the MCP body stops at 4 MB), 50 MiB per file, 200 MiB and 200 files per session, which expires after 2 h unused. Files stay in a work folder of the app (`<userData>/mcp-uploads`), never in the workspace. |
+| `start_project` | Creates the project with its own Git (`git: "new"`, the default) or uses the one with that name, writes the context files in `<project>/contexto/` (`{upload, name?}` from `upload_file` or `{path, text}`), extracts a `.zip` into a subfolder with its name through the same safe reader as plugin packages (no absolute paths, `..`, links or duplicates; 5,000 files and 256 MiB uncompressed), never overwrites a file and commits only those files ("Contexto inicial do projeto", then "Contexto: N arquivos"). The reply says to open the main job with `vvbuilder_start_project { project_name, text }`. |
+| `view_result` | App server only, with the `vvpost-vvbuilder` plugin: what a delivered VVBuilder run changes against the current branch of the folder the request came from, with the diff, changing nothing ([The VVBuilder result](#the-vvbuilder-result)). |
+| `merge_result` | Merges a run's delivery into the current branch, like the bubble's **Trazer para o projeto**; asks for the person's approval in the conversation unless they turned on **Merge on its own**. |
+| `restore_files` | Copies only some files of a run's delivery into the folder, without switching branches or committing. |
 | `search_docs` | Relevance [search](#search-the-documentation-and-the-catalog) over the page sections, the catalog's endpoints, schemas, connectors and flows, and the code facts (tables, migrations, jobs, queues, configuration), all local and without a model (unless meaning search is installed): `id`, `title`, the line and the matching `snippet`, most relevant first, and in `related` what is linked to them. With `focus` (ids, pages or routes) instead of `query`, the map of what is close to those objects, up to `budget` characters. |
 | `find_references` | Where one or more terms appear in the project: documentation pages and diagrams, the project document, connector docs and the fields (ids, names, descriptions, URLs) of flows and connectors, with the file, line or field path and the snippet (the first 20; the rest come in `more`, only the file and the lines). Case- and accent-insensitive. Use it before deleting or renaming something, and afterwards to check nothing was left behind. It also searches the backend contract (`contrato.obk`, `backend/*.obk`); a contract object with the exact name comes in `contract.objects` with the `renameBackend` op ready, because `replace_references` doesn't change the contract (it also returns that op when the name only exists there). |
 | `replace_references` | Renames something across the whole project in one all-or-nothing batch: keys and text in flows and connectors (schemas, examples, `required`, descriptions, URLs), shared schemas in `schemas/`, pages and diagrams in `docs/` and connector docs. It replaces whole words, matching case (`cep` doesn't match `cepDestino` or `CEP`), and returns in `nearMisses` whatever only looks like the term. `in` limits it to connectors, schemas (`schema:<Name>`) or files, and the shared schemas that an in-scope connector references come along; ids don't change (for that, `moveConnector` and `moveEndpoint`). It validates like `edit_project` and accepts `dryRun`. Renaming a field that appears in the body, responses and examples of several endpoints becomes one call. |
@@ -201,17 +201,21 @@ context and never the person, and the environment (folder, OS and the day).
 #### The optional pipeline
 
 The VVBuilder pipeline (the `esteira.yaml` stages with gates and review) is the person's choice, per workspace
-(`src/main/central/esteira.ts`). The **Pipeline** picker in each hub conversation has three modes:
+(`src/main/central/esteira.ts`). The **Mode** picker in each hub conversation has seven options:
 
-- **Ask on the request** (the default): on the first work request, the hub asks in one line whether the person wants
+- **Ask on the request**: on the first work request, the hub asks in one line whether the person wants
   to create the pipeline or go without, and the conversation shows the **Create pipeline** and **Go without** buttons.
   The tap saves the mode; a typed answer does not, and the hub goes on without a pipeline.
-- **Without a pipeline**: the hub works like a regular Claude Code, in the workspace folder, and uses the VVPost MCP
-  (and VVBuilder, when it helps, with `sem-esteira: true`) however it sees fit. In Claude Code it gets `Edit`, `Write`
+- **Ask** answers questions about the project without editing.
+- **Plan** proposes a plan before implementation.
+- **Assisted review** asks the agent to inspect changes and report issues.
+- **Documentation** directs the agent to write in VVPost with `write_docs_page`.
+- **Without a pipeline** (default): the hub works like a regular Claude Code, in the workspace folder, and uses the VVPost MCP
+  (and VVBuilder, when it helps, with `skip_pipeline: true`) however it sees fit. In Claude Code it gets `Edit`, `Write`
   and `Bash` (allowed, like the MCP); in Codex, `--sandbox workspace-write`. The MCP profile stays `orchestrator`, with
   the guardrails.
 - **With a pipeline**: the behavior from before. The hub manages and the code goes to fronts; a repository without a
-  pipeline sets one up with `vvbuilder_montar_esteira`.
+  pipeline sets one up with `vvbuilder_configure_pipeline`.
 
 Changing the mode while the CLI is open closes the process at the end of the turn, and the next message resumes the
 session with the new mode's prompt and tools. In the relay, the request carries the mode (`esteira` in
@@ -225,13 +229,13 @@ A run's delivery comes back to the project through the agent, like the bubble's 
 person (`src/main/mcp/resultado-tools.ts`, in the app server with the `vvpost-vvbuilder` plugin). The app brings the
 job's bundle through the plugin's connector, to the Git of the folder the request came from:
 
-- `ver_resultado { job, arquivo?, diff? }`: the files the run changes against the current branch (with +/-), the ones
+- `view_result { job, file?, diff? }`: the files the run changes against the current branch (with +/-), the ones
   that also changed here since the common ancestor (may conflict), the uncommitted changes at risk and the diff (up to
   60 thousand characters; `arquivo` brings just one). The bundle goes to a hidden ref (`refs/vvpost/resultado/<job>`):
   nothing changes in the folder;
-- `juntar_resultado { job, pedido?, confirmado? }`: the same path as the click (the plugin's `trazer`, with the receive
+- `merge_result { job, request_id?, confirmed? }`: the same path as the click (the plugin's `trazer`, with the receive
   and the merge done by the app), and returns `juntado` or the conflict, which the person resolves in the Git panel;
-- `trazer_arquivos { job, arquivos, sobrescrever? }`: copies only those files (or folders) from the result into the
+- `restore_files { job, files, overwrite? }`: copies only those files (or folders) from the result into the
   working tree, without switching branches or committing; a file with uncommitted changes is left out unless
   `sobrescrever`.
 
@@ -613,7 +617,7 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   the MCP screen (and in a system notification) with **Approve** and **Decline**. Once approved, access lasts until 30
   minutes without use, and each call renews it. The request expires in 5 minutes; after a decline, `unlock` waits 15 s
   before asking again;
-- the approval also gives the chat an **agent key** (`vvk_...`), shown once. With it, `unlock { chave }` unlocks again
+- the approval also gives the chat an **agent key** (`vvk_...`), shown once. With it, `unlock { key }` unlocks again
   without asking you, so an agent woken later (like dots) gets back in by itself. VVPost keeps only the key's hash in
   `<userData>/relay/agentes.json`, with the MCP client name and the last use; the MCP screen lists the paired agents
   with **Revoke**. A key expires after 30 days without use, and 5 wrong keys in 10 minutes block key unlocks for 15
@@ -624,9 +628,9 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   the enabled plugins') and answer only through `executar { acao, argumentos }`, along the same path as `tools/call`
   (lock, activity, history and Secret Sanitizer alike); a direct call to any other tool returns `RELAY_GATE`.
   `instrucoes` without `token_etapa` is the controller mode: what to do now (start a project with context files through
-  `enviar_arquivo` and `iniciar_projeto`, ask for a job, see the state, take the next step with
-  `executar { acao: "vvbuilder_pegar_tarefa" }`) and the list of actions. With the `token_etapa` the task returns,
-  `instrucoes` asks VVBuilder (`vvbuilder_instrucoes_da_etapa`) for the role, how to deliver and the step's action
+  `upload_file` and `start_project`, ask for a job, see the state, take the next step with
+  `executar { acao: "vvbuilder_claim_task" }`) and the list of actions. With the `token_etapa` the task returns,
+  `instrucoes` asks VVBuilder (`vvbuilder_stage_instructions`) for the role, how to deliver and the step's action
   types, and lists only its actions (the plugin's step commands those types allow); `executar` with the token accepts
   only those and puts the `token` in the plugin action's arguments, and a step action without the token is refused with
   the hint to take the task. VVBuilder checks the token and the role again on its own server. `esquema { acao }`
@@ -634,16 +638,16 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   cursor? }` pages the list; an unknown action comes back with the 5 closest ones. The plugin tools on the worker that
   the pipeline allows in the step (VVBuilder's `acoes.ferramentas_do_passo.kits`: the Blender of
   `vvpost-ferramenta-blender`, for example) show up in the step's `instrucoes`, with how to call them through the
-  step's `kit` server (`vvbuilder_chamar_ferramenta_do_passo`, tool `executar`).
+  step's `kit` server (`vvbuilder_call_step_tool`, tool `executar`).
 - a plugin command can return images in the `imagens` field (`[{mimeType, data}]`, base64; png, jpeg, webp or gif, up
   to 4 of about 1.5 MB each): they leave the JSON and reach the chat as MCP `image` content next to the text, with
-  `imagens_anexadas` in the JSON. The relay's `ler_arquivo` uses this so the chat can see a render.
+  `attached_images` in the JSON. The relay's `vvbuilder_read_file` uses this so the chat can see a render.
 - the central chat can send a request to the relay agent (the external chat or agent connected through the tunnel):
   the **Relay agent** option shows up in the hub's CLI picker only while the tunnel is on. The message becomes a
   request in a queue (`<userData>/relay/pedidos.json`, owner-only) with the model, the effort and whether to work in a
   subagent (on by default) and the workspace's [pipeline](#the-optional-pipeline) mode; the gate gains `proximo_pedido { pedido?, esperar_s? }` and `responder_pedido { pedido,
   texto, final, pergunta?, opcoes?, erro?, modelo_usado?, esforco_usado?, subagente_usado?, anexos? }` and
-  `baixar_anexo { pedido, anexo, parte? }`, locked like the rest.
+  `relay_download_attachment { pedido, anexo, parte? }`, locked like the rest.
   The locked `instrucoes` only counts waiting requests, and any unlocked gate answer ends with a line about them. A
   request taken and not answered in 15 minutes goes back to the queue (failed after 3 returns); one nobody takes in 24
   hours expires. Partial answers show up as progress, a question with options becomes buttons in the conversation, and
@@ -655,9 +659,9 @@ client), for example to work on the VVBuilder pipeline steps through the `vvbuil
   doorbell on, the conversation doesn't stop at "missing a CLI".
 - attachments in the hub's conversation go both ways. What the person attaches in the box (up to 5 files of 10 MB per
   message) stays in the conversation's folder, under `<userData>/central/<workspace hash>/anexos/<conversation>/`; the relay request lists
-  each one with id, name, type and size (never the path), and the agent downloads it with `baixar_anexo` (base64 in
+  each one with id, name, type and size (never the path), and the agent downloads it with `relay_download_attachment` (base64 in
   2 MiB parts; an image up to 1 MiB also comes as `image` content). To send files to the person, the agent uploads each
-  one with `enviar_arquivo` (through `executar`) and calls `responder_pedido` with `anexos: [{ upload, nome? }]`:
+  one with `upload_file` and calls `responder_pedido` with `attachments: [{ upload, name? }]`:
   VVPost copies the file to `<userData>/relay/anexos/<pedido>/` and it shows up as an attachment on the agent's
   message. In the conversation, tapping an attachment shows the file in its folder (it doesn't open or run it). With
   Claude Code or Codex on this machine, the message carries the paths and Claude Code gets the attachments folder in
@@ -688,7 +692,7 @@ the VVPost app.
   (`no_service`, `channel_is_archived`, ...) stops the doorbell and shows up in the conversation with **Paste another
   webhook** and **Try again**; a network error tries again in 1 minute;
 - with the VVBuilder plugin (0.43.0 or later), VVPost also watches the pipeline through
-  `vvbuilder_estado_da_esteira { vigia: true }` (the app's call skips the lock and doesn't count as the agent's use): when a step waits for
+  `vvbuilder_pipeline_status { vigia: true }` (the app's call skips the lock and doesn't count as the agent's use): when a step waits for
   the relay, the doorbell rings `VVPost: etapa da esteira` with the same rules, in the same ring as any request. The
   plugin reads VVBuilder's `GET /api/relay/vigia` (v0.46.0 or later), which doesn't count as relay use either; with the
   doorbell on, tested and no unanswered request, VVBuilder's `auto` mode counts the relay as active. An older VVBuilder

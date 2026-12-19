@@ -65,6 +65,8 @@ export interface HttpTransportOptions {
    * as ferramentas e as instruções dele no mesmo endereço. Sem `profile`, ou com um desconhecido, o servidor padrão.
    */
   profiles?: (profile: string) => McpServer | null
+  session?: (id: string, create: boolean) => McpServer | undefined
+  endSession?: (id: string) => void
   /**
    * O segredo no caminho (o modo relay: /<pathToken>/mcp): sem ele no começo do caminho, 404 (nem diz que o servidor
    * existe). A conferência é em tempo constante, e o resto do caminho segue as rotas de sempre.
@@ -153,7 +155,7 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
 
   async function handleIn(req: IncomingMessage, res: ServerResponse, url: URL, caller: GateCaller | null) {
     const profile = url.searchParams.get('profile')
-    const server = (profile && options.profiles?.(profile)) || defaultServer
+    let server = (profile && options.profiles?.(profile)) || defaultServer
 
     if (url.pathname === '/mcp') {
       if (req.method === 'POST') {
@@ -172,6 +174,15 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
           const id = (message as { id?: JsonRpcResponse['id'] }).id ?? null
           return send(res, 400, { jsonrpc: '2.0', id, error: { code: ProtocolError.HeaderMismatch, message: mismatch } })
         }
+        if (options.session) {
+          const init = (message as {method?: string} | null)?.method === 'initialize'
+          const sid = init ? randomUUID() : req.headers['mcp-session-id']
+          if (typeof sid !== 'string') return send(res, 400, { error: 'Envie Mcp-Session-Id da inicialização.' })
+          const selected = options.session(sid, init)
+          if (!selected) return send(res, init ? 503 : 404, { error: 'Sessão indisponível. Inicialize novamente.' })
+          if (init) res.setHeader('Mcp-Session-Id', sid)
+          server = selected
+        }
         const reply = await server.handle(message, controller.signal)
         if (reply === null) {
           res.writeHead(202).end()
@@ -179,13 +190,18 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
         }
         return send(res, modernStatus(message, reply), reply)
       }
-      if (req.method === 'DELETE') return void res.writeHead(200).end()
+      if (req.method === 'DELETE') {
+        const sid = req.headers['mcp-session-id']
+        if (typeof sid === 'string') options.endSession?.(sid)
+        return void res.writeHead(200).end()
+      }
       res.setHeader('Allow', 'POST, DELETE')
       return send(res, 405, { error: 'use POST' })
     }
 
     if (url.pathname === '/sse' && req.method === 'GET') {
       const id = randomUUID()
+      if (options.session && !options.session(id, true)) return send(res, 503, { error: 'Sem sessão disponível.' })
       res.writeHead(200, {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
@@ -197,6 +213,7 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
       const keepalive = setInterval(() => res.write(': keepalive\n\n'), KEEPALIVE_MS)
       req.on('close', () => {
         clearInterval(keepalive)
+        options.endSession?.(id)
         sessions.delete(id)
         owners.delete(id)
       })
@@ -208,6 +225,11 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
       if (!stream) return send(res, 404, { error: 'sessão SSE não encontrada; abra GET /sse de novo' })
       const owner = owners.get(url.searchParams.get('sessionId') ?? '')
       if (owner !== undefined && owner !== caller?.key) return send(res, 403, { error: 'a sessão SSE é de outro token' })
+      if (options.session) {
+        const selected = options.session(url.searchParams.get('sessionId') ?? '', false)
+        if (!selected) return send(res, 404, { error: 'Sessão encerrada.' })
+        server = selected
+      }
       const body = await readBody(req)
       if (body === null) return send(res, 413, { error: 'mensagem grande demais' })
       res.writeHead(202).end()

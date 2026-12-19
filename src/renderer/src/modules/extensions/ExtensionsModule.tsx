@@ -1,3 +1,5 @@
+import { BuilderUpdate } from './BuilderUpdate'
+import { quickUpdate } from './quickUpdate'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PLUGINS_CHANGED } from '../../panels/plugin-panels'
 import type {
@@ -59,11 +61,14 @@ type View = 'explore' | 'installed' | 'sources'
 export default function ExtensionsModule() {
   const [catalog, setCatalog] = useState<PluginCatalog | null>(null)
   const [preview, setPreview] = useState<PluginInstallPreview | null>(null)
+  const [builderChange, setBuilderChange] = useState('')
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [trustKey, setTrustKey] = useState(false)
   const [registries, setRegistries] = useState<PluginRegistryListing[] | null>(null)
   const [registryUrl, setRegistryUrl] = useState('')
+  const [installedQuery, setInstalledQuery] = useState('')
+  const [updatesOnly, setUpdatesOnly] = useState(false)
   const [view, setView] = useState<View>('explore')
   const [listings, setListings] = useState<PluginCatalogListing[] | null>(null)
   const [preparing, setPreparing] = useState<{ name: string; step: PluginCatalogStep | null } | null>(null)
@@ -101,6 +106,9 @@ export default function ExtensionsModule() {
     setBusy(true)
     try {
       await task()
+    } catch (error) {
+      setPreview(null)
+      setMessage({kind:'error', text: String(error instanceof Error ? error.message : error)})
     } finally {
       setBusy(false)
     }
@@ -137,12 +145,15 @@ export default function ExtensionsModule() {
     })
   }, [])
   useEffect(() => window.vvpost.onPluginCatalogStep((step) => setPreparing((p) => p && { ...p, step })), [])
-  const pickFromCatalog = (item: PluginCatalogItem, version?: string) =>
+  const pickFromCatalog = (item: PluginCatalogItem, version?: string, previewOnly = false) =>
     run(async () => {
       setPreview(null)
       setPreparing({ name: item.name, step: null })
       try {
-        showPreview(await window.vvpost.previewPluginFromCatalog(item.source.url, item.id, version))
+        const result = await window.vvpost.previewPluginFromCatalog(item.source.url, item.id, version)
+        if (!previewOnly && !version && result.ok && result.value && quickUpdate(item, catalog?.plugins.find(p => p.id === item.id), result.value)) {
+          await finishInstall(result.value, false)
+        } else showPreview(result)
       } finally {
         setPreparing(null)
       }
@@ -201,16 +212,22 @@ export default function ExtensionsModule() {
   const untrust = (publicKey: string, name: string) =>
     run(async () => apply(await window.vvpost.untrustPluginKey(publicKey), t('A chave de {name} deixou de ser confiável.', { name })))
 
-  const install = () =>
-    run(async () => {
-      if (!preview?.plugin) return
-      const name = `${preview.plugin.name} ${preview.plugin.version}`
-      const result = await window.vvpost.installPlugin(preview.id, { trustKey: trustKey && preview.signature.status === 'untrusted' })
-      apply(result, `${name} instalado.`)
-      setPreview(null)
-      if (result.ok && registryCount) browse()
-      if (result.ok) browseCatalog()
-    })
+  const finishInstall = async (request: PluginInstallPreview, trust: boolean) => {
+    if (!request.plugin) return
+    const result = await window.vvpost.installPlugin(request.id, { trustKey: trust && request.signature.status === 'untrusted' })
+    apply(result, request.plugin.name + ' ' + request.plugin.version + ' ✓')
+    setPreview(null)
+    if (result.ok && request.plugin.kitTarget === 'vvpost-vvbuilder' && result.value.plugins.some(p => p.id === request.plugin?.id && p.enabled)) {
+      setBuilderChange(request.id)
+    }
+    if (result.ok && registryCount) browse()
+    if (result.ok) browseCatalog()
+  }
+  useEffect(() => {
+    if (message?.kind !== 'info') return
+    const timer = window.setTimeout(() => setMessage(null), 4500)
+    return () => window.clearTimeout(timer)
+  }, [message])
 
   // Menu de contexto de cada plugin (o mesmo do cartão, mais copiar e revelar).
   const ctx = useContextMenu()
@@ -237,7 +254,7 @@ export default function ExtensionsModule() {
       if (!result.ok) return setMessage({ kind: 'error', text: result.message })
       setListings(result.value)
       const found = result.value.flatMap((l) => l.plugins).filter((p) => p.id === id)
-      if (found.length === 1) return pickFromCatalog(found[0]!, version)
+      if (found.length === 1) return pickFromCatalog(found[0]!, version, true)
       setSearch((s) => ({ n: (s?.n ?? 0) + 1, text: id }))
       setMessage({
         kind: found.length ? 'info' : 'error',
@@ -274,24 +291,25 @@ export default function ExtensionsModule() {
   ])
 
   const plugins = catalog?.plugins ?? []
-  const official = plugins.filter((p) => p.source === 'official')
+  const query = installedQuery.trim().toLocaleLowerCase()
+  const matches = (p: PluginInfo) => !query || [p.name, p.id, p.author, p.description].join(' ').toLocaleLowerCase().includes(query)
+  const official = plugins.filter((p) => p.source === 'official' && matches(p))
   const user = plugins.filter((p) => p.source === 'user')
   // Atualização e revogação de cada instalado, pela fonte de onde ele veio.
   const fromCatalog = new Map<string, PluginCatalogItem>()
   for (const l of listings ?? []) for (const item of l.plugins) if (item.installedFromHere) fromCatalog.set(item.id, item)
-  const updates = user.filter((p) => {
+  const hasUpdate = (p: PluginInfo) => {
     const item = fromCatalog.get(p.id)
     return item?.latest && item.latest !== p.version
-  }).length
+  }
+  const updates = user.filter(hasUpdate).length
+  const visible = user.filter((p) => matches(p) && (!updatesOnly || hasUpdate(p)))
 
   return (
     <div className="flex h-full flex-col overflow-auto p-6">
       <header className="flex items-start gap-4">
         <div className="flex-1">
           <h1 className="text-base font-semibold">{t('Extensões e Plugins')}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted">
-            {t('Plugins acrescentam tipos de nó ao Flow Studio e protocolos ao Quick Request e aos cenários. Cada plugin roda num processo próprio, com as permissões que declara, que sobe quando é usado e para depois de um minuto sem uso.')}
-          </p>
         </div>
         <div className="flex gap-2">
           <button type="button" className={buttonClass} disabled={busy} onClick={() => void pickArchive()}>
@@ -305,16 +323,17 @@ export default function ExtensionsModule() {
 
       <TrustNotice kernelNetwork={catalog?.sandbox.kernelNetwork ?? false} />
 
-      {message && (
-        <p
-          role={message.kind === 'error' ? 'alert' : 'status'}
-          className={`mt-3 text-sm ${message.kind === 'error' ? 'text-danger' : 'text-success'}`}
-        >
-          {message.text}
-        </p>
+      {(preparing || ((message || builderChange) && !preview)) && (
+        <div className="fixed bottom-5 right-5 z-50 max-h-[45vh] w-96 max-w-[90vw] overflow-auto rounded-lg border border-border bg-panel p-4 text-sm shadow-xl">
+          {preparing ? <CatalogSteps name={preparing.name} step={preparing.step} /> : message && (
+            <div className="flex items-start gap-3">
+              <span role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'error' ? 'flex-1 break-words text-danger' : 'flex-1 text-success'}>{message.text}</span>
+              <button type="button" aria-label={t('Fechar')} onClick={() => setMessage(null)}>×</button>
+            </div>
+          )}
+          {builderChange && !preparing && <BuilderUpdate key={builderChange} close={() => setBuilderChange('')} />}
+        </div>
       )}
-
-      {preparing && <CatalogSteps name={preparing.name} step={preparing.step} />}
 
       {preview && (
         <InstallPreview
@@ -322,7 +341,7 @@ export default function ExtensionsModule() {
           busy={busy}
           trustKey={trustKey}
           onTrustKey={setTrustKey}
-          onInstall={() => void install()}
+          onInstall={() => void run(() => finishInstall(preview, trustKey))}
           onCancel={() => setPreview(null)}
         />
       )}
@@ -386,7 +405,18 @@ export default function ExtensionsModule() {
 
       {view === 'installed' && (
         <>
-          <Section title={t('Oficiais')} empty="Nenhum plugin oficial encontrado.">
+          <div className="mt-4 flex max-w-4xl flex-wrap items-center gap-3 text-xs">
+            <input type="search" aria-label={t('Buscar plugins')} placeholder={t('Buscar plugins')}
+              value={installedQuery} onChange={(e) => setInstalledQuery(e.target.value)}
+              className="min-w-48 flex-1 rounded border border-border bg-surface px-3 py-2" />
+            <label className="flex cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={updatesOnly} onChange={(e) => setUpdatesOnly(e.target.checked)} />
+              {t('Só com atualização')} ({updates})
+            </label>
+          </div>
+          {(query || updatesOnly) && !visible.length && (updatesOnly || !official.length) &&
+            <p role="status" className="my-5 text-sm text-muted">{t('Nenhum plugin encontrado')}</p>}
+          {!updatesOnly && !!official.length && <Section title={t('Oficiais')} empty="Nenhum plugin oficial encontrado.">
             {official.map((p) => (
               <PluginCard
                 key={p.id}
@@ -396,13 +426,13 @@ export default function ExtensionsModule() {
                 menu={ctx.bind(t('Plugin {name}', { name: p.name }), () => pluginEntries(p))}
               />
             ))}
-          </Section>
+          </Section>}
 
-          <Section
+          {(!!visible.length || (!query && !updatesOnly)) && <Section
             title={t('Instalados')}
             empty={t('Nenhum plugin instalado. Instale de um registro, de um pacote .zip/.tgz ou da pasta de um plugin (com vvpost-plugin.json).')}
           >
-            {user.map((p) => (
+            {visible.map((p) => (
               <PluginCard
                 key={p.id}
                 plugin={p}
@@ -417,7 +447,7 @@ export default function ExtensionsModule() {
                 menu={ctx.bind(t('Plugin {name}', { name: p.name }), () => pluginEntries(p))}
               />
             ))}
-          </Section>
+          </Section>}
 
 
           {!!catalog?.trustedKeys.length && (
@@ -470,17 +500,17 @@ export default function ExtensionsModule() {
 
 function TrustNotice({ kernelNetwork }: { kernelNetwork: boolean }) {
   return (
-    <aside
+    <details
       aria-label={t('Modelo de confiança')}
-      className="mt-4 max-w-3xl rounded-md border border-warning/40 bg-warning/5 p-3 text-xs text-muted"
+      className="mt-2 max-w-3xl text-xs text-muted"
     >
-      <p className="font-semibold text-warning">{t('Instale só plugins em que você confia')}</p>
+      <summary className="cursor-pointer text-muted">{t('Instale só plugins em que você confia')}</summary>
       <p className="mt-1">
         {tr('Cada plugin roda num processo com permissões do Node: lê só a própria pasta, não grava arquivos nem abre programas, e só conecta aos hosts que o manifesto declara (abaixo de cada plugin). Sem rede declarada, as requisições dele saem só pelo VVPost, com a auth do conector aplicada fora do plugin{x}. Plugins nunca são carregados de um workspace clonado e as variáveis de ambiente do app não chegam a eles. A barreira é do runtime: código feito para burlá-la é um risco que só a confiança no autor resolve. {a}', { x: kernelNetwork ? t(', e o sistema operacional também corta a rede do processo') : '', a: <a href={DOCS_URL} target="_blank" rel="noreferrer" className="text-accent hover:underline">
           {t('Modelo de confiança e guia do SDK')}
         </a> })}
       </p>
-    </aside>
+    </details>
   )
 }
 
@@ -537,7 +567,7 @@ function RegistryCard({
                   {p.author ? ` · ${p.author}` : ''}
                   {p.installed && !upToDate ? t(' · instalado {installed}', { installed: p.installed }) : ''}
                 </span>
-                {p.description && <span className="block text-muted">{p.description}</span>}
+                {p.description && <span className="line-clamp-2 text-muted">{p.description}</span>}
               </div>
               <button
                 type="button"
@@ -659,7 +689,7 @@ function PluginCard({
             {plugin.id}
             {plugin.author ? ` · ${plugin.author}` : ''}
           </p>
-          {plugin.description && <p className="mt-1 text-xs text-muted">{plugin.description}</p>}
+          {plugin.description && <p className="mt-1 line-clamp-2 text-xs text-muted">{plugin.description}</p>}
         </div>
         <label className="flex items-center gap-1 text-xs">
           <input
@@ -702,7 +732,10 @@ function PluginCard({
       {plugin.lastError && !plugin.error && (
         <p className="mt-2 text-xs text-warning">{t('Última falha do processo: {lastError}', { lastError: plugin.lastError })}</p>
       )}
-      <Contributions items={plugin.contributions} {...(plugin.exporters && { exporters: plugin.exporters })} {...(plugin.publishers && { publishers: plugin.publishers })} />
+      <details className="mt-2 text-xs">
+        <summary className="cursor-pointer text-accent">{t('Detalhes')}</summary>
+        {plugin.description && <p className="mt-2">{plugin.description}</p>}
+        <Contributions items={plugin.contributions} {...(plugin.exporters && { exporters: plugin.exporters })} {...(plugin.publishers && { publishers: plugin.publishers })} />
       <Permissions summary={plugin.permissions.summary} />
       {plugin.signature && <SignatureLine signature={plugin.signature} />}
       {plugin.origin && plugin.origin.kind === 'catalog' && (
@@ -716,6 +749,7 @@ function PluginCard({
           {tr('Instalado de {x}: {span}', { x: ORIGIN_LABEL[plugin.origin.kind], span: <span className="font-mono">{plugin.origin.registry ?? plugin.origin.location}</span> })}
         </p>
       )}
+      </details>
       {onRemove && (
         <div className="mt-2 flex justify-end">
           <button
@@ -748,50 +782,57 @@ function InstallPreview({
   onCancel(): void
 }) {
   const p = preview.plugin
-  // O "Atualizar" fica no card do plugin, lá embaixo na lista; a confirmação aparece no topo. Sem rolar até ela, o clique
-  // parecia não fazer nada (teste no PC do Victor, 09/12).
-  const box = useRef<HTMLElement>(null)
+  const box = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    box.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
-    box.current?.focus({ preventScroll: true })
-  }, [preview])
+    const dialog = box.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
   return (
-    <section
+    <dialog
       ref={box}
-      tabIndex={-1}
-      role="dialog"
-      aria-label={t('Instalar plugin')}
-      className="mt-4 max-w-3xl rounded-md border border-accent/60 bg-panel p-4"
+      onCancel={(event) => { event.preventDefault(); if (!busy) onCancel() }}
+      aria-label={preview.replaces ? t('Atualizar') : t('Instalar plugin')}
+      className="m-auto max-h-[85vh] w-[34rem] max-w-[94vw] overflow-auto rounded-xl border border-border bg-panel px-5 pt-5 text-fg shadow-2xl backdrop:bg-black/50"
     >
       <h2 className="text-sm font-semibold">
-        {p ? t('Instalar {name} {version}', { name: p.name, version: p.version }) : t('Não foi possível ler o plugin')}
+        {p ? p.name + ' · ' + p.version : t('Não foi possível ler o plugin')}
         {preview.replaces && <span className="font-normal text-muted">{' '}{t('(substitui a versão {replaces})', { replaces: preview.replaces })}</span>}
       </h2>
-      {preview.origin.kind === 'catalog' ? (
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">
-          {preview.origin.source && <SourceTag source={{ name: preview.origin.source, builtin: false }} />}
-          <span className="break-all font-mono">{preview.origin.repository ?? preview.origin.location}</span>
-          {preview.origin.commit && <span className="font-mono">{t('commit {commit}', { commit: preview.origin.commit.slice(0, 12) })}</span>}
-        </div>
-      ) : (
-        <p className="mt-1 break-all font-mono text-[11px] text-muted">
-          {ORIGIN_LABEL[preview.origin.kind]}: {preview.origin.location}
-        </p>
-      )}
-      {preview.build && (
-        <p className="mt-1 text-[11px] text-muted">
-          {t('Montado da fonte ({recipe}); SHA-256 {sha} confere com o índice.', { recipe: preview.build.recipe === 'npm' ? t('dependências pelo npm, sem scripts') : t('sem dependências'), sha: preview.build.artifactSha256.slice(0, 16) })}
-          {!!preview.build.installScripts.length && ` ${t('Pacotes que pediam scripts de instalação (não rodaram): {list}.', { list: preview.build.installScripts.join(', ') })}`}
-        </p>
-      )}
+      {preview.origin.kind === 'catalog' && <p className="mt-1 break-all text-xs text-muted">{preview.origin.source} · {preview.origin.repository}</p>}
+      <details className="mt-2 text-xs text-muted">
+        <summary className="cursor-pointer text-accent">{t('Detalhes')}</summary>
+        {preview.origin.kind === 'catalog' ? (
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+            {preview.origin.source && <SourceTag source={{ name: preview.origin.source, builtin: false }} />}
+            <span className="break-all font-mono">{preview.origin.repository ?? preview.origin.location}</span>
+            {preview.origin.commit && <span className="font-mono">{t('commit {commit}', { commit: preview.origin.commit.slice(0, 12) })}</span>}
+          </div>
+        ) : (
+          <p className="mt-1 break-all font-mono text-[11px] text-muted">
+            {ORIGIN_LABEL[preview.origin.kind]}: {preview.origin.location}
+          </p>
+        )}
+        {preview.build && (
+          <p className="mt-1 text-[11px] text-muted">
+            {t('Montado da fonte ({recipe}); SHA-256 {sha} confere com o índice.', { recipe: preview.build.recipe === 'npm' ? t('dependências pelo npm, sem scripts') : t('sem dependências'), sha: preview.build.artifactSha256.slice(0, 16) })}
+            {!!preview.build.installScripts.length && ` ${t('Pacotes que pediam scripts de instalação (não rodaram): {list}.', { list: preview.build.installScripts.join(', ') })}`}
+          </p>
+        )}
+        {p && (
+          <>
+            <p className="mt-1 text-xs text-muted">
+              {t('{id}{x} · {files} arquivos, {max} KB', { id: p.id, x: p.author ? ` · ${p.author}` : '', files: preview.files, max: Math.max(1, Math.round(preview.sizeBytes / 1024)) })}
+            </p>
+            {p.description && <p className="mt-2 text-xs">{p.description}</p>}
+            <Contributions items={p.contributions} {...(p.exporters && { exporters: p.exporters })} {...(p.publishers && { publishers: p.publishers })} />
+          </>
+        )}
+      </details>
       {p && (
         <>
-          <p className="mt-1 text-xs text-muted">
-            {t('{id}{x} · {files} arquivos, {max} KB', { id: p.id, x: p.author ? ` · ${p.author}` : '', files: preview.files, max: Math.max(1, Math.round(preview.sizeBytes / 1024)) })}
-          </p>
-          {p.description && <p className="mt-2 text-xs">{p.description}</p>}
-          <Contributions items={p.contributions} {...(p.exporters && { exporters: p.exporters })} {...(p.publishers && { publishers: p.publishers })} />
           <Permissions summary={p.permissions.summary} />
+          {p.permissions.connectorCredentials && <p className="mt-2 text-xs text-warning">{t('recebe as credenciais do conector')}</p>}
           {preview.signature.status !== 'invalid' && <SignatureLine signature={preview.signature} preview />}
           {preview.canInstall && preview.signature.status === 'untrusted' && (
             <label className="mt-2 flex items-center gap-2 text-xs">
@@ -820,14 +861,14 @@ function InstallPreview({
           {t('Ao instalar, o código do plugin roda sempre que um nó dele rodar num fluxo, com as permissões acima.')}
         </p>
       )}
-      <div className="mt-3 flex gap-2">
+      <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-border bg-panel py-4">
         <button type="button" className={primaryClass} disabled={busy || !preview.canInstall} onClick={onInstall}>
-          {t('Instalar')}
+          {preview.replaces ? t('Atualizar') : t('Instalar')}
         </button>
         <button type="button" className={buttonClass} disabled={busy} onClick={onCancel}>
           {t('Cancelar')}
         </button>
       </div>
-    </section>
+    </dialog>
   )
 }

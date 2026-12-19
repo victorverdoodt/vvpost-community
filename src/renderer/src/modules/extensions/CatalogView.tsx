@@ -32,16 +32,10 @@ const STEPS: { id: PluginCatalogStep; label: string }[] = [
 export function CatalogSteps({ name, step }: { name: string; step: PluginCatalogStep | null }) {
   const current = step ? STEPS.findIndex((s) => s.id === step) : -1
   return (
-    <section role="status" aria-label={t('Preparando {name}', { name })} className="mt-4 max-w-3xl rounded-md border border-accent/60 bg-panel p-4 text-xs">
+    <section role="status" aria-label={t('Preparando {name}', { name })} className="text-xs">
       <h2 className="text-sm font-semibold">{t('Preparando {name}', { name })}</h2>
-      <ol className="mt-2 flex flex-col gap-1">
-        {STEPS.map((s, i) => (
-          <li key={s.id} className={i < current ? 'text-success' : i === current ? 'font-medium text-fg' : 'text-muted'}>
-            <span aria-hidden className="mr-2 inline-block w-3">{i < current ? '✓' : i === current ? '•' : ''}</span>
-            {s.label}
-          </li>
-        ))}
-      </ol>
+      <p className="mt-1 text-xs text-muted">{STEPS[current]?.label}</p>
+      <progress className="mt-2 w-full accent-accent" max={STEPS.length} value={current < 0 ? undefined : current + 1} />
     </section>
   )
 }
@@ -320,7 +314,7 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
           <p className="font-mono text-[11px] text-muted">
             {item.id} · {item.author.name} · {item.license}
           </p>
-          <p className="mt-1 text-xs">{item.summary}</p>
+          <p className="mt-1 line-clamp-2 text-xs">{item.summary}</p>
         </div>
         <button
           type="button"
@@ -335,7 +329,7 @@ function CatalogCard({ item, busy, onInstall, onDetail }: { item: PluginCatalogI
       <p aria-label={t('Permissões de rede')} className="mt-2 text-xs">
         <Badge tone={net.tone}>{net.text}</Badge>
       </p>
-      {!!contributes.length && <p className="mt-1 text-[11px] text-muted">{contributes.join(' · ')}</p>}
+      {!!contributes.length && <p className="mt-1 truncate text-[11px] text-muted">{contributes.join(' · ')}</p>}
       {item.blocked && (
         <p role="note" className="mt-1 inline-flex items-center gap-1 text-xs text-warning">
           <Lock size={12} aria-hidden />

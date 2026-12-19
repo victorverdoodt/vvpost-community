@@ -1,3 +1,4 @@
+import { builderFlow } from './builder-flow'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, MessagesSquare, Paperclip, Plus, Send } from 'lucide-react'
 import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
@@ -202,8 +203,8 @@ function Bubble({ m, onReply, ask, onAttachment }: { m: PluginChatMessage; onRep
     <li
       data-msg={m.id}
       className={cx(
-        'flex max-w-[92%] flex-col rounded-lg border px-2.5 py-1.5 transition-shadow',
-        m.me ? 'self-end border-accent/60 bg-accent/10' : 'self-start border-border bg-surface',
+        'flex min-w-0 max-w-[94%] flex-col gap-1 rounded-xl border px-3 py-2 transition-shadow',
+        m.me ? 'self-end rounded-br-sm border-accent/30 bg-accent/10' : 'self-start rounded-bl-sm border-border bg-surface',
         m.open && 'border-warning',
         ask && 'border-warning ring-2 ring-warning/60'
       )}
@@ -268,6 +269,10 @@ export function PluginChatPanel(props: {
   chat: PluginChatInfo
   environmentId: string
   threads: PluginChatThread[]
+  unified?: boolean
+  sharedText?: string
+  onSharedText?(text: string): void
+  related?: { chat: PluginChatInfo; thread: PluginChatThread }[]
   create?: PluginChatCreate | undefined
   error: string | null
   reloadThreads(): void
@@ -282,6 +287,9 @@ export function PluginChatPanel(props: {
   const [view, setView] = useState<PluginChatView | null>(null)
   const [viewError, setViewError] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  const [deferred, setDeferred] = useState<string | null>(null)
+  const loadVersion = useRef(0)
+  const scope = key + '|' + environmentId + '|' + openId
   const [to, setTo] = useState('')
   const [replyTo, setReplyTo] = useState<PluginChatMessage | null>(null)
   const [busy, setBusy] = useState(false)
@@ -317,7 +325,13 @@ export function PluginChatPanel(props: {
     askPending.current = !!id && !!ask
     setAsked(null)
     if (ask) setAskTick((n) => n + 1)
-    if (!same) setView(null)
+    if (!same) {
+      loadVersion.current++
+      setView(null)
+      setDeferred(null)
+      setDraft('')
+      attach.clear()
+    }
     setViewError(null)
     setReplyTo(null)
     setNotice(keep ?? null)
@@ -360,7 +374,9 @@ export function PluginChatPanel(props: {
 
   const loadView = useCallback(() => {
     if (!openId) return
+    const version = ++loadVersion.current
     void window.vvpost.pluginChat({ ...base, op: 'thread', params: { id: openId } }).then((r) => {
+      if (version !== loadVersion.current) return
       if (r.ok) {
         const v = r.value as PluginChatView
         setView(v)
@@ -444,7 +460,11 @@ export function PluginChatPanel(props: {
   }
   const send = () => {
     const text = draft.trim()
-    if (!text || !openId || busy) return
+    if (!text || !openId || busy || !view?.compose) return
+    if (view.compose.defer) {
+      setDeferred(scope)
+      return
+    }
     setBusy(true)
     setNotice(null)
     const files = attach.files
@@ -469,7 +489,7 @@ export function PluginChatPanel(props: {
         params: {
           id: openId,
           text,
-          ...(to && { to }),
+          ...(view?.compose?.to?.[0]?.value === 'relay' && !replyTo ? { to: 'relay' } : to && to !== 'relay' ? { to } : {}),
           ...(replyTo && { replyTo: replyTo.id }),
           ...(view?.options && { options: optionValues(view.options, picked) }),
           ...(files.length && { attachments: files })
@@ -483,12 +503,26 @@ export function PluginChatPanel(props: {
         after(r)
       })
   }
+  useEffect(() => {
+    const disarm = () => setDeferred(null)
+    window.addEventListener(WORKSPACE_CHANGED, disarm)
+    return () => window.removeEventListener(WORKSPACE_CHANGED, disarm)
+  }, [])
+  // This is an armed draft, never a relay message. Leaving the conversation disarms it.
+  useEffect(() => {
+    if (!deferred) return
+    if (scope !== deferred || !view?.compose || viewError) return setDeferred(null)
+    if (!view.compose.defer && !busy) {
+      setDeferred(null)
+      send()
+    }
+  }, [scope, deferred, view, busy, viewError])
   const act = (action: string, confirm?: string) => {
     if (!openId || busy) return
     if (!confirmClick.click(action, confirm)) return
     setBusy(true)
     void window.vvpost.pluginChat({ ...base, op: 'action', params: { id: openId, action, ...(draft.trim() && { text: draft.trim() }) } }).then((r) => {
-      if (r.ok) setDraft('')
+      if (r.ok && !openId.startsWith('conversa:')) setDraft('')
       after(r)
     })
   }
@@ -507,8 +541,11 @@ export function PluginChatPanel(props: {
       else loadView()
     })
   }
+  // Share plain text only. Attachments and context menu targets stay with their original provider.
+  const shared = props.unified && !request
+  const requestText = (shared ? props.sharedText : request?.text) ?? ''
   const create = (action?: string) => {
-    const text = request?.text.trim()
+    const text = requestText.trim()
     if (!text || busy) return
     setBusy(true)
     setNotice(null)
@@ -527,6 +564,7 @@ export function PluginChatPanel(props: {
       })
       .then((r) => {
         if (r.ok) {
+          if (shared) props.onSharedText?.('')
           setRequest(null)
           attachNew.clear()
         }
@@ -534,9 +572,26 @@ export function PluginChatPanel(props: {
       })
   }
 
+  function flowTemplate(options: PluginChatView['options']) {
+    const values = optionValues(options, picked)
+    const mode = chat.pluginId === 'vvpost-vvbuilder' ? values.workflow
+      : chat.pluginId === 'vvpost' && chat.pageId === 'central' && values.esteira === 'com' ? 'executar' : undefined
+    if (!mode) return null
+    return (
+      <button type="button" className="self-start text-xs text-accent hover:underline" disabled={busy}
+        title={t('Usa VVB_REPO e VVB_REQUEST do ambiente. Não envia o pedido do chat.')}
+        onClick={() => {
+          const flow = builderFlow(mode)
+          navigate({ module: 'flows', flowId: flow.id, flow })
+        }}>
+        {t('Abrir modelo no Flow Studio')}
+      </button>
+    )
+  }
+
   if (!openId) {
     const offer = props.create ?? (request ? {} : undefined)
-    const boxOpen = !!offer && (!!request || (!props.threads.length && !props.error))
+    const boxOpen = !!offer && (props.unified || !!request || (!props.threads.length && !props.error))
     const buttons = offer?.actions?.length ? offer.actions : [{ id: '', label: t('Enviar'), primary: true }]
     const main = buttons.find((b) => b.primary) ?? buttons[0]!
     return (
@@ -544,14 +599,14 @@ export function PluginChatPanel(props: {
         {props.error && <p className="text-[12px] text-danger">{props.error}</p>}
         {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
         {boxOpen && (
-          <div className="flex shrink-0 flex-col gap-1 pb-1" role="group" aria-label={t('Pedido novo a {name}', { name: chat.title })}>
+          <div className="flex max-h-[58vh] shrink-0 flex-col gap-2 overflow-auto rounded-xl border border-border bg-panel p-3" role="group" aria-label={t('Pedido novo a {name}', { name: chat.title })}>
             <span className="text-[12px] font-semibold text-fg">{t('Peça algo a {name}', { name: chat.title })}</span>
             {offer.detail && <span className="text-[11px] text-muted">{offer.detail}</span>}
             <textarea
-              value={request?.text ?? ''}
+              value={requestText}
               // O pedido sugerido pelo menu de contexto chega com o foco, para a pessoa ajustar e mandar.
               autoFocus={request?.focus}
-              onChange={(e) => setRequest((r) => ({ ...r, text: e.target.value, focus: false }))}
+              onChange={(e) => shared ? props.onSharedText?.(e.target.value) : setRequest((r) => ({ ...r, text: e.target.value, focus: false }))}
               onPaste={attachNew.onPaste}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -562,20 +617,25 @@ export function PluginChatPanel(props: {
               rows={request?.target !== undefined ? 5 : 3}
               aria-label={t('O pedido')}
               placeholder={offer.placeholder ?? t('Descreva o que você quer')}
-              className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
+              className="min-h-14 max-h-40 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-[13px] leading-5 text-fg outline-none focus:border-accent"
             />
             <PluginChatOptions options={offer.options} values={optionValues(offer.options, picked)} disabled={busy} onChange={(id, value) => setPicked((p) => ({ ...p, [id]: value }))} />
+            {flowTemplate(offer.options)}
             <AttachChips state={attachNew} />
             <div className="flex flex-wrap items-center gap-1">
               <AttachButton state={attachNew} disabled={busy} />
-              {!!props.threads.length && (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRequest(null)}>
+              {(props.unified ? !!requestText || !!attachNew.files.length : !!props.threads.length) && (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => {
+                  if (shared) props.onSharedText?.('')
+                  setRequest(null)
+                  attachNew.clear()
+                }}>
                   {t('Cancelar')}
                 </Button>
               )}
               <span className="flex-1" />
               {buttons.map((b) => (
-                <Button key={b.id || 'enviar'} size="sm" variant={b.primary ? 'primary' : 'secondary'} disabled={busy || !request?.text.trim()} onClick={() => create(b.id || undefined)} title={b === main ? t('Ctrl+Enter envia') : undefined}>
+                <Button key={b.id || 'enviar'} size="sm" variant={b.primary ? 'primary' : 'secondary'} disabled={busy || !requestText.trim()} onClick={() => create(b.id || undefined)} title={b === main ? t('Ctrl+Enter envia') : undefined}>
                   {b === main && <Send size={12} aria-hidden />} {b.label}
                 </Button>
               ))}
@@ -589,9 +649,18 @@ export function PluginChatPanel(props: {
         )}
         {!props.threads.length && !props.error && !offer && <p className="py-2 text-[12px] text-muted">{t('Nenhuma conversa agora.')}</p>}
         <ul className="flex min-h-0 flex-col overflow-auto overscroll-contain" aria-label={t('Conversas de {name}', { name: chat.title })}>
+          {props.related?.map(({ chat: other, thread: th }) => (
+            <li key={other.pluginId + '/' + other.pageId + '/' + th.id}>
+              <button type="button" onClick={() => openPluginChat(other.pluginId, other.pageId, th.id, { ask: !!th.waiting })}
+                className="flex w-full flex-col rounded-lg border-b border-border px-2 py-2 text-left hover:bg-surface">
+                <span className={cx('max-w-full truncate text-xs', th.waiting ? 'text-warning' : 'text-fg')}>{th.title}</span>
+                <span className="max-w-full truncate text-[11px] text-muted">{[other.title, th.badge || th.detail].filter(Boolean).join(' · ')}</span>
+              </button>
+            </li>
+          ))}
           {props.threads.map((th) => (
             <li key={th.id}>
-              <button type="button" onClick={() => open(th.id, null, th.waiting)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-surface">
+              <button type="button" onClick={() => open(th.id, null, th.waiting)} className="flex w-full items-center gap-2.5 rounded-lg border-b border-border px-2 py-2.5 text-left hover:bg-surface">
                 <Circle size={8} strokeWidth={0} fill="currentColor" aria-hidden className={th.waiting ? 'text-warning' : th.tone ? TONE[th.tone] : 'text-faint'} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[12.5px] text-fg">{th.title}</span>
@@ -634,7 +703,7 @@ export function PluginChatPanel(props: {
           atEnd.current = readAtEnd(el, atEnd.current)
           if (atEnd.current) setUnseen(0)
         }}
-        className="flex min-h-[80px] flex-1 flex-col gap-1.5 overflow-auto overscroll-contain"
+        className="flex min-h-[80px] flex-1 flex-col gap-1.5 overflow-auto overscroll-contain px-1 py-2"
       >
         {view && !shown.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
         {shown.map((m) => (
@@ -659,7 +728,7 @@ export function PluginChatPanel(props: {
       )}
       {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
       {view && (view.compose || view.actions.length > 0) && (
-        <div className={cx('flex shrink-0 flex-col gap-1 border-t pt-1.5 transition-colors', asked && view.actions.length ? 'border-warning' : 'border-border')}>
+        <div className={cx('flex max-h-[44vh] shrink-0 flex-col gap-2 overflow-auto rounded-xl border bg-panel p-2 transition-colors focus-within:border-accent', asked && view.actions.length ? 'border-warning' : 'border-border')}>
           {replyTo && (
             <div className="flex items-center gap-1 text-[11px] text-muted">
               <span className="min-w-0 flex-1 truncate">{t('Respondendo a {name}: {text}', { name: replyTo.from, text: replyTo.text })}</span>
@@ -668,10 +737,15 @@ export function PluginChatPanel(props: {
               </button>
             </div>
           )}
+          {deferred && <div className="flex items-center justify-between gap-2 text-xs text-muted" role="status">
+            {t('Envio após a resposta. Mantenha a conversa aberta.')}
+            <button className="text-accent" onClick={() => setDeferred(null)}>{t('Cancelar envio')}</button>
+          </div>}
           <textarea
+            readOnly={!!deferred}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onPaste={attach.onPaste}
+            onPaste={deferred ? undefined : attach.onPaste}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault()
@@ -681,9 +755,10 @@ export function PluginChatPanel(props: {
             rows={2}
             aria-label={t('Mensagem')}
             placeholder={view.compose?.placeholder ?? t('Escreva uma mensagem')}
-            className="w-full resize-none rounded border border-border bg-surface px-2 py-1 text-[12.5px] text-fg outline-none focus:border-accent"
+            className="min-h-14 max-h-40 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-[13px] leading-5 text-fg outline-none focus:border-accent"
           />
           <PluginChatOptions options={view.options} values={optionValues(view.options, picked)} onChange={pick} />
+          {flowTemplate(view.options)}
           <AttachChips state={attach} />
           <div className="flex flex-wrap items-center gap-1">
             {view.actions.map((a) => {
@@ -695,7 +770,8 @@ export function PluginChatPanel(props: {
               )
             })}
             <span className="flex-1" />
-            {view.compose && <AttachButton state={attach} disabled={busy} />}
+            {view.compose && <span className="text-[10px] text-muted">{t('Ctrl + Enter')}</span>}
+            {view.compose && <AttachButton state={attach} disabled={busy || !!deferred} />}
             {view.compose?.to && !replyTo && (
               <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('Para quem')} className="h-6 rounded border border-border bg-surface px-1 text-[12px] text-fg">
                 {view.compose.to.map((o) => (
@@ -706,8 +782,8 @@ export function PluginChatPanel(props: {
               </select>
             )}
             {view.compose && (
-              <Button size="sm" variant="primary" disabled={busy || !draft.trim()} onClick={send} title={t('Ctrl+Enter envia')}>
-                <Send size={12} aria-hidden /> {replyTo ? t('Responder') : t('Enviar')}
+              <Button size="sm" variant="primary" disabled={busy || !!deferred || !draft.trim()} onClick={send} title={t('Ctrl+Enter envia')}>
+                <Send size={12} aria-hidden /> {view.compose.defer ? t('Enviar depois') : replyTo ? t('Responder') : t('Enviar')}
               </Button>
             )}
           </div>

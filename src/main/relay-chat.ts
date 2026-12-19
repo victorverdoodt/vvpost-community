@@ -27,7 +27,7 @@ export function relayPairingView(pairing: RelayPairing | null): PluginChatView {
         from: 'Relay',
         kind: t('acesso'),
         open: true,
-        text: t('O conector do chat pediu para usar o MCP do VVPost pelo túnel (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale até o chat ficar 30 minutos sem uso. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
+        text: t('O conector do chat pediu para usar o MCP do VVPost pelo túnel (unlock) com o código {code}. Aprove só se a conversa do chat mostrar o mesmo código: o acesso vale até 30 minutos sem uso. O pedido expira em {minutes} min.', { code: pairing.code, minutes })
       }
     ],
     actions: [
