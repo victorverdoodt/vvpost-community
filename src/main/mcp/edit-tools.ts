@@ -235,7 +235,7 @@ const getSource: McpTool = {
   name: 'get_source',
   title: 'Arquivo do projeto como está no disco',
   description:
-    'Um documento do projeto como está no arquivo, sem a herança aplicada, para editar com edit_project: connector (com endpoints e cenários), environment, flow, doc (o Markdown do conector) ou page (artefato docs/artifacts/<id>.html, página .md, ou só uma seção dela com id "docs/x.md#âncora", como o search_docs devolve). ' +
+    'Fonte sem herança: connector, environment, flow, doc (Markdown do conector) ou page (docs/artifacts/<id>.html, .md ou docs/x.md#âncora). ' +
     'Um conector guardado como fluxo-base vem com os arquivos dos fluxos (flows); um fluxo que é base ou endpoint vem com is. ' +
     'Schemas compartilhados vêm citados ({"$ref": "schema:<nome>"}); kind schema traz um deles e quem o usa. ' +
     'Sem id, lista os fluxos ou os schemas (connector e environment estão em get_api_catalog). Segredos aparecem como __REQUIRED_SECRET__ ou [REDACTED_SECRET].',
@@ -2145,7 +2145,7 @@ const writeDocsPage: McpTool = {
   name: 'write_docs_page',
   title: 'Escrever uma página da documentação',
   description:
-    'Cria e edita artefatos HTML em docs/artifacts/<id>.html (get_docs_project para o contrato). Grava páginas em docs/ (.md, incluídas com {{> include docs/x.md}}), diagramas .mmd em docs/diagramas/ ({{> diagram ...}}; ícones vv:servidor, vv:banco, vv:api...) ou blocos vivos docs/widgets/*.html. markdown troca a página inteira ("" apaga), edits troca trechos sem reenviar o resto (sem ler a página nem mandar expect: o find confere o texto atual), pages grava várias tudo ou nada. Recusa caminho fora de docs/ e segredo.',
+    'Grava páginas, diagramas, widgets e artefatos HTML (get_docs_project.artifactGuide). markdown substitui ("" apaga); edits confere find e troca trechos sem exigir expect; pages grava em lote atômico. Recusa segredos.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
