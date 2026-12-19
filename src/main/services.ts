@@ -3136,6 +3136,20 @@ export async function pluginPageCall(input: PluginPageCallInput): Promise<Worksp
     return await attempt(async () => {
       const { plugins, ctx, send } = await pageSend(String(input.session), String(input.pluginId), String(input.pageId))
       const environmentId = input.environmentId ? String(input.environmentId) : undefined
+      if(input.pluginId==='vvpost-security'&&input.pageId==='security'){
+        if(input.method==='local.projects'){
+          const dir=await currentRootDir()
+          if(!dir)throw Error('NO_WORKSPACE')
+          return plugins.securityPortfolio(contentDir??dir)
+        }
+        if(input.method==='local.revision'){
+          const dir=await toolWorkspaceDir()
+          if(!dir)return null
+          const repo=await import('./workspace/page-repo')
+          const info=await repo.repoInfo(dir).catch(()=>null)
+          return info?.changes===0?info.head:null
+        }
+      }
       return plugins.invokePage(
         String(input.pluginId),
         String(input.pageId),

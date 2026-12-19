@@ -1,3 +1,4 @@
+import { freshSecurity } from './security-status'
 import { localPluginState } from './local-state'
 import { createHash, randomUUID } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
@@ -1234,7 +1235,26 @@ export class PluginManager {
     if (!this.pageSources.some(p => p.pluginId === 'vvpost-security' && p.id === 'security')) return null
     const code = await this.securityRoot(dir)
     const state = localPluginState(this.options.userDir, 'vvpost-security', code).read().data as { snapshot?: unknown } | null
-    return state?.snapshot ?? null
+    return state?.snapshot ? freshSecurity(state.snapshot as Parameters<typeof freshSecurity>[0]) : null
+  }
+
+  async securityPortfolio(dir:string) {
+    const { projectLayout } = await import('../projects')
+    const {root,projects}=projectLayout(dir)
+    const fs=await import('node:fs')
+    const path=await import('node:path')
+    const entries=projects.length?projects.filter(p=>!p.reference).map(p=>({name:p.name,dir:join(root,p.folder)})):[{name:path.basename(dir),dir}]
+    const out=[]
+    for(const p of entries){
+      const code=await this.securityRoot(p.dir)
+      if(!fs.existsSync(code))continue
+      const rel=path.relative(fs.realpathSync(root),fs.realpathSync(code))
+      if(rel.startsWith('..')||path.isAbsolute(rel))continue
+      const state=localPluginState(this.options.userDir,'vvpost-security',code).read().data as {snapshot?:Parameters<typeof freshSecurity>[0]}|null
+      const r=state?.snapshot?freshSecurity(state.snapshot):null
+      out.push({name:p.name,status:r?.gate?.status??'missing',high:r?.findings?.filter(x=>x.review!=='dismissed'&&['high','critical','unknown'].includes(x.severity)).length,coverage:r?.coverage?.tested,total:r?.coverage?.total})
+    }
+    return out
   }
 
   /**
@@ -1334,7 +1354,9 @@ export class PluginManager {
         config: {},
         nodes: {},
         node: { id: pageId, name: page.title },
-        timeoutMs: PAGE_TIMEOUT_MS,
+        timeoutMs: pluginId === 'vvpost-security' && pageId === 'security' &&
+          (input.method === 'refresh' || (input.method === 'change' && (input.params as { op?: { type?: string } })?.op?.type === 'scan'))
+          ? 360_000 : PAGE_TIMEOUT_MS,
         method: input.method,
         ...(input.params !== undefined && { params: input.params }),
         ...(page.connector && { connector: page.connector })
@@ -1378,7 +1400,7 @@ export class PluginManager {
         config: {},
         nodes: {},
         node: { id: `${entry.namespace} ${name}`, name: entry.command.title ?? name },
-        timeoutMs: COMMAND_TIMEOUT_MS,
+        timeoutMs: pluginId === 'vvpost-security' && ['osv', 'gitleaks', 'trivy'].includes(name) ? 360_000 : COMMAND_TIMEOUT_MS,
         ...(workspaceDir && { localState: localPluginState(this.options.userDir, pluginId, workspaceDir).read().data }),
         args,
         ...(entry.connector && { connector: entry.connector }),

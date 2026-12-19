@@ -231,8 +231,10 @@ export class PluginToolRunner {
     const started = Date.now()
     let image: string
     try {
-      image = toolImageTag(input.pluginId, tool.id, await hashToolContext(context.dir))
-      await this.ensureImage(image, context, signal)
+      const week = input.pluginId === 'vvpost-security' && tool.id === 'osv' ? String(Math.floor(Date.now()/604800000)) : undefined
+      const hash = await hashToolContext(context.dir)
+      image = toolImageTag(input.pluginId, tool.id, week ? hash+'-'+week : hash)
+      await this.ensureImage(image, context, signal, week)
     } catch (err) {
       return fail('TOOL_BUILD_FAILED', (err as Error).message)
     }
@@ -266,13 +268,13 @@ export class PluginToolRunner {
     }
   }
 
-  private ensureImage(image: string, context: { dir: string; file: string }, signal: AbortSignal): Promise<void> {
+  private ensureImage(image: string, context: { dir: string; file: string }, signal: AbortSignal, week?: string): Promise<void> {
     const running = this.builds.get(image)
     if (running) return running
     const work = (async () => {
       const inspect = await this.exec(this.docker, ['image', 'inspect', '--format', '{{.Id}}', image], signal)
       if (inspect.code === 0) return
-      const build = await this.exec(this.docker, ['build', '-t', image, '-f', context.file, context.dir], signal)
+      const build = await this.exec(this.docker, ['build', '-t', image, '-f', context.file, ...(week ? ['--build-arg', 'VVPOST_DB_WEEK='+week] : []), context.dir], signal)
       if (build.code !== 0) throw new Error(t('o build da imagem {image} falhou: {log}', { image, log: build.stderr.slice(-2000) || build.stdout.slice(-2000) }))
     })()
     this.builds.set(image, work)

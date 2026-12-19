@@ -36,6 +36,7 @@ import {
   type JsonValueActions,
   formatTime,
   hasFormFields,
+  methodColor,
   parseFormBody,
   SchemaForm
 } from '../../design-system'
@@ -270,7 +271,9 @@ export function RequestEditor(props: {
               className={`h-8 w-24 border px-2 font-mono text-xs font-semibold ${methodColor(draft.method)}`}
             >
               {HTTP_METHODS.map((m) => (
-                <option key={m}>{m}</option>
+                <option key={m} className={cx('bg-surface', methodColor(m))}>
+                  {m}
+                </option>
               ))}
             </select>
           )}
@@ -1248,23 +1251,6 @@ export function PrepareBadge({ prepare }: { prepare: PrepareUsage }) {
       {t('Preparação {flowName} · {detail}', { flowName: prepare.flowName, detail: prepare.failed ? t('parou em {name}', { name: prepare.failed.name }) : nodes })}
     </span>
   )
-}
-
-function methodColor(method: HttpMethod): string {
-  switch (method) {
-    case 'GET':
-      return 'text-success'
-    case 'POST':
-      return 'text-accent'
-    case 'PUT':
-      return 'text-warning'
-    case 'PATCH':
-      return 'text-cyan'
-    case 'DELETE':
-      return 'text-danger'
-    default:
-      return 'text-info'
-  }
 }
 
 /** Ponto para abrir o menu pelo teclado (tecla Menu, Shift+F10): o canto do editor. */

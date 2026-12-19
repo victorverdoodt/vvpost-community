@@ -13,6 +13,7 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.exposeFunction('bridge', async (method, params) => {
+    if (method === 'local.projects') return [{ name: 'Exemplo', status: 'blocked' }]
     if (method === 'local.read') return saved
     if (method === 'local.save') {
       assert.equal(params.revision, saved.revision)
@@ -54,6 +55,65 @@ try {
   assert.equal(saved.data.snapshot.gate.status, 'blocked')
   assert.equal(saved.data.snapshot.findings[0].review, 'confirmed')
   assert.ok(!JSON.stringify(saved).includes('private-test'))
+  await click('Controles')
+  await page.getByText(/Cobertura · 0 de/).waitFor()
+  await click('Projetos')
+  await page.getByText(/Exemplo ·/).waitFor()
+  await page.evaluate(() => {
+    let thread, job
+    window.vvpost.request = async ({ url, method, body }) => {
+      const ok = (data, status = 200) => ({ status, json: () => data })
+      if (url === '/api/state')
+        return ok({ repos: ['demo'], agents: ['alpha', 'beta'].map((id) => ({ id, installed: true, configured: true })) })
+      if (url === '/api/conversas' && method === 'POST' && body.modo === 'leitura' && body.aprovar_ferramentas) {
+        thread = {
+          ...body,
+          id: 7,
+          mensagens: [
+            { autor: 'agente', texto: JSON.stringify({ decision: 'accepted', confidence: 'high', severity: 'high' }) },
+          ],
+        }
+        return ok({ id: 7 }, 201)
+      }
+      if (url === '/api/conversas/7') return ok(thread)
+      if (url === '/api/jobs' && body.require_approval && body.agent === 'beta') {
+        job = { ...body, id: 9, status: 'running' }
+        return ok({ id: 9 }, 201)
+      }
+      if (url.startsWith('/api/jobs/9/security-history?'))
+        return ok({ job, events: [{ id: 1, step: 'gates', at: '2026-12-19', kind: 'step' }], more: false })
+      if (url === '/api/jobs/9') return ok({ job })
+      throw Error('Unexpected request')
+    }
+  })
+  await click('Achados')
+  await click('Revisar')
+  await click('Segunda opinião')
+  await page.getByLabel('Repositório', { exact: true }).selectOption('demo')
+  await page.getByLabel('Agente', { exact: true }).selectOption('alpha')
+  await click('Pedir parecer')
+  await click('Revisar')
+  await click('Consultar parecer')
+  await click('Revisar')
+  await page.getByText(/accepted/).waitFor()
+  await click('Preparar correção')
+  await page.getByLabel('Projeto de destino').selectOption('demo')
+  assert.equal(await page.locator('option[value="alpha"]').count(), 0)
+  await page.getByLabel('Agente', { exact: true }).selectOption('beta')
+  await click('Criar execução no VVBuilder')
+  await click('Fechar')
+  await click('Revisar')
+  await click('Atualizar execução')
+  await page.getByText(/#9 · running/).waitFor()
+  await click('Fechar')
+  await click('Documentação')
+  await click('Histórico')
+  await page.getByText('Evolução do projeto').waitFor()
+  await click('#9 · beta')
+  await page.getByText(/gates · step/).waitFor()
+  await click('Fechar')
+  await click('Documentação')
+  await page.getByText('{{> security trend}}').waitFor()
   assert.deepEqual(errors, [])
   await page.setViewportSize({ width: 375, height: 700 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

@@ -247,7 +247,16 @@ Each reference reads the latest **VVPost Security** review for the open project 
 {{> security changes}}
 
 {{> security references}}
+{{> security coverage}}
+{{> security requirements}}
+{{> security compliance}}
+{{> security exceptions}}
+{{> security triage}}
+{{> security trace}}
+{{> security trend}}
 ```
+
+Use `trend` for up to 180 recent measurements of project posture. Use `coverage`, `requirements` and `compliance` for the measured control count, individual checks and totals by outcome. Coverage measures the plugin's local controls. It does not certify compliance or measure lines of code. `exceptions` lists owners, reasons and expiry dates. Check expiry even with a snapshot. Use `triage` for advisory reviews and `trace` for remediation jobs, commits, tests and revalidation. `references` distinguishes declared tags from the CWE mapping to OWASP Top 10 2021.
 
 Use `findings` for the full table. In the review panel, use `{{> security finding <id>}}` for one finding or `{{> security evidence <id>}}` for its source, date, review decision and last observed remediation job status. Use `history` for recent events. A missing finding raises a diagnostic. A change in scope can remove a finding from the next report. Job status alone does not establish remediation.
 

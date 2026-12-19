@@ -4,6 +4,7 @@ export {
   Badge,
   InheritanceBadge,
   MethodBadge,
+  methodColor,
   statusTone,
   toneText,
   type InheritanceKind,
