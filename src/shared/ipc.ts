@@ -429,6 +429,7 @@ export const IpcChannel = {
   DocsSyncDone: 'docs:sync-done',
   BackendExportAsyncApi: 'backend:export-asyncapi',
   McpServerSet: 'mcp-server:set',
+  EditorPanel: 'editor:panel',
   McpRelayGet: 'mcp-relay:get',
   McpRelaySet: 'mcp-relay:set',
   McpRelayDecide: 'mcp-relay:decide',
@@ -2413,6 +2414,7 @@ export interface VvpostApi {
   /** Liga ou desliga o servidor MCP do workspace aberto. */
   setMcpServer(enabled: boolean): Promise<McpServerState>
   /** O modo relay do MCP (o servidor publicado por um túnel, com o pareamento): o estado, com a URL do túnel atual. */
+  editorPanel(action:import('./engines').EngineAction):Promise<import('./engines').EnginePanel>
   getMcpRelay(): Promise<McpRelayState>
   /** Ativa (o túnel escolhido; 'auto': o Dev Tunnels com login, senão o Cloudflare) ou desliga o túnel do MCP. */
   setMcpRelay(enabled: boolean, tunnel?: McpRelayTunnel): Promise<McpRelayState>

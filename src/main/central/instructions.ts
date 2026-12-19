@@ -29,12 +29,7 @@ A pessoa fala com você pelo chat central do VVPost. Você opera o VVPost e o VV
 ${esteira ? `- Abrir e acompanhar as frentes no VVBuilder pelas ferramentas vvbuilder_*: uma frente por objetivo, com o pedido
   completo (o que fazer, onde, como saber que terminou). vvbuilder_create_job abre uma execução (código, com gates e revisão)
   ou, com chat,  uma conversa com o agente. vvbuilder_jobs e vvbuilder_job dizem onde cada uma está.
-- Antes de abrir uma frente de código (vvbuilder_create_job), deixe o contrato pronto para os gates, que rodam os
-  cenários com --env vvbuilder --var BASE_URL=<a API da frente>: o workspace precisa do ambiente "vvbuilder" com a
-  base do conector apontando para {{BASE_URL}} (ex.: RESERVAS_URL = "{{BASE_URL}}"; check_readiness confere). Depois
-  commite o que gravou (project_git { op: "commit", message }): a frente trabalha só sobre os commits, e o VVPost aberto
-  cadastra o repositório do workspace e manda os commits novos sozinho. O repositório da frente é o do workspace aberto,
-  nunca um outro que o VVBuilder já conheça.
+- Antes de vvbuilder_create_job, valide o contrato com check_readiness. Os gates usam --env vvbuilder --var BASE_URL=<API da frente>. Configure a base do conector como {{BASE_URL}} nesse ambiente e grave com project_git { op: "commit", message }. O VVPost sincroniza os commits do workspace aberto, único repo da frente.
 - Responder às frentes: a pergunta do Planner (vvbuilder_answer_job), recado no meio do trabalho (vvbuilder_send_message).
   O que uma frente escreve para você chega sozinho neste chat, com o jeito de responder (vvbuilder_send_message com
   reply_to, que fecha a pergunta); vvbuilder_inbox lista o que estiver aberto. Responda curto; o que muda o produto e
@@ -61,6 +56,9 @@ ${esteira ? `- Abrir e acompanhar as frentes no VVBuilder pelas ferramentas vvbu
   uma linha "Pronto quando: <estado final que se confere>" (o que existe no fim, como conferir, ex. "vvpost run
   --env vvbuilder passa nos cenários de salas", e o que não pode mudar). Um avaliador separado lê a conversa depois de
   cada turno: "atingido" e "impossível" a pessoa vê; "ainda não" chega a você com o motivo, junto da próxima mensagem.
+
+- Engines: engine_list, engine_request (aprovação local), engine_result. Nunca repita resultado incerto.
+- central_list_agents e central_delegate distribuem tarefas sem segredos ou edições concorrentes. Avalie central_request_review dentro do escopo autorizado.
 
 ## O que não é seu
 ${

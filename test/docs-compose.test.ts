@@ -250,6 +250,17 @@ describe('documento do projeto (editor estilo Overleaf)', () => {
     expect(readFileSync(join(dir, 'docs/intro.md'), 'utf8')).toContain('Bem-vindo')
   })
 
+  it('cita mecânicas e estados pelos IDs mesmo após mudar o título', async () => {
+    for (const [id,anchor,expected] of [['gdd','mechanic-jump','Ao pousar'],['frontend','states-search','Falha de rede']] as const) {
+      const source = BUILTIN_DOC_TEMPLATES.find(x => x.id === 'builtin:' + id)!.source
+      put('docs/' + id + '.md',source.replace(/^(#+) .+? \{#/gm,'$1 Outro título {#'))
+      const result = await compose('{{> include docs/' + id + '.md#' + anchor + '}}')
+      expect(result.markdown).toContain(expected)
+      expect(result.markdown).not.toContain('revisão verificada')
+      expect(result.diagnostics.filter(d=>d.severity === 'error')).toEqual([])
+    }
+  })
+
   it('modelos de metodologia montam sem erro, e os próprios ficam no projeto ou no usuário', async () => {
     for (const t of BUILTIN_DOC_TEMPLATES) {
       const { diagnostics } = await compose(t.source, { config: t.config })
@@ -261,7 +272,7 @@ describe('documento do projeto (editor estilo Overleaf)', () => {
     await saveDocTemplate(ws, { name: 'Meu', description: 'só meu', config: {}, source: '## Meu\n' }, { origin: 'user', dir: userDir })
     await expect(saveDocTemplate(ws, { name: 'Vaza', config: {}, source: VAULT_SECRET }, { origin: 'project' })).rejects.toThrow(/segredo/)
     const { templates, issues } = await listDocTemplates(dir, userDir)
-    expect(templates.filter((t) => t.origin === 'builtin').map((t) => t.id)).toEqual(['builtin:api-guide', 'builtin:c4', 'builtin:arc42', 'builtin:diataxis', 'builtin:adr'])
+    expect(templates.filter((t) => t.origin === 'builtin').map((t) => t.id)).toEqual(['builtin:api-guide', 'builtin:c4', 'builtin:arc42', 'builtin:diataxis', 'builtin:adr', 'builtin:gdd', 'builtin:frontend'])
     const team = templates.find((t) => t.origin === 'project')!
     expect(team).toMatchObject({ id: 'project:docs/templates/padrao-do-time.doc-template.vvpost.json', name: 'Padrão do Time', config: { numberHeadings: true } })
     // O modelo não leva o caminho da fonte: cada projeto mantém o seu.

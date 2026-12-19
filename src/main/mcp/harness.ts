@@ -30,7 +30,7 @@ export const DOC_PROMPTS: readonly McpPrompt[] = [
     description:
       'Escreve a documentação do projeto inteiro no VVPost: visão geral, arquitetura, guias e a referência das APIs, num documento só e no padrão do modelo.',
     arguments: [
-      { name: 'template', description: 'Modelo de partida quando ainda não há documento (ex.: builtin:c4, builtin:arc42, builtin:diataxis). Padrão: builtin:api-guide.' },
+      { name: 'template', description: 'Modelo de partida quando ainda não há documento (ex.: builtin:c4, builtin:arc42, builtin:diataxis, builtin:gdd, builtin:frontend). Padrão: builtin:api-guide.' },
       { name: 'foco', description: 'O que priorizar (ex.: "onboarding de quem integra", "decisões de arquitetura").' }
     ],
     build: (a) =>
@@ -67,7 +67,7 @@ export const DOC_PROMPTS: readonly McpPrompt[] = [
     title: 'Aplicar um modelo de documentação',
     description:
       'Reorganiza o documento do projeto num modelo de metodologia (C4, arc42, Diátaxis, ADR) ou num modelo do projeto, preservando o conteúdo já escrito.',
-    arguments: [{ name: 'template', description: 'Id do modelo (ex.: builtin:c4). Padrão: builtin:c4.' }],
+    arguments: [{ name: 'template', description: 'Id do modelo (builtin:gdd para jogos, builtin:frontend para interfaces). Padrão: builtin:c4.' }],
     build: (a) => {
       const template = a['template'] || 'builtin:c4'
       return [

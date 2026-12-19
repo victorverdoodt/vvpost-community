@@ -9,7 +9,7 @@ import type { DiagramJob, PrintJob } from './print-worker'
 import type { PdfPagesRequest, PdfPagesResult } from '@shared/pdf-pages'
 import { t } from '../i18n'
 
-/** Uma impressão não passa disto (Mermaid de um documento grande leva segundos, não minutos). */
+/** Limite por fase. O primeiro carregamento do Electron não consome o tempo do Mermaid. */
 const PRINT_TIMEOUT_MS = 180_000
 
 /**
@@ -71,11 +71,25 @@ export async function printInSubprocess(job: PrintJob, view?: PdfPagesRequest): 
  */
 export async function renderDiagramsInSubprocess(diagrams: { id: string; source: string }[], format: 'svg' | 'png'): Promise<{ id: string; data: Uint8Array }[] | null> {
   if (!diagrams.length) return []
+  // O CLI no Windows não precisa iniciar o aplicativo inteiro só para desenhar SVG.
+  // Uma escolha explícita do executável continua sendo respeitada.
+  const browserFirst = format === 'svg' && process.platform === 'win32' && !process.versions.electron && !process.env['VVPOST_ELECTRON']
+  if (browserFirst) {
+    const rendered = await renderSvgInBrowser(diagrams).catch(() => null)
+    if (rendered) return rendered
+  }
   if (!printCommand('--vvpost-print=x')) return null
   const dir = await mkdtemp(join(tmpdir(), 'vvpost-diagrams-'))
   try {
     const out = join(dir, 'diagrams.json')
-    await runPrintProcess({ kind: 'diagrams', diagrams, format, out })
+    try {
+      await runPrintProcess({ kind: 'diagrams', diagrams, format, out })
+    } catch (error) {
+      if (browserFirst || !(error instanceof PrintStartupTimeout) || format !== 'svg' || process.env['VVPOST_ELECTRON']) throw error
+      const retry = await renderSvgInBrowser(diagrams).catch(() => null)
+      if (!retry) throw error
+      return retry
+    }
     const list = JSON.parse(await readFile(out, 'utf8')) as { id: string; base64: string }[]
     return list.map((d) => ({ id: d.id, data: new Uint8Array(Buffer.from(d.base64, 'base64')) }))
   } finally {
@@ -100,17 +114,31 @@ async function runPrintProcess(job: PrintJob | DiagramJob): Promise<void> {
         windowsHide: true
       })
       let stderr = ''
-      child.stderr.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)))
-      const timer = setTimeout(() => child.kill(), PRINT_TIMEOUT_MS)
+      let rendering = false
+      let timedOut = false
+      const timer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) timedOut = child.kill()
+      }, PRINT_TIMEOUT_MS)
+      child.stderr.on('data', (d: Buffer) => {
+        stderr = (stderr + d.toString()).slice(-4000)
+        // Uma única transição, mesmo que a saída repita o marcador ou chegue em partes.
+        if (!rendering && !timedOut && stderr.includes('VVPOST_PRINT_READY')) {
+          rendering = true
+          timer.refresh()
+        }
+      })
       child.on('error', (err) => {
         clearTimeout(timer)
         reject(err)
       })
-      child.on('exit', (code) => {
+      child.on('close', (code, signal) => {
         clearTimeout(timer)
+        if (timedOut) return reject(rendering
+          ? new Error(t('A renderização excedeu {seconds} segundos.', { seconds: PRINT_TIMEOUT_MS / 1000 }))
+          : new PrintStartupTimeout(t('A página de impressão do Electron não abriu em {seconds} segundos.', { seconds: PRINT_TIMEOUT_MS / 1000 })))
         if (code === 0) return resolve()
         const reason = /VVPOST_PRINT_ERROR: (.+)/.exec(stderr)?.[1]
-        reject(new Error(reason ?? t('a impressão saiu com código {code}', { code })))
+        reject(new Error(reason ?? t('a impressão saiu com código {code}', { code: code ?? signal ?? '?' })))
       })
     })
   } finally {
@@ -139,4 +167,39 @@ export function sandboxArgs(executable: string): string[] {
     // Sem o chrome-sandbox não há sandbox de setuid para cair.
   }
   return ['--no-sandbox']
+}
+
+class PrintStartupTimeout extends Error {}
+
+/** Reusa a página empacotada, em contexto descartável, sem servidor de arquivos nem acesso à rede. */
+export async function renderSvgInBrowser(diagrams: DiagramJob['diagrams'], renderer = join(__dirname, '../../renderer')) {
+  if (!existsSync(join(renderer, 'print.html'))) return null
+  const { chromium } = createRequire(__filename)('playwright-core') as typeof import('playwright-core')
+  const { svgFile } = await import('@vvpost/core/docs/publish')
+  for (const channel of ['chrome', 'msedge']) {
+    const browser = await chromium.launch({ channel, headless: true, chromiumSandbox: true, timeout: 15000 }).catch(() => null)
+    if (!browser) continue
+    const deadline = setTimeout(() => void browser.close().catch(() => undefined), PRINT_TIMEOUT_MS)
+    try {
+      const context = await browser.newContext({ viewport: { width: 1024, height: 1400 }, serviceWorkers: 'block' })
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url())
+        if (url.origin !== 'http://localhost' || !/^\/(?:print\.html|assets\/[a-zA-Z0-9_.-]+\.(?:js|css|woff2?))$/.test(url.pathname))
+          return route.abort()
+        return route.fulfill({ path: join(renderer, url.pathname.slice(1)) })
+      })
+      const page = await context.newPage()
+      await page.goto('http://localhost/print.html')
+      const result = await page.evaluate(items => {
+        const api = globalThis as unknown as { vvpostRenderDiagrams: (items: DiagramJob['diagrams']) => Promise<{id:string; svg:string}[]> }
+        return api.vvpostRenderDiagrams(items)
+      }, diagrams.slice(0, 500))
+      if (result.length !== diagrams.length || result.some(d => !d.svg.startsWith('<svg'))) return null
+      return result.map(d => ({ id:d.id, data:new TextEncoder().encode(svgFile(d.svg)) }))
+    } finally {
+      clearTimeout(deadline)
+      await browser.close()
+    }
+  }
+  return null
 }

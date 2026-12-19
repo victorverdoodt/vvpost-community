@@ -623,6 +623,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.SearchDocs, (_e, query: unknown) => services.searchDocs(query))
   ipcMain.handle(IpcChannel.ReadinessCheck, (_e, probe: unknown) => services.checkReadiness(probe !== false))
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
+  ipcMain.handle(IpcChannel.EditorPanel, (_e,action) => services.editorHub.panel(action))
   ipcMain.handle(IpcChannel.McpRelayGet, () => services.getMcpRelayState())
   ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' || tunnel === 'auto' ? tunnel : undefined))
   ipcMain.handle(IpcChannel.McpRelayDecide, (_e, code: unknown, approve: unknown) => services.decideMcpRelay(String(code ?? ''), approve === true))

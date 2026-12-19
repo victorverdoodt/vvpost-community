@@ -256,6 +256,79 @@ _O que fica mais fácil e o que fica mais difícil depois dela._
 
 {{> reference}}
 `
+  ),
+  builtin(
+    'gdd',
+    'Game Design Document (GDD)',
+    'Visão do jogo, ciclo de ações, mecânicas, balanceamento, cenas e testes com jogadores.',
+    { cover: true, toc: true, numberHeadings: true },
+    `## Visão do jogo {#game-vision}
+
+_Qual sensação o jogo deve provocar? Defina público, plataformas, modo de jogo, duração de uma partida e limites do primeiro protótipo._
+
+## Ciclo principal {#game-loop}
+
+_Descreva o que o jogador observa, decide, executa e recebe. Explique como vence, perde e recomeça._
+
+## Mecânica de salto {#mechanic-jump}
+
+| Condição | Ação | Resultado observável |
+| --- | --- | --- |
+| No chão | Apertar salto | O personagem sobe e inicia a animação |
+| No ar | Apertar novamente | O impulso permanece igual |
+| Ao pousar | Apertar salto | Um novo salto é permitido |
+
+_Duplique a seção por mecânica com um ID único. Em outra página, cite esta regra com \`{{> include docs/game.md#mechanic-jump}}\` usando o caminho real do documento._
+
+## Progressão e balanceamento {#game-balance}
+
+_Registre recursos, custos, recompensas e unidades. Se o projeto usa JSON, cite o parâmetro diretamente, por exemplo \`{{> value data/balance.json#jump.height}}\`._
+
+## Cenas, arte e áudio {#game-scenes}
+
+_Liste objetivo, entrada, saída, câmera e feedback visual e sonoro de cada cena. Vincule assets, autoria e licença. Registre a versão da engine e os controles alternativos._
+
+## Teste com jogadores {#playtest}
+
+_Indique a revisão, dispositivo, cenário, comportamento esperado, resultado observado e decisão. Alguém consegue descobrir o salto sem instruções?_
+`
+  ),
+  builtin(
+    'frontend',
+    'Frontend · telas e componentes',
+    'Jornadas, estados de interface, contratos, acessibilidade e critérios de aceite por componente.',
+    { cover: true, toc: true, numberHeadings: true },
+    `## Jornada {#ui-journey}
+
+_Quem chega a esta tela, por qual rota e com quais permissões? Registre o objetivo, a navegação de volta e o resultado esperado._
+
+## Componente de busca {#component-search}
+
+_Defina propriedades, eventos, valores iniciais e quem controla a consulta. Vincule a implementação e a história do componente, se houver._
+
+### Estados da busca {#states-search}
+
+| Estado | Quando ocorre | O que a pessoa vê e pode fazer |
+| --- | --- | --- |
+| Carregando | Consulta pendente | Indicador de progresso e opção de cancelar |
+| Vazio | Nenhum item | Explicação e botão para limpar filtros |
+| Erro | Falha de rede | Aviso e nova tentativa sem perder a consulta |
+| Sucesso | Há itens | Contagem, resultados e navegação por teclado |
+
+_Em outra página cite \`{{> include docs/ui.md#states-search}}\` com o caminho real. Use um ID único por componente._
+
+## Dados e integração {#ui-data}
+
+_Vincule o contrato com \`{{> endpoint api/search}}\` se existir. Documente cache, validação e como descartar respostas atrasadas._
+
+## Layout e acessibilidade {#ui-accessibility}
+
+_Compare larguras estreitas e amplas, zoom, contraste, ordem de foco, teclado e anúncios de mudança de estado. Cite tokens com \`{{> value design/tokens.json#space.small}}\`._
+
+## Critérios de aceite {#ui-acceptance}
+
+_Dada uma busca com erro, quando a pessoa tenta de novo pelo teclado, a consulta deve permanecer e o leitor de tela deve anunciar o resultado. Registre o teste, a captura e a revisão verificada._
+`
   )
 ]
 

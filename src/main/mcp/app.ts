@@ -21,6 +21,8 @@ export interface RunningAppMcp {
 }
 
 export interface AppMcpOptions {
+  editorTools?: (identity?: () => string | undefined) => import('./tools').McpTool[]
+  centralTools?: (identity?: () => string | undefined) => import('./tools').McpTool[]
   port?: number
   token?: string
   /** O servidor de webhooks do app, se ligado (pode ligar e desligar com o MCP rodando). */
@@ -54,6 +56,7 @@ export interface AppMcpOptions {
 }
 
 export interface AppMcpRelay {
+  sessionTrace?: (line: string) => void
   pairing: McpPairing
   /** O segredo do caminho (relay/secrets.json). */
   token: string
@@ -81,7 +84,7 @@ export async function appServerOptions(workspaceDir: string, options: AppMcpOpti
   let clientName: string | undefined
   const relay = options.relay
   const serverOptions = {
-    extraTools: [searchLogsTool],
+    extraTools: [searchLogsTool,...(options.editorTools?.()??[])],
     workspaceDir,
     http,
     auth: createAuthEngine(),
@@ -156,7 +159,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     const instance = createMcpServer({
       ...serverOptions, workspaceDir: dir,
       onClient: value => { name = value },
-      extraTools: [searchLogsTool, unlockTool(pairing, {
+      extraTools: [searchLogsTool,...(options.editorTools?.(identity)??[]), ...(options.centralTools?.(identity) ?? []), unlockTool(pairing, {
         agents, clientName: () => name,
         identified: () => !!identity(),
         identify: value => { agentId = value; agents.presente(value) }
@@ -183,7 +186,10 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     if (!s) {
       // A central conecta no perfil orchestrator: ali valem as travas dela (regras da pessoa, tetos, disjuntor).
       const guard = profile === 'orchestrator' ? options.centralGuard : undefined
-      byProfile.set(profile, (s = createMcpServer({ ...serverOptions, workspaceDir: dir, profile, ...(guard && { guard }) })))
+      const extraTools = profile === 'orchestrator'
+        ? [...(serverOptions.extraTools ?? []), ...(options.centralTools?.() ?? [])]
+        : serverOptions.extraTools
+      byProfile.set(profile, (s = createMcpServer({ ...serverOptions, workspaceDir: dir, profile, ...(extraTools && {extraTools}), ...(guard && { guard }) })))
     }
     return s
   }
@@ -191,7 +197,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     const running = await serveHttp(server, {
       // No relay, um servidor só (o completo): os perfis são para os agentes desta máquina.
       ...(!relay && { profiles }),
-      ...(relay?.agents && { session, endSession }),
+      ...(relay?.agents && { session, endSession, ...(relay.sessionTrace && {sessionTrace: relay.sessionTrace}) }),
       port: options.port ?? DEFAULT_MCP_PORT,
       ...(!relay && options.token && { token: options.token }),
       ...(relay && { pathToken: relay.token, trustHost: relay.trustHost }),

@@ -4,6 +4,14 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  'Resultado da delegação': 'Delegation result',
+  'Solicitação à Central': 'Request to Central',
+  'Delegação indisponível.': 'Delegation unavailable',
+  'O modo do projeto não permite delegar tarefas.': 'Project mode does not allow delegation',
+  'O limite de tarefas pendentes foi atingido.': 'Too many pending tasks',
+  'Não há espaço para outra conversa.': 'No free conversation slot',
+  'Não é possível enviar a proposta à Central.': 'Review unavailable',
+  'Delegação': 'Delegation',
   'Edição e terminal da CLI': 'CLI edits and terminal',
   'Pedir aprovação': 'Ask for approval',
   'Esta solicitação não está mais pendente.': 'This request is no longer pending.',
@@ -214,6 +222,8 @@ const messages: Catalog = {
   'variáveis do VVPost sem equivalente no Postman ficaram como estão': 'VVPost variables with no Postman equivalent were left as they are',
   '{id}: {message} (fora da exportação)': '{id}: {message} (left out of the export)',
   'não achei o executável do VVPost para imprimir o PDF (instale o app, defina VVPOST_ELECTRON ou, no código-fonte, baixe o Electron com npx install-electron)': 'couldn\'t find the VVPost executable to print the PDF (install the app, set VVPOST_ELECTRON or, from source, download Electron with npx install-electron)',
+  'A renderização excedeu {seconds} segundos.': 'Rendering exceeded {seconds} seconds.',
+  'A página de impressão do Electron não abriu em {seconds} segundos.': 'The Electron print page did not open within {seconds} seconds.',
   'a impressão saiu com código {code}': 'printing exited with code {code}',
   'documento grande demais para o PDF': 'document too large for the PDF',
   'print.html não está no build': 'print.html isn\'t in the build',
@@ -1746,7 +1756,7 @@ const messages: Catalog = {
   "Abra um workspace para usar a central.": "Open a workspace to use the hub.",
   "A pasta {dir} não existe mais (apagada, movida ou num disco desconectado): escolha outra.": "The folder {dir} no longer exists (deleted, moved or on a disconnected drive): pick another one.",
   "Nenhuma CLI de agente nesta máquina: instale o Claude Code ou o Codex.": "No agent CLI on this machine: install Claude Code or Codex.",
-  "Ligar o túnel": "Turn on the tunnel",
+  "Ligar o MCP e o túnel": "Start MCP and the tunnel",
   "Túnel desconhecido.": "Unknown tunnel.",
   "Conversa da central não encontrada.": "Hub conversation not found.",
   "Parar": "Stop",

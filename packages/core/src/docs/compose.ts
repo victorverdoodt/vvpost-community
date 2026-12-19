@@ -459,6 +459,8 @@ export interface ComposedDocs {
 }
 
 export interface ComposeOptions extends GenerateDocsOptions {
+  /** Compartilhado apenas por páginas da mesma geração e do mesmo projeto. */
+  batchFacts?: { read?: Promise<import('./facts/read').RepoFacts & { root: string }> }
   /** Texto do documento-fonte (o do editor, salvo ou não). */
   source: string
   /** Onde o documento-fonte fica, para as mensagens e as inclusões relativas. */
@@ -601,7 +603,9 @@ export async function composeDocumentation(
     }
   } else source = stripTranslationMark(source)
   // O documento gerado do projeto inteiro: todo trecho sai dele.
-  const generated = await generateDocumentation(ws, flows, { kind: 'project' }, { ...options, ...(lang ? { lang } : { lang: undefined }), textLang: lang ?? nativeLang })
+  const batchFacts: NonNullable<ComposeOptions['batchFacts']> = options.batchFacts ?? {}
+  const loadFacts = () => (batchFacts.read ??= import('./facts/docs').then((m) => m.workspaceFacts(ws)))
+  const generated = await generateDocumentation(ws, flows, { kind: 'project' }, { ...options, readFacts: loadFacts, ...(lang ? { lang } : { lang: undefined }), textLang: lang ?? nativeLang })
   const doc = generated.document
   const diagnostics: DocDiagnostic[] = []
   const includes = new Set<string>()
@@ -1002,7 +1006,7 @@ export async function composeDocumentation(
           if (level.level !== 'context') {
             const { CodeMapError } = await import('./codemap')
             try {
-              const code = await c4LevelDiagram(ws, flows, level, doc.project.name, doc.lang)
+              const code = await c4LevelDiagram(ws, flows, level, doc.project.name, doc.lang, loadFacts)
               if (!extra.hide.includes('diagrams')) out.push('', '```mermaid', code, '```', '')
             } catch (err) {
               if (err instanceof CodeMapError) throw new DocsError(err.message)
@@ -1036,8 +1040,6 @@ export async function composeDocumentation(
     }))
   // Os fatos do backend (tabelas, configuração, filas...), lidos do código só quando uma página cita um.
   let securityP: Promise<unknown> | undefined, snapshotP: Promise<unknown> | undefined
-  let factsP: Promise<import('./facts/read').RepoFacts & { root: string }> | undefined
-  const loadFacts = () => (factsP ??= import('./facts/docs').then((m) => m.workspaceFacts(ws)))
   let projectKindsP: Promise<string[]> | undefined
   const loadProjectKinds = () => (projectKindsP ??= import('./facts/docs').then((m) => m.workspaceFactSources(ws.dir)).then((r) => r.kinds, () => []))
   /** Troca cada citação `<tipo>:<nome>` da linha pelo nome; a que não existe no código é erro (o validate quebra). */

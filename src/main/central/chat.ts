@@ -66,6 +66,7 @@ export interface CentralBellHost {
 }
 
 let current: CentralWorkspace | null = null
+export const activeCentralWorkspace = () => current
 let inboxTimer: ReturnType<typeof setInterval> | null = null
 let inboxBusy = false
 export const INBOX_EVERY_MS = 30_000
@@ -317,7 +318,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
         done: found.length > 0,
         ...(!found.length && {
           detail: t('Instale o Claude Code ou o Codex e entre com a sua conta, ou ligue o túnel do MCP para o seu agente de fora (como o dots) atender pelo relay.'),
-          ...(host.relay && { action: { label: t('Ligar o túnel'), relay: true } })
+          ...(host.relay && { action: { label: t('Ligar o MCP e o túnel'), relay: true } })
         })
       }
     ]

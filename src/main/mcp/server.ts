@@ -440,7 +440,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     ...(options.extraTools ?? [])
   ].map(englishTool)
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
-  const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set([...profile.tools, ...(options.profile === 'orchestrator' && allTools.some(t => t.name === 'search_logs') ? ['search_logs'] : [])]) : undefined
+  const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set([...profile.tools, ...(options.profile === 'orchestrator' ? ['search_logs', 'central_list_agents', 'central_delegate', 'central_request_review','engine_list','engine_request','engine_result'] : [])]) : undefined
   // As do perfil que vão enxutas (a primeira frase e os tipos): no worker, o edit_project tinha 4.490 caracteres sempre
   // carregados; as instruções do perfil já trazem as ops comuns e o { help: ["<op>"] }.
   const leanNames: ReadonlySet<string> = new Set(profile?.lean ?? [])
