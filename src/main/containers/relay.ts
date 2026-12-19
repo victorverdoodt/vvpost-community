@@ -13,7 +13,7 @@ import { execFile, portFree, type Exec } from './setup'
  * "Ativar túnel" da tela do MCP e para o `--relay` na abertura:
  *
  * - liga um ouvinte HTTP próprio do MCP em 127.0.0.1:8190, com o segredo no caminho (/<token>/mcp) e o pareamento
- *   (src/main/mcp/pairing.ts): travado, só unlock e vvbuilder_estado_da_esteira respondem;
+ *   (src/main/mcp/pairing.ts): travado, só unlock e vvbuilder_pipeline_status respondem;
  * - publica esse ouvinte pelo Dev Tunnels, o túnel do VVPost (src/main/webhooks/tunnel.ts), quando o devtunnel está
  *   instalado e com login: um túnel persistente só do relay, com a mesma URL a cada abertura (a porta faz parte dela);
  * - senão, por um Cloudflare quick tunnel (o contêiner cloudflare/cloudflared, sem conta): a URL muda quando o contêiner

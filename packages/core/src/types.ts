@@ -410,7 +410,7 @@ export interface PluginChatView {
   route?: string
   messages: PluginChatMessage[]
   actions: PluginChatAction[]
-  compose?: { placeholder?: string; to?: { value: string; label: string }[]; attachments?: PluginChatAttachSpec }
+  compose?: { defer?: boolean; placeholder?: string; to?: { value: string; label: string }[]; attachments?: PluginChatAttachSpec }
   steps?: PluginChatStep[]
   /** O que a conversa está fazendo agora (o agente trabalhando): uma linha que o balão mostra fixa acima da caixa. */
   live?: PluginChatLive
@@ -506,7 +506,7 @@ export interface PluginPageContainersInput {
   session: string
   pluginId: string
   pageId: string
-  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login' | 'kits' | 'kitsSource' | 'kitsChoose'
+  op: 'detect' | 'status' | 'up' | 'stop' | 'down' | 'reset' | 'connect' | 'login' | 'kits' | 'kitsSource' | 'kitsChoose' | 'builderCheck' | 'builderApply'
   /** connect: a URL de um orquestrador que já roda em outro lugar (http ou https), no lugar da porta local. */
   url?: string
   /** login: os ids das CLIs escolhidas (do login do manifesto); vazio desliga. */
@@ -1248,6 +1248,7 @@ export interface PluginPermissionsInfo {
 
 /** Plugin como o Extensions Hub mostra. */
 export interface PluginInfo {
+  kitTarget?: string
   id: string
   name: string
   version: string

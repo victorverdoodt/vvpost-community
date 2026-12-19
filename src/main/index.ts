@@ -610,6 +610,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.McpRelayGet, () => services.getMcpRelayState())
   ipcMain.handle(IpcChannel.McpRelaySet, (_e, enabled: unknown, tunnel: unknown) => services.setMcpRelay(enabled === true, tunnel === 'devtunnel' || tunnel === 'cloudflare' || tunnel === 'auto' ? tunnel : undefined))
   ipcMain.handle(IpcChannel.McpRelayDecide, (_e, code: unknown, approve: unknown) => services.decideMcpRelay(String(code ?? ''), approve === true))
+  ipcMain.handle(IpcChannel.McpRelayConfigure, (_e, id, name, projects, controller) =>
+    services.configureMcpRelayAgent(id, name, projects, controller))
   ipcMain.handle(IpcChannel.McpRelayRevoke, (_e, id: unknown) => services.revokeMcpRelayAgent(String(id ?? '')))
   ipcMain.handle(IpcChannel.McpRelayRotate, () => services.rotateMcpRelay())
   ipcMain.handle(IpcChannel.McpRelayAutoStart, (_e, on: unknown) => services.setMcpRelayAutoStart(on === true))

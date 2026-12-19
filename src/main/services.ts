@@ -3326,7 +3326,15 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     const base = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
     // A lista e o pedido novo sabem se o MCP do VVPost está no ar: sem ele, quem só tem o relay como agente diz o que falta.
     const params = op === 'threads' || op === 'create' ? { ...base, relay: await relayParaPlugin() } : base
-    const call = withNative(pluginId, pageId, method, (signal) => invokeNative(pluginId, pageId, method, params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
+    const jobId = String((raw as { id?: unknown }).id ?? '')
+    const job = pluginId === VVBUILDER_PLUGIN && pageId === 'console' && /^job:[1-9][0-9]*$/.test(jobId)
+    const destino = raw as { to?: string; text?: string; replyTo?: string }
+    const opcaoRelay = job && op === 'action' ? String((raw as { action?: string }).action ?? '') : ''
+    const enviarRelay = (job && op === 'send' && destino.to === 'relay' && !destino.replyTo) || opcaoRelay.startsWith('relay-opcao:')
+    if (enviarRelay && !relayInstance?.ready()) throw new Error(t('Ligue o túnel para enviar a mensagem.'))
+    const consulta = enviarRelay ? 'chat.thread' : method
+    const workspace = job && (op === 'thread' || enviarRelay) ? await currentRootDir() : null
+    const call = withNative(pluginId, pageId, consulta, (signal) => invokeNative(pluginId, pageId, consulta, enviarRelay ? { id: jobId } : params, env, signal), op === 'threads' || op === 'thread' ? 20_000 : 120_000)
     // Sem o conector nenhuma requisição sai: a lista de conversas vira o primeiro passo do preparo, com o que fazer.
     const out = op === 'threads' ? await call.catch((err: Error & { code?: string; connector?: string }) => (err.code === 'CONNECTOR_MISSING' && err.connector ? err.connector : Promise.reject(err))) : await call
     const asked = pairing ? await pairing : null
@@ -3336,6 +3344,20 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
       const setup = pages.normalizeChatSetup(out.value)
       const create = pages.normalizeChatCreate(out.value)
       return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }, asked)
+    }
+    if (job && (op === 'thread' || enviarRelay)) {
+      const { execucaoRelay } = await import('./relay/conversas')
+      const thread = execucaoRelay(out.value, jobId, env ?? '')
+      if (thread && workspace && workspace === await currentRootDir()) {
+        const view = pages.normalizeChatView(out.value)
+        await relayPedidos()
+        if (!enviarRelay) return conversasExecucao!.view(workspace, thread, view, !!relayInstance?.ready())
+        if (!relayInstance?.ready()) throw new Error(t('O túnel foi desligado.'))
+        if (opcaoRelay) conversasExecucao!.escolher(workspace, thread, opcaoRelay)
+        else conversasExecucao!.enviar(workspace, thread, view, String(destino.text ?? ''))
+        return { ok: true }
+      }
+      if (enviarRelay) throw new Error(t('A execução mudou. Abra a conversa novamente.'))
     }
     if (op === 'thread') return pages.normalizeChatView(out.value)
     return { ok: true, ...outcome(out) }
@@ -3384,7 +3406,7 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
       queue: await relayPedidos(),
       state: async () => {
         const s = await getMcpRelayState()
-        return { on: s.status === 'ready', unlockedForS: s.unlockedForS, pairing: s.pairing?.code ?? null, agents: s.agents?.length ?? 0 }
+        return { on: s.status === 'ready', unlockedForS: s.unlockedForS, pairing: s.pairing?.code ?? null, agents: s.agents?.length ?? 0, roster: s.agents }
       },
       start: async () => {
         void setMcpRelay(true).catch(() => undefined)
@@ -3393,7 +3415,7 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
         if (!relayInstance) throw new Error(t('O túnel do MCP não está ativo.'))
         await relayInstance.decide(code, approve)
       },
-      bell: await centralBell()
+      // O agente consulta a fila por cron.
     }
   }
   const out = await central.centralChat(host, op, params)
@@ -3423,7 +3445,7 @@ function optionValues(raw: unknown): Record<string, string> | undefined {
   const out = Object.fromEntries(
     Object.entries(raw as Record<string, unknown>)
       .filter(([k, v]) => typeof v === 'string' && /^[\w.-]{1,40}$/.test(k))
-      .slice(0, 4)
+      .slice(0, 8)
       .map(([k, v]) => [k, (v as string).slice(0, 80)])
   )
   return Object.keys(out).length ? out : undefined
@@ -3763,11 +3785,17 @@ let relayInstance: import('./containers/relay').Relay | undefined
 /** O servidor MCP do modo relay ligado agora (o ouvinte em 127.0.0.1:8190), para a troca de projeto alcançar. */
 let relayMcp: import('./mcp/app').RunningAppMcp | null = null
 const relayListeners = new Set<(state: import('./containers/relay').RelayState) => void>()
+let conversasExecucao: import('./relay/conversas').ConversasExecucao | undefined
 let relayQueue: Promise<import('./relay/pedidos').RelayPedidos> | undefined
 
 /** A fila de pedidos da central para o agente do relay (userData/relay/pedidos.json): uma só, do MCP e da central. */
 function relayPedidos(): Promise<import('./relay/pedidos').RelayPedidos> {
-  relayQueue ??= import('./relay/pedidos').then(({ RelayPedidos }) => new RelayPedidos(join(app.getPath('userData'), 'relay', 'pedidos.json')))
+  relayQueue ??= Promise.all([import('./relay/pedidos'), import('./relay/conversas')]).then(([{ RelayPedidos }, { ConversasExecucao }]) => {
+    const dir = join(app.getPath('userData'), 'relay')
+    const queue = new RelayPedidos(join(dir, 'pedidos.json'))
+    conversasExecucao = new ConversasExecucao(queue, join(dir, 'execucoes'))
+    return queue
+  })
   return relayQueue
 }
 let relayKeys: import('./relay/agentes').RelayAgentes | undefined
@@ -3780,63 +3808,18 @@ async function relayAgentes(): Promise<import('./relay/agentes').RelayAgentes> {
   return relayKeys
 }
 
-let relayBell: Promise<import('./relay/campainha').RelayCampainha> | undefined
-/**
- * A campainha do relay (userData/relay/campainha.json, o webhook cifrado pelo cofre do sistema): uma só, criada com a
- * fila. Toca pelo net.fetch (o proxy do sistema) e só com o túnel no ar.
- */
-function relayCampainha(): Promise<import('./relay/campainha').RelayCampainha> {
-  relayBell ??= Promise.all([import('./relay/campainha'), relayPedidos(), import('electron')]).then(
-    ([{ RelayCampainha }, queue, { safeStorage, net }]) =>
-      new RelayCampainha(join(app.getPath('userData'), 'relay', 'campainha.json'), queue, {
-        cofre: {
-          disponivel: () => safeStorage.isEncryptionAvailable(),
-          cifrar: (s) => safeStorage.encryptString(s).toString('base64'),
-          decifrar: (s) => safeStorage.decryptString(Buffer.from(s, 'base64'))
-        },
-        post: async (url, body) => {
-          const r = await net.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(15_000) })
-          return { status: r.status, text: (await r.text().catch(() => '')).slice(0, 200) }
-        },
-        // A campainha do GitHub: a conta entrada no VVPost (o token renovado a cada toque), pelo proxy do sistema.
-        githubToken: async () => (await import('./workspace/github-account')).gitHubToken(),
-        githubApi: async (method, path, token, body) => {
-          const r = await net.fetch(`https://api.github.com${path}`, {
-            method,
-            headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'user-agent': 'vvpost', ...(body !== undefined && { 'content-type': 'application/json' }) },
-            ...(body !== undefined && { body: JSON.stringify(body) }),
-            signal: AbortSignal.timeout(15_000)
-          })
-          return { status: r.status, json: await r.json().catch(() => null) }
-        },
-        pronto: () => relayInstance?.ready() ?? false
-      })
-  )
-  return relayBell
-}
-
-/** O estado do relay com o que vale fora do túnel: os agentes com chave, o Ligar ao abrir e a campainha. */
 async function withRelayExtras(state: import('./containers/relay').RelayState): Promise<import('./containers/relay').RelayState> {
-  const [agents, { readRelayOptions }, bell] = await Promise.all([relayAgentes(), import('./containers/relay'), relayCampainha()])
+  const [agents, { readRelayOptions }] = await Promise.all([relayAgentes(), import('./containers/relay')])
   const options = await readRelayOptions(app.getPath('userData'))
-  const b = bell.estado()
   return {
     ...state,
-    agents: agents.listar().map((a) => ({ id: a.id, name: a.nome, createdAt: a.criadoEm, lastUsedAt: a.ultimoUso })),
+    agents: agents.listar().map((a) => ({
+      id: a.id, name: a.nome, createdAt: a.criadoEm, lastUsedAt: new Date(agents.ultima(a.id) ?? a.ultimoUso).toISOString(),
+      controller: agents.controlador() === a.id, projects: a.projetos ?? [], active: state.status === 'ready' && agents.ativo(a.id)
+    })),
     keyBlockedS: agents.bloqueadoS(),
     autoStart: options.autoStart,
-    tunnelChoice: options.tunnel,
-    bell: {
-      on: b.canal !== null,
-      ...(b.canal && { channel: b.canal }),
-      ...(b.mascarado && { masked: b.mascarado }),
-      ...(b.github && { github: b.github }),
-      saved: b.guardado,
-      ...(b.ultimoToque && { lastRingAt: b.ultimoToque.at }),
-      ...(b.erro && { error: bell.erroTexto() }),
-      ...(b.teste && { test: { code: b.teste.codigo, sentAt: b.teste.enviadoEm, state: b.teste.estado, ...(b.teste.voltaS !== undefined && { roundTripS: b.teste.voltaS }) } }),
-      ...(b.eventosOk && { eventsOk: { at: b.eventosOk.at, roundTripS: b.eventosOk.voltaS } })
-    }
+    tunnelChoice: options.tunnel
   }
 }
 
@@ -3961,11 +3944,10 @@ export async function relayService(onChange?: (state: import('./containers/relay
       if (!dir) throw new Error(t('Abra um workspace no painel Git para ativar o túnel do MCP.'))
       const off = featureDenial('mcp')
       if (off) throw new Error(off)
-      const [m, options, queue, agents, bell] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos(), relayAgentes(), relayCampainha()])
-      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents, bell: () => bell.ligada() } })
+      const [m, options, queue, agents] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos(), relayAgentes()])
+      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents } })
       if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
       relayMcp = running
-      watchPipelineForBell(running, bell)
       return {
         close: async () => {
           if (relayMcp === running) relayMcp = null
@@ -3973,69 +3955,12 @@ export async function relayService(onChange?: (state: import('./containers/relay
         }
       }
     },
-    // Aprovar o acesso do chat é uma resposta da pessoa: a campainha acorda o agente que esperava.
-    onApproved: () => void relayCampainha().then((bell) => bell.acordar()),
     onChange: (state) => {
       for (const listener of relayListeners) listener(state)
-      // O túnel voltou: a campainha toca o que ficou na fila.
-      if (state.status === 'ready') void relayCampainha().then((bell) => bell.verificar())
     }
   })
   watchRelayPairing(relayInstance)
   return relayInstance
-}
-
-/** A ação do plugin do VVBuilder que, com vigia, espera uma etapa da esteira para o relay (relay.js, estado-da-esteira). */
-const PIPELINE_WATCH_ACTION = 'vvbuilder_estado_da_esteira'
-
-/**
- * A vigia da esteira para a campainha: enquanto este ouvinte do relay vale, com a campainha ligada e o túnel no ar,
- * espera em vvbuilder_estado_da_esteira { vigia } (a leitura do VVBuilder que não conta como uso do relay) e conta à campainha a
- * etapa que espera o relay. Sem o plugin ou sem o VVBuilder no ar, olha de novo a cada minuto.
- */
-function watchPipelineForBell(running: import('./mcp/app').RunningAppMcp, bell: import('./relay/campainha').RelayCampainha): void {
-  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-  void (async () => {
-    while (relayMcp === running) {
-      const started = Date.now()
-      if (!bell.ligada() || !relayInstance?.ready()) {
-        bell.etapa(null)
-        await sleep(15_000)
-        continue
-      }
-      let wait = 5_000
-      try {
-        // campainha: ligada, testada e sem pedido que o agente deixou de atender. O VVBuilder conta o relay como ativo no
-        // modo auto enquanto isso vale, porque o agente que a campainha acorda pega a etapa.
-        const st = bell.estado()
-        const campainha = !!st.eventosOk && st.naoAtendeu.length === 0
-        const r = await running.watch(PIPELINE_WATCH_ACTION, { vigia: true, espera: 25, campainha }, AbortSignal.timeout(60_000))
-        if (r === null) wait = 60_000
-        // Um VVBuilder sem a rota da vigia (antes da v0.46.0): olha de novo de 5 em 5 minutos, para quando ele subir.
-        else if (r['suportada'] === false) wait = 300_000
-        bell.etapa(r && r['esperando'] === true && typeof r['tarefa_id'] === 'string' ? r['tarefa_id'] : null)
-      } catch {
-        wait = 60_000
-      }
-      // Um VVBuilder que responde na hora (sem a espera) não faz a vigia girar.
-      await sleep(Math.max(wait, 15_000 - (Date.now() - started)))
-    }
-    bell.etapa(null)
-  })()
-}
-
-/** A campainha como a central usa (central/chat.ts, CentralBellHost). */
-async function centralBell(): Promise<import('./central/chat').CentralBellHost> {
-  const bell = await relayCampainha()
-  return {
-    state: () => bell.estado(),
-    pedido: (id) => bell.doPedido(id),
-    setSlack: (url) => bell.definirSlack(url),
-    retry: () => bell.tentarAgora(),
-    ringAgain: (id) => bell.tocarDeNovo(id),
-    hideNotice: () => bell.ocultarAviso(),
-    errorText: () => bell.erroTexto()
-  }
 }
 
 /** O estado do modo relay para a tela do MCP; sem nada ligado nesta sessão, desligado (sem carregar nada). */
@@ -4094,46 +4019,33 @@ export async function setMcpRelayAutoStart(on: boolean): Promise<WorkspaceResult
 }
 
 /** Revogar na tela do MCP: a chave sai e o acesso aberto agora trava (o agente revogado não segue até os 30 minutos). */
+export async function configureMcpRelayAgent(id: unknown, name: unknown, projects: unknown, controller: unknown): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
+  return attempt(async () => {
+    if (typeof id !== 'string' || typeof name !== 'string' || typeof controller !== 'boolean' ||
+        !Array.isArray(projects) || !projects.every(x => typeof x === 'string')) throw new Error(t('Configuração inválida.'))
+    const agents = await relayAgentes()
+    agents.configurar(id, name, projects, controller)
+    return getMcpRelayState()
+  })
+}
+
 export async function revokeMcpRelayAgent(id: string): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
   return attempt(async () => {
     const agents = await relayAgentes()
     if (id === 'all') agents.revogarTodas()
     else if (!agents.revogar(id)) throw new Error(t('Essa chave de agente não existe mais.'))
-    if (relayInstance) await relayInstance.lockNow()
+    // A sessão confere a chave em toda chamada. Revogar uma chave preserva as outras.
+    if (id === 'all' && relayInstance) await relayInstance.lockNow()
     return getMcpRelayState()
   })
 }
 
-/** Colar webhook do Slack na tela do MCP (null tira a campainha): guarda cifrado e toca o teste. */
-export async function setMcpRelayBell(webhook: string | null): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
-  return attempt(async () => {
-    const bell = await relayCampainha()
-    if (webhook === null) bell.remover()
-    else {
-      const out = await bell.definirSlack(webhook)
-      if (!out.ok) throw new Error(out.message)
-    }
-    return getMcpRelayState()
-  })
-}
-
-/** A campainha pelo GitHub (dono/nome de um repositório privado): o PR rascunho da campainha e o teste comentado nele. */
-export async function setMcpRelayBellGitHub(repo: string): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
-  return attempt(async () => {
-    const out = await (await relayCampainha()).definirGitHub(repo)
-    if (!out.ok) throw new Error(out.message)
-    return getMcpRelayState()
-  })
-}
-
-/** Testar a campainha: um pedido de teste e um toque na hora; a tela marca Eventos ok quando o agente responde. */
+// Clientes antigos recebem uma orientação sem disparar avisos nem alterar as configurações salvas.
 export async function testMcpRelayBell(): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
-  return attempt(async () => {
-    const out = await (await relayCampainha()).testar()
-    if (!out.ok) throw new Error(out.message)
-    return getMcpRelayState()
-  })
+  return attempt(async () => { throw new Error(t('Use um cron no agente para consultar a fila do relay.')) })
 }
+export const setMcpRelayBell = (_webhook: string | null) => testMcpRelayBell()
+export const setMcpRelayBellGitHub = (_repo: string) => testMcpRelayBell()
 
 /** Trocar endereço: token novo no caminho, chaves revogadas e o acesso travado. */
 export async function rotateMcpRelay(): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
@@ -4221,6 +4133,25 @@ export async function pluginPageContainers(input: PluginPageContainersInput): Pr
           spec: { project: spec.project, images: [...spec.images], ...(spec.port && { port: spec.port.default }) },
           connector: page.connector ? { id: page.connector, exists: !!connectors?.has(page.connector) } : null
         }
+      }
+      case 'builderCheck':
+      case 'builderApply': {
+        if (page.pluginId !== VVBUILDER_PLUGIN || page.id !== 'console' || spec.project !== 'vvbuilder-local' || !spec.kits) {
+          throw new Error(t('Esta ação exige o VVBuilder local.'))
+        }
+        const status = await setup.status(spec)
+        if (status.op?.running) return { state: 'changing', step: status.op.step }
+        const port = status.port
+        if (!port || !status.services.some(service => service.state === 'running')) return { state: 'offline' }
+        const { builderBusy } = await import('./containers/builder-activity')
+        if (await builderBusy(port)) return { state: 'busy' }
+        if (input.op === 'builderCheck') return { state: 'ready' }
+        const { compose } = await plugins.pageCompose(page.pluginId, page.id)
+        // Building a worker can take minutes. Check again immediately before Compose replaces it.
+        const started = await setup.up(spec, compose, pluginKits, undefined, async () => {
+          if (await builderBusy(port)) throw new Error(t('Há trabalho em andamento. Tente aplicar a atualização mais tarde.'))
+        })
+        return { state: 'applying', startedAt: started.op?.startedAt }
       }
       case 'up':
         // Subiu com o endereço da porta e o workspace ainda sem o conector da página: liga nesta máquina sem pedir o
@@ -4919,7 +4850,7 @@ async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
     },
     databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers'), undefined, places).runner(adapter, signal) },
     settings: agentSettings(),
-    // Os arquivos que o chat manda em partes (enviar_arquivo) ficam numa pasta de trabalho do app, fora do workspace.
+    // Os arquivos que o chat manda em partes (upload_file) ficam numa pasta de trabalho do app, fora do workspace.
     uploadsDir: join(app.getPath('userData'), 'mcp-uploads'),
     // O resultado do VVBuilder (ver, juntar, trazer arquivos), pelo mesmo caminho do "Trazer para o projeto".
     resultados: vvbuilderResultados(),

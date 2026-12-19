@@ -155,7 +155,10 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   // A central só entra no balão quando está em uso (a pessoa abriu, ou ela tem conversas): parada, ela abre pela barra
   // de status, e o balão segue como era (as conversas do plugin, ou o log do agente).
   const isHub = (c: PluginChatInfo) => c.pluginId === 'vvpost' && c.pageId === 'central'
-  const hubActive = asked || allChats.some((c) => isHub(c) && !!states[chatKey(c)]?.threads.length)
+  const isWorker = (c: PluginChatInfo) => c.pluginId === 'vvpost-vvbuilder' && c.pageId === 'console'
+  const [newMessage, setNewMessage] = useState('')
+  const [provider, setProvider] = useState<string | null>(null)
+  const hubActive = asked || allChats.some(isWorker) || allChats.some((c) => isHub(c) && !!states[chatKey(c)]?.threads.length)
   const chats = allChats.filter((c) => !isHub(c) || hubActive).sort((x, y) => Number(isHub(y)) - Number(isHub(x)))
   const onState = useCallback((key: string, state: ChatState) => setStates((all) => ({ ...all, [key]: state })), [])
   const waitingOf = (key: string) => states[key]?.threads.filter((th) => th.waiting).length ?? 0
@@ -163,7 +166,13 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   const [tab, setTab] = useState<string>(() => stored(TAB_KEY, (v): v is string => typeof v === 'string', 'chat'))
   const showMcp = tab === 'mcp' || !chats.length
   // O chat da conversa aberta; sem nenhuma, o balão lista as conversas de todos.
-  const [focused, setFocused] = useState<string | null>(() => rememberedChat())
+  const [focused, setFocused] = useState<string | null>(() => {
+    const key = rememberedChat()
+    return key ? 'chat:' + key : null
+  })
+  const pair = chats.filter(c => isHub(c) || isWorker(c))
+  const unified = pair.length === 2
+  const selected = pair.find(c => chatKey(c) === provider) ?? pair.find(c => states[chatKey(c)]?.create) ?? pair[0]
   const focusedChat = chats.find((c) => chatKey(c) === focused)
   const onOpenChange = (key: string, open: boolean) => setFocused((f) => (open ? key : f === key ? null : f))
   // A primeira conversa que espera a pessoa, lida na hora do clique (o efeito abaixo guarda a lista de quando montou).
@@ -179,6 +188,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         if (w && w.chat.pluginId === d.pluginId && w.chat.pageId === d.pageId) return openPluginChat(w.chat.pluginId, w.chat.pageId, w.threadId, { ask: true })
       }
       setTab('chat')
+      setProvider(chatKey(d))
       if (!d?.threadId) setFocused(null)
       // A conversa pedida já entra como a aberta: o painel dela monta sem fechar o que veio abrir.
       else setFocused(chatKey(d))
@@ -279,10 +289,23 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   const sections = chats.map((c) => {
     const key = chatKey(c)
     const st = states[key]
-    const hidden = showMcp || (!!focusedChat && focused !== key)
+    const combined = unified && (isHub(c) || isWorker(c))
+    const hidden = showMcp || (focusedChat ? focused !== key : combined && selected !== c)
     return (
       <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} ${sectionFit(hidden, focused === key)} flex-col gap-1`}>
-        {!focusedChat && chats.length > 1 && (
+        {!focusedChat && combined && !hidden && (
+          <label className="flex items-center gap-2 text-xs text-muted">
+            {t('Executar em')}
+            <select className="min-w-0 flex-1 rounded-md border border-border bg-panel p-1 text-fg"
+              aria-label={t('Executar em')} value={key} onChange={e => setProvider(e.target.value)}>
+              {pair.map(option => <option key={chatKey(option)} value={chatKey(option)}>
+                {isHub(option) ? t('Workspace · local ou remoto') : t('VVBuilder · ambiente isolado')}
+                {setupPending(states[chatKey(option)]?.setup) ? ' · ' + t('Configurar') : ''}
+              </option>)}
+            </select>
+          </label>
+        )}
+        {!focusedChat && !combined && chats.length > 1 && (
           <h3 className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
             {c.title}
             {waitingOf(key) > 0 && <span className="text-warning tabular-nums">{waitingOf(key)}</span>}
@@ -295,6 +318,11 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
             chat={c}
             environmentId={environmentId}
             threads={st.threads}
+            unified={combined}
+            sharedText={newMessage}
+            onSharedText={text => { setProvider(key); setNewMessage(text) }}
+            related={combined ? pair.filter(other => other !== c).flatMap(other =>
+              (states[chatKey(other)]?.threads ?? []).map(thread => ({ chat: other, thread }))) : []}
             create={st.create}
             error={st.error}
             reloadThreads={st.reload}

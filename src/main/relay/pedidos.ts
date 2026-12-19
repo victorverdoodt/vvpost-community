@@ -20,6 +20,21 @@ import { esteiraModo, type EsteiraModo } from '../central/esteira'
 
 export type PedidoEstado = 'na_fila' | 'entregue' | 'respondendo' | 'esperando' | 'concluido' | 'cancelado' | 'expirado' | 'falhou'
 
+export interface RelayOwner {
+  identity(): string | undefined
+  agents: import('./agentes').RelayAgentes
+}
+
+// Nunca aceita identidade da mensagem MCP. A sessão é revalidada inclusive após espera longa.
+export function permitido(p: Pedido, owner?: RelayOwner): boolean {
+  if (!owner) return true
+  const id = owner.identity()
+  if (!id) return false
+  const destino = p.agente || (p.destino === 'controle' || p.devolucoes > 0 && !p.destino
+    ? owner.agents.controlador() : p.destino || owner.agents.responsavel(p.thread?.repo || basename(p.workspace)))
+  return id === destino
+}
+
 export interface PedidoOpcao {
   id: string
   rotulo: string
@@ -36,7 +51,7 @@ export interface PedidoResposta {
   modelo?: string
   esforco?: string
   subagente?: boolean
-  /** Escrita pelo VVPost, não pelo agente (o pedido de aprovação do juntar_resultado): a conversa mostra como da Central. */
+  /** Escrita pelo VVPost, não pelo agente (o pedido de aprovação do merge_result): a conversa mostra como da Central. */
   de?: 'vvpost'
   /** Os arquivos que o agente mandou com a resposta (ids de Pedido.anexos). */
   anexos?: string[]
@@ -44,7 +59,7 @@ export interface PedidoResposta {
 
 /**
  * Um arquivo do pedido, nos dois sentidos (Victor, 18/12): o que a pessoa anexou no chat (o agente baixa com
- * baixar_anexo) e o que o agente mandou com a resposta (enviar_arquivo e responder_pedido { anexos }), que a conversa
+ * relay_download_attachment) e o que o agente mandou com a resposta (upload_file e responder_pedido { anexos }), que a conversa
  * mostra como anexo. O caminho é do VVPost e nunca vai ao agente.
  */
 export interface PedidoAnexo {
@@ -76,7 +91,22 @@ export interface PedidoMensagem {
   anexos?: string[]
 }
 
+export interface ExecucaoRelay {
+  execucao: number
+  repo: string
+  passo: string
+  criada: string
+  titulo: string
+  ambiente: string
+}
+
 export interface Pedido {
+  thread?: ExecucaoRelay
+  destino?: string
+  agente?: string
+  agenteNome?: string
+  falas?: PedidoMensagem[]
+  delegado?: boolean
   id: number
   /** A conversa da central que criou o pedido. */
   conversa: string
@@ -113,6 +143,7 @@ export interface Pedido {
 
 /** O que proximo_pedido entrega ao agente. */
 export interface PedidoEntrega {
+  thread?: ExecucaoRelay
   pedido: number
   /** novo: o pedido inteiro; continuacao: só as mensagens novas da pessoa num pedido que o agente já viu. */
   tipo: 'novo' | 'continuacao'
@@ -121,7 +152,7 @@ export interface PedidoEntrega {
   texto: string
   historico?: { de: string; texto: string }[]
   mensagens?: { texto: string; opcao?: string; anexos?: AnexoEntrega[] }[]
-  /** Os arquivos que a pessoa anexou ao pedido: baixar_anexo { pedido, anexo } traz cada um. */
+  /** Os arquivos que a pessoa anexou ao pedido: relay_download_attachment { pedido, anexo } traz cada um. */
   anexos?: AnexoEntrega[]
   modelo?: string
   esforco?: string
@@ -134,6 +165,8 @@ export interface PedidoEntrega {
 }
 
 export interface NovoPedido {
+  thread?: ExecucaoRelay
+  destino?: string
   conversa: string
   workspace: string
   texto: string
@@ -165,7 +198,7 @@ export type Resultado = { ok: true; pedido: Pedido } | { ok: false; code: 'NOT_F
 
 /** A aprovação que a pessoa deu num botão do VVPost (juntar o resultado) vale por este tempo, uma vez. */
 export const APROVACAO_MS = 30 * 60_000
-/** As opções do pedido de aprovação do juntar_resultado: juntar este, juntar e ligar o juntar sozinho, ou agora não. */
+/** As opções do pedido de aprovação do merge_result: juntar este, juntar e ligar o juntar sozinho, ou agora não. */
 export const JUNTAR_OPCAO = /^juntar:(\d{1,9})(?::(sozinho|nao))?$/
 
 /** O agente segura o pedido por 15 min sem responder; cada resposta parcial renova. */
@@ -266,6 +299,10 @@ export class RelayPedidos {
     for (const p of this.pedidos) {
       if (COM_AGENTE.has(p.estado) && p.prazo && Date.parse(p.prazo) <= now) {
         p.devolucoes++
+        delete p.agente
+        delete p.agenteNome
+        delete p.entregueEm
+        if (p.delegado) { delete p.destino; delete p.delegado }
         p.prazo = undefined
         p.atualizadoEm = this.iso(now)
         if (p.devolucoes >= MAX_DEVOLUCOES) {
@@ -334,6 +371,8 @@ export class RelayPedidos {
       id: ++this.seq,
       conversa: input.conversa.slice(0, 64),
       workspace: input.workspace,
+      ...(input.thread && { thread: input.thread }),
+      ...(input.destino && { destino: input.destino }),
       titulo: texto.replace(/\s+/g, ' ').slice(0, 80),
       texto,
       historico: (input.historico ?? []).slice(-MAX_HISTORICO).map((h) => ({ de: h.de.slice(0, 60), texto: clean(h.texto, MAX_HISTORICO_CHARS) })),
@@ -377,6 +416,7 @@ export class RelayPedidos {
     if (juntar && juntar[2] !== 'nao') this.aprovacoes.set(`juntar:${juntar[1]}`, this.now())
     const ids = this.anexar(p, anexos, 'pessoa')
     p.novas.push({ texto: body, at: this.iso(), ...(opcao && { opcao: opcao.slice(0, 40) }), ...(ids.length && { anexos: ids }) })
+    if (p.thread) (p.falas ??= []).push(p.novas[p.novas.length - 1]!)
     p.novas.splice(0, Math.max(0, p.novas.length - MAX_NOVAS))
     if (p.estado === 'esperando') p.estado = 'na_fila'
     p.atualizadoEm = this.iso()
@@ -394,6 +434,7 @@ export class RelayPedidos {
       pedido: p.id,
       tipo: novo ? 'novo' : 'continuacao',
       conversa: p.conversa,
+      ...(p.thread && { thread: p.thread }),
       titulo: p.titulo,
       texto: p.texto,
       ...(novo && p.historico.length && { historico: p.historico }),
@@ -420,26 +461,30 @@ export class RelayPedidos {
    * O agente pega um pedido: o indicado (proximo_pedido { pedido }, para as mensagens novas do que ele já tem) ou o
    * primeiro pendente. null: nada para ele agora.
    */
-  proximo(id?: number): PedidoEntrega | Extract<Resultado, { ok: false }> | null {
+  proximo(id?: number, owner?: RelayOwner): PedidoEntrega | Extract<Resultado, { ok: false }> | null {
     this.manter()
     let p: Pedido | undefined
     if (id !== undefined) {
-      p = this.pedidos.find((x) => x.id === id)
+      p = this.pedidos.find((x) => x.id === id && permitido(x, owner))
       if (!p) return { ok: false, code: 'NOT_FOUND', error: `pedido ${id} não existe` } // i18n-ignore: vai ao agente pelo MCP
       if (!pedidoAberto(p)) return { ok: false, code: 'ENCERRADO', error: `o pedido ${id} já acabou (${p.estado})` } // i18n-ignore: vai ao agente pelo MCP
       if (p.estado === 'esperando' || (COM_AGENTE.has(p.estado) && !p.novas.length)) return null
-    } else p = this.pendentes()[0]
+    } else p = this.pendentes().find(x => permitido(x, owner))
     // Fila vazia na busca geral: a resposta diz "pode dormir", e o agente conta como parado até chamar de novo.
     if (id === undefined) this.dormindo = !p
     if (!p) return null
+    if (owner) {
+      p.agente = owner.identity()
+      p.agenteNome = owner.agents.listar().find(a => a.id === p.agente)?.nome
+    }
     const out = this.entrega(p)
-    out.mais_na_fila = this.pendentes().length
+    out.mais_na_fila = this.pendentes().filter(x => permitido(x, owner)).length
     this.changed(p)
     return out
   }
 
   /**
-   * O VVPost pede a aprovação da pessoa no pedido que está com o agente (juntar_resultado): a pergunta entra na conversa
+   * O VVPost pede a aprovação da pessoa no pedido que está com o agente (merge_result): a pergunta entra na conversa
    * como da Central, com os botões, e o pedido espera a pessoa. A resposta dela volta pela fila (e a campainha acorda o agente).
    */
   pedirAprovacao(id: number, texto: string, opcoes: PedidoOpcao[]): Resultado {
@@ -465,7 +510,7 @@ export class RelayPedidos {
     return at !== undefined && this.now() - at < APROVACAO_MS
   }
 
-  /** O pedido que está com o agente agora, quando é um só (o juntar_resultado sem o número do pedido). */
+  /** O pedido que está com o agente agora, quando é um só (o merge_result sem o número do pedido). */
   comAgente(): Pedido | undefined {
     this.manter()
     const com = this.pedidos.filter((p) => COM_AGENTE.has(p.estado))
@@ -546,7 +591,7 @@ export class RelayPedidos {
     return { ok: true, pedido: p }
   }
 
-  /** Um arquivo do pedido (baixar_anexo e o clique no anexo da conversa). */
+  /** Um arquivo do pedido (relay_download_attachment e o clique no anexo da conversa). */
   anexo(pedido: number, id: string): PedidoAnexo | undefined {
     return this.pedidos.find((x) => x.id === pedido)?.anexos?.find((a) => a.id === id)
   }
@@ -580,6 +625,19 @@ export class RelayPedidos {
   }
 
   /** A pessoa cancela (Parar na conversa). */
+  // Só o controlador distribui pedidos automáticos ainda sem entrega. Um endereço explícito é da pessoa.
+  delegar(id: number, destino: string, owner: RelayOwner): boolean {
+    const agente = owner.identity()
+    if (!agente || agente !== owner.agents.controlador() || !owner.agents.listar().some(a => a.id === destino)) return false
+    const p = this.get(id)
+    if (!p || p.estado !== 'na_fila' || p.agente || p.destino || !permitido(p, owner)) return false
+    p.destino = destino
+    p.delegado = true
+    p.atualizadoEm = this.iso()
+    this.changed(p)
+    return true
+  }
+
   cancelar(id: number): boolean {
     this.manter()
     const p = this.pedidos.find((x) => x.id === id)
@@ -598,6 +656,9 @@ export class RelayPedidos {
     if (!p || (p.estado !== 'falhou' && p.estado !== 'expirado')) return false
     p.estado = 'na_fila'
     p.devolucoes = 0
+    delete p.agente
+    delete p.agenteNome
+    delete p.entregueEm
     p.motivo = undefined
     p.atualizadoEm = this.iso()
     this.changed(p)
@@ -608,8 +669,9 @@ export class RelayPedidos {
    * Espera até ms por algo para o agente (o proximo_pedido { esperar_s }): resolve true quando aparece, false no prazo
    * ou quando o pedido do cliente é cancelado.
    */
-  esperar(ms: number, signal?: AbortSignal): Promise<boolean> {
-    if (this.pendentes().length) return Promise.resolve(true)
+  esperar(ms: number, signal?: AbortSignal, owner?: RelayOwner): Promise<boolean> {
+    const disponivel = () => this.pendentes().some(p => permitido(p, owner))
+    if (disponivel()) return Promise.resolve(true)
     if (ms <= 0 || signal?.aborted) return Promise.resolve(false)
     this.escutando++
     return new Promise((resolve) => {
@@ -621,10 +683,10 @@ export class RelayPedidos {
         resolve(v)
       }
       const off = this.onChange(() => {
-        if (this.pendentes().length) done(true)
+        if (disponivel()) done(true)
       })
       const onAbort = () => done(false)
-      const timer = setTimeout(() => done(this.pendentes().length > 0), ms)
+      const timer = setTimeout(() => done(disponivel()), ms)
       signal?.addEventListener('abort', onAbort, { once: true })
     })
   }

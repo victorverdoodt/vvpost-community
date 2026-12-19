@@ -41,7 +41,7 @@ async function falhou<T>(run: () => Promise<T>): Promise<T> {
 const JOB = { type: 'integer', minimum: 1, description: 'A execução do VVBuilder (o número do job).' }
 
 const verResultado: McpTool = {
-  name: 'ver_resultado',
+  name: 'view_result',
   title: 'Ver o resultado de uma execução do VVBuilder',
   description:
     'O que uma execução entregue do VVBuilder muda no projeto, contra a branch atual da pasta de onde o pedido saiu: os arquivos (+/-), ' +
@@ -66,12 +66,12 @@ const verResultado: McpTool = {
 }
 
 const juntarResultado: McpTool = {
-  name: 'juntar_resultado',
+  name: 'merge_result',
   title: 'Juntar o resultado do VVBuilder na branch do projeto',
   description:
     'Junta a branch de uma execução entregue do VVBuilder na branch atual da pasta de onde o pedido saiu, com merge de verdade (o mesmo "Trazer para o projeto" do balão). ' +
     'Devolve juntado ou o conflito (os arquivos; a pessoa resolve no painel Git). Pede a aprovação da pessoa na conversa, a menos que ela tenha ligado "Juntar sozinho": ' +
-    'pelo relay, a resposta chega pelo proximo_pedido; com o sim, chame de novo.',
+    'pelo relay, a resposta chega pelo relay_receive; com o sim, chame de novo.',
   inputSchema: {
     type: 'object',
     required: ['job'],
@@ -95,11 +95,11 @@ const juntarResultado: McpTool = {
     if (!queue) {
       throw new ToolError(`juntar a execução #${job} muda a branch da pessoa: pergunte a ela na conversa antes`, {
         code: 'APPROVAL_REQUIRED',
-        hint: 'com o sim dela, chame juntar_resultado de novo com confirmado: true (ver_resultado mostra o que entra)'
+        hint: 'com o sim dela, chame merge_result de novo com confirmed: true (view_result mostra o que entra)'
       })
     }
     const p = typeof args['pedido'] === 'number' ? { id: args['pedido'] } : queue.comAgente()
-    if (!p) throw new ToolError('diga o pedido em que a aprovação aparece', { code: 'INVALID_ARGS', hint: 'juntar_resultado { job, pedido }: o pedido que você pegou no proximo_pedido' })
+    if (!p) throw new ToolError('diga o pedido em que a aprovação aparece', { code: 'INVALID_ARGS', hint: 'merge_result { job, request_id }: o pedido que você pegou no relay_receive' })
     const visto = await falhou(() => r.ver(job, { diff: false }, ctx.signal))
     const n = Array.isArray(visto['arquivos']) ? visto['arquivos'].length : 0
     const atual = typeof visto['atual'] === 'string' ? visto['atual'] : 'a branch atual'
@@ -118,14 +118,14 @@ const juntarResultado: McpTool = {
       job,
       arquivos: n,
       proximo:
-        'A pergunta está na conversa do pedido com os botões Juntar, Juntar sozinho e Agora não. A resposta da pessoa chega pelo proximo_pedido (a campainha toca): ' +
-        `com juntar:${job} ou juntar:${job}:sozinho, chame juntar_resultado { job: ${job} } de novo; com juntar:${job}:nao, não junte. Responda o pedido normalmente depois.`
+        'A pergunta está na conversa do pedido com os botões Juntar, Juntar sozinho e Agora não. A resposta da pessoa chega pelo relay_receive: ' +
+        `com juntar:${job} ou juntar:${job}:sozinho, chame merge_result { job: ${job}, request_id: ${p.id} } de novo; com juntar:${job}:nao, não junte. Responda o pedido normalmente depois.`
     }
   }
 }
 
 const trazerArquivos: McpTool = {
-  name: 'trazer_arquivos',
+  name: 'restore_files',
   title: 'Trazer arquivos do resultado do VVBuilder para o projeto',
   description:
     'Copia arquivos (ou pastas) de uma execução entregue do VVBuilder para a pasta de onde o pedido saiu, como estão no resultado, sem commit nem merge. ' +
@@ -145,7 +145,7 @@ const trazerArquivos: McpTool = {
     if (ctx.readOnly || ctx.noWrite) throw new ToolError('a edição está desligada neste servidor MCP', { code: 'BLOCKED' })
     const job = jobDe(args)
     const arquivos = Array.isArray(args['arquivos']) ? (args['arquivos'] as unknown[]).filter((a): a is string => typeof a === 'string') : []
-    if (!arquivos.length) throw new ToolError('arquivos: os caminhos a trazer', { code: 'INVALID_ARGS', hint: 'ver_resultado { job } lista os arquivos do resultado' })
+    if (!arquivos.length) throw new ToolError('arquivos: os caminhos a trazer', { code: 'INVALID_ARGS', hint: 'view_result { job } lista os arquivos do resultado' })
     return falhou(() => host(ctx).trazer(job, arquivos, { ...(args['sobrescrever'] === true && { sobrescrever: true }) }, ctx.signal))
   }
 }

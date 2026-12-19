@@ -430,6 +430,7 @@ export const IpcChannel = {
   McpRelayGet: 'mcp-relay:get',
   McpRelaySet: 'mcp-relay:set',
   McpRelayDecide: 'mcp-relay:decide',
+  McpRelayConfigure: 'mcp-relay:configure',
   McpRelayRevoke: 'mcp-relay:revoke',
   McpRelayRotate: 'mcp-relay:rotate',
   McpRelayAutoStart: 'mcp-relay:auto-start',
@@ -2399,6 +2400,7 @@ export interface VvpostApi {
   /** Aprova ou recusa o pedido de acesso do chat (o unlock) com este código. */
   decideMcpRelay(code: string, approve: boolean): Promise<WorkspaceResult<McpRelayState>>
   /** Revoga a chave de um agente pareado (o id da lista), ou todas com 'all'. */
+  configureMcpRelayAgent(id: string, name: string, projects: string[], controller: boolean): Promise<WorkspaceResult<McpRelayState>>
   revokeMcpRelayAgent(id: string): Promise<WorkspaceResult<McpRelayState>>
   /** Trocar endereço: token novo no endereço do conector, e todas as chaves de agente revogadas. */
   rotateMcpRelay(): Promise<WorkspaceResult<McpRelayState>>
@@ -2697,6 +2699,9 @@ export interface McpRelayBell {
 
 /** Um agente pareado com chave (src/main/relay/agentes.ts), sem a chave. */
 export interface McpRelayAgent {
+  projects?: string[]
+  controller?: boolean
+  active?: boolean
   id: string
   /** O nome do cliente MCP que pediu o acesso. */
   name: string

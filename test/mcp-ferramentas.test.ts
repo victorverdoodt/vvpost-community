@@ -72,13 +72,13 @@ describe('--tools com curingas e negação', () => {
   })
 
   it('curingas, plugin:<id>/... e negação viram regras; a negação vence, inclusive a de um perfil', () => {
-    const { tools, unknown, rules } = resolveToolSelection('leitura, vvbuilder_estado_*, plugin:vvpost-prototipos/*, -get_brand, -app_settings', ALL)
+    const { tools, unknown, rules } = resolveToolSelection('leitura, vvbuilder_pipeline_*, plugin:vvpost-prototipos/*, -get_brand, -app_settings', ALL)
     expect(unknown).toEqual([])
     expect(tools!.has('get_brand')).toBe(true)
-    expect(rules).toMatchObject({ all: false, allow: ['vvbuilder_estado_*', 'plugin:vvpost-prototipos/*'], deny: ['get_brand', 'app_settings'] })
+    expect(rules).toMatchObject({ all: false, allow: ['vvbuilder_pipeline_*', 'plugin:vvpost-prototipos/*'], deny: ['get_brand', 'app_settings'] })
     expect(toolSelected(rules!, { name: 'get_brand' })).toBe(false)
     expect(toolSelected(rules!, { name: 'get_source' })).toBe(true)
-    expect(toolSelected(rules!, { name: 'vvbuilder_estado_da_esteira', plugin: plugin('vvpost-vvbuilder', 'estado-da-esteira') })).toBe(true)
+    expect(toolSelected(rules!, { name: 'vvbuilder_pipeline_status', plugin: plugin('vvpost-vvbuilder', 'estado-da-esteira') })).toBe(true)
     expect(toolSelected(rules!, { name: 'vvbuilder_jobs', plugin: plugin('vvpost-vvbuilder', 'jobs') })).toBe(false)
     expect(toolSelected(rules!, { name: 'prototipos_gerar', plugin: plugin('vvpost-prototipos', 'gerar') })).toBe(true)
     expect(toolSelected(rules!, { name: 'edit_project' })).toBe(false)
@@ -90,7 +90,7 @@ describe('--tools com curingas e negação', () => {
     expect(toolSelected(rules!, { name: 'edit_project' })).toBe(true)
     expect(toolSelected(rules!, { name: 'install_plugins' })).toBe(false)
     expect(toolSelected(rules!, { name: 'prototipos_gerar', plugin: plugin('vvpost-prototipos', 'gerar') })).toBe(false)
-    expect(toolSelected(rules!, { name: 'vvbuilder_pegar_tarefa', plugin: plugin('vvpost-vvbuilder', 'pegar-tarefa') })).toBe(false)
+    expect(toolSelected(rules!, { name: 'vvbuilder_claim_task', plugin: plugin('vvpost-vvbuilder', 'pegar-tarefa') })).toBe(false)
     expect(toolSelected(rules!, { name: 'vvbuilder_jobs', plugin: plugin('vvpost-vvbuilder', 'jobs') })).toBe(true)
     // O nome da ferramenta usa o namespace do plugin, não o id: plugin:<id> nunca casa só pelo nome.
     expect(toolPatternMatches('plugin:vvbuilder/*', { name: 'vvbuilder_jobs' })).toBe(false)
@@ -122,10 +122,10 @@ describe('--tools com curingas e negação', () => {
       list: async () => [entry('vvpost-vvbuilder', 'vvbuilder', 'estado-da-esteira'), entry('vvpost-vvbuilder', 'vvbuilder', 'jobs'), entry('vvpost-prototipos', 'prototipos', 'gerar')],
       invoker: { invokeCommand: async () => null } as never
     }
-    const { rules } = resolveToolSelection('leitura,vvbuilder_estado_*,plugin:vvpost-prototipos/*,-get_brand', ALL)
+    const { rules } = resolveToolSelection('leitura,vvbuilder_pipeline_*,plugin:vvpost-prototipos/*,-get_brand', ALL)
     const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), pluginCommands, toolRules: rules!, trackExternalEdits: false })
     const names = (await listed(server)).tools.map((t) => t.name)
-    expect(names).toEqual([...ALL.filter((n) => (MCP_TOOL_PROFILES.leitura as readonly string[]).includes(n) && n !== 'get_brand'), 'vvbuilder_estado_da_esteira', 'prototipos_gerar'])
+    expect(names).toEqual([...ALL.filter((n) => (MCP_TOOL_PROFILES.leitura as readonly string[]).includes(n) && n !== 'get_brand'), 'vvbuilder_pipeline_status', 'prototipos_gerar'])
     expect((await rpc(server, 'tools/call', { name: 'get_brand', arguments: {} })).error?.code).toBe(-32602)
     expect((await rpc(server, 'tools/call', { name: 'vvbuilder_jobs', arguments: {} })).error?.code).toBe(-32602)
   })

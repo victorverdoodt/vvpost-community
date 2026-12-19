@@ -36,7 +36,7 @@ export interface AppMcpOptions {
   plugins?: McpPlugins
   /** Os comandos dos plugins ligados, como ferramentas <namespace>_<comando>: o mesmo gerenciador da janela. */
   pluginCommands?: import('./plugin-command-tools').McpPluginCommands
-  /** Onde o enviar_arquivo guarda as partes e os arquivos recebidos (<userData>/mcp-uploads). */
+  /** Onde o upload_file guarda as partes e os arquivos recebidos (<userData>/mcp-uploads). */
   uploadsDir?: string
   /** O resultado do VVBuilder para o agente: ver, juntar e trazer (resultado-tools.ts). */
   resultados?: import('./resultado-tools').McpResultados
@@ -45,8 +45,7 @@ export interface AppMcpOptions {
   /** As travas da central (central/guard.ts): valem no servidor do perfil orchestrator, o que a central usa. */
   centralGuard?: () => import('./server').McpToolGuard | null
   /**
-   * O modo relay (src/main/containers/relay.ts): o mesmo servidor completo, publicado por um túnel, atrás do gate
-   * (relay-gate.ts: cinco ferramentas genéricas). Sem perfis nem o token do VVPOST_MCP_TOKEN; o segredo vai no caminho
+   * O modo relay (src/main/containers/relay.ts): o mesmo servidor completo, publicado por um túnel com a fila de mensagens. Sem perfis nem o token do VVPOST_MCP_TOKEN; o segredo vai no caminho
    * (/<token>/mcp), o Host do túnel é aceito, e só o pareamento aprovado libera as ações (unlock).
    */
   relay?: AppMcpRelay
@@ -61,7 +60,7 @@ export interface AppMcpRelay {
   trustHost: (host: string) => boolean
   /** A fila de pedidos da central para o agente do relay (relay/pedidos.ts). */
   queue?: import('../relay/pedidos').RelayPedidos
-  /** As chaves de agente (relay/agentes.ts): a aprovação entrega uma, e unlock { chave } libera sozinho. */
+  /** As chaves de agente (relay/agentes.ts): a aprovação entrega uma, e unlock { key } libera sozinho. */
   agents?: import('../relay/agentes').RelayAgentes
   /** A campainha (relay/campainha.ts) está ligada: o gate ensina o gatilho e diz que o agente pode dormir. */
   bell?: () => boolean
@@ -97,12 +96,13 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.settings && { settings: options.settings }),
     ...(options.uploadsDir && { uploadsDir: options.uploadsDir }),
     ...(options.resultados && { resultados: options.resultados }),
-    // No relay, o gate: o chat vê unlock, instrucoes, listar_acoes, esquema e executar, e o resto vai por executar.
+    // Pareamento e fila são exclusivos do túnel.
     ...(relay && {
       extraTools: [unlockTool(relay.pairing, { ...(relay.agents && { agents: relay.agents }), clientName: () => clientName })],
       access: pairingGate(relay.pairing),
       instructionsPrefix: RELAY_INSTRUCTIONS,
       relayGate: true,
+      relayDirect: true,
       onClient: (name: string) => {
         clientName = name
       },
@@ -115,6 +115,58 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
   // Um servidor por perfil de agente (?profile= na URL), criado no primeiro pedido e com a mesma pasta do padrão.
   const byProfile = new Map<McpAgentProfile, ReturnType<typeof createMcpServer>>()
   let dir = workspaceDir
+  const sessions = new Map<string, { server: typeof server; pairing: McpPairing; used: number; dispose: () => void }>()
+  const endSession = (id: string) => {
+    const current = sessions.get(id)
+    current?.dispose()
+    if (current && relay) relay.pairing.forget(current.pairing)
+    sessions.delete(id)
+  }
+  const session = (id: string, create: boolean) => {
+    const agents = relay?.agents
+    if (!relay || !agents) return undefined
+    const now = Date.now()
+    for (const [key, item] of sessions) if (now - item.used > 60 * 60_000) endSession(key)
+    const known = sessions.get(id)
+    if (known) { known.used = now; return known.server }
+    if (!create || sessions.size >= 64) return undefined
+    const pairing = relay.pairing.session()
+    let name = 'agente'
+    let agentId: string | undefined
+    const identity = () => {
+      if (!pairing.unlocked() || !agentId || !agents.listar().some(a => a.id === agentId)) return undefined
+      return agentId
+    }
+    const dispose = agents.onChange(() => {
+      if (agentId && !agents.listar().some(a => a.id === agentId)) {
+        agentId = undefined
+        pairing.lock()
+      }
+    })
+    const gate = pairingGate(pairing)
+    const instance = createMcpServer({
+      ...serverOptions, workspaceDir: dir,
+      onClient: value => { name = value },
+      extraTools: [unlockTool(pairing, {
+        agents, clientName: () => name,
+        identified: () => !!identity(),
+        identify: value => { agentId = value; agents.presente(value) }
+      })],
+      relayIdentity: { identity, agents },
+      access: {
+        allows(tool) {
+          if (tool === 'unlock') return null
+          const who = identity()
+          if (!who) return { code: 'RELAY_LOCKED', error: 'Sessão sem agente. Chame unlock.', hint: 'Use a chave ou aprove o código no VVPost.' }
+          agents.presente(who)
+          return gate.allows(tool)
+        },
+        touch: () => gate.touch()
+      }
+    })
+    sessions.set(id, { server: instance, pairing, used: now, dispose })
+    return instance
+  }
   const profiles = (name: string) => {
     const profile = agentProfileName(name)
     if (!profile) return null
@@ -130,6 +182,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     const running = await serveHttp(server, {
       // No relay, um servidor só (o completo): os perfis são para os agentes desta máquina.
       ...(!relay && { profiles }),
+      ...(relay?.agents && { session, endSession }),
       port: options.port ?? DEFAULT_MCP_PORT,
       ...(!relay && options.token && { token: options.token }),
       ...(relay && { pathToken: relay.token, trustHost: relay.trustHost }),
@@ -141,10 +194,14 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
       setWorkspaceDir: (next) => {
         dir = next
         server.setWorkspaceDir(next)
+        for (const item of sessions.values()) item.server.setWorkspaceDir(next)
         for (const s of byProfile.values()) s.setWorkspaceDir(next)
       },
       watch: (name, args, signal) => server.watch(name, args, signal),
-      close: () => running.close().then(() => http.close())
+      close: () => {
+        for (const id of sessions.keys()) endSession(id)
+        return running.close().then(() => http.close())
+      }
     }
   } catch (err) {
     await http.close()

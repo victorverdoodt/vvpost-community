@@ -306,6 +306,16 @@ describe('ContainerSetup', () => {
     expect(new ContainerSetup({ stateDir: dir, detect: async () => report, exec, env: {} }).name(SPEC)).toBe('vvbuilder-local')
   })
 
+  it('confere a fila depois do build e evita trocar o worker se surgir trabalho', async () => {
+    const { exec, calls } = fake()
+    const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => true, env: {} })
+    await setup.up(SPEC, COMPOSE, [], undefined, async () => { throw new Error('worker ocupado') })
+    const op = await setup.settle('vvbuilder-local')
+    expect(op?.error).toContain('worker ocupado')
+    expect(calls.some(args => args.includes('pull'))).toBe(true)
+    expect(calls.some(args => args.includes('up') || args.includes('stop') || args.includes('down'))).toBe(false)
+  })
+
   it('subir de novo mantém os segredos e a porta do projeto que já roda', async () => {
     const { exec } = fake({ ps: '{"Service":"orchestrator","State":"running"}' })
     const setup = new ContainerSetup({ stateDir: dir, detect: async () => report, exec, portFree: async () => false, env: {} })

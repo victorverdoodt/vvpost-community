@@ -112,7 +112,7 @@ function scalar(value: unknown): string | undefined {
 
 /** `{ file: "docs/guia.md", edits }`: valores curtos aparecem, o resto só pelo nome. */
 /** Argumentos que são segredo (a chave do agente no unlock): aparecem só pelo nome. */
-const SECRET_ARGS: ReadonlySet<string> = new Set(['chave'])
+const SECRET_ARGS: ReadonlySet<string> = new Set(['chave', 'key'])
 
 export function summarizeArgs(args: Record<string, unknown>): string {
   const parts = Object.entries(args).map(([key, value]) => {

@@ -1021,6 +1021,7 @@ export class PluginManager {
         ...(manifest.contributes.exporters?.length && {
           exporters: manifest.contributes.exporters.map((e) => ({ id: e.id, title: e.title, ...(e.description && { description: e.description }) }))
         }),
+        ...(manifest.contributes.kits && { kitTarget: manifest.contributes.kits.plugin }),
         ...(manifest.contributes.publishers?.length && { publishers: publisherInfo(manifest) }),
         ...graphInfo(manifest),
         permissions: toPermissions(manifest)
@@ -1605,6 +1606,7 @@ export class PluginManager {
         ...(manifest.contributes.exporters?.length && {
           exporters: manifest.contributes.exporters.map((e) => ({ id: e.id, title: e.title, ...(e.description && { description: e.description }) }))
         }),
+        ...(manifest.contributes.kits && { kitTarget: manifest.contributes.kits.plugin }),
         ...(manifest.contributes.publishers?.length && { publishers: publisherInfo(manifest) }),
         ...(manifest.contributes.pages?.length && { pages: pageInfo(manifest) }),
         ...(manifest.contributes.commands && {
