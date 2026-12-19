@@ -761,12 +761,26 @@ export function PluginChatPanel(props: {
           {flowTemplate(view.options)}
           <AttachChips state={attach} />
           <div className="flex flex-wrap items-center gap-1">
-            {view.actions.map((a) => {
+            {(['main', 'checks', 'preview'] as const).map(group => {
+              const buttons = view.actions.filter(a => {
+                if (a.id.startsWith('preview-')) return group === 'preview'
+                if (/^(verificar|verify-)/.test(a.id)) return group === 'checks'
+                return group === 'main'
+              }).map(a => {
               const armed = confirmClick.armed === a.id && !!a.confirm
               return (
                 <Button key={a.id} size="sm" variant={armed ? 'danger' : a.primary ? 'primary' : 'secondary'} disabled={busy || (a.text === 'required' && !draft.trim())} onClick={() => act(a.id, a.confirm)}>
                   {armed ? a.confirm : a.label}
                 </Button>
+              )
+                          })
+              if (!buttons.length) return null
+              if (group === 'main') return buttons
+              return (
+                <details key={group} className="rounded-md border border-border bg-surface px-2 py-1 text-xs open:w-full">
+                  <summary className="cursor-pointer font-medium">{group === 'preview' ? t('Ambiente') : t('Verificações')}</summary>
+                  <div className="mt-2 flex flex-wrap gap-1">{buttons}</div>
+                </details>
               )
             })}
             <span className="flex-1" />

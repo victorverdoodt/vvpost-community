@@ -221,6 +221,8 @@ const descriptions: Record<string, string> = {
   vvbuilder_request_changes: 'Request changes to a job and explain the required revision in comment.',
   vvbuilder_reject: 'Reject a job with an optional note.',
   vvbuilder_cancel: 'Cancel the specified job.',
+  vvbuilder_environment: 'Manage the project preview by editing conversation id. Actions start, status, logs, follow, restart, stop, destroy and result. Start accepts port and minutes. Poll result after scheduling. Dockerfile needs HEALTHCHECK CMD. Compose allows one build at ., expose, depends_on, inline environment without secrets, list command, redis:7-alpine, postgres:16-alpine, python:3.12-slim and alpine:3. Destroy removes data.',
+  vvbuilder_verify: 'Run tests in an editing conversation by id. Optional security, container (offline Dockerfile HEALTHCHECK) and review flags. Read results in the thread before retrying.',
   vvbuilder_release: 'Release a job by ID.',
   vvbuilder_retry: 'Retry a job with an optional note and round count.',
   vvbuilder_list_accounts: 'List configured accounts and availability.',

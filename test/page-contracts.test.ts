@@ -74,7 +74,7 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     expect(normalizeChatThreads('oi')).toEqual([])
   })
 
-  it('chat.thread: mensagens, ações (até 8) e a caixa de escrever, só os campos conhecidos', () => {
+  it('chat.thread: mensagens, ações (até 20) e a caixa de escrever, só os campos conhecidos', () => {
     const view = normalizeChatView({
       title: '#7 Paginação',
       route: 'execucoes/7',
@@ -84,7 +84,7 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
         { id: 'm3', text: 'sem autor' },
         { id: 'm4', from: 'Coder', text: 'x'.repeat(30_000) }
       ],
-      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'pedir', label: 'Pedir mudança', text: 'required' }, { id: 'ruim' }, ...Array.from({ length: 10 }, (_, i) => ({ id: `a${i}`, label: `A${i}` }))],
+      actions: [{ id: 'aprovar', label: 'Aprovar', primary: true }, { id: 'pedir', label: 'Pedir mudança', text: 'required' }, { id: 'ruim' }, ...Array.from({ length: 22 }, (_, i) => ({ id: `a${i}`, label: `A${i}` }))],
       compose: { placeholder: 'Mensagem', to: [{ value: 'todos', label: 'Todos' }, { value: 'x' }] }
     })
     expect(view.title).toBe('#7 Paginação')
@@ -93,7 +93,7 @@ describe('contratos de página de plugin: chat, docs, menu, status, ação e rep
     expect(view.messages[0]).toEqual({ id: '1', from: 'Planner', to: 'Coder', kind: 'pergunta', text: 'Qual página?', open: true, at: '2026-12-08T10:00:00Z', attachments: [{ name: 'log.txt', size: 10 }] })
     expect(view.messages[1]).toEqual({ id: 'm2', from: 'Você', me: true, text: 'A 2', replyTo: '1', quote: 'Qual página?' })
     expect(view.messages[2]!.text).toHaveLength(20_000)
-    expect(view.actions.map((a) => a.id)).toEqual(['aprovar', 'pedir', 'a0', 'a1', 'a2', 'a3', 'a4'])
+    expect(view.actions.map((a) => a.id)).toEqual(['aprovar', 'pedir', ...Array.from({ length: 17 }, (_, i) => `a${i}`)])
     expect(view.actions[1]).toEqual({ id: 'pedir', label: 'Pedir mudança', text: 'required' })
     expect(view.compose).toEqual({ placeholder: 'Mensagem', to: [{ value: 'todos', label: 'Todos' }] })
     expect(normalizeChatView('oi')).toEqual({ title: '', messages: [], actions: [] })

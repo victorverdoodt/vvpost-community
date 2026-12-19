@@ -292,6 +292,7 @@ const messages: Catalog = {
   'Ambientes': 'Environments',
   'Requisição': 'Request',
   'Ambiente': 'Environment',
+  'Verificações': 'Checks',
   'Documento': 'Document',
   'Diagrama': 'Diagram',
   'Nome do fluxo': 'Flow name',

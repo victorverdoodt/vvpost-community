@@ -1313,7 +1313,7 @@ export interface PluginRendererContribution {
   title: string
   description?: string
   /**
-   * Teto de cada figura (padrão 300000).
+   * Teto de cada figura (padrão 600000: a primeira vez pode montar a imagem da ferramenta).
    */
   timeoutMs?: number
 }
@@ -1340,7 +1340,7 @@ export interface PluginCommandsContribution {
   connector?: string
   /**
    * @minItems 1
-   * @maxItems 40
+   * @maxItems 48
    */
   items: [PluginCommand, ...PluginCommand[]]
 }
