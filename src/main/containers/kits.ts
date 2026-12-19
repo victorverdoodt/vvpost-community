@@ -34,6 +34,8 @@ export interface KitContext {
 }
 
 export interface Kit {
+  /** A primeira montagem exige seleção explícita, mesmo para kits de plugins. */
+  manual?: boolean
   id: string
   name: string
   version: string
@@ -100,6 +102,7 @@ export function parseKit(folder: string, raw: string): Kit | string {
   const depends = [...new Set(rawDepends as string[])]
   return {
     id,
+    ...(o['manual'] === true && { manual: true }),
     name: text(o['nome'], 80) || id,
     version: text(o['versao'], 40),
     description: text(o['descricao'], 400),

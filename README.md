@@ -9,13 +9,9 @@
 <h1 align="center">VVPost</h1>
 
 <p align="center">
-  A living documentation workspace for backends, local-first and built for AI agents.<br />
-  <strong>Your backend's documentation, wired to what actually runs.</strong><br />
-  Stop maintaining API documentation by hand: keep it executable, versioned and in sync with your code.<br />
-  Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git.
-  VVPost generates the docs from them without AI, and the specs come from you: written by hand,
-  imported from OpenAPI or Postman, or kept up to date by any MCP-compatible AI. People, CI and agents read, check and update the same source, and it breaks the build
-  the moment it stops telling the truth.
+  <strong>From an API contract to a running app.</strong><br />
+  A local workspace for API docs, tests, log investigation and development with agents.<br />
+  Requests, scenarios, flows and docs live in Git. The app, CLI, CI and MCP work on the same files.
 </p>
 
 <p align="center">
@@ -36,23 +32,20 @@
   <a href="docs/README.md">Documentation</a>
 </p>
 
-<br />
+## Pick a starting point
 
-Backend documentation is more than a list of endpoints. It is the contract of each API, the auth
-they require, the events they send over WebSocket or webhooks, the path a request takes across
-services, the context diagram, the architecture decisions and the guide for whoever integrates
-next. Today each piece lives somewhere else: the spec in a file, the requests in a collection, the
-architecture in a wiki, the diagram in an image. None of them knows about the others, and all of
-them go stale quietly. With a growing share of code written by AI agents, changes land faster than
-anyone can review the docs, and the agent itself needs a trustworthy source about the backend it is
-changing.
+| I want to | In VVPost |
+| --- | --- |
+| Understand an API | Import an OpenAPI spec or a collection. Open a request, send an example and turn the expected response into a scenario. |
+| Investigate a failure | Open a log stream under Connectors, filter by environment and check what the agent can access. |
+| Share results | Reference scenarios, diagrams and security reports in Markdown. Create an interactive dashboard with authorized queries in Artifacts. |
+| Work with an agent | Connect a CLI or use MCP. Save Markdown instructions in Skills and reuse them in chat or in a pipeline stage. |
 
-VVPost treats that documentation as living code. Connectors, endpoints, test scenarios, flows,
-diagrams and Markdown pages are project files in your Git, and they reference each other instead of
-copying. The integration guide shows the endpoint as it is right now; the guide's example is a
-scenario that runs in CI; the service-to-service flow is the same file that executes and becomes a
-sequence diagram in the PDF. Any AI agent connected through the MCP server updates all of it in the
-same step as the code, without ever seeing a credential.
+![Demo workspace in the VVPost explorer](site/img/workspace.png)
+
+### From chat to delivery with VVBuilder
+
+Install [VVBuilder Community](https://victorverdoodt.github.io/vvpost-community/vvbuilder/) to edit a project in chat, inspect changes and test the app in a local preview. The pipeline is optional. For independent review, choose agents by stage, set security checks and require approval before proceeding. For documentation, use VVPost directly.
 
 [![The 46-second tour, filmed from the app: open the workspace, read a documented endpoint, try it, run the scenarios and flows, and an agent updates the guide over MCP](site/img/tour.webp)](https://victorverdoodt.github.io/vvpost-community/#tour)
 
@@ -146,7 +139,7 @@ Also in this README: [What the documentation covers](#what-the-documentation-cov
 > [!WARNING]
 > **Beta.** The first installers (Windows and Linux) are on the
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases/latest) page
-> (`v0.5.61-beta`, still a beta). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
+> (`v0.5.62-beta`, still a beta). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
 > your PC", and you open it with **More info** → **Run anyway**. Expect rough edges; macOS isn't
 > there yet.
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VVBuilder Community · Desenvolvimento com agentes | VVPost</title>
+<meta name="description" content="Trabalhe com agentes no VVPost. Veja o diff, rode testes e abra uma prévia antes de enviar o código ao Git.">
+<link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/vvbuilder/">
+<link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/vvbuilder/">
+<link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/vvbuilder/">
+<link rel="icon" href="../../icon.svg"><link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../../builder.css">
+</head><body class="builder">
+<header class="top"><div class="wrap">
+<a class="brand" href="../"><img src="../../icon.svg" alt="" width="24" height="24"> VVPost</a>
+<a class="lang" href="../../vvbuilder/" lang="en">English</a>
+<a class="btn sm" href="https://github.com/victorverdoodt/vvbuilder-community">GitHub ↗</a></div></header>
+<main>
+<section class="intro"><div class="wrap split">
+<div><span class="kicker">VVBuilder Community</span>
+<h1>Peça no chat.<br><em>Teste localmente.</em></h1>
+<p>Trabalhe com agentes no VVPost. Veja o diff, rode testes e abra uma prévia antes de enviar o código ao Git.</p>
+<div class="actions"><a class="btn primary" href="#start">Configurar no VVPost</a><a class="btn" href="https://github.com/victorverdoodt/vvbuilder-community/releases">Versões ↗</a></div></div>
+<figure><a href="../../img/worker-checks.png"><img src="../../img/worker-checks.png" width="1220" height="749" alt="Esteira com segurança e teste de container"></a>
+<figcaption>Esteira opcional · projeto de demonstração</figcaption></figure>
+</div></section>
+<section id="start"><div class="wrap"><h2>Do primeiro pedido à revisão</h2><div class="grid cols3"><article class="card"><span class="tag">01</span><h3>Abra o projeto</h3><p>Instale o VVBuilder e a CLI de sua escolha em Extensões. Em Configuração → Instalação, inicie os serviços com Docker. Para usar o relay, pareie o cliente MCP e programe consultas periódicas à fila.</p></article><article class="card"><span class="tag">02</span><h3>Peça uma mudança</h3><p>Na conversa de edição, peça “Adicione paginação à lista de tickets e teste o limite”. Confira os arquivos alterados. Se a tarefa for só documentação, use o editor ou o MCP do VVPost diretamente.</p></article><article class="card"><span class="tag">03</span><h3>Confira o resultado</h3><p>Use Verificações para rodar os testes. Em Ambiente, abra a prévia, acompanhe os logs ou reinicie os serviços. Revise o diff antes de aplicar.</p></article></div></div></section>
+<section><div class="wrap split"><div><span class="kicker">Docker · Compose</span><h2>Uma prévia para a equipe de desenvolvimento</h2>
+<p>Inclua um Dockerfile com HEALTHCHECK CMD e escute em 0.0.0.0. O exemplo inicia a API e o Redis em uma rede privada. Abra o endereço local mostrado no chat.</p>
+<p>A prévia dura uma hora por padrão. Outra conversa do projeto no mesmo worker pode reutilizá-la. Remover a prévia apaga os dados temporários.</p>
+<a href="https://github.com/victorverdoodt/vvbuilder-community/blob/main/docs/verification.md">Serviços aceitos e limites ↗</a></div>
+<pre><code><b>compose.yaml</b>
+
+services:
+  api:
+    build: .
+    expose: [8080]
+    depends_on: [cache]
+    environment:
+      REDIS_HOST: cache
+  cache:
+    image: redis:7-alpine</code></pre></div></section>
+<section><div class="wrap"><span class="kicker">Esteira opcional</span>
+<h2>Decida o que precisa passar antes da entrega</h2>
+<p class="sub">Vincule uma skill à etapa e escolha o agente. Com o kit de segurança instalado, selecione os controles e a severidade. Um controle obrigatório indisponível bloqueia o envio. O worker confere novamente o commit antes do push.</p>
+<a class="btn" href="../">Voltar ao VVPost →</a></div></section>
+</main></body></html>
