@@ -250,7 +250,16 @@ A citação lê a última revisão do **VVPost Security** para o projeto aberto 
 {{> security changes}}
 
 {{> security references}}
+{{> security coverage}}
+{{> security requirements}}
+{{> security compliance}}
+{{> security exceptions}}
+{{> security triage}}
+{{> security trace}}
+{{> security trend}}
 ```
+
+O bloco `trend` mostra até 180 medições recentes do projeto. Os blocos `coverage`, `requirements` e `compliance` mostram quantos controles foram medidos, o resultado por requisito e a contagem de atendidos, falhas e pendências. A cobertura é dos controles locais definidos pelo plugin. Não representa certificação ou percentual de linhas testadas. `exceptions` lista responsável, motivo e validade. Confira a data de vencimento mesmo ao usar um snapshot. `triage` cita o parecer consultivo e `trace` liga achado, execução, commit, testes e revalidação. `references` distingue as referências declaradas do mapeamento de CWE para OWASP Top 10 2021.
 
 Use `findings` para a tabela completa. Na revisão de um achado, **Citar achado** mostra o modelo `{{> security finding <id>}}` e **Citar evidência** mostra `{{> security evidence <id>}}` com fonte, data, decisão e último estado observado da execução de correção. `history` mostra os últimos eventos. Um achado ausente gera diagnóstico de erro. Uma ocorrência ausente na nova leitura pode refletir mudança de escopo. O estado do job não comprova que o problema foi corrigido.
 

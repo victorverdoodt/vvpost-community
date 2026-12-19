@@ -88,6 +88,25 @@ describe('security', () => {
     expect((await compose('{{> security policy snapshot}}')).markdown).toContain('blocked')
     expect((await compose('{{> security}}')).diagnostics.some((d) => d.severity === 'error')).toBe(true)
   })
+  it('renders only requested governance data and invalidates expired exceptions', async () => {
+    setPluginDocFolders(null, async () => ({
+      ...fixture,
+      gate: { status: 'passed', blocked: 0 },
+      trend: [{ event: 'monitoring', active: 5, high: 3, tested: 2, total: 6 }],
+      coverage: { tested: 2, total: 6, reviewed: 1, findings: 1 },
+      compliance: { passed: 1, failed: 1, pending: 4 },
+      requirements: [{ label: 'Lockfile', source: 'Baseline', status: 'passed' }],
+      exceptions: [{ id: 'a'.repeat(24), owner: 'team42', active: true, until: '2001-01-01', reason: 'migration' }],
+    }))
+    const doc = await compose(
+      ['summary', 'trend', 'coverage', 'compliance', 'requirements', 'exceptions', 'trace', 'triage']
+        .map((x) => '{{> security ' + x + '}}')
+        .join('\n\n'),
+    )
+    for (const k of ['monitoring', 'incomplete', 'team42', 'Lockfile', '42', 'Pendentes', 'Parecer', 'Controles medidos'])
+      expect(doc.markdown).toContain(k)
+    expect(doc.markdown).not.toContain('not-for-docs')
+  })
   it.runIf(process.env.VVPOST_SECURITY_FIXTURE)(
     'uses the actual plugin process, Docker, command and documentation',
     async () => {
@@ -111,10 +130,21 @@ describe('security', () => {
         })
         setPluginDocFolders(null, (dir) => m.securitySnapshot(dir))
         expect((await compose('{{> security findings}}')).markdown).toContain('node-lock')
+        expect(await m.securityPortfolio(ws)).toMatchObject([{ coverage: 1 }])
+        if (process.env.VVPOST_EXTERNAL_FIXTURE) {
+          writeFileSync(join(ws, 'requirements.txt'), 'requests==2.32.5\n')
+          writeFileSync(join(ws, 'Dockerfile'), 'FROM scratch\nUSER 1000\n')
+          let latest = data
+          for (const tool of ['gitleaks', 'trivy', 'osv']) {
+            latest = (await call('change', { data: latest, op: { type: 'scan', tool } })) as Record<string, unknown>
+            expect(latest.failures, tool).toEqual({})
+          }
+          expect(await call('snapshot', { data: latest })).toMatchObject({ coverage: { tested: 4 } })
+        }
       } finally {
         await m.shutdown()
       }
     },
-    120000,
+    420000,
   )
 })

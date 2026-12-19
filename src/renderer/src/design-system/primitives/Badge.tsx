@@ -51,6 +51,10 @@ const methodTones: Record<string, Tone> = {
   OPTIONS: 'neutral'
 }
 
+export function methodColor(method: string): string {
+  return toneText[methodTones[method.toUpperCase()] ?? 'neutral']
+}
+
 /** Método HTTP com a cor da convenção (GET verde, POST violeta, DELETE vermelho...). */
 export function MethodBadge({ method, className }: { method: string; className?: string }) {
   const m = method.toUpperCase()

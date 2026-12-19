@@ -235,7 +235,9 @@ export function planKits(project: string, base: string, kits: Array<{ kit: Kit; 
       steps.push({ kit: kit.id, context: c.name, tag, args: ['build', '-t', tag, '-f', join(root, 'kits', kit.id, ...c.dockerfile.split('/')), ...(c.target ? ['--target', c.target] : []), join(root, 'kits', kit.id)] })
       contexts.push('--build-context', `${c.name}=docker-image://${tag}`)
     }
-    chain = createHash('sha256').update(chain).update(kit.id).update(hash).digest('hex')
+    const week = kit.id === 'security' ? String(Math.floor(Date.now() / 604800000)) : ''
+    if (week) contexts.push('--build-arg', 'VVPOST_DB_WEEK=' + week)
+    chain = createHash('sha256').update(chain).update(kit.id).update(hash).update(week).digest('hex')
     const tag = `${repo}:${short(chain)}`
     steps.push({ kit: kit.id, context: null, tag, args: ['build', '-t', tag, '-f', join(root, 'kits', kit.id, 'Dockerfile'), '--build-arg', 'KIT=sim', '--build-context', `base=docker-image://${below}`, ...contexts, root] })
     below = tag
