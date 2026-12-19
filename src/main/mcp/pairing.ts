@@ -312,7 +312,7 @@ export function unlockTool(pairing: McpPairing, options: UnlockToolOptions = {})
 /** As instruções do servidor do relay (o gate): vão antes do resumo do VVPost. */
 export const RELAY_INSTRUCTIONS =
   'Call unlock and ask the user to approve the code in VVPost. For later sessions use unlock { key } with the stored secret. Use MCP tools directly. ' +
-  'For dashboards use get_docs_project (artifactGuide), then write_docs_page in docs/artifacts/*.html. Use saved sources, never embed credentials. ' +
+  'For requested project skills and dashboards use get_docs_project (skillGuide, artifactGuide), then write_docs_page in docs/skills/*.md or docs/artifacts/*.html. Use saved sources, never embed credentials. ' +
   'Check relay_list_agents for identity and project assignments. Only the controller may use relay_delegate for unassigned requests. ' +
   'When requested, schedule a five-minute cron. Poll relay_list_pending for chat, vvbuilder_inbox for stage messages and vvbuilder_list_tasks for work. ' +
   'Claim a message with relay_receive only when ready. Reply with relay_reply in the same thread. VVPost labels the sender automatically. Receiving a message does not claim a task. ' +

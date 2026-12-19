@@ -78,6 +78,9 @@
             info: function (options) {
               return ask('repo', { op: 'info', options: options || {} })
             },
+            skills: function (options) {
+              return ask('repo', { op: 'skills', options: options || {} })
+            },
             projects: function () {
               return ask('repo', { op: 'projects' })
             },

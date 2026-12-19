@@ -60,7 +60,7 @@ export interface ExplorerMenuDeps {
 }
 
 /** O que dá para criar pelo menu de uma seção. */
-export type NewKind = 'request' | 'query' | 'database' | 'connector' | 'endpoint' | 'scenario' | 'flow' | 'environment' | 'markdown' | 'diagram'
+export type NewKind = 'log' | 'request' | 'query' | 'database' | 'connector' | 'endpoint' | 'scenario' | 'flow' | 'environment' | 'markdown' | 'diagram'
 
 const open = (run: () => void): ContextMenuItem => ({ id: 'open', label: t('Abrir'), run })
 const copyItem = (id: string, label: string, text: string, done: string, d: ExplorerMenuDeps, shortcut?: string): ContextMenuItem => ({
@@ -339,6 +339,7 @@ const SECTION_FOLDER: Record<ExplorerSection, string> = {
   flows: 'flows',
   environments: 'environments',
   docs: 'docs',
+  skills: 'docs/skills',
   artifacts: 'docs/artifacts',
   diagrams: 'docs/diagramas',
   brand: 'brand',
@@ -361,6 +362,7 @@ export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: 
     ],
     connectors: [
       newItem('new-connector', t('Novo fluxo-base (conector)'), Network, 'connector', d),
+      newItem('new-log', t('Novo stream de logs'), Network, 'log', d),
       newItem('new-endpoint', t('Nova requisição de uma base (endpoint)'), Route, 'endpoint', d),
       newItem('new-scenario', t('Novo cenário de teste'), FlaskConical, 'scenario', d),
       newItem('new-request', t('Nova requisição no Quick Request'), Zap, 'request', d),
@@ -387,6 +389,7 @@ export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: 
       separator,
       ...docsMenuItems({ kind: 'project' })
     ],
+    skills: [],
     artifacts: [],
     diagrams: [newItem('new-diagram', t('Novo diagrama'), Shapes, 'diagram', d)],
     brand: [],

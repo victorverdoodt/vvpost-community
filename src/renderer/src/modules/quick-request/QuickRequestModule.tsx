@@ -235,7 +235,7 @@ export default function QuickRequestModule() {
               ...(draftScripts(draft) && { scripts: draftScripts(draft) })
             })
       )
-      update(draft.id, (d) => ({ result, previous: d.result }))
+      update(draft.id, (d) => ({ result, previous: d.result, logScope: { workspace: ws.workspace?.dir ?? '', environmentId: environmentId || '' } }))
     } finally {
       update(draft.id, { pendingId: null })
       refreshHistory()

@@ -642,6 +642,7 @@ export function RequestEditor(props: {
       >
         <ResponseViewer
           result={draft.result}
+          {...(draft.logScope && {logScope:draft.logScope})}
           pending={!!draft.pendingId}
           meta={
             (draft.result?.prepare || draft.result?.auth || draft.result?.plugin) && (

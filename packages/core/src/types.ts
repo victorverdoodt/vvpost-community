@@ -494,7 +494,7 @@ export interface PluginPageRepoInput {
    * projects: o Git do Compartilhado e de cada projeto; init: inicia o Git (options.project, options.pasta); newProject:
    * cria um projeto no workspace (options.name, options.git "raiz" ou "novo", options.pasta).
    */
-  op: 'info' | 'send' | 'receive' | 'init' | 'projects' | 'newProject'
+  op: 'info' | 'send' | 'receive' | 'init' | 'projects' | 'skills' | 'newProject'
   /** send e receive: a URL relativa ao conector da página. */
   url?: string
   /** send: { ref, since }; receive: { branch }; todas: project (o Git do projeto, em vez do da raiz). */

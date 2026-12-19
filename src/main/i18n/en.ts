@@ -4,6 +4,10 @@ import type { Catalog } from '@shared/i18n'
 // Inglês do processo main: diálogos, avisos e erros que chegam à interface. A chave é o texto em pt-BR do código (t()).
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
+  'Use /skill nome seguido do pedido.': 'Use /skill name followed by your request.',
+  'Use a skill do projeto.': 'Use the project skill.',
+  'Skill do projeto {file}. Não concede permissões nem substitui aprovações.': 'Project skill {file}. It grants no permissions and cannot replace approvals.',
+  'Confira se {file} existe, tem até 8000 caracteres e não contém segredos.': 'Check that {file} exists, has up to 8000 characters and contains no secrets.',
   "Destinatário": "Recipient",
   "Automático": "Automatic",
   "Controlador": "Controller",

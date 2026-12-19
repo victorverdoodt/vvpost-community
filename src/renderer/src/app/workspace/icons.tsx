@@ -22,6 +22,7 @@ export function docIcon(kind: DocRef['kind']): ReactNode {
       return <Palette {...icon} />
     case 'query':
       return <ScrollText {...icon} />
+    case 'logs':
     case 'artifact':
     case 'file':
       return <FileCode {...icon} />

@@ -1,7 +1,8 @@
+import { projectSkillFile } from '@shared/project-skill'
 import type { CodeChanges } from '@shared/ipc'
 
 /** Os grupos do Explorador (o mesmo ExplorerSection de explorer-menus, sem o React, para o teste do main). */
-export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environments' | 'docs' | 'artifacts' | 'diagrams' | 'brand' | 'code'
+export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environments' | 'docs' | 'skills' | 'artifacts' | 'diagrams' | 'brand' | 'code'
 
 /**
  * O grupo do Explorador de um arquivo do projeto (caminho relativo à pasta dele): o que os contadores de mudança não
@@ -10,6 +11,7 @@ export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environmen
  */
 export function groupOfFile(path: string, contract: ReadonlySet<string>): ExplorerSection {
   const p = path.replace(/\\/g, '/')
+  if (projectSkillFile.test(p)) return 'skills'
   if (p.startsWith('docs/artifacts/') && p.endsWith('.html')) return 'artifacts'
   if (contract.has(p)) return 'connectors'
   if (/\.md$/i.test(p)) return 'docs'

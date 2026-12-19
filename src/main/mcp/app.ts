@@ -1,3 +1,4 @@
+import { searchLogsTool } from './search-logs'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import type { CentralAgentPolicy } from './central'
@@ -80,6 +81,7 @@ export async function appServerOptions(workspaceDir: string, options: AppMcpOpti
   let clientName: string | undefined
   const relay = options.relay
   const serverOptions = {
+    extraTools: [searchLogsTool],
     workspaceDir,
     http,
     auth: createAuthEngine(),
@@ -98,7 +100,7 @@ export async function appServerOptions(workspaceDir: string, options: AppMcpOpti
     ...(options.resultados && { resultados: options.resultados }),
     // Pareamento e fila são exclusivos do túnel.
     ...(relay && {
-      extraTools: [unlockTool(relay.pairing, { ...(relay.agents && { agents: relay.agents }), clientName: () => clientName })],
+      extraTools: [searchLogsTool, unlockTool(relay.pairing, { ...(relay.agents && { agents: relay.agents }), clientName: () => clientName })],
       access: pairingGate(relay.pairing),
       instructionsPrefix: RELAY_INSTRUCTIONS,
       relayGate: true,
@@ -154,7 +156,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     const instance = createMcpServer({
       ...serverOptions, workspaceDir: dir,
       onClient: value => { name = value },
-      extraTools: [unlockTool(pairing, {
+      extraTools: [searchLogsTool, unlockTool(pairing, {
         agents, clientName: () => name,
         identified: () => !!identity(),
         identify: value => { agentId = value; agents.presente(value) }

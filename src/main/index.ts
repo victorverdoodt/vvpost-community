@@ -172,7 +172,12 @@ function createWindow(): void {
   })
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
 
+  mainWindow.webContents.on('render-process-gone', () => services.closeLogStreams())
+  mainWindow.webContents.on('did-start-navigation', (event) => {
+    if (event.isMainFrame && !event.isSameDocument) services.closeLogStreams()
+  })
   win.on('closed', () => {
+    services.closeLogStreams()
     // Trocar o idioma abre a janela nova antes de fechar a velha.
     if (mainWindow === win) mainWindow = null
   })
@@ -497,6 +502,10 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.DocsReadDiagram, (_e, file: unknown) => services.readDiagram(file))
   ipcMain.handle(IpcChannel.DocsSaveDiagram, (_e, input: unknown) => services.saveDiagram(input))
   ipcMain.handle(IpcChannel.DiagramCatalog, () => services.diagramCatalog())
+  ipcMain.handle(IpcChannel.LogControl, (event, input) => {
+    if (event.senderFrame !== event.sender.mainFrame) throw new Error('LOG_DENIED')
+    return services.logControl(input)
+  })
   ipcMain.handle(IpcChannel.Artifact, (event, input) => {
     if (event.senderFrame !== event.sender.mainFrame) throw new Error('ARTIFACT_DENIED')
     return services.artifact(input)

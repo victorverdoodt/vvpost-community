@@ -1,3 +1,4 @@
+import { skillMessage } from '../project-skills'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { t } from '../i18n'
@@ -321,7 +322,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
   const ws = workspaceOf(host, dir)
   if (op === 'create') {
     const choice = { ...ws.defaults(), ...choiceOf(params['options'], found) }
-    const id = ws.create(String(params['text'] ?? ''), { ...choice, cli: pickCli(found, choice.cli)!.id }, anexosDe(params))
+    const id = ws.create(await skillMessage(dir, String(params['text'] ?? '')), { ...choice, cli: pickCli(found, choice.cli)!.id }, anexosDe(params))
     return { chat: id }
   }
   const id = String(params['id'] ?? '')
@@ -386,7 +387,7 @@ export async function centralChat(host: CentralHost, op: string, params: Record<
     const choice = choiceOf(params['options'], forThread)
     if (Object.keys(choice).length) ws.choose(id, choice)
     if (!th.cli || !forThread.some((c) => c.id === th.cli)) ws.choose(id, { cli: pickCli(found, th.cli)!.id })
-    await ws.send(id, String(params['text'] ?? ''), anexosDe(params))
+    await ws.send(id, await skillMessage(dir, said), anexosDe(params))
     return {}
   }
   if (op === 'action') {
