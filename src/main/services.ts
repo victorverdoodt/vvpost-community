@@ -1376,6 +1376,8 @@ async function ensureActivityWatcher(): Promise<void> {
 export const useWorkspaceForBench = (dir: string): Promise<void> => setWorkspaceDir(dir)
 
 /** A pasta do conteúdo: o projeto escolhido, ou a pasta do workspace. É a de quase tudo, menos do Git. */
+import { EngineHub } from './mcp/engines'
+export const editorHub = new EngineHub(currentWorkspaceDir)
 async function currentWorkspaceDir(): Promise<string | null> {
   const root = await currentRootDir()
   return root && (contentDir ?? root)
@@ -3474,7 +3476,26 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
         chats.map(async (p) => {
           const source = `${p.pluginId}/${p.id}`
           const out = await withNative(p.pluginId, p.id, 'central.inbox', (signal) => invokeNative(p.pluginId, p.id, 'central.inbox', { after: cursor(source) }, undefined, signal), 20_000).catch(() => null)
-          return out ? { source, ...central.normalizeCentralInbox(out.value, cursor(source)) } : null
+          if (!out) return null
+          const box = central.normalizeCentralInbox(out.value, cursor(source))
+          if (p.pluginId === 'vvpost-vvbuilder') {
+            await editorHub.flush()
+            const dir = await currentWorkspaceDir()
+            if (dir) for (const item of box.items) {
+              const id = item.thread
+              const handled = await editorHub.worker(dir, item, async text => {
+                if (dir !== await currentWorkspaceDir()) throw new Error('PROJECT_CHANGED')
+                await withNative(p.pluginId,p.id,'chat.send',signal =>
+                  invokeNative(p.pluginId,p.id,'chat.send',{id,text,replyTo:item.id},undefined,signal),20000)
+              }).catch(()=>false)
+              if (handled) {
+                item.text = 'Editor request queued for local approval.' // i18n-ignore: data for the orchestrator
+                item.question = false
+                delete item.reply
+              }
+            }
+          }
+          return {source,...box}
         })
       )
       return boxes.filter((b): b is NonNullable<typeof b> => !!b)
@@ -3487,7 +3508,7 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
         return { on: s.status === 'ready', unlockedForS: s.unlockedForS, pairing: s.pairing?.code ?? null, agents: s.agents?.length ?? 0, roster: s.agents }
       },
       start: async () => {
-        void setMcpRelay(true).catch(() => undefined)
+        await setMcpRelay(true)
       },
       decide: async (code: string, approve: boolean) => {
         if (!relayInstance) throw new Error(t('O túnel do MCP não está ativo.'))
@@ -4028,13 +4049,13 @@ export async function relayService(onChange?: (state: import('./containers/relay
     userDataDir: app.getPath('userData'),
     pairing,
     detect,
-    listen: async ({ port, token, trustHost }) => {
+    listen: async ({ port, token, trustHost, sessionTrace }) => {
       const dir = await currentWorkspaceDir()
       if (!dir) throw new Error(t('Abra um workspace no painel Git para ativar o túnel do MCP.'))
       const off = featureDenial('mcp')
       if (off) throw new Error(off)
       const [m, options, queue, agents] = await Promise.all([import('./mcp/app'), appMcpOptions(), relayPedidos(), relayAgentes()])
-      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents } })
+      const running = await m.startAppMcp(dir, { ...options, port, relay: { pairing, token, trustHost, queue, agents, sessionTrace } })
       if (contentDir && contentDir !== dir) running.setWorkspaceDir(contentDir)
       relayMcp = running
       return {
@@ -4063,6 +4084,8 @@ export async function getMcpRelayState(): Promise<import('./containers/relay').R
 export async function setMcpRelay(enabled: boolean, tunnel?: import('./containers/relay').RelayTunnelKind): Promise<import('./containers/relay').RelayState> {
   const relay = await relayService()
   if (!enabled) return withRelayExtras(await relay.down())
+  // Servidores separados: uma porta local ocupada não deve derrubar o túnel.
+  await switchMcpServer(true)
   // Sem túnel pedido (o botão, a central, a abertura), vale o escolhido na tela do MCP.
   const { readRelayOptions } = await import('./containers/relay')
   return withRelayExtras(relay.start({ tunnel: tunnel ?? (await readRelayOptions(app.getPath('userData'))).tunnel }))
@@ -4082,7 +4105,7 @@ export async function setMcpRelayTunnel(kind: unknown): Promise<WorkspaceResult<
     if (on && kind !== 'auto' && now!.tunnel !== kind) {
       const relay = await relayService()
       await relay.down()
-      return withRelayExtras(relay.start({ tunnel: kind }))
+      return setMcpRelay(true, kind)
     }
     return getMcpRelayState()
   })
@@ -4908,7 +4931,9 @@ export async function setMcpServer(enabled: boolean): Promise<McpServerState> {
  * a política do agente, o histórico, os plugins, os bancos e as configurações da janela.
  */
 async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
-  const [central, centralGuards] = await Promise.all([appAgentPolicy(), import('./central/guard')])
+  const [central, centralGuards, delegation, chat] = await Promise.all([
+    appAgentPolicy(), import('./central/guard'), import('./central/delegation'), import('./central/chat')
+  ])
   return {
     ...(central && { central }),
     webhooks: () => (runningWebhooks ? { url: runningWebhooks.server.url, inbox: runningWebhooks.server.inbox } : null),
@@ -4943,6 +4968,11 @@ async function appMcpOptions(): Promise<import('./mcp/app').AppMcpOptions> {
     uploadsDir: join(app.getPath('userData'), 'mcp-uploads'),
     // O resultado do VVBuilder (ver, juntar, trazer arquivos), pelo mesmo caminho do "Trazer para o projeto".
     resultados: vvbuilderResultados(),
+    editorTools: identity => editorHub.tools(identity),
+    centralTools: identity => delegation.delegationTools({
+      current: chat.activeCentralWorkspace, workspace: currentWorkspaceDir, queue: relayPedidos,
+      paired: async () => relayInstance?.ready() ? relayAgentes() : null
+    }, identity),
     centralGuard: () => {
       const ws = mcpState.workspace
       return ws ? centralGuards.centralGuardFor(join(app.getPath('userData'), 'central'), ws) : null
@@ -4975,6 +5005,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
     mcpState = { status: 'error', url: null, workspace: dir, token: false, message: off }
     return mcpState
   }
+  if (mcp) return mcpState
   const envPort = process.env['VVPOST_MCP_PORT']
   const port = envPort ? Number(envPort) : undefined
   mcpState = { status: 'starting', url: null, workspace: dir, token: !!token }

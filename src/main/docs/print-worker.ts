@@ -48,6 +48,7 @@ export async function runPrintJob(jobFile: string): Promise<void> {
   let html: string
   try {
     await loadPrintPage(win)
+    process.stderr.write('VVPOST_PRINT_READY\n')
     const markup = job.layout.design?.markup
     html = (await win.webContents.executeJavaScript(
       `window.vvpostPrintHtml(${JSON.stringify(job.markdown)}, ${JSON.stringify(job.layout.mermaidInit)}${markup ? `, ${JSON.stringify(markup)}` : ''})`
@@ -78,6 +79,7 @@ async function renderPages(pdf: Buffer, request: PdfPagesRequest): Promise<unkno
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   try {
     await loadPrintPage(win)
+    process.stderr.write('VVPOST_PRINT_READY\n')
     return await win.webContents.executeJavaScript(`window.vvpostPdfPages(${JSON.stringify(pdf.toString('base64'))}, ${JSON.stringify(request)})`)
   } finally {
     win.destroy()
@@ -97,6 +99,7 @@ async function runDiagramJob(job: DiagramJob): Promise<void> {
   let svgs: { id: string; svg: string }[]
   try {
     await loadPrintPage(win)
+    process.stderr.write('VVPOST_PRINT_READY\n')
     svgs = (await win.webContents.executeJavaScript(`window.vvpostRenderDiagrams(${JSON.stringify(job.diagrams.slice(0, 500))})`)) as { id: string; svg: string }[]
   } finally {
     win.destroy()

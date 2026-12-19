@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { DocsError } from '@vvpost/core/docs'
@@ -265,4 +265,21 @@ describe('falsos positivos do lint nas páginas de guia', () => {
     expect(out).not.toContain('assets/shot.png')
     expect(out).not.toContain('doc-page-outside')
   })
+})
+
+it('lê os fatos uma vez por geração, sem reaproveitar dados da anterior', async () => {
+  const facts = await import('@vvpost/core/docs/facts/docs')
+  const load = vi.spyOn(facts, 'workspaceFacts')
+  try {
+    const dir = repo({
+      'vvpost/docs/repo/README.md': '# API\n\n{{> facts route}}\n',
+      'vvpost/docs/repo/other.md': '# Storage\n\n{{> facts table}}\n'
+    })
+    await plan(dir)
+    expect(load).toHaveBeenCalledTimes(1)
+    await plan(dir)
+    expect(load).toHaveBeenCalledTimes(2)
+  } finally {
+    load.mockRestore()
+  }
 })

@@ -859,7 +859,7 @@ function TemplateForm({
             {config.methodology ? t('Trocar…') : t('Escolher…')}
           </Button>
         </div>
-        <p className="text-faint">{t('C4, arc42, Diátaxis, ADR, o Guia da API ou um modelo do time: troca o texto e o formato do documento e mantém título, organização, versão e logo.')}</p>
+        <p className="text-faint">{t('C4, arc42, Diátaxis, ADR, GDD, frontend, o Guia da API ou um modelo do time: troca o texto e o formato do documento e mantém título, organização, versão e logo.')}</p>
       </Group>
       <Group title={t('Documento')}>
         {text(t('Título'), config.title, (v) => set('title', v), t('Documentação de <projeto>'))}

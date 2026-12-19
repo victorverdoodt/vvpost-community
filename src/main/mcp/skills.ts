@@ -303,7 +303,7 @@ Para documentação e C4, use o VVPost diretamente:
 
 1. Chame \`get_docs_project\` e \`get_api_catalog\` para entender o que já existe.
 2. Sem documento ainda (\`source\` null), comece de um modelo: \`save_docs_project { template: "builtin:api-guide" }\`
-   (ou \`builtin:c4\`, \`builtin:arc42\`, \`builtin:diataxis\`, conforme o foco que a pessoa pediu).
+   (ou \`builtin:c4\`, \`builtin:arc42\`, \`builtin:diataxis\`, builtin:gdd para jogos ou builtin:frontend para interfaces, conforme o foco que a pessoa pediu).
 3. Escreva as páginas de nível de projeto com \`write_docs_page\` (ex.: docs/visao-geral.md, docs/arquitetura.md,
    docs/guias/<tema>.md), a partir do código e do catálogo.
 4. No documento-fonte, junte as páginas com \`{{> include docs/<pagina>.md}}\` e cite o que vem do projeto com
@@ -339,10 +339,10 @@ Para documentar um conector só, use a skill documentar-conector.
   {
     name: 'aplicar-modelo-de-docs',
     description:
-      'Reorganiza o documento do projeto do VVPost num modelo de metodologia (C4, arc42, Diátaxis, ADR) ou num modelo do projeto, sem perder o conteúdo já escrito. Use quando pedirem para seguir uma metodologia de documentação.',
+      'Reorganiza o documento do projeto do VVPost num modelo de metodologia (C4, arc42, Diátaxis, ADR, GDD, frontend) ou num modelo do projeto, sem perder o conteúdo já escrito. Use quando pedirem para seguir uma metodologia de documentação.',
     body: `# Aplicar um modelo de documentação
 
-Os modelos disponíveis (metodologias e os do projeto) estão no resource \`vvpost://docs/modelos\`. Sem pedido
+Os modelos disponíveis (metodologias e os do projeto) estão no resource \`vvpost://docs/modelos\`. Para jogos use builtin:gdd, para telas e componentes builtin:frontend. Cite seções por include com #id e parâmetros JSON por value. Sem pedido
 específico, use \`builtin:c4\`.
 
 1. Chame \`get_docs_project\` e guarde o \`source\` atual e as páginas em docs/.

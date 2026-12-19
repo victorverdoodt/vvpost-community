@@ -144,3 +144,14 @@ describe('perfis de agente do MCP (--profile)', () => {
     }
   })
 })
+
+it('a Central anuncia as operações do editor e o perfil worker usa o canal do VVBuilder', async () => {
+  const { EngineHub } = await import('../src/main/mcp/engines')
+  const hub = new EngineHub(async () => dir)
+  for (const profile of ['orchestrator', 'worker'] as const) {
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), profile, extraTools: hub.tools() })
+    const tools = ((await rpc(server, 'tools/list')).result as { tools: Listed[] }).tools
+    const names = tools.map(tool => tool.name).filter(name => name.startsWith('engine_')).sort()
+    expect(names).toEqual(profile === 'orchestrator' ? ['engine_list', 'engine_request', 'engine_result'] : [])
+  }
+})

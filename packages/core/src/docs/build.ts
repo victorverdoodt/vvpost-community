@@ -32,6 +32,8 @@ export const ENDPOINT_ORIGIN = '(endpoint)'
 export class DocsError extends Error {}
 
 export interface GenerateDocsOptions {
+  /** Leitura compartilhada com os diagramas e as citações desta montagem. */
+  readFacts?: () => ReturnType<typeof import('./facts/docs').workspaceFacts>
   /** Nome do projeto no título; padrão: a pasta do workspace. */
   projectName?: string
   /** Quem gerou (app, CLI ou MCP), no rodapé. */
@@ -69,7 +71,7 @@ export async function generateDocumentation(
   const [registry, nativeLang] = await Promise.all([buildRegistry(ws, options.lang ? { lang: options.lang } : {}), projectDocsLanguage(ws.dir)])
   // Bancos e filas do código do repositório, para o {{> c4}}: só no projeto, e o que não der para ler fica de fora.
   const databases = scope.kind === 'project' ? await connectorDatabases(ws) : []
-  const stores = scope.kind === 'project' ? mergeStores(databases, await codeStores(ws)) : []
+  const stores = scope.kind === 'project' ? mergeStores(databases, await codeStores(ws, options.readFacts)) : []
   const dbIds = new Set(databases.map((d) => d.id))
   // Daqui até o fim é síncrono: o texto do documento sai no idioma pedido ou no nativo.
   const lang = options.lang ?? options.textLang ?? nativeLang
@@ -520,10 +522,10 @@ function mergeStores(
 }
 
 /** Os bancos (com o número de tabelas) e as filas que o código do repositório do workspace usa. */
-async function codeStores(ws: LoadedWorkspace): Promise<{ kind: 'database' | 'queue'; name: string; detail?: string; tables?: number }[]> {
+async function codeStores(ws: LoadedWorkspace, readFacts?: GenerateDocsOptions['readFacts']): Promise<{ kind: 'database' | 'queue'; name: string; detail?: string; tables?: number }[]> {
   try {
     const { workspaceFacts } = await import('./facts/docs')
-    const { facts } = await workspaceFacts(ws)
+    const { facts } = await (readFacts ? readFacts() : workspaceFacts(ws))
     const tables = facts.filter((f) => f.kind === 'table').length
     const dbs = facts.filter((f) => f.kind === 'database')
     return [

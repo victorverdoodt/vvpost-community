@@ -8,9 +8,9 @@
 <h1 align="center">VVPost</h1>
 
 <p align="center">
-  <strong>From an API contract to a running app.</strong><br />
-  A local workspace for API docs, tests, log investigation and development with agents.<br />
-  Requests, scenarios, flows and docs live in Git. The app, CLI, CI and MCP work on the same files.
+  <strong>Living Project</strong><br />
+  One local workspace for your team and your agents.<br />
+  Keep specs, tests and decisions in Git. Ask an agent to change a screen, check an API or update a game design document alongside the code.
 </p>
 
 <p align="center">
@@ -30,6 +30,14 @@
   <a href="docs/mcp.md">MCP</a> ·
   <a href="docs/README.md">Documentation</a>
 </p>
+
+## What can you build?
+
+**Frontend** — Describe loading, empty and error states. Ask an agent to implement the screen and review the changes in a local preview.
+
+**Games** — Record combat rules in Markdown, link concept art and build an interactive artifact to compare damage curves before editing the game.
+
+**APIs** — Turn a contract into requests and scenarios, investigate failures in logs and publish the verified examples.
 
 ## Pick a starting point
 
@@ -54,16 +62,15 @@ Install [VVBuilder Community](https://victorverdoodt.github.io/vvpost-community/
 > **Settings** switches it. This documentation quotes the English labels, and the project
 > documentation you write can have translations too (`guide.md` plus `guide.pt-BR.md`).
 
-## You write the specs, VVPost generates the rest
+## Living documentation
 
-VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints,
-schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context and each
-flow's sequence, exported to PDF, a static site, Markdown or any plugin format, in one standard for the whole backend, from each endpoint's contract to
-the architecture end to end. What it doesn't do is write those specs. They come from three places,
-mixed freely in the same project:
+Use **Game Design Document** (`builtin:gdd`) for mechanics, balancing and playtests. Choose **Frontend** (`builtin:frontend`) for user journeys, UI states and accessibility. Both work without an API. C4, arc42, ADR and Diátaxis remain available for architecture, decisions and guides.
 
-- **By hand**, in the app's editors, with C4, arc42, ADR and Diátaxis templates so every service
-  follows the same standard.
+Save the pages as `docs/game.md` and `docs/ui.md`. Cite a rule with `{{> include docs/game.md#mechanic-jump}}` or a state matrix with `{{> include docs/ui.md#states-search}}`. Keep the ID when you rename a section. For a JSON parameter, use `{{> value data/balance.json#jump.height}}` with your file and key.
+
+VVPost generates references and diagrams from project files. You can combine three sources in a single project.
+
+- **Written by hand** in Markdown or the app editors.
 - **Imported** from what you already have: OpenAPI, Postman, Insomnia, Bruno, HAR and WSDL. If the
   spec is generated from code, [`vvpost sync`](docs/openapi-sync.md) keeps it as the source of the
   contract.
@@ -84,7 +91,7 @@ are checked by the same `validate`, `lint` and scenarios.
    endpoint has **Try it**, every example can be a scenario with assertions, and every
    described flow is a flow that executes. Documentation you can't run has no way to prove it is
    right.
-3. **It changes with the code.** Through MCP, the AI agent that changes the backend, whichever one
+3. **It changes with the code.** Through MCP, the AI agent that changes the project, whichever one
    you use, also updates the catalog, pages and diagrams that mention what changed, checks that no
    reference was left behind and regenerates the PDF, using structured operations and credentials
    it never reads.
@@ -99,7 +106,7 @@ time they drift: the collection calls an endpoint the spec no longer has, the gu
 no test runs, and the test checks a field nobody documented. VVPost connects contracts,
 documentation, execution and tests in one versioned model, shared between the app, CI and agents and
 checked by the same validation, so the documented endpoint is the one you send and the guide's
-example is the scenario CI runs. Each piece below is there because without it, some part of the backend
+example is the scenario CI runs. Each piece below is there because without it, some part of the project
 could not be documented, verified or handed to an agent safely:
 
 | Piece | What it does for the documentation |
@@ -114,11 +121,8 @@ could not be documented, verified or handed to an agent safely:
 | **Protected environments and dispatch limits** | Let the agent test what it documents without writing to production. |
 | **Import, `sync` and export** | Start the docs from what you already have (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL), let the code-generated spec own the contract, and hand everything back in open formats if the team moves on. |
 | **`validate`, `lint` and the CLI** | Make the docs break the build when they lie: a broken reference, a schema that doesn't match, a failing scenario, a team rule violated. |
-| **MCP server** | Gives the same documentation to the agent, so it looks up the backend before touching it and updates the docs in the same PR as the code. |
+| **MCP server** | Gives the same documentation to the agent, so it looks up the project before touching it and updates the docs in the same PR as the code. |
 | **Git, Send to… and plugins** | Keep the docs where the code lives, publish them where they're read (static HTML site, MkDocs for Backstage, Confluence Cloud in Enterprise) and add protocols, steps and formats the core doesn't cover. |
-
-If a piece doesn't help describe the backend, prove that the description is right or keep it safely
-up to date, it doesn't get in.
 
 ## Where to start
 
@@ -138,7 +142,7 @@ Also in this README: [What the documentation covers](#what-the-documentation-cov
 > [!WARNING]
 > **Beta.** The first installers (Windows and Linux) are on the
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases/latest) page
-> (`v0.5.63-beta`, still a beta). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
+> (`v0.5.64-beta`, still a beta). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
 > your PC", and you open it with **More info** → **Run anyway**. Expect rough edges; macOS isn't
 > there yet.
 

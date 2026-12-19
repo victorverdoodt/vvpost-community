@@ -67,6 +67,7 @@ export interface HttpTransportOptions {
   profiles?: (profile: string) => McpServer | null
   session?: (id: string, create: boolean) => McpServer | undefined
   endSession?: (id: string) => void
+  sessionTrace?: (line: string) => void
   /**
    * O segredo no caminho (o modo relay: /<pathToken>/mcp): sem ele no começo do caminho, 404 (nem diz que o servidor
    * existe). A conferência é em tempo constante, e o resto do caminho segue as rotas de sempre.
@@ -157,7 +158,13 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
     const profile = url.searchParams.get('profile')
     let server = (profile && options.profiles?.(profile)) || defaultServer
 
-    if (url.pathname === '/mcp') {
+    // Each compatibility URL is a separate bearer capability inside the authenticated tunnel.
+    // Never select the last initialized agent by IP, User-Agent, or a missing header.
+    const privateId = options.pathToken && options.session
+      ? /^\/agent\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/mcp$/.exec(url.pathname)?.[1]
+      : undefined
+    const slot = privateId && 'agent:' + createHash('sha256').update(privateId).digest('hex')
+    if (url.pathname === '/mcp' || slot) {
       if (req.method === 'POST') {
         const body = await readBody(req)
         if (body === null) return send(res, 413, { error: 'mensagem grande demais' })
@@ -175,15 +182,41 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
           return send(res, 400, { jsonrpc: '2.0', id, error: { code: ProtocolError.HeaderMismatch, message: mismatch } })
         }
         if (options.session) {
-          const init = (message as {method?: string} | null)?.method === 'initialize'
-          const sid = init ? randomUUID() : req.headers['mcp-session-id']
-          if (typeof sid !== 'string') return send(res, 400, { error: 'Envie Mcp-Session-Id da inicialização.' })
+          const method = (message as {method?: string} | null)?.method
+          const init = method === 'initialize'
+          const header = req.headers['mcp-session-id']
+          if (options.sessionTrace) {
+            res.once('finish', () => options.sessionTrace?.(
+              'MCP ' + (init ? 'initialize' : 'POST') + ' · HTTP ' + res.statusCode +
+              ' · Mcp-Session-Id in=' + (header !== undefined) + ' out=' + res.hasHeader('Mcp-Session-Id') +
+              ' · mode=' + (slot ? 'agent' : 'standard')))
+          }
+          if (slot && header !== undefined) return send(res, 400, {error:'Unexpected session header on a private connector.'})
+          const sid = slot || (init ? randomUUID() : header)
+          if (typeof sid !== 'string') {
+            // Discovery can be stateless. No tool is ever run on the shared server.
+            if (method === 'notifications/initialized') return void res.writeHead(202).end()
+            if (method === 'ping' || method === 'tools/list') {
+              const discovery = await defaultServer.handle(message, controller.signal)
+              if (!discovery) return void res.writeHead(202).end()
+              return send(res, 200, discovery)
+            }
+            const error = 'Missing Mcp-Session-Id. In VVPost MCP, copy a private agent URL and reconnect this client.'
+            if (method === 'tools/call') return send(res, 200, {jsonrpc:'2.0', id:(message as {id?: unknown}).id ?? null, result:{isError:true,content:[{type:'text',text:error}]}})
+            return send(res, 400, { error })
+          }
+          if (!slot && !/^[0-9a-f-]{36}$/.test(sid)) return send(res, 404, { error: 'Unknown session.' })
           const selected = options.session(sid, init)
           if (!selected) return send(res, init ? 503 : 404, { error: 'Sessão indisponível. Inicialize novamente.' })
-          if (init) res.setHeader('Mcp-Session-Id', sid)
+          if (init && !slot) {
+            res.setHeader('Mcp-Session-Id', sid)
+            res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id')
+          }
           server = selected
         }
-        const reply = await server.handle(message, controller.signal)
+        const reply = slot
+          ? await inConversation(slot, () => server.handle(message, controller.signal))
+          : await server.handle(message, controller.signal)
         if (reply === null) {
           res.writeHead(202).end()
           return
@@ -191,8 +224,8 @@ export async function serveHttp(defaultServer: McpServer, options: HttpTransport
         return send(res, modernStatus(message, reply), reply)
       }
       if (req.method === 'DELETE') {
-        const sid = req.headers['mcp-session-id']
-        if (typeof sid === 'string') options.endSession?.(sid)
+        const sid = slot || req.headers['mcp-session-id']
+        if (typeof sid === 'string' && (slot || /^[0-9a-f-]{36}$/.test(sid))) options.endSession?.(sid)
         return void res.writeHead(200).end()
       }
       res.setHeader('Allow', 'POST, DELETE')

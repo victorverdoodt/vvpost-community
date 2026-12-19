@@ -261,6 +261,7 @@ const api: VvpostApi = {
   searchDocs: (query) => ipcRenderer.invoke(IpcChannel.SearchDocs, query),
   checkReadiness: (probe) => ipcRenderer.invoke(IpcChannel.ReadinessCheck, probe),
   setMcpServer: (enabled) => ipcRenderer.invoke(IpcChannel.McpServerSet, enabled),
+  editorPanel: action => ipcRenderer.invoke(IpcChannel.EditorPanel,action),
   getMcpRelay: () => ipcRenderer.invoke(IpcChannel.McpRelayGet),
   setMcpRelay: (enabled, tunnel) => ipcRenderer.invoke(IpcChannel.McpRelaySet, enabled, tunnel),
   decideMcpRelay: (code, approve) => ipcRenderer.invoke(IpcChannel.McpRelayDecide, code, approve),

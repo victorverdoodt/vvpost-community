@@ -2068,7 +2068,7 @@ const saveDocsProject: McpTool = {
     properties: {
       config: { type: 'object', description: 'Modelo vvpost.docs.json inteiro (substitui o atual).' },
       source: { type: 'string', description: 'Documento-fonte em Markdown inteiro (substitui o atual).' },
-      template: { type: 'string', description: 'Modelo de documentação para começar (builtin:c4, builtin:arc42, builtin:diataxis, builtin:adr, builtin:api-guide ou project:<arquivo>).' },
+      template: { type: 'string', description: 'Modelo de documentação para começar (builtin:c4, builtin:arc42, builtin:diataxis, builtin:adr, builtin:gdd, builtin:frontend, builtin:api-guide ou project:<arquivo>).' },
       dryRun: { type: 'boolean', description: 'Só monta e devolve os diagnósticos, sem gravar.' },
       expect: expectSchema
     }

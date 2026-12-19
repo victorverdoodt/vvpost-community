@@ -453,6 +453,68 @@ describe('central: o agente do relay', () => {
     }
     return { ...base, queue, state, decided, started: () => started }
   }
+  async function hybrid(cli: 'relay'|'codex') {
+    const {delegationTools} = await import('../src/main/central/delegation')
+    const {activeCentralWorkspace: current} = await import('../src/main/central/chat')
+    const {inConversation} = await import('../src/main/mcp/conversation')
+    const {RelayAgentes} = await import('../src/main/relay/agentes')
+    const {h,children,queue,state} = relayHost(true,[claude,codex])
+    state.unlockedForS = 60
+    const agents = new RelayAgentes(null)
+    const dots = agents.criar('Dots').agente.id
+    const muse = agents.criar('Muse').agente.id
+    agents.configurar(dots,'Dots',[],true)
+    const {chat} = await centralChat(h,'create',{text:'Coordinate',options:{cli,...(cli === 'relay' && {destino:dots})}}) as {chat:string}
+    await tick()
+    const opts = {current,workspace:h.workspace,detect:async()=>[claude,codex],paired:async()=>agents,queue:async()=>queue}
+    const call = (id:string,n:number,args:Record<string,unknown>,agent?:string) => inConversation('conversa:'+id,() =>
+      delegationTools(opts,agent ? ()=>agent : undefined)[n]!.call(args,{} as never))
+    return {children,queue,chat,dots,muse,agents,current,call}
+  }
+
+  it('Codex distributes tasks and handles relay proposals and results separately', async () => {
+    const {children,queue,chat,dots,muse,agents,current,call} = await hybrid('codex')
+    const task = await call(chat,1,{agent:muse,task:'Review'}) as {thread_id:string}
+    await call(chat,1,{agent:'claude-code',task:'Test'})
+    expect(children).toHaveLength(2)
+    const p = queue.abertoDa(task.thread_id)!
+    expect(p.destino).toBe(muse)
+    queue.proximo(p.id,{identity:()=>muse,agents})
+    const args = {request_id:p.id,proposal:'Check schema'}
+    await expect(call('',2,args,dots)).rejects.toThrow()
+    await expect(call('',2,args,muse)).resolves.toMatchObject({approved:false})
+    await expect(call('',2,args,muse)).rejects.toThrow()
+    queue.responder(p.id,{texto:'Review complete',final:true})
+    await tick()
+    const messages = current()!.thread(chat)!.messages.map(m=>m.text)
+    expect(messages).toContain('Check schema')
+    expect(messages).toContain('Review complete')
+    children[0]!.say({type:'turn.completed'})
+    children[0]!.emit('close',0)
+    await tick()
+    expect(children.length).toBeGreaterThan(2)
+  })
+
+  it('only the relay controller holding the request can launch a CLI and receive its review', async () => {
+    const {children,queue,chat,dots,muse,agents,call} = await hybrid('relay')
+    const p = queue.abertoDa(chat)!
+    const args = {request_id:p.id,agent:'claude-code',task:'Check API'}
+    await expect(call('',1,args,dots)).rejects.toThrow()
+    queue.proximo(p.id,{identity:()=>dots,agents})
+    await expect(call('',1,args,muse)).rejects.toThrow()
+    const job = await call('',1,args,dots) as {thread_id:string}
+    expect(children[0]!.args).toContain('default')
+    await expect(call(job.thread_id,1,{agent:muse,task:'Again'})).rejects.toThrow()
+    await call(job.thread_id,2,{proposal:'Add coverage'})
+    expect(queue.get(p.id)!.novas.some(m=>m.texto.includes('Add coverage'))).toBe(true)
+    queue.proximo(p.id,{identity:()=>dots,agents})
+    queue.responder(p.id,{texto:'Waiting',final:true})
+    children[0]!.say({type:'assistant',message:{content:[{type:'text',text:'API checked'}]}})
+    children[0]!.say({type:'result',subtype:'success'})
+    await tick()
+    expect(queue.abertoDa(chat)).toMatchObject({destino:dots,texto:expect.stringContaining('API checked')})
+  })
+
   type View = { messages: { text: string; kind?: string; from: string; open?: boolean }[]; actions: { id: string; label: string }[]; live?: { text: string } }
 
   it('a seleção do destinatário no balão chega ao pedido do relay', async () => {
@@ -486,7 +548,7 @@ describe('central: o agente do relay', () => {
     expect(blocked.find((s) => s.id === 'cli')).toMatchObject({ done: false, label: 'Um agente: a CLI desta máquina ou o relay' })
     expect(blocked.find((s) => s.id === 'cli')!.detail).toMatch(/relay/)
     // Sem caminho nenhum, o passo traz o botão que liga o túnel ali mesmo.
-    expect(blocked.find((s) => s.id === 'cli')!.action).toEqual({ label: 'Ligar o túnel', relay: true })
+    expect(blocked.find((s) => s.id === 'cli')!.action).toEqual({ label: 'Ligar o MCP e o túnel', relay: true })
     disposeCentral()
     const paired = relayHost(false, [])
     paired.state.agents = 1

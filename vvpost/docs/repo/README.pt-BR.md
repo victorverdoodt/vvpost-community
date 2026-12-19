@@ -1,4 +1,4 @@
-<!-- vvpost:translation-of b54fd581d6c9 -->
+<!-- vvpost:translation-of 1a4e0ced895a -->
 <p align="right"><a href="README.md">English</a> · <b>Português</b></p>
 
 <br />
@@ -9,9 +9,9 @@
 <h1 align="center">VVPost</h1>
 
 <p align="center">
-  <strong>Do contrato da API à aplicação rodando.</strong><br />
-  Um workspace local para documentar e testar APIs, investigar logs e desenvolver com agentes.<br />
-  Requisições, cenários, fluxos e documentos ficam no Git. O app, o CLI, o CI e o MCP trabalham sobre os mesmos arquivos.
+  <strong>Living Project</strong><br />
+  Um workspace local para sua equipe e seus agentes.<br />
+  Guarde especificações, testes e decisões no Git. Peça a um agente para alterar uma tela, verificar uma API ou atualizar o documento de design de um jogo junto com o código.
 </p>
 
 <p align="center">
@@ -31,6 +31,14 @@
   <a href="docs/mcp.pt-BR.md">MCP</a> ·
   <a href="docs/README.pt-BR.md">Documentação</a>
 </p>
+
+## O que você pode criar?
+
+**Frontend** — Descreva os estados de carregamento, lista vazia e erro. Peça a um agente para implementar a tela e revise as mudanças na prévia local.
+
+**Jogos** — Registre regras de combate em Markdown, vincule a arte conceitual e crie um artefato interativo para comparar curvas de dano antes de alterar o jogo.
+
+**APIs** — Transforme um contrato em requisições e cenários, investigue falhas nos logs e publique os exemplos verificados.
 
 ## Escolha por onde começar
 
@@ -55,16 +63,15 @@ Instale o [VVBuilder Community](https://victorverdoodt.github.io/vvpost-communit
 > **Configurações** trocam. A documentação que você escreve no projeto também pode ter traduções
 > (`guia.md` e `guia.en.md` ao lado).
 
-## Você escreve as especificações, o VVPost gera o resto
+## Documentação viva
 
-O VVPost é um gerador no sentido clássico, sem IA: das especificações do projeto (endpoints,
-schemas, conectores, fluxos e páginas) ele monta a referência, os diagramas, o contexto C4 e a
-sequência de cada fluxo, exportados para PDF, site estático, Markdown ou o formato de um plugin, num padrão só para o backend inteiro, do contrato de cada endpoint
-à arquitetura de ponta a ponta. O que ele não faz é escrever essas especificações. Elas vêm de três
-lugares, misturados à vontade no mesmo projeto:
+Use **Game Design Document** (`builtin:gdd`) para mecânicas, balanceamento e testes com jogadores. Escolha **Frontend** (`builtin:frontend`) para jornadas, estados de tela e acessibilidade. Ambos funcionam sem uma API. C4, arc42, ADR e Diátaxis continuam disponíveis para arquitetura, decisões e guias.
 
-- **À mão**, nos editores do app, com modelos C4, arc42, ADR e Diátaxis para todo serviço seguir o
-  mesmo padrão.
+Salve as páginas como `docs/game.md` e `docs/ui.md`. Cite uma regra com `{{> include docs/game.md#mechanic-jump}}` ou a matriz de estados com `{{> include docs/ui.md#states-search}}`. Mantenha o ID ao mudar o título. Para citar um parâmetro JSON, adapte `{{> value data/balance.json#jump.height}}` ao seu arquivo e chave.
+
+O VVPost gera referências e diagramas a partir dos arquivos do projeto. Você pode combinar três fontes no mesmo projeto.
+
+- **À mão** em Markdown ou nos editores do aplicativo.
 - **Importado** do que você já tem: OpenAPI, Postman, Insomnia, Bruno, HAR e WSDL. Se a spec é
   gerada pelo código, o [`vvpost sync`](docs/openapi-sync.pt-BR.md) a mantém como fonte do contrato.
 - **Pela IA que você já usa**: Claude Code, Cursor, Copilot, Codex ou qualquer cliente que fale
@@ -83,7 +90,7 @@ documentação e são conferidas pelo mesmo `validate`, `lint` e cenários.
 2. **Ela roda.** O mesmo motor executa no app, no CLI, no CI e no agente. Cada endpoint documentado
    tem **Testar**, cada exemplo pode ser um cenário com asserções e cada fluxo descrito é um fluxo
    que executa. Documentação que não dá para executar não tem como provar que está certa.
-3. **Ela muda junto com o código.** Pelo MCP, o agente de IA que altera o backend, seja qual for,
+3. **Ela muda junto com o código.** Pelo MCP, o agente de IA que altera o projeto, seja qual for,
    também atualiza o catálogo, as páginas e os diagramas que citam o que mudou, confere que nenhuma
    menção ficou para trás e gera o PDF de novo, com operações estruturadas e credenciais que ele não
    lê.
@@ -99,7 +106,7 @@ mostra um exemplo que nenhum teste roda e o teste confere um campo que ninguém 
 conecta contratos, documentação, execução e testes num modelo versionado, compartilhado entre o app,
 o CI e os agentes e conferido pela mesma validação, então o endpoint documentado é o que você envia e
 o exemplo do guia é o cenário que o CI roda. Cada peça abaixo está lá porque, sem ela, uma
-parte do backend não poderia ser documentada, conferida ou entregue a um agente com segurança:
+parte do projeto não poderia ser documentada, conferida ou entregue a um agente com segurança:
 
 | Peça | O que ela faz pela documentação |
 | --- | --- |
@@ -113,11 +120,8 @@ parte do backend não poderia ser documentada, conferida ou entregue a um agente
 | **Ambientes protegidos e limites de disparo** | Deixam o agente testar o que documenta sem escrever em produção. |
 | **Import, `sync` e export** | Começam a documentação pelo que já existe (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL), deixam a spec gerada pelo código mandar no contrato e devolvem tudo em formato aberto se o time sair. |
 | **`validate`, `lint` e o CLI** | Fazem a documentação quebrar o build quando mente: referência quebrada, schema que não bate, cenário que falha, regra do time violada. |
-| **Servidor MCP** | Entrega a mesma documentação ao agente, para ele consultar o backend antes de mexer e atualizar a doc no mesmo PR do código. |
+| **Servidor MCP** | Entrega a mesma documentação ao agente, para ele consultar o projeto antes de mexer e atualizar a doc no mesmo PR do código. |
 | **Git, Enviar para… e plugins** | Guardam a documentação onde o código mora, publicam onde ela é lida (site HTML estático, MkDocs para o Backstage, Confluence Cloud no Enterprise) e acrescentam protocolos, passos e formatos que o core não cobre. |
-
-Se uma peça não ajuda a descrever o backend, a provar que a descrição está certa ou a mantê-la
-atualizada com segurança, ela não entra.
 
 ## Por onde começar
 
@@ -137,7 +141,7 @@ Também neste README: [O que a documentação cobre](#o-que-a-documentação-cob
 > [!WARNING]
 > **Beta.** Os primeiros instaladores (Windows e Linux) estão na página de
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases/latest)
-> (`v0.5.63-beta`, ainda beta). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
+> (`v0.5.64-beta`, ainda beta). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
 > protegeu o computador", e você abre em **Mais informações** → **Executar assim mesmo**. Conte com
 > arestas; o macOS ainda não está lá.
 

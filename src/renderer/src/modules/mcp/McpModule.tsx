@@ -1,3 +1,4 @@
+import { EditorPanel } from './EditorPanel'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Bot, Copy, FolderGit2, Globe, KeyRound, Power, ShieldCheck, Terminal, Wrench } from 'lucide-react'
 import type { AgentGrantsState, ConnectRepoResult, McpClientId, McpRelayState, McpRelayTunnel } from '@shared/ipc'
@@ -212,6 +213,9 @@ function RelaySection({ relay, busy, onToggle, onDecide, copy, keys }: { relay: 
       .then(setProblem)
       .finally(() => setDeciding(false))
   }
+  const sessions = (relay?.lines ?? []).filter(line => /^MCP (initialize|POST) · HTTP [0-9]{3} · Mcp-Session-Id in=(true|false) out=(true|false) · mode=(agent|standard)$/.test(line))
+  const latestPost = sessions.filter(line => line.startsWith('MCP POST')).at(-1)
+  const missingSession = latestPost?.endsWith('in=false out=false · mode=standard')
   const unlockedMin = relay ? Math.ceil(relay.unlockedForS / 60) : 0
   const choice = relay?.tunnelChoice ?? 'auto'
   // O endereço mudou desde o último que a pessoa viu (outro túnel, o Cloudflare recriado, Trocar endereço): avisa até
@@ -287,6 +291,22 @@ function RelaySection({ relay, busy, onToggle, onDecide, copy, keys }: { relay: 
                 </Button>
               </span>
             </Field>
+            <Field label={t('Cliente sem sessão MCP')}>
+              <div className="flex flex-col items-start gap-1">
+                <Button size="sm" variant="secondary" icon={<Copy size={13} aria-hidden />}
+                  onClick={() => copy(relay.url!.replace(/\/mcp$/, '/agent/' + crypto.randomUUID() + '/mcp'), t('Endereço exclusivo copiado'))}>
+                  {t('Copiar endereço exclusivo para um agente')}
+                </Button>
+                {missingSession && <span role="alert" className="text-warning">{t('A última chamada chegou sem o cabeçalho de sessão.')}</span>}
+                <span className="text-muted">{t('Se faltar Mcp-Session-Id, substitua a URL no cliente e reconecte. Cada cópia gera um endereço secreto diferente. Use um por agente.')}</span>
+              </div>
+            </Field>
+            {!!sessions.length && (
+              <details className="text-xs text-muted">
+                <summary className="cursor-pointer">{t('Diagnóstico da sessão MCP')}</summary>
+                <pre className="mt-2 whitespace-pre-wrap break-all">{sessions.slice(-8).join('\n')}</pre>
+              </details>
+            )}
             {relay.tunnel && (
               <Field label={t('Túnel')}>
                 {TUNNEL_TEXT[relay.tunnel]} {relay.persistent ? t('(o mesmo endereço nas próximas aberturas)') : t('(o endereço muda quando o túnel é recriado)')}
@@ -572,6 +592,7 @@ export default function McpModule() {
           <ConnectRepo copy={copy} />
         </Group>
 
+        <Group title={t('Editores de jogos')}><EditorPanel /></Group>
         <Group title={t('Pela internet (relay)')}>
           <RelaySection
             relay={services.relay}

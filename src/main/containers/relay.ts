@@ -61,7 +61,7 @@ export interface RelayDeps {
   /** O pareamento do MCP do relay: o unlock cria o pedido, a tela aprova. */
   pairing: RelayPairingState
   /** Liga o MCP do relay em 127.0.0.1:port, com o token no caminho e os hosts do túnel aceitos (trustHost). */
-  listen: (options: { port: number; token: string; trustHost: (host: string) => boolean }) => Promise<RelayListener>
+  listen: (options: { port: number; token: string; sessionTrace: (line: string) => void; trustHost: (host: string) => boolean }) => Promise<RelayListener>
   /** O runtime de contêineres: só o Cloudflare usa (sem devtunnel com login). */
   detect: () => Promise<RuntimeReport>
   exec?: Exec
@@ -376,7 +376,7 @@ export class Relay {
         this.log(t('A porta {from} está ocupada: o relay usa a {port} (com o Dev Tunnels, o endereço do conector muda).', { from: RELAY_PORT, port }))
       }
     }
-    this.listener = await this.deps.listen({ port, token, trustHost: (host) => this.trusted.has(host) })
+    this.listener = await this.deps.listen({ port, token, sessionTrace: this.log, trustHost: (host) => this.trusted.has(host) })
     this.log(t('MCP do relay em 127.0.0.1:{port} (o caminho leva o token).', { port }))
     return port
   }
@@ -388,7 +388,7 @@ export class Relay {
     const { token } = await relaySecrets(this.deps.userDataDir)
     await this.listener.close().catch(() => undefined)
     this.listener = null
-    this.listener = await this.deps.listen({ port, token, trustHost: (host) => this.trusted.has(host) })
+    this.listener = await this.deps.listen({ port, token, sessionTrace: this.log, trustHost: (host) => this.trusted.has(host) })
   }
 
   private trustOnly(host: string) {
@@ -562,7 +562,7 @@ export class Relay {
     if (this.listener && this.state.port) {
       await this.listener.close().catch(() => undefined)
       this.listener = null
-      this.listener = await this.deps.listen({ port: this.state.port, token, trustHost: (host) => this.trusted.has(host) })
+      this.listener = await this.deps.listen({ port: this.state.port, token, sessionTrace: this.log, trustHost: (host) => this.trusted.has(host) })
     }
     const url = this.state.url ? this.state.url.split(`/${old}/`).join(`/${token}/`) : null
     this.log(t('Endereço do conector trocado: o anterior deixou de valer.'))

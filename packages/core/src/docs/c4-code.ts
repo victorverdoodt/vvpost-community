@@ -66,14 +66,14 @@ function infraOf(facts: readonly BackendFact[]): (InfraResource & { file: string
 }
 
 /** O que os diagramas dos níveis 2 e 3 leem do workspace e do código do repositório. */
-async function codeInput(ws: LoadedWorkspace, flows: FlowCatalog, projectName: string): Promise<C4CodeInput & { root: string }> {
+async function codeInput(ws: LoadedWorkspace, flows: FlowCatalog, projectName: string, readFacts: () => ReturnType<typeof workspaceFacts>): Promise<C4CodeInput & { root: string }> {
   const root = codeRoot(ws.dir, ws.root)
   const inside = resolve(root) === resolve(ws.dir)
   const [compose, docker, http, facts, databases] = await Promise.all([
     composeServices(root),
     dockerfiles(root, resolve(ws.dir)),
     inside ? Promise.resolve({ routes: [], calls: [], files: 0 }) : readCodeHttp(root, [ws.dir]),
-    workspaceFacts(ws).catch(() => ({ facts: [] })),
+    readFacts().catch(() => ({ facts: [] })),
     connectorDatabases(ws)
   ])
   const own = [...ws.connectors.values()].filter((c) => !ws.shared?.has(c.id))
@@ -121,8 +121,8 @@ async function componentAreas(root: string, folder: string): Promise<ComponentAr
 }
 
 /** O Mermaid do nível 2 ou 3 do C4, montado do código do repositório e do catálogo. */
-export async function c4LevelDiagram(ws: LoadedWorkspace, flows: FlowCatalog, level: Exclude<C4Level, { level: 'context' }>, projectName: string, lang?: string): Promise<string> {
-  const input = await codeInput(ws, flows, projectName)
+export async function c4LevelDiagram(ws: LoadedWorkspace, flows: FlowCatalog, level: Exclude<C4Level, { level: 'context' }>, projectName: string, lang?: string, readFacts = () => workspaceFacts(ws)): Promise<string> {
+  const input = await codeInput(ws, flows, projectName, readFacts)
   const T = docText(lang)
   if (level.level === 'containers') return c4Containers(input, T)
   return c4Components({ ...input, folder: level.folder, areas: await componentAreas(input.root, level.folder) }, T)

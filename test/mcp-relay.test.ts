@@ -354,6 +354,63 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     namespace: 'vvbuilder',
     command: { name, description: `${name}: comando de teste. Mais texto.`, access, args }
   })
+  it('diagnostica a perda do cabeçalho e isola conectores privados sem registrar credenciais', async () => {
+    const { startAppMcp } = await import('../src/main/mcp/app')
+    const pairing = new McpPairing()
+    const agents = new RelayAgentes(null)
+    const trace: string[] = []
+    const app = await startAppMcp(tmp(), {port:0, relay:{
+      token:'test-secret', pairing, agents, queue:new RelayPedidos(null), trustHost:()=>false,
+      sessionTrace: line => trace.push(line)
+    }})
+    const root = app.url + '/test-secret'
+    const standard = root + '/mcp'
+    const a = root + '/agent/77dbb640-2433-4e26-a306-cde027b528ea/mcp'
+    const b = root + '/agent/b7a61a09-572e-4761-b0ee-0e6482e85fff/mcp'
+    const post = (url:string, method:string, params:object, sid?:string) =>
+      fetch(url, {method:'POST', headers:{'Content-Type':'application/json', ...(sid && {'Mcp-Session-Id':sid})},
+        body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})
+    const init = (url:string, name:string) => post(url,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name,version:'1'}})
+    const call = async (url:string,name:string) => {
+      const r = await post(url,'tools/call',{name,arguments:{}})
+      expect(r.status).toBe(200)
+      return (await r.json() as any).result
+    }
+    try {
+      const first = await init(standard,'Header client')
+      const sid = first.headers.get('mcp-session-id')!
+      expect(sid).toBeTruthy()
+      expect((await post(standard,'tools/list',{},sid)).status).toBe(200)
+      expect((await post(standard,'notifications/initialized',{})).status).toBe(202)
+      expect((await post(standard,'tools/list',{})).status).toBe(200)
+      expect((await call(standard,'unlock')).isError).toBe(true)
+      expect(pairing.snapshot().pairing).toBeNull()
+      expect((await init(a.replace('test-secret','wrong'),'Astra')).status).toBe(404)
+      for (const [url,name] of [[a,'Astra'],[b,'Muse']] as const) {
+        const r = await init(url,name)
+        expect(r.status).toBe(200)
+        expect(r.headers.has('mcp-session-id')).toBe(false)
+      }
+      expect((await post(a,'tools/list',{},sid)).status).toBe(400)
+      await call(a,'unlock')
+      const code = pairing.snapshot().pairing!.code
+      expect(pairing.decide(code,true)).toBe(true)
+      await call(a,'unlock')
+      expect((await call(a,'relay_list_agents')).structuredContent.self).toBe(agents.listar()[0]!.id)
+      expect((await call(b,'relay_list_agents')).isError).toBe(true)
+      expect((await call(standard,'relay_list_agents')).isError).toBe(true)
+      const log = trace.join(' ')
+      expect(log).toContain('initialize · HTTP 200 · Mcp-Session-Id in=false out=true')
+      expect(log).toContain('POST · HTTP 200 · Mcp-Session-Id in=true')
+      expect(log).toContain('POST · HTTP 200 · Mcp-Session-Id in=false out=false · mode=agent')
+      for (const secret of [code,sid,'test-secret','77dbb640','Astra','vvk_']) expect(log).not.toContain(secret)
+      await fetch(a,{method:'DELETE'})
+      expect((await post(a,'tools/list',{})).status).toBe(404)
+      await init(a,'Astra')
+      expect((await call(a,'relay_list_agents')).isError).toBe(true)
+    } finally { await app.close() }
+  })
+
   it('Dots e Muse no mesmo túnel: códigos, mensagens, projetos e revogação independentes', async () => {
     const { startAppMcp } = await import('../src/main/mcp/app')
     const agents = new RelayAgentes(null)

@@ -83,7 +83,7 @@ const messages: Catalog = {
   'nenhuma escolhida (texto livre)': 'none chosen (free text)',
   'Trocar…': 'Change…',
   'Escolher…': 'Choose…',
-  'C4, arc42, Diátaxis, ADR, o Guia da API ou um modelo do time: troca o texto e o formato do documento e mantém título, organização, versão e logo.': 'C4, arc42, Diátaxis, ADR, the API Guide or a team template: replaces the document\'s text and format and keeps title, organization, version and logo.',
+  'C4, arc42, Diátaxis, ADR, GDD, frontend, o Guia da API ou um modelo do time: troca o texto e o formato do documento e mantém título, organização, versão e logo.': 'C4, arc42, Diátaxis, ADR, GDD, frontend, the API Guide or a team template: replaces the document\'s text and format and keeps title, organization, version and logo.',
   'Título': 'Title',
   'Documentação de <projeto>': '<project> documentation',
   'Subtítulo': 'Subtitle',
