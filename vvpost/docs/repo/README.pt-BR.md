@@ -9,13 +9,9 @@
 <h1 align="center">VVPost</h1>
 
 <p align="center">
-  Workspace de documentação viva para backend, local-first e preparado para agentes de IA.<br />
-  <strong>A documentação do seu backend, ligada ao que executa.</strong><br />
-  Pare de manter a documentação da API à mão: deixe ela executável, versionada e em sincronia com o código.<br />
-  Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git.
-  O VVPost gera a documentação a partir delas, sem IA, e as especificações vêm de você: escritas à
-  mão, importadas da OpenAPI ou do Postman, ou mantidas por qualquer IA compatível com MCP. Pessoas, o CI e agentes leem, conferem e atualizam a mesma fonte, e ela quebra o build
-  quando deixa de dizer a verdade.
+  <strong>Do contrato da API à aplicação rodando.</strong><br />
+  Um workspace local para documentar e testar APIs, investigar logs e desenvolver com agentes.<br />
+  Requisições, cenários, fluxos e documentos ficam no Git. O app, o CLI, o CI e o MCP trabalham sobre os mesmos arquivos.
 </p>
 
 <p align="center">
@@ -36,23 +32,20 @@
   <a href="docs/README.pt-BR.md">Documentação</a>
 </p>
 
-<br />
+## Escolha por onde começar
 
-A documentação de um backend não é só a lista de endpoints. É o contrato de cada API, a auth que
-elas exigem, os eventos que mandam por WebSocket ou webhook, o caminho que um pedido percorre entre
-serviços, o diagrama de contexto, as decisões de arquitetura e o guia de quem vai integrar. Hoje
-cada pedaço mora num lugar: a spec num arquivo, as requisições numa coleção, a arquitetura numa
-wiki, o diagrama numa imagem. Nenhum deles sabe dos outros, e todos envelhecem calados. Com boa
-parte do código escrita por agentes de IA, as mudanças chegam mais rápido do que alguém consegue
-revisar a documentação, e o próprio agente precisa de uma fonte confiável sobre o backend que
-está alterando.
+| Quero | No VVPost |
+| --- | --- |
+| Entender uma API | Importe a OpenAPI ou uma coleção. Abra uma requisição, envie um exemplo e transforme a resposta esperada em cenário. |
+| Investigar uma falha | Abra o stream de logs em Conectores, filtre pelo ambiente e confira os dados disponíveis ao agente. |
+| Compartilhar um resultado | Cite cenários, diagramas e relatórios de segurança no Markdown. Crie um painel interativo em Artefatos com consultas autorizadas. |
+| Trabalhar com um agente | Conecte uma CLI ou use MCP. Guarde instruções em Skills e reutilize o Markdown no chat ou em uma etapa. |
 
-O VVPost trata essa documentação como código vivo. Conectores, endpoints, cenários de teste,
-fluxos, diagramas e páginas em Markdown são arquivos do projeto, no seu Git, e se citam em vez de
-se copiar. O guia de integração mostra o endpoint como ele está agora; o exemplo do guia é um
-cenário que roda no CI; o fluxo entre serviços é o mesmo arquivo que executa e vira diagrama de
-sequência no PDF. Qualquer agente de IA ligado pelo servidor MCP atualiza tudo isso no mesmo passo em
-que muda o código, sem nunca ver uma credencial.
+![Explorador do projeto de demonstração no VVPost](site/pt-BR/img/workspace.png)
+
+### Do chat à entrega com o VVBuilder
+
+Instale o [VVBuilder Community](https://victorverdoodt.github.io/vvpost-community/pt-BR/vvbuilder/) para editar o projeto em uma conversa, consultar o diff e testar a aplicação em uma prévia local. A esteira é opcional. Quando precisar de revisão independente, escolha agentes por etapa, defina controles de segurança e solicite aprovação antes de continuar. Para documentar, use o VVPost diretamente.
 
 [![O tour de 46 segundos, filmado do app: abrir o workspace, ler um endpoint documentado, testar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP](site/img/tour.webp)](https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour)
 
@@ -144,7 +137,7 @@ Também neste README: [O que a documentação cobre](#o-que-a-documentação-cob
 > [!WARNING]
 > **Beta.** Os primeiros instaladores (Windows e Linux) estão na página de
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases/latest)
-> (`v0.5.61-beta`, ainda beta). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
+> (`v0.5.62-beta`, ainda beta). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
 > protegeu o computador", e você abre em **Mais informações** → **Executar assim mesmo**. Conte com
 > arestas; o macOS ainda não está lá.
 

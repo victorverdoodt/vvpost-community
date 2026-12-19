@@ -205,6 +205,22 @@ describe('ContainerSetup com kits', () => {
     expect((await setup.kits(SPEC)).image).toBeNull()
   })
 
+  it('a rede do build só entra por escolha explícita e pode ser retirada', async () => {
+    const root = join(dir, 'network', 'kits')
+    for (const id of ['build-network', 'outro-manual']) {
+      const folder = join(root, id)
+      await mkdir(folder, { recursive: true })
+      await writeFile(join(folder, 'kit.json'), JSON.stringify({ id, nome: id, manual: id !== 'build-network' }))
+      await writeFile(join(folder, 'Dockerfile'), 'ARG KIT=nao\nFROM base AS kit-sim\n')
+    }
+    const plugins = [{ pluginId: 'vvpost-vvbuilder', pluginName: 'VVBuilder', root }]
+    const setup = new ContainerSetup({ stateDir: join(dir, 'state'), detect: async () => report, exec: fake().exec, env: {} })
+    expect((await setup.kits(SPEC, plugins)).chosen).toEqual([])
+    expect((await setup.kitsChoose(SPEC, ['build-network'], plugins)).chosen).toEqual(['build-network'])
+    await setup.kitsChoose(SPEC, [], plugins)
+    expect((await setup.kits(SPEC, plugins)).chosen).toEqual([])
+  })
+
   it('os kits dos plugins instalados entram escolhidos sem pasta, cada um com a pasta do plugin como contexto, e o tirado não volta', async () => {
     const cli = join(dir, 'plugins', 'vvbuilder-cli-codex')
     await mkdir(join(cli, 'kits', 'cli-codex'), { recursive: true })

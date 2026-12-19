@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
-    <title>VVPost: documentação viva para backend, local-first e pronta para agentes</title>
-    <meta name="description" content="O VVPost gera a referência e os diagramas do seu backend a partir das especificações e exporta para PDF, site estático, Markdown ou o formato que um plugin trouxer, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source." />
+    <title>VVPost · APIs, documentação viva e desenvolvimento com agentes</title>
+    <meta name="description" content="Mantenha requisições, cenários e documentação viva no Git. Conecte bancos e logs, crie painéis interativos e use o VVBuilder para testar mudanças em uma prévia local." />
     <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
     <link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/" />
     <link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
@@ -15,8 +15,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="VVPost" />
     <meta property="og:url" content="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
-    <meta property="og:title" content="VVPost: documentação viva para backend, local-first e pronta para agentes" />
-    <meta property="og:description" content="O VVPost gera a referência e os diagramas do seu backend a partir das especificações e exporta para PDF, site estático, Markdown ou o formato que um plugin trouxer, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source." />
+    <meta property="og:title" content="VVPost · APIs, documentação viva e desenvolvimento com agentes" />
+    <meta property="og:description" content="Mantenha requisições, cenários e documentação viva no Git. Conecte bancos e logs, crie painéis interativos e use o VVBuilder para testar mudanças em uma prévia local." />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:image" content="https://victorverdoodt.github.io/vvpost-community/pt-BR/og.jpg" />
@@ -24,10 +24,10 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Workspace do VVPost com o explorador, a documentação de um endpoint e o editor de diagramas" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="VVPost: documentação viva para backend, local-first e pronta para agentes" />
-    <meta name="twitter:description" content="O VVPost gera a referência e os diagramas do seu backend a partir das especificações e exporta para PDF, site estático, Markdown ou o formato que um plugin trouxer, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source." />
+    <meta name="twitter:title" content="VVPost · APIs, documentação viva e desenvolvimento com agentes" />
+    <meta name="twitter:description" content="Mantenha requisições, cenários e documentação viva no Git. Conecte bancos e logs, crie painéis interativos e use o VVBuilder para testar mudanças em uma prévia local." />
     <meta name="twitter:image" content="https://victorverdoodt.github.io/vvpost-community/pt-BR/og.jpg" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/pt-BR/","inLanguage":"pt-BR","description":"O VVPost gera a referência e os diagramas do seu backend a partir das especificações e exporta para PDF, site estático, Markdown ou o formato que um plugin trouxer, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.5.61-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases/latest","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/pt-BR/","inLanguage":"pt-BR","description":"O VVPost gera a referência e os diagramas do seu backend a partir das especificações e exporta para PDF, site estático, Markdown ou o formato que um plugin trouxer, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.5.62-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases/latest","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
     <link rel="icon" type="image/svg+xml" href="../icon.svg" />
     <link rel="preload" href="../inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../styles.css" />
@@ -45,7 +45,7 @@
           <a href="#produto">Demonstração</a>
           <a href="#pecas">Recursos</a>
           <a href="#agentes">Agentes</a>
-          <a href="#vvbuilder">VVBuilder</a>
+          <a href="vvbuilder/">VVBuilder</a>
           <a href="#comecar">Começar</a>
           <a href="#open-source">Open source</a>
         </nav>
@@ -57,11 +57,9 @@
     <main>
       <div class="hero wrap">
         <span class="eyebrow">Documentação viva e executável para backends</span>
-        <h1>A documentação do seu backend, <em>ligada ao que executa.</em></h1>
-        <p class="value">Pare de manter a documentação da API à mão. Deixe ela executável, versionada e em sincronia com o código.</p>
-        <p class="lead">
-          Endpoints, contratos, arquitetura, fluxos e decisões ficam em arquivos do seu Git e se citam. Cada endpoint documentado pode ser enviado, cada exemplo pode rodar no CI e cada fluxo é desenhado a partir do arquivo que executa. Local, versionado e open source.
-        </p>
+        <h1>Do contrato da API à <em>aplicação rodando.</em></h1>
+        <p class="value">Documente e teste APIs no mesmo projeto em que você trabalha com agentes.</p>
+        <p class="lead">Mantenha requisições, cenários e documentação viva no Git. Conecte bancos e logs, crie painéis interativos e use o VVBuilder para testar mudanças em uma prévia local.</p>
         <div class="cta">
           <a class="btn primary" href="#comecar">Começar em 5 minutos</a>
           <a class="btn" href="#recursos">Como funciona</a>
@@ -84,10 +82,10 @@
           </figcaption>
         </figure>
         <div class="download" id="download">
-          <p class="download-title"><b>Já entendeu? Experimente agora.</b> <code>v0.5.61-beta</code>, a versão mais recente.</p>
+          <p class="download-title"><b>Já entendeu? Experimente agora.</b> <code>v0.5.62-beta</code>, a versão mais recente.</p>
           <div class="cta">
-            <a class="btn primary" href="https://github.com/victorverdoodt/vvpost-community/releases/download/v0.5.61-beta/VVPost-0.5.61-beta-win-x64.exe">Baixar para Windows (.exe)</a>
-            <a class="btn" href="https://github.com/victorverdoodt/vvpost-community/releases/download/v0.5.61-beta/VVPost-0.5.61-beta-linux-amd64.deb">Linux (.deb)</a>
+            <a class="btn primary" href="https://github.com/victorverdoodt/vvpost-community/releases/download/v0.5.62-beta/VVPost-0.5.62-beta-win-x64.exe">Baixar para Windows (.exe)</a>
+            <a class="btn" href="https://github.com/victorverdoodt/vvpost-community/releases/download/v0.5.62-beta/VVPost-0.5.62-beta-linux-amd64.deb">Linux (.deb)</a>
             <a class="btn" href="https://github.com/victorverdoodt/vvpost-community/releases/latest">Todos os downloads (.zip, .7z, .tar.xz)</a>
           </div>
           <p class="note">Ainda beta e sem assinatura: o SmartScreen do Windows pede <em>Mais informações</em> → <em>Executar assim mesmo</em>. No macOS, ou para compilar você mesmo, veja <a href="#comecar">Começar</a>.</p>
@@ -199,7 +197,7 @@
               <figcaption><b>Testes.</b> Três cenários de <code>POST /charges</code> e os fluxos Checkout e Cobrança PIX em Development. A falha de propósito está aberta: esperado 201, recebido 402, e a dica que leva à seção da doc que explica aquele erro.</figcaption>
             </figure>
             <figure class="frame">
-              <img src="img/flow-studio.webp" srcset="img/flow-studio.webp 1440w, img/flow-studio@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Flow Studio do VVPost: fluxo de checkout com os nós concluídos e o inspector do nó Charge." />
+              <img src="img/flow-studio.png" width="1440" height="900" loading="lazy" decoding="async" alt="Flow Studio do VVPost: fluxo de checkout com os nós concluídos e o inspector do nó Charge." />
               <figcaption><b>Flow Studio.</b> Login, cliente e carrinho, uma condição e a cobrança, com a saída de cada nó em <code>$nodes</code>.</figcaption>
             </figure>
             <figure class="frame">
@@ -216,7 +214,7 @@
           <p class="sub">Um workspace guarda a documentação de vários serviços, com uma área Compartilhado de que todos herdam. O app abre o workspace como um editor de código abre um repositório, e cada item abre numa aba com o editor do tipo dele.</p>
           <div class="gallery">
             <figure class="frame">
-              <img src="img/novo.webp" srcset="img/novo.webp 1440w, img/novo@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Modal Novo do VVPost com as opções requisição, fluxo, conector, endpoint, cenário de teste, ambiente, documento, diagrama e projeto a partir de um modelo." />
+              <img src="img/novo.png" width="1440" height="900" loading="lazy" decoding="async" alt="Modal Novo do VVPost com as opções requisição, fluxo, conector, endpoint, cenário de teste, ambiente, documento, diagrama e projeto a partir de um modelo." />
               <figcaption><b>Novo.</b> Qualquer artefato do projeto a partir de um só lugar, com <code>Ctrl+Shift+N</code>.</figcaption>
             </figure>
             <figure class="frame">
@@ -362,7 +360,7 @@
           </div>
           <div class="gallery">
             <figure class="frame">
-              <img src="img/mcp.webp" srcset="img/mcp.webp 1440w, img/mcp@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Módulo MCP e IA do VVPost: servidor MCP, como conectar Claude Code, Cursor e Copilot e a lista de ferramentas." />
+              <img src="img/mcp.png" width="1440" height="900" loading="lazy" decoding="async" alt="Módulo MCP e IA do VVPost: servidor MCP, como conectar Claude Code, Cursor e Copilot e a lista de ferramentas." />
               <figcaption><b>MCP &amp; IA.</b> O módulo onde você liga o servidor, copia a configuração para Claude Code, Cursor ou Copilot e vê as ferramentas.</figcaption>
             </figure>
             <figure class="frame">
@@ -415,68 +413,20 @@
         </div>
       </section>
 
+      <section id="project-tools">
+        <div class="wrap">
+          <span class="kicker">No explorador</span>
+          <h2>Do log ao painel, dentro do projeto</h2>
+          <div class="grid cols3"><article class="card"><span class="tag">Conectores</span><h3>Investigue um erro</h3><p>Filtre o stream de logs por ambiente e compare o erro com a resposta da API. Escolha quais dados o agente pode consultar.</p></article><article class="card"><span class="tag">Artefatos</span><h3>Abra um painel no projeto</h3><p>Peça um painel interativo com dados de uma consulta autorizada. O VVPost faz a chamada pelo conector e mantém as credenciais fora do HTML.</p></article><article class="card"><span class="tag">Skills</span><h3>Reutilize o que funciona</h3><p>Guarde instruções em Markdown na pasta Skills. Use uma skill no chat ou vincule uma cópia a uma etapa da esteira.</p></article></div>
+        </div>
+      </section>
       <section id="vvbuilder">
         <div class="wrap">
-          <span class="kicker">Plugin oficial</span>
-          <h2>VVBuilder: do pedido ao PR, sem sair do VVPost</h2>
-          <p class="sub">O VVBuilder é um plugin do VVPost que põe CLIs de agente (Claude Code, Codex, Gemini CLI, OpenCode, Copilot) numa esteira de entrega. Você pede no balão do app; os agentes planejam, escrevem a especificação no workspace, implementam, passam pelos gates do VVPost e por um revisor que não escreveu o código, e a entrega volta como branch para você ler no painel Git. A esteira roda na sua máquina, em Docker, e o motor é open source (Apache 2.0).</p>
-          <ol class="steps pipeline">
-            <li><b>Planner</b> lê o repositório e o contrato e pergunta quando falta uma decisão</li>
-            <li><b>Spec</b> grava requisitos, contrato e cenários no VVPost, ainda falhando</li>
-            <li><b>Coder</b> implementa até os cenários passarem</li>
-            <li><b>Gates e Fixer</b> lint, testes e cenários; o Fixer corrige o que falhou sem afrouxar os testes</li>
-            <li><b>Revisor</b> outra CLI lê o diff contra o pedido</li>
-            <li><b>Você</b> aprova, pede mudança ou assume no terminal, e a branch volta para o workspace</li>
-          </ol>
-          <div class="grid cols3">
-            <article class="card">
-              <span class="tag">Revisão</span>
-              <h3>Você lê o diff, não um resumo</h3>
-              <p><b>Revisar no painel Git</b> abre os commits e o diff lado a lado contra a branch principal, e aprovar vale só para a prévia que você leu.</p>
-              <details><summary>Mais detalhes</summary><p>Uma nota presa à linha chega ao Fixer como pedido de mudança, com o arquivo e o trecho, e a revisão seguinte confere cada uma. <b>Assumir no terminal</b> abre a sua CLI com o que os agentes fizeram; o que você devolve passa pelos gates de novo.</p></details>
-            </article>
-            <article class="card">
-              <span class="tag">Balão</span>
-              <h3>Uma conversa por execução</h3>
-              <p>No balão do canto, o que espera você vem primeiro. Planner, Coder, Revisor e Fixer conversam num canal que você acompanha ao vivo.</p>
-              <details><summary>Mais detalhes</summary><p>A pergunta do Planner chega com um botão por opção, e você fala com todos ou com um papel no meio da execução. O Explorador e a barra de status mostram o que espera você, o que roda e as entregas, e <b>Pedir ao VVBuilder</b> fica no botão direito de um arquivo, endpoint, cenário ou fluxo. Os cenários dos gates entram no Histórico com o selo VVBuilder.</p></details>
-            </article>
-            <article class="card">
-              <span class="tag">Contas e cotas</span>
-              <h3>Várias contas por CLI, com cota</h3>
-              <p>Um cartão por conta, agrupado pela CLI, com a forma de entrar, as janelas do plano e o que falta. Uma cota de "60%" deixa o resto da janela para você.</p>
-              <details><summary>Mais detalhes</summary><p><b>Nova conta</b> é um assistente com as formas que a CLI aceita: assinatura, token, chave de API, gateway, Bedrock ou Vertex. Regras escolhem o modelo por etapa, nível ou repositório, com <b>Simular</b> antes de salvar. As chaves saem do cofre do VVPost cifradas para cada worker; nem a página nem o orquestrador as veem.</p></details>
-            </article>
-            <article class="card">
-              <span class="tag">Instalação e kits</span>
-              <h3>Sobe com um clique</h3>
-              <p>A aba Instalação acha o Docker ou o Rancher Desktop, sobe orquestrador, worker e banco só em <code>127.0.0.1</code> e usa o login das CLIs da sua máquina, sem chave de API.</p>
-              <details><summary>Mais detalhes</summary><p>Cada CLI de agente (Claude Code, Codex, Gemini CLI, OpenCode, Copilot) é um plugin do catálogo do VVPost: instale as que você usa e a próxima subida as monta no worker. O ferramental que um tipo de trabalho pede (um render de vídeo, um emulador) entra do mesmo jeito, como kit: uma pasta com manifesto e <code>Dockerfile</code> montada por cima do worker. Uma CLI nova é só um plugin, e as ferramentas chegam ao agente pelo MCP.</p></details>
-            </article>
-            <article class="card">
-              <span class="tag">Uso e custo</span>
-              <h3>Quanto custa e quanto acerta</h3>
-              <p>Acerto, custo e horas por execução, com a variação contra a janela anterior, e o custo por dia, agente, repositório e passo.</p>
-              <details><summary>Mais detalhes</summary><p>Um webhook seu (Discord, Slack, ntfy, Telegram ou outro) avisa quando a execução espera você, com o link para ela. A URL e os cabeçalhos ficam cifrados.</p></details>
-            </article>
-            <article class="card">
-              <span class="tag">CLI e MCP</span>
-              <h3>Do terminal e do seu agente</h3>
-              <p><code>vvpost vvbuilder status</code>, <code>pedir</code>, <code>responder</code>, <code>aprovar</code>, <code>contas</code> e <code>simular</code>, e as mesmas ações como ferramentas <code>vvbuilder_*</code> no servidor MCP.</p>
-              <details><summary>Mais detalhes</summary><p>A credencial fica no VVPost. Aprovar e recusar pedem confirmação no cliente do agente, e nada roda em ambiente protegido.</p></details>
-            </article>
-          </div>
-          <div class="gallery">
-            <figure class="frame">
-              <img src="img/vvbuilder-balao.webp" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost com o plugin VVBuilder: no balão do canto, a execução Webhook de estoque com o canal em que Revisor e Fixer conversam, a resposta do usuário à pergunta do Fixer e uma mensagem para o Coder." />
-              <figcaption><b>O canal da execução.</b> O Revisor achou um bloqueante, o Fixer perguntou, você respondeu e mandou um recado ao Coder, tudo no balão.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/vvbuilder-explorador.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Explorador do VVPost com a seção VVBuilder e o balão listando as execuções: as que aguardam resposta e aprovação no alto, depois as que estão rodando e uma conversa." />
-              <figcaption><b>O que espera você.</b> As execuções que aguardam resposta ou aprovação vêm primeiro, no balão, no Explorador e na barra de status.</figcaption>
-            </figure>
-          </div>
-          <p class="fine">Precisa do Docker ou do Rancher Desktop e do login de pelo menos uma CLI de agente, ou de uma chave de API; o uso dos modelos é cobrado pelo fornecedor de cada CLI. Instale em <b>Extensões e Plugins</b> no app, ou veja o <a href="https://victorverdoodt.github.io/vvpost-plugins/pt-BR/">catálogo de plugins</a>.</p>
+          <span class="kicker">VVBuilder Community</span>
+          <h2>Comece pelo chat. Use a esteira quando precisar.</h2>
+          <p class="sub">Peça uma alteração, confira o diff e abra uma prévia da API com banco e cache. Para coordenar uma entrega, escolha agentes, skills, verificações de segurança e aprovações por etapa.</p>
+          <p><a class="btn primary" href="vvbuilder/">Conhecer o VVBuilder →</a></p>
+          <figure class="tour"><a href="vvbuilder/"><img src="../img/worker-checks.png" width="1220" height="749" class="worker-preview" loading="lazy" alt="Correção de segurança com uma skill e teste do Dockerfile"></a></figure>
         </div>
       </section>
 
@@ -514,7 +464,7 @@
         <div class="wrap">
           <span class="kicker">Experimentar</span>
           <h2>Começar</h2>
-          <p class="sub"><strong>Beta:</strong> os primeiros instaladores, para Windows e Linux, estão na <a href="https://github.com/victorverdoodt/vvpost-community/releases/latest">página de Releases</a> (<code>v0.5.61-beta</code>). Eles ainda não têm assinatura de código, então o SmartScreen do Windows avisa antes de abrir: clique em <em>Mais informações</em> → <em>Executar assim mesmo</em>. O macOS ainda não está lá.</p>
+          <p class="sub"><strong>Beta:</strong> os primeiros instaladores, para Windows e Linux, estão na <a href="https://github.com/victorverdoodt/vvpost-community/releases/latest">página de Releases</a> (<code>v0.5.62-beta</code>). Eles ainda não têm assinatura de código, então o SmartScreen do Windows avisa antes de abrir: clique em <em>Mais informações</em> → <em>Executar assim mesmo</em>. O macOS ainda não está lá.</p>
           <p class="sub">Para rodar a partir do código-fonte, com Node 22.19 ou mais novo, a demonstração abaixo sobe a API fictícia do projeto de exemplo, roda os cenários como o CI roda e abre o app.</p>
 <pre class="cmd"><code>git clone https://github.com/victorverdoodt/vvpost-community.git
 cd vvpost-community

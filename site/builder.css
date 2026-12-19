@@ -1,0 +1,17 @@
+body.builder {background:var(--surface); color:var(--fg)}
+.builder .top .wrap {display:flex; gap:18px; align-items:center}
+.builder .top .lang {margin-left:auto}
+.builder .intro {background:radial-gradient(ellipse at 80% 40%,#292345 0,transparent 62%); padding:clamp(54px,8vw,110px) 0}
+.builder .split {display:grid;grid-template-columns:0.92fr 1.2fr;align-items:center;gap:clamp(24px,4vw,68px)}
+.builder h1 {font:750 clamp(38px,4.25vw,68px)/1.07 var(--sans); letter-spacing:-.055em;margin:18px 0}
+.builder em {color:#ac9eff;font-style:normal}
+.builder .split p {font-size:17px;line-height:1.7;color:#b7bdcd;margin:16px 0}
+.builder .actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.builder figure {min-width:0;margin:0}
+.builder figure img {width:100%;height:auto;display:block;border:1px solid #39374e;box-shadow:0 24px 64px #0006;border-radius:12px}
+.builder figcaption {font-size:13px;text-align:center;color:#b9b4cd;margin-top:14px}
+.builder pre {max-width:100%;overflow:auto;border:1px solid var(--border);background:#10151e;border-radius:12px;padding:24px;color:#b9dcff;font:14px/1.65 var(--mono)}
+.builder pre b {color:var(--success)}
+.builder .grid {margin-top:28px}
+.builder #start {scroll-margin-top:70px}
+@media(max-width:840px){.builder .split{grid-template-columns:minmax(0,1fr)}.builder .top .wrap{gap:9px}.builder .top .lang{display:block}.builder .split p{font-size:16px}}

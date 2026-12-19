@@ -293,7 +293,7 @@ export class ContainerSetup {
       }
       problems.push(...scan.problems)
     }
-    const fresh = kits.filter((k) => k.plugin && !saved.seen.includes(k.id)).map((k) => k.id)
+    const fresh = kits.filter((k) => k.plugin && !k.manual && k.id !== "build-network" && !saved.seen.includes(k.id)).map((k) => k.id)
     return { kits, problems, ids: [...new Set([...saved.ids, ...fresh])].sort() }
   }
 

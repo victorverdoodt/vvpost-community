@@ -239,3 +239,5 @@ pre.cmd { margin: 0; padding: 16px 20px; overflow-x: auto; background: var(--pan
 .steps.pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 32px; }
 @media (min-width: 900px) { .grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .steps.pipeline { grid-template-columns: 1fr; } }
+
+.worker-preview {display:block;width:100%;height:auto}
