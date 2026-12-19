@@ -1,3 +1,4 @@
+import { projectSkillFile } from '@shared/project-skill'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -1960,7 +1961,7 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'Lista artifacts e artifactGuide para dashboards HTML. O documento do projeto: vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}}, as páginas de docs/ com versão, imagens e diagnósticos por linha. Sem documento, source null e um starter. coverage: o backend citado por tipo de fato.',
+    'Lista skills, skillGuide, artifacts e artifactGuide para dashboards HTML. O documento do projeto: vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}}, as páginas de docs/ com versão, imagens e diagnósticos por linha. Sem documento, source null e um starter. coverage: o backend citado por tipo de fato.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2019,8 +2020,10 @@ const getDocsProject: McpTool = {
         : { directives: docs.DOC_DIRECTIVES.map((d) => d.usage), reference: 'o que cada diretiva faz e os modelos: get_docs_project { reference: true }' }),
       // As páginas em docs/ com a versão, para editar com write_docs_page { edits, expect } sem reler o texto.
       markdownFiles: await withPageVersions(ctx, files.markdown),
+      skills: files.markdown.map(f => f.file).filter(file => projectSkillFile.test(file)),
+      skillGuide: 'Use project skills only when requested. Read get_source {kind:"page",id:"docs/skills/<id>.md"}. Create or edit with write_docs_page {file, markdown}. Lowercase IDs, digits, hyphens and underscores. Max 8000 characters. Never include secrets. No permission grants. Stage bindings use the reviewed copy saved in the visual editor.',
       artifacts: files.artifacts,
-      artifactGuide: 'Use write_docs_page {file:"docs/artifacts/id.html", markdown:html}. Use lowercase IDs (letters, digits, - and _). Read existing HTML via get_source {kind:"page", id:"docs/artifacts/id.html"}. Inline CSS/JS only. Up to 8 sources. Optional <script type="application/json" id="vvpost-sources">{"orders":{"kind":"api","connector":"sales","endpoint":"orders","method":"GET"},"totals":{"kind":"query","connector":"db","query":"totals","params":{}},"help":{"kind":"docs","file":"docs/help.md"},"check":{"kind":"flow","flow":"health"},"report":{"kind":"tool","name":"get_api_catalog"}}</script>. Read window.vvpost.data.orders.body, .totals.rows, .help.markdown after user approval. API params: query, pathParams, body. Use real saved IDs only. Only approved read tools, never raw SQL or URLs. Flow and API calls can change external state. No direct network or secrets. Render untrusted values with textContent. Edit in place with edits and expect.',
+      artifactGuide: 'Use write_docs_page {file:"docs/artifacts/id.html", markdown:html}. Use lowercase IDs (letters, digits, - and _). Read existing HTML via get_source {kind:"page", id:"docs/artifacts/id.html"}. Inline CSS/JS only. Up to 8 sources. Optional <script type="application/json" id="vvpost-sources">{"orders":{"kind":"api","connector":"sales","endpoint":"orders","method":"GET"},"totals":{"kind":"query","connector":"db","query":"totals","params":{}},"help":{"kind":"docs","file":"docs/help.md"},"live":{"kind":"logs","connector":"logs.api","endpoint":"logs-sse","filter":{"minutes":15}},"check":{"kind":"flow","flow":"health"},"report":{"kind":"tool","name":"get_api_catalog"}}</script>. Read window.vvpost.data.orders.body, .totals.rows, .help.markdown and .live.rows, .live.counts, .live.services after user approval. Logs require an open stream in the same environment, no MCP sharing. API params: query, pathParams, body. Use real saved IDs only. Only approved read tools, never raw SQL or URLs. Flow and API calls can change external state. No direct network or secrets. Render untrusted values with textContent. Edit in place with edits and expect.',
       images: files.images,
       diagrams: files.diagrams,
       ...((loadReference || project.source === null) && { templates: templates.templates.map((t) => ({ id: t.id, name: t.name, description: t.description, origin: t.origin })) }),

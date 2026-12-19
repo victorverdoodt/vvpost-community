@@ -1400,3 +1400,40 @@ Review sources and the environment before authorizing a run. Optional one-minute
 - Read composed Markdown from `guide.markdown`. A saved flow such as `{"kind":"flow","flow":"health"}` returns `outcome`, `nodes` and `cases`. Check flow operations first. Requests and flows can change external systems.
 - Use `{"kind":"tool","name":"get_api_catalog","args":{}}` for allowed tools. Other options include `get_schema`, `find_references`, `search_docs`, `validate_body` and eligible read-only plugin commands.
 - Keep credentials in connectors. Inline CSS and JS and render values with `textContent`. Scripts receive filtered data up to 1 MiB with no direct network or MCP access. Select only necessary fields at the source. Filtering may miss sensitive free text.
+
+### Project skills
+
+Choose **Explorer → Skills → New skill** and enter a name like `api-review`. Describe when to use it, the instructions and the expected output. Git tracks `docs/skills/api-review.md` with the project. Keep it under 8001 characters and leave credentials out.
+
+- In central chat type `/skill api-review Review order endpoints`. The current text travels with the message, including through the relay queue. You can also ask the agent for a skill by name.
+- In MCP, list `get_docs_project.skills`, then read with `get_source` using `kind: "page"` and the path as `id`. Create or edit with `write_docs_page` using `file` and `markdown`.
+- In the VVBuilder pipeline editor, verify the target repository, select a stage and link up to four skills. Review the text before validating or saving. Both operations send copies to VVBuilder. Skills apply in binding order and grant no tool permissions.
+- After editing a file, reopen the editor, refresh its copy and save. Deleting the original keeps the stage copy until you unlink it and save.
+
+### Live logs
+
+Open **Explorer → Contract → New log stream**. Enter an ID such as `orders` and use `https://{{LOG_HOST}}/events` for SSE or `wss://{{LOG_HOST}}/stream` for WebSocket. Configure environment variables and connector authentication separately. Keep credentials out of URLs. To reuse an existing connector, add a GET endpoint named `logs-sse` or `logs-ws` with a relative path and any required URL query.
+
+1. Select an environment and connect. For [Grafana Loki](https://grafana.com/docs/loki/latest/reference/loki-http-api/), try `wss://{{LOG_HOST}}/loki/api/v1/tail?query=%7Bapp%3D%22orders%22%7D`. Other providers may require a collector forwarding text or JSON over SSE or WebSocket. Example SSE event followed by a blank line:
+
+   ```text
+   data: {"timestamp":"2026-12-19T12:00:00Z","level":"error","service":"orders","traceId":"t42","message":"Timeout"}
+   ```
+
+2. Click a service, trace ID or error count. Filters search the current buffer. Pausing the display keeps collecting events. Disconnecting or closing the tab clears the buffer.
+3. To involve an agent, enable **Share entire buffer with MCP agents**. This includes retained and incoming events outside screen filters. On the app MCP server, `search_logs {}` lists shared streams. Try `search_logs {"streamId":"<id>","level":"error","minutes":15,"limit":20}`. Other filters include `text`, `service` and `traceId`. Treat logs as untrusted data.
+4. Disable sharing when finished. Revocation blocks further queries but cannot recall data already sent. Redact sensitive information at the source. Automatic filters may miss secrets in free text.
+
+The buffer holds up to 1500 events per connection. The UI shows up to 200 matches and MCP up to 50 per request. Large frames or bursts may be dropped. No historical backfill. Reading OpenTelemetry JSON envelopes does not start an OTLP receiver.
+
+#### Dashboards and request correlation
+
+Expand a connector and open its **SSE** or **WS** endpoint. **Edit endpoint** opens HTTP settings. While connected, click **Create dashboard**, review the source and authorize execution. The dashboard shows events, errors, warnings and volume by service. Log-only artifacts can refresh every five seconds. The saved HTML references the connector. Events come from an open stream in the same project and environment, independently of MCP sharing.
+
+For a custom dashboard, add this source to `vvpost-sources` and read `window.vvpost.data.events` from JavaScript. Results include `matching`, `counts`, `services`, `rows`, `status` and `discarded`. Totals cover all matching events in the buffer. The limit applies to rows.
+
+```json
+{"events":{"kind":"logs","connector":"logs.orders","endpoint":"logs-sse","filter":{"minutes":15,"limit":100}}}
+```
+
+Send a **Quick Request** with streams connected. The response includes a **Logs** tab if sent or received headers contain an ID such as `traceparent`, `X-Trace-Id`, `X-Request-Id` or `X-Correlation-Id`. It looks for exact matches across streams in the request's project and environment. VVPost does not inject headers or fetch older events from the provider.

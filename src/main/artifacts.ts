@@ -1,3 +1,4 @@
+import { liveLogs } from './live-logs'
 import { createHmac, randomBytes } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import type { ArtifactInput, ArtifactView } from '@shared/ipc'
@@ -26,7 +27,9 @@ function id(v: unknown): string {
   return v
 }
 export function sources(html: string) {
-  const tags = [...html.matchAll(/<script\s+type=["']application\/json["']\s+id=["']vvpost-sources["']\s*>([\s\S]*?)<\/script>/gi)]
+  const tags = [
+    ...html.matchAll(/<script\s+type=["']application\/json["']\s+id=["']vvpost-sources["']\s*>([\s\S]*?)<\/script>/gi),
+  ]
   if (!tags.length) return []
   const json = tags[0]![1]!
   if (tags.length !== 1 || json.length > 16384) throw Error('ARTIFACT_INVALID')
@@ -36,12 +39,35 @@ export function sources(html: string) {
     id(key)
     const v = object(value)
     const kind = v.kind
+    if (kind === 'logs') {
+      const connector = id(v.connector)
+      const endpoint = id(v.endpoint)
+      const filter = object(v.filter ?? {})
+      if (endpoint !== 'logs-ws' && endpoint !== 'logs-sse') throw Error('ARTIFACT_INVALID')
+      for (const [k, value] of Object.entries(filter)) {
+        if (k === 'limit' || k === 'minutes') {
+          if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > (k === 'limit' ? 200 : 10080))
+            throw Error('ARTIFACT_INVALID')
+        } else if (!['level', 'text', 'service', 'traceId'].includes(k) || typeof value !== 'string' || value.length > 200)
+          throw Error('ARTIFACT_INVALID')
+      }
+      return {
+        key,
+        kind,
+        connector,
+        endpoint,
+        filter,
+        label: key + ' · Logs · ' + connector + '/' + endpoint + ' ' + JSON.stringify(filter), // i18n-ignore
+      } as const
+    }
     if (kind === 'docs' && typeof v.file === 'string' && /^docs\/[\w./ -]+\.md$/.test(v.file) && !v.file.includes('..'))
       return { key, kind, file: v.file, label: key + ' · ' + v.file } as const
     if (kind === 'tool') {
       const name = id(v.name)
       const args = object(v.args ?? {})
-      if (['project', 'environmentId', 'environmentIds', 'startApi', 'baseUrl', 'confirmWrite'].some((k) => Object.hasOwn(args, k)))
+      if (
+        ['project', 'environmentId', 'environmentIds', 'startApi', 'baseUrl', 'confirmWrite'].some((k) => Object.hasOwn(args, k))
+      )
         throw Error('ARTIFACT_INVALID')
       return { key, kind, name, args, label: key + ' · ' + name + ' ' + JSON.stringify(args) } as const
     }
@@ -101,7 +127,9 @@ export async function callSource(server: McpServer, name: string, args: Obj, sig
     if (out.outcome !== 'ok') throw Error('ARTIFACT_SOURCE_FAILED')
     const columns = Array.isArray(out.columns) ? out.columns : []
     const rows = Array.isArray(out.rows)
-      ? out.rows.map((row) => (Array.isArray(row) ? columns.map((col, i) => (sensitive(String(col)) ? '[redacted]' : row[i])) : []))
+      ? out.rows.map((row) =>
+          Array.isArray(row) ? columns.map((col, i) => (sensitive(String(col)) ? '[redacted]' : row[i])) : [],
+        )
       : []
     return { columns, rows, rowCount: out.rowCount, truncated: !!out.truncated }
   }
@@ -156,15 +184,40 @@ export async function openArtifact(
   if (sanitizer.leaks(html)) throw Error('ARTIFACT_SECRET')
   const list = sources(html)
   const flows = list.some((s) => s.kind === 'flow') ? (await loadFlows(ws.dir)).flows : undefined
+  const logSources = new Map<string, string>()
+  for (const s of list) {
+    if (s.kind !== 'logs') continue
+    const matches = [...liveLogs].filter(
+      ([, stream]) =>
+        stream.workspace === ws.dir &&
+        stream.environmentId === (environmentId ?? '') &&
+        stream.connectorId === s.connector &&
+        stream.endpointId === s.endpoint,
+    )
+    if (matches.length === 1) logSources.set(s.key, matches[0]![0])
+    else if (input.run !== undefined) throw Error('ARTIFACT_LOG_UNAVAILABLE')
+  }
   const revision = createHmac('sha256', revisionKey)
     .update(
-      JSON.stringify([ws.dir, file, environmentId, html, environmentId && ws.environments.get(environmentId), [...ws.connectors], flows]),
+      JSON.stringify([
+        ws.dir,
+        file,
+        environmentId,
+        html,
+        environmentId && ws.environments.get(environmentId),
+        [...ws.connectors],
+        flows,
+        [...logSources],
+      ]),
     )
     .digest('hex')
   const view = {
     html,
     revision,
-    repeatable: list.length > 0 && list.every((s) => s.kind === 'query' || (s.kind === 'api' && ['GET', 'HEAD'].includes(s.method))),
+    live: list.length > 0 && list.every((s) => s.kind === 'logs'),
+    repeatable:
+      list.length > 0 &&
+      list.every((s) => s.kind === 'logs' || s.kind === 'query' || (s.kind === 'api' && ['GET', 'HEAD'].includes(s.method))),
     sources: list.map((s) => s.label),
   }
   if (input.run === undefined) return view
@@ -177,9 +230,9 @@ export async function openArtifact(
       import('./mcp/server'),
       import('./mcp/plugin-command-tools'),
     ])
-    const opts = await options()
+    const opts = view.live ? undefined : await options()
     const available = new Set(['get_api_catalog', 'validate_body', 'search_docs', 'get_schema', 'find_references'])
-    if (opts.pluginCommands)
+    if (opts?.pluginCommands && list.some(s => s.kind === 'tool'))
       for (const t of await pluginCommandTools(opts.pluginCommands, true))
         if (t.plugin && t.annotations?.readOnlyHint && !t.effect) available.add(t.name)
     const names = new Set<string>()
@@ -198,19 +251,39 @@ export async function openArtifact(
         names.add(s.kind === 'flow' ? 'execute_flow' : s.kind === 'query' ? 'query_database' : 'execute_dry_run')
       }
     }
-    const base = await appServerOptions(ws.dir, opts)
+    const base = opts ? await appServerOptions(ws.dir, opts) : undefined
     const pii = createPiiMasker({ detect: true })
     try {
       const signal = AbortSignal.timeout(60000)
       const data: Obj = Object.create(null)
       for (const s of list) {
         if (signal.aborted || !(await valid())) throw Error('ARTIFACT_CONFLICT')
-        if (s.kind === 'docs') {
+        if (s.kind === 'logs') {
+          const stream = liveLogs.get(logSources.get(s.key)!)
+          if (!stream) throw Error('ARTIFACT_LOG_UNAVAILABLE')
+          const { rows, matching, status, discarded } = stream.read({ ...s.filter, limit: 1500 }, 1500)
+          const services = new Map<string, number>()
+          const counts = { error: 0, warn: 0, info: 0, debug: 0, unknown: 0 }
+          for (const row of rows) {
+            counts[row.level]++
+            services.set(row.service, (services.get(row.service) ?? 0) + 1)
+          }
+          data[s.key] = {
+            connector: s.connector,
+            status,
+            matching,
+            discarded,
+            counts,
+            services: [...services].sort((a, b) => b[1] - a[1]).slice(0, 8),
+            rows: rows.slice(0, Number(s.filter.limit ?? 100)),
+          }
+        } else if (s.kind === 'docs') {
           const source = await text(ws.dir, s.file, 1024 * 1024)
           const report = await composeDocumentation(ws, await loadFlows(ws.dir), { source, sourceFile: s.file })
           if (report.diagnostics.some((d) => d.severity === 'error')) throw Error('ARTIFACT_SOURCE_FAILED')
           data[s.key] = { markdown: report.markdown }
         } else {
+          if (!base) throw Error('ARTIFACT_INVALID')
           const server = createMcpServer({
             ...base,
             sanitizer,
@@ -239,7 +312,8 @@ export async function openArtifact(
               },
               signal,
             )
-          else if (s.kind === 'flow') data[s.key] = await callSource(server, 'execute_flow', { flowId: s.flow, environmentId }, signal)
+          else if (s.kind === 'flow')
+            data[s.key] = await callSource(server, 'execute_flow', { flowId: s.flow, environmentId }, signal)
           else data[s.key] = await callSource(server, s.name, { ...s.args }, signal)
         }
       }
@@ -253,7 +327,7 @@ export async function openArtifact(
         throw Error('ARTIFACT_DENIED')
       return { ...view, data: JSON.parse(clean) }
     } finally {
-      await base.http.close()
+      await base?.http.close()
     }
   } finally {
     pending.delete(revision)

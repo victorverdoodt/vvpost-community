@@ -73,6 +73,8 @@ const SCRIPTS = [
   'e2e-schema-builder.mjs',
   'e2e-workspace-tabs.mjs',
   'e2e-brand-tab.mjs',
+  'e2e-artifacts.mjs',
+  'e2e-live-logs.mjs',
   'e2e-database-query.mjs',
   'e2e-disk-changes.mjs',
   'e2e-write-problems.mjs',

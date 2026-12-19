@@ -1,3 +1,4 @@
+import { projectSkillFile } from '@shared/project-skill'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, Circle, Database, FlaskConical, FolderOpen, KeyRound, Network, Palette, Plus, RefreshCw, ScrollText, Search, Shapes, TriangleAlert, Workflow } from 'lucide-react'
 import type { CatalogConnector, CodeChanges, DocsFileList, FlowCatalog } from '@shared/ipc'
@@ -317,7 +318,8 @@ export default function Explorer(props: {
 
   // As traduções (guia.en.md) ficam dentro da página nativa; o filtro acha pela tradução também.
   const hitGroup = (g: TranslatedFile) => hit(g.file, ...g.translations.map((tr) => tr.file))
-  const md = groupTranslations(files.markdown).filter(hitGroup)
+  const skills = files.markdown.filter(file => projectSkillFile.test(file) && hit(file))
+  const md = groupTranslations(files.markdown.filter(file => !projectSkillFile.test(file))).filter(hitGroup)
   const artifacts = (files.artifacts ?? []).filter(f=>hit(f))
   const mmd = groupTranslations(files.diagrams).filter(hitGroup)
   const tokens = (files.brand ?? []).filter((f) => hit(f))
@@ -381,6 +383,46 @@ export default function Explorer(props: {
   const afterFileChange = () => {
     loadFiles()
     window.dispatchEvent(new Event(FILES_CHANGED))
+  }
+
+  const newLog = async () => {
+    const name = await dialog.prompt({
+      title:t('Novo stream de logs'),label:t('Identificador'),initial:'api',confirmLabel:t('Avançar'),
+      validate:v=>/^[a-z0-9][a-z0-9_-]{0,59}$/.test(v)&&!ws.workspace?.connectors.some(c=>c.id==='logs.'+v)?undefined:t('Identificador inválido ou já usado')
+    })
+    if(!name)return
+    const target=/^(https?|wss?):\/\/([a-zA-Z0-9._:{}-]+)(\/[^\s#\\]*)$/
+    const url=await dialog.prompt({
+      title:t('Novo stream de logs'),label:t('URL do stream'),initial:'https://{{LOG_HOST}}/logs',
+      message:t('HTTP ou HTTPS para SSE, WS ou WSS para WebSocket. Use variáveis de ambiente e configure a autenticação no conector.'),
+      confirmLabel:t('Criar'),validate:v=>target.test(v)&&!/[?&](?:[^&=]*(?:token|password|key|secret|signature))=(?!\{\{)/i.test(v)?undefined:t('Use uma URL com caminho, sem credenciais.')
+    })
+    if(!url)return
+    const [,scheme,host,path]=target.exec(url)!
+    const endpointId=scheme!.startsWith('ws')?'logs-ws':'logs-sse'
+    const connectorId='logs.'+name
+    const connector={id:connectorId,name,version:'1.0.0',config:{baseUrl:scheme!.replace(/^ws/,'http')+'://'+host},endpoints:[{id:endpointId,name,method:'GET' as const,path:path!}]}
+    const result=await window.vvpost.editProject([{op:'upsertConnector',connector,file:'connectors/'+connectorId+'.connector.obk'}])
+    if(!result.ok)return notify(result.message,'danger')
+    afterFileChange()
+    window.dispatchEvent(new Event(WORKSPACE_CHANGED))
+    setExpanded(previous => new Set(previous).add(connectorId))
+    openDoc({kind:'logs',connectorId,endpointId})
+  }
+  const newSkill = async () => {
+    const name = await dialog.prompt({
+      title: t('Nova skill'), label: t('Identificador'), initial: 'review',
+      message: t('Use letras minúsculas, números, hífen ou sublinhado.'), confirmLabel: t('Criar'),
+      validate: v => /^[a-z0-9][a-z0-9_-]{0,79}(?:\.md)?$/.test(v) ? undefined : t('Identificador inválido')
+    })
+    if (!name) return
+    const id = name.replace(/\.md$/, '')
+    const file = 'docs/skills/' + id + '.md'
+    const text = '# ' + id + '\n\n## ' + t('Quando usar') + '\n\n## ' + t('Instruções da skill') + '\n\n## ' + t('Resultado esperado') + '\n'
+    const result = await window.vvpost.saveMarkdownFile({ file, text, create: true })
+    if (!result.ok) return notify(result.message, 'danger')
+    afterFileChange()
+    openDoc(fileRef(file))
   }
 
   const newArtifact = async () => {
@@ -478,6 +520,8 @@ export default function Explorer(props: {
           return openDoc({ kind: 'diagram', file: null })
         case 'query':
           return openDoc({ kind: 'query', connectorId: null })
+        case 'log':
+          return void newLog()
         case 'database':
           return void createDatabase(dialog, ws.workspace?.connectors.map((c) => c.id) ?? [], notify).then((id) => id && openDoc({ kind: 'query', connectorId: id }))
         case 'environment':
@@ -622,18 +666,19 @@ export default function Explorer(props: {
             const key = `${c.id}/${e.id}`
             const flow = e.flowFile ? flows.find((f) => f.file === e.flowFile) : undefined
             // Um endpoint que é um fluxo de requisição abre como o fluxo: a visão Simples, ou o canvas se já aberto lá.
+            const stream = e.method === 'GET' && (e.id === 'logs-sse' || e.id === 'logs-ws') ? e.id : null
             const openEndpoint = () => (flow ? openFlow(flow) : openDoc({ kind: 'endpoint', connectorId: c.id, endpointId: e.id }))
             return (
               <div key={e.id}>
                 <Row
                   depth={depth + (plugin ? 2 : 1)}
-                  icon={<MethodBadge method={e.method} className="!h-4 min-w-9 !px-1 text-[10px]" />}
-                  label={e.name}
-                  active={doc?.kind === 'endpoint' && doc.connectorId === c.id && doc.endpointId === e.id}
+                  icon={stream ? <span className="rounded bg-accent/10 px-1 text-[10px] font-semibold text-accent">{stream === 'logs-ws' ? 'WS' : 'SSE'}</span> : <MethodBadge method={e.method} className="!h-4 min-w-9 !px-1 text-[10px]" />}
+                  label={stream ? t('Logs') + ' · ' + e.name : e.name}
+                  active={(doc?.kind === 'endpoint' || doc?.kind === 'logs') && doc.connectorId === c.id && doc.endpointId === e.id}
                   title={e.flowFile ? `${e.path} · ${e.flowFile}` : e.path}
                   expanded={isOpen(key)}
                   onToggle={e.scenarios.length ? () => toggle(key) : undefined}
-                  onOpen={openEndpoint}
+                  onOpen={stream ? () => openDoc({kind:'logs', connectorId:c.id,endpointId:stream}) : openEndpoint}
                   menu={ctx.bind(`Endpoint ${e.name}`, () => [...endpointMenu(c, e, openEndpoint, deps, flow?.flow.id), ...pluginMenu({ kind: 'endpoint', name: e.name, connectorId: c.id, endpointId: e.id })])}
                 />
                 {isOpen(key) &&
@@ -767,6 +812,18 @@ export default function Explorer(props: {
           {},
           { n: staleCount, title: t('{n} tradução(ões) desatualizada(s)', { n: staleCount }) }
         )}
+        {(!q || skills.length > 0) && section('skills', t('Skills'), skills.length, <>
+          {skills.map(file => {
+            const name = file.slice('docs/skills/'.length, -3)
+            return <button type="button" key={file} title={file} onClick={() => openDoc(fileRef(file))}
+              {...ctx.bind(name, () => fileMenu(file, () => openDoc(fileRef(file)), deps))}
+              className={cx('flex h-7 min-w-0 items-center gap-2 rounded px-4 text-xs hover:bg-elevated', props.activeKey === 'doc:markdown:' + file ? 'bg-elevated text-accent' : 'text-fg')}>
+              <BookOpen size={14} aria-hidden /><span className="truncate">{name}.md</span>
+              <code className="ml-auto truncate text-faint">{'/skill ' + name}</code>
+            </button>
+          })}
+          {!q && <button type="button" onClick={() => void newSkill()} className="flex h-7 items-center gap-2 rounded px-4 text-xs text-muted hover:text-accent"><Plus size={14} aria-hidden />{t('Nova skill')}</button>}
+        </>)}
         {(!q||artifacts.length>0)&&section('artifacts',t('Artefatos'),artifacts.length,<>
           {artifacts.map(file=><button type="button" key={file} title={file} onClick={()=>openDoc({kind:'artifact',file})}
           className={cx('flex h-7 items-center gap-2 rounded px-4 text-xs hover:bg-elevated',props.activeKey==='doc:artifact:'+file?'bg-elevated text-accent':'text-fg')}>
@@ -780,6 +837,7 @@ export default function Explorer(props: {
           visible.length,
           <>
             {tree.roots.map((c) => connectorRow(c, 0))}
+            {!q && <button type="button" onClick={() => void newLog()} className="flex h-7 items-center gap-2 rounded px-4 text-xs text-muted hover:text-accent"><Plus size={14} aria-hidden />{t('Novo stream de logs')}</button>}
             {!q && unused.size > 0 && (
               <button
                 type="button"

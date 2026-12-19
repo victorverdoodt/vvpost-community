@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -479,6 +479,20 @@ describe('central: o agente do relay', () => {
     const out = await centralChat(paired.h, 'threads', {})
     expect(normalizeChatSetup(out).find(s => s.id === 'cli')?.done).toBe(false)
     expect(normalizeChatCreate(out)).toBeFalsy()
+  })
+
+  it('inclui somente a skill solicitada no pedido do relay e mantém a fila', async () => {
+    const { h, ws, queue } = relayHost()
+    mkdirSync(join(ws, 'docs/skills'), { recursive: true })
+    writeFileSync(join(ws, 'docs/skills/review.md'), 'Check error responses')
+    writeFileSync(join(ws, 'docs/skills/other.md'), 'Unrelated instructions')
+    const { chat } = await centralChat(h, 'create', { text: '/skill review Inspect API', options: { cli: 'relay' } }) as { chat: string }
+    await tick()
+    const p = queue.abertoDa(chat)!
+    expect(p.estado).toBe('na_fila')
+    expect(p.texto).toContain('Inspect API')
+    expect(p.texto).toContain('Check error responses')
+    expect(p.texto).not.toContain('Unrelated instructions')
   })
 
   it('a mensagem vira pedido na fila com modelo, esforço e subagente; a resposta do agente entra na conversa, e a opção volta pela fila', async () => {

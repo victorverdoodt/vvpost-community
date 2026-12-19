@@ -1,3 +1,5 @@
+import { correlationIds } from '@shared/live-logs'
+import { CorrelatedLogs } from './CorrelatedLogs'
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { Copy, Download, FileJson, Timer } from 'lucide-react'
 import type { HttpResult } from '@shared/ipc'
@@ -16,7 +18,7 @@ import { t } from '../../i18n'
 
 const ResponseBody = /* @__PURE__ */ lazy(() => import('./ResponseBody'))
 
-type ResponseTab = 'body' | 'cookies' | 'headers' | 'timeline' | 'tests'
+type ResponseTab = 'logs' | 'body' | 'cookies' | 'headers' | 'timeline' | 'tests'
 
 /** A requisição foi a um https sem verificar o certificado do servidor (tls.insecure, insecureTls ou --insecure). */
 export function InsecureTlsBadge() {
@@ -77,6 +79,7 @@ export function ResponseViewer(props: {
   errorActions?: ReactNode
   /** Ambiente da execução: o erro de segredo sem valor abre o Secrets nele. */
   environmentId?: string
+  logScope?: {workspace:string; environmentId:string}
   timeline?: { label: string; ms: number; detail?: string }[]
   emptyHint?: string
   /** Rótulo da aba do corpo (padrão "Resposta"; o painel Webhooks mostra o que chegou). */
@@ -186,7 +189,8 @@ export function ResponseViewer(props: {
   const max = Math.max(...steps.map((s) => s.ms), 1)
   const cookies = parseCookies(response.headers)
   // A aba Testes só existe com scripts: numa resposta sem eles, volta para o corpo.
-  const shown: ResponseTab = tab === 'tests' && !result.scripts ? 'body' : tab
+  const ids = props.logScope?.workspace ? correlationIds([...response.headers, ...(result.sent?.headers ?? [])]) : []
+  const shown: ResponseTab = (tab === 'tests' && !result.scripts) || (tab === 'logs' && !ids.length) ? 'body' : tab
 
   return (
     <section
@@ -204,6 +208,7 @@ export function ResponseViewer(props: {
           { id: 'body', label: props.bodyLabel ?? t('Resposta') },
           { id: 'cookies', label: t('Cookies ({length})', { length: cookies.length }) },
           { id: 'headers', label: t('Headers ({length})', { length: response.headers.length }) },
+          ...(ids.length ? [{id:'logs' as const,label:t('Logs')}] : []),
           { id: 'timeline', label: t('Timeline') },
           ...(result.scripts ? [{ id: 'tests' as const, label: scriptTabLabel(result.scripts) }] : [])
         ]}
@@ -225,6 +230,7 @@ export function ResponseViewer(props: {
           </>
         }
       />
+      {shown === 'logs' && props.logScope && <CorrelatedLogs key={JSON.stringify([props.logScope,ids])} {...props.logScope} ids={ids} />}
       {shown === 'body' && (
         <Suspense fallback={<div className="flex-1" />}>
           <ResponseBody

@@ -62,7 +62,7 @@ const SERVER_INFO = { name: 'vvpost', title: 'VVPost', version: VVPOST_VERSION }
 // A primeira linha é tudo o que o Codex mostra do servidor antes de carregar uma ferramenta (a primeira linha das
 // instruções, cortada em 250 caracteres): ela diz quando usar o VVPost e a regra da credencial.
 export const INSTRUCTIONS_SUMMARY =
-  'VVPost: APIs, testes e docs. Mudou API? Atualize com edit_project ou sync_openapi, nunca no arquivo. Dashboards: get_docs_project → write_docs_page em docs/artifacts/*.html. ' +
+  'VVPost: mudou API? edit_project ou sync_openapi, nunca no arquivo. Skills e dashboards: get_docs_project → write_docs_page em docs/skills/*.md ou docs/artifacts/*.html. ' +
   'Chamar uma API: execute_dry_run, nunca curl: a credencial sai do cofre.'
 export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 
@@ -133,7 +133,7 @@ export function profileInstructions(profile: 'orchestrator' | 'worker', session?
   const pick = (items: readonly (readonly [tool: string, text: string])[]) => items.filter(([tool]) => has(tool)).map(([, text]) => text)
   const edits = has('edit_project')
   const artifacts = has('get_docs_project') && has('write_docs_page')
-    ? 'Docs e C4 no VVPost, sem worker. Dashboards: get_docs_project (artifactGuide) → write_docs_page em docs/artifacts/*.html. '
+    ? 'Docs e C4 no VVPost, sem worker. Skills e dashboards: get_docs_project (skillGuide, artifactGuide) → write_docs_page em docs/artifacts/*.html. '
     : ''
   if (profile === 'orchestrator') {
     const plugins = !session || session.plugins.length > 0
@@ -440,7 +440,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     ...(options.extraTools ?? [])
   ].map(englishTool)
   const profile = options.profile ? MCP_AGENT_PROFILES[options.profile] : null
-  const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set(profile.tools) : undefined
+  const profileTools: ReadonlySet<string> | undefined = profile?.tools ? new Set([...profile.tools, ...(options.profile === 'orchestrator' && allTools.some(t => t.name === 'search_logs') ? ['search_logs'] : [])]) : undefined
   // As do perfil que vão enxutas (a primeira frase e os tipos): no worker, o edit_project tinha 4.490 caracteres sempre
   // carregados; as instruções do perfil já trazem as ops comuns e o { help: ["<op>"] }.
   const leanNames: ReadonlySet<string> = new Set(profile?.lean ?? [])

@@ -1,3 +1,4 @@
+import LogTab from './editors/LogTab'
 import { lazy, memo, Suspense, useMemo } from 'react'
 import { PanelActiveContext } from '../../design-system'
 import type { DocRef, DocTab } from './docs'
@@ -51,6 +52,7 @@ export const DocTabHost = memo(function DocTabHost(props: {
           {d.kind === 'markdown' && <MarkdownTab file={d.file} tab={tab} />}
           {d.kind === 'diagram' && <DiagramTab file={d.file} tab={tab} />}
           {d.kind === 'brand' && <BrandTab file={d.file} tab={tab} />}
+          {d.kind === 'logs' && <LogTab connectorId={d.connectorId} endpointId={d.endpointId} active={tab.active} />}
           {d.kind === 'artifact' && <ArtifactTab file={d.file} tab={tab} />}
           {d.kind === 'file' && <CodeFileTab file={d.file} tab={tab} />}
           {d.kind === 'plugin-doc' && <PluginDocTab pluginId={d.pluginId} pageId={d.pageId} docId={d.docId} title={d.title} />}

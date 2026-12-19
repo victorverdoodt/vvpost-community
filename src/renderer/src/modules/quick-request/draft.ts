@@ -50,6 +50,7 @@ export interface RequestDraft {
    * o insecure do endpoint ou do conector. Ausente: vale o do endpoint e o herdado.
    */
   insecureTls?: boolean
+  logScope?: { workspace: string; environmentId: string }
   result: HttpResult | null
   /** Resposta do envio anterior, para "Comparar com a resposta anterior". */
   previous: HttpResult | null

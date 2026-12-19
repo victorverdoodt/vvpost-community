@@ -96,7 +96,9 @@ function Editor({ file, tab, environmentId }: { file: string; tab: DocTab; envir
         if (seq.current !== n) return
         setAutomatic(false)
         setError(
-          String(e).includes('CONFLICT')
+          String(e).includes('ARTIFACT_LOG_UNAVAILABLE')
+            ? t('Conecte o stream no conector deste ambiente e recarregue o painel.')
+            : String(e).includes('CONFLICT')
             ? t('O arquivo mudou. Copie suas alterações antes de recarregar.')
             : t('Não foi possível abrir ou atualizar o artefato. Confira o JSON, o ambiente e as permissões das fontes.'),
         )
@@ -127,9 +129,9 @@ function Editor({ file, tab, environmentId }: { file: string; tab: DocTab; envir
     const id = window.setTimeout(() => {
       if (!document.hidden) void request('run')
       else setAutomatic(false)
-    }, 60000)
+    }, view.live ? 5000 : 60000)
     return () => clearTimeout(id)
-  }, [view?.repeatable, automatic, editing, busy, tab.active, request, loaded, generation])
+  }, [view?.live, view?.repeatable, automatic, editing, busy, tab.active, request, loaded, generation])
   const canRepeat = view?.repeatable
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel">
@@ -200,7 +202,7 @@ function Editor({ file, tab, environmentId }: { file: string; tab: DocTab; envir
                 {canRepeat && loaded && (
                   <label className="flex items-center gap-1">
                     <input type="checkbox" checked={automatic} onChange={(e) => setAutomatic(e.target.checked)} />
-                    {t('Atualizar a cada minuto')}
+                    {view.live ? t('Atualizar a cada 5 segundos') : t('Atualizar a cada minuto')}
                   </label>
                 )}
                 <Button size="sm" icon={<Play size={14} />} disabled={busy || dirty} onClick={() => void request('run')}>

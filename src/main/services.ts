@@ -1,3 +1,5 @@
+import { LOG_PROTOCOLS, type LogCommand, type LogView } from '@shared/live-logs'
+import { LiveLog, liveLogs, correlateLogs } from './live-logs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
@@ -634,6 +636,47 @@ function emitRealtime(event: RealtimeEvent): void {
  * chegam por onRealtimeEvents, já pelo Secret Sanitizer do histórico (que aprende os headers de
  * credencial da abertura). As conexões não entram no histórico.
  */
+export function logControl(input: LogCommand): Promise<WorkspaceResult<LogView>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (input.op === 'correlate') {
+      if (!dir || dir !== input.workspace || !Array.isArray(input.ids)) throw Error('INVALID_LOG_SCOPE')
+      return correlateLogs(dir, input.environmentId, input.ids)
+    }
+    const id = input.id
+    if (!dir || typeof id !== 'string' || !/^logs-[a-f0-9-]{36}$/.test(id)) throw Error('INVALID_LOG_STREAM')
+    if (input.op === 'start') {
+      if (dir !== input.workspace || !Object.hasOwn(LOG_PROTOCOLS,input.endpointId)) throw Error('INVALID_LOG_STREAM')
+      const [ws, tt, mod, { openRealtime: open }, { resolveConnector }] = await Promise.all([
+        loadCatalog({fresh:true}), getTraced(), getConnectors(), import('@vvpost/core/realtime'), import('@vvpost/core/connectors/resolve')
+      ])
+      if (ws.dir !== dir || dir !== await currentWorkspaceDir() || liveLogs.has(id) || realtime.has(id) || liveLogs.size >= 6 || realtime.size >= MAX_REALTIME) throw Error('LOG_LIMIT')
+      if (input.environmentId && !ws.environments.has(input.environmentId)) throw Error('INVALID_ENVIRONMENT')
+      const endpoint = resolveConnector(input.connectorId,ws.connectors).endpoints.find(e => e.id === input.endpointId)
+      if (!endpoint || endpoint.method !== 'GET' || !/^\/(?![\/\\])/.test(endpoint.path)) throw Error('INVALID_LOG_ENDPOINT')
+      const stream = new LiveLog(dir,input.connectorId,input.endpointId,input.environmentId ?? '')
+      const conn = open({id,protocol:LOG_PROTOCOLS[input.endpointId],connectorId:input.connectorId,url:endpoint.path,headers:[],
+        ...(input.environmentId && {environmentId:input.environmentId})},
+        {workspace:ws,auth:(auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)),http:tt.http,sanitizer:tt.sanitizer},
+        e => stream.event(e))
+      liveLogs.set(id,stream)
+      realtime.set(id,conn)
+      void conn.done.then(() => { if (realtime.get(id) === conn) realtime.delete(id) })
+      return stream.read({})
+    }
+    const stream = liveLogs.get(id)
+    if (!stream || stream.workspace !== dir) throw Error('LOG_CLOSED')
+    if (input.op === 'stop') {
+      liveLogs.delete(id)
+      stream.shared = false
+      stream.clear()
+      realtime.get(id)?.close()
+    } else if (input.op === 'clear') stream.clear()
+    else if (input.op === 'share') stream.shared = input.enabled === true
+    return stream.read(input.op === 'read' ? input.filter : {})
+  })
+}
+
 export function openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<null>> {
   return attempt(async () => {
     const id = String(input?.id ?? '')
@@ -666,6 +709,7 @@ export function openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<
 
 export function sendRealtime(id: unknown, message: unknown): Promise<WorkspaceResult<null>> {
   return attempt(async () => {
+    if (liveLogs.has(String(id))) throw Error('LOG_READ_ONLY')
     const conn = realtime.get(String(id))
     if (!conn) throw new Error(t('A conexão já foi fechada.'))
     const m = (message && typeof message === 'object' ? message : {}) as { data?: unknown; event?: unknown }
@@ -678,7 +722,13 @@ export async function closeRealtime(id: unknown): Promise<void> {
   realtime.get(String(id))?.close()
 }
 
+export function closeLogStreams(): void {
+  for (const id of liveLogs.keys()) realtime.get(id)?.close()
+  liveLogs.clear()
+}
+
 function closeAllRealtime(): void {
+  liveLogs.clear()
   for (const conn of realtime.values()) conn.close()
 }
 
@@ -3726,6 +3776,13 @@ export async function pluginPageRepo(input: PluginPageRepoInput): Promise<Worksp
       const [{ projectLayout }, projectGit] = await Promise.all([import('@vvpost/core/projects'), import('./workspace/project-git')])
       const wsRoot = projectLayout(contentDir ?? dir).root
       const projectId = typeof options['project'] === 'string' ? options['project'] : undefined
+      if (input.op === 'skills') {
+        if (input.pluginId !== 'vvpost-vvbuilder' || input.pageId !== 'console') throw Error('SKILL_DENIED')
+        const ws = await loadCatalog({ fresh: true })
+        if (ws.dir !== await currentWorkspaceDir()) throw Error('SKILL_CHANGED')
+        const { stageSkills } = await import('./project-skills')
+        return stageSkills(ws, options)
+      }
       if (input.op === 'projects') return projectGit.workspaceGit(contentDir ?? dir)
       if (input.op === 'init') return projectGit.initProjectGit(wsRoot, projectId, { pasta: options['pasta'] })
       if (input.op === 'newProject') {

@@ -388,6 +388,7 @@ export const IpcChannel = {
   PluginsPages: 'plugins:pages',
   PluginsPageDocument: 'plugins:page-document',
   PluginsPageRequest: 'plugins:page-request',
+  LogControl: 'logs:control',
   Artifact: 'artifact:open',
   PluginsPageCall: 'plugins:page-call',
   PluginsPageRepo: 'plugins:page-repo',
@@ -675,6 +676,7 @@ export interface ArtifactInput {
   save?: { text:string; previous?:string }
 }
 export interface ArtifactView {
+  live: boolean
   repeatable: boolean
   html:string
   revision:string
@@ -2240,6 +2242,7 @@ export interface VvpostApi {
   /** Ícones e blocos que os plugins ligados trazem para o editor de diagramas. */
   diagramCatalog(): Promise<WorkspaceResult<DiagramCatalog>>
   /** Documentos .md e diagramas .mmd do workspace (o explorador), e o documento do projeto. */
+  logControl(input: import('./live-logs').LogCommand): Promise<WorkspaceResult<import('./live-logs').LogView>>
   artifact(input: ArtifactInput): Promise<WorkspaceResult<ArtifactView>>
   docsFiles(): Promise<WorkspaceResult<DocsFileList>>
   /** Um arquivo de tokens da marca, já formatado para a aba (tokens, modos, contraste, problemas). */
