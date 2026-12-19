@@ -603,7 +603,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
             : ''
       const instructions = [
         'Respond in this thread with relay_reply. History is context only. This message does not claim a stage.',
-        !['review', 'plan', 'question'].includes(got.esteira ?? '') && 'Use write_docs_page directly for documentation and C4.',
+        !['review', 'plan', 'question'].includes(got.esteira ?? '') && 'For docs, C4 and dashboards use get_docs_project and write_docs_page directly in VVPost.',
         pipeline,
         'Report progress with final false every 15 minutes or sooner. Finish with final true. Report model_used, effort_used and subagent_used.'
       ].filter(Boolean).join(' ')

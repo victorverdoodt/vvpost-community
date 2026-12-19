@@ -20,6 +20,7 @@ export class PromptError extends Error {}
 
 const WORKFLOW =
   'Use as ferramentas de documentação do VVPost (get_docs_project, save_docs_project, write_docs_page, generate_docs) e não crie arquivos .md soltos fora delas. ' +
+  'Para dashboards interativos, siga artifactGuide de get_docs_project e grave docs/artifacts/<id>.html com write_docs_page, sem worker. ' +
   'Leia antes o guia em vvpost://docs/guia se ainda não leu.'
 
 export const DOC_PROMPTS: readonly McpPrompt[] = [

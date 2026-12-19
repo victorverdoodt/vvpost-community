@@ -5,6 +5,7 @@ import { t } from '../../i18n'
  * do Flow Studio e do Quick Request (lib/shell-tabs); ambientes, no módulo Secrets.
  */
 export type DocRef =
+  | { kind: 'artifact'; file: string }
   /** connectorId null: conector novo. */
   | { kind: 'connector'; connectorId: string | null }
   | { kind: 'endpoint'; connectorId: string; endpointId: string }
@@ -50,6 +51,8 @@ export function docKey(ref: DocRef): string {
       return `doc:brand:${ref.file}`
     case 'query':
       return ref.connectorId && ref.endpointId ? `doc:query:${ref.connectorId}/${ref.endpointId}` : `doc:query:new-${++fresh}` // i18n-ignore
+    case 'artifact':
+      return `doc:artifact:${ref.file}`
     case 'plugin-doc':
       return `doc:plugin:${ref.pluginId}/${ref.pageId}/${ref.docId}` // i18n-ignore
     case 'file':
@@ -81,6 +84,8 @@ export function docTitle(
       return base(ref.file)
     case 'query':
       return ref.connectorId && ref.endpointId ? (names.endpoint(ref.connectorId, ref.endpointId) ?? ref.endpointId) : t('Nova consulta')
+    case 'artifact':
+      return base(ref.file).slice(0, -5)
     case 'plugin-doc':
       return ref.title
     case 'file':

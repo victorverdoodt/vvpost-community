@@ -1369,3 +1369,34 @@ value of a workspace credential, a known format (JWT, private key, provider toke
 after a credential name that looks like one (`Bearer abc123def456`, `password: hunter2024`): a single
 word, with letters and digits, that isn't a placeholder such as `<token>` or `SUA_CHAVE`. Responses,
 errors and logs that go to the AI follow the strict rule.
+
+### Project artifacts
+
+Use **Explorer → Artifacts → +** or ask the agent to build a dashboard from a saved query. The agent discovers artifacts via `get_docs_project`, writes `docs/artifacts/orders.html` with `write_docs_page` and reads it with `get_source`. Git tracks the HTML. Loaded results stay in the tab.
+
+Replace the three example sources with project IDs or remove unused sources and their rendering code.
+
+```html
+<script type="application/json" id="vvpost-sources">
+{
+  "health": {"kind":"api","connector":"grafana","endpoint":"health","method":"GET"},
+  "orders": {"kind":"query","connector":"sales","query":"orders_today","params":{}},
+  "guide": {"kind":"docs","file":"docs/operations.md"}
+}
+</script>
+<h1>Grafana</h1>
+<output id="status"></output>
+<pre id="orders"></pre>
+<script>
+  const { health, orders } = window.vvpost.data
+  document.getElementById('status').textContent = health.status
+  document.getElementById('orders').textContent = JSON.stringify(orders.rows, null, 2)
+</script>
+```
+
+Review sources and the environment before authorizing a run. Optional one-minute refresh works for GET, HEAD and saved queries while the tab is active and visible. Review again after changing environments or editing the artifact.
+
+- Declare up to eight sources. Saved endpoints accept `params.query`, `params.pathParams` and `params.body`. Read `status` and `body`. Saved queries return ordered `columns` and `rows`.
+- Read composed Markdown from `guide.markdown`. A saved flow such as `{"kind":"flow","flow":"health"}` returns `outcome`, `nodes` and `cases`. Check flow operations first. Requests and flows can change external systems.
+- Use `{"kind":"tool","name":"get_api_catalog","args":{}}` for allowed tools. Other options include `get_schema`, `find_references`, `search_docs`, `validate_body` and eligible read-only plugin commands.
+- Keep credentials in connectors. Inline CSS and JS and render values with `textContent`. Scripts receive filtered data up to 1 MiB with no direct network or MCP access. Select only necessary fields at the source. Filtering may miss sensitive free text.

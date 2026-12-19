@@ -235,7 +235,7 @@ const getSource: McpTool = {
   name: 'get_source',
   title: 'Arquivo do projeto como está no disco',
   description:
-    'Um documento do projeto como está no arquivo, sem a herança aplicada, para editar com edit_project: connector (com endpoints e cenários), environment, flow, doc (o Markdown do conector) ou page (uma página .md, ou só uma seção dela com id "docs/x.md#âncora", como o search_docs devolve). ' +
+    'Fonte sem herança: connector, environment, flow, doc (Markdown do conector) ou page (docs/artifacts/<id>.html, .md ou docs/x.md#âncora). ' +
     'Um conector guardado como fluxo-base vem com os arquivos dos fluxos (flows); um fluxo que é base ou endpoint vem com is. ' +
     'Schemas compartilhados vêm citados ({"$ref": "schema:<nome>"}); kind schema traz um deles e quem o usa. ' +
     'Sem id, lista os fluxos ou os schemas (connector e environment estão em get_api_catalog). Segredos aparecem como __REQUIRED_SECRET__ ou [REDACTED_SECRET].',
@@ -383,7 +383,7 @@ async function readPage(ctx: ToolContext, id: string | undefined, offset: number
   const named = /\.[a-z0-9]+$/i.test(given) ? given : `${given}.md`
   const file = named.includes('/') ? named : `docs/${named}`
   // O bloco vivo (docs/widgets/x.html) também: o agente lê antes de editar com write_docs_page.
-  if (!/\.md$/i.test(file) && !(docs.WIDGET_FILE.test(docs.normalizeRel(file)) && !anchor)) throw new ToolError(`"${file}" não é uma página .md nem um bloco vivo de docs/widgets/`, { code: 'INVALID_ARGS' })
+  if (!/\.md$/i.test(file) && !(docs.WIDGET_FILE.test(docs.normalizeRel(file)) && !anchor)) throw new ToolError(`"${file}" não é uma página .md nem um HTML de docs/widgets/ ou docs/artifacts/`, { code: 'INVALID_ARGS' })
   let text: string
   try {
     text = await readFile(await docs.resolveWorkspaceFile(ctx.workspaceDir, docs.normalizeRel(file)), 'utf8')
@@ -1960,7 +1960,7 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'O documento do projeto: vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}}, as páginas de docs/ com versão, imagens e diagnósticos por linha. Sem documento, source null e um starter. coverage: o backend citado por tipo de fato.',
+    'Lista artifacts e artifactGuide para dashboards HTML. O documento do projeto: vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}}, as páginas de docs/ com versão, imagens e diagnósticos por linha. Sem documento, source null e um starter. coverage: o backend citado por tipo de fato.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2019,6 +2019,8 @@ const getDocsProject: McpTool = {
         : { directives: docs.DOC_DIRECTIVES.map((d) => d.usage), reference: 'o que cada diretiva faz e os modelos: get_docs_project { reference: true }' }),
       // As páginas em docs/ com a versão, para editar com write_docs_page { edits, expect } sem reler o texto.
       markdownFiles: await withPageVersions(ctx, files.markdown),
+      artifacts: files.artifacts,
+      artifactGuide: 'Use write_docs_page {file:"docs/artifacts/id.html", markdown:html}. Use lowercase IDs (letters, digits, - and _). Read existing HTML via get_source {kind:"page", id:"docs/artifacts/id.html"}. Inline CSS/JS only. Up to 8 sources. Optional <script type="application/json" id="vvpost-sources">{"orders":{"kind":"api","connector":"sales","endpoint":"orders","method":"GET"},"totals":{"kind":"query","connector":"db","query":"totals","params":{}},"help":{"kind":"docs","file":"docs/help.md"},"check":{"kind":"flow","flow":"health"},"report":{"kind":"tool","name":"get_api_catalog"}}</script>. Read window.vvpost.data.orders.body, .totals.rows, .help.markdown after user approval. API params: query, pathParams, body. Use real saved IDs only. Only approved read tools, never raw SQL or URLs. Flow and API calls can change external state. No direct network or secrets. Render untrusted values with textContent. Edit in place with edits and expect.',
       images: files.images,
       diagrams: files.diagrams,
       ...((loadReference || project.source === null) && { templates: templates.templates.map((t) => ({ id: t.id, name: t.name, description: t.description, origin: t.origin })) }),
@@ -2143,12 +2145,12 @@ const writeDocsPage: McpTool = {
   name: 'write_docs_page',
   title: 'Escrever uma página da documentação',
   description:
-    'Grava páginas em docs/ (.md, incluídas com {{> include docs/x.md}}), diagramas .mmd em docs/diagramas/ ({{> diagram ...}}; ícones vv:servidor, vv:banco, vv:api...) ou blocos vivos docs/widgets/*.html. markdown troca a página inteira ("" apaga), edits troca trechos sem reenviar o resto (sem ler a página nem mandar expect: o find confere o texto atual), pages grava várias tudo ou nada. Recusa caminho fora de docs/ e segredo.',
+    'Grava páginas, diagramas, widgets e artefatos HTML (get_docs_project.artifactGuide). markdown substitui ("" apaga); edits confere find e troca trechos sem exigir expect; pages grava em lote atômico. Recusa segredos.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: {
-      file: { type: 'string', description: 'Caminho da página, em docs/ e terminado em .md, ou um diagrama Mermaid .mmd (ex.: docs/diagramas/contexto.mmd).' },
+      file: { type: 'string', description: 'Caminho docs/artifacts/<id>.html, docs/widgets/*.html, docs/*.md ou docs/diagramas/*.mmd.' },
       markdown: { type: 'string', description: 'Conteúdo inteiro da página ("" apaga).' },
       pages: {
         type: 'array',

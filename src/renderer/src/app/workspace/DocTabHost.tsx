@@ -11,6 +11,7 @@ const DiagramTab = lazy(() => import('./editors/DiagramTab'))
 const BrandTab = lazy(() => import('./editors/BrandTab'))
 const QueryTab = lazy(() => import('./editors/QueryTab'))
 const PluginDocTab = lazy(() => import('./editors/PluginDocTab'))
+const ArtifactTab = lazy(() => import('./editors/ArtifactTab'))
 const CodeFileTab = lazy(() => import('./editors/CodeFileTab'))
 
 /** O editor da aba pelo tipo do documento. Fica montado enquanto a aba existe (o texto não salvo sobrevive). */
@@ -50,6 +51,7 @@ export const DocTabHost = memo(function DocTabHost(props: {
           {d.kind === 'markdown' && <MarkdownTab file={d.file} tab={tab} />}
           {d.kind === 'diagram' && <DiagramTab file={d.file} tab={tab} />}
           {d.kind === 'brand' && <BrandTab file={d.file} tab={tab} />}
+          {d.kind === 'artifact' && <ArtifactTab file={d.file} tab={tab} />}
           {d.kind === 'file' && <CodeFileTab file={d.file} tab={tab} />}
           {d.kind === 'plugin-doc' && <PluginDocTab pluginId={d.pluginId} pageId={d.pageId} docId={d.docId} title={d.title} />}
           {d.kind === 'query' && <QueryTab connectorId={d.connectorId} {...(d.endpointId && { endpointId: d.endpointId })} {...(d.folder && { folder: d.folder })} tab={tab} />}

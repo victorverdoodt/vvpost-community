@@ -339,6 +339,7 @@ const SECTION_FOLDER: Record<ExplorerSection, string> = {
   flows: 'flows',
   environments: 'environments',
   docs: 'docs',
+  artifacts: 'docs/artifacts',
   diagrams: 'docs/diagramas',
   brand: 'brand',
   code: ''
@@ -386,6 +387,7 @@ export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: 
       separator,
       ...docsMenuItems({ kind: 'project' })
     ],
+    artifacts: [],
     diagrams: [newItem('new-diagram', t('Novo diagrama'), Shapes, 'diagram', d)],
     brand: [],
     code: s.newFile ? [{ id: 'new-file', label: t('Novo arquivo…'), icon: ic(SquarePlus), run: s.newFile }] : []

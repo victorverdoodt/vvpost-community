@@ -192,9 +192,9 @@ describe('central: o chat do balão', () => {
     view = normalizeChatView(await centralChat(h, 'thread', { id: created.chat }))
     expect(view.messages.map((m) => [m.from, m.kind ?? '', m.text])).toEqual([
       ['Você', '', 'preciso de uma API de salas'],
-      ['Claude Code', 'ferramentas', '- create_project salas'],
+      ['Central (Claude Code)', 'ferramentas', '- create_project salas'],
       ['Você', '', 'use Postgres'],
-      ['Claude Code', '', 'Projeto salas criado; frente #3 aberta.']
+      ['Central (Claude Code)', '', 'Projeto salas criado; frente #3 aberta.']
     ])
     expect(view.live).toBeUndefined()
     expect(view.detail).toContain('US$ 0.30')
@@ -498,6 +498,7 @@ describe('central: o agente do relay', () => {
     queue.responder(p.id, { texto: 'Qual formato?', final: true, pergunta: true, opcoes: [{ id: 'pdf', rotulo: 'PDF' }] })
     view = (await centralChat(h, 'thread', { id: chat })) as View
     expect(view.messages.map((m) => m.text)).toEqual(expect.arrayContaining(['Lendo', 'Qual formato?\n\n- PDF']))
+    expect(view.messages.find((m) => m.text === 'Lendo')?.from).toBe('Central (Relay)')
     expect(view.messages.find((m) => m.text.startsWith('Qual'))!.open).toBe(true)
     expect(view.actions[0]).toMatchObject({ id: 'opcao:pdf', label: 'PDF' })
     await centralChat(h, 'action', { id: chat, action: 'opcao:pdf' })

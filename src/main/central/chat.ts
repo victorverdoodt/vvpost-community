@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { t } from '../i18n'
-import { cliById, detectCentralClis, modelChoices, pickCli, RELAY_CLI, type CentralCli, type CentralCliId } from './clis'
+import { CENTRAL_CLIS, cliById, detectCentralClis, modelChoices, pickCli, RELAY_CLI, type CentralCli, type CentralCliId } from './clis'
 import { capsSaid, centralGuardFor, limitText } from './guard'
 import { claudeGoalEvaluator, type GoalEvaluator } from './goal'
 import { centralMemoryFor } from './memory'
@@ -465,7 +465,14 @@ function anexosDe(params: Record<string, unknown>): ChatAnexo[] {
 
 /** A mensagem na tela: os anexos viram botões (mostrar na pasta), sem o caminho do arquivo. */
 function comAnexos(m: CentralMessage): Omit<CentralMessage, 'anexos'> & { attachments?: { name: string; size: number; action: string }[] } {
-  const { anexos, ...rest } = m
+  const { anexos, viaRelay, ...rest } = m
+  if (!m.me) {
+    if (viaRelay || m.from === RELAY_CLI.label) {
+      rest.from = (m.from === RELAY_CLI.label ? t('Central') : m.from) + ' (Relay)' // i18n-ignore
+    } else if (CENTRAL_CLIS.some((cli) => cli.label === m.from)) {
+      rest.from = t('Central') + ' (' + m.from + ')'
+    }
+  }
   return anexos?.length ? { ...rest, attachments: anexos.map((a, i) => ({ name: a.nome, size: a.tamanho, action: `anexo:${m.id}:${i}` })) } : rest // i18n-ignore: id da ação
 }
 

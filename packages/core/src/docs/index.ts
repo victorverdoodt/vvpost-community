@@ -84,6 +84,7 @@ export { sharedInheritors, type Inheritor } from './inheritors'
 export {
   MAX_WIDGET_BYTES,
   WIDGET_FENCE,
+  ARTIFACT_FILE,
   WIDGET_FILE,
   WIDGET_USAGE,
   WidgetError,

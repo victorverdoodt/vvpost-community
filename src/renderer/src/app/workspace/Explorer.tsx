@@ -318,6 +318,7 @@ export default function Explorer(props: {
   // As traduções (guia.en.md) ficam dentro da página nativa; o filtro acha pela tradução também.
   const hitGroup = (g: TranslatedFile) => hit(g.file, ...g.translations.map((tr) => tr.file))
   const md = groupTranslations(files.markdown).filter(hitGroup)
+  const artifacts = (files.artifacts ?? []).filter(f=>hit(f))
   const mmd = groupTranslations(files.diagrams).filter(hitGroup)
   const tokens = (files.brand ?? []).filter((f) => hit(f))
   // Fluxos-base e de requisição aparecem em Conectores, pela herança.
@@ -380,6 +381,20 @@ export default function Explorer(props: {
   const afterFileChange = () => {
     loadFiles()
     window.dispatchEvent(new Event(FILES_CHANGED))
+  }
+
+  const newArtifact = async () => {
+    const name = await dialog.prompt({
+      title: t('Novo artefato'),label: t('Identificador'),message:t('Use letras minúsculas, números, hífen ou sublinhado.'),initial:'dashboard',confirmLabel:t('Criar'),
+      validate:v=>/^[a-z0-9][a-z0-9_-]{0,79}$/.test(v)?undefined:t('Identificador inválido')
+    })
+    if(!name)return
+    const file='docs/artifacts/'+name+'.html'
+    const text='<!doctype html>\n<meta charset="utf-8">\n<style>body{font:16px system-ui;color:var(--vvpost-fg);padding:2rem}</style>\n<h1>'+name+'</h1>\n<script type="application/json" id="vvpost-sources">{}</script>\n<main></main>\n<script>document.querySelector("main").textContent=JSON.stringify(vvpost.data)</script>\n'
+    const result=await window.vvpost.artifact({file,save:{text}})
+    if(!result.ok)return notify(result.message,'danger')
+    afterFileChange()
+    openDoc({kind:'artifact',file})
   }
 
   const deps: ExplorerMenuDeps = {
@@ -752,6 +767,12 @@ export default function Explorer(props: {
           {},
           { n: staleCount, title: t('{n} tradução(ões) desatualizada(s)', { n: staleCount }) }
         )}
+        {(!q||artifacts.length>0)&&section('artifacts',t('Artefatos'),artifacts.length,<>
+          {artifacts.map(file=><button type="button" key={file} title={file} onClick={()=>openDoc({kind:'artifact',file})}
+          className={cx('flex h-7 items-center gap-2 rounded px-4 text-xs hover:bg-elevated',props.activeKey==='doc:artifact:'+file?'bg-elevated text-accent':'text-fg')}>
+          <Shapes size={14} aria-hidden/><span className="truncate">{file.split('/').pop()?.slice(0,-5)}</span></button>)}
+          {!q&&<button type="button" onClick={()=>void newArtifact()} className="flex h-7 items-center gap-2 px-4 text-xs text-muted hover:text-accent"><Plus size={14} aria-hidden/>{t('Novo artefato')}</button>}
+        </>)}
         {section('diagrams', t('Arquitetura'), mmd.length, translatedRows(mmd, 'diagram'))}
         {section(
           'connectors',

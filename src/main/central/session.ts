@@ -21,6 +21,7 @@ import { GOAL_MAX_EVALS, goalSaid, goalTranscript, type CentralGoal, type GoalEv
  */
 
 export interface CentralMessage {
+  viaRelay?: boolean
   pedidoRelay?: number
   id: string
   from: string
@@ -240,6 +241,7 @@ export class CentralWorkspace {
       const anexos = (r.anexos ?? []).flatMap((aid) => p.anexos?.filter((a) => a.id === aid && a.de === 'agente') ?? [])
       this.push(th, {
         from: r.de === 'vvpost' ? t('Central') : from,
+        ...(r.de !== 'vvpost' && { viaRelay: true }),
         ...(r.erro ? { kind: t('erro') } : !r.final ? { kind: t('progresso') } : r.pergunta || r.opcoes?.length ? { kind: t('pergunta'), open: true } : {}),
         text: r.opcoes?.length ? `${r.texto}\n\n${r.opcoes.map((o) => `- ${o.rotulo}`).join('\n')}` : r.texto,
         ...(anexos.length && { anexos: anexos.map((a) => ({ nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, caminho: a.caminho })) })

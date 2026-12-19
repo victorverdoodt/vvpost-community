@@ -2,6 +2,20 @@ import type { Catalog } from '..'
 
 // Inglês: explorador do workspace, Flow Studio, Testes, Git, MCP, Webhooks e Extensões. A chave é o texto em pt-BR do código (t()).
 const messages: Catalog = {
+  'Identificador': 'Identifier',
+  'Artefatos': 'Artifacts',
+  'Novo artefato': 'New artifact',
+  'Use letras minúsculas, números, hífen ou sublinhado.': 'Use lowercase letters, numbers, hyphens or underscores.',
+  'Identificador inválido': 'Invalid identifier',
+  'Prévia do artefato': 'Artifact preview',
+  'Prévia salva': 'Saved preview',
+  'Código HTML': 'HTML code',
+  'Fontes do artefato': 'Artifact sources',
+  'Atualizar a cada minuto': 'Refresh every minute',
+  'Autorizar e executar': 'Approve and run',
+  'Confira as fontes e o ambiente acima. A execução pode chamar APIs e enviar dados. O HTML recebe apenas os resultados filtrados.': 'Review sources and environment above. Running may call APIs and send data. HTML receives only filtered results.',
+  'O arquivo mudou. Copie suas alterações antes de recarregar.': 'File changed. Copy your edits before reloading.',
+  'Não foi possível abrir ou atualizar o artefato. Confira o JSON, o ambiente e as permissões das fontes.': 'Could not open or update the artifact. Check JSON, environment and source permissions.',
   'Executar em': 'Run in',
   'Workspace · local ou remoto': 'Workspace · local or remote',
   'VVBuilder · ambiente isolado': 'VVBuilder · isolated environment',

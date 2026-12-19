@@ -2474,6 +2474,18 @@ export function saveDiagram(input: unknown): Promise<WorkspaceResult<{ file: str
 }
 
 /** Documentos .md e diagramas .mmd do workspace, para o explorador (sem modelos nem logo). */
+export function artifact(input: import('@shared/ipc').ArtifactInput): Promise<WorkspaceResult<import('@shared/ipc').ArtifactView>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const ws = await loadCatalog({ fresh:true })
+    const { openArtifact } = await import('./artifacts')
+    const valid = async () => (await currentWorkspaceDir()) === dir
+    if(ws.dir !== dir || !(await valid())) throw Error('ARTIFACT_PROJECT_CHANGED')
+    return openArtifact(ws,input,valid,appMcpOptions)
+  })
+}
+
 export function docsFiles(): Promise<WorkspaceResult<DocsFileList>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
@@ -2487,6 +2499,7 @@ export function docsFiles(): Promise<WorkspaceResult<DocsFileList>> {
     return {
       markdown: files.markdown.map((f) => f.file),
       diagrams: files.diagrams,
+      artifacts: files.artifacts,
       sourceFile: project.sourceFile,
       language: docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE,
       staleTranslations: files.markdown.filter((f) => f.translationOf?.stale).map((f) => f.file),
