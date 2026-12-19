@@ -703,7 +703,7 @@ export function PluginChatPanel(props: {
           atEnd.current = readAtEnd(el, atEnd.current)
           if (atEnd.current) setUnseen(0)
         }}
-        className="flex min-h-[80px] flex-1 flex-col gap-3 overflow-auto overscroll-contain px-1 py-2"
+        className="flex min-h-[80px] flex-1 flex-col gap-1.5 overflow-auto overscroll-contain px-1 py-2"
       >
         {view && !shown.length && <li className="text-[12px] text-muted">{t('Ninguém falou ainda.')}</li>}
         {shown.map((m) => (
@@ -770,7 +770,7 @@ export function PluginChatPanel(props: {
               )
             })}
             <span className="flex-1" />
-            {view.compose && <span className="text-[10px] text-muted">Ctrl + Enter</span>}
+            {view.compose && <span className="text-[10px] text-muted">{t('Ctrl + Enter')}</span>}
             {view.compose && <AttachButton state={attach} disabled={busy || !!deferred} />}
             {view.compose?.to && !replyTo && (
               <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('Para quem')} className="h-6 rounded border border-border bg-surface px-1 text-[12px] text-fg">

@@ -73,7 +73,7 @@ export function BuilderUpdate({ close }: { close(): void }) {
   }
   const setup = state === 'offline' || state === 'error' || state === 'changing'
   return <section className="mt-2 space-y-2 text-xs">
-    <strong>VVBuilder</strong>
+    <strong>{t('VVBuilder')}</strong>
     <p role="status">{waiting ? t('Aguardando a fila terminar. Mantenha esta tela aberta para reiniciar automaticamente.') : labels[state]}</p>
     <div className="flex flex-wrap gap-3">
       {state === 'ready' && <button className="font-semibold text-accent" onClick={() => void apply()}>{t('Reiniciar agora')}</button>}

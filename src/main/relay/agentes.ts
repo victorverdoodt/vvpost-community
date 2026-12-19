@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -57,10 +58,10 @@ export class RelayAgentes {
   }
   configurar(id: string, nome: string, projetos: string[], controle: boolean): void {
     const agente = this.agentes.find(a => a.id === id)
-    if (!agente || !nome.trim() || nome.length > 80 || projetos.length > 100) throw new Error('Agente ou configuração inválida.')
+    if (!agente || !nome.trim() || nome.length > 80 || projetos.length > 100) throw new Error(t('Agente ou configuração inválida.'))
     const repos = [...new Set(projetos.map(p => p.trim()).filter(Boolean))]
     if (repos.some(r => r.length > 200 || this.agentes.some(a => a !== agente && a.projetos?.includes(r)))) {
-      throw new Error('Confira os projetos. Cada repositório só pode ser atribuído a um agente.')
+      throw new Error(t('Confira os projetos. Cada repositório só pode ser atribuído a um agente.'))
     }
     if (controle) for (const a of this.agentes) a.controle = a === agente
     agente.nome = nome.trim()

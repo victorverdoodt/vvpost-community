@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,13 +8,13 @@ import { MAX_TEXTO } from './pedidos'
 
 export function estadoEntrega(p: Pedido, pendente = false): string {
   const agente = p.agenteNome || 'agente'
-  if (p.estado === 'falhou') return 'Falha na entrega'
-  if (p.estado === 'expirado') return 'Entrega expirada'
-  if (p.estado === 'cancelado') return 'Cancelada'
-  if (pendente || p.estado === 'na_fila') return 'Na fila · aguardando'
-  if (p.estado === 'entregue') return 'Recebida por ' + agente
-  if (p.estado === 'respondendo') return 'Em andamento · ' + agente
-  return 'Respondida por ' + agente
+  if (p.estado === 'falhou') return t('Falha na entrega')
+  if (p.estado === 'expirado') return t('Entrega expirada')
+  if (p.estado === 'cancelado') return t('Cancelada')
+  if (pendente || p.estado === 'na_fila') return t('Na fila · aguardando')
+  if (p.estado === 'entregue') return t('Recebida por ') + agente
+  if (p.estado === 'respondendo') return t('Em andamento · ') + agente
+  return t('Respondida por ') + agente
 }
 
 export function execucaoRelay(raw: unknown, id: string, ambiente: string): ExecucaoRelay | null {
@@ -31,8 +32,8 @@ export function conversaJob(workspace: string, job: ExecucaoRelay): string {
 function linhas(p: Pedido): PluginChatMessage[] {
   const id = 'pedido-' + p.id
   return [
-    { id, me: true, from: 'Você', text: p.texto, at: p.criadoEm, kind: estadoEntrega(p) },
-    ...(p.falas ?? []).map((m, i) => ({ id: id + '-m' + i, me: true, from: 'Você', text: m.texto, at: m.at,
+    { id, me: true, from: t('Você'), text: p.texto, at: p.criadoEm, kind: estadoEntrega(p) },
+    ...(p.falas ?? []).map((m, i) => ({ id: id + '-m' + i, me: true, from: t('Você'), text: m.texto, at: m.at,
       kind: estadoEntrega(p, i >= (p.falas?.length ?? 0) - p.novas.length) })),
     ...p.respostas.map((r, i) => ({ id: id + '-r' + i, from: r.de === 'vvpost' ? 'Central' : p.agenteNome || 'Agente',
       text: [r.texto, ...(r.opcoes ?? []).map(o => o.rotulo)].join('\n'), at: r.at,
@@ -75,7 +76,7 @@ export class ConversasExecucao {
       ...original,
       actions: [...opcoes, ...original.actions],
       messages: [...original.messages.filter(m => !local.size || m.id !== 'relay-vazio'), ...local.values()].sort(ordem),
-      ...(ativo && { compose: { placeholder: 'Mensagem para o agente desta execução', to: [{ value: 'relay', label: 'Agente do relay' }] } })
+      ...(ativo && { compose: { placeholder: t('Mensagem para o agente desta execução'), to: [{ value: 'relay', label: t('Agente do relay') }] } })
     }
   }
 
@@ -86,14 +87,14 @@ export class ConversasExecucao {
     const opcao = match && ultima?.opcoes?.[Number(match[3])]
     if (!match || !opcao || !aberto || aberto.estado !== 'esperando' || aberto.id !== Number(match[1]) ||
         aberto.respostas.length !== Number(match[2]) || (ultima?.de === 'vvpost' && opcao.id.endsWith(':sozinho'))) {
-      throw new Error('A pergunta não está mais aberta nesta conversa.')
+      throw new Error(t('A pergunta não está mais aberta nesta conversa.'))
     }
     const result = this.queue.mensagem(aberto.id, opcao.rotulo, opcao.id)
     if (!result.ok) throw new Error(result.error)
   }
 
   enviar(workspace: string, job: ExecucaoRelay, original: PluginChatView, texto: string): void {
-    if (!texto.trim() || texto.length > MAX_TEXTO) throw new Error('Confira o tamanho da mensagem.')
+    if (!texto.trim() || texto.length > MAX_TEXTO) throw new Error(t('Confira o tamanho da mensagem.'))
     const conversa = conversaJob(workspace, job)
     const open = this.queue.abertoDa(conversa)
     if (open) {

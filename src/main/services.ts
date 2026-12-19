@@ -4022,7 +4022,7 @@ export async function setMcpRelayAutoStart(on: boolean): Promise<WorkspaceResult
 export async function configureMcpRelayAgent(id: unknown, name: unknown, projects: unknown, controller: unknown): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
   return attempt(async () => {
     if (typeof id !== 'string' || typeof name !== 'string' || typeof controller !== 'boolean' ||
-        !Array.isArray(projects) || !projects.every(x => typeof x === 'string')) throw new Error('Configuração inválida.')
+        !Array.isArray(projects) || !projects.every(x => typeof x === 'string')) throw new Error(t('Configuração inválida.'))
     const agents = await relayAgentes()
     agents.configurar(id, name, projects, controller)
     return getMcpRelayState()
@@ -4042,7 +4042,7 @@ export async function revokeMcpRelayAgent(id: string): Promise<WorkspaceResult<i
 
 // Clientes antigos recebem uma orientação sem disparar avisos nem alterar as configurações salvas.
 export async function testMcpRelayBell(): Promise<WorkspaceResult<import('./containers/relay').RelayState>> {
-  return attempt(async () => { throw new Error('Use um cron no agente para consultar a fila do relay.') })
+  return attempt(async () => { throw new Error(t('Use um cron no agente para consultar a fila do relay.')) })
 }
 export const setMcpRelayBell = (_webhook: string | null) => testMcpRelayBell()
 export const setMcpRelayBellGitHub = (_repo: string) => testMcpRelayBell()
