@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VVBuilder Community · Agent development | VVPost</title>
-<meta name="description" content="Work with agents in VVPost. Review changes, run tests and open a preview before pushing to Git.">
+<meta name="description" content="Start a request in VVPost’s central chat or resume a conversation from the sidebar. Each run has its own thread with status, history and agent replies.">
 <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/vvbuilder/">
 <link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/vvbuilder/">
 <link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/vvbuilder/">
@@ -16,13 +16,13 @@
 <main>
 <section class="intro"><div class="wrap split">
 <div><span class="kicker">VVBuilder Community</span>
-<h1>Ask in chat.<br><em>Test locally.</em></h1>
-<p>Work with agents in VVPost. Review changes, run tests and open a preview before pushing to Git.</p>
+<h1>One chat.<br><em>With or without a pipeline.</em></h1>
+<p>Start a request in VVPost’s central chat or resume a conversation from the sidebar. Each run has its own thread with status, history and agent replies.</p>
 <div class="actions"><a class="btn primary" href="#start">Set up in VVPost</a><a class="btn" href="https://github.com/victorverdoodt/vvbuilder-community/releases">Releases ↗</a></div></div>
-<figure><a href="../img/worker-checks.png"><img src="../img/worker-checks.png" width="1220" height="749" alt="Security checks and container test in pipeline settings"></a>
-<figcaption>Optional pipeline · demo project</figcaption></figure>
+<figure class="central-shot"><a href="../img/central-threads.png"><img src="../img/central-threads.png" width="780" height="379" alt="VVPost central chat with a draft request, run 12 in progress and run 11 queued"></a>
+<figcaption>VVPost central chat · demo project in Portuguese</figcaption></figure>
 </div></section>
-<section id="start"><div class="wrap"><h2>From first request to review</h2><div class="grid cols3"><article class="card"><span class="tag">01</span><h3>Open a project</h3><p>Install VVBuilder and your preferred CLI from Extensions. Start the Docker services under Settings → Installation. For relay, pair your MCP client and schedule periodic queue checks.</p></article><article class="card"><span class="tag">02</span><h3>Request a change</h3><p>In an editing conversation, ask “Add pagination to the ticket list and test the limit.” Review the changed files. For documentation alone, use the VVPost editor or MCP directly.</p></article><article class="card"><span class="tag">03</span><h3>Check the result</h3><p>Run tests under Checks. Under Environment, open a preview, follow logs or restart services. Review the diff before applying changes.</p></article></div></div></section>
+<section id="start"><div class="wrap"><h2>From first request to review</h2><div class="grid cols3"><article class="card"><span class="tag">01</span><h3>Open a project</h3><p>Install VVBuilder and your preferred CLI from Extensions. Start the Docker services under Settings → Installation. For relay, pair your MCP client and schedule periodic queue checks.</p></article><article class="card"><span class="tag">02</span><h3>Request a change</h3><p>Choose the agent, model and effort below the message in the central chat. Choose CLI · Ask for approval to review local actions. Ask “Add pagination to the ticket list and test the limit.” Open the run’s thread to review the changed files. For documentation alone, use the VVPost editor or MCP directly.</p></article><article class="card"><span class="tag">03</span><h3>Check the result</h3><p>Run tests under Checks. Under Environment, open a preview, follow logs or restart services. Review the diff before applying changes.</p></article></div></div></section>
 <section><div class="wrap split"><div><span class="kicker">Docker · Compose</span><h2>A local preview for development</h2>
 <p>Include a Dockerfile with HEALTHCHECK CMD and listen on 0.0.0.0. This example starts the API and Redis on a private network. Open the local address in chat.</p>
 <p>Previews last an hour by default. Another conversation in the same project on the same worker can reuse one. Removing it discards temporary data.</p>
@@ -38,8 +38,10 @@ services:
       REDIS_HOST: cache
   cache:
     image: redis:7-alpine</code></pre></div></section>
-<section><div class="wrap"><span class="kicker">Optional pipeline</span>
+<section><div class="wrap split"><div><span class="kicker">Optional pipeline</span>
 <h2>Choose what must pass before delivery</h2>
-<p class="sub">Attach a skill to a stage and choose an agent. With the security kit installed, select checks and a severity threshold. Missing required controls block delivery. The worker checks the commit again before pushing.</p>
-<a class="btn" href="../">Back to VVPost →</a></div></section>
+<p class="sub">Pipelines are off by default. Ask the agent to draft one in chat and review the proposal before applying it. You can also enable it in Settings → Project pipeline. Attach a skill to a stage and choose an agent. With the security kit installed, select checks and a severity threshold. Missing required controls block delivery. The worker checks the commit again before pushing.</p>
+<a class="btn" href="../">Back to VVPost →</a></div>
+<figure><a href="../img/worker-checks.png"><img src="../img/worker-checks.png" width="1220" height="749" alt="Security checks and container test in pipeline settings"></a>
+<figcaption>Optional pipeline · demo project</figcaption></figure></div></section>
 </main></body></html>

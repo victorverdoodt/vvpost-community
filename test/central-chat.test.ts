@@ -118,14 +118,27 @@ describe('central: CLIs da máquina', () => {
   })
 })
 
+async function project(h: ReturnType<typeof host>['h'], esteira?: string) {
+  const result = await centralChat(h, 'action', { action: 'project-settings', dir: await h.workspace(), ...(esteira && {options:{esteira}}) }) as {options:{id:string;value:string}[]}
+  return Object.fromEntries(result.options.map(o => [o.id, o.value]))
+}
+
 describe('central: seletor de CLI, modelo e esforço', () => {
+  it('configura a esteira por projeto sem CLI e rejeita gravação de uma pasta anterior', async () => {
+    const { h } = host([])
+    expect((await project(h)).esteira).toBe('sem')
+    expect((await project(h, 'com')).esteira).toBe('com')
+    await expect(centralChat(h, 'action', {action:'project-settings', dir:'outra', options:{esteira:'sem'}})).rejects.toThrow(/projeto aberto mudou/)
+    expect((await project(h)).esteira).toBe('com')
+  })
+
   it('com várias CLIs, modelo e esforço dependem da CLI escolhida; o valor que não vale cai no primeiro que vale', () => {
     const options = normalizeChatCreate({ create: { options: centralOptions([claude, codex], { cli: 'claude-code', model: 'opus', effort: 'max' }) } })!.options!
-    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort', 'esteira', 'juntar'])
-    expect(optionValues(options, {})).toEqual({ cli: 'claude-code', model: 'opus', effort: 'max', esteira: 'sem', juntar: 'pedir' })
+    expect(options.map((o) => o.id)).toEqual(['cli', 'model', 'effort', 'permissions'])
+    expect(optionValues(options, {})).toEqual({ permissions:'auto', cli: 'claude-code', model: 'opus', effort: 'max' })
     // Trocar para o Codex: não tem "opus" nem "max".
     const v = optionValues(options, { cli: 'codex' })
-    expect(v).toEqual({ cli: 'codex', model: '', effort: '', esteira: 'sem', juntar: 'pedir' })
+    expect(v).toEqual({ cli: 'codex', model: '', effort: '', permissions:'auto' })
     expect(visibleChoices(options[2]!, v).map((c) => c.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh'])
   })
 
@@ -209,7 +222,8 @@ describe('central: o chat do balão', () => {
 
   it('o Claude Code recebe o prompt de sistema próprio da central, no lugar do de código (C3): gestão, ferramentas, lembretes e ambiente', async () => {
     const { h, children, ws } = host()
-    await centralChat(h, 'create', { text: 'crie a API de salas', options: { esteira: 'com' } })
+    await project(h, 'com')
+    await centralChat(h, 'create', { text: 'crie a API de salas' })
     await tick()
     const args = children[0]!.args
     expect(args).not.toContain('--append-system-prompt-file')
@@ -452,7 +466,7 @@ describe('central: o agente do relay', () => {
     expect(queue.abertoDa(chat)?.destino).toBe(destino)
     expect(queue.abertoDa(chat)?.esteira).toBe('sem')
     const ids = normalizeChatCreate({create})!.options!.map(o => o.id)
-    expect(ids).toEqual(expect.arrayContaining(['destino','esteira','subagent','juntar']))
+    expect(ids).toEqual(['cli','model','effort','destino','subagent'])
   })
 
   it('só é oferecido com o túnel no ar; sem túnel a lista não muda', async () => {
@@ -708,12 +722,29 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     expect(prompt).not.toContain('Abrir e acompanhar as frentes')
     expect(arg(children[0]!.args, '--tools').split(',')).toContain('Edit')
     const view = await centralChat(h,'thread',{id:chat}) as View
-    expect(view.options!.find(o=>o.id==='esteira')!.value).toBe('sem')
+    expect((await project(h)).esteira).toBe('sem')
+  })
+
+  it('a Central pode propor a esteira sob demanda sem ativar antes da confirmação', async () => {
+    const { h, children } = host()
+    const {chat} = await centralChat(h, 'create', {text:'Defina a esteira deste projeto'}) as {chat:string}
+    await tick()
+    const cli = children[0]!
+    expect(readFileSync(arg(cli.args, '--system-prompt-file'), 'utf8')).toContain('vvbuilder_configure_pipeline')
+    cli.say({type:'assistant', message:{content:[{type:'text', text:'Ativar a esteira neste projeto?'}]}})
+    cli.say({type:'result', subtype:'success'})
+    await tick()
+    const view = await centralChat(h, 'thread', {id:chat}) as View
+    expect(view.actions[0]).toMatchObject({id:'esteira:com', label:'Ativar esteira'})
+    expect((await project(h)).esteira).toBe('sem')
+    await centralChat(h, 'action', {id:chat, action:'esteira:com'})
+    expect((await project(h)).esteira).toBe('com')
   })
 
   it('com Perguntar selecionado, a central pergunta no pedido; o toque em Criar esteira grava o modo e reabre a CLI com o prompt da esteira', async () => {
     const { h, children } = host()
-    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas', options: { esteira: 'perguntar' } })) as { chat: string }
+    await project(h, 'perguntar')
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
     await tick()
     const first = children[0]!
     const prompt = readFileSync(arg(first.args, '--system-prompt-file'), 'utf8')
@@ -734,7 +765,7 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
       ['esteira:com', 'Criar esteira'],
       ['esteira:sem', 'Seguir sem']
     ])
-    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('perguntar')
+    expect((await project(h)).esteira).toBe('perguntar')
     // A pergunta conta no "esperam você" do balão, que abre a conversa nela.
     let threads = ((await centralChat(h, 'threads', {})) as { threads: { id: string; waiting?: boolean; badge?: string }[] }).threads
     expect(threads.find((x) => x.id === chat)).toMatchObject({ waiting: true, badge: 'esperando você' })
@@ -751,38 +782,38 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     expect(JSON.parse(second.written.trim()).message.content[0].text).toBe('Criar esteira')
     view = (await centralChat(h, 'thread', { id: chat })) as View
     expect(view.messages.slice(-1)[0]).toMatchObject({ from: 'Você', kind: 'opção', text: 'Criar esteira' })
-    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('com')
+    expect((await project(h)).esteira).toBe('com')
     expect(view.actions.map((a) => a.id)).not.toContain('esteira:com')
     await tick()
     threads = ((await centralChat(h, 'threads', {})) as { threads: { id: string; waiting?: boolean }[] }).threads
     expect(threads.find((x) => x.id === chat)!.waiting).toBeUndefined()
   })
 
-  it('responder por texto não grava o modo; o seletor Esteira grava para o workspace e avisa na conversa', async () => {
+  it('responder por texto não grava o modo; a configuração do projeto vale para as próximas mensagens', async () => {
     const { h, children } = host()
-    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas', options: { esteira: 'perguntar' } })) as { chat: string }
+    await project(h, 'perguntar')
+    const { chat } = (await centralChat(h, 'create', { text: 'crie a API de salas' })) as { chat: string }
     await tick()
     children[0]!.say({ type: 'assistant', message: { content: [{ type: 'text', text: 'Criar a esteira ou seguir sem?' }] } })
     children[0]!.say({ type: 'result', subtype: 'success' })
     await tick()
     await centralChat(h, 'send', { id: chat, text: 'com esteira, por favor' })
     let view = (await centralChat(h, 'thread', { id: chat })) as View
-    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('perguntar')
-    await centralChat(h, 'action', { id: chat, action: 'options', options: { esteira: 'sem' } })
+    expect((await project(h)).esteira).toBe('perguntar')
+    await project(h, 'sem')
     view = (await centralChat(h, 'thread', { id: chat })) as View
-    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
-    expect(view.messages.slice(-1)[0]).toMatchObject({ kind: 'esteira' })
-    expect(view.messages.slice(-1)[0]!.text).toMatch(/sem esteira neste workspace/)
-    // A lista oferece o modo gravado nas conversas novas.
+    expect((await project(h)).esteira).toBe('sem')
+    expect(view.options?.some(o => o.id === 'esteira')).toBe(false)
     const list = normalizeChatCreate(await centralChat(h, 'threads', {}))!
-    expect(list.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
+    expect(list.options?.some(o => o.id === 'esteira')).toBe(false)
   })
 
   it('relay: o pedido leva o modo; o toque em Seguir sem grava o modo e o agente recebe o modo novo na continuação', async () => {
     const base = host()
     const queue = new RelayPedidos(null)
     base.h.relay = { queue, state: async () => ({ on: true, unlockedForS: 60, pairing: null, agents: 1 }), start: async () => undefined, decide: async () => undefined }
-    const { chat } = (await centralChat(base.h, 'create', { text: 'Monte o relatório', options: { cli: 'relay', esteira: 'perguntar' } })) as { chat: string }
+    await project(base.h, 'perguntar')
+    const { chat } = (await centralChat(base.h, 'create', { text: 'Monte o relatório', options: { cli: 'relay' } })) as { chat: string }
     await tick()
     const p = queue.abertoDa(chat)!
     expect(p.esteira).toBe('perguntar')
@@ -801,7 +832,7 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
     expect(list.threads.find((x) => x.id === chat)).toMatchObject({ waiting: true, badge: 'esperando você' })
     await centralChat(base.h, 'action', { id: chat, action: 'opcao:esteira:sem' })
     const view = (await centralChat(base.h, 'thread', { id: chat })) as View
-    expect(view.options!.find((o) => o.id === 'esteira')!.value).toBe('sem')
+    expect((await project(base.h)).esteira).toBe('sem')
     expect(queue.proximo()).toMatchObject({ tipo: 'continuacao', esteira: 'sem', mensagens: [{ texto: 'Seguir sem', opcao: 'esteira:sem' }] })
     // Pedido novo no mesmo workspace já sai com o modo gravado, e a continuação sem mudança não repete o modo.
     queue.responder(p.id, { texto: 'Feito', final: true })
@@ -832,12 +863,55 @@ describe('central: esteira opcional (sem esteira por padrão)', () => {
       ]).ok
     ).toBe(true)
     let view = (await centralChat(base.h, 'thread', { id: chat })) as View
-    expect(view.options!.find((o) => o.id === 'juntar')!.value).toBe('pedir')
+    expect((await project(base.h)).juntar).toBe('pedir')
     await centralChat(base.h, 'action', { id: chat, action: 'opcao:juntar:7:sozinho' })
     view = (await centralChat(base.h, 'thread', { id: chat })) as View
-    expect(view.options!.find((o) => o.id === 'juntar')!.value).toBe('sozinho')
+    expect((await project(base.h)).juntar).toBe('sozinho')
     expect(centralJuntarSozinho(base.userData, base.ws)).toBe(true)
     expect(queue.aprovado('juntar:7')).toBe(true)
     expect(queue.proximo()).toMatchObject({ tipo: 'continuacao', mensagens: [{ texto: 'Juntar sozinho', opcao: 'juntar:7:sozinho' }] })
+  })
+})
+
+describe('permissões de edição e terminal da Central', () => {
+  for (const cli of [claude, codex]) it(cli.id + ' pede uma decisão única por ação, na conversa certa', async () => {
+    const {h,children} = host([cli])
+    const {chat} = await centralChat(h,'create',{text:'Revisar',options:{permissions:'ask'}}) as {chat:string}
+    await tick()
+    const first = children[0]!
+    const lastPacket = () => JSON.parse(first.written.trim().split('\n').at(-1)!)
+    const pending = async () => (await centralChat(h,'thread',{id:chat}) as {approval?:{key:string;preview:string}}).approval
+    if (cli === claude) {
+      expect(arg(first.args,'--permission-mode')).toBe('default')
+      expect(arg(first.args,'--allowedTools')).toBe('mcp__vvpost')
+      expect(JSON.parse(readFileSync(arg(first.args,'--settings'),'utf8')).permissions.ask).toContain('Bash')
+      first.say({type:'control_request',request_id:'one',request:{subtype:'can_use_tool',tool_name:'Bash',input:{command:'echo abc'}}})
+      first.say({type:'control_request',request_id:'two',request:{subtype:'can_use_tool',tool_name:'Write',input:{file_path:'test.txt',content:'ok'}}})
+    } else {
+      expect(first.args[0]).toBe('app-server')
+      expect(lastPacket().method).toBe('initialize')
+      first.say({id:1,result:{}})
+      expect(lastPacket().params).toMatchObject({approvalPolicy:'untrusted',approvalsReviewer:'user',sandbox:'read-only'})
+      first.say({id:2,result:{thread:{id:'thread1'}}})
+      expect(lastPacket().method).toBe('turn/start')
+      first.say({id:3,result:{turn:{id:'turn1'}}})
+      first.say({id:101,method:'item/commandExecution/requestApproval',params:{threadId:'thread1',command:'echo abc',itemId:'cmd'}})
+      first.say({method:'item/started',params:{threadId:'thread1',item:{id:'file',type:'fileChange',changes:[{path:'test.txt',diff:'ok'}]}}})
+      first.say({id:102,method:'item/fileChange/requestApproval',params:{threadId:'thread1',itemId:'file'}})
+    }
+    const one = (await pending())!
+    expect(one.preview).toContain('echo abc')
+    const {chat:other} = await centralChat(h,'create',{text:'Outra'}) as {chat:string}
+    await tick()
+    const action = 'cli:deny:'+one.key
+    await expect(centralChat(h,'action',{id:other,action})).rejects.toThrow()
+    await centralChat(h,'action',{id:chat,action})
+    expect(JSON.stringify(lastPacket())).toContain(cli === claude ? 'deny' : 'decline')
+    await expect(centralChat(h,'action',{id:chat,action})).rejects.toThrow()
+    const two = (await pending())!
+    expect(two.preview).toContain('test.txt')
+    await centralChat(h,'action',{id:chat,action:'cli:allow:'+two.key})
+    expect(JSON.stringify(lastPacket())).toContain(cli === claude ? 'allow' : 'accept')
+    expect(await pending()).toBeUndefined()
   })
 })

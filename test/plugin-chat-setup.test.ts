@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { connectorSetupStep, normalizeChatSetup, normalizeChatThreads, normalizeChatView, normalizeExplorerItems, normalizeStatus } from '@vvpost/core/plugins/pages'
-import { chatKey, elapsed, setupPending, stepSummary } from '../src/renderer/src/app/shell/plugin-chat-view'
+import { centralThreads, chatKey, elapsed, setupPending, stepSummary } from '../src/renderer/src/app/shell/plugin-chat-view'
 
 describe('preparo, etapas e tom "rodando" no chat de plugin (auditoria V4, V8, V9, V12)', () => {
   it('chat.threads: setup com até 8 passos, só texto, e a primeira ação que serve', () => {
@@ -88,4 +88,15 @@ describe('preparo, etapas e tom "rodando" no chat de plugin (auditoria V4, V8, V
     expect(chatKey({ pluginId: 'vvpost-vvbuilder', pageId: 'console' })).toBe('chat:vvpost-vvbuilder/console')
     expect(chatKey({ pluginId: 'outro', pageId: 'console' })).not.toBe(chatKey({ pluginId: 'vvpost-vvbuilder', pageId: 'console' }))
   })
+})
+
+it('unifica conversas sem misturar destinos e prioriza as que precisam de resposta', () => {
+  const local = [{id:'a', title:'Livre'}, {id:'relay-pareamento', title:'Parear', waiting:true}]
+  const rows = centralThreads(local, [
+    {id:'a', title:'Execução', tone:'running'},
+    {id:'job:3', title:'Aprovar', waiting:true},
+    {id:'relay-pareamento', title:'Parear'}
+  ])
+  expect(rows.map(th => th.id)).toEqual(['relay-pareamento', 'vvbuilder/job:3', 'vvbuilder/a', 'a'])
+  expect(local[0]?.id).toBe('a')
 })

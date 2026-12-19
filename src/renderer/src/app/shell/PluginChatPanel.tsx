@@ -1,6 +1,7 @@
-import { builderFlow } from './builder-flow'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowDown, ArrowLeft, Check, Circle, Copy, ExternalLink, MessagesSquare, Paperclip, Plus, Send } from 'lucide-react'
+import { useProjectPreferences } from './useProjectPreferences'
+import { BUILDER_THREAD_PREFIX } from './plugin-chat-view'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { AlertCircle, ArrowDown, ArrowLeft, PanelLeft, X, Check, Circle, Copy, ExternalLink, MessagesSquare, Paperclip, Plus, Send } from 'lucide-react'
 import type { PluginChatCreate, PluginChatInfo, PluginChatMessage, PluginChatSetupStep, PluginChatThread, PluginChatView, PluginNativeOutcome, PluginStatusItem } from '@shared/ipc'
 import { Button, cx, formatBytes, formatTime, IconButton } from '../../design-system'
 import { navigate } from '../../lib/navigate'
@@ -12,7 +13,7 @@ import { PluginChatSteps } from './PluginChatSteps'
 import { ChatText } from './chat-text'
 import { askTarget, noticeOf, type ChatNotice } from './plugin-chat-view'
 import { PluginChatLive } from './PluginChatLive'
-import { optionValues, PluginChatOptions } from './PluginChatOptions'
+import { optionValues, PluginChatOptions, CliPermission } from './PluginChatOptions'
 import { AttachButton, AttachChips, useChatAttachments } from './chat-attach'
 import { followEnd, readAtEnd, scrollToEnd } from '../../lib/stick-to-end'
 
@@ -270,9 +271,7 @@ export function PluginChatPanel(props: {
   environmentId: string
   threads: PluginChatThread[]
   unified?: boolean
-  sharedText?: string
-  onSharedText?(text: string): void
-  related?: { chat: PluginChatInfo; thread: PluginChatThread }[]
+  worker?: PluginChatInfo | undefined
   create?: PluginChatCreate | undefined
   error: string | null
   reloadThreads(): void
@@ -283,17 +282,23 @@ export function PluginChatPanel(props: {
 }) {
   const { chat, environmentId } = props
   const key = `${chat.pluginId}/${chat.pageId}`
-  const [openId, setOpenId] = useState<string | null>(() => remembered(key))
+  const [selection, setOpenId] = useState<string | null>(() => remembered(key))
+  const builder = props.unified && selection?.startsWith(BUILDER_THREAD_PREFIX)
+  const source = builder ? props.worker : chat
+  const openId = builder ? selection!.slice(BUILDER_THREAD_PREFIX.length) : selection
   const [view, setView] = useState<PluginChatView | null>(null)
   const [viewError, setViewError] = useState<string | null>(null)
+  const [sidebar, setSidebar] = useState(() => window.innerWidth >= 760)
+  const drafts = useRef(new Map<string, string>())
   const [draft, setDraft] = useState('')
   const [deferred, setDeferred] = useState<string | null>(null)
   const loadVersion = useRef(0)
-  const scope = key + '|' + environmentId + '|' + openId
+  const scope = key + '|' + environmentId + '|' + selection
   const [to, setTo] = useState('')
   const [replyTo, setReplyTo] = useState<PluginChatMessage | null>(null)
   const [busy, setBusy] = useState(false)
   // Os seletores (CLI, modelo, esforço) que a pessoa mexeu, por cima do que a conversa ou o pedido novo trazem.
+  const [requestOptions, setRequestOptions] = useState<Record<string, string>>({})
   const [picked, setPicked] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<ChatNotice | null>(null)
   // O pedido novo (chat.create): a caixa do balão vazio, o "Novo pedido" da lista e o pedido sugerido pelo menu de contexto.
@@ -314,11 +319,11 @@ export function PluginChatPanel(props: {
   const list = useRef<HTMLOListElement>(null)
   const atEnd = useRef(true)
   const seenCount = useRef(0)
-  const base = { pluginId: chat.pluginId, pageId: chat.pageId, ...(environmentId && { environmentId }) }
+  const base = { pluginId: source?.pluginId ?? chat.pluginId, pageId: source?.pageId ?? chat.pageId, ...(environmentId && { environmentId }) }
 
   const open = (id: string | null, keep?: ChatNotice | null, ask?: boolean) => {
     // A mesma conversa: fica a que está na tela (a leitura não roda de novo para o mesmo id).
-    const same = id === openId
+    const same = id === selection
     setOpenId(id)
     remember(key, id)
     props.onOpenChange?.(!!id)
@@ -329,7 +334,11 @@ export function PluginChatPanel(props: {
       loadVersion.current++
       setView(null)
       setDeferred(null)
-      setDraft('')
+      if (selection) {
+        if (draft) drafts.current.set(selection, draft)
+        else drafts.current.delete(selection)
+      }
+      setDraft(id ? drafts.current.get(id) ?? '' : '')
       attach.clear()
     }
     setViewError(null)
@@ -373,7 +382,7 @@ export function PluginChatPanel(props: {
   }, [props.shut])
 
   const loadView = useCallback(() => {
-    if (!openId) return
+    if (!openId || !source) return
     const version = ++loadVersion.current
     void window.vvpost.pluginChat({ ...base, op: 'thread', params: { id: openId } }).then((r) => {
       if (version !== loadVersion.current) return
@@ -389,7 +398,7 @@ export function PluginChatPanel(props: {
     })
     // base muda a cada render; o que importa é o chat, o ambiente e a conversa
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chat.pluginId, chat.pageId, environmentId, openId])
+  }, [source?.pluginId, source?.pageId, environmentId, selection])
   useEffect(() => {
     loadView()
     const id = setInterval(() => document.visibilityState === 'visible' && loadView(), chat.refreshSeconds * 1000)
@@ -426,7 +435,7 @@ export function PluginChatPanel(props: {
     const el = list.current
     if (!el) return
     return followEnd(el, () => atEnd.current)
-  }, [openId])
+  }, [selection])
   const toEnd = () => {
     const el = list.current
     if (el) scrollToEnd(el)
@@ -450,7 +459,7 @@ export function PluginChatPanel(props: {
     // Trouxe e juntou na branch atual: o Explorador e o painel Git leem a pasta de novo.
     if ((v.received as { merged?: unknown } | undefined)?.merged === true) window.dispatchEvent(new Event(WORKSPACE_CHANGED))
     // A resposta levou a outra conversa (o pedido virou "job:12"): abre nela, com o aviso.
-    if (v.chat && v.chat !== openId) open(v.chat, said)
+    if (v.chat && v.chat !== openId) open(builder ? BUILDER_THREAD_PREFIX + v.chat : v.chat, said)
     else {
       setNotice(said)
       atEnd.current = true
@@ -541,9 +550,7 @@ export function PluginChatPanel(props: {
       else loadView()
     })
   }
-  // Share plain text only. Attachments and context menu targets stay with their original provider.
-  const shared = props.unified && !request
-  const requestText = (shared ? props.sharedText : request?.text) ?? ''
+  const requestText = request?.text ?? ''
   const create = (action?: string) => {
     const text = requestText.trim()
     if (!text || busy) return
@@ -558,55 +565,86 @@ export function PluginChatPanel(props: {
           text,
           ...(action && { action }),
           ...(request?.target !== undefined && { target: request.target }),
-          ...(options && { options: optionValues(options, picked) }),
+          ...(options && { options: optionValues(options, requestOptions) }),
           ...(attachNew.files.length && { attachments: attachNew.files })
         }
       })
       .then((r) => {
         if (r.ok) {
-          if (shared) props.onSharedText?.('')
           setRequest(null)
+          setRequestOptions({})
           attachNew.clear()
         }
         after(r)
       })
   }
 
-  function flowTemplate(options: PluginChatView['options']) {
-    const values = optionValues(options, picked)
-    const mode = chat.pluginId === 'vvpost-vvbuilder' ? values.workflow
-      : chat.pluginId === 'vvpost' && chat.pageId === 'central' && values.esteira === 'com' ? 'executar' : undefined
-    if (!mode) return null
+  const history = (
+    <ul className="flex min-h-0 flex-col overflow-auto overscroll-contain" aria-label={props.unified ? t('Conversas') : t('Conversas de {name}', { name: chat.title })}>
+          {props.threads.map((th) => (
+            <li key={th.id}>
+              <button type="button" disabled={busy} aria-current={selection === th.id ? 'page' : undefined} title={th.title} onClick={() => {
+                if (selection !== th.id) open(th.id, null, th.waiting)
+                if (window.innerWidth < 760) setSidebar(false)
+              }} className="flex w-full aria-[current=page]:bg-accent/15 items-center gap-2.5 rounded-lg border-b border-border px-2 py-2.5 text-left hover:bg-surface">
+                <Circle size={8} strokeWidth={0} fill="currentColor" aria-hidden className={th.waiting ? 'text-warning' : th.tone ? TONE[th.tone] : 'text-faint'} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12.5px] text-fg">{th.title}</span>
+                  {th.detail && <span className="block truncate text-[11px] text-muted">{th.detail}</span>}
+                </span>
+                {th.badge && <span className={cx('shrink-0 text-[11px] tabular-nums', th.waiting ? 'text-warning' : 'text-faint')}>{th.badge}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+  )
+  function frame(content: ReactNode) {
+    if (!props.unified) return content
     return (
-      <button type="button" className="self-start text-xs text-accent hover:underline" disabled={busy}
-        title={t('Usa VVB_REPO e VVB_REQUEST do ambiente. Não envia o pedido do chat.')}
-        onClick={() => {
-          const flow = builderFlow(mode)
-          navigate({ module: 'flows', flowId: flow.id, flow })
-        }}>
-        {t('Abrir modelo no Flow Studio')}
-      </button>
+      <div className="relative flex h-[min(65vh,510px)] min-h-0 flex-1 gap-3">
+        {sidebar && (
+          <aside className="absolute inset-y-0 left-0 z-10 flex w-[min(240px,80%)] shrink-0 flex-col gap-2 rounded-xl border border-border bg-panel p-2 shadow-lg min-[760px]:static min-[760px]:shadow-none">
+            <button type="button" disabled={busy} onClick={() => {
+              if (selection) open(null)
+              if (window.innerWidth < 760) setSidebar(false)
+            }} className="flex items-center gap-2 rounded-lg bg-accent/10 px-2 py-2 text-xs font-semibold text-fg hover:bg-accent/20">
+              <Plus size={14} aria-hidden /> {t('Central')}
+            </button>
+            <span className="px-2 text-[11px] font-medium text-muted">{t('Conversas')}</span>
+            {history}
+          </aside>
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <IconButton label={t('Alternar lista de conversas')} className="ml-auto h-6 w-6 min-[760px]:ml-0" onClick={() => setSidebar(!sidebar)}>
+              <PanelLeft size={15} aria-hidden />
+            </IconButton>
+            {!selection && <span className="text-xs font-medium text-muted">{t('Novo pedido')}</span>}
+          </div>
+          {content}
+        </div>
+      </div>
     )
   }
 
   if (!openId) {
-    const offer = props.create ?? (request ? {} : undefined)
+    const offer = props.create ?? (request && !props.unified ? {} : undefined)
     const boxOpen = !!offer && (props.unified || !!request || (!props.threads.length && !props.error))
     const buttons = offer?.actions?.length ? offer.actions : [{ id: '', label: t('Enviar'), primary: true }]
     const main = buttons.find((b) => b.primary) ?? buttons[0]!
-    return (
-      <div className="flex min-h-0 flex-col gap-1">
+    return frame(
+      <div className={cx('flex min-h-0 flex-col gap-1', props.unified && 'flex-1 justify-center')}>
         {props.error && <p className="text-[12px] text-danger">{props.error}</p>}
         {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
         {boxOpen && (
-          <div className="flex max-h-[58vh] shrink-0 flex-col gap-2 overflow-auto rounded-xl border border-border bg-panel p-3" role="group" aria-label={t('Pedido novo a {name}', { name: chat.title })}>
-            <span className="text-[12px] font-semibold text-fg">{t('Peça algo a {name}', { name: chat.title })}</span>
-            {offer.detail && <span className="text-[11px] text-muted">{offer.detail}</span>}
+          <div className="flex max-h-[58vh] shrink-0 flex-col gap-2 overflow-auto rounded-2xl border border-border bg-panel p-3 focus-within:border-accent" role="group" aria-label={t('Pedido novo a {name}', { name: chat.title })}>
+            {!props.unified && <span className="text-[12px] font-semibold text-fg">{t('Peça algo a {name}', { name: chat.title })}</span>}
+            {offer.detail && !props.unified && <span className="text-[11px] text-muted">{offer.detail}</span>}
             <textarea
               value={requestText}
               // O pedido sugerido pelo menu de contexto chega com o foco, para a pessoa ajustar e mandar.
               autoFocus={request?.focus}
-              onChange={(e) => shared ? props.onSharedText?.(e.target.value) : setRequest((r) => ({ ...r, text: e.target.value, focus: false }))}
+              onChange={(e) => setRequest((r) => ({ ...r, text: e.target.value, focus: false }))}
               onPaste={attachNew.onPaste}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -617,20 +655,21 @@ export function PluginChatPanel(props: {
               rows={request?.target !== undefined ? 5 : 3}
               aria-label={t('O pedido')}
               placeholder={offer.placeholder ?? t('Descreva o que você quer')}
-              className="min-h-14 max-h-40 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-[13px] leading-5 text-fg outline-none focus:border-accent"
+              className="min-h-14 max-h-40 w-full resize-y rounded-lg border border-transparent bg-surface px-3 py-2 text-[13px] leading-5 text-fg outline-none focus:border-accent"
             />
-            <PluginChatOptions options={offer.options} values={optionValues(offer.options, picked)} disabled={busy} onChange={(id, value) => setPicked((p) => ({ ...p, [id]: value }))} />
-            {flowTemplate(offer.options)}
+            <PluginChatOptions options={offer.options} values={optionValues(offer.options, requestOptions)} disabled={busy} onChange={(id, value) => setRequestOptions((p) => ({ ...p, [id]: value }))} />
             <AttachChips state={attachNew} />
             <div className="flex flex-wrap items-center gap-1">
               <AttachButton state={attachNew} disabled={busy} />
+              {props.unified && <CliPermission options={offer.options} values={optionValues(offer.options, requestOptions)} disabled={busy} onChange={(id, value) => setRequestOptions(p => ({...p, [id]:value}))} />}
+              {props.unified && <MergeApproval />}
               {(props.unified ? !!requestText || !!attachNew.files.length : !!props.threads.length) && (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => {
-                  if (shared) props.onSharedText?.('')
+                <Button aria-label={t('Cancelar')} title={t('Cancelar')} size="sm" variant="ghost" disabled={busy} onClick={() => {
                   setRequest(null)
+                  setRequestOptions({})
                   attachNew.clear()
                 }}>
-                  {t('Cancelar')}
+                  <X size={13} aria-hidden />
                 </Button>
               )}
               <span className="flex-1" />
@@ -648,38 +687,22 @@ export function PluginChatPanel(props: {
           </Button>
         )}
         {!props.threads.length && !props.error && !offer && <p className="py-2 text-[12px] text-muted">{t('Nenhuma conversa agora.')}</p>}
-        <ul className="flex min-h-0 flex-col overflow-auto overscroll-contain" aria-label={t('Conversas de {name}', { name: chat.title })}>
-          {props.related?.map(({ chat: other, thread: th }) => (
-            <li key={other.pluginId + '/' + other.pageId + '/' + th.id}>
-              <button type="button" onClick={() => openPluginChat(other.pluginId, other.pageId, th.id, { ask: !!th.waiting })}
-                className="flex w-full flex-col rounded-lg border-b border-border px-2 py-2 text-left hover:bg-surface">
-                <span className={cx('max-w-full truncate text-xs', th.waiting ? 'text-warning' : 'text-fg')}>{th.title}</span>
-                <span className="max-w-full truncate text-[11px] text-muted">{[other.title, th.badge || th.detail].filter(Boolean).join(' · ')}</span>
-              </button>
-            </li>
-          ))}
-          {props.threads.map((th) => (
-            <li key={th.id}>
-              <button type="button" onClick={() => open(th.id, null, th.waiting)} className="flex w-full items-center gap-2.5 rounded-lg border-b border-border px-2 py-2.5 text-left hover:bg-surface">
-                <Circle size={8} strokeWidth={0} fill="currentColor" aria-hidden className={th.waiting ? 'text-warning' : th.tone ? TONE[th.tone] : 'text-faint'} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] text-fg">{th.title}</span>
-                  {th.detail && <span className="block truncate text-[11px] text-muted">{th.detail}</span>}
-                </span>
-                {th.badge && <span className={cx('shrink-0 text-[11px] tabular-nums', th.waiting ? 'text-warning' : 'text-faint')}>{th.badge}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {!props.unified && history}
       </div>
     )
   }
 
+  const approval = props.unified && !builder ? (view as (PluginChatView & {approval?: {key:string; preview:string}}) | null)?.approval : undefined
+  const decide = (decision: 'allow' | 'deny') => {
+    if (!approval || busy || !openId) return
+    setBusy(true)
+    void window.vvpost.pluginChat({ ...base, op:'action', params:{id:openId, action:'cli:' + decision + ':' + approval.key} }).then(after)
+  }
   const requires = view?.actions.some((a) => a.text === 'required') ?? false
-  return (
+  return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-1.5">
       <div className="flex items-center gap-1">
-        <IconButton label={t('Voltar às conversas')} className="h-6 w-6" onClick={() => open(null)}>
+        <IconButton label={props.unified ? t('Voltar à Central') : t('Voltar às conversas')} className="h-6 w-6" onClick={() => open(null)}>
           <ArrowLeft size={13} aria-hidden />
         </IconButton>
         <span className="min-w-0 flex-1">
@@ -687,7 +710,7 @@ export function PluginChatPanel(props: {
           {view?.detail && <span className="block truncate text-[11px] text-muted">{view.detail}</span>}
         </span>
         {view?.route !== undefined && (
-          <IconButton label={t('Abrir em {name}', { name: chat.title })} className="h-6 w-6" onClick={() => navigate({ module: pluginPanelId(chat.pluginId, chat.pageId), route: view.route! })}>
+          <IconButton label={t('Abrir em {name}', { name: source?.title ?? chat.title })} className="h-6 w-6" onClick={() => navigate({ module: pluginPanelId(base.pluginId, base.pageId), route: view.route! })}>
             <ExternalLink size={13} aria-hidden />
           </IconButton>
         )}
@@ -727,7 +750,17 @@ export function PluginChatPanel(props: {
         </button>
       )}
       {notice && <Notice notice={notice} onClose={() => setNotice(null)} />}
-      {view && (view.compose || view.actions.length > 0) && (
+      {approval && (
+        <section role="alert" className="flex max-h-[42vh] shrink-0 flex-col gap-2 overflow-auto rounded-xl border border-warning bg-panel p-3">
+          <strong>{t('Permitir esta ação da CLI?')}</strong>
+          <pre dir="ltr" className="min-h-12 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-surface p-2 text-[11px]">{approval.preview}</pre>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy} onClick={() => decide('deny')}>{t('Recusar ação')}</Button>
+            <Button size="sm" variant="primary" disabled={busy} onClick={() => decide('allow')}>{t('Permitir uma vez')}</Button>
+          </div>
+        </section>
+      )}
+      {view && !approval && (view.compose || view.actions.length > 0) && (
         <div className={cx('flex max-h-[44vh] shrink-0 flex-col gap-2 overflow-auto rounded-xl border bg-panel p-2 transition-colors focus-within:border-accent', asked && view.actions.length ? 'border-warning' : 'border-border')}>
           {replyTo && (
             <div className="flex items-center gap-1 text-[11px] text-muted">
@@ -755,10 +788,9 @@ export function PluginChatPanel(props: {
             rows={2}
             aria-label={t('Mensagem')}
             placeholder={view.compose?.placeholder ?? t('Escreva uma mensagem')}
-            className="min-h-14 max-h-40 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-[13px] leading-5 text-fg outline-none focus:border-accent"
+            className="min-h-14 max-h-40 w-full resize-y rounded-lg border border-transparent bg-surface px-3 py-2 text-[13px] leading-5 text-fg outline-none focus:border-accent"
           />
           <PluginChatOptions options={view.options} values={optionValues(view.options, picked)} onChange={pick} />
-          {flowTemplate(view.options)}
           <AttachChips state={attach} />
           <div className="flex flex-wrap items-center gap-1">
             {(['main', 'checks', 'preview'] as const).map(group => {
@@ -784,7 +816,9 @@ export function PluginChatPanel(props: {
               )
             })}
             <span className="flex-1" />
-            {view.compose && <span className="text-[10px] text-muted">{t('Ctrl + Enter')}</span>}
+            {view.compose && props.unified && !builder && <CliPermission options={view.options} values={optionValues(view.options, picked)} disabled={busy || !!view.live} onChange={pick} />}
+            {view.compose && props.unified && !builder && <MergeApproval />}
+            {view.compose && !props.unified && <span className="text-[10px] text-muted">{t('Ctrl + Enter')}</span>}
             {view.compose && <AttachButton state={attach} disabled={busy || !!deferred} />}
             {view.compose?.to && !replyTo && (
               <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('Para quem')} className="h-6 rounded border border-border bg-surface px-1 text-[12px] text-fg">
@@ -850,6 +884,11 @@ function takePending(key: string) {
   return p
 }
 export function openPluginChat(pluginId: string, pageId: string, threadId?: string, extra?: OpenChatExtra): void {
+  if (pluginId === 'vvpost-vvbuilder' && pageId === 'console' && (threadId || !extra?.ask)) {
+    if (threadId) threadId = BUILDER_THREAD_PREFIX + threadId
+    pluginId = 'vvpost'
+    pageId = 'central'
+  }
   const key = `${pluginId}/${pageId}`
   if (threadId) remember(key, threadId)
   // Com o balão fechado, o painel ainda não existe: ele lê o que ficou aqui ao montar.
@@ -907,5 +946,20 @@ export function PluginStatusItems({ environmentId }: { environmentId: string }) 
         </button>
       ))}
     </>
+  )
+}
+
+function MergeApproval() {
+  const { project, dir, error, saving, refresh } = useProjectPreferences()
+  const mode = project?.options.find(o => o.id === 'juntar')
+  if (error) return <span role="alert" className="text-danger">{error}</span>
+  if (!mode || !dir) return null
+  return (
+    <select aria-label={t('Aprovação de merge do projeto')} title={t('Aprovação de merge do projeto')}
+      className="h-7 min-w-0 max-w-full rounded-md bg-panel px-1 text-[11px] text-muted hover:text-fg"
+      value={mode.value} disabled={saving} onChange={event => void refresh(dir, { juntar: event.target.value })}>
+      <option value="pedir">{t('Merge com aprovação')}</option>
+      <option value="sozinho">{t('Merge automático')}</option>
+    </select>
   )
 }

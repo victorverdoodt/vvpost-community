@@ -599,7 +599,7 @@ export function createRelayGate(inner: GateInner, now: () => number = Date.now) 
         : got.esteira === 'com'
         ? 'For code use the pipeline with skip_pipeline false. If missing, call vvbuilder_configure_pipeline with repo and goal, then yaml, then proposal.'
         : got.esteira === 'sem'
-          ? 'Work directly without a pipeline or job. Only if asked to use a VVBuilder agent, use vvbuilder_create_job with chat true or vvbuilder_start_project with skip_pipeline true.'
+          ? 'Work directly without a pipeline or job. If explicitly asked to configure a pipeline, use vvbuilder_configure_pipeline with repo and goal, then yaml, then proposal. Wait for the user to apply it. To enable it, request confirmation via relay_reply with final and question true and localized options esteira:com and esteira:sem. Only if asked to use a VVBuilder agent, use vvbuilder_create_job with chat true or vvbuilder_start_project with skip_pipeline true.'
           : got.esteira
             ? 'Before coding, ask whether to use a pipeline with relay_reply, final and question true, options with IDs esteira:com and esteira:sem and localized labels.'
             : ''

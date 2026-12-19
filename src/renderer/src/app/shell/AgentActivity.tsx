@@ -9,7 +9,7 @@ import { PendingReviews, reviewTitle, useAiReviews } from './AiReviewNotice'
 import { t } from '../../i18n'
 import { OPEN_PLUGIN_CHAT, openPluginChat, PendingChatNotice, PluginChatPanel, rememberedChat, useChatThreads, usePluginChats } from './PluginChatPanel'
 import { PluginChatSetup } from './PluginChatSetup'
-import { chatKey, firstWaiting, setupPending } from './plugin-chat-view'
+import { centralThreads, chatKey, firstWaiting, setupPending } from './plugin-chat-view'
 import { sectionFit } from '../../lib/stick-to-end'
 
 /** Quanto o painel fica aberto depois da última resposta, sem nada pendente; depois recolhe (não some). */
@@ -156,8 +156,6 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   // de status, e o balão segue como era (as conversas do plugin, ou o log do agente).
   const isHub = (c: PluginChatInfo) => c.pluginId === 'vvpost' && c.pageId === 'central'
   const isWorker = (c: PluginChatInfo) => c.pluginId === 'vvpost-vvbuilder' && c.pageId === 'console'
-  const [newMessage, setNewMessage] = useState('')
-  const [provider, setProvider] = useState<string | null>(null)
   const hubActive = asked || allChats.some(isWorker) || allChats.some((c) => isHub(c) && !!states[chatKey(c)]?.threads.length)
   const chats = allChats.filter((c) => !isHub(c) || hubActive).sort((x, y) => Number(isHub(y)) - Number(isHub(x)))
   const onState = useCallback((key: string, state: ChatState) => setStates((all) => ({ ...all, [key]: state })), [])
@@ -170,10 +168,11 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
     const key = rememberedChat()
     return key ? 'chat:' + key : null
   })
-  const pair = chats.filter(c => isHub(c) || isWorker(c))
-  const unified = pair.length === 2
-  const selected = pair.find(c => chatKey(c) === provider) ?? pair.find(c => states[chatKey(c)]?.create) ?? pair[0]
-  const focusedChat = chats.find((c) => chatKey(c) === focused)
+  // O VVBuilder fornece threads e ações. O único compositor de pedidos novos é o da Central.
+  const worker = chats.find(isWorker)
+  const entries = chats.filter(c => !isWorker(c))
+  const workerState = worker && states[chatKey(worker)]
+  const focusedChat = entries.find((c) => chatKey(c) === focused)
   const onOpenChange = (key: string, open: boolean) => setFocused((f) => (open ? key : f === key ? null : f))
   // A primeira conversa que espera a pessoa, lida na hora do clique (o efeito abaixo guarda a lista de quando montou).
   const waitingNow = useRef<() => ReturnType<typeof firstWaiting<PluginChatInfo>>>(() => null)
@@ -188,7 +187,6 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         if (w && w.chat.pluginId === d.pluginId && w.chat.pageId === d.pageId) return openPluginChat(w.chat.pluginId, w.chat.pageId, w.threadId, { ask: true })
       }
       setTab('chat')
-      setProvider(chatKey(d))
       if (!d?.threadId) setFocused(null)
       // A conversa pedida já entra como a aberta: o painel dela monta sem fechar o que veio abrir.
       else setFocused(chatKey(d))
@@ -212,7 +210,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   // Na página do próprio plugin as conversas já estão na tela e o balão cobriria o formulário dela: fica recolhido
   // enquanto a página está aberta, até a pessoa abrir (pelo botão, pela barra de status ou por uma notificação).
   const ownPage = focusedChat ? [focusedChat] : chats
-  const onOwnPage = !showMcp && ownPage.some((c) => visiblePanel === `plugin:${c.pluginId}:${c.pageId}`)
+  const onOwnPage = !showMcp && ownPage.some((c) => !isWorker(c) && visiblePanel === `plugin:${c.pluginId}:${c.pageId}`)
   const [openedOnPage, setOpenedOnPage] = useState(false)
   useEffect(() => setOpenedOnPage(false), [visiblePanel])
   const [idle, setIdle] = useState(false)
@@ -283,29 +281,19 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
   const surface = calls.at(-1)?.surface === 'app' ? t('servidor do app') : calls.length ? t('iniciado pelo cliente') : null
   const shownPending = quiet ? [] : pending
   // O botão recolhido diz o chat: o da conversa aberta, ou o único que há.
-  const pillChat = showMcp ? undefined : (focusedChat ?? (chats.length === 1 ? chats[0] : undefined))
+  const visibleChat = focusedChat
+  const pillChat = showMcp ? undefined : (visibleChat ?? (entries.length === 1 ? entries[0] : undefined))
   // Cada chat no balão: o aviso de configuração, ou o painel (lista ou conversa aberta). Ficam montados mesmo
   // escondidos, para a conversa pedida pela notificação abrir no chat certo.
-  const sections = chats.map((c) => {
+  const sections = entries.map((c) => {
     const key = chatKey(c)
     const st = states[key]
-    const combined = unified && (isHub(c) || isWorker(c))
-    const hidden = showMcp || (focusedChat ? focused !== key : combined && selected !== c)
+    const hidden = showMcp || (!!focusedChat && focused !== key)
+    const needsSetup = setupPending(st?.setup)
+    const threads = isHub(c) ? centralThreads(st?.threads ?? [], workerState?.threads ?? []) : st?.threads ?? []
     return (
       <div key={key} hidden={hidden} className={`${hidden ? 'hidden' : 'flex'} ${sectionFit(hidden, focused === key)} flex-col gap-1`}>
-        {!focusedChat && combined && !hidden && (
-          <label className="flex items-center gap-2 text-xs text-muted">
-            {t('Executar em')}
-            <select className="min-w-0 flex-1 rounded-md border border-border bg-panel p-1 text-fg"
-              aria-label={t('Executar em')} value={key} onChange={e => setProvider(e.target.value)}>
-              {pair.map(option => <option key={chatKey(option)} value={chatKey(option)}>
-                {isHub(option) ? t('Workspace · local ou remoto') : t('VVBuilder · ambiente isolado')}
-                {setupPending(states[chatKey(option)]?.setup) ? ' · ' + t('Configurar') : ''}
-              </option>)}
-            </select>
-          </label>
-        )}
-        {!focusedChat && !combined && chats.length > 1 && (
+        {!focusedChat && entries.length > 1 && (
           <h3 className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
             {c.title}
             {waitingOf(key) > 0 && <span className="text-warning tabular-nums">{waitingOf(key)}</span>}
@@ -313,19 +301,16 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         )}
         {st && setupPending(st.setup) && <PendingChatNotice chat={c} />}
         {st && setupPending(st.setup) && <PluginChatSetup chat={c} setup={st.setup!} onRetry={st.reload} />}
-        {st && !setupPending(st.setup) && (
+        {st && (!needsSetup || (isHub(c) && (threads.length > 0 || focused === key))) && (
           <PluginChatPanel
             chat={c}
             environmentId={environmentId}
-            threads={st.threads}
-            unified={combined}
-            sharedText={newMessage}
-            onSharedText={text => { setProvider(key); setNewMessage(text) }}
-            related={combined ? pair.filter(other => other !== c).flatMap(other =>
-              (states[chatKey(other)]?.threads ?? []).map(thread => ({ chat: other, thread }))) : []}
-            create={st.create}
+            threads={threads}
+            unified={isHub(c)}
+            worker={isHub(c) ? worker : undefined}
+            create={needsSetup ? undefined : st.create}
             error={st.error}
-            reloadThreads={st.reload}
+            reloadThreads={() => { st.reload(); if (isHub(c)) workerState?.reload() }}
             shut={focused !== key}
             onOpenChange={(open) => onOpenChange(key, open)}
           />
@@ -341,7 +326,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         <button
           type="button"
           aria-label={pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : !showMcp ? t('Abrir as conversas') : t('Mostrar o log do agente')}
-          title={chats.length > 1 ? chats.map((c) => c.title).join(' · ') : pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : t('Mostrar o log do agente')}
+          title={entries.length > 1 ? entries.map((c) => c.title).join(' · ') : pillChat ? t('Abrir o chat de {name}', { name: pillChat.title }) : t('Mostrar o log do agente')}
           onClick={() => {
             setCollapsedBy(false)
             // Com conversa esperando a pessoa, o balão abre direto nela, na mensagem que pede a ação.
@@ -376,7 +361,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
-        className={`fixed ${PLACE[corner]} z-50 flex max-h-[min(70vh,560px)] overscroll-contain w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
+        className={`fixed ${PLACE[corner]} z-50 flex ${!showMcp && entries.some(isHub) ? 'w-[780px] max-h-[min(82vh,740px)]' : 'w-[440px] max-h-[min(70vh,560px)]'} overscroll-contain max-w-[calc(100vw-2.5rem)] flex-col gap-2 rounded-lg border ${shownPending.length ? 'border-warning' : 'border-accent'} bg-elevated px-3.5 py-2.5 text-[12px] leading-relaxed text-fg shadow-lg`}
       >
         <header className="flex shrink-0 items-center gap-1.5">
           <button
@@ -392,7 +377,7 @@ export function AgentActivity({ quiet = false, environmentId = '', panel: visibl
             <GripVertical size={13} aria-hidden />
           </button>
           {!showMcp ? (
-            <span className="min-w-0 flex-1 truncate font-semibold">{focusedChat ? focusedChat.title : chats.length === 1 ? chats[0]!.title : t('Conversas')}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{visibleChat ? visibleChat.title : entries.length === 1 ? entries[0]!.title : t('Conversas')}</span>
           ) : (
             <span className="flex min-w-0 flex-1 items-center gap-1">
               {chats.length > 0 && (

@@ -3398,8 +3398,9 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     }
     // A central (vvpost/central) responde daqui; o pedido de acesso do agente do relay aparece também na lista dela.
     const central = await import('./central/chat')
-    if (central.isCentral(pluginId, pageId)) return centralOp(central, op, input.params)
-    const pairing = op === 'threads' ? relayPairingFor(pluginId) : null
+    const builderThreads = pluginId === VVBUILDER_PLUGIN && pageId === 'console'
+    if (central.isCentral(pluginId, pageId) || (builderThreads && op === 'create')) return centralOp(central, op, input.params)
+    const pairing = op === 'threads' && !builderThreads ? relayPairingFor(pluginId) : null
     const base = op === 'create' ? createParams(raw, pages) : op === 'send' ? sendParams(raw, pages) : raw
     // A lista e o pedido novo sabem se o MCP do VVPost está no ar: sem ele, quem só tem o relay como agente diz o que falta.
     const params = op === 'threads' || op === 'create' ? { ...base, relay: await relayParaPlugin() } : base
@@ -3419,7 +3420,7 @@ export async function pluginChat(input: PluginChatInput): Promise<WorkspaceResul
     if (!out.page.chat) throw new Error(t('A página {pageId} não declara chat no manifesto.', { pageId }))
     if (op === 'threads') {
       const setup = pages.normalizeChatSetup(out.value)
-      const create = pages.normalizeChatCreate(out.value)
+      const create = builderThreads ? undefined : pages.normalizeChatCreate(out.value)
       return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out.value), ...(setup.length && { setup: out.page.connector ? [pages.connectorSetupStep(out.page.connector, true), ...setup] : setup }), ...(create && { create }) }, asked)
     }
     if (job && (op === 'thread' || enviarRelay)) {
@@ -3496,13 +3497,17 @@ async function centralOp(central: typeof import('./central/chat'), op: PluginCha
     }
   }
   const out = await central.centralChat(host, op, params)
+  if (op === 'action' && input.action === 'project-settings') return out
   if (op === 'threads') {
     const setup = pages.normalizeChatSetup(out)
     const create = pages.normalizeChatCreate(out)
     const relayChat = await import('./relay-chat')
     return relayChat.withRelayPairing({ threads: pages.normalizeChatThreads(out), ...(setup.some((s) => !s.done) && { setup }), ...(create && { create }) }, await relayPairingFor('vvpost'))
   }
-  if (op === 'thread') return pages.normalizeChatView(out)
+  if (op === 'thread') {
+    const approval = (out as {approval?: {key:string;preview:string}}).approval
+    return { ...pages.normalizeChatView(out), ...(approval && {approval}) }
+  }
   // Configurar campainha: a central pede a tela do MCP (só ela, nunca um plugin, escolhe uma tela do app).
   return { ok: true, ...pages.normalizeOutcome(out), ...((out as { open?: unknown } | null)?.open === 'mcp' && { open: 'mcp' as const }) }
 }

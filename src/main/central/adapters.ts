@@ -23,6 +23,8 @@ export interface CentralTurnConfig {
   instructionsFile: string
   /** Sem esteira (central/esteira.ts): a central trabalha como um Claude Code comum, com edição e terminal na pasta. */
   livre?: boolean
+  ask?: boolean
+  permissionFile?: string
   /** A pasta com os anexos da conversa: o Claude Code lê ali também (--add-dir); o Codex lê em qualquer pasta. */
   anexosDir?: string
 }
@@ -64,15 +66,17 @@ export function cliArgs(c: CentralTurnConfig): string[] {
       '--tools',
       c.livre ? CLAUDE_TOOLS_LIVRE : CLAUDE_TOOLS,
       '--allowedTools',
-      c.livre ? `mcp__${MCP_NAME},Edit,Write,Bash` : `mcp__${MCP_NAME}`,
+      c.livre && !c.ask ? `mcp__${MCP_NAME},Edit,Write,Bash` : `mcp__${MCP_NAME}`,
       '--permission-mode',
-      'dontAsk',
+      c.ask ? 'default' : 'dontAsk',
+      ...(c.ask && c.permissionFile ? ['--permission-prompt-tool', 'stdio', '--settings', c.permissionFile] : []),
       ...(c.anexosDir ? ['--add-dir', c.anexosDir] : []),
       ...(c.model ? ['--model', c.model] : []),
       ...(c.effort ? ['--effort', c.effort] : []),
       ...(c.resume ? ['--resume', c.resume] : [])
     ]
   }
+  if (c.ask) return ['app-server', '--listen', 'stdio://']
   const toml = (v: string) => JSON.stringify(v)
   return [
     'exec',
