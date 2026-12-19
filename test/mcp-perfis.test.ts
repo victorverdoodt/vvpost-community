@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -18,8 +19,8 @@ const http = createHttpDispatcher()
 afterAll(async () => {
   await http.close()
   // No Windows o Git lançado pelo servidor pode segurar a pasta por um instante (EBUSY): tenta de novo, como os vizinhos.
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-})
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+}, 30_000)
 const modelChars = (tools: unknown[]) => JSON.stringify(tools, (k, v) => (k === '_meta' ? undefined : v)).length
 const serverWith = (profile?: McpAgentProfile) => createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), ...(profile && { profile }) })
 let nextId = 1
