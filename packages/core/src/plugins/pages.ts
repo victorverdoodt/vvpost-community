@@ -574,7 +574,7 @@ export function normalizeChatView(raw: unknown): import('../types').PluginChatVi
     })
   }
   const actions: import('../types').PluginChatAction[] = []
-  for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]).slice(0, 8) : []) {
+  for (const v of Array.isArray(o['actions']) ? (o['actions'] as unknown[]).slice(0, 20) : []) {
     if (!v || typeof v !== 'object') continue
     const a = v as Record<string, unknown>
     const id = text(a['id'], 64)

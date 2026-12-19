@@ -206,7 +206,7 @@
       "properties": {
         "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$", "description": "O primeiro nome depois de vvpost na CLI e o prefixo das ferramentas no MCP. Não pode ser um comando do VVPost." },
         "connector": { "type": "string", "minLength": 1, "maxLength": 120, "description": "O conector do workspace por onde ctx.http vai. Sem ele, o comando não tem rede pelo host." },
-        "items": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/command" } }
+        "items": { "type": "array", "minItems": 1, "maxItems": 48, "items": { "$ref": "#/$defs/command" } }
       }
     },
     "command": {
