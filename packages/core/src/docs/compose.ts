@@ -14,6 +14,7 @@ import { DOC_HIDE_PARTS, HIDE_KINDS, splitDirectiveOptions } from './directive-o
 import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
+import { loadDocTypes } from './doc-types'
 import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, PLUGIN_REF, type PageSection } from './extends'
 import { isPluginPath, readPluginText } from './plugin-files'
 import { blankHeader } from './page-header'
@@ -319,6 +320,7 @@ export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdo
         if ((await stat(path)).size <= MAX_SOURCE_BYTES) {
           const text = await readFile(path, 'utf8')
           sections = markdownSections(text)
+          await loadDocTypes(text)
           const ext = extendsOf(text)
           if (ext) base = extendsPath(ext.target, rel(path))
         }
@@ -632,6 +634,7 @@ export async function composeDocumentation(
     // Página com `extends: base.md` no cabeçalho: a base com as seções que a página reescreve; cada linha sabe de onde
     // veio. O cabeçalho (tipo, id, status...) é da página e não sai no documento.
     let map: { file: string; line: number }[] | undefined
+    await loadDocTypes(text)
     const ext = extendsOf(text)
     if (ext) {
       try {
@@ -1161,7 +1164,7 @@ export async function composeDocumentation(
     }
     includes.add(rel)
     // Uma seção de página com extends pode ser herdada: procura no texto já resolvido (a página inteira o expand resolve).
-    if (section && extendsOf(text)) {
+    if (section && (await loadDocTypes(text), extendsOf(text))) {
       try {
         text = (await mergeExtends(text, rel, readBase)).text
       } catch (err) {

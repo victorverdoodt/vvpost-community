@@ -21,6 +21,7 @@ import type { LintDocument, LintLocation } from './engine'
 import type { JsonPathSegment } from './jsonpath'
 import { t } from '../i18n'
 import { loadDocsProject, locateDocFile, readDocText } from '../docs/compose'
+import { loadDocTypes } from '../docs/doc-types'
 import { extendsOf, mergeExtends } from '../docs/extends'
 import type { AffectsCatalog } from '../docs/decisions'
 import { loadPublishConfig } from '../docs/publish/config'
@@ -551,7 +552,7 @@ async function outsideDocumentDrift(dir: string, pages: readonly { file: string;
     let text = file === project.sourceFile ? project.source : byFile.get(file)
     if (text === undefined) continue
     // Com extends:, o que a base inclui também entra no documento (o include vem da página montada).
-    if (extendsOf(text)) {
+    if ((await loadDocTypes(text), extendsOf(text))) {
       const merged = await mergeExtends(text, file, async (rel) => {
         const at = await locateDocFile(dir, rel)
         return { text: await readDocText(dir, at), file: at }

@@ -1038,6 +1038,21 @@ do próprio plugin ou os embutidos) e os modelos de documento em `templates/*.do
 "Dos plugins" no menu de modelos do editor. Assim um kit de domínio leva o manual, os blocos e as regras dele para
 qualquer workspace sem cópia.
 
+**Tipos de documento** (`contributes.docTypes`, com `docFiles`): cada tipo tem `id`, `title`, `base` (a página-base, um
+`.md` da pasta de `docFiles`), `guide` (o guia de quem escreve, opcional) e `figures.min` (quantas figuras de cada vista
+a página precisa, opcional):
+
+```json
+"docTypes": [{ "id": "manual-usuario", "title": "Manual de usuário", "base": "tipos/manual.md",
+  "guide": "tipos/manual.guia.md", "figures": { "min": { "explodida": 1 } } }]
+```
+
+A página com `type: manual-usuario` no cabeçalho herda a base do tipo como se tivesse
+`extends: plugin:<id do plugin>/tipos/manual.md`, sem escrever o caminho; as seções que a base exige (`requires:` no
+cabeçalho dela) e as figuras do tipo entram no lint. O `extends:` escrito na página vale mais. Quando dois plugins ligados
+trazem o mesmo id, a página escreve `type: <id do plugin>/manual-usuario`. O id não pode ser um tipo do VVPost
+(`requirement`, `adr`, `proposal`, `guide`...). `vvpost docs types` lista os tipos ([documentation.pt-BR.md](documentation.pt-BR.md)).
+
 **Renderers de figura** (`contributes.renderers`): `"renderers": [{ "id": "vista", "title": "Vista do modelo" }]` e
 `renderers.vista.render(ctx)` no `main`. O documento com design que tem `figuras: <id do plugin>/vista` no cabeçalho
 chama o renderer para cada `{{> figura ...}}` sem imagem pronta, com `ctx.params.attrs` (os atributos da diretiva) e

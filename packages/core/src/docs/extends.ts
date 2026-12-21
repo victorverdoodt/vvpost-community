@@ -1,6 +1,7 @@
 // Sem node:*: a montagem, o lint e o editor resolvem a herança do mesmo jeito, pelo texto e por quem lê o arquivo.
 import type { DriftItem } from './architecture'
 import { slugBase } from './markdown'
+import { figureViews, loadDocTypes, pageDocType, resolveDocType } from './doc-types'
 import { blankHeader, headerList, pageHeader } from './page-header'
 
 /**
@@ -50,11 +51,16 @@ export interface MergedPage {
 
 export class ExtendsError extends Error {}
 
-/** A base que a página declara no cabeçalho (`extends: base.md`), com a linha do campo, ou null. */
-export function extendsOf(text: string): { target: string; line: number } | null {
+/**
+ * A base que a página declara no cabeçalho (`extends: base.md`), com a linha do campo, ou null. Sem `extends:`, a
+ * página-base do tipo de plugin dela (`type: manual-usuario`, doc-types.ts), na linha do `type:`.
+ */
+export function extendsOf(text: string): { target: string; line: number; docType?: string } | null {
   const h = pageHeader(text)
   const target = h?.fields['extends']
-  return h && target ? { target, line: h.lines['extends']! } : null
+  if (h && target) return { target, line: h.lines['extends']! }
+  const typed = h ? pageDocType(text) : null
+  return typed ? { target: typed.type.base, line: typed.line, docType: `${typed.type.pluginId}/${typed.type.id}` } : null
 }
 
 /**
@@ -164,6 +170,7 @@ const hasText = (b: Block) => b.lines.some((l) => l.text.trim())
  * o texto volta como está, com `sections` vazio.
  */
 export async function mergeExtends(text: string, file: string, read: ExtendsRead, stack: string[] = []): Promise<MergedPage> {
+  if (!stack.length) await loadDocTypes(text)
   // O cabeçalho é da página (o objeto), não do texto: não sai nem é herdado.
   const raw = blankHeader(text.replace(/\r\n?/g, '\n')).split('\n')
   const own = raw.map((t, i) => ({ text: t, file, line: i + 1 }))
@@ -299,15 +306,41 @@ async function requiredOf(bases: readonly string[], read: ExtendsRead): Promise<
 /**
  * Herança de páginas ({{> extends base.md}}): a seção com `{#id}` que sobrescreve uma seção que a base não tem mais
  * (doc-extends-orphan), a base que não dá para ler ou que fecha um ciclo (doc-extends-broken), e a seção que a base exige e a página não
- * reescreveu (doc-template-unfilled).
+ * reescreveu (doc-template-unfilled). Do tipo de documento vindo de plugin (doc-types.ts): o tipo que nenhum plugin
+ * ligado traz ou que dois trazem (doc-type-unknown) e as figuras que o tipo pede e a página não tem (doc-type-figures).
  */
 export async function extendsDrift(pages: readonly { file: string; text: string }[], read: ExtendsRead): Promise<DriftItem[]> {
   const items: DriftItem[] = []
   for (const page of pages) {
+    await loadDocTypes(page.text)
+    const header = pageHeader(page.text)
+    const typeValue = header?.fields['type']?.trim()
+    if (header && typeValue) {
+      // O tipo que nenhum plugin ligado traz (`<plugin>/<id>`) ou que dois trazem (`<id>`).
+      const { ambiguous } = resolveDocType(typeValue)
+      const line = header.lines['type']!
+      if (ambiguous)
+        items.push({ code: 'doc-type-unknown', message: `os plugins ${ambiguous.join(' e ')} trazem o tipo "${typeValue}"`, hint: `Escreva type: <plugin>/${typeValue} (${ambiguous.map((p) => `${p}/${typeValue}`).join(' ou ')}).`, file: page.file, line, label: typeValue })
+      else if (/^[a-z0-9-]+\/[a-z0-9-]+$/i.test(typeValue) && !resolveDocType(typeValue).type)
+        items.push({ code: 'doc-type-unknown', message: `nenhum plugin ligado traz o tipo "${typeValue}"`, hint: 'Instale e ligue o plugin do tipo (Extensões e Plugins) ou acerte o nome; vvpost docs types lista os tipos.', file: page.file, line, label: typeValue })
+    }
     const ext = extendsOf(page.text)
     if (!ext) continue
     try {
       const merged = await mergeExtends(page.text, page.file, read)
+      const typed = pageDocType(page.text)
+      for (const [view, min] of Object.entries(typed?.type.figures?.min ?? {})) {
+        const has = figureViews(merged.text).get(view) ?? 0
+        if (has >= min) continue
+        items.push({
+          code: 'doc-type-figures',
+          message: `o tipo ${typed!.type.title} pede ${min} figura${min > 1 ? 's' : ''} com vista=${view}, e a página tem ${has}`,
+          hint: `Ponha {{> figura vista=${view}}} na seção em que a figura explica o texto.`,
+          file: page.file,
+          line: typed!.line,
+          label: view
+        })
+      }
       for (const o of merged.orphans) {
         items.push({
           code: 'doc-extends-orphan',
@@ -334,6 +367,10 @@ export async function extendsDrift(pages: readonly { file: string; text: string 
       }
     } catch (err) {
       if (!(err instanceof ExtendsError)) throw err
+      if (ext.docType) {
+        items.push({ code: 'doc-extends-broken', message: `a página-base do tipo ${ext.docType}: ${err.message}`, hint: 'A base vem do plugin do tipo: confira se ele está ligado e atualizado, ou escreva extends: com outra base.', file: page.file, line: ext.line, label: ext.target })
+        continue
+      }
       items.push({ code: 'doc-extends-broken', message: err.message, hint: 'Acerte o extends: do cabeçalho: da raiz do projeto (o que ele não tem vem do Compartilhado), ./ a partir da página ou / para o Compartilhado.', file: page.file, line: ext.line, label: ext.target })
     }
   }
