@@ -21,6 +21,8 @@ export interface EngineJob {
   version?: string
   count?: number
   artifact?: string
+  /** apply: branch vvpost/editor/<id> with the change, created next to the checkout without switching to it. */
+  branch?: string
 }
 export interface EnginePanel {
   revision: string
