@@ -563,7 +563,8 @@ the type asks for: the sections the base requires (`doc-template-unfilled`) and 
 (`doc-type-figures`), on the `type:` line. When two enabled plugins bring the same id, write
 `type: <plugin id>/manual-usuario` (`doc-type-unknown` flags that case and a `<plugin>/<id>` type of a disabled plugin).
 `vvpost docs types` lists the types, the base, the required sections and the figures; with `--json -`, also the writing
-guide (through MCP, in `vvpost_cli`).
+guide (through MCP, in `vvpost_cli`). In the app's editor, each type shows under "From plugins" in the templates menu:
+picking it starts the page with its `type:`.
 
 #### Inheritance across projects
 

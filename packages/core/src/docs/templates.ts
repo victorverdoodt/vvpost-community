@@ -6,6 +6,7 @@ import { isProjectDir } from '../projects'
 import { createSecretSanitizer } from '../sanitizer'
 import { DocsError } from './build'
 import { DOCS_STARTER_SOURCE, parseDocsConfig } from './compose'
+import { loadDocTypes } from './doc-types'
 import { pluginDocFolders, pluginFilePath } from './plugin-files'
 
 /** Modelo próprio de documentação: um arquivo com este sufixo, no projeto ou na pasta do usuário. */
@@ -20,7 +21,7 @@ const MAX_TEMPLATE_BYTES = 1024 * 1024
 export type DocTemplateOrigin = 'builtin' | 'project' | 'shared' | 'plugin' | 'user'
 
 export interface DocTemplate {
-  /** builtin:<id>, project:<arquivo>, shared:<arquivo>, plugin:<id do plugin>/templates/<arquivo> ou user:<arquivo>. */
+  /** builtin:<id>, project:<arquivo>, shared:<arquivo>, plugin:<id do plugin>/templates/<arquivo>, doctype:<id do plugin>/<tipo> ou user:<arquivo>. */
   id: string
   name: string
   description: string
@@ -401,6 +402,20 @@ export async function listDocTemplates(
         issues.push({ file, message: (err as Error).message })
       }
     }
+  }
+  // Os tipos de documento dos plugins ligados (contributes.docTypes): o modelo é a página com o `type:` do tipo, que
+  // herda a base dele (doc-types.ts). É o caminho do app até os tipos, como o `vvpost docs types` no terminal.
+  const types = await loadDocTypes()
+  for (const type of types) {
+    const shared = types.filter((x) => x.id === type.id).length > 1
+    templates.push({
+      id: `doctype:${type.pluginId}/${type.id}`,
+      name: type.title,
+      description: type.description ?? `Tipo de documento do plugin ${type.pluginId}: a página herda ${type.base}.`,
+      origin: 'plugin',
+      config: {},
+      source: `---\ntype: ${shared ? `${type.pluginId}/${type.id}` : type.id}\n---\n`
+    })
   }
   if (userDir) {
     const names = await readdir(userDir).catch(() => [] as string[])

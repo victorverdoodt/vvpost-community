@@ -559,7 +559,8 @@ Ela herda a página-base do tipo como de um `extends:` (o `extends:` escrito na 
 o tipo pede: as seções que a base exige (`doc-template-unfilled`) e as figuras de cada vista (`doc-type-figures`), na
 linha do `type:`. Quando dois plugins ligados trazem o mesmo id, escreva `type: <id do plugin>/manual-usuario`
 (`doc-type-unknown` aponta o caso e o tipo `<plugin>/<id>` de um plugin desligado). `vvpost docs types` lista os tipos,
-a base, as seções exigidas e as figuras; com `--json -`, também o guia de quem escreve (pelo MCP, no `vvpost_cli`).
+a base, as seções exigidas e as figuras; com `--json -`, também o guia de quem escreve (pelo MCP, no `vvpost_cli`). No editor do app, cada tipo aparece em "Dos plugins" no
+menu de modelos: escolher começa a página com o `type:` dele.
 
 #### Herança entre projetos
 

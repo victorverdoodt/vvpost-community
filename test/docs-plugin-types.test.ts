@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { composeDocumentation, setPluginDocFolders, setPluginDocTypes, type PluginDocType } from '@vvpost/core/docs'
+import { composeDocumentation, listDocTemplates, setPluginDocFolders, setPluginDocTypes, type PluginDocType } from '@vvpost/core/docs'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { validatePluginManifest } from '@vvpost/schemas'
@@ -131,6 +131,14 @@ describe('tipos de documento vindos de plugin (contributes.docTypes)', () => {
     expect(await main(['docs', 'types', '--workspace', dir], io)).toBe(0)
     expect(stdout).toMatch(/manual-usuario +Manual de usuário \(kit-teste\)/)
     expect(stdout).toContain('exige: Montagem')
+  })
+
+  it('no app o tipo entra no menu de modelos, com a página que leva o type: dele', async () => {
+    plugin()
+    const { templates } = await listDocTemplates(folder('vvpost-ws-', {}))
+    const typed = templates.filter((t) => t.id.startsWith('doctype:'))
+    expect(typed.map((t) => `${t.id} ${t.origin} ${t.name}`)).toEqual(['doctype:kit-teste/manual-usuario plugin Manual de usuário'])
+    expect(typed[0]!.source).toBe('---\ntype: manual-usuario\n---\n')
   })
 
   it('o manifesto: docTypes precisa de docFiles, id que não é do VVPost e caminhos dentro da pasta', () => {

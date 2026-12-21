@@ -22,6 +22,8 @@ export const CLI_APP_PARITY: Record<string, { app: readonly (keyof VvpostApi)[] 
   docs: { app: ['generateDocs'] },
   'docs init': { app: ['saveDocsProject'] },
   'docs templates': { app: ['applyDocsTemplate'] },
+  // Os tipos dos plugins entram no menu de modelos do editor ("Dos plugins"): o modelo é a página com o type: do tipo.
+  'docs types': { app: ['applyDocsTemplate'] },
   'docs agents': { app: ['connectCodeRepo'] },
   'docs skills': { app: ['connectCodeRepo'] },
   'docs export': { app: ['publishPrepare', 'publishApply'] },
