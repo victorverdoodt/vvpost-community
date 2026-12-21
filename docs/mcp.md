@@ -427,24 +427,6 @@ The server is "dual-era": it serves clients that open the session with `initiali
   modern version follow the rules of the `initialize` revision.
 - Over stdio, `notifications/cancelled` stops the running tool.
 
-### Names from before the English contract
-
-Version 0.5.56-beta renamed the MCP to English (`enviar_arquivo` became `upload_file`, `proximo_pedido` became
-`relay_receive`, `vvbuilder_pegar_tarefa` became `vvbuilder_claim_task`, `unlock { chave }` became `unlock { key }`, and
-so on). Until 0.6.0 the server still accepts the old names, so a paired relay and saved prompts keep working
-(`src/main/mcp/legacy-names.ts`):
-
-- `tools/call` with an old tool name or Portuguese arguments runs the tool under its new name, with the same lock,
-  validation and history, and the reply ends with a line naming what to use instead. A key the schema already knows is
-  never replaced, and Portuguese enum values (`codigo`, `novo`) become the English ones.
-- On the relay tunnel, `tools/list` also announces the old gate (`instrucoes`, `listar_acoes`, `esquema`, `executar`)
-  and queue (`proximo_pedido`, `responder_pedido`, `baixar_anexo`) entry points, marked `Deprecated`, because some
-  clients only call tools from the list. `executar { acao, argumentos, token_etapa }` calls the action directly, with the
-  token as the `token` argument.
-- Replies keep the English field names. When two Portuguese fields of a reply map to the same English name (`vazia` and
-  `vazio` to `empty`, `pulados` and `ignorados` to `skipped`), the first takes the English name and the other keeps its
-  original one, so no value is lost.
-
 ## Getting started
 
 ### From the app's status bar

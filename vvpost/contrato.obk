@@ -146,10 +146,10 @@ error REFLECTION_UNIMPLEMENTED detail=GrpcError origin=extracted @plugins/vvpost
 error RELAY_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:208
 error RELAY_DENIED origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:197
 error RELAY_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:283
-error RELAY_GATE origin=extracted @src/main/mcp/server.ts:716
+error RELAY_GATE origin=extracted @src/main/mcp/server.ts:799
 error RELAY_LOCKED origin=extracted @src/main/mcp/app.ts:172
 error RELAY_NO_REQUEST origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:206
-error RELAY_OWNER origin=extracted @src/main/mcp/server.ts:735
+error RELAY_OWNER origin=extracted @src/main/mcp/server.ts:818
 error RELAY_PAIRING origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:344
 error RELAY_PAPEL origin=extracted @src/main/mcp/relay-gate.ts:506
 error RELAY_TOKEN origin=extracted @src/main/mcp/relay-gate.ts:499
@@ -170,7 +170,7 @@ error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:363
 error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1427
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
-error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:902
+error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:985
 error UNSAFE_ARCHIVE origin=extracted @src/main/mcp/context-tools.ts:330
 route "DELETE /mcp" origin=extracted @src/main/mcp/transports.ts:167
 route "GET /agent/{}/mcp" origin=extracted @src/main/mcp/transports.ts:164
