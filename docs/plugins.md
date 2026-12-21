@@ -1043,6 +1043,21 @@ of `extends:` (relative paths inside it, like `./trechos/garantia.md`, stay in t
 `templates/*.doc-template.vvpost.json`, listed under "From plugins" in the editor's template menu. This way a domain kit
 brings its manual, blocks and rules to any workspace without copying.
 
+**Document types** (`contributes.docTypes`, with `docFiles`): each type has `id`, `title`, `base` (the base page, a
+`.md` in the `docFiles` folder), `guide` (the writing guide, optional) and `figures.min` (how many figures of each view
+the page needs, optional):
+
+```json
+"docTypes": [{ "id": "manual-usuario", "title": "User manual", "base": "tipos/manual.md",
+  "guide": "tipos/manual.guia.md", "figures": { "min": { "explodida": 1 } } }]
+```
+
+A page with `type: manual-usuario` in its header extends the type's base as if it had
+`extends: plugin:<plugin id>/tipos/manual.md`, without writing the path; the sections the base requires (`requires:` in
+its header) and the type's figures go into the lint. An `extends:` written on the page wins. When two enabled plugins
+bring the same id, the page writes `type: <plugin id>/manual-usuario`. The id can't be a VVPost type (`requirement`,
+`adr`, `proposal`, `guide`...). `vvpost docs types` lists the types ([documentation.md](documentation.md)).
+
 **Figure renderers** (`contributes.renderers`): `"renderers": [{ "id": "vista", "title": "Model view" }]` and
 `renderers.vista.render(ctx)` in `main`. A designed document with `figuras: <plugin id>/vista` in its header calls the
 renderer for every `{{> figura ...}}` with no ready image, with `ctx.params.attrs` (the directive's attributes) and

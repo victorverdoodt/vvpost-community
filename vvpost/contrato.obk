@@ -19,24 +19,24 @@ config VVPOST_ENTERPRISE_DIR "Enterprise module folder bundled into the build" o
 config VVPOST_FUSION "Tuning of the search fusion (MCP search)" origin=extracted @src/main/mcp/search-tools.ts:13
 config VVPOST_GITHUB_API origin=extracted @src/main/workspace/git-connector.ts:85
 config VVPOST_GPU "With 1, turns hardware acceleration back on" origin=extracted @src/main/index.ts:31
-config VVPOST_HISTORY_DB "History database the MCP server writes to" origin=extracted @src/main/mcp/cli.ts:364
+config VVPOST_HISTORY_DB "History database the MCP server writes to" origin=extracted @src/main/mcp/cli.ts:366
 config VVPOST_LEGACY_JSON origin=extracted @packages/core/src/open-backend/files.ts:38
 config VVPOST_LOCALE "CLI language (pt-BR or en)" origin=extracted @src/main/locale.ts:31
-config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:361
-config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:363
-config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:5009
-config VVPOST_MCP_TOKEN "Token the MCP server over HTTP requires" origin=extracted @src/main/mcp/cli.ts:416
+config VVPOST_MCP_ACTIVITY "With 0, the open app stops showing agent calls live" origin=extracted @src/main/mcp/cli.ts:363
+config VVPOST_MCP_HISTORY "With 0, agent runs stay out of the app History" origin=extracted @src/main/mcp/cli.ts:365
+config VVPOST_MCP_PORT "Port of the app's MCP server over HTTP" origin=extracted @src/main/services.ts:5012
+config VVPOST_MCP_TOKEN "Token the MCP server over HTTP requires" origin=extracted @src/main/mcp/cli.ts:418
 config VVPOST_MERMAID_JS "Mermaid script used to draw diagrams" origin=extracted @src/main/docs/mermaid-script.ts:15
-config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:5120
+config VVPOST_MOCK_PORT "Port of the mock server" origin=extracted @src/main/services.ts:5123
 config VVPOST_NETWORK_PROCESS "With 1, runs the network service in its own process again" origin=extracted @src/main/index.ts:25
-config VVPOST_NO_PLUGINS "With 1, the CLI does not load plugins" origin=extracted @src/main/mcp/cli.ts:336
+config VVPOST_NO_PLUGINS "With 1, the CLI does not load plugins" origin=extracted @src/main/mcp/cli.ts:337
 config VVPOST_NPM "npm binary used to build plugins from source" origin=extracted @packages/core/src/plugins/source-build.ts:289
 config VVPOST_PLUGIN_SOURCE_LOCAL "With 1, accepts a local plugin source URL" origin=extracted @packages/core/src/plugins/catalog.ts:100
 config VVPOST_PROJECT "Default project of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:174
 config VVPOST_PYTHON "Python interpreter for Python script nodes" origin=extracted @packages/core/src/flows/python.ts:192
 config VVPOST_UX_STUDY "Folder where the UX study records sessions" origin=extracted @src/main/ux-study.ts:32
 config VVPOST_VAULT_DIR "Folder of the local vault" origin=extracted @src/main/index.ts:46
-config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:5179
+config VVPOST_WEBHOOK_PORT "Port of the webhook server" origin=extracted @src/main/services.ts:5182
 config VVPOST_WIN_PUBLISHER "Publisher name of the Windows signature" origin=extracted @electron-builder.config.cjs:89
 config VVPOST_WORKSPACE "Default workspace of the CLI and MCP" origin=extracted @src/main/mcp/cli.ts:168
 config VVPOST_WRITE_LEDGER "File of the write ledger (tests)" origin=extracted @packages/core/src/write-ledger.ts:32
@@ -56,7 +56,7 @@ error ARTIFACT_INVALID detail=Error origin=extracted @src/main/artifacts.ts:21
 error ARTIFACT_LIMIT detail=Error origin=extracted @src/main/artifacts.ts:37
 error ARTIFACT_LOG_UNAVAILABLE detail=Error origin=extracted @src/main/artifacts.ts:198
 error ARTIFACT_METHOD_CHANGED detail=Error origin=extracted @src/main/artifacts.ts:249
-error ARTIFACT_PROJECT_CHANGED detail=Error origin=extracted @src/main/services.ts:2536
+error ARTIFACT_PROJECT_CHANGED detail=Error origin=extracted @src/main/services.ts:2537
 error ARTIFACT_SECRET detail=Error origin=extracted @src/main/artifacts.ts:184
 error ARTIFACT_SOURCE_FAILED detail=Error origin=extracted @src/main/artifacts.ts:109
 error ARTIFACT_TOOL_DENIED detail=Error origin=extracted @src/main/artifacts.ts:241
@@ -89,16 +89,16 @@ error INHERITED_AUTH_NEW_ORIGIN origin=extracted @packages/core/src/connectors/r
 error INVALID_ARGS detail=ToolError origin=extracted @src/main/mcp/backend-tools.ts:65
 error INVALID_ARGUMENT detail=ToolError origin=extracted @src/main/mcp/batch.ts:56
 error INVALID_CONFIG detail=ToolError origin=extracted @src/main/mcp/tools.ts:296
-error INVALID_ENVIRONMENT detail=Error origin=extracted @src/main/services.ts:654
+error INVALID_ENVIRONMENT detail=Error origin=extracted @src/main/services.ts:655
 error INVALID_HEADERS detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:36
-error INVALID_LOG_ENDPOINT detail=Error origin=extracted @src/main/services.ts:656
-error INVALID_LOG_SCOPE detail=Error origin=extracted @src/main/services.ts:643
-error INVALID_LOG_STREAM detail=Error origin=extracted @src/main/services.ts:647
+error INVALID_LOG_ENDPOINT detail=Error origin=extracted @src/main/services.ts:657
+error INVALID_LOG_SCOPE detail=Error origin=extracted @src/main/services.ts:644
+error INVALID_LOG_STREAM detail=Error origin=extracted @src/main/services.ts:648
 error INVALID_REQUEST origin=extracted @packages/core/src/docs/publish/plugin.ts:106
 error INVALID_RESPONSE detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:55
 error INVALID_RULESET detail=ToolError origin=extracted @src/main/mcp/lint-tools.ts:69
 error INVALID_SKILL detail=Error origin=extracted @src/main/project-skills.ts:9
-error INVALID_STATE detail=Error origin=extracted @packages/core/src/plugins/manager.ts:1347
+error INVALID_STATE detail=Error origin=extracted @packages/core/src/plugins/manager.ts:1358
 error INVALID_URL origin=extracted @packages/core/src/http/dispatcher.ts:109
 error INVALID_VARIABLES detail=GraphQLError origin=extracted @plugins/vvpost-plugin-graphql/index.js:34
 error KAFKA_COMPRESSION detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/compression.js:20
@@ -109,10 +109,10 @@ error KAFKA_OFFSET_OUT_OF_RANGE detail=KafkaError origin=extracted @plugins/vvpo
 error KAFKA_PROTOCOL detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:430
 error KAFKA_UNKNOWN_TOPIC detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:392
 error KAFKA_UNSUPPORTED detail=KafkaError origin=extracted @plugins/vvpost-plugin-kafka/lib/client.js:407
-error LOG_CLOSED detail=Error origin=extracted @src/main/services.ts:668
+error LOG_CLOSED detail=Error origin=extracted @src/main/services.ts:669
 error LOG_DENIED detail=Error origin=extracted @src/main/index.ts:506
-error LOG_LIMIT detail=Error origin=extracted @src/main/services.ts:653
-error LOG_READ_ONLY detail=Error origin=extracted @src/main/services.ts:712
+error LOG_LIMIT detail=Error origin=extracted @src/main/services.ts:654
+error LOG_READ_ONLY detail=Error origin=extracted @src/main/services.ts:713
 error LOG_STREAM_NOT_SHARED detail=Error origin=extracted @src/main/mcp/search-logs.ts:40
 error MCP_ERROR origin=extracted @src/renderer/src/modules/mcp/McpModule.tsx:548
 error MONGO_ERROR detail=MongoDriverError origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:290
@@ -121,7 +121,7 @@ error NO_BRAND origin=extracted @src/main/mcp/brand-tools.ts:33
 error NO_CREDENTIAL detail=GitConnectorError origin=extracted @src/main/workspace/git-connector.ts:94
 error NO_FILE origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:164
 error NO_FOLDER detail=GitError origin=extracted @src/main/workspace/git.ts:35
-error NO_WORKSPACE detail=Error origin=extracted @packages/core/src/plugins/manager.ts:1343
+error NO_WORKSPACE detail=Error origin=extracted @packages/core/src/plugins/manager.ts:1354
 error NOT_CLAIMED origin=extracted @src/main/mcp/relay-gate.ts:687
 error NOT_FOUND detail=ToolError origin=extracted @src/main/mcp/batch.ts:141
 error NOT_INSTALLED detail=GitError origin=extracted @src/main/workspace/git.ts:34
@@ -134,7 +134,7 @@ error PLUGIN_UNAVAILABLE origin=extracted @packages/core/src/database/schema.ts:
 error POLICY_DENIED origin=extracted @packages/core/src/docs/publish/plugin.ts:114
 error PREPARE_FAILED origin=extracted @packages/core/src/flows/prepare.ts:52
 error PRINT_FAILED origin=extracted @src/main/mcp/edit-tools.ts:1880
-error PROJECT_CHANGED detail=Error origin=extracted @src/main/services.ts:3487
+error PROJECT_CHANGED detail=Error origin=extracted @src/main/services.ts:3490
 error PROTO_DECODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:276
 error PROTO_ENCODE detail=ProtoError origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:319
 error PROTO_ERROR origin=extracted @plugins/vvpost-plugin-grpc/lib/protobuf.js:46
@@ -161,13 +161,13 @@ error SECRETS_BUSY origin=extracted @src/renderer/src/modules/plugin-pages/Plugi
 error SECRETS_ERROR origin=extracted @src/renderer/src/modules/plugin-pages/PluginPageFrame.tsx:230
 error SHA_MISMATCH origin=extracted @src/main/mcp/context-tools.ts:131
 error SKILL_CHANGED detail=Error origin=extracted @src/main/project-skills.ts:24
-error SKILL_DENIED detail=Error origin=extracted @src/main/services.ts:3806
+error SKILL_DENIED detail=Error origin=extracted @src/main/services.ts:3809
 error SQLSERVER_ERROR detail=SqlError origin=extracted @drivers/vvpost-driver-sqlserver/index.js:567
 error START_FAILED detail=ToolError origin=extracted @src/main/mcp/tools.ts:793
 error TLS_FAILURE origin=extracted @drivers/fontes/vvpost-driver-mongodb/driver.js:41
 error TOO_LARGE detail=ToolError origin=extracted @src/main/mcp/context-tools.ts:186
 error TOOL_FAILED origin=extracted @packages/core/src/plugins/host.ts:363
-error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1427
+error TOOL_UNAVAILABLE origin=extracted @packages/core/src/plugins/manager.ts:1438
 error UNEXPECTED_STATUS origin=extracted @packages/core/src/flows/run.ts:708
 error UNKNOWN_MODE detail=ToolError origin=extracted @src/main/mcp/brand-tools.ts:39
 error UNKNOWN_PROJECT origin=extracted @src/main/mcp/server.ts:902

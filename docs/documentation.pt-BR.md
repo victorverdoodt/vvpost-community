@@ -541,6 +541,26 @@ O lint `doc-template-unfilled` acusa, na linha do `extends:` da página, a seç�
 modelo, ou que nenhum dos dois tem. O que cada base da cadeia exige se soma, e a reescrita numa base no meio da cadeia,
 abaixo da que exige, vale.
 
+#### Tipos de documento dos plugins
+
+Um plugin pode trazer tipos de documento (`contributes.docTypes`, [plugins.pt-BR.md](plugins.pt-BR.md)): o manual de
+usuário de um kit, o runbook de uma empresa. A página escolhe o tipo pelo cabeçalho, sem escrever o caminho da base:
+
+```markdown
+---
+type: manual-usuario
+---
+## Montagem
+
+Encaixe a tampa. {{> figura vista=explodida}}
+```
+
+Ela herda a página-base do tipo como de um `extends:` (o `extends:` escrito na página vale mais), e o lint confere o que
+o tipo pede: as seções que a base exige (`doc-template-unfilled`) e as figuras de cada vista (`doc-type-figures`), na
+linha do `type:`. Quando dois plugins ligados trazem o mesmo id, escreva `type: <id do plugin>/manual-usuario`
+(`doc-type-unknown` aponta o caso e o tipo `<plugin>/<id>` de um plugin desligado). `vvpost docs types` lista os tipos,
+a base, as seções exigidas e as figuras; com `--json -`, também o guia de quem escreve (pelo MCP, no `vvpost_cli`).
+
 #### Herança entre projetos
 
 Num workspace com projetos ([git-workspace.pt-BR.md](git-workspace.pt-BR.md)), a base comum fica no Compartilhado (a
@@ -1071,6 +1091,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `extends:` que reescreve uma seção que a base não tem mais. |
 | `doc-extends-broken` | erro | Base (`extends:`) que não existe ou fecha um ciclo. |
 | `doc-template-unfilled` | aviso | Seção que a página-base exige (`requires:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
+| `doc-type-unknown` | aviso | `type: <plugin>/<id>` que nenhum plugin ligado traz, ou `type: <id>` que dois trazem. |
+| `doc-type-figures` | aviso | Página de um tipo de plugin com menos figuras de uma vista (`{{> figura vista=...}}`) do que o tipo pede. |
 | `doc-supersedes` | aviso | Página substituída cujo status não diz isso. |
 | `doc-supersedes-missing` | erro | Um `supersedes:` com id ou caminho que nenhuma página tem. |
 | `doc-proposal-pending` | info | Uma [proposta](#mudança-proposta-antes-do-código) aberta com algo do `affects:` que ainda não existe ou requisito sem prova: a lista do que falta. |
@@ -1301,6 +1323,7 @@ relativa ao da documentação. No CI do repositório da documentação, clone o 
 ```bash
 vvpost docs init --template c4 --title "Plataforma de Pagamentos"
 vvpost docs templates
+vvpost docs types
 vvpost docs --strict --out build/documentacao.md
 vvpost docs agents --out AGENTS.md
 ```
