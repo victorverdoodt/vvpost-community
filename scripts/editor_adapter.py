@@ -197,7 +197,7 @@ class Adapter:
             result["count"] = target.stat().st_size
         else:
             with tempfile.TemporaryDirectory(prefix="vvpost-engine-") as temp:
-                tree = Path(temp) / "tree"
+                tree = Path(temp).resolve() / "tree"  # resolve: Windows TEMP can be a short 8.3 path
                 copy = tree / self.prefix
                 copy.mkdir(parents=True)
                 self.snapshot(revision, Path(temp), copy)
