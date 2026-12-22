@@ -1045,12 +1045,19 @@ brings its manual, blocks and rules to any workspace without copying.
 
 **Document types** (`contributes.docTypes`, with `docFiles`): each type has `id`, `title`, `base` (the base page, a
 `.md` in the `docFiles` folder), `guide` (the writing guide, optional) and `figures.min` (how many figures of each view
-the page needs, optional):
+the page needs, optional) and `rules` (the type's lint rules, a `.yaml` or `.json` in the same folder, optional):
 
 ```json
 "docTypes": [{ "id": "manual-usuario", "title": "User manual", "base": "tipos/manual.md",
-  "guide": "tipos/manual.guia.md", "figures": { "min": { "explodida": 1 } } }]
+  "guide": "tipos/manual.guia.md", "rules": "tipos/manual.rules.yaml", "figures": { "min": { "explodida": 1 } } }]
 ```
+
+The type's rules are a ruleset in the `.vvpost/ruleset.yaml` format ([lint.md](lint.md)) where `$` is the page of the
+type: `given: $.numbers[*].text` only looks at the numbers written by hand on pages with this type's `type:`, and
+`$.sections[*]`, `$.citations[*]` and `$.header` work too. Each rule's name becomes `<plugin id>/<type id>/<rule>`, and
+that's the name the team's ruleset uses to change its severity or turn it off (`kit/manual-usuario/numero-a-mao: off`).
+The file only brings `rules` and `aliases`: `extends` and `overrides` are left out, with a warning. The rules are only
+read when some page in the workspace uses the type.
 
 A page with `type: manual-usuario` in its header extends the type's base as if it had
 `extends: plugin:<plugin id>/tipos/manual.md`, without writing the path; the sections the base requires (`requires:` in
