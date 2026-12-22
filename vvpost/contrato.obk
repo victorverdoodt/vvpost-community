@@ -4,7 +4,7 @@ config APPLE_TEAM_ID "Apple team; when set, the macOS build is notarized" origin
 config AZURE_CERTIFICATE_PROFILE "Certificate profile for Windows signing by Azure Trusted Signing" origin=extracted @electron-builder.config.cjs:97
 config AZURE_CODE_SIGNING_ACCOUNT "Azure Trusted Signing account" origin=extracted @electron-builder.config.cjs:96
 config AZURE_TRUSTED_SIGNING_ENDPOINT "Azure Trusted Signing endpoint; when set, the Windows build is signed by it" origin=extracted @electron-builder.config.cjs:93
-config CODEX_HOME origin=extracted @src/main/central/clis.ts:75
+config CODEX_HOME origin=extracted @src/main/central/clis.ts:85
 config ELECTRON_RENDERER_URL "Dev server of the UI, used by the print window in development" origin=extracted @src/main/docs/print-worker.ts:118
 config GITHUB_REPOSITORY origin=extracted @src/main/cli/plugin-new.ts:140
 config GITHUB_SERVER_URL origin=extracted @src/main/cli/plugin-new.ts:140

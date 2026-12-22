@@ -10,7 +10,7 @@ import { t } from '../i18n'
  * central; com várias, a pessoa escolhe no seletor do chat.
  */
 
-export type CentralCliId = 'claude-code' | 'codex' | 'relay'
+export type CentralCliId = 'claude-code' | 'codex' | 'gemini' | 'opencode' | 'copilot' | 'relay'
 
 export interface CentralCli {
   id: CentralCliId
@@ -28,6 +28,11 @@ export interface CentralCli {
    */
   midTurn: boolean
   softInterrupt: boolean
+  /**
+   * Os argumentos que abrem a CLI no modo ACP (Agent Client Protocol, central/acp.ts): a central fala JSON-RPC com ela
+   * pela entrada e pela saída, com o MCP do app por HTTP. Sem ele, a CLI tem linha de comando própria (adapters.ts).
+   */
+  acp?: string[]
 }
 
 const DEFAULT = (): { value: string; label: string } => ({ value: '', label: t('Padrão da CLI') })
@@ -47,7 +52,12 @@ export const CENTRAL_CLIS: readonly CentralCli[] = [
     midTurn: true,
     softInterrupt: true
   },
-  { id: 'codex', label: 'Codex', bin: 'codex', models: [], efforts: ['low', 'medium', 'high', 'xhigh'], midTurn: false, softInterrupt: false } // i18n-ignore
+  { id: 'codex', label: 'Codex', bin: 'codex', models: [], efforts: ['low', 'medium', 'high', 'xhigh'], midTurn: false, softInterrupt: false }, // i18n-ignore
+  // Pelo ACP: a sessão fica de pé entre as mensagens, a do meio do turno espera o fim dele, e Parar manda o
+  // session/cancel sem matar a sessão. O modelo vem da própria CLI (o padrão dela, ou o que ela lista na sessão).
+  { id: 'gemini', label: 'Gemini CLI', bin: 'gemini', models: [], efforts: [], midTurn: false, softInterrupt: true, acp: ['--acp'] }, // i18n-ignore
+  { id: 'opencode', label: 'OpenCode', bin: 'opencode', models: [], efforts: [], midTurn: false, softInterrupt: true, acp: ['acp'] }, // i18n-ignore
+  { id: 'copilot', label: 'GitHub Copilot CLI', bin: 'copilot', models: [], efforts: [], midTurn: false, softInterrupt: true, acp: ['--acp', '--stdio'] } // i18n-ignore
 ]
 
 /**
