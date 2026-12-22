@@ -26,6 +26,8 @@ import { extendsOf, mergeExtends } from '../docs/extends'
 import type { AffectsCatalog } from '../docs/decisions'
 import { loadPublishConfig } from '../docs/publish/config'
 import { globToRegExp } from './ruleset'
+import { pageStructure, type LintPageStructure } from './page-structure'
+import { pageHeader } from '../docs/page-header'
 
 /**
  * O documento que as regras do VVPost leem: os conectores do projeto como estão nos arquivos (sem
@@ -36,7 +38,10 @@ import { globToRegExp } from './ruleset'
  *   $.connectors[*].endpoints[*]         endpoint (id, name, method, path, examples, scenarios...)
  *   $.environments[*]                    ambiente (id, name, variables: { NOME: { value, isSecret } })
  *   $.flows[*]                           fluxo (id, name, description, nodes, edges)
- *   $.docs[*]                            página (file, title, headings, text, references)
+ *   $.docs[*]                            página (file, title, headings, text, references, header, type, docType)
+ *   $.docs[*].sections[*]                seção (title, id, level, line, text com as subseções)
+ *   $.docs[*].citations[*]               citação {{> ...}} (directive, arg, line, section)
+ *   $.docs[*].numbers[*]                 número com unidade escrito à mão, fora de código e diretiva (value, unit, text, line, section)
  *   $.diagrams[*]                        diagrama C4 de docs/ (file, line, type, elements, relations, bindings)
  *   $.drift[*]                           divergência entre a documentação e o catálogo (code, message, file, line)
  *   $.auth[*]                            auth de cada conector com a herança (connector, auth, from, authHeader) e os
@@ -82,7 +87,8 @@ export interface LintConnectorAuth {
   endpoints: { id: string; credentialHeaders: string[]; scenarios: { id: string; credentialHeaders: string[] }[] }[]
 }
 
-export interface LintDocPage {
+/** A página, com a estrutura que as regras do time leem (cabeçalho, seções, citações e números; page-structure.ts). */
+export interface LintDocPage extends LintPageStructure {
   file: string
   title: string
   headings: string[]
@@ -195,7 +201,12 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     if (root === 'docs') {
       const page = docs[index]
       if (!page) return null
-      return { file: page.file, label: page.title || page.file, target: { kind: 'doc', file: page.file } }
+      // Achado numa seção, citação ou número: a linha dele; num campo do cabeçalho: a linha do campo.
+      const [key, i] = rest
+      const item = (key === 'sections' || key === 'citations' || key === 'numbers') && typeof i === 'number' ? page[key][i] : undefined
+      const line = item?.line ?? (key === 'header' && typeof i === 'string' ? pageHeader(page.text)?.lines[i] : key === 'type' || key === 'docType' ? pageHeader(page.text)?.lines['type'] : undefined)
+      const label = item && 'title' in item ? `${page.title || page.file} › ${item.title}` : page.title || page.file
+      return { file: page.file, ...(line !== undefined && { line }), label, target: { kind: 'doc', file: page.file, ...(line !== undefined && { line }) } }
     }
     if (root === 'diagrams') {
       const d = diagrams[index]
@@ -704,7 +715,8 @@ async function readDocPages(
       headings,
       text,
       directives,
-      references: { connectors: [...refConnectors].sort(), endpoints: [...refEndpoints].sort() }
+      references: { connectors: [...refConnectors].sort(), endpoints: [...refEndpoints].sort() },
+      ...pageStructure(text, await loadDocTypes(text))
     })
   }
   return { pages, diagramFiles, widgetFiles }

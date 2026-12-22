@@ -3,6 +3,8 @@
 export { BUILTIN_RULESETS } from './builtin'
 export { buildLintDocument, type LintBrandToken, type LintDocPage, type LintWorkspaceDocument } from './document'
 export { failsAt, runLint, summarize, type LintDocument, type LintFinding, type LintLocation, type LintSummary, type LintTarget } from './engine'
+export { pageStructure, type LintPageCitation, type LintPageNumber, type LintPageSection, type LintPageStructure } from './page-structure'
+export { scopeTypeRuleset } from './type-rules'
 export { LINT_FUNCTIONS, type LintFunction } from './functions'
 export { formatJsonPath, JsonPathError, queryJsonPath, type JsonPathMatch, type JsonPathSegment } from './jsonpath'
 export {

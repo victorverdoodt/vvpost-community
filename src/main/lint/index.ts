@@ -13,6 +13,7 @@ import {
   resolveRuleset,
   RulesetError,
   runLint,
+  scopeTypeRuleset,
   SEVERITIES,
   summarize,
   type JsonPathSegment,
@@ -27,6 +28,7 @@ import type { DriftItem } from '@vvpost/core/docs/architecture'
 import { t } from '../i18n'
 import { extendsPath } from '@vvpost/core/docs/extends'
 import { pluginFilePath } from '@vvpost/core/docs/plugin-files'
+import { docTypesNow, type PluginDocType } from '@vvpost/core/docs/doc-types'
 
 /**
  * O lint do workspace como o app, o CLI e o MCP rodam: acha o ruleset do time (ou usa o
@@ -82,17 +84,53 @@ async function readRulesetFile(path: string): Promise<unknown> {
   }
 }
 
-export async function loadRuleset(dir: string, options: { ruleset?: string; root?: string } = {}): Promise<{ ruleset: ResolvedRuleset; file?: string }> {
+/**
+ * O ruleset do workspace. Com `docTypes`, as regras de cada tipo de documento de plugin usado nas páginas
+ * (contributes.docTypes[].rules) entram como um extends a mais, antes das regras do arquivo do time: o time troca a
+ * severidade ou desliga uma delas pelo nome (`<plugin>/<tipo>/<regra>`).
+ */
+export async function loadRuleset(
+  dir: string,
+  options: { ruleset?: string; root?: string; docTypes?: readonly PluginDocType[] } = {}
+): Promise<{ ruleset: ResolvedRuleset; file?: string }> {
   const file = options.ruleset ? resolve(dir, options.ruleset) : findRulesetFile(dir, options.root)
   const rel = (path: string) => {
     const r = relative(dir, path).split(sep).join('/')
     return r.startsWith('..') && !options.root ? path : r
   }
-  if (!file) return { ruleset: await resolveRuleset(DEFAULT_RULESET, 'vvpost:padrão') }
-  const data = await readRulesetFile(file)
+  const typeRules = new Map((options.docTypes ?? []).filter((d) => d.rules).map((d) => [d.rules!, `${d.pluginId}/${d.id}`]))
+  const typeIssues: string[] = []
+  const withTypes = (data: unknown): unknown => {
+    if (!typeRules.size || typeof data !== 'object' || data === null || Array.isArray(data)) return data
+    const raw = (data as Record<string, unknown>)['extends']
+    const list = raw === undefined ? [] : !Array.isArray(raw) ? [raw] : raw.length === 2 && typeof raw[0] === 'string' && ['recommended', 'all', 'off'].includes(raw[1] as string) ? [raw] : raw
+    return { ...data, extends: [...list, ...typeRules.keys()] }
+  }
+  const loadTypeRules = async (ref: string, type: string) => {
+    let path: string
+    try {
+      path = await pluginFilePath(ref)
+    } catch (err) {
+      throw new RulesetError(t('as regras do tipo {type} não foram lidas: {message}', { type, message: (err as Error).message }))
+    }
+    const scoped = scopeTypeRuleset(await readRulesetFile(path), type, ref)
+    typeIssues.push(...scoped.issues)
+    return { data: scoped.data, origin: ref }
+  }
+  const finish = (ruleset: ResolvedRuleset) => {
+    ruleset.issues.push(...typeIssues)
+    return ruleset
+  }
+  if (!file) {
+    if (!typeRules.size) return { ruleset: await resolveRuleset(DEFAULT_RULESET, 'vvpost:padrão') }
+    return { ruleset: finish(await resolveRuleset(withTypes(DEFAULT_RULESET), 'vvpost:padrão', { load: (ref) => loadTypeRules(ref, typeRules.get(ref) ?? ref) })) }
+  }
+  const data = withTypes(await readRulesetFile(file))
   const origins = new Map<string, string>([[rel(file), file]])
   const ruleset = await resolveRuleset(data, rel(file), {
     async load(ref, from) {
+      const type = from === rel(file) ? typeRules.get(ref) : undefined
+      if (type) return loadTypeRules(ref, type)
       // `plugin:<id>/x.yaml`: o ruleset que um plugin ligado traz (contributes.docFiles); os relativos a ele ficam nele.
       const pluginRef = from.startsWith('plugin:') ? extendsPath(ref, from) : ref
       if (pluginRef.startsWith('plugin:')) {
@@ -112,16 +150,19 @@ export async function loadRuleset(dir: string, options: { ruleset?: string; root
       return { data: await readRulesetFile(target), origin }
     }
   })
-  return { ruleset, file: rel(file) }
+  return { ruleset: finish(ruleset), file: rel(file) }
 }
 
 export async function lintWorkspace(dir: string, options: WorkspaceLintOptions = {}): Promise<WorkspaceLintResult> {
   const ws = options.ws ?? (await loadWorkspace(dir))
   const flows = options.flows ?? (await loadFlows(dir))
-  const { ruleset, file } = await loadRuleset(dir, { ...(options.ruleset && { ruleset: options.ruleset }), ...(ws.root && { root: ws.root }) })
-  const issues = [...ruleset.issues]
   const documents: LintDocument[] = [await buildLintDocument(ws, flows)]
   const data = documents[0]!.data as LintWorkspaceDocument
+  // As regras dos tipos de documento de plugin entram só quando alguma página usa o tipo.
+  const used = new Set(data.docs.map((p) => p.docType).filter(Boolean))
+  const docTypes = used.size ? docTypesNow().filter((d) => used.has(`${d.pluginId}/${d.id}`)) : []
+  const { ruleset, file } = await loadRuleset(dir, { ...(options.ruleset && { ruleset: options.ruleset }), ...(ws.root && { root: ws.root }), ...(docTypes.length && { docTypes }) })
+  const issues = [...ruleset.issues]
   if (!options.noHistory && mayRun(ruleset, 'doc-stale-since-change')) {
     try {
       data.drift.push(...(await (await import('./architecture')).historyDrift(dir, ws, flows, data)))

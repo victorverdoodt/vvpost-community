@@ -1350,6 +1350,10 @@ export interface PluginDocTypeContribution {
    * O guia de quem escreve uma página do tipo (a pessoa ou o agente), um .md da pasta de docFiles; sai no vvpost docs types.
    */
   guide?: string
+  /**
+   * As regras do lint do tipo, um ruleset (.yaml ou .json) da pasta de docFiles com rules no formato do .vvpost/ruleset.yaml em que $ é a página do tipo: given: $.numbers[*] olha só os números escritos à mão nas páginas com type: deste tipo. O nome de cada regra vira <id do plugin>/<id do tipo>/<regra>, e é por ele que o ruleset do time troca a severidade ou desliga.
+   */
+  rules?: string
   figures?: PluginDocTypeFigures
 }
 export interface PluginDocTypeFigures {

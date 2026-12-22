@@ -561,9 +561,10 @@ Encaixe a tampa. {{> figura vista=explodida}}
 
 It extends the type's base page as with an `extends:` (an `extends:` written on the page wins), and the lint checks what
 the type asks for: the sections the base requires (`doc-template-unfilled`) and the figures of each view
-(`doc-type-figures`), on the `type:` line. When two enabled plugins bring the same id, write
+(`doc-type-figures`), on the `type:` line, and the type's rules (`rules` in the manifest, such as a technical number
+written by hand instead of `{{> value}}`), on the finding's line. When two enabled plugins bring the same id, write
 `type: <plugin id>/manual-usuario` (`doc-type-unknown` flags that case and a `<plugin>/<id>` type of a disabled plugin).
-`vvpost docs types` lists the types, the base, the required sections and the figures; with `--json -`, also the writing
+`vvpost docs types` lists the types, the base, the required sections, the figures and the rules; with `--json -`, also the writing
 guide (through MCP, in `vvpost_cli`). In the app's editor, each type shows under "From plugins" in the templates menu:
 picking it starts the page with its `type:`.
 
