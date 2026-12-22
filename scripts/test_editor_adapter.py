@@ -63,6 +63,25 @@ class AdapterTest(unittest.TestCase):
                 finally:
                     server.shutdown()
 
+    def test_refusal_reads_the_request_body(self):
+        # Unread request bytes make Windows reset the connection before the client reads the 403.
+        from io import BytesIO
+        from email.message import Message
+        body = json.dumps(dict(jsonrpc="2.0", id=1, method="initialize", params={})).encode()
+        for token in ("incorrect", None):
+            handler = Handler.__new__(Handler)
+            handler.server = Namespace(token="right", adapter=None)
+            handler.path, handler.command, handler.request_version = "/mcp", "POST", "HTTP/1.1"
+            handler.requestline, handler.client_address, handler.close_connection = "POST /mcp HTTP/1.1", ("127.0.0.1", 0), True
+            handler.headers = Message()
+            handler.headers["Content-Length"] = str(len(body))
+            if token:
+                handler.headers["Authorization"] = "Bearer " + token
+            handler.rfile, handler.wfile = BytesIO(body), BytesIO()
+            handler.do_POST()
+            self.assertIn(b" 403 ", handler.wfile.getvalue().split(b"\r\n")[0])
+            self.assertEqual(handler.rfile.read(), b"")
+
     def test_snapshot_and_review(self):
         opts,args=self.project("godot")
         opts.test=sys.executable

@@ -130,13 +130,16 @@ try {
   await counterFrame.waitFor()
   assert.equal(await counterFrame.getAttribute('sandbox'), 'allow-scripts')
   const counter = viewer.frameLocator('iframe[title="Contador"]')
-  await counter.getByRole('button', { name: '0' }).click()
-  await counter.getByRole('button', { name: '1' }).waitFor()
-  // O bloco pequeno encolhe para o conteúdo (o iframe nasce com 160 px).
+  await counter.getByRole('button', { name: '0' }).waitFor()
+  // O bloco pequeno encolhe para o conteúdo (o iframe nasce com 160 px). O clique espera o bloco assentar: o botão
+  // aparece no mesmo instante em que o iframe muda de tamanho e de lugar (a página perde a barra de rolagem), e um
+  // clique nesse meio pode não chegar ao iframe, sem erro: o contador ficou em 0 até o tempo esgotar (CI do Ubuntu, 22/12).
   await win.waitForFunction(() => {
     const f = document.querySelector('iframe[title="Contador"]')
     return f && f.getBoundingClientRect().height < 100
   })
+  await counter.getByRole('button', { name: '0' }).click()
+  await counter.getByRole('button', { name: '1' }).waitFor()
 
   // A extensão: parâmetros, dados do JSON (sem o segredo), tema e o isolamento.
   const painelFrame = viewer.locator('iframe[title="Painel de custos"]')
