@@ -29,6 +29,8 @@ export class CliApprovals {
     return false
   }
   clear() { this.requests.clear(); this.items.clear() }
+  /** A decisão da pessoa sobre uma ação de uma CLI pelo ACP (acp.ts). */
+  request(id: string | number, input: Packet, reply: Pending['reply']) { this.ask(id, input, reply) }
   private ask(id: string | number, input: Packet, reply: Pending['reply']) {
     if (this.requests.has(id)) return
     const preview = JSON.stringify(input, null, 2)

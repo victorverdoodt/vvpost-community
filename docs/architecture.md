@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-0495523134.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-873e6a94ff.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -38,7 +38,7 @@ C4Component
   title VVPost components (src/main)
   Container_Boundary(c, "VVPost") {
     Component(a0, "bundle", "", "5 file(s)")
-    Component(a1, "central", "", "11 file(s)")
+    Component(a1, "central", "", "12 file(s)")
     Component(a2, "cli", "", "44 file(s)")
     Component(a3, "containers", "", "7 file(s)")
     Component(a4, "demo", "", "2 file(s); 5 route(s)")
@@ -226,7 +226,7 @@ Environment variables:
 | `AZURE_CERTIFICATE_PROFILE` | Certificate profile for Windows signing by Azure Trusted Signing | `electron-builder.config.cjs:97` |
 | `AZURE_CODE_SIGNING_ACCOUNT` | Azure Trusted Signing account | `electron-builder.config.cjs:96` |
 | `AZURE_TRUSTED_SIGNING_ENDPOINT` | Azure Trusted Signing endpoint; when set, the Windows build is signed by it | `electron-builder.config.cjs:93` |
-| `CODEX_HOME` |  | `src/main/central/clis.ts:75` |
+| `CODEX_HOME` |  | `src/main/central/clis.ts:85` |
 | `ELECTRON_RENDERER_URL` | Dev server of the UI, used by the print window in development | `src/main/docs/print-worker.ts:118` |
 | `GITHUB_REPOSITORY` |  | `src/main/cli/plugin-new.ts:140` |
 | `GITHUB_SERVER_URL` |  | `src/main/cli/plugin-new.ts:140` |

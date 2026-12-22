@@ -7,7 +7,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { basename, join } from 'node:path'
 import { chatReaction } from '@vvpost/core/plugins/pages'
 import { t } from '../i18n'
-import { claudeInterruptLine, claudeMcpConfig, claudeUserLine, cliArgs, parseLine, type CentralEvent } from './adapters'
+import { claudeInterruptLine, claudeMcpConfig, claudeUserLine, cliArgs, MCP_NAME, parseLine, type CentralEvent } from './adapters'
+import { AcpClient } from './acp'
 import { cliById, RELAY_CLI, type CentralCliId } from './clis'
 import { pedidoAberto, type AnexoArquivo, type Pedido, type RelayPedidos } from '../relay/pedidos'
 import type { CentralGuard, GuardChange } from './guard'
@@ -147,6 +148,8 @@ export interface Live {
 
 interface Run {
   approvals?: CliApprovals
+  /** A CLI pelo ACP (Gemini, OpenCode, Copilot): a sessão JSON-RPC sobre o processo (acp.ts). */
+  acp?: AcpClient
   cli: CentralCliId
   child: ChildProcess
   /** Um turno em andamento (do envio ao fim). */
@@ -767,6 +770,8 @@ export class CentralWorkspace {
         live.queued.push(text)
         return
       }
+      // Pelo ACP a sessão fica de pé entre as mensagens: a nova é outro session/prompt.
+      if (live.acp) return this.acpPrompt(live, text)
     }
     if (live) this.close(id)
     await this.start(th, cli, text)
@@ -805,6 +810,13 @@ export class CentralWorkspace {
     run.busy = true
     run.pending++
     run.child.stdin?.write(claudeUserLine(text))
+  }
+
+  private acpPrompt(run: Run, text: string): void {
+    if (run.idle) clearTimeout(run.idle)
+    run.busy = true
+    run.live = { text: t('Lendo a mensagem…'), at: this.now() }
+    run.acp!.prompt(text)
   }
 
   private async start(th: CentralThread, cli: CentralCliId, text: string): Promise<void> {
@@ -865,19 +877,36 @@ export class CentralWorkspace {
       // Sem esteira (e enquanto a pessoa não escolhe) a central é um Claude Code comum: edita e roda comandos na pasta.
       livre: ['sem', 'perguntar'].includes(this.esteira())
     }
-    const args = cliArgs(config)
+    const args = info.acp ?? cliArgs(config)
     const win = process.platform === 'win32'
     const child = (this.deps.spawn ?? nodeSpawn)(info.bin, win ? args.map(quote) : args, {
       cwd: existsSync(this.workspace) ? this.workspace : undefined,
       shell: win,
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: process.env
+      env: info.acp ? acpEnv(cli, process.env) : process.env
     })
     const run: Run = { cli, child, busy: true, queued: [], pending: 0, live: { text: t('Abrindo {cli}…', { cli: info.label }), at: this.now() }, stderr: '' }
     this.runs.set(th.id, run)
     const approvals = ask ? new CliApprovals(packet => child.stdin?.write(JSON.stringify(packet) + '\n')) : undefined
     if (approvals) run.approvals = approvals
+    if (info.acp) {
+      run.acp = new AcpClient({
+        cwd: this.workspace,
+        mcpName: MCP_NAME,
+        mcpUrl,
+        ...(mcp.token && { mcpToken: mcp.token }),
+        ...(th.model && { model: th.model }),
+        ...(resume && { resume }),
+        instructions: readFileSync(instructionsFile, 'utf8'),
+        policy: !config.livre ? 'leitura' : ask ? 'perguntar' : 'livre',
+        write: (packet) => {
+          if (child.stdin?.writable) child.stdin.write(JSON.stringify(packet) + '\n')
+        },
+        emit: (ev) => this.event(th, run, ev),
+        ...(approvals && { askPerson: (id, input, reply) => approvals.request(id, input, reply) })
+      })
+    }
     const decoder = new StringDecoder('utf8')
     let buffer = ''
     child.stdout?.on('data', (d: Buffer) => {
@@ -887,6 +916,10 @@ export class CentralWorkspace {
         const line = buffer.slice(0, nl)
         buffer = buffer.slice(nl + 1)
         if (this.runs.get(th.id) !== run) return
+        if (run.acp) {
+          run.acp.line(line)
+          continue
+        }
         if (approvals && cli === 'codex') {
           approvals.codex(line, config, this.workspace, text, ev => this.event(th, run, ev), () => child.stdin?.end())
           continue
@@ -900,7 +933,8 @@ export class CentralWorkspace {
     child.on('close', (code) => this.exited(th, run, code === 0 ? null : run.stderr.trim().split('\n').slice(-3).join(' ') || t('a CLI saiu com {code}', { code: String(code) })))
     // O prompt de sistema (com as regras gravadas de agora) vai pelo arquivo, relido a cada processo: o Codex abre um por
     // turno, então a regra nova vale já no turno seguinte, também na sessão retomada.
-    if (cli === 'claude-code') {
+    if (run.acp) run.acp.start(text)
+    else if (cli === 'claude-code') {
       run.pending++
       child.stdin?.write(claudeUserLine(text))
     } else if (approvals) approvals.initialize()
@@ -970,6 +1004,9 @@ export class CentralWorkspace {
     void this.judge(th)
     if (run.cli === 'codex') return
     if (run.refresh) return this.close(th.id)
+    // Pelo ACP o que a pessoa mandou durante o turno vai junto no próximo.
+    const next = run.acp ? run.queued.splice(0) : []
+    if (next.length) return this.acpPrompt(run, next.join('\n\n'))
     if (run.idle) clearTimeout(run.idle)
     run.idle = setTimeout(() => this.close(th.id), this.deps.idleMs ?? 10 * 60_000)
     run.idle.unref?.()
@@ -1045,7 +1082,8 @@ export class CentralWorkspace {
     const alive = !run.child.killed && run.child.exitCode === null
     if (run.busy && alive && !run.approvals?.current && cliById(run.cli)?.softInterrupt) {
       if (!run.interrupting) {
-        run.child.stdin?.write(claudeInterruptLine(`parar-${randomUUID().slice(0, 8)}`))
+        if (run.acp) run.acp.cancel()
+        else run.child.stdin?.write(claudeInterruptLine(`parar-${randomUUID().slice(0, 8)}`))
         run.interrupting = setTimeout(() => this.close(id), this.deps.interruptMs ?? INTERRUPT_MS)
         run.interrupting.unref?.()
         run.live = { text: t('Parando…'), at: this.now() }
@@ -1064,6 +1102,15 @@ export class CentralWorkspace {
     for (const id of [...this.runs.keys()]) this.close(id)
     this.flush()
   }
+}
+
+/**
+ * O ambiente da CLI pelo ACP. O OpenCode edita e roda comando sem perguntar por padrão: aqui ele pergunta, e a
+ * política da central (acp.ts) responde, como nas outras CLIs; o resto da configuração da pessoa continua valendo.
+ */
+export function acpEnv(cli: CentralCliId, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (cli !== 'opencode') return env
+  return { ...env, OPENCODE_PERMISSION: JSON.stringify({ edit: 'ask', bash: 'ask', external_directory: 'ask' }) }
 }
 
 const last = (th: CentralThread) => th.messages[th.messages.length - 1]?.at ?? th.createdAt

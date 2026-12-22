@@ -181,7 +181,8 @@ describe('central: a sessão recomeça por idade ou tamanho (C8)', () => {
     central.dispose()
   })
 
-  it('a CLI padrão tem os dois papéis declarados', () => {
-    expect(CENTRAL_CLIS.map((c) => c.id)).toEqual(['claude-code', 'codex'])
+  it('as CLIs da central: Claude Code primeiro, Codex e as que falam ACP', () => {
+    expect(CENTRAL_CLIS.map((c) => c.id)).toEqual(['claude-code', 'codex', 'gemini', 'opencode', 'copilot'])
+    expect(CENTRAL_CLIS.filter((c) => c.acp).map((c) => c.id)).toEqual(['gemini', 'opencode', 'copilot'])
   })
 })
