@@ -282,6 +282,12 @@ export class EngineHub {
       j.status = result.ok ? 'completed' : 'failed'
       if (typeof result.count === 'number' && Number.isSafeInteger(result.count) && result.count >= 0) j.count = result.count
       if (typeof result.artifact === 'string' && /^[a-f0-9]{64}$/.test(result.artifact)) j.artifact = result.artifact
+      if (
+        j.operation === 'apply' &&
+        typeof result.branch === 'string' &&
+        result.branch === 'vvpost/editor/' + j.id
+      )
+        j.branch = result.branch
     } catch {
       j.status = sent ? 'unknown' : 'unavailable'
     } finally {
@@ -297,7 +303,7 @@ export class EngineHub {
         name,
         title: name,
         description: write
-          ? 'Queue one typed editor operation for local approval. Use a stable task id, exact revision and listed scene. apply only applies the locally staged change. Never retry an unknown outcome.'
+          ? 'Queue one typed editor operation for local approval. Use a stable task id, exact revision and listed scene. apply asks the editor to re-save the scene (or runs the configured apply helper) and commits the result on branch vvpost/editor/<id> for review; the checkout is never changed. Never retry an unknown outcome.'
           : name === 'engine_list'
             ? 'List the enabled game project, Git revision, scenes and allowed editor operations.'
             : 'Read the result for your ticket. Unknown means verify in the editor before retrying.',

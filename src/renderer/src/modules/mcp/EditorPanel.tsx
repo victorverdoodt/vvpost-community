@@ -78,7 +78,7 @@ export function EditorPanel() {
                 {j.agent} · {j.task} · {j.revision}
               </p>
               <p>
-                {statuses[j.status]} {j.version} {j.count} {j.artifact}
+                {statuses[j.status]} {j.version} {j.count} {j.artifact} {j.branch}
               </p>
               {j.status === 'pending' && (
                 <Button
