@@ -1040,12 +1040,21 @@ qualquer workspace sem cópia.
 
 **Tipos de documento** (`contributes.docTypes`, com `docFiles`): cada tipo tem `id`, `title`, `base` (a página-base, um
 `.md` da pasta de `docFiles`), `guide` (o guia de quem escreve, opcional) e `figures.min` (quantas figuras de cada vista
-a página precisa, opcional) e `rules` (as regras do lint do tipo, um `.yaml` ou `.json` da mesma pasta, opcional):
+a página precisa, opcional), `rules` (as regras do lint do tipo, um `.yaml` ou `.json` da mesma pasta, opcional) e
+`output` (o formato da saída, um `.json` da mesma pasta, opcional):
 
 ```json
 "docTypes": [{ "id": "manual-usuario", "title": "Manual de usuário", "base": "tipos/manual.md",
-  "guide": "tipos/manual.guia.md", "rules": "tipos/manual.rules.yaml", "figures": { "min": { "explodida": 1 } } }]
+  "guide": "tipos/manual.guia.md", "rules": "tipos/manual.rules.yaml", "output": "tipos/manual.saida.json",
+  "figures": { "min": { "explodida": 1 } } }]
 ```
+
+A saída do tipo é um `.json` no formato do `vvpost.docs.json` só com os campos de formato: `subtitle`, `cover`, `toc`,
+`numberHeadings`, `page`, `header`, `footer`, `theme` e `design` (os caminhos do design relativos à pasta de `docFiles`,
+como os do manifesto; o resto, como título, versão e logo, é do projeto e fica de fora com aviso). Quando o documento do
+projeto é uma página do tipo, a visualização, a Página paginada, o PDF e o `export_docs` saem nesse formato sem copiar
+nada para o `vvpost.docs.json`; o que o `vvpost.docs.json` escreve vale mais, campo a campo (o `page` também campo a
+campo dentro dele).
 
 As regras do tipo são um ruleset no formato do `.vvpost/ruleset.yaml` ([lint.pt-BR.md](lint.pt-BR.md)) em que `$` é a
 página do tipo: `given: $.numbers[*].text` olha só os números escritos à mão nas páginas com `type:` deste tipo, e

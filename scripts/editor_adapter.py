@@ -386,15 +386,21 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        # Read the body before any answer, the refusal included: on Windows, closing the connection with unread bytes
+        # sends a reset, and the client got WinError 10053 (connection aborted) instead of the 403.
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            size = -1
+        body = self.rfile.read(size) if 0 < size < 16384 else None
         if (self.path != "/mcp" or self.headers.get("Origin") or
                 not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + self.server.token)):
             self.send_error(403)
             return
         try:
-            size = int(self.headers["Content-Length"])
-            if not 0 < size < 16384:
+            if body is None:
                 raise ValueError()
-            msg = json.loads(self.rfile.read(size))
+            msg = json.loads(body)
             method = msg["method"]
             if method == "notifications/cancelled":
                 if msg["params"].get("requestId") == self.server.adapter.current and self.server.adapter.current:

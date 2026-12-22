@@ -468,7 +468,7 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
     if (docTypeIds.has(type.id)) issues.push({ path: `/contributes/docTypes/${i}/id`, message: `tipo ${type.id} repetido no plugin` })
     docTypeIds.add(type.id)
     if (BUILTIN_PAGE_TYPES.has(type.id)) issues.push({ path: `/contributes/docTypes/${i}/id`, message: `${type.id} é um tipo de página do VVPost; use outro id` })
-    for (const [key, file] of [['base', type.base], ['guide', type.guide], ['rules', type.rules]] as const) {
+    for (const [key, file] of [['base', type.base], ['guide', type.guide], ['rules', type.rules], ['output', type.output]] as const) {
       if (file?.split('/').some((p) => p === '.' || p === '..')) issues.push({ path: `/contributes/docTypes/${i}/${key}`, message: `${key} precisa ficar dentro da pasta de docFiles` })
     }
   })

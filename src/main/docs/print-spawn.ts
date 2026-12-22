@@ -171,9 +171,22 @@ export function sandboxArgs(executable: string): string[] {
 
 class PrintStartupTimeout extends Error {}
 
+/**
+ * A página de impressão do build (o script em assets/), a única que o navegador consegue abrir. No código-fonte (o
+ * Vitest, o CLI rodando de src/) o print.html carrega ./src/print.ts, que não existe para o navegador: o Chrome abria,
+ * a página ficava sem o desenhista e, sem o Chrome, a tentativa do Edge somava outros 15 s.
+ */
+export function builtPrintPage(renderer: string): boolean {
+  try {
+    return /<script[^>]+src="\.\/assets\//.test(readFileSync(join(renderer, 'print.html'), 'utf8'))
+  } catch {
+    return false
+  }
+}
+
 /** Reusa a página empacotada, em contexto descartável, sem servidor de arquivos nem acesso à rede. */
 export async function renderSvgInBrowser(diagrams: DiagramJob['diagrams'], renderer = join(__dirname, '../../renderer')) {
-  if (!existsSync(join(renderer, 'print.html'))) return null
+  if (!builtPrintPage(renderer)) return null
   const { chromium } = createRequire(__filename)('playwright-core') as typeof import('playwright-core')
   const { svgFile } = await import('@vvpost/core/docs/publish')
   for (const channel of ['chrome', 'msedge']) {

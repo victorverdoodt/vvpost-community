@@ -7,6 +7,7 @@
 // Uso: npm run build && node scripts/e2e-secret-engine.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -18,8 +19,15 @@ const electronBin = createRequire(import.meta.url)('electron')
 const screenshot = process.env.E2E_SCREENSHOT
 const json = (v) => `${JSON.stringify(v, null, 2)}\n`
 
-// Porta fora do padrão (4460) para não brigar com um VVPost aberto na máquina.
-const port = 47460
+// Porta fora do padrão (4460) para não brigar com um VVPost aberto na máquina, livre agora: a fixa 47460 cai na faixa
+// de portas efêmeras do Linux (32768-60999), e uma conexão de saída qualquer do runner podia estar nela.
+const port = await new Promise((resolve, reject) => {
+  const probe = createServer().once('error', reject)
+  probe.listen(0, '127.0.0.1', () => {
+    const { port } = probe.address()
+    probe.close(() => resolve(port))
+  })
+})
 const secret = 'postgres://e2e:pw@localhost/app'
 const workspace = mkdtempSync(join(tmpdir(), 'vvpost-engine-ws-'))
 mkdirSync(join(workspace, 'environments'))
@@ -74,6 +82,16 @@ const app = await _electron.launch({
 
 const base = `http://localhost:${port}`
 
+/** Espera o toggle com o rótulo; se não chega, a falha diz o que a barra mostra (o title traz o erro do engine). */
+async function engineShows(win, label) {
+  try {
+    await win.getByRole('button', { name: label }).waitFor({ timeout: 10_000 })
+  } catch (err) {
+    const toggle = win.getByRole('button', { name: /^Secrets:/ })
+    throw new Error(`${err.message}\nA barra mostra "${(await toggle.textContent())?.trim()}": ${await toggle.getAttribute('title')}`)
+  }
+}
+
 try {
   const win = await app.firstWindow()
   const errors = []
@@ -85,7 +103,7 @@ try {
   await assert.rejects(fetch(`${base}/v1/sys/health`), 'o engine não pode subir antes do toggle')
 
   await toggle.click()
-  await win.getByRole('button', { name: `Secrets: Local Mock :${port}` }).waitFor({ timeout: 10_000 })
+  await engineShows(win, `Secrets: Local Mock :${port}`)
   assert.match((await toggle.getAttribute('title')) ?? '', /env\.dev/)
 
   const azure = await fetch(`${base}/secrets/database-url?api-version=7.4`, { headers: { authorization: 'Bearer e2e' } })
@@ -107,7 +125,7 @@ try {
   const proxy = modes.getByRole('radio', { name: 'Proxy' })
   assert.equal(await mock.getAttribute('aria-checked'), 'true')
   await proxy.click()
-  await win.getByRole('button', { name: `Secrets: Cloud Proxy :${port}` }).waitFor({ timeout: 10_000 })
+  await engineShows(win, `Secrets: Cloud Proxy :${port}`)
   assert.equal(await proxy.getAttribute('aria-checked'), 'true')
   const viaProxy = await fetch(`${base}/v1/secret/data/DATABASE_URL`, { headers: { 'x-vault-token': 'e2e' } })
   assert.deepEqual((await viaProxy.json()).data.data, { value: cloudSecret })
@@ -117,7 +135,7 @@ try {
   // De volta ao Mock pelo teclado (radiogroup: setas trocam).
   await proxy.focus()
   await win.keyboard.press('ArrowLeft')
-  await win.getByRole('button', { name: `Secrets: Local Mock :${port}` }).waitFor({ timeout: 10_000 })
+  await engineShows(win, `Secrets: Local Mock :${port}`)
   const back = await fetch(`${base}/v1/secret/data/DATABASE_URL`, { headers: { 'x-vault-token': 'e2e' } })
   assert.deepEqual((await back.json()).data.data, { value: secret })
   // A escolha é da sessão do app: o arquivo versionado do workspace não muda.

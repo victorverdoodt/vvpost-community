@@ -1354,6 +1354,10 @@ export interface PluginDocTypeContribution {
    * As regras do lint do tipo, um ruleset (.yaml ou .json) da pasta de docFiles com rules no formato do .vvpost/ruleset.yaml em que $ é a página do tipo: given: $.numbers[*] olha só os números escritos à mão nas páginas com type: deste tipo. O nome de cada regra vira <id do plugin>/<id do tipo>/<regra>, e é por ele que o ruleset do time troca a severidade ou desliga.
    */
   rules?: string
+  /**
+   * O formato da saída do tipo, um .json da pasta de docFiles no formato do vvpost.docs.json com só os campos de formato (subtitle, cover, toc, numberHeadings, page, header, footer, theme e design; os caminhos do design relativos à pasta de docFiles). Quando o documento do projeto é uma página do tipo, a visualização, a Página paginada, o PDF e o export_docs saem nele sem cópia no vvpost.docs.json; o que o vvpost.docs.json escreve vale mais, campo a campo.
+   */
+  output?: string
   figures?: PluginDocTypeFigures
 }
 export interface PluginDocTypeFigures {

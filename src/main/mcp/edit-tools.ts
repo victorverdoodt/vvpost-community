@@ -1821,11 +1821,15 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
     let markdown: string
     let printMarkdown: string
     let diagnostics: unknown[] = []
+    // O formato da saída: o do tipo da página (contributes.docTypes[].output) por baixo do vvpost.docs.json.
+    let config = project.config
+    let outputType: string | undefined
     try {
       if (useProject) {
         const composed = await docs.composeDocumentation(ws, flows, { ...options, source: project.source!, sourceFile: project.sourceFile, config: project.config })
         ;({ title, markdown, printMarkdown, untranslated } = composed)
         diagnostics = composed.diagnostics
+        if (composed.output) ({ config, type: outputType } = composed.output)
       } else {
         const generated = await docs.generateDocumentation(ws, flows, { kind: 'project' }, options)
         title = generated.document.title
@@ -1846,21 +1850,21 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
     else {
       const { printDate, printLayout } = await import('@vvpost/core/docs/theme')
       let logoUrl: string | undefined
-      if (project.config.logo) logoUrl = await docs.readDocsLogo(ctx.workspaceDir, project.config.logo).catch(() => undefined)
+      if (config.logo) logoUrl = await docs.readDocsLogo(ctx.workspaceDir, config.logo).catch(() => undefined)
       logo = !!logoUrl
       // theme.tokens: as cores e as fontes do PDF vêm dos tokens da marca.
-      const brand = project.config.theme?.tokens
-        ? ((await (await import('@vvpost/core/brand')).loadDocsBrand(ctx.workspaceDir, project.config).catch(() => null))?.theme ?? undefined)
+      const brand = config.theme?.tokens
+        ? ((await (await import('@vvpost/core/brand')).loadDocsBrand(ctx.workspaceDir, config).catch(() => null))?.theme ?? undefined)
         : undefined
       // Com design (só no documento do projeto): estilo, fontes, capa, moldura e imagens do design.
       let design: { css: string; markup: import('@vvpost/core/docs').DesignMarkup } | undefined
-      if (useProject && project.config.design) {
+      if (useProject && config.design) {
         try {
-          const date = printDate(lang ?? project.config.language)
+          const date = printDate(lang ?? config.language)
           const sources = (await ctx.plugins?.designSources?.(ctx.workspaceDir).catch(() => undefined)) ?? {}
           const [css, { markup }] = await Promise.all([
-            docs.loadDesignCss(ctx.workspaceDir, project.config.design, sources),
-            docs.loadDesignMarkup(ctx.workspaceDir, project.config, project.source!, project.sourceFile, { date }, sources)
+            docs.loadDesignCss(ctx.workspaceDir, config.design, sources),
+            docs.loadDesignMarkup(ctx.workspaceDir, config, project.source!, project.sourceFile, { date }, sources)
           ])
           design = { css, markup }
         } catch (err) {
@@ -1868,9 +1872,9 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
         }
       }
       const layout = printLayout(
-        project.config,
-        { title, project: name, date: printDate(lang ?? project.config.language), lang: lang ?? project.config.language, ...(logoUrl && { logo: logoUrl }) },
-        { cover: useProject && project.config.cover !== false, ...(brand && { brand }), ...(design && { design }) }
+        config,
+        { title, project: name, date: printDate(lang ?? config.language), lang: lang ?? config.language, ...(logoUrl && { logo: logoUrl }) },
+        { cover: useProject && config.cover !== false, ...(brand && { brand }), ...(design && { design }) }
       )
       const { printInSubprocess } = await import('../docs/print-spawn')
       try {
@@ -1893,6 +1897,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
       ...(format === 'pdf' && { pages: (bytes.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length, logo }),
       source: useProject ? project.sourceFile : 'referência gerada',
       ...(lang && { lang }),
+      ...(outputType && { docType: outputType }),
       ...(untranslated.length && { untranslated }),
       ...(errors && { diagnostics: errors, hint: 'há diretivas com erro no documento: get_docs_project mostra onde' })
     }

@@ -37,6 +37,7 @@ export { extendsOf, extendsPath, isSharedPath, mergeExtends, ExtendsError, type 
 export { blankHeader, headerKey, headerList, pageHeader, type PageHeader } from './page-header'
 export { checkDesignCss, designImageRefs, loadDesignCss, loadDesignMarkup, type DesignFigures, type DesignSources } from './design-files'
 export { docTypesNow, figureViews, loadDocTypes, pageDocType, resolveDocType, setPluginDocTypes, type PluginDocType } from './doc-types'
+export { mergeTypeOutput, readTypeOutput, TYPE_OUTPUT_FIELDS, typeOutputConfig, type TypeOutput } from './type-output'
 export { isPluginPath, pluginDocFolders, pluginFilePath, setPluginDocFolders } from './plugin-files'
 export { designMarkdownToHtml, fillDesignTemplate, type DesignMarkup } from './design-markdown'
 export { loadRequirements, renderRequirementMarkdown, requirementOf, requirementProofs, requirementsDrift, requirementsOf, type Requirement, type RequirementProof } from './requirements'
