@@ -1,6 +1,7 @@
-import { mkdir, readdir, readFile, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { replaceFile } from '@vvpost/core/replace-file'
 import { recordWrites } from '@vvpost/core/write-ledger'
 import {
   REQUIRED_SECRET,
@@ -344,7 +345,7 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     await mkdir(dirname(path), { recursive: true })
     const tmp = `${path}.${process.pid}.tmp`
     await writeFile(tmp, c.after)
-    await rename(tmp, path)
+    await replaceFile(tmp, path)
   }
   for (const c of changes) {
     if (c.after !== undefined) continue

@@ -56,8 +56,16 @@ const app = await _electron.launch({
   args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root]
 })
 
+let win
 try {
-  const win = await app.firstWindow()
+  win = await app.firstWindow()
+  // Os avisos somem em 4 s: guardados aqui, a falha diz qual apareceu (um erro da gravação no lugar da confirmação).
+  await win.evaluate(() => {
+    const seen = (window.__e2eToasts = [])
+    new MutationObserver(() => {
+      for (const p of document.querySelectorAll('[data-toasts] p')) if (!p.dataset.e2eSeen) seen.push((p.dataset.e2eSeen = p.textContent))
+    }).observe(document.body, { childList: true, subtree: true })
+  })
   // Altura de notebook (1366x768 com a barra de tarefas, ou 1920x1080 em 150%): o Inspector fica
   // curto e o botão de salvar cai no canto dos avisos. Com 800 px a sobreposição não aparecia.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1280, 650))
@@ -223,6 +231,10 @@ try {
   for (const value of [STORED, TYPED, REPLACED, HOOK, PLAIN, UNMARKED]) assert.ok(!html.includes(value), `valor de segredo chegou à tela: ${value}`)
   if (screenshot) await win.screenshot({ path: screenshot })
   assert.deepEqual(errors, [])
+} catch (err) {
+  const toasts = await win?.evaluate(() => window.__e2eToasts).catch(() => null)
+  if (toasts) console.error(`Avisos que apareceram: ${JSON.stringify(toasts.slice(-5))}`)
+  throw err
 } finally {
   await app.close()
 }

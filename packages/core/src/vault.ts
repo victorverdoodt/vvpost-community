@@ -1,10 +1,11 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
-import { chmod, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, realpath, stat, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { vaultKey, type KeyStoreKind } from './keychain'
 import { defaultUserDataDir } from './paths'
 import { SECRETS_FILE } from './secrets'
 import { t } from './i18n'
+import { replaceFile } from './replace-file'
 
 /**
  * Cofre local de segredos: os valores reais das variáveis isSecret, um objeto
@@ -136,7 +137,7 @@ async function writeEncrypted(dir: string, file: string, store: SecretsStore, en
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
   await writeFile(tmp, `${JSON.stringify(doc)}\n`, { mode: 0o600 })
   await chmod(tmp, 0o600).catch(() => undefined)
-  await rename(tmp, file)
+  await replaceFile(tmp, file)
   decoded.delete(file)
 }
 
