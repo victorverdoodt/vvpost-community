@@ -1,4 +1,5 @@
-import { englishTool, nativeArgs, englishData } from './english-contract'
+import { englishTool, nativeArgs, englishData, upgradeArgs } from './english-contract'
+import { LEGACY_GATE_TOOLS, LEGACY_QUEUE_TOOLS, LEGACY_TOOL_NAMES, legacyGuide, legacyName, legacyNotice } from './legacy-names'
 import { validateJsonSchema } from '@vvpost/schemas'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
@@ -699,6 +700,88 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     return { ...result, content: [...result.content, { type: 'text', text: `token_etapa: ${token}` }] }
   }
 
+  /**
+   * No relay direto, os nomes antigos que um prompt salvo chama primeiro (as quatro do gate e as da fila), anunciados
+   * com o esquema antigo até LEGACY_UNTIL: cliente que só chama o que está no tools/list (o claude.ai) ainda os acha.
+   */
+  function legacyRelayTools(): McpTool[] {
+    if (!relayGate || !options.relayDirect) return []
+    const gate = relayGate.tools.filter((t) => LEGACY_GATE_TOOLS.includes(t.name))
+    const queue = LEGACY_QUEUE_TOOLS.flatMap((old) => {
+      const t = relayGate.tools.find((x) => x.name === LEGACY_TOOL_NAMES[old])
+      return t ? [{ ...t, name: old }] : []
+    })
+    return [...gate, ...queue].map((t) => ({
+      ...t,
+      alwaysLoad: false,
+      description: `Deprecated: ${LEGACY_TOOL_NAMES[t.name] ? `use ${LEGACY_TOOL_NAMES[t.name]}` : 'call the tools directly'}. ${t.description}`
+    }))
+  }
+
+  /** O esquema que o agente vê de uma ferramenta chamável de fora pelo nome; undefined se o nome não existe aqui. */
+  async function publicSchema(name: string): Promise<Record<string, unknown> | undefined> {
+    if (relayGate && options.relayDirect && QUEUE_TOOL_NAMES.includes(name) && relayGate.handles(name))
+      return englishTool(relayGate.tools.find((t) => t.name === name)!).inputSchema
+    const found = tools.find((t) => t.name === name) ?? (builtinNames.has(name) ? undefined : (await pluginTools()).find((t) => t.name === name))
+    return found ? withProject(found.inputSchema) : undefined
+  }
+
+  /** A resposta com a linha dos nomes antigos no fim (só no texto: o structuredContent segue o contrato). */
+  const withLegacyNotice = (result: GateCallResult, changes: readonly string[]): GateCallResult =>
+    changes.length ? { ...result, content: [...result.content, { type: 'text', text: legacyNotice(changes) }] } : result
+
+  /**
+   * tools/call aceitando os nomes de antes do contrato em inglês por um ciclo (legacy-names.ts): o nome antigo da
+   * ferramenta, os argumentos em português e, no relay direto, as quatro do gate antigo. Tudo vai a callTool pelo nome
+   * novo, com a mesma trava, validação e histórico; a resposta avisa o nome a usar.
+   */
+  async function callToolCompat(params: Record<string, unknown>, signal?: AbortSignal): Promise<GateCallResult | null> {
+    const name = params['name']
+    const sent = params['arguments'] ?? {}
+    if (typeof name !== 'string' || typeof sent !== 'object' || sent === null || Array.isArray(sent)) return callTool(params, signal)
+    const args = sent as Record<string, unknown>
+    if (relayGate && options.relayDirect && LEGACY_GATE_TOOLS.includes(name)) return legacyGateCall(name, args, signal)
+    // No gate antigo (sem o relay direto), de fora só respondem as do gate: os nomes de lá não mudaram.
+    if (relayGate && !options.relayDirect) return callTool(params, signal)
+    const current = (await publicSchema(name)) ? name : legacyName(name)
+    const schema = current ? await publicSchema(current) : undefined
+    if (!current || !schema) return callTool(params, signal)
+    const up = upgradeArgs(current, schema, args)
+    const changes = [...(current !== name ? [`${name} → ${current}`] : []), ...up.renamed]
+    if (!changes.length) return callTool(params, signal)
+    const result = await callTool({ ...params, name: current, arguments: up.args }, signal)
+    return result && withLegacyNotice(result, changes)
+  }
+
+  /** instrucoes, listar_acoes, esquema e executar do gate antigo, no relay direto: atalhos para as ferramentas. */
+  async function legacyGateCall(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<GateCallResult | null> {
+    const note = `${name} → call the tools directly`
+    const visible = [...tools, ...(await pluginTools()), ...relayGate!.tools.filter((t) => QUEUE_TOOL_NAMES.includes(t.name)).map(englishTool)]
+    const reply = (data: Record<string, unknown>, isError = false): GateCallResult =>
+      withLegacyNotice({ content: [{ type: 'text', text: sanitizer.text(JSON.stringify(data)) }], ...(!isError && { structuredContent: data }), isError }, [note])
+    if (name === 'instrucoes') return reply({ text: legacyGuide(new Set(visible.map((t) => t.name))), renamed: LEGACY_TOOL_NAMES })
+    if (name === 'listar_acoes') {
+      const words = String(args['busca'] ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+      const actions = visible
+        .filter((t) => words.every((w) => `${t.name} ${t.description}`.toLowerCase().includes(w)))
+        .map((t) => ({ name: t.name, summary: t.description.split('. ')[0] }))
+      return reply({ actions })
+    }
+    const acao = String(args['acao'] ?? '')
+    const current = (await publicSchema(acao)) ? acao : legacyName(acao) ?? acao
+    const schema = await publicSchema(current)
+    if (!schema) return reply({ error: `unknown action: ${acao}`, code: 'NOT_FOUND', hint: 'listar_acoes { busca } or tools/list' }, true)
+    if (name === 'esquema') {
+      const tool = visible.find((t) => t.name === current)
+      return reply({ action: current, description: tool?.description ?? '', inputSchema: schema })
+    }
+    // executar: a ação pelo nome novo, com o token da etapa como argumento (o gate antigo o punha).
+    const argumentos = args['argumentos'] && typeof args['argumentos'] === 'object' && !Array.isArray(args['argumentos']) ? (args['argumentos'] as Record<string, unknown>) : {}
+    const token = typeof args['token_etapa'] === 'string' && args['token_etapa'].trim() ? args['token_etapa'].trim() : undefined
+    const result = await callToolCompat({ name: acao, arguments: { ...argumentos, ...(token && !('token' in argumentos) && { token }) } }, signal)
+    return result && withLegacyNotice(result, [`executar { acao: "${acao}" } → ${current}`])
+  }
+
   async function callTool(params: Record<string, unknown>, signal?: AbortSignal, via?: 'gate' | 'watch'): Promise<GateCallResult | null> {
     const name = params['name']
     // A vigia do app (WATCH_TOOLS): sem trava, sem atividade, sem histórico e sem contar como uso do agente.
@@ -1128,7 +1211,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           })
         }
         return ok(id, {
-          tools: [...tools, ...(await pluginTools()), ...(relayGate?.tools.filter((t) => QUEUE_TOOL_NAMES.includes(t.name)).map(englishTool) ?? [])].map((t) => ({
+          tools: [...tools, ...(await pluginTools()), ...(relayGate?.tools.filter((t) => QUEUE_TOOL_NAMES.includes(t.name)).map(englishTool) ?? []), ...legacyRelayTools()].map((t) => ({
             ...((options.enxuto && t.name !== 'describe_tool') || leanNames.has(t.name)
               ? leanTool(t)
               : { name: t.name, title: t.title, description: fullDescription(t), inputSchema: withProject(t.inputSchema) }),
@@ -1143,7 +1226,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           }))
         })
       case 'tools/call': {
-        const result = await callTool(params, signal)
+        const result = await callToolCompat(params, signal)
         return result ? ok(id, result) : fail(id, RpcError.InvalidParams, `ferramenta desconhecida: ${String(params['name'])}`)
       }
       case 'resources/list':

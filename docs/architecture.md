@@ -28,7 +28,7 @@ documentation is generated (`{{> c4 components <folder>}}`), so the picture foll
 
 **Main process** (`src/main`):
 
-![VVPost components (src/main)](assets/diagrams/docs-architecture-095b9ad306.svg)
+![VVPost components (src/main)](assets/diagrams/docs-architecture-0495523134.svg)
 
 <details>
 <summary>Diagram code</summary>
@@ -48,7 +48,7 @@ C4Component
     Component(a8, "i18n", "", "2 file(s); used by 17 areas")
     Component(a9, "importers", "", "23 file(s)")
     Component(a10, "lint", "", "3 file(s)")
-    Component(a11, "mcp", "", "53 file(s); 5 route(s)")
+    Component(a11, "mcp", "", "54 file(s); 5 route(s)")
     Component(a12, "project", "", "11 file(s)")
     Component(a13, "relay", "", "4 file(s)")
     Component(a14, "search", "", "2 file(s)")
