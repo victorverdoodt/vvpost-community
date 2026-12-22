@@ -273,3 +273,47 @@ it('cancels pending jobs and refuses overlapping approvals', async () => {
   await hub.panel({ kind: 'disable' })
   await expect(result(a.id)).rejects.toThrow()
 })
+
+it('keeps the apply branch only when it names the ticket', async () => {
+  for (const forged of [false, true]) {
+    const hub = new EngineHub(
+      async () => dir,
+      async () => state,
+      async (_port, _token, name, args) =>
+        name === 'editor_status'
+          ? { ...info, license: true, operations: ['apply'] }
+          : {
+              ok: true,
+              revision,
+              id: args.id,
+              count: 1,
+              branch: forged ? 'main' : 'vvpost/editor/' + String(args.id)
+            }
+    )
+    await hub.panel({ kind: 'enable', file: 'project.godot', allowed: ['apply'], port: 48731, token: 'a'.repeat(24) })
+    const tools = hub.tools()
+    const { id } = (await tools[1]!.call({ ...input, operation: 'apply' }, { workspaceDir: dir } as never)) as {
+      id: string
+    }
+    await hub.panel({ kind: 'approve', id })
+    await expect
+      .poll(() => tools[2]!.call({ id }, { workspaceDir: dir } as never))
+      .toMatchObject({ status: 'completed', count: 1 })
+    const job = (await tools[2]!.call({ id }, { workspaceDir: dir } as never)) as { branch?: string }
+    expect(job.branch).toBe(forged ? undefined : 'vvpost/editor/' + id)
+  }
+})
+
+// The local adapter's own suite (scripts/test_editor_adapter.py): snapshot, bridges for Unity and Unreal with
+// stand-in executables, and the branch that apply creates. Real editors are not installed in CI.
+it('passes the Python suite of the local editor adapter', () => {
+  const python = process.platform === 'win32' ? 'python' : 'python3'
+  const out = execFileSync(python, ['-B', '-m', 'unittest', 'test_editor_adapter'], {
+    cwd: join(dir, 'scripts'),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 180000,
+    windowsHide: true
+  })
+  expect(out).toBeDefined()
+}, 200000)
