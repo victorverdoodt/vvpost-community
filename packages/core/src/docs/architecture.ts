@@ -114,6 +114,8 @@ export type DriftCode =
   | 'doc-syntax-deprecated'
   | 'doc-widget-network'
   | 'doc-template-unfilled'
+  | 'doc-type-unknown'
+  | 'doc-type-figures'
   | 'doc-supersedes'
   | 'doc-proposal-pending'
   | 'doc-proposal-done'

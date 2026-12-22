@@ -430,6 +430,13 @@ export function validateFlow(data: unknown): ValidationResult<Flow> {
  * plugin (e o HTML de cada página), pelo menos uma contribuição, ids de página únicos, tipos de nó e protocolos únicos no plugin,
  * chaves de campo únicas, o default de um select entre as opções e o header da auth de um publicador.
  */
+/** Os tipos de página do VVPost (e os nomes em português): um plugin não traz um tipo com o mesmo id. */
+export const BUILTIN_PAGE_TYPES: ReadonlySet<string> = new Set([
+  'requirement', 'requisito', 'adr', 'decisao', 'decisão', 'proposal', 'proposta', 'guide', 'guia', 'receita',
+  'explanation', 'explicacao', 'explicação', 'concept', 'conceito', 'template', 'modelo', 'runbook', 'reference',
+  'tutorial', 'how-to', 'spec', 'gdd', 'frontend'
+])
+
 function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const main = manifest.main.replaceAll('\\', '/')
@@ -447,12 +454,24 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
   const kits = manifest.contributes.kits ? 1 : 0
   const docFiles = manifest.contributes.docFiles ? 1 : 0
+  const docTypes = manifest.contributes.docTypes ?? []
   const renderers = manifest.contributes.renderers?.length ?? 0
   const points = manifest.contributes.extensionPoints ?? []
   const extended = Object.keys(manifest.contributes.extends ?? {})
-  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits + docFiles + renderers + points.length + extended.length === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama, kit, arquivos de documentação, renderer nem ponto de extensão' })
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + pages.length + commands.length + diagramItems + kits + docFiles + docTypes.length + renderers + points.length + extended.length === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, página, comando, pacote de ícones, bloco de diagrama, kit, arquivos de documentação, tipo de documento, renderer nem ponto de extensão' })
   }
+  // docTypes: os arquivos ficam na pasta de docFiles; o id não pode ser um tipo do VVPost nem repetir no plugin.
+  if (docTypes.length && !manifest.contributes.docFiles) issues.push({ path: '/contributes/docTypes', message: 'docTypes precisa de docFiles: a página-base e o guia ficam na pasta de documentação do plugin' })
+  const docTypeIds = new Set<string>()
+  docTypes.forEach((type, i) => {
+    if (docTypeIds.has(type.id)) issues.push({ path: `/contributes/docTypes/${i}/id`, message: `tipo ${type.id} repetido no plugin` })
+    docTypeIds.add(type.id)
+    if (BUILTIN_PAGE_TYPES.has(type.id)) issues.push({ path: `/contributes/docTypes/${i}/id`, message: `${type.id} é um tipo de página do VVPost; use outro id` })
+    for (const [key, file] of [['base', type.base], ['guide', type.guide]] as const) {
+      if (file?.split('/').some((p) => p === '.' || p === '..')) issues.push({ path: `/contributes/docTypes/${i}/${key}`, message: `${key} precisa ficar dentro da pasta de docFiles` })
+    }
+  })
   // requires, extensionPoints e extends: o grafo entre plugins (uma ferramenta e os kits que a estendem).
   if (manifest.requires?.[manifest.id] !== undefined) issues.push({ path: '/requires', message: 'o plugin não pode depender dele mesmo' })
   if (points.length > 20) issues.push({ path: '/contributes/extensionPoints', message: 'no máximo 20 pontos de extensão' })

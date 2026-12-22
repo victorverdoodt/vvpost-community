@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path'
 import { findFiles } from '../connectors/workspace'
 import { projectLayout } from '../projects'
 import { locateDocFile, readDocText } from './compose'
+import { loadDocTypes } from './doc-types'
 import { ExtendsError, extendsOf, mergeExtends } from './extends'
 import { parseTranslation } from './languages'
 
@@ -34,6 +35,7 @@ export async function sharedInheritors(dir: string, files: readonly string[]): P
     if (pages.length > MAX_PAGES) partial = true
     for (const page of pages.slice(0, MAX_PAGES)) {
       const text = await readFile(join(pdir, page), 'utf8').catch(() => '')
+      await loadDocTypes(text)
       if (!extendsOf(text)) continue
       try {
         const merged = await mergeExtends(text, page, async (rel) => {

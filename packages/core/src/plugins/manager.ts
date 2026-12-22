@@ -439,6 +439,8 @@ export class PluginManager {
   /** Os kits que os plugins ligados trazem para a imagem de outro plugin (contributes.kits). */
   private kitSources: { pluginId: string; pluginName: string; target: string; dir: string; folder: string }[] = []
   private docFileSources: { pluginId: string; dir: string; folder: string }[] = []
+  /** Os tipos de documento dos plugins ligados (contributes.docTypes), com os caminhos já como plugin:<id>/... */
+  private docTypeSources: import('../docs/doc-types').PluginDocType[] = []
   private rendererSources: { pluginId: string; version: string; id: string; title: string; timeoutMs?: number }[] = []
   /** O que os plugins ligados contribuem nos pontos de outros (contributes.extends). */
   private extendSources: { pluginId: string; target: string; point: string; value: unknown }[] = []
@@ -1273,6 +1275,15 @@ export class PluginManager {
     return out
   }
 
+  /**
+   * Os tipos de documento dos plugins ligados (contributes.docTypes): `type: <id>` numa página herda a base do tipo.
+   * Só os de plugin com a pasta de documentação válida (docFolders).
+   */
+  async docTypes(): Promise<import('../docs/doc-types').PluginDocType[]> {
+    const folders = await this.docFolders()
+    return this.docTypeSources.filter((d) => folders[d.pluginId]).map((d) => structuredClone(d))
+  }
+
   /** Os renderers de figura dos plugins ligados (contributes.renderers), como `<id do plugin>/<id>`, com a versão do plugin. */
   async renderers(): Promise<{ name: string; pluginId: string; id: string; title: string; version: string }[]> {
     await this.scan()
@@ -1514,6 +1525,7 @@ export class PluginManager {
     const pageSources: typeof this.pageSources = []
     const kitSources: typeof this.kitSources = []
     const docFileSources: typeof this.docFileSources = []
+    const docTypeSources: typeof this.docTypeSources = []
     const rendererSources: typeof this.rendererSources = []
     const extendSources: typeof this.extendSources = []
     const extractorSources: typeof this.extractorSources = []
@@ -1602,6 +1614,17 @@ export class PluginManager {
         const kits = manifest.contributes.kits
         const docFiles = manifest.contributes.docFiles
         if (docFiles) docFileSources.push({ pluginId: manifest.id, dir: s.dir, folder: docFiles.folder })
+        if (docFiles)
+          for (const d of manifest.contributes.docTypes ?? [])
+            docTypeSources.push({
+              pluginId: manifest.id,
+              id: d.id,
+              title: d.title,
+              ...(d.description && { description: d.description }),
+              base: `plugin:${manifest.id}/${d.base}`,
+              ...(d.guide && { guide: `plugin:${manifest.id}/${d.guide}` }),
+              ...(d.figures?.min && { figures: { min: { ...d.figures.min } } })
+            })
         for (const r of manifest.contributes.renderers ?? []) rendererSources.push({ pluginId: manifest.id, version: manifest.version, id: r.id, title: r.title, ...(r.timeoutMs && { timeoutMs: r.timeoutMs }) })
         if (kits) kitSources.push({ pluginId: manifest.id, pluginName: manifest.name, target: kits.plugin, dir: s.dir, folder: kits.folder ?? 'kits' })
         for (const p of manifest.contributes.pages ?? []) {
@@ -1689,6 +1712,7 @@ export class PluginManager {
     this.extendSources = extendSources
     this.kitSources = kitSources
     this.docFileSources = docFileSources
+    this.docTypeSources = docTypeSources
     this.rendererSources = rendererSources
     this.commandSources = commandSources
     this.toolSources = toolSources

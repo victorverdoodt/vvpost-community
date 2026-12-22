@@ -131,6 +131,12 @@
             "folder": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", "description": "A pasta, relativa à do plugin, com os arquivos do design." }
           }
         },
+        "docTypes": {
+          "type": "array",
+          "maxItems": 32,
+          "description": "Tipos de documento que este plugin traz (precisa de docFiles: os arquivos ficam na pasta dele). Uma página com type: <id> no cabeçalho herda a página-base do tipo sem extends escrito à mão, com as seções que a base exige (requires: no cabeçalho dela); o lint confere as figuras mínimas, e vvpost docs types lista os tipos com o guia para quem escreve.",
+          "items": { "$ref": "#/$defs/docTypeContribution" }
+        },
         "commands": { "$ref": "#/$defs/commandsContribution" },
         "tools": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/toolContribution" } },
         "settings": {
@@ -195,6 +201,34 @@
         "dockerfile": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", "description": "O Dockerfile, relativo à pasta do plugin. A pasta dele é o contexto do build." },
         "description": { "type": "string", "maxLength": 300 },
         "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 600000, "description": "Teto de cada execução (padrão 120000). O build da imagem, na primeira vez, não conta." }
+      }
+    },
+    "docTypeContribution": {
+      "title": "PluginDocTypeContribution",
+      "type": "object",
+      "description": "Um tipo de documento: a página-base (o modelo, com as seções e o requires: dela), o guia para quem escreve e as figuras que a página do tipo precisa ter. Os caminhos são relativos à pasta de docFiles do plugin. Ex.: o manual de usuário de um kit de prototipagem.",
+      "required": ["id", "title", "base"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 60, "description": "O valor de type: no cabeçalho da página (ou <id do plugin>/<id>, quando dois plugins trazem o mesmo). Não pode ser um tipo do VVPost (requirement, adr, proposal, guide...)." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "base": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*\\.md$", "description": "A página-base, um .md da pasta de docFiles: a página do tipo herda dela como de um extends: plugin:<id do plugin>/<base>." },
+        "guide": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*\\.md$", "description": "O guia de quem escreve uma página do tipo (a pessoa ou o agente), um .md da pasta de docFiles; sai no vvpost docs types." },
+        "figures": {
+          "title": "PluginDocTypeFigures",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": "object",
+              "description": "Quantas figuras de cada vista a página do tipo precisa ter ({{> figura vista=<vista>}}). Ex.: { \"explodida\": 1 }.",
+              "maxProperties": 20,
+              "propertyNames": { "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+              "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 50 }
+            }
+          }
+        }
       }
     },
     "commandsContribution": {

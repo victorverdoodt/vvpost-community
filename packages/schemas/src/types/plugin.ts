@@ -143,6 +143,12 @@ export interface PluginContributions {
         PluginRendererContribution
       ]
   docFiles?: PluginContributesDocFiles
+  /**
+   * Tipos de documento que este plugin traz (precisa de docFiles: os arquivos ficam na pasta dele). Uma página com type: <id> no cabeçalho herda a página-base do tipo sem extends escrito à mão, com as seções que a base exige (requires: no cabeçalho dela); o lint confere as figuras mínimas, e vvpost docs types lista os tipos com o guia para quem escreve.
+   *
+   * @maxItems 32
+   */
+  docTypes?: PluginDocTypeContribution[]
   commands?: PluginCommandsContribution
   /**
    * @maxItems 32
@@ -1325,6 +1331,34 @@ export interface PluginContributesDocFiles {
    * A pasta, relativa à do plugin, com os arquivos do design.
    */
   folder: string
+}
+/**
+ * Um tipo de documento: a página-base (o modelo, com as seções e o requires: dela), o guia para quem escreve e as figuras que a página do tipo precisa ter. Os caminhos são relativos à pasta de docFiles do plugin. Ex.: o manual de usuário de um kit de prototipagem.
+ */
+export interface PluginDocTypeContribution {
+  /**
+   * O valor de type: no cabeçalho da página (ou <id do plugin>/<id>, quando dois plugins trazem o mesmo). Não pode ser um tipo do VVPost (requirement, adr, proposal, guide...).
+   */
+  id: string
+  title: string
+  description?: string
+  /**
+   * A página-base, um .md da pasta de docFiles: a página do tipo herda dela como de um extends: plugin:<id do plugin>/<base>.
+   */
+  base: string
+  /**
+   * O guia de quem escreve uma página do tipo (a pessoa ou o agente), um .md da pasta de docFiles; sai no vvpost docs types.
+   */
+  guide?: string
+  figures?: PluginDocTypeFigures
+}
+export interface PluginDocTypeFigures {
+  /**
+   * Quantas figuras de cada vista a página do tipo precisa ter ({{> figura vista=<vista>}}). Ex.: { "explodida": 1 }.
+   */
+  min?: {
+    [k: string]: number
+  }
 }
 /**
  * Comandos na CLI (vvpost <namespace> <comando>) e ferramentas no MCP do VVPost (<namespace>_<comando>). Cada comando roda commands[nome].run(ctx) no processo do plugin, com ctx.args e, com connector, ctx.http preso ao conector do workspace (URL relativa, a auth no host, como uma página).
