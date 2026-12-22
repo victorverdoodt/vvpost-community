@@ -1,26 +1,36 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginHttpRequest, PluginHttpResult } from '@vvpost/core/plugins/protocol'
 import { closeReview, getReview, listReviews, openReview, parseNameStatus, REVIEW_REF, reviewDiff } from '../src/main/workspace/page-review'
 
 const run = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' }).trim()
 
+let base: string
 let tmp: string
 let repo: string
+
+// O repositório de partida é montado uma vez e copiado para cada teste: no runner do Windows, com a suíte em paralelo,
+// cada processo do git leva segundos, e os três do init/add/commit num beforeEach passaram dos 10 s do hook (22/12).
+beforeAll(() => {
+  base = mkdtempSync(join(tmpdir(), 'vvpost-page-review-base-'))
+  execFileSync('git', ['init', '-q', '-b', 'main', base])
+  writeFileSync(join(base, 'a.txt'), 'um\n')
+  writeFileSync(join(base, 'velho.txt'), 'renomeado depois\nlinha 2\nlinha 3\n')
+  writeFileSync(join(base, 'some.txt'), 'vai sumir\n')
+  run(base, 'add', '-A')
+  run(base, 'commit', '-q', '-m', 'um')
+})
+
+afterAll(() => rmSync(base, { recursive: true, force: true }))
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'vvpost-page-review-'))
   repo = join(tmp, 'repo')
-  execFileSync('git', ['init', '-q', '-b', 'main', repo])
-  writeFileSync(join(repo, 'a.txt'), 'um\n')
-  writeFileSync(join(repo, 'velho.txt'), 'renomeado depois\nlinha 2\nlinha 3\n')
-  writeFileSync(join(repo, 'some.txt'), 'vai sumir\n')
-  run(repo, 'add', '-A')
-  run(repo, 'commit', '-q', '-m', 'um')
+  cpSync(base, repo, { recursive: true })
 })
 
 afterEach(() => rmSync(tmp, { recursive: true, force: true }))
