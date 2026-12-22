@@ -129,7 +129,10 @@ O `given` é um JSONPath sobre o projeto, como está nos arquivos (sem a heranç
 | `$.connectors[*].endpoints[*].examples[*]` | Resposta de exemplo: `name`, `status`, `headers`, `body`, `schema` |
 | `$.environments[*]` | Ambiente: `id`, `name`, `variables` (`{ NOME: { type, value, isSecret } }`) |
 | `$.flows[*]` | Fluxo comum (os fluxos-base e de requisição já são conectores e endpoints): `id`, `name`, `description`, `nodes`, `edges` |
-| `$.docs[*]` | Página `.md` de `docs/` (sem `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints` |
+| `$.docs[*]` | Página `.md` de `docs/` (sem `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints`, `header` (os campos do cabeçalho, com a chave normalizada: `tipo` vira `type`), `type` (o `type:` em minúsculas) e `docType` (`<plugin>/<id>`, quando o tipo é de um plugin ligado) |
+| `$.docs[*].sections[*]` | Seção da página: `title` (sem o `{#id}`), `id`, `level`, `line` e `text` (até o próximo título do mesmo nível ou acima, com as subseções) |
+| `$.docs[*].citations[*]` | Diretiva `{{> ...}}` da página: `directive` (o nome de hoje: `value`, `figura`, `endpoint`...), `arg` (o que ela cita), `line`, `section` |
+| `$.docs[*].numbers[*]` | Número com unidade escrito à mão, fora de bloco de código, código entre crases, diretiva, link e HTML: `value` (`1.234,5 g` vira `1234.5`), `unit` (`mm`, `bar`, `g`, `J`, `N·m`, `%`, `°C`...), `text` (como está escrito), `line`, `section` |
 | `$.diagrams[*]` | Diagrama de arquitetura de `docs/` (C4, ou fluxograma e `architecture-beta` com `%% vvpost:`) (bloco ` ```mermaid ` ou `.mmd`): `file`, `line`, `type`, `title`, `elements` (`alias`, `macro`, `kind`, `external`, `label`, `technology`, `description`, `parent`, `line`), `relations` (`from`, `to`, `label`, `technology`, `line`), `bindings`, `covers`, `ignores` |
 | `$.auth[*]` | Auth de cada conector com a herança: `connector`, `auth` (o tipo, ou `null`), `from`, `authHeader`, e por endpoint (`id`) os `credentialHeaders` que ele manda por conta própria, com os dos cenários (`scenarios[].credentialHeaders`); a regra `connector-auth-consistent` lê daqui com a função `authConsistency` |
 | `$.drift[*]` | Divergência entre a documentação e o catálogo: `code`, `message`, `hint`, `file`, `line` (as regras `c4-*`, `doc-unknown-reference`, `doc-image-missing`, `code-*`, `doc-code-map`, `doc-stale-since-change`, `doc-code-pending`, `hint-doc-missing` e `doc-translation-*` leem daqui com a função `drift`) |
@@ -138,6 +141,21 @@ O `given` é um JSONPath sobre o projeto, como está nos arquivos (sem a heranç
 
 Os conectores compartilhados e os do Compartilhado de um projeto ficam de fora: eles são lidos, não
 editados, ali.
+
+Um achado numa seção, citação ou número sai na linha dele; num campo de `header`, na linha do campo. Exemplo: número
+técnico só por `{{> value}}` nas páginas de manual, e o status do cabeçalho numa lista fechada:
+
+```yaml
+rules:
+  numero-a-mao:
+    message: "{{value}} escrito à mão; cite com {{> value}}"
+    severity: error
+    given: "$.docs[?(@.type == 'manual')].numbers[*].text"
+    then: { function: falsy }
+  status-da-pagina:
+    given: $.docs[*].header.status
+    then: { function: enumeration, functionOptions: { values: [rascunho, publicado] } }
+```
 
 O JSONPath segue o dialeto do Spectral: `$`, `.nome`, `['nome']`, `[0]`, `[-1]`, `[0:2]`,
 `[get,post]`, `*`, `..` e filtros `[?(...)]` com `@`, `@property`, `@path`, `==`, `===`, `!=`,

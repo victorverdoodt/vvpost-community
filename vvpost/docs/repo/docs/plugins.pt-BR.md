@@ -1040,12 +1040,19 @@ qualquer workspace sem cópia.
 
 **Tipos de documento** (`contributes.docTypes`, com `docFiles`): cada tipo tem `id`, `title`, `base` (a página-base, um
 `.md` da pasta de `docFiles`), `guide` (o guia de quem escreve, opcional) e `figures.min` (quantas figuras de cada vista
-a página precisa, opcional):
+a página precisa, opcional) e `rules` (as regras do lint do tipo, um `.yaml` ou `.json` da mesma pasta, opcional):
 
 ```json
 "docTypes": [{ "id": "manual-usuario", "title": "Manual de usuário", "base": "tipos/manual.md",
-  "guide": "tipos/manual.guia.md", "figures": { "min": { "explodida": 1 } } }]
+  "guide": "tipos/manual.guia.md", "rules": "tipos/manual.rules.yaml", "figures": { "min": { "explodida": 1 } } }]
 ```
+
+As regras do tipo são um ruleset no formato do `.vvpost/ruleset.yaml` ([lint.pt-BR.md](lint.pt-BR.md)) em que `$` é a
+página do tipo: `given: $.numbers[*].text` olha só os números escritos à mão nas páginas com `type:` deste tipo, e
+`$.sections[*]`, `$.citations[*]` e `$.header` também valem. O nome de cada regra vira
+`<id do plugin>/<id do tipo>/<regra>`, e é por ele que o ruleset do time troca a severidade ou desliga
+(`kit/manual-usuario/numero-a-mao: off`). O arquivo traz só `rules` e `aliases`: `extends` e `overrides` ficam de fora,
+com aviso. As regras só são lidas quando alguma página do workspace usa o tipo.
 
 A página com `type: manual-usuario` no cabeçalho herda a base do tipo como se tivesse
 `extends: plugin:<id do plugin>/tipos/manual.md`, sem escrever o caminho; as seções que a base exige (`requires:` no

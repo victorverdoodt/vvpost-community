@@ -1550,13 +1550,27 @@ async function docsTemplatesCommand(dir: string, io: Io): Promise<number> {
 async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
   const docs = await import('@vvpost/core/docs')
   const { readPluginText } = await import('@vvpost/core/docs/plugin-files')
-  const out: { id: string; plugin: string; title: string; description?: string; base: string; requires: string[]; figures?: Record<string, number>; guide?: string; guideFile?: string; issues?: string[] }[] = []
+  const out: { id: string; plugin: string; title: string; description?: string; base: string; requires: string[]; figures?: Record<string, number>; guide?: string; guideFile?: string; rulesFile?: string; rules?: { name: string; description?: string }[]; issues?: string[] }[] = []
   for (const type of await docs.loadDocTypes()) {
     const issues: string[] = []
     const read = (rel: string) => readPluginText(rel).catch((err: Error) => (issues.push(err.message), undefined))
     const base = await read(type.base)
     const guide = type.guide ? await read(type.guide) : undefined
     const requires = (docs.pageHeader(base ?? '')?.fields['requires'] ?? '').split(/[,;]/).map((x) => x.trim()).filter(Boolean)
+    // As regras do lint do tipo, pelo nome com que o achado sai e o time desliga (<plugin>/<tipo>/<regra>).
+    const rulesText = type.rules ? await read(type.rules) : undefined
+    let rules: { name: string; description?: string }[] | undefined
+    if (rulesText !== undefined) {
+      try {
+        const data = (await import('yaml')).parse(rulesText) as { rules?: Record<string, { description?: unknown; message?: unknown }> } | null
+        rules = Object.entries(data?.rules ?? {}).map(([name, def]) => {
+          const text = typeof def?.description === 'string' ? def.description : typeof def?.message === 'string' ? def.message : undefined
+          return { name: `${type.pluginId}/${type.id}/${name}`, ...(text && { description: text }) }
+        })
+      } catch (err) {
+        issues.push(`${type.rules}: ${(err as Error).message}`)
+      }
+    }
     out.push({
       id: type.id,
       plugin: type.pluginId,
@@ -1567,6 +1581,8 @@ async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
       ...(type.figures?.min && { figures: type.figures.min }),
       ...(type.guide && { guideFile: type.guide }),
       ...(guide !== undefined && { guide }),
+      ...(type.rules && { rulesFile: type.rules }),
+      ...(rules && { rules }),
       ...(issues.length && { issues })
     })
   }
@@ -1582,6 +1598,7 @@ async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
     if (type.requires.length) io.stdout(`${' '.repeat(29)}${t('exige: {sections}', { sections: type.requires.join(', ') })}\n`)
     if (type.figures) io.stdout(`${' '.repeat(29)}${t('figuras: {figures}', { figures: Object.entries(type.figures).map(([v, n]) => `${n}× vista=${v}`).join(', ') })}\n`)
     if (type.guideFile) io.stdout(`${' '.repeat(29)}${t('guia: {file} (o texto sai com --json -)', { file: type.guideFile })}\n`)
+    if (type.rules?.length) io.stdout(`${' '.repeat(29)}${t('regras: {rules}', { rules: type.rules.map((r) => r.name).join(', ') })}\n`)
     for (const issue of type.issues ?? []) io.stderr(`${t('aviso:')} ${type.id}: ${issue}\n`)
   }
   return 0

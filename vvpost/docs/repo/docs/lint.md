@@ -129,7 +129,10 @@ the rule off until someone extends with `all`. `aliases` works as in Spectral
 | `$.connectors[*].endpoints[*].examples[*]` | Example response: `name`, `status`, `headers`, `body`, `schema` |
 | `$.environments[*]` | Environment: `id`, `name`, `variables` (`{ NAME: { type, value, isSecret } }`) |
 | `$.flows[*]` | Regular flow (base and request flows are already connectors and endpoints): `id`, `name`, `description`, `nodes`, `edges` |
-| `$.docs[*]` | A `.md` page in `docs/` (excluding `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints` |
+| `$.docs[*]` | A `.md` page in `docs/` (excluding `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints`, `header` (the header fields, with the key normalized: `tipo` becomes `type`), `type` (the `type:` in lowercase) and `docType` (`<plugin>/<id>`, when the type comes from an enabled plugin) |
+| `$.docs[*].sections[*]` | A page section: `title` (without the `{#id}`), `id`, `level`, `line` and `text` (up to the next heading of the same level or above, subsections included) |
+| `$.docs[*].citations[*]` | A `{{> ...}}` directive on the page: `directive` (today's name: `value`, `figura`, `endpoint`...), `arg` (what it cites), `line`, `section` |
+| `$.docs[*].numbers[*]` | A number with a unit written by hand, outside code blocks, inline code, directives, links and HTML: `value` (`1.234,5 g` becomes `1234.5`), `unit` (`mm`, `bar`, `g`, `J`, `N·m`, `%`, `°C`...), `text` (as written), `line`, `section` |
 | `$.diagrams[*]` | An architecture diagram in `docs/` (C4, or a flowchart and `architecture-beta` with `%% vvpost:`) (a ` ```mermaid ` block or `.mmd`): `file`, `line`, `type`, `title`, `elements` (`alias`, `macro`, `kind`, `external`, `label`, `technology`, `description`, `parent`, `line`), `relations` (`from`, `to`, `label`, `technology`, `line`), `bindings`, `covers`, `ignores` |
 | `$.auth[*]` | Each connector's auth with inheritance: `connector`, `auth` (the type, or `null`), `from`, `authHeader`, and per endpoint (`id`) the `credentialHeaders` it sends on its own, including those of its scenarios (`scenarios[].credentialHeaders`); the `connector-auth-consistent` rule reads from here with the `authConsistency` function |
 | `$.drift[*]` | Divergence between the documentation and the catalog: `code`, `message`, `hint`, `file`, `line` (the `c4-*`, `doc-unknown-reference`, `doc-image-missing`, `code-*`, `doc-code-map`, `doc-stale-since-change`, `doc-code-pending`, `hint-doc-missing` and `doc-translation-*` rules read from here with the `drift` function) |
@@ -138,6 +141,21 @@ the rule off until someone extends with `all`. `aliases` works as in Spectral
 
 Shared connectors and those in a project's Shared area are left out: they're read there, not
 edited.
+
+A finding on a section, citation or number comes out on its line; on a `header` field, on the field's line. Example: a
+technical number only through `{{> value}}` on manual pages, and the header status from a closed list:
+
+```yaml
+rules:
+  numero-a-mao:
+    message: "{{value}} written by hand; cite it with {{> value}}"
+    severity: error
+    given: "$.docs[?(@.type == 'manual')].numbers[*].text"
+    then: { function: falsy }
+  page-status:
+    given: $.docs[*].header.status
+    then: { function: enumeration, functionOptions: { values: [draft, published] } }
+```
 
 JSONPath follows Spectral's dialect: `$`, `.name`, `['name']`, `[0]`, `[-1]`, `[0:2]`,
 `[get,post]`, `*`, `..` and `[?(...)]` filters with `@`, `@property`, `@path`, `==`, `===`, `!=`,
