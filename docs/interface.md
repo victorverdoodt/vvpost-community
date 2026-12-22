@@ -80,17 +80,22 @@ ready, its place in the list shows what is missing, one step per line with a but
 top of the conversation and how long the current one has been running. While the plugin's own page is open, the bubble
 stays collapsed into the corner button so it does not cover the page; opening it from there lasts while the page is in view.
 
-The **Hub** (also opened by the **Hub** item in the status bar) is a workspace chat run by an agent CLI on this machine (Claude Code or Codex). With only
-one installed, the hub uses it; with both, the selectors above the box pick the CLI, the model and the effort (low to
-max, like in Claude Code), and each conversation keeps its own. The hub runs VVPost and VVBuilder for you through the
+The **Hub** (also opened by the **Hub** item in the status bar) is a workspace chat run by an agent CLI on this machine (Claude Code, Codex, or over ACP
+Gemini CLI, OpenCode and GitHub Copilot CLI). With only one installed, the hub uses it; with more than one, the
+selectors above the box pick the CLI, the model and the effort (low to max, like in Claude Code), and each conversation
+keeps its own. In the ACP CLIs the model is the CLI default, or the chosen one when the CLI lists it; the app MCP goes
+over HTTP in the session, and the hub instructions go at the start of the first message of each process, because the
+protocol has no system prompt. With a pipeline, the hub denies the edits and terminal commands these CLIs ask for;
+without one, it allows them or asks you through the same approval as the others (OpenCode is set to ask before editing
+or running a command, so the hub decides). The hub runs VVPost and VVBuilder for you through the
 app's own MCP server: it creates projects, writes the contract and the docs, opens VVBuilder runs and conversations,
 answers them, retries what failed and approves deliveries whose gates and review pass. With a pipeline, it does not
 edit code or run commands: code becomes a VVBuilder run. Without one (the **Pipeline** picker; on the first request,
 until you choose, it asks with the **Create pipeline** and **Go without** buttons), it works like a regular Claude Code
 in the folder, with editing and a terminal ([mcp.md](mcp.md#the-optional-pipeline)). You can write at any time: in Claude Code the message joins the session that
-is working, like typing while it works, and the conversation shows when the hub received it; in Codex it waits for the
-turn to end, and the message box says so. **Stop** in Claude Code interrupts the reply and keeps the session open; in
-Codex it ends the turn. Either way, the next message continues the same session. Changing the model, the effort or the
+is working, like typing while it works, and the conversation shows when the hub received it; in Codex and the ACP CLIs it waits for the
+turn to end, and the message box says so. **Stop** in Claude Code and in the ACP CLIs (`session/cancel`) interrupts the
+reply and keeps the session open; in Codex it ends the turn. Either way, the next message continues the same session. Changing the model, the effort or the
 CLI applies from the next message (mid-work, after the turn), and the conversation notes that the change re-reads the
 whole context once, because each model has its own cache. When a message only needs an acknowledgment ("ok", "go ahead"), the hub reacts
 with an emoji on it instead of writing a reply, like in Claude Code, and keeps working: a reply that is only one to

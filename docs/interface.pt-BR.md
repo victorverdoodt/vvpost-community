@@ -75,17 +75,22 @@ não está pronta, o lugar dela na lista mostra o que falta, um passo por linha 
 mostra as etapas no topo da conversa e há quanto tempo a atual roda. Com a página do próprio plugin aberta, o balão
 fica recolhido no botão do canto, para não cobrir a página; abrir por ele vale enquanto a página está à vista.
 
-A **Central** (que também abre pelo item **Central** da barra de status) é um chat do workspace operado por uma CLI de agente desta máquina (Claude Code ou
-Codex). Com uma só instalada, a central usa ela; com as duas, os seletores acima da caixa escolhem a CLI, o modelo e o
-esforço (de low a max, como no Claude Code), e cada conversa guarda os dela. A central opera o VVPost e o VVBuilder por
+A **Central** (que também abre pelo item **Central** da barra de status) é um chat do workspace operado por uma CLI de agente desta máquina (Claude Code,
+Codex, ou pelo ACP o Gemini CLI, o OpenCode e o GitHub Copilot CLI). Com uma só instalada, a central usa ela; com mais
+de uma, os seletores acima da caixa escolhem a CLI, o modelo e o esforço (de low a max, como no Claude Code), e cada
+conversa guarda os dela. Nas CLIs pelo ACP o modelo é o padrão da CLI, ou o escolhido quando ela o lista; o MCP do app
+vai por HTTP na sessão, e as instruções da central vão no começo da primeira mensagem de cada processo, porque o
+protocolo não tem prompt de sistema. Com esteira, a central nega edição e terminal que essas CLIs pedem; sem esteira,
+libera ou pergunta a você pela mesma aprovação das outras (o OpenCode passa a perguntar antes de editar ou rodar
+comando, para a central decidir). A central opera o VVPost e o VVBuilder por
 você pelo servidor MCP do próprio app: cria projetos, grava o contrato e a documentação, abre execuções e conversas no
 VVBuilder, responde a elas, tenta de novo o que falhou e aprova as entregas com gates e revisão verdes. Com esteira, ela não
 edita código nem roda comando: código vira execução no VVBuilder. Sem esteira (o seletor **Esteira**; no primeiro
 pedido, enquanto você não escolhe, ela pergunta com os botões **Criar esteira** e **Seguir sem**), ela trabalha como um
 Claude Code comum na pasta, com edição e terminal ([mcp.md](mcp.pt-BR.md#a-esteira-opcional)). Dá para escrever a qualquer momento: no Claude Code a
 mensagem entra na sessão que está trabalhando, como digitar enquanto ele trabalha, e a conversa mostra quando a central
-a recebeu; no Codex ela espera o turno acabar, e a caixa diz isso. **Parar** no Claude Code interrompe a resposta e
-mantém a sessão aberta; no Codex encerra o turno. Nos dois, a próxima mensagem continua a mesma sessão. Trocar o modelo,
+a recebeu; no Codex e nas CLIs pelo ACP ela espera o turno acabar, e a caixa diz isso. **Parar** no Claude Code e
+nas CLIs pelo ACP (`session/cancel`) interrompe a resposta e mantém a sessão aberta; no Codex encerra o turno. Nos dois, a próxima mensagem continua a mesma sessão. Trocar o modelo,
 o esforço ou a CLI vale a partir da próxima mensagem (no meio do trabalho, depois do turno), e a conversa avisa que a
 troca relê o contexto inteiro uma vez, porque cada modelo tem o próprio cache. Quando a mensagem só pede ciência ("ok",
 "pode seguir"), a central reage nela com um emoji em vez de escrever uma resposta, como no Claude Code, e segue
