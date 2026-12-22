@@ -1550,7 +1550,7 @@ async function docsTemplatesCommand(dir: string, io: Io): Promise<number> {
 async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
   const docs = await import('@vvpost/core/docs')
   const { readPluginText } = await import('@vvpost/core/docs/plugin-files')
-  const out: { id: string; plugin: string; title: string; description?: string; base: string; requires: string[]; figures?: Record<string, number>; guide?: string; guideFile?: string; rulesFile?: string; rules?: { name: string; description?: string }[]; issues?: string[] }[] = []
+  const out: { id: string; plugin: string; title: string; description?: string; base: string; requires: string[]; figures?: Record<string, number>; guide?: string; guideFile?: string; rulesFile?: string; rules?: { name: string; description?: string }[]; outputFile?: string; output?: Record<string, unknown>; issues?: string[] }[] = []
   for (const type of await docs.loadDocTypes()) {
     const issues: string[] = []
     const read = (rel: string) => readPluginText(rel).catch((err: Error) => (issues.push(err.message), undefined))
@@ -1571,6 +1571,9 @@ async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
         issues.push(`${type.rules}: ${(err as Error).message}`)
       }
     }
+    // O formato da saída do tipo (capa, página, design...), já com os caminhos do design como plugin:<id>/...
+    const output = type.output ? await docs.readTypeOutput(type.output) : undefined
+    if (output) issues.push(...output.issues)
     out.push({
       id: type.id,
       plugin: type.pluginId,
@@ -1583,6 +1586,8 @@ async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
       ...(guide !== undefined && { guide }),
       ...(type.rules && { rulesFile: type.rules }),
       ...(rules && { rules }),
+      ...(type.output && { outputFile: type.output }),
+      ...(output && Object.keys(output.config).length && { output: output.config as Record<string, unknown> }),
       ...(issues.length && { issues })
     })
   }
@@ -1599,6 +1604,7 @@ async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
     if (type.figures) io.stdout(`${' '.repeat(29)}${t('figuras: {figures}', { figures: Object.entries(type.figures).map(([v, n]) => `${n}× vista=${v}`).join(', ') })}\n`)
     if (type.guideFile) io.stdout(`${' '.repeat(29)}${t('guia: {file} (o texto sai com --json -)', { file: type.guideFile })}\n`)
     if (type.rules?.length) io.stdout(`${' '.repeat(29)}${t('regras: {rules}', { rules: type.rules.map((r) => r.name).join(', ') })}\n`)
+    if (type.output) io.stdout(`${' '.repeat(29)}${t('saída: {fields}', { fields: Object.keys(type.output).join(', ') })}\n`)
     for (const issue of type.issues ?? []) io.stderr(`${t('aviso:')} ${type.id}: ${issue}\n`)
   }
   return 0

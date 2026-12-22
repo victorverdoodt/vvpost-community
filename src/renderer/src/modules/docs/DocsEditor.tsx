@@ -77,8 +77,11 @@ export default function DocsEditor(props: {
   const [pane, setPane] = useState<Pane>(props.showStyle ? 'template' : 'source')
   const [view, setView] = useMarkdownView('split')
   const [chosenFormat, setFormatState] = usePreviewFormat()
+  // O design pode vir do tipo da página (contributes.docTypes[].output), sem estar no modelo do projeto.
+  const [outputDesign, setOutputDesign] = useState(false)
+  const hasDesign = !!config.design || outputDesign
   // A Página paginada é do documento com design; sem design, ela é a Página.
-  const format = chosenFormat === 'paged' && !config.design ? 'page' : chosenFormat
+  const format = chosenFormat === 'paged' && !hasDesign ? 'page' : chosenFormat
   const formatRef = useRef(format)
   formatRef.current = format
   const split = useSplit('docs.split')
@@ -165,6 +168,9 @@ export default function DocsEditor(props: {
       return
     }
     setCompiled({ ...result.value, from: draft.source })
+    setOutputDesign(!!result.value.output?.config.design)
+    // O formato da saída: o do tipo da página por baixo do modelo do rascunho, quando o tipo traz um.
+    const output = result.value.output?.config ?? draft.config
     // Na prévia como página, o PDF (Chromium imprimindo) só sai quando a pessoa volta para ele.
     if (formatRef.current === 'page') {
       setStatus({ kind: 'idle' })
@@ -174,7 +180,7 @@ export default function DocsEditor(props: {
       // Com design, o HTML sai pelo design do modelo; a Página paginada e o PDF recebem o mesmo.
       const html = await markdownToPrintHtml(result.value.printMarkdown, undefined, result.value.design)
       if (formatRef.current === 'paged') {
-        const page = await window.vvpost.previewDocsPage(draft.config, result.value.title, html)
+        const page = await window.vvpost.previewDocsPage(output, result.value.title, html)
         if (id !== sequence.current) return
         if (!page.ok) {
           setStatus({ kind: 'error', message: page.message })
@@ -184,7 +190,7 @@ export default function DocsEditor(props: {
         setStatus({ kind: 'idle' })
         return
       }
-      const preview = await window.vvpost.previewDocsPdf(draft.config, result.value.title, html)
+      const preview = await window.vvpost.previewDocsPdf(output, result.value.title, html)
       if (id !== sequence.current) return
       if (!preview.ok) {
         setStatus({ kind: 'error', message: preview.message })
@@ -545,7 +551,7 @@ export default function DocsEditor(props: {
               onChange={setFormat}
               options={[
                 { value: 'page', label: t('Página'), title: t('O documento como na visualização: atualiza rápido enquanto você digita') },
-                ...(config.design
+                ...(hasDesign
                   ? [{ value: 'paged' as const, label: t('Página paginada'), title: t('O documento com o design, página por página: o mesmo HTML que vai para o PDF') }]
                   : []),
                 { value: 'pdf', label: 'PDF', title: t('O PDF de verdade, com capa, cabeçalho, rodapé e quebras de página') }

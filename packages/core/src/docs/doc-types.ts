@@ -22,6 +22,11 @@ export interface PluginDocType {
   guide?: string
   /** As regras do lint do tipo (um ruleset em que `$` é a página), no mesmo formato; ver lint/type-rules.ts. */
   rules?: string
+  /**
+   * O formato da saída do tipo (capa, página, cabeçalho, rodapé, cores e design), um .json no formato do
+   * vvpost.docs.json, no mesmo formato de caminho; ver type-output.ts.
+   */
+  output?: string
   /** Quantas figuras de cada vista a página precisa ter ({{> figura vista=<vista>}}). */
   figures?: { min?: Record<string, number> }
 }

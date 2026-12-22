@@ -5,6 +5,7 @@ import type { Catalog } from '@shared/i18n'
 // O MCP responde em português (src/main/mcp roda em withLocale('pt-BR')), então as mensagens dele não estão aqui.
 const messages: Catalog = {
   'regras: {rules}': 'rules: {rules}',
+  'saída: {fields}': 'output: {fields}',
   'as regras do tipo {type} não foram lidas: {message}': 'the rules of the type {type} were not read: {message}',
   'Resultado da delegação': 'Delegation result',
   'Solicitação à Central': 'Request to Central',

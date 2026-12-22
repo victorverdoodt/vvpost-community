@@ -1044,12 +1044,21 @@ brings its manual, blocks and rules to any workspace without copying.
 
 **Document types** (`contributes.docTypes`, with `docFiles`): each type has `id`, `title`, `base` (the base page, a
 `.md` in the `docFiles` folder), `guide` (the writing guide, optional) and `figures.min` (how many figures of each view
-the page needs, optional) and `rules` (the type's lint rules, a `.yaml` or `.json` in the same folder, optional):
+the page needs, optional), `rules` (the type's lint rules, a `.yaml` or `.json` in the same folder, optional) and
+`output` (the output format, a `.json` in the same folder, optional):
 
 ```json
 "docTypes": [{ "id": "manual-usuario", "title": "User manual", "base": "tipos/manual.md",
-  "guide": "tipos/manual.guia.md", "rules": "tipos/manual.rules.yaml", "figures": { "min": { "explodida": 1 } } }]
+  "guide": "tipos/manual.guia.md", "rules": "tipos/manual.rules.yaml", "output": "tipos/manual.saida.json",
+  "figures": { "min": { "explodida": 1 } } }]
 ```
+
+The type's output is a `.json` in the `vvpost.docs.json` format with only the format fields: `subtitle`, `cover`,
+`toc`, `numberHeadings`, `page`, `header`, `footer`, `theme` and `design` (the design paths relative to the `docFiles`
+folder, like the manifest's; the rest, such as title, version and logo, belongs to the project and is left out with a
+warning). When the project's document is a page of the type, the view, the paged page, the PDF and `export_docs` come
+out in that format without copying anything into `vvpost.docs.json`; what `vvpost.docs.json` writes wins, field by
+field (`page` also field by field inside it).
 
 The type's rules are a ruleset in the `.vvpost/ruleset.yaml` format ([lint.md](lint.md)) where `$` is the page of the
 type: `given: $.numbers[*].text` only looks at the numbers written by hand on pages with this type's `type:`, and

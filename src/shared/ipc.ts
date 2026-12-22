@@ -832,6 +832,11 @@ export interface DocsCompileResult {
   sections?: { title: string; key: string; origin: 'inherited' | 'overridden' | 'own'; file: string; line: number }[]
   /** O modelo tem design: o que a montagem do HTML pelo design precisa (capa, moldura, ícones, campos, imagens). */
   design?: DesignMarkup
+  /**
+   * A página é de um tipo de plugin que traz o formato da saída (contributes.docTypes[].output): o modelo que vale para
+   * a Página paginada e o PDF (o do tipo por baixo do rascunho) e os campos que vieram do tipo.
+   */
+  output?: { config: DocsConfig; type: string; fields: string[] }
 }
 
 export type {
