@@ -3,6 +3,8 @@
 import type { Catalog } from './i18n'
 
 const messages: Catalog = {
+  '{origin}: as regras do tipo precisam ser um objeto (rules)': '{origin}: the type rules must be an object (rules)',
+  '{origin}: "{key}" não vale nas regras de um tipo de documento (só rules e aliases); ignorado': '{origin}: "{key}" is not allowed in the rules of a document type (only rules and aliases); ignored',
   'aspas sem fechar': 'quote not closed',
   'o arquivo tem um objeto de topo só (achei {n})': 'the file has a single top-level object (found {n})',
   'esperava "{kind}" no topo, achei "{found}"': 'expected "{kind}" at the top, found "{found}"',

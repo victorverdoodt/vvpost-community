@@ -20,6 +20,8 @@ export interface PluginDocType {
   base: string
   /** O guia de quem escreve a página, no mesmo formato. */
   guide?: string
+  /** As regras do lint do tipo (um ruleset em que `$` é a página), no mesmo formato; ver lint/type-rules.ts. */
+  rules?: string
   /** Quantas figuras de cada vista a página precisa ter ({{> figura vista=<vista>}}). */
   figures?: { min?: Record<string, number> }
 }

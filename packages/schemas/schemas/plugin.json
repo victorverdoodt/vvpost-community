@@ -215,6 +215,7 @@
         "description": { "type": "string", "maxLength": 500 },
         "base": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*\\.md$", "description": "A página-base, um .md da pasta de docFiles: a página do tipo herda dela como de um extends: plugin:<id do plugin>/<base>." },
         "guide": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*\\.md$", "description": "O guia de quem escreve uma página do tipo (a pessoa ou o agente), um .md da pasta de docFiles; sai no vvpost docs types." },
+        "rules": { "type": "string", "maxLength": 200, "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*\\.(ya?ml|json)$", "description": "As regras do lint do tipo, um ruleset (.yaml ou .json) da pasta de docFiles com rules no formato do .vvpost/ruleset.yaml em que $ é a página do tipo: given: $.numbers[*] olha só os números escritos à mão nas páginas com type: deste tipo. O nome de cada regra vira <id do plugin>/<id do tipo>/<regra>, e é por ele que o ruleset do time troca a severidade ou desliga." },
         "figures": {
           "title": "PluginDocTypeFigures",
           "type": "object",
