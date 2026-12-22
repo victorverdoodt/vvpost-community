@@ -61,6 +61,28 @@ export async function setExplorer(win, open = true, L = (pt) => pt) {
 }
 
 /**
+ * Clica e espera o efeito, num lugar que ainda se preenche (o explorador logo depois de abrir: catálogo, arquivos e Git
+ * chegam em leituras separadas, segundos depois no runner do Windows). Uma seção que chega entre o apertar e o soltar do
+ * mouse empurra o alvo: o soltar cai em outra linha e o clique se perde sem erro, porque o Playwright só confere o alvo
+ * no apertar. Só clica de novo quando o alvo mudou de lugar durante o clique; parado e sem efeito, falha como antes.
+ */
+export async function clickUntil(target, effect, timeout = 10_000) {
+  for (let attempt = 1; ; attempt++) {
+    const before = await target.boundingBox()
+    await target.click()
+    const after = await target.boundingBox()
+    const moved = !before || !after || before.x !== after.x || before.y !== after.y
+    if (!moved || attempt === 5) return effect.waitFor({ timeout })
+    try {
+      return await effect.waitFor({ timeout: 2_000 })
+    } catch {
+      // o alvo andou e o efeito não veio: o clique caiu fora dele (a menos que o efeito tenha chegado agora)
+      if (await effect.isVisible()) return
+    }
+  }
+}
+
+/**
  * Os textos da interface no idioma de um script que dirige o app (capturas e GIFs dos docs): em
  * português devolve o próprio texto; em inglês, o do catálogo do build (out/renderer, o chunk en-*.js),
  * e falha se o texto não tiver inglês, para o script não procurar um botão que não existe.

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
+import { clickUntil } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -48,8 +49,11 @@ try {
   const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
 
   win.setDefaultTimeout(10000)
-  await tree.getByRole('button', { name: 'Novo stream de logs' }).click()
-  await win.getByRole('button', { name: 'Avançar', exact: true }).last().click()
+  // A árvore ainda se preenche: o clique em "Novo stream de logs" se perdia quando as seções de cima chegavam no meio
+  // dele, e o "Avançar" nunca aparecia (CI do Windows, 22/12).
+  const next = win.getByRole('dialog', { name: 'Novo stream de logs' }).getByRole('button', { name: 'Avançar', exact: true })
+  await clickUntil(tree.getByRole('button', { name: 'Novo stream de logs' }), next)
+  await next.click()
   await win
     .getByRole('dialog')
     .getByRole('textbox')
