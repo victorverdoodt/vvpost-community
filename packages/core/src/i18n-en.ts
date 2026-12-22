@@ -437,6 +437,8 @@ const messages: Catalog = {
   'Página que substitui outra (`supersedes:`) com um id ou caminho que existe': 'Page that supersedes another (`supersedes:`) with an id or path that exists',
   'Página-base (extends:) que existe e não fecha um ciclo': 'Base page (extends:) that exists and does not close a cycle',
   'O que a página diz afetar (`affects:` no cabeçalho) existe no catálogo e no código': 'What the page says it affects (`affects:` in the header) exists in the catalog and in the code',
+  'Tipo de página de plugin (`type:`) que um plugin ligado traz, e um só (com dois, `type: <plugin>/<id>`)': 'Plugin page type (`type:`) that one enabled plugin provides, and only one (with two, `type: <plugin>/<id>`)',
+  'As figuras que o tipo de documento do plugin pede ({{> figura vista=...}}), na página do tipo': 'The figures the plugin document type asks for ({{> figura vista=...}}), on the page of that type',
   'Seção que a página-base exige (`requires:` no cabeçalho dela) reescrita na página que herda': 'Section the base page requires (`requires:` in its header) rewritten in the page that extends it',
   'Página, endpoint ou cenário certificado por uma pessoa (vvpost certify) igual ao que ela revisou': 'Page, endpoint or scenario certified by a person (vvpost certify) unchanged since they reviewed it',
   'Item certificado (vvpost.certified.json) que ainda existe no projeto': 'Certified item (vvpost.certified.json) that still exists in the project',

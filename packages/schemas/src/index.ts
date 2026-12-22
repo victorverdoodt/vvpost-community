@@ -34,6 +34,7 @@ export {
   validatePluginIndex,
   validatePluginIndexEntry,
   validateJsonSchema,
+  BUILTIN_PAGE_TYPES,
   type ValidationIssue,
   type ValidationResult
 } from './validate.ts'

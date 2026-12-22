@@ -332,10 +332,12 @@ async function main(): Promise<void> {
   const managerFor = () =>
     (plugins ??= Promise.all([import('@vvpost/core/plugins/manager'), import('@vvpost/core/paths')]).then(([m, p]) => new m.PluginManager(p.pluginLocations(appRoot, userData))))
   const closePlugins = async () => (plugins ? (await plugins).shutdown() : undefined)
-  // As pastas de documentação dos plugins ligados (contributes.docFiles): `plugin:<id>/...` nas páginas e no ruleset.
+  // As pastas de documentação dos plugins ligados (contributes.docFiles): `plugin:<id>/...` nas páginas e no ruleset;
+  // e os tipos de documento deles (contributes.docTypes), pelo `type:` da página.
   if (process.env['VVPOST_NO_PLUGINS'] !== '1') {
-    const { setPluginDocFolders } = await import('@vvpost/core/docs/plugin-folders')
+    const [{ setPluginDocFolders }, { setPluginDocTypes }] = await Promise.all([import('@vvpost/core/docs/plugin-folders'), import('@vvpost/core/docs/doc-types')])
     setPluginDocFolders(async () => (await managerFor()).docFolders(), async dir => (await managerFor()).securitySnapshot(dir))
+    setPluginDocTypes(async () => (await managerFor()).docTypes())
   }
   // Os extratores de fatos dos plugins ligados (contributes.extractors) entram como as fontes embutidas.
   if (process.env['VVPOST_NO_PLUGINS'] !== '1')

@@ -199,6 +199,8 @@ const vvpostRules = () => ({
   ...drift('doc-supersedes-missing', t('Página que substitui outra (`supersedes:`) com um id ou caminho que existe'), 'error'),
   ...drift('doc-affects-missing', t('O que a página diz afetar (`affects:` no cabeçalho) existe no catálogo e no código'), 'error'),
   ...drift('doc-template-unfilled', t('Seção que a página-base exige (`requires:` no cabeçalho dela) reescrita na página que herda'), 'warn'),
+  ...drift('doc-type-unknown', t('Tipo de página de plugin (`type:`) que um plugin ligado traz, e um só (com dois, `type: <plugin>/<id>`)'), 'warn'),
+  ...drift('doc-type-figures', t('As figuras que o tipo de documento do plugin pede ({{> figura vista=...}}), na página do tipo'), 'warn'),
   ...drift('doc-widget-network', t('Bloco vivo (```widget ou docs/widgets/*.html) sem nada buscado na rede: a CSP do bloco corta CDN, fetch e imagem de fora'), 'warn'),
   ...drift('doc-syntax-deprecated', t('Sintaxe da documentação em inglês (diretivas, argumentos e chaves do cabeçalho), sem a forma antiga em português'), 'warn'),
   ...drift('doc-extends-orphan', t('Seção que sobrescreve uma seção que existe na página-base (extends)'), 'warn'),

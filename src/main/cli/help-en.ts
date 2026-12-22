@@ -190,6 +190,8 @@ docs options:
   --title <text>        With init: document title
   --template <id>       With init: documentation template (c4, arc42, diataxis, adr, api-guide or one from the project)
   templates             vvpost docs templates: lists the templates (VVPost's and the project's *.doc-template.vvpost.json)
+  types                 vvpost docs types: the document types of the enabled plugins (type: <id> on a page extends the
+                        type's base); with --json -, the writing guide
   agents                vvpost docs agents: the CLAUDE.md / AGENTS.md snippet that tells the AI to document in VVPost;
                         with --out <file>, appends it to the file (only once)
   skills                vvpost docs skills --out <repository>: writes VVPost's recipes to .claude/skills

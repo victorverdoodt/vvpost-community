@@ -545,6 +545,28 @@ The `doc-template-unfilled` lint flags, on the page's `extends:` line, a require
 template's text, or one that neither has. What each base in the chain requires adds up, and a rewrite in a base in
 the middle of the chain, below the one that requires it, counts.
 
+#### Document types from plugins
+
+A plugin can bring document types (`contributes.docTypes`, [plugins.md](plugins.md)): a kit's user manual, a company's
+runbook. The page picks the type in its header, without writing the base's path:
+
+```markdown
+---
+type: manual-usuario
+---
+## Montagem
+
+Encaixe a tampa. {{> figura vista=explodida}}
+```
+
+It extends the type's base page as with an `extends:` (an `extends:` written on the page wins), and the lint checks what
+the type asks for: the sections the base requires (`doc-template-unfilled`) and the figures of each view
+(`doc-type-figures`), on the `type:` line. When two enabled plugins bring the same id, write
+`type: <plugin id>/manual-usuario` (`doc-type-unknown` flags that case and a `<plugin>/<id>` type of a disabled plugin).
+`vvpost docs types` lists the types, the base, the required sections and the figures; with `--json -`, also the writing
+guide (through MCP, in `vvpost_cli`). In the app's editor, each type shows under "From plugins" in the templates menu:
+picking it starts the page with its `type:`.
+
 #### Inheritance across projects
 
 In a workspace with projects ([git-workspace.md](git-workspace.md)), the shared base lives in Shared (the root) and
@@ -1076,6 +1098,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has. |
 | `doc-extends-broken` | error | A base (`extends:`) that doesn't exist or closes a cycle. |
 | `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |
+| `doc-type-unknown` | warning | A `type: <plugin>/<id>` that no enabled plugin brings, or a `type: <id>` that two bring. |
+| `doc-type-figures` | warning | A page of a plugin type with fewer figures of a view (`{{> figura vista=...}}`) than the type asks for. |
 | `doc-supersedes` | warning | A superseded page whose status doesn't say so. |
 | `doc-supersedes-missing` | error | A `supersedes:` with an id or path no page has. |
 | `doc-proposal-pending` | info | An open [proposal](#proposed-change-before-the-code) with something in `affects:` that doesn't exist yet or a requirement without proof: the list of what is left. |
@@ -1308,6 +1332,7 @@ the same path before `vvpost sync --code --check`.
 ```bash
 vvpost docs init --template c4 --title "Plataforma de Pagamentos"
 vvpost docs templates
+vvpost docs types
 vvpost docs --strict --out build/documentacao.md
 vvpost docs agents --out AGENTS.md
 ```
