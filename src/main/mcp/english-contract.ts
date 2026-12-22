@@ -1,7 +1,7 @@
 import type { McpTool } from './tools'
 
 // Only the MCP boundary uses these identifiers. Plugin command handlers still consume manifest arguments.
-const fields: Record<string, string> = {
+export const CONTRACT_FIELDS: Readonly<Record<string, string>> = {
   instrucoes_papel: 'role_instructions',
   formato_entrega: 'submission_format',
   acoes_da_etapa: 'stage_actions',
@@ -158,7 +158,7 @@ const fields: Record<string, string> = {
   repositorios: 'repositories',
   acesso: 'access',
 }
-const choices: Record<string, string> = {
+export const CONTRACT_CHOICES: Readonly<Record<string, string>> = {
   em_andamento: 'in_progress',
   respondendo: 'replying',
   cancelado: 'cancelled',
@@ -257,9 +257,9 @@ const descriptions: Record<string, string> = {
   vvbuilder_jobs: 'List jobs with optional status, query and limit filters.',
 }
 type Obj = Record<string, unknown>
-const lookup = (dict: Record<string, string>, key: string) => (Object.hasOwn(dict, key) ? dict[key]! : key)
+const lookup = (dict: Readonly<Record<string, string>>, key: string) => (Object.hasOwn(dict, key) ? dict[key]! : key)
 function field(name: string, k: string) {
-  return k === 'ate' && name === 'vvbuilder_read_file' ? 'to' : lookup(fields, k)
+  return k === 'ate' && name === 'vvbuilder_read_file' ? 'to' : lookup(CONTRACT_FIELDS, k)
 }
 function schema(name: string, s: Obj): Obj {
   const { description: _, ...out } = s
@@ -287,7 +287,7 @@ function schema(name: string, s: Obj): Obj {
     )
   if (s.items) out.items = schema(name, s.items as Obj)
   if (Array.isArray(s.required)) out.required = s.required.map((k) => field(name, k))
-  if (Array.isArray(s.enum)) out.enum = s.enum.map((k) => (typeof k === 'string' ? lookup(choices, k) : k))
+  if (Array.isArray(s.enum)) out.enum = [...new Set(s.enum.map((k) => (typeof k === 'string' ? lookup(CONTRACT_CHOICES, k) : k)))]
   return out
 }
 export function nativeArgs(name: string, s: Obj, input: Obj): Obj {
@@ -299,7 +299,7 @@ export function nativeArgs(name: string, s: Obj, input: Obj): Obj {
       continue
     }
     const value = input[key]
-    if (Array.isArray(v.enum)) result[k] = v.enum.find((x) => lookup(choices, x) === value) ?? value
+    if (Array.isArray(v.enum)) result[k] = v.enum.find((x) => lookup(CONTRACT_CHOICES, x) === value) ?? value
     else if (Array.isArray(value) && (v.items as Obj)?.properties) result[k] = value.map((item) => nativeArgs(name, v.items as Obj, item))
     else if (k === 'modo' && value === 'code') result[k] = 'codigo'
     else if (k === 'modo' && value === 'documentation') result[k] = 'documentacao'
@@ -311,14 +311,16 @@ export function nativeArgs(name: string, s: Obj, input: Obj): Obj {
 export function englishData(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(englishData)
   if (!value || typeof value !== 'object') return value
-  const out = { ...value } as Obj
+  // As chaves símbolo (o texto pronto e as imagens da resposta, TOOL_TEXT e TOOL_IMAGES) passam como estão.
+  const out: Obj = Object.fromEntries(Object.getOwnPropertySymbols(value).map((k) => [k, (value as Record<symbol, unknown>)[k]]))
   for (const [key, v] of Object.entries(value)) {
-    const dest = lookup(fields, key)
-    if (dest !== key && Object.hasOwn(value, dest)) continue
-    if (dest !== key) delete out[key]
+    let dest = lookup(CONTRACT_FIELDS, key)
+    // Dois nomes que viram o mesmo (vazia e vazio → empty), ou um que já existe: o segundo fica com o nome de origem, e
+    // nenhum valor some.
+    if (dest !== key && (Object.hasOwn(value, dest) || Object.hasOwn(out, dest))) dest = key
     if (['config', 'resultado', 'result', 'schema', 'arguments', 'arguments_json', 'metadata', 'ops', 'yaml', 'data'].includes(key))
       out[dest] = v
-    else if (typeof v === 'string' && ['origem', 'estado', 'modo', 'nivel', 'tipo', 'esteira'].includes(key)) out[dest] = lookup(choices, v)
+    else if (typeof v === 'string' && ['origem', 'estado', 'modo', 'nivel', 'tipo', 'esteira'].includes(key)) out[dest] = lookup(CONTRACT_CHOICES, v)
     else out[dest] = englishData(v)
   }
   return out
@@ -343,4 +345,44 @@ export function englishTool(t: McpTool): McpTool {
       return englishData(result) as typeof result
     },
   }
+}
+
+/**
+ * Os argumentos em português de antes do contrato em inglês (texto, pedido, chave...) viram os de agora pelo esquema em
+ * inglês da ferramenta, para um prompt salvo continuar funcionando por um ciclo. Só troca a chave que o esquema não
+ * conhece e cuja tradução ele conhece (e que não veio junto); o valor de enum em português vira o de agora.
+ */
+export function upgradeArgs(name: string, s: Obj, input: Obj): { args: Obj; renamed: string[] } {
+  const renamed: string[] = []
+  function walk(schemaOf: Obj, value: Obj, path: string): Obj {
+    const props = (schemaOf.properties ?? {}) as Record<string, Obj>
+    const out: Obj = {}
+    for (const [k, v] of Object.entries(value)) {
+      let key = k
+      if (!Object.hasOwn(props, k)) {
+        const english = field(name, k)
+        if (english !== k && Object.hasOwn(props, english) && !Object.hasOwn(value, english)) {
+          key = english
+          renamed.push(`${path}${k} → ${path}${english}`)
+        }
+      }
+      out[key] = upgradeValue(props[key], v, `${path}${key}`)
+    }
+    return out
+  }
+  function upgradeValue(p: Obj | undefined, v: unknown, path: string): unknown {
+    if (!p) return v
+    if (typeof v === 'string' && Array.isArray(p.enum) && !p.enum.includes(v)) {
+      const english = lookup(CONTRACT_CHOICES, v)
+      if (english !== v && p.enum.includes(english)) {
+        renamed.push(`${path}: "${v}" → "${english}"`)
+        return english
+      }
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v) && p.properties) return walk(p, v as Obj, `${path}.`)
+    if (Array.isArray(v) && (p.items as Obj | undefined)?.properties)
+      return v.map((item) => (item && typeof item === 'object' && !Array.isArray(item) ? walk(p.items as Obj, item as Obj, `${path}[].`) : item))
+    return v
+  }
+  return { args: walk(s, input, ''), renamed }
 }

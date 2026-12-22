@@ -580,19 +580,70 @@ describe('gate do relay (instrucoes, listar_acoes, esquema, executar)', () => {
     const list = await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/list' }) as JsonRpcResponse
     const names = (list.result as { tools: { name: string }[] }).tools.map(t => t.name)
     expect(names).toEqual(expect.arrayContaining(['unlock', 'get_api_catalog', 'vvbuilder_claim_task', 'relay_list_pending', 'relay_receive', 'relay_reply']))
-    expect(names).not.toContain('executar')
     expect((await call('relay_receive')).isError).toBe(true)
     await unlock()
-    for (const name of ['proximo_pedido', 'responder_pedido', 'relay_receber', 'vvbuilder_pegar_tarefa']) {
+    // Nomes que nunca existiram continuam desconhecidos; os antigos do plugin não são anunciados.
+    for (const name of ['relay_receber', 'vvbuilder_pegar_tarefa']) {
       expect(names).not.toContain(name)
-      const rejected = await server.handle({jsonrpc:'2.0',id:id++,method:'tools/call',params:{name,arguments:{}}}) as JsonRpcResponse
-      expect(rejected.error?.code).toBe(-32602)
+      if (name === 'relay_receber') {
+        const rejected = await server.handle({jsonrpc:'2.0',id:id++,method:'tools/call',params:{name,arguments:{}}}) as JsonRpcResponse
+        expect(rejected.error?.code).toBe(-32602)
+      }
     }
-    expect((await call('relay_receive', {pedido:1})).data['code']).toBe('INVALID_ARGS')
-    expect((await call('vvbuilder_create_job', {texto:'old'})).data['code']).toBe('INVALID_ARGS')
     expect((await call('vvbuilder_create_job', {text:'hello'})).isError).toBeFalsy()
     expect((await call('get_api_catalog')).isError).toBeFalsy()
     expect((await call('vvbuilder_claim_task')).data['token']).toBe(TOKEN)
+  })
+
+  it('relay direto aceita os nomes de antes do inglês por um ciclo, com o aviso do nome novo', async () => {
+    const queue = new RelayPedidos(null)
+    const { server, call, unlock, invoked } = setup(STAGE, queue, undefined, true)
+    const list = await server.handle({ jsonrpc: '2.0', id: id++, method: 'tools/list' }) as JsonRpcResponse
+    const listed = (list.result as { tools: { name: string; description: string; inputSchema: { properties: object } }[] }).tools
+    // O prompt salvo começa pelas do gate antigo e pelas da fila: anunciadas como obsoletas, com o esquema antigo.
+    for (const name of ['instrucoes', 'listar_acoes', 'esquema', 'executar', 'proximo_pedido', 'responder_pedido', 'baixar_anexo']) {
+      const t = listed.find((x) => x.name === name)
+      expect(t, name).toBeDefined()
+      expect(t!.description).toMatch(/^Deprecated/)
+    }
+    expect(listed.find((x) => x.name === 'proximo_pedido')!.inputSchema.properties).toHaveProperty('pedido')
+    expect(listed.find((x) => x.name === 'responder_pedido')!.description).toMatch(/use relay_reply/)
+    await unlock()
+    const notice = (r: { content: { text: string }[] }) => r.content.at(-1)!.text
+
+    // O nome antigo do comando do plugin vira o novo; o argumento em português também.
+    const took = await call('vvbuilder_pegar_tarefa')
+    expect(took.isError).toBe(false)
+    expect(took.data['token']).toBe(TOKEN)
+    expect(notice(took)).toMatch(/vvbuilder_pegar_tarefa → vvbuilder_claim_task.*until 0\.6\.0/)
+    const job = await call('vvbuilder_create_job', { texto: 'old' })
+    expect(job.isError).toBeFalsy()
+    expect(notice(job)).toMatch(/texto → text/)
+    expect(invoked.at(-1)).toEqual(['pedir', { texto: 'old' }])
+
+    // A fila pelos nomes antigos e com os argumentos antigos.
+    const id1 = queue.criar({ conversa: 'c1', workspace: 'ws', texto: 'Oi', subagente: false }).id
+    const got = await call('proximo_pedido', { pedido: id1 })
+    expect(got.isError, JSON.stringify(got.content)).toBe(false)
+    expect(notice(got)).toMatch(/proximo_pedido → relay_receive; pedido → request_id/)
+    const answered = await call('responder_pedido', { pedido: id1, texto: 'feito', final: true })
+    expect(answered.isError, JSON.stringify(answered.content)).toBe(false)
+    expect(queue.get(id1)!.estado).toBe('concluido')
+
+    // O gate antigo vira atalho: executar com o nome antigo e o token da etapa, esquema e instrucoes.
+    const ran = await call('executar', { acao: 'vvbuilder_ler_arquivo', argumentos: { caminho: 'a.md' }, token_etapa: TOKEN })
+    expect(ran.isError, JSON.stringify(ran.content)).toBe(false)
+    expect(invoked.at(-1)).toEqual(['ler-arquivo', { token: TOKEN, caminho: 'a.md' }])
+    expect(ran.content.map((c) => c.text).join('\n')).toMatch(/executar \{ acao: "vvbuilder_ler_arquivo" \} → vvbuilder_read_file/)
+    const schema = await call('esquema', { acao: 'vvbuilder_pedir' })
+    expect(schema.data['action']).toBe('vvbuilder_create_job')
+    expect(schema.data['inputSchema'].properties).toHaveProperty('text')
+    const guide = await call('instrucoes')
+    expect(guide.data['text']).toMatch(/relay_receive/)
+    expect(guide.data['text']).toMatch(/enviar_arquivo → upload_file/)
+    const found = await call('listar_acoes', { busca: 'claim' })
+    expect(found.data['actions'].map((a: { name: string }) => a.name)).toContain('vvbuilder_claim_task')
+    expect((await call('executar', { acao: 'nao_existe' })).data['code']).toBe('NOT_FOUND')
   })
 
   it('tools/list é exatamente unlock e as quatro do gate; as instruções começam pela instrucoes', async () => {
