@@ -429,6 +429,24 @@ revisão 2026-07-28, sem sessão, em que cada pedido traz a versão e as capacid
   versão moderna seguem as regras da revisão do `initialize`.
 - No stdio, `notifications/cancelled` para a ferramenta em andamento.
 
+### Nomes de antes do contrato em inglês
+
+A versão 0.5.56-beta passou o MCP para o inglês (`enviar_arquivo` virou `upload_file`, `proximo_pedido` virou
+`relay_receive`, `vvbuilder_pegar_tarefa` virou `vvbuilder_claim_task`, `unlock { chave }` virou `unlock { key }` e assim
+por diante). Até a 0.6.0 o servidor ainda aceita os nomes antigos, para um relay já pareado e os prompts salvos
+continuarem funcionando (`src/main/mcp/legacy-names.ts`):
+
+- `tools/call` com o nome antigo da ferramenta ou argumentos em português roda a ferramenta pelo nome novo, com a mesma
+  trava, validação e histórico, e a resposta termina com uma linha dizendo o nome a usar. Uma chave que o esquema já
+  conhece nunca é trocada, e os valores de enum em português (`codigo`, `novo`) viram os em inglês.
+- No túnel do relay, o `tools/list` também anuncia as entradas do gate antigo (`instrucoes`, `listar_acoes`, `esquema`,
+  `executar`) e da fila (`proximo_pedido`, `responder_pedido`, `baixar_anexo`), marcadas `Deprecated`, porque alguns
+  clientes só chamam ferramentas da lista. `executar { acao, argumentos, token_etapa }` chama a ação direto, com o token
+  no argumento `token`.
+- As respostas continuam com os campos em inglês. Quando dois campos em português de uma resposta viram o mesmo nome
+  (`vazia` e `vazio` em `empty`, `pulados` e `ignorados` em `skipped`), o primeiro fica com o nome em inglês e o outro
+  com o original, e nenhum valor some.
+
 ## Como iniciar
 
 ### Pela barra de status do app

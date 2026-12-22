@@ -228,6 +228,8 @@ Opções de docs:
   --title <texto>       Com init: título do documento
   --template <id>       Com init: modelo de documentação (c4, arc42, diataxis, adr, api-guide ou um do projeto)
   templates             vvpost docs templates: lista os modelos (do VVPost e *.doc-template.vvpost.json do projeto)
+  types                 vvpost docs types: os tipos de documento dos plugins ligados (type: <id> na página herda a base
+                        do tipo); com --json -, o guia de quem escreve
   agents                vvpost docs agents: o trecho para CLAUDE.md / AGENTS.md que manda a IA documentar no VVPost;
                         com --out <arquivo>, acrescenta ao arquivo (uma vez só)
   skills                vvpost docs skills --out <repositório>: grava as receitas do VVPost em .claude/skills
@@ -546,7 +548,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
       ...(values['report-url'] !== undefined && { url: values['report-url'] })
     }, { failOnRegression: !!values['fail-on-regression'], color: io.isTTY && !values['no-color'] && io.env['NO_COLOR'] === undefined })
   }
-  if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'agents', 'skills', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
+  if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'types', 'agents', 'skills', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
     io.stderr(`vvpost: ${t('argumento inesperado "{arg}" (filtros vão em --connector, --scenario e --flow)', { arg: positionals[1] })}\n`)
     return 2
   }
@@ -610,6 +612,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (command === 'docs') {
     if (positionals[1] === 'init') return docsInitCommand(workspaceDir, io, values)
     if (positionals[1] === 'templates') return docsTemplatesCommand(workspaceDir, io)
+    if (positionals[1] === 'types') return docsTypesCommand(io, values.json === '-')
     if (positionals[1] === 'agents') return docsAgentsCommand(io, values)
     if (positionals[1] === 'skills') return docsSkillsCommand(io, values)
     if (positionals[1] === 'export') {
@@ -1537,6 +1540,50 @@ async function docsTemplatesCommand(dir: string, io: Io): Promise<number> {
     io.stdout(`${id.padEnd(28)} ${tpl.name}\n${' '.repeat(29)}${tpl.description}\n`)
   }
   for (const i of issues) io.stderr(`${t('aviso:')} ${i.file}: ${i.message}\n`)
+  return 0
+}
+
+/**
+ * vvpost docs types: os tipos de documento dos plugins ligados (contributes.docTypes), com a página-base, as seções que
+ * ela exige, as figuras e, com --json -, o guia de quem escreve. Uma página com `type: <id>` herda a base do tipo.
+ */
+async function docsTypesCommand(io: Io, json: boolean): Promise<number> {
+  const docs = await import('@vvpost/core/docs')
+  const { readPluginText } = await import('@vvpost/core/docs/plugin-files')
+  const out: { id: string; plugin: string; title: string; description?: string; base: string; requires: string[]; figures?: Record<string, number>; guide?: string; guideFile?: string; issues?: string[] }[] = []
+  for (const type of await docs.loadDocTypes()) {
+    const issues: string[] = []
+    const read = (rel: string) => readPluginText(rel).catch((err: Error) => (issues.push(err.message), undefined))
+    const base = await read(type.base)
+    const guide = type.guide ? await read(type.guide) : undefined
+    const requires = (docs.pageHeader(base ?? '')?.fields['requires'] ?? '').split(/[,;]/).map((x) => x.trim()).filter(Boolean)
+    out.push({
+      id: type.id,
+      plugin: type.pluginId,
+      title: type.title,
+      ...(type.description && { description: type.description }),
+      base: type.base,
+      requires,
+      ...(type.figures?.min && { figures: type.figures.min }),
+      ...(type.guide && { guideFile: type.guide }),
+      ...(guide !== undefined && { guide }),
+      ...(issues.length && { issues })
+    })
+  }
+  if (json) {
+    io.stdout(`${JSON.stringify({ types: out }, null, 2)}\n`)
+    return 0
+  }
+  if (!out.length) io.stdout(`${t('Nenhum plugin ligado traz tipos de documento (contributes.docTypes).')}\n`)
+  for (const type of out) {
+    io.stdout(`${type.id.padEnd(28)} ${type.title} (${type.plugin})\n`)
+    if (type.description) io.stdout(`${' '.repeat(29)}${type.description}\n`)
+    io.stdout(`${' '.repeat(29)}${t('base: {base}', { base: type.base })}\n`)
+    if (type.requires.length) io.stdout(`${' '.repeat(29)}${t('exige: {sections}', { sections: type.requires.join(', ') })}\n`)
+    if (type.figures) io.stdout(`${' '.repeat(29)}${t('figuras: {figures}', { figures: Object.entries(type.figures).map(([v, n]) => `${n}× vista=${v}`).join(', ') })}\n`)
+    if (type.guideFile) io.stdout(`${' '.repeat(29)}${t('guia: {file} (o texto sai com --json -)', { file: type.guideFile })}\n`)
+    for (const issue of type.issues ?? []) io.stderr(`${t('aviso:')} ${type.id}: ${issue}\n`)
+  }
   return 0
 }
 

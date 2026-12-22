@@ -156,6 +156,7 @@ import {
 import type { AuthEngine, LoadedWorkspace } from '@vvpost/core/connectors'
 import { pluginLocations } from '@vvpost/core/paths'
 import { setPluginDocFolders } from '@vvpost/core/docs/plugin-folders'
+import { setPluginDocTypes } from '@vvpost/core/docs/doc-types'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import type { HistoryStore, NewHistoryRun } from './history/store'
 import type { ExchangeRecorder, RecordedExchange, RecorderLimits } from '@vvpost/core/recorder'
@@ -3138,6 +3139,8 @@ const getPlugins = () =>
 // As pastas de documentação dos plugins ligados (contributes.docFiles): `plugin:<id>/...` no extends, no include, no
 // widget, nos modelos e no ruleset. O gerenciador só sobe quando uma página cita um plugin.
 setPluginDocFolders(async () => (await getPlugins()).docFolders(), async dir => (await getPlugins()).securitySnapshot(dir))
+// Os tipos de documento deles (contributes.docTypes): só uma página com `type:` que não é do VVPost sobe o gerenciador.
+setPluginDocTypes(async () => (await getPlugins()).docTypes())
 
 export const listPlugins = (): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).catalog())
 

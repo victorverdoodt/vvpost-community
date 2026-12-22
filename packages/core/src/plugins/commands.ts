@@ -36,7 +36,8 @@ export const COMMAND_TIMEOUT_MS = 120_000
 const snake = (name: string) => name.replaceAll('-', '_')
 
 /** O nome da ferramenta no MCP: <namespace>_<comando>, com - trocado por _ (vvbuilder_request_changes). */
-const commandNames: Record<string, string> = {
+/** Os nomes em português de antes do contrato em inglês (0.5.56-beta) → os de agora; o MCP aceita os antigos por um ciclo. */
+export const COMMAND_TOOL_RENAMES: Readonly<Record<string, string>> = {
   "vvbuilder_pedir": "vvbuilder_create_job",
   "vvbuilder_iniciar_projeto": "vvbuilder_start_project",
   "vvbuilder_montar_esteira": "vvbuilder_configure_pipeline",
@@ -76,7 +77,7 @@ const commandNames: Record<string, string> = {
 }
 export function commandToolName(namespace: string, name: string): string {
   const id = snake(namespace) + '_' + snake(name)
-  return commandNames[id] ?? id
+  return COMMAND_TOOL_RENAMES[id] ?? id
 }
 
 /** Vai ao MCP? person é só da pessoa (CLI); write e destructive saem num servidor somente leitura. */

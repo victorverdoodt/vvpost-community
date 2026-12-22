@@ -25,6 +25,7 @@ export const CLI_MCP_PARITY: Record<string, { tools: readonly string[] } | { hum
   docs: { tools: ['generate_docs'] },
   'docs init': { tools: ['save_docs_project'] },
   'docs templates': { tools: ['get_docs_project'] },
+  'docs types': { tools: ['vvpost_cli'] },
   'docs agents': { tools: ['vvpost_cli', 'install_agent_rules'] },
   'docs skills': { tools: ['vvpost_cli'] },
   'docs export': { tools: ['export_docs'] },
@@ -57,7 +58,7 @@ export const CLI_TOOL_COMMANDS = Object.entries(CLI_MCP_PARITY)
   .map(([k]) => k)
 
 /** Só leem: rodam também com o servidor em --no-write. */
-const READS = new Set(['validate', 'docs coverage', 'docs skills', 'docs agents', 'docs asyncapi', 'report'])
+const READS = new Set(['validate', 'docs types', 'docs coverage', 'docs skills', 'docs agents', 'docs asyncapi', 'report'])
 const READ_FLAGS = new Set(['--check', '--dry-run'])
 /** Opções que o servidor fixa (o projeto da sessão) ou que gravam fora dele. */
 const FIXED = new Set(['--workspace', '--project', '-w'])
