@@ -563,9 +563,14 @@ the type asks for: the sections the base requires (`doc-template-unfilled`) and 
 (`doc-type-figures`), on the `type:` line, and the type's rules (`rules` in the manifest, such as a technical number
 written by hand instead of `{{> value}}`), on the finding's line. When two enabled plugins bring the same id, write
 `type: <plugin id>/manual-usuario` (`doc-type-unknown` flags that case and a `<plugin>/<id>` type of a disabled plugin).
-`vvpost docs types` lists the types, the base, the required sections, the figures and the rules; with `--json -`, also the writing
+`vvpost docs types` lists the types, the base, the required sections, the figures, the rules and the output; with `--json -`, also the writing
 guide (through MCP, in `vvpost_cli`). In the app's editor, each type shows under "From plugins" in the templates menu:
 picking it starts the page with its `type:`.
+
+When the project's document (the `source` in `vvpost.docs.json`) is of a type that brings the output format (`output` in
+the manifest: cover, table of contents, page, header, footer, colors and design), the view, the paged page, the PDF and
+`export_docs` use it without a copy in `vvpost.docs.json`, and what `vvpost.docs.json` writes wins, field by field. A
+kit's manual comes out in A4 with the kit's design with just the `type:` on the page.
 
 #### Inheritance across projects
 

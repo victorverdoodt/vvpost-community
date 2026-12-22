@@ -560,8 +560,13 @@ o tipo pede: as seções que a base exige (`doc-template-unfilled`) e as figuras
 linha do `type:`, e as regras do tipo (`rules` no manifesto, como o número técnico escrito à mão em vez de
 `{{> value}}`), na linha do achado. Quando dois plugins ligados trazem o mesmo id, escreva `type: <id do plugin>/manual-usuario`
 (`doc-type-unknown` aponta o caso e o tipo `<plugin>/<id>` de um plugin desligado). `vvpost docs types` lista os tipos,
-a base, as seções exigidas, as figuras e as regras; com `--json -`, também o guia de quem escreve (pelo MCP, no `vvpost_cli`). No editor do app, cada tipo aparece em "Dos plugins" no
+a base, as seções exigidas, as figuras, as regras e a saída; com `--json -`, também o guia de quem escreve (pelo MCP, no `vvpost_cli`). No editor do app, cada tipo aparece em "Dos plugins" no
 menu de modelos: escolher começa a página com o `type:` dele.
+
+Quando o documento do projeto (o `source` do `vvpost.docs.json`) é de um tipo que traz o formato da saída (`output` no
+manifesto: capa, sumário, página, cabeçalho, rodapé, cores e design), a visualização, a Página paginada, o PDF e o
+`export_docs` saem nele sem cópia no `vvpost.docs.json`, e o que o `vvpost.docs.json` escreve vale mais, campo a campo.
+O manual de um kit sai em A4 com o design do kit só com o `type:` na página.
 
 #### Herança entre projetos
 

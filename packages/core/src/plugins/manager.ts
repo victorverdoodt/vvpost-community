@@ -1624,6 +1624,7 @@ export class PluginManager {
               base: `plugin:${manifest.id}/${d.base}`,
               ...(d.guide && { guide: `plugin:${manifest.id}/${d.guide}` }),
               ...(d.rules && { rules: `plugin:${manifest.id}/${d.rules}` }),
+              ...(d.output && { output: `plugin:${manifest.id}/${d.output}` }),
               ...(d.figures?.min && { figures: { min: { ...d.figures.min } } })
             })
         for (const r of manifest.contributes.renderers ?? []) rendererSources.push({ pluginId: manifest.id, version: manifest.version, id: r.id, title: r.title, ...(r.timeoutMs && { timeoutMs: r.timeoutMs }) })

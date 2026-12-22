@@ -2155,10 +2155,11 @@ async function centralReview(dir: string): Promise<boolean> {
 const getDocs = () => import('@vvpost/core/docs')
 
 /** O modelo do projeto e o logo; um logo que não dá para ler vira problema, não erro. */
-async function docsTemplate(dir: string, config?: DocsConfig) {
+async function docsTemplate(dir: string, config?: DocsConfig, output = false) {
   const docs = await getDocs()
   const project = await docs.loadDocsProject(dir)
-  const use = config ?? project.config
+  // output: o formato da saída, com o do tipo da página por baixo do modelo (contributes.docTypes[].output).
+  const use = config ?? (output ? (await docs.typeOutputConfig(project.config, project.source)).config : project.config)
   const issues = [...project.configIssues]
   let logo: string | undefined
   if (use.logo) {
@@ -2208,7 +2209,7 @@ async function generateDocsFor(scope: DocScope, generated = false, diagramOrigin
       : undefined
   return {
     ...result,
-    template: { config: project.config, ...(logo && { logo }), ...(brand && { brand }) },
+    template: { config: composed?.output?.config ?? project.config, ...(logo && { logo }), ...(brand && { brand }) },
     ...(composed && { composed }),
     languages: { native, available, current },
     ws
@@ -2267,7 +2268,7 @@ async function printableDocs(title: string, html: string, cover: boolean, config
     import('@vvpost/core/sanitizer'),
     import('@vvpost/core/docs/theme'),
     loadCatalog({ fresh: true }),
-    docsTemplate(dir, config)
+    docsTemplate(dir, config, true)
   ])
   const sanitizer = createSecretSanitizer()
   sanitizer.addWorkspace(ws)
@@ -2760,11 +2761,12 @@ export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompile
       // A prévia do editor liga cada bloco à linha do texto (clique, rolagem e prévias inline).
       sourceMap: true
     })
-    // Com design: a capa, a moldura, os ícones e as imagens para a montagem do HTML no renderer.
-    if (config.design) {
+    // Com design (do modelo ou do tipo da página): a capa, a moldura, os ícones e as imagens para a montagem do HTML.
+    const output = composed.output?.config ?? config
+    if (output.design) {
       try {
         const sourceFile = docs.normalizeRel(config.source ?? docs.DEFAULT_DOCS_SOURCE)
-        const { markup, problems } = await docs.loadDesignMarkup(dir, config, source, sourceFile, { date: (await import('@vvpost/core/docs/theme')).printDate(config.language) }, await designSourcesFor(dir))
+        const { markup, problems } = await docs.loadDesignMarkup(dir, output, source, sourceFile, { date: (await import('@vvpost/core/docs/theme')).printDate(config.language) }, await designSourcesFor(dir))
         composed.design = markup
         for (const message of problems) composed.diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message })
       } catch (err) {

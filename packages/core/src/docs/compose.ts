@@ -15,6 +15,7 @@ import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
 import { loadDocTypes } from './doc-types'
+import { typeOutputConfig } from './type-output'
 import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, PLUGIN_REF, type PageSection } from './extends'
 import { isPluginPath, readPluginText } from './plugin-files'
 import { blankHeader } from './page-header'
@@ -458,6 +459,12 @@ export interface ComposedDocs {
    * (herdada da base, reescrita aqui ou só desta página) e o arquivo de onde o texto veio. O app mostra no editor.
    */
   sections?: PageSection[]
+  /**
+   * O documento é de um tipo de plugin que traz o formato da saída (contributes.docTypes[].output): o modelo que vale
+   * para a visualização, a Página paginada e o PDF, com o do tipo por baixo do vvpost.docs.json. Sem ele, o modelo
+   * passado em `config`.
+   */
+  output?: { config: DocsConfig; type: string; fields: string[] }
 }
 
 export interface ComposeOptions extends GenerateDocsOptions {
@@ -562,7 +569,10 @@ export async function composeDocumentation(
   flows: FlowCatalog,
   options: ComposeOptions
 ): Promise<ComposedDocs> {
-  const config = options.config ?? {}
+  // O formato que um tipo de plugin traz fica por baixo do modelo do projeto (type-output.ts); a página do repositório
+  // (bare) sai como foi escrita.
+  const typeOutput = options.bare ? null : await typeOutputConfig(options.config ?? {}, options.source)
+  const config = typeOutput?.config ?? options.config ?? {}
   let sourceFile = normalizeRel(options.sourceFile ?? config.source ?? DEFAULT_DOCS_SOURCE)
   let source = options.source
   const nativeLang = normalizeLanguage(config.language ?? '') ?? DEFAULT_DOCS_LANGUAGE
@@ -610,6 +620,7 @@ export async function composeDocumentation(
   const generated = await generateDocumentation(ws, flows, { kind: 'project' }, { ...options, readFacts: loadFacts, ...(lang ? { lang } : { lang: undefined }), textLang: lang ?? nativeLang })
   const doc = generated.document
   const diagnostics: DocDiagnostic[] = []
+  for (const message of typeOutput?.issues ?? []) diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message })
   const includes = new Set<string>()
   /** As seções do documento-fonte com a origem, quando ele estende uma página-base. */
   const sections: PageSection[] = []
@@ -1222,7 +1233,7 @@ export async function composeDocumentation(
     diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message: 'o texto tinha valores com cara de segredo; saíram mascarados no documento' })
   }
   const sourceLines = options.sourceMap ? mapSourceLines(pieces, marks, printMarkdown) : undefined
-  return { title, markdown, printMarkdown, diagnostics, includes: [...includes], lang: lang ?? nativeLang, untranslated: [...untranslated], ...(sourceLines && { sourceLines }), ...(sections.length && { sections }) }
+  return { title, markdown, printMarkdown, diagnostics, includes: [...includes], lang: lang ?? nativeLang, untranslated: [...untranslated], ...(sourceLines && { sourceLines }), ...(sections.length && { sections }), ...(typeOutput?.type && { output: { config, type: typeOutput.type, fields: typeOutput.fields } }) }
 }
 
 /** O fim da montagem com bare: a página como escrita (o mesmo fim de linha do arquivo), passada pelo Secret Sanitizer. */
